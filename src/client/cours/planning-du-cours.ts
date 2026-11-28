@@ -6,8 +6,9 @@ import { useCours } from './contexte-cours.js';
 
 /**
  * Le planning lu du cours, son départ et l'examen de sa mémoire, que « Heute » et le Lernplan se
- * partagent. Le départ relit tout le journal : il ne se refait que si le journal ou le jour
- * change. Sans planning, le départ est aujourd'hui.
+ * partagent. Le départ lit le premier événement du journal (rangé, M11 : sans le trier de
+ * nouveau) ; il ne se refait que si le journal ou le jour change. Sans planning, le départ est
+ * aujourd'hui.
  */
 export function usePlanningDuCours(): {
   planning: Planning | undefined;

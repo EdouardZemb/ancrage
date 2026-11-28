@@ -263,6 +263,7 @@ describe('useProgression', () => {
   it('enregistrer_un_pretest_range_un_evenement_valide_que_aucun_etat_ne_compte', async () => {
     const base = await afficher();
     let rangee = false;
+    const avantLePretest = progression();
 
     await act(async () => {
       rangee = await progression().enregistrer('c1000001', false, 'pretest');
@@ -275,6 +276,9 @@ describe('useProgression', () => {
     // Le journal le garde et l'envoie, mais l'état ne le voit pas.
     expect(progression().enAttente).toBe(1);
     expect(progression().etats.has('c1000001')).toBe(false);
+    // M11-D4, étape 3 : un pré-test change le journal, ni les états ni les fautes.
+    expect(progression().etats).toBe(avantLePretest.etats);
+    expect(progression().fautes).toBe(avantLePretest.fautes);
   });
 
   it('rangement_echoue_rend_faux_et_signale_l_erreur', async () => {
@@ -584,6 +588,8 @@ describe('useProgression', () => {
       memoire: { algorithme: 'fsrs', retention: 0.9 },
     });
     rerender(<Sonde personne={ALICE} cours={fsrs} />);
+    // M11-C8, M11-D9 : les posables suivent le cours.
+    expect(posablesDuCours).toHaveBeenLastCalledWith(fsrs);
 
     const echeance = progression().etats.get('c1000001')?.echeance;
     expect(echeance).toBe(

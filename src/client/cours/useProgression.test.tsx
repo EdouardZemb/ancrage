@@ -6,6 +6,7 @@ import { type CoursPrepare, preparerCours } from '../../domaine/cours/prepare.js
 import type { CoursServi } from '../../domaine/cours/servi.js';
 import { schemaEvenement, trierEvenements } from '../../domaine/journal/evenement.js';
 import { ajouterJours } from '../../domaine/journal/temps.js';
+import { posablesDuCours } from '../../domaine/seances/heute.js';
 import { identifiantAppareil } from '../appareil.js';
 import { annulerSynchrosProgrammees, demanderSyncArrierePlan } from '../declencheurs.js';
 import { fermerLesBasesDeTest, ouvrirBaseDeTest } from '../stockage/base-locale.fixture.js';
@@ -19,6 +20,7 @@ import {
 } from '../stockage/journal-local.js';
 import { synchroniserCours } from '../synchro.js';
 import { reponseDeTest } from './contexte-cours.fixture.js';
+import { ordonnanceurDuCours } from './ordonnanceur-du-cours.js';
 import { useProgression } from './useProgression.js';
 
 // La synchronisation est simulée ; la base de la page est celle du test.
@@ -30,13 +32,48 @@ vi.mock('../declencheurs.js', async (original) => ({
   ...(await original<typeof import('../declencheurs.js')>()),
   demanderSyncArrierePlan: vi.fn(async () => {}),
 }));
-const page = vi.hoisted(() => ({ base: undefined as BaseLocale | undefined }));
+const page = vi.hoisted(() => ({
+  base: undefined as BaseLocale | undefined,
+  // La lecture du journal local, retenue après avoir lu : résolue par défaut.
+  apresLecture: Promise.resolve() as Promise<void>,
+  // Le nombre de lectures du journal local depuis le début du test.
+  lectures: 0,
+  // Vrai : le recalcul de la copie (`apresNouveaux`) lève une exception du domaine.
+  echecDuDomaine: false,
+}));
 vi.mock('../stockage/base-de-la-page.js', () => ({
   baseDeLaPage: async () => {
     if (page.base === undefined) throw new Error('base de test absente');
     return page.base;
   },
 }));
+vi.mock('../stockage/journal-local.js', async (original) => {
+  const reel = await original<typeof import('../stockage/journal-local.js')>();
+  return {
+    ...reel,
+    evenementsDuCours: async (...args: Parameters<typeof reel.evenementsDuCours>) => {
+      const lus = await reel.evenementsDuCours(...args);
+      page.lectures += 1;
+      await page.apresLecture;
+      return lus;
+    },
+  };
+});
+// Le vrai `posablesDuCours`, espionné : les posables ne se refont pas à chaque réponse.
+vi.mock('../../domaine/seances/heute.js', async (original) => {
+  const reel = await original<typeof import('../../domaine/seances/heute.js')>();
+  return { ...reel, posablesDuCours: vi.fn(reel.posablesDuCours) };
+});
+vi.mock('../../domaine/progression/etat-tenu.js', async (original) => {
+  const reel = await original<typeof import('../../domaine/progression/etat-tenu.js')>();
+  return {
+    ...reel,
+    apresNouveaux: (...args: Parameters<typeof reel.apresNouveaux>) => {
+      if (page.echecDuDomaine) throw new Error('panne du domaine');
+      return reel.apresNouveaux(...args);
+    },
+  };
+});
 
 const cours = preparerCours(coursServiDeTest());
 const ID = cours.cours.id;
@@ -66,6 +103,10 @@ beforeEach(async () => {
   vi.mocked(synchroniserCours).mockReset();
   vi.mocked(synchroniserCours).mockResolvedValue({ etat: 'a_jour', enAttente: 0 });
   vi.mocked(demanderSyncArrierePlan).mockClear();
+  vi.mocked(posablesDuCours).mockClear();
+  page.apresLecture = Promise.resolve();
+  page.lectures = 0;
+  page.echecDuDomaine = false;
 });
 
 afterEach(() => {
@@ -102,31 +143,33 @@ describe('useProgression', () => {
     expect(progression().enAttente).toBe(0);
   });
 
-  it('echeance_selon_l_algorithme_du_cours', async () => {
-    // Quatre justes, espacées de plus en plus, déjà au journal de l'appareil.
+  /** Quatre justes, espacées de plus en plus, déjà au journal de l'appareil : l'échéance qu'en tire le cours. */
+  async function echeanceDuCours(servi: CoursServi): Promise<string | null | undefined> {
     const jours = ['2026-10-01', '2026-10-03', '2026-10-08', '2026-10-21'];
-    const dernier = jours.at(-1) as string;
-    const echeance = async (servi: CoursServi): Promise<string | null | undefined> => {
-      page.base = await ouvrirBaseDeTest();
-      for (const [i, jour] of jours.entries()) {
-        await ajouterEvenement(page.base, ALICE, reponseDeTest(i + 1, 'c1000001', true, jour));
-      }
-      render(<Sonde personne={ALICE} cours={preparerCours(servi)} />);
-      await waitFor(() => expect(progression().enCours).toBe(false));
-      const resultat = progression().etats.get('c1000001')?.echeance;
-      cleanup();
-      fermerLesBasesDeTest();
-      return resultat;
-    };
+    for (const [i, jour] of jours.entries()) {
+      await ajouterEvenement(
+        page.base as BaseLocale,
+        ALICE,
+        reponseDeTest(i + 1, 'c1000001', true, jour),
+      );
+    }
+    render(<Sonde personne={ALICE} cours={preparerCours(servi)} />);
+    await waitFor(() => expect(progression().enCours).toBe(false));
+    return progression().etats.get('c1000001')?.echeance;
+  }
 
+  it('echeance_en_leitner', async () => {
     // Leitner : la boîte 4, huit jours après la dernière juste.
-    expect(await echeance(coursServiDeTest())).toBe('2026-10-29');
-    // FSRS : bien au-delà des 16 jours de la dernière boîte de Leitner.
-    const fsrs = await echeance({
+    expect(await echeanceDuCours(coursServiDeTest())).toBe('2026-10-29');
+  });
+
+  it('echeance_en_fsrs', async () => {
+    const fsrs = await echeanceDuCours({
       ...coursServiDeTest(),
       memoire: { algorithme: 'fsrs', retention: 0.9 },
     });
-    expect((fsrs ?? '') > ajouterJours(dernier, 16)).toBe(true);
+    // Bien au-delà des 16 jours de la dernière boîte de Leitner.
+    expect((fsrs ?? '') > ajouterJours('2026-10-21', 16)).toBe(true);
   });
 
   it('charge_seulement_une_fois_le_journal_local_lu', async () => {
@@ -426,5 +469,233 @@ describe('useProgression', () => {
     expect(synchroniserCours).toHaveBeenCalledTimes(2);
     expect(progression().synchro).toBe('hors_ligne');
     expect(progression().enAttente).toBe(2);
+  });
+
+  it('une_reponse_ne_recalcule_que_son_unite', async () => {
+    const base = page.base as BaseLocale;
+    await ajouterEvenement(base, ALICE, reponseDeTest(1, 'c1000001', true, '2026-10-10'));
+    await ajouterEvenement(base, ALICE, reponseDeTest(2, 'c1000002', false, '2026-10-10'));
+    await afficher();
+    const avant = progression();
+
+    await act(async () => {
+      await progression().enregistrer('c1000001', false, 'retournee');
+    });
+
+    expect(progression().etats.get('c1000002')).toBe(avant.etats.get('c1000002'));
+    expect(progression().fautes.get('c1000002')).toBe(avant.fautes.get('c1000002'));
+    expect(progression().etats.get('c1000001')).not.toBe(avant.etats.get('c1000001'));
+    expect(progression().etats.get('c1000001')).toEqual(
+      ordonnanceurDuCours(cours)(progression().evenements).get('c1000001'),
+    );
+  });
+
+  it('une_synchronisation_sans_nouveaute_ne_recalcule_rien', async () => {
+    const base = page.base as BaseLocale;
+    await ajouterEvenement(base, ALICE, reponseDeTest(1, 'c1000001', true, '2026-10-10'));
+    await ajouterEvenement(base, ALICE, reponseDeTest(2, 'c1000002', false, '2026-10-11'));
+    await afficher();
+    const avant = progression();
+
+    act(() => progression().finDeSeance());
+    await waitFor(() => expect(progression().enCours).toBe(false));
+
+    expect(synchroniserCours).toHaveBeenCalledTimes(2);
+    expect(progression().evenements).toBe(avant.evenements);
+    expect(progression().etats).toBe(avant.etats);
+    expect(progression().fautes).toBe(avant.fautes);
+    expect(progression().rebelles).toBe(avant.rebelles);
+  });
+
+  it('une_reponse_datee_d_avant_apportee_par_la_synchronisation_recalcule_son_unite', async () => {
+    const base = page.base as BaseLocale;
+    const un = reponseDeTest(1, 'c1000001', true, '2026-10-12');
+    const deux = reponseDeTest(2, 'c1000002', true, '2026-10-12');
+    await ajouterEvenement(base, ALICE, un);
+    await ajouterEvenement(base, ALICE, deux);
+    await afficher();
+    const avant = progression();
+    // Un autre appareil a répondu faux à `c1000001`, la veille.
+    const dAilleurs = reponseDeTest(3, 'c1000001', false, '2026-10-11');
+    vi.mocked(synchroniserCours).mockImplementation(async (b, personne, idCours) => {
+      await recevoirEvenements(b, personne, idCours, [dAilleurs], 1);
+      return { etat: 'a_jour', enAttente: 0 };
+    });
+
+    act(() => progression().finDeSeance());
+    await waitFor(() => expect(progression().enCours).toBe(false));
+
+    const tous = [un, deux, dAilleurs];
+    expect(progression().evenements).toEqual(trierEvenements(tous));
+    expect(progression().etats.get('c1000001')).toEqual(
+      ordonnanceurDuCours(cours)(tous).get('c1000001'),
+    );
+    expect(progression().etats.get('c1000001')).not.toEqual(avant.etats.get('c1000001'));
+    expect(progression().etats.get('c1000002')).toBe(avant.etats.get('c1000002'));
+  });
+
+  it('un_examen_remis_recalcule_ses_unites', async () => {
+    await ajouterEvenement(
+      page.base as BaseLocale,
+      ALICE,
+      reponseDeTest(1, 'c1000003', true, '2026-10-10'),
+    );
+    await afficher();
+    const avant = progression();
+
+    await act(async () => {
+      await progression().enregistrerExamen(
+        { points: 1, questions: 2, note: 3.5, minutes: 5, chapitres: 2 },
+        [
+          { unite: 'c2000001', juste: true, mode: 'choix' },
+          { unite: 'w0000001', juste: false, mode: 'saisie' },
+        ],
+      );
+    });
+
+    const complet = ordonnanceurDuCours(cours)(progression().evenements);
+    expect(progression().etats.has('c2000001')).toBe(true);
+    expect(progression().etats.get('c2000001')).toEqual(complet.get('c2000001'));
+    expect(progression().etats.get('w0000001')).toEqual(complet.get('w0000001'));
+    expect(progression().etats.get('c1000003')).toBe(avant.etats.get('c1000003'));
+  });
+
+  it('changer_les_reglages_du_cours_refait_tout_sans_relire_le_journal', async () => {
+    const base = page.base as BaseLocale;
+    const jours = ['2026-10-01', '2026-10-03', '2026-10-08', '2026-10-21'];
+    for (const [i, jour] of jours.entries()) {
+      await ajouterEvenement(base, ALICE, reponseDeTest(i + 1, 'c1000001', true, jour));
+    }
+    const { rerender } = render(<Sonde personne={ALICE} cours={cours} />);
+    await waitFor(() => expect(progression().enCours).toBe(false));
+    const avant = progression();
+    expect(avant.etats.get('c1000001')?.echeance).toBe('2026-10-29');
+
+    // Les mêmes réponses, la même personne, un autre cours préparé : les réglages ont changé.
+    const fsrs = preparerCours({
+      ...coursServiDeTest(),
+      memoire: { algorithme: 'fsrs', retention: 0.9 },
+    });
+    rerender(<Sonde personne={ALICE} cours={fsrs} />);
+
+    const echeance = progression().etats.get('c1000001')?.echeance;
+    expect(echeance).toBe(
+      ordonnanceurDuCours(fsrs)(progression().evenements).get('c1000001')?.echeance,
+    );
+    expect((echeance ?? '') > ajouterJours('2026-10-21', 16)).toBe(true);
+    expect(progression().evenements).toBe(avant.evenements);
+    expect(synchroniserCours).toHaveBeenCalledTimes(1);
+
+    // La copie de l'état reçoit le nouveau rejeu à la première arrivée : la seconde ne rejoue pas
+    // l'unité de la première.
+    await act(async () => {
+      await progression().enregistrer('c1000002', true, 'retournee');
+    });
+    const apresLaPremiere = progression().etats.get('c1000001');
+    await act(async () => {
+      await progression().enregistrer('c1000002', false, 'retournee');
+    });
+    expect(progression().etats.get('c1000001')).toBe(apresLaPremiere);
+  });
+
+  it('changer_de_personne_repart_de_son_journal', async () => {
+    const base = page.base as BaseLocale;
+    await ajouterEvenement(base, ALICE, reponseDeTest(1, 'c1000001', true, '2026-10-10'));
+    await ajouterEvenement(base, BERTHE, reponseDeTest(2, 'c1000002', true, '2026-10-10'));
+    const { rerender } = render(<Sonde personne={ALICE} cours={cours} />);
+    await waitFor(() => expect(progression().enCours).toBe(false));
+    expect([...progression().etats.keys()]).toEqual(['c1000001']);
+
+    rerender(<Sonde personne={BERTHE} cours={cours} />);
+
+    await waitFor(() =>
+      expect(progression().evenements.map(({ unite }) => unite)).toEqual(['c1000002']),
+    );
+    await waitFor(() => expect(progression().enCours).toBe(false));
+    expect(progression().evenements).toHaveLength(1);
+    expect([...progression().etats.keys()]).toEqual(['c1000002']);
+  });
+
+  it('deux_reponses_rapprochees_entrent_toutes_deux', async () => {
+    await afficher();
+
+    await act(async () => {
+      await Promise.all([
+        progression().enregistrer('c1000001', true, 'retournee'),
+        progression().enregistrer('c1000002', false, 'retournee'),
+      ]);
+    });
+
+    expect(progression().evenements).toHaveLength(2);
+    expect([...progression().etats.keys()].sort()).toEqual(['c1000001', 'c1000002']);
+  });
+
+  it('une_reponse_donnee_pendant_la_lecture_du_journal_reste', async () => {
+    await ajouterEvenement(
+      page.base as BaseLocale,
+      ALICE,
+      reponseDeTest(1, 'c1000001', true, '2026-10-10'),
+    );
+    let relacher: () => void = () => {};
+    page.apresLecture = new Promise<void>((resolu) => {
+      relacher = resolu;
+    });
+    const rendus: [boolean, number][] = [];
+    function Observe() {
+      courante = useProgression(ALICE, cours);
+      rendus.push([courante.charge, courante.evenements.length]);
+      return null;
+    }
+
+    render(<Observe />);
+    // La lecture du montage est faite, mais retenue : une réponse entre au journal pendant ce temps.
+    await waitFor(() => expect(page.lectures).toBe(1));
+    await act(async () => {
+      await progression().enregistrer('c1000002', true, 'retournee');
+    });
+    await act(async () => {
+      relacher();
+    });
+    await waitFor(() => expect(progression().charge).toBe(true));
+
+    expect(rendus.some(([charge, nombre]) => charge && nombre < 2)).toBe(false);
+    expect([...progression().etats.keys()].sort()).toEqual(['c1000001', 'c1000002']);
+  });
+
+  it('les_posables_ne_se_refont_pas_a_chaque_reponse', async () => {
+    await afficher();
+
+    await act(async () => {
+      await progression().enregistrer('c1000001', true, 'retournee');
+    });
+    await act(async () => {
+      await progression().enregistrer('c1000002', false, 'retournee');
+    });
+
+    expect(posablesDuCours).toHaveBeenCalledTimes(1);
+  });
+
+  it('une_erreur_du_domaine_n_est_pas_une_panne_du_stockage', async () => {
+    const base = await afficher();
+    const erreur = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      page.echecDuDomaine = true;
+      let rangee: boolean | undefined;
+
+      await act(async () => {
+        rangee = await progression().enregistrer('c1000001', true, 'retournee');
+      });
+
+      expect(rangee).toBe(true);
+      expect(progression().erreurEnregistrement).toBe(false);
+      expect(erreur).toHaveBeenCalledTimes(1);
+      expect(erreur).toHaveBeenCalledWith(
+        'ancrage : le recalcul de la progression a échoué',
+        expect.objectContaining({ message: 'panne du domaine' }),
+      );
+      expect(await evenementsDuCours(base, ALICE, ID)).toHaveLength(1);
+    } finally {
+      erreur.mockRestore();
+    }
   });
 });

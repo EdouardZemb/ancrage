@@ -1,7 +1,9 @@
 /*
  * Un contexte de cours factice pour les tests des onglets : le cours de test (`cours.fixture.ts`),
  * les textes allemands, un journal donné, et des fonctions espionnes (`vi.fn`) à la place de
- * l'enregistrement, de la synchronisation et de la navigation. Exclu de la construction, comme
+ * l'enregistrement, de la synchronisation et de la navigation. Les états et les fautes viennent de la
+ * copie tenue (`etatTenu`, du rejeu du cours), comme dans `useProgression` ; un cours vivant la tient à
+ * côté de son journal, et une réponse y passe par `apresNouveaux`. Exclu de la construction, comme
  * tout `*.fixture.*`.
  */
 import { act, render } from '@testing-library/preact';
@@ -9,10 +11,12 @@ import type { ComponentChild } from 'preact';
 import { useMemo, useRef, useState } from 'preact/hooks';
 import { vi } from 'vitest';
 import { coursServiDeTest } from '../../domaine/cours/cours.fixture.js';
-import { type CoursPrepare, type Onglet, preparerCours } from '../../domaine/cours/prepare.js';
+import { type Onglet, preparerCours } from '../../domaine/cours/prepare.js';
 import type { CoursServi } from '../../domaine/cours/servi.js';
 import { hasardDeterministe } from '../../domaine/hasard.js';
 import type { Evenement, ModeDeReponse } from '../../domaine/journal/evenement.js';
+import { apresNouveaux, etatTenu } from '../../domaine/progression/etat-tenu.js';
+import { posablesDuCours } from '../../domaine/seances/heute.js';
 import { APPAREIL_DE_TEST, idDeTest } from '../stockage/evenements.fixture.js';
 import {
   type ContexteCours,
@@ -20,15 +24,10 @@ import {
   etatDOngletSur,
   oubliDOngletSur,
 } from './contexte-cours.js';
-import { ordonnanceurDuCours } from './ordonnanceur-du-cours.js';
+import { rejeuDuCours } from './ordonnanceur-du-cours.js';
 import { preferencesParDefaut } from './preferences.js';
 import { rebellesDuCours } from './rebelles-du-cours.js';
 import { TEXTES_COURS } from './textes-cours.js';
-
-/** L'état des unités, selon l'algorithme du cours, comme `useProgression`. */
-function etatsDuCours(evenements: readonly Evenement[], cours: CoursPrepare) {
-  return ordonnanceurDuCours(cours)(evenements);
-}
 
 export const AUJOURDHUI_DE_TEST = '2026-10-17';
 
@@ -43,15 +42,17 @@ export function contexteDeTest(
 ): ContexteCours {
   const cours = preparerCours(options.cours ?? coursServiDeTest());
   const evenements = options.evenements ?? [];
+  const aujourdhui = options.aujourdhui ?? AUJOURDHUI_DE_TEST;
+  const tenu = etatTenu(evenements, rejeuDuCours(cours));
   const memoire = options.memoire ?? new Map<string, unknown>();
   const oublier = oubliDOngletSur(memoire);
   return {
     cours,
     t: TEXTES_COURS.de,
     evenements,
-    etats: etatsDuCours(evenements, cours),
-    aujourdhui: options.aujourdhui ?? AUJOURDHUI_DE_TEST,
-    ...rebellesDuCours(cours, evenements, options.aujourdhui ?? AUJOURDHUI_DE_TEST),
+    etats: tenu.etats,
+    aujourdhui,
+    ...rebellesDuCours(cours, posablesDuCours(cours), tenu.fautes, tenu.journal, aujourdhui),
     enregistrer: vi.fn(async () => true),
     enregistrerExamen: vi.fn(async () => true),
     finDeSeance: vi.fn(),
@@ -77,14 +78,25 @@ export function rendreDansLeCours(onglet: ComponentChild, contexte: ContexteCour
 export function rendreDansUnCoursVivant(onglet: ComponentChild, contexte: ContexteCours) {
   function Vivant() {
     const [evenements, setEvenements] = useState(contexte.evenements);
+    // La copie tenue, à côté du journal : une réponse y passe par `apresNouveaux`, par unité.
+    const [tenu, setTenu] = useState(() =>
+      etatTenu(contexte.evenements, rejeuDuCours(contexte.cours)),
+    );
+    const posables = useMemo(() => posablesDuCours(contexte.cours), []);
     const [preferences, setPreferences] = useState(contexte.preferences);
     const rang = useRef(0);
     const vivant = useMemo<ContexteCours>(
       () => ({
         ...contexte,
         evenements,
-        etats: etatsDuCours(evenements, contexte.cours),
-        ...rebellesDuCours(contexte.cours, evenements, contexte.aujourdhui),
+        etats: tenu.etats,
+        ...rebellesDuCours(
+          contexte.cours,
+          posables,
+          tenu.fautes,
+          tenu.journal,
+          contexte.aujourdhui,
+        ),
         preferences,
         enregistrer: (unite, juste, mode) => {
           rang.current += 1;
@@ -96,6 +108,7 @@ export function rendreDansUnCoursVivant(onglet: ComponentChild, contexte: Contex
             mode,
           );
           setEvenements((courants) => [...courants, reponse]);
+          setTenu((avant) => apresNouveaux(avant, [reponse]).tenu);
           return contexte.enregistrer(unite, juste, mode);
         },
         changerPreferences: (choisies) => {
@@ -103,7 +116,7 @@ export function rendreDansUnCoursVivant(onglet: ComponentChild, contexte: Contex
           contexte.changerPreferences(choisies);
         },
       }),
-      [evenements, preferences],
+      [evenements, tenu, preferences],
     );
     return <ContexteDuCours.Provider value={vivant}>{onglet}</ContexteDuCours.Provider>;
   }

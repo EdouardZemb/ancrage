@@ -42,6 +42,7 @@ Les autres commandes sont dans [CLAUDE.md](CLAUDE.md#commandes).
 | [Le registre](docs/registre.md) | pour ce que les lots ont appris |
 | [Les décisions](docs/decisions/) | pour ce qui a été décidé, et pourquoi |
 | [Les décisions de chaque lot](docs/conception/) | pour une décision numérotée que cite le code |
+| [Le journal des lots](CHANGELOG.md) | pour ce que chaque lot a livré |
 | [Le format des contenus](docs/format-des-contenus.md) | pour écrire ou relire un cours |
 | [L'exploitation](docs/exploitation.md) | pour mettre en service, déployer, restaurer |
 

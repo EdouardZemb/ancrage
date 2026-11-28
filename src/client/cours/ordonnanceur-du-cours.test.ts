@@ -4,7 +4,7 @@ import { preparerCours } from '../../domaine/cours/prepare.js';
 import { reponseDeTest } from '../../domaine/evenements.fixture.js';
 import { etatsDesUnites } from '../../domaine/progression/etat.js';
 import { etatsFsrs } from '../../domaine/progression/fsrs.js';
-import { ordonnanceurDuCours } from './ordonnanceur-du-cours.js';
+import { ordonnanceurDuCours, rejeuDuCours } from './ordonnanceur-du-cours.js';
 
 /** Un cours de test dont le premier chapitre seul est en FSRS. */
 function coursParChapitre() {
@@ -44,4 +44,20 @@ it('un cours sans réglage de mémoire reste en Leitner', () => {
     reponseDeTest(2, unite, true, '2026-03-03'),
   ];
   expect(ordonnanceurDuCours(cours)(journal)).toEqual(etatsDesUnites(journal, cours.cours.leitner));
+});
+
+it('le_rejeu_du_cours_met_le_chapitre_en_fsrs_d_abord', () => {
+  const cours = coursParChapitre();
+  const du = (module: string) => cours.unites.find((unite) => unite.module === module)?.id ?? '';
+  const rejeu = rejeuDuCours(cours);
+  expect(rejeu.part(du(CHAPITRE_1))).toBe(0);
+  expect(rejeu.part(du(CHAPITRE_2))).toBe(1);
+  expect(rejeu.part('mot-quelconque')).toBe(1);
+  const unites = [du(CHAPITRE_1), du(CHAPITRE_2), 'mot-quelconque'];
+  const journal = unites.flatMap((unite, rang) =>
+    [0, 1].map((jour, passage) =>
+      reponseDeTest(rang * 10 + passage + 1, unite, passage === 0, `2026-03-0${2 + jour}`),
+    ),
+  );
+  expect(rejeu.ordonnanceur(journal)).toEqual(ordonnanceurDuCours(cours)(journal));
 });

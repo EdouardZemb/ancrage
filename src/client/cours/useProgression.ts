@@ -9,21 +9,31 @@
  * passage en arrière-plan. Si le réseau manque, le service worker est chargé de l'envoi
  * (`demanderSyncArrierePlan`).
  *
- * Le journal en mémoire ne fait que grandir : ce qui arrive (réponse, lecture après une
- * synchronisation) s'y ajoute par `fusionnerEvenements`, sans doublon d'`id`. Une lecture lente ne
- * peut donc pas effacer une réponse donnée entre-temps.
+ * L'état en mémoire est une copie tenue (`EtatTenu`, M11) : le journal rangé, et l'état et les fautes
+ * de chaque unité, dérivés de lui. Elle est refaite en entier par `charger` (le lancement : le journal
+ * lu s'ajoute à ce qui est déjà là, la copie d'avant d'abord) et au changement de cours, de personne
+ * ou de réglages. Ce qui arrive ensuite (réponse, examen, lecture après une synchronisation) passe par
+ * `ajouter` : il s'ajoute par `apresNouveaux`, sans doublon d'`id`, et seules les unités qui reçoivent
+ * une réponse nouvelle sont rejouées. Une lecture lente ne peut donc pas effacer une réponse donnée
+ * entre-temps.
  */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { CoursPrepare } from '../../domaine/cours/prepare.js';
 import {
   creerIdEvenement,
   type Evenement,
-  fusionnerEvenements,
   type ModeDeReponse,
   type ResultatExamen,
   VERSION_EVENEMENT,
 } from '../../domaine/journal/evenement.js';
 import { horodatage, jourDe } from '../../domaine/journal/temps.js';
+import {
+  apresNouveaux,
+  type EtatTenu,
+  etatTenu,
+  pourLeRejeu,
+} from '../../domaine/progression/etat-tenu.js';
+import { posablesDuCours } from '../../domaine/seances/heute.js';
 import { identifiantAppareil } from '../appareil.js';
 import {
   demanderSyncArrierePlan,
@@ -36,7 +46,7 @@ import type { BaseLocale } from '../stockage/base-locale.js';
 import { ajouterEvenements, evenementsDuCours, fileDuCours } from '../stockage/journal-local.js';
 import { type EtatSynchro, synchroniserCours } from '../synchro.js';
 import type { ContexteCours } from './contexte-cours.js';
-import { ordonnanceurDuCours } from './ordonnanceur-du-cours.js';
+import { rejeuDuCours } from './ordonnanceur-du-cours.js';
 import { rebellesDuCours } from './rebelles-du-cours.js';
 
 export type Progression = Pick<
@@ -119,9 +129,29 @@ function synchroniserSansEcran(personne: string, cours: string): void {
     });
 }
 
+/**
+ * Un recalcul de la copie tenue, hors des `try` du stockage : une exception du domaine (le `RangeError`
+ * d'un journal non rangé, une exception de `ts-fsrs`) se signale, sans passer pour une panne du
+ * stockage, et ne rejette rien. La copie reste celle d'avant ; la suivante, ou le lancement suivant,
+ * la rattrape.
+ */
+function recalculer(recalcul: () => void): void {
+  try {
+    recalcul();
+  } catch (erreur) {
+    console.error('ancrage : le recalcul de la progression a échoué', erreur);
+  }
+}
+
 export function useProgression(personne: string, cours: CoursPrepare): Progression {
   const id = cours.cours.id;
-  const [evenements, setEvenements] = useState<readonly Evenement[]>([]);
+  // `cours` (le cours préparé) est stable tant que le cours servi l'est : le rejeu et les posables ne
+  // se refont pas à chaque affichage. Un autre cours préparé est un autre rejeu (M11-C2).
+  const rejeu = useMemo(() => rejeuDuCours(cours), [cours]);
+  const rejeuCourant = useRef(rejeu);
+  rejeuCourant.current = rejeu;
+  const posables = useMemo(() => posablesDuCours(cours), [cours]);
+  const [tenu, setTenu] = useState<EtatTenu>(() => etatTenu([], rejeu));
   const [charge, setCharge] = useState(false);
   const [erreurEnregistrement, setErreurEnregistrement] = useState(false);
   const [synchro, setSynchro] = useState<EtatSynchro>('en_attente');
@@ -142,8 +172,20 @@ export function useProgression(personne: string, cours: CoursPrepare): Progressi
     };
   }, []);
 
+  // Le lancement : la copie est refaite en entier, la copie d'avant d'abord (une réponse donnée
+  // pendant la lecture reste, le premier reçu fait foi).
+  const charger = useCallback((lus: readonly Evenement[]) => {
+    recalculer(() =>
+      setTenu((avant) => etatTenu([...avant.journal, ...lus], rejeuCourant.current)),
+    );
+  }, []);
+
+  // Une réponse, un examen, ce qu'une synchronisation relit : seules les unités nouvelles se rejouent.
+  // Le rejeu courant passe d'abord : un autre cours ou d'autres réglages refont la copie en entier.
   const ajouter = useCallback((nouveaux: readonly Evenement[]) => {
-    setEvenements((courants) => fusionnerEvenements(courants, nouveaux));
+    recalculer(() =>
+      setTenu((avant) => apresNouveaux(pourLeRejeu(avant, rejeuCourant.current), nouveaux).tenu),
+    );
   }, []);
 
   const synchroniser = useCallback(() => {
@@ -183,7 +225,7 @@ export function useProgression(personne: string, cours: CoursPrepare): Progressi
 
   useEffect(() => {
     const lancee = ++generation.current;
-    setEvenements([]);
+    setTenu(etatTenu([], rejeuCourant.current));
     setCharge(false);
     void (async () => {
       try {
@@ -193,7 +235,7 @@ export function useProgression(personne: string, cours: CoursPrepare): Progressi
           fileDuCours(base, personne, id),
         ]);
         if (lancee !== generation.current) return;
-        ajouter(lus);
+        charger(lus);
         setEnAttente(file.length);
       } catch {
         // Le journal local est illisible : la synchronisation dira ce qu'il en est.
@@ -206,7 +248,7 @@ export function useProgression(personne: string, cours: CoursPrepare): Progressi
     return () => {
       generation.current += 1;
     };
-  }, [personne, id, ajouter, synchroniser]);
+  }, [personne, id, charger, synchroniser]);
 
   // Le retour du réseau, le passage en arrière-plan : tant que l'écran est là.
   useEffect(() => installerDeclencheurs(synchroniser), [synchroniser]);
@@ -231,20 +273,22 @@ export function useProgression(personne: string, cours: CoursPrepare): Progressi
   const ranger = useCallback(
     async (nouveaux: readonly Evenement[]): Promise<boolean> => {
       const lancee = generation.current;
+      let file: readonly Evenement[];
       try {
         const base = await baseDeLaPage();
         await ajouterEvenements(base, personne, nouveaux);
-        const file = await fileDuCours(base, personne, id);
-        if (lancee !== generation.current) return true;
-        ajouter(nouveaux);
-        setEnAttente(file.length);
-        setErreurEnregistrement(false);
-        planifierApresReponse(synchroniser);
-        return true;
+        file = await fileDuCours(base, personne, id);
       } catch {
         if (lancee === generation.current) setErreurEnregistrement(true);
         return false;
       }
+      if (lancee !== generation.current) return true;
+      // La réponse est rangée : un recalcul qui échoue se signale, sans la rendre « non rangée ».
+      ajouter(nouveaux);
+      setEnAttente(file.length);
+      setErreurEnregistrement(false);
+      planifierApresReponse(synchroniser);
+      return true;
     },
     [personne, id, ajouter, synchroniser],
   );
@@ -277,21 +321,20 @@ export function useProgression(personne: string, cours: CoursPrepare): Progressi
     [id, examen, ranger],
   );
 
-  // `cours` (le cours préparé) est stable tant que le cours servi l'est : l'ordonnanceur ne se
-  // recrée pas à chaque affichage.
-  const ordonnanceur = useMemo(() => ordonnanceurDuCours(cours), [cours]);
-  const etats = useMemo(() => ordonnanceur(evenements), [ordonnanceur, evenements]);
+  // La copie du rendu : celle de l'état, ou refaite si le rejeu a changé depuis. Aucun effet ne la range
+  // dans l'état (il effacerait une arrivée rangée entre le rendu et l'effet) : `ajouter` s'en charge.
+  const courant = useMemo(() => pourLeRejeu(tenu, rejeu), [tenu, rejeu]);
 
   const aujourdhui = aujourdhuiLocal();
-  // Les rebelles se dérivent du journal, une fois par journal (et par jour).
+  // Les rebelles se dérivent des fautes de la copie, une fois par copie (et par jour).
   const { fautes, rebelles, ecartes } = useMemo(
-    () => rebellesDuCours(cours, evenements, aujourdhui),
-    [cours, evenements, aujourdhui],
+    () => rebellesDuCours(cours, posables, courant.fautes, courant.journal, aujourdhui),
+    [cours, posables, courant, aujourdhui],
   );
 
   return {
-    evenements,
-    etats,
+    evenements: courant.journal,
+    etats: courant.etats,
     aujourdhui,
     fautes,
     rebelles,

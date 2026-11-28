@@ -143,13 +143,16 @@ export function journalTire(graine: number): Evenement[][] {
     .sort((x, y) => x[0].instant - y[0].instant)
     .map((groupe) => groupe.map((brouillon) => evenementDe.get(brouillon) as Evenement));
 
-  // Chaque événement de B arrive après un nombre tiré d'événements d'A ; ceux d'un même moment
-  // font une synchronisation, qui renvoie aussi des copies d'événements déjà arrivés.
+  // Chaque événement de B tire son rang, de 0 à 8 événements d'A (l'examen en compte cinq), et
+  // arrive après le premier lot d'A qui les a atteints, au dernier lot au plus tard ; ceux d'un
+  // même moment font une synchronisation, qui renvoie aussi des copies d'événements déjà arrivés.
   const dernier = lotsDeA.length;
   const momentsDeB = new Map<number, Evenement[]>();
-  let moment = 0;
   for (const brouillon of b) {
-    moment = Math.min(dernier, moment + entier(9, hasard));
+    const rang = entier(9, hasard);
+    let moment = 0;
+    let vus = 0;
+    while (vus < rang && moment < dernier) vus += lotsDeA[moment++].length;
     momentsDeB.set(moment, [
       ...(momentsDeB.get(moment) ?? []),
       evenementDe.get(brouillon) as Evenement,

@@ -324,14 +324,13 @@ export function placerDansLeJournal(
     if (egal) continue;
     aPlacer.push({ indice: bas, evenement: nouveau.evenement });
   }
-  const resultat: Evenement[] = new Array(journal.length + aPlacer.length);
-  let ecrits = 0;
+  const resultat: Evenement[] = [];
   let lus = 0;
   for (const { indice, evenement } of aPlacer) {
-    while (lus < indice) resultat[ecrits++] = journal[lus++];
-    resultat[ecrits++] = evenement;
+    while (lus < indice) resultat.push(journal[lus++]);
+    resultat.push(evenement);
   }
-  while (lus < journal.length) resultat[ecrits++] = journal[lus++];
+  while (lus < journal.length) resultat.push(journal[lus++]);
   JOURNAUX_RANGES.add(resultat);
   return resultat;
 }

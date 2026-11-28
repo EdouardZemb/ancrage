@@ -45,6 +45,10 @@ function egaleLeRejeuComplet(tenu: EtatTenu, rejeu: Rejeu, evenements: readonly 
   expect(cles(tenu.etats)).toEqual(cles(etats));
   expect(tenu.fautes).toEqual(fautes);
   expect(cles(tenu.fautes)).toEqual(cles(fautes));
+  // Les listes par unité, hors ordre des clés (hors contrat).
+  const complet = etatTenu(evenements, rejeu).parUnite;
+  expect(new Set(cles(tenu.parUnite))).toEqual(new Set(cles(complet)));
+  for (const [unite, liste] of complet) expect(ids(tenu.parUnite.get(unite))).toEqual(ids(liste));
 }
 
 it('au_lancement_la_copie_est_le_rejeu_complet', () => {
@@ -289,4 +293,96 @@ it('une_horloge_en_avance_reste_a_sa_place', () => {
 
   expect(ids(deux.parUnite.get('a1'))).toEqual([idDe(1), idDe(3), idDe(16), idDe(15)]);
   egaleLeRejeuComplet(deux, FSRS, [...JOURNAL, enAvance, puis]);
+});
+
+const T = '2026-03-02T12:00:00.000+01:00';
+
+it('un_lot_qui_touche_deux_fois_une_unite_les_garde_toutes_deux', () => {
+  const base = [
+    reponseDeTest(1, 'a1', true, T),
+    reponseDeTest(3, 'a1', true, '2026-03-04T12:00:00.000+01:00'),
+  ];
+  const lot = [
+    reponseDeTest(60, 'a1', false, '2026-03-05T12:00:00.000+01:00'),
+    reponseDeTest(61, 'a1', true, '2026-03-06T12:00:00.000+01:00'),
+  ];
+
+  const { tenu, recalculees } = apresNouveaux(etatTenu(base, LEITNER_SEUL), lot);
+
+  expect(recalculees).toEqual(new Set(['a1']));
+  expect(ids(tenu.parUnite.get('a1'))).toEqual([1, 3, 60, 61].map(idDe));
+  egaleLeRejeuComplet(tenu, LEITNER_SEUL, [...base, ...lot]);
+});
+
+it('deux_premieres_reponses_au_meme_instant_se_departagent_par_l_id', () => {
+  const base = [reponseDeTest(9, 'x1', true, T), reponseDeTest(3, 'x2', true, T)];
+  const neuve = reponseDeTest(5, 'x3', true, T);
+
+  const { tenu } = apresNouveaux(etatTenu(base, LEITNER_SEUL), [neuve]);
+
+  expect(cles(tenu.etats)).toEqual(['x2', 'x3', 'x1']);
+  egaleLeRejeuComplet(tenu, LEITNER_SEUL, [...base, neuve]);
+});
+
+it('un_examen_dont_l_unite_est_celle_d_une_reponse_ne_recalcule_rien', () => {
+  const examen: Evenement = {
+    ...examenRemisDeTest('cm5r8t23', 20, '2026-03-01T08:00:00.000+01:00'),
+    unite: 'a1',
+  };
+  const autre: Evenement = {
+    ...examenRemisDeTest('cm5r8t23', 21, '2026-03-06T08:00:00.000+01:00'),
+    unite: 'zz9',
+  };
+  for (const rejeu of TROIS) {
+    const un = apresNouveaux(etatTenu(JOURNAL, rejeu), [examen, autre]);
+    expect(un.recalculees.size).toBe(0);
+    egaleLeRejeuComplet(un.tenu, rejeu, [...JOURNAL, examen, autre]);
+    egaleLeRejeuComplet(etatTenu([...JOURNAL, examen, autre], rejeu), rejeu, [
+      ...JOURNAL,
+      examen,
+      autre,
+    ]);
+    const reponse = reponseDeTest(30, 'a1', false, '2026-03-07T08:00:00.000+01:00');
+    const deux = apresNouveaux(un.tenu, [reponse]);
+    egaleLeRejeuComplet(deux.tenu, rejeu, [...JOURNAL, examen, autre, reponse]);
+  }
+});
+
+it('une_unite_qui_n_avait_que_des_pretests_entre_au_premier_succes', () => {
+  const pretests = [
+    pretestDeTest(40, 'z1', false, '2026-03-01T08:00:00.000+01:00'),
+    pretestDeTest(41, 'a2', true, '2026-03-01T09:00:00.000+01:00'),
+    pretestDeTest(42, 'a3', true, '2026-03-01T10:00:00.000+01:00'),
+  ];
+  const suite = [
+    reponseDeTest(43, 'z1', true, '2026-03-10T08:00:00.000+01:00'),
+    reponseDeTest(44, 'a3', true, '2026-03-03T08:00:00.000+01:00'),
+    reponseDeTest(45, 'a2', false, '2026-03-05T08:00:00.000+01:00'),
+  ];
+  for (const rejeu of TROIS) {
+    let tenu = apresNouveaux(etatTenu(JOURNAL, rejeu), pretests).tenu;
+    const arrives = [...JOURNAL, ...pretests];
+    egaleLeRejeuComplet(tenu, rejeu, arrives);
+    for (const reponse of suite) {
+      tenu = apresNouveaux(tenu, [reponse]).tenu;
+      arrives.push(reponse);
+      egaleLeRejeuComplet(tenu, rejeu, arrives);
+    }
+  }
+});
+
+it('un_lot_qui_touche_une_unite_deux_fois_dont_une_datee_d_avant_sa_premiere', () => {
+  const lot = [
+    reponseDeTest(50, 'a1', false, '2026-03-05T08:00:00.000+01:00'),
+    reponseDeTest(51, 'a1', true, '2026-03-01T08:00:00.000+01:00'),
+    reponseDeTest(52, 'b1', true, '2026-03-06T08:00:00.000+01:00'),
+    reponseDeTest(53, 'b1', true, '2026-03-02T11:00:00.000+01:00'),
+    reponseDeTest(54, 'n1', true, '2026-03-02T11:30:00.000+01:00'),
+    reponseDeTest(55, 'n1', true, '2026-02-20T11:30:00.000+01:00'),
+  ];
+  for (const rejeu of TROIS) {
+    const { tenu, recalculees } = apresNouveaux(etatTenu(JOURNAL, rejeu), lot);
+    expect(recalculees).toEqual(new Set(['a1', 'b1', 'n1']));
+    egaleLeRejeuComplet(tenu, rejeu, [...JOURNAL, ...lot]);
+  }
 });

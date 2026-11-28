@@ -101,7 +101,9 @@ export function apresNouveaux(tenu: EtatTenu, nouveaux: readonly Evenement[]): A
   const touchees = new Map<string, Evenement[]>();
   for (const evenement of inconnus) {
     if (!estUneRevision(evenement)) continue;
-    touchees.set(evenement.unite, [...(touchees.get(evenement.unite) ?? []), evenement]);
+    const recues = touchees.get(evenement.unite);
+    if (recues === undefined) touchees.set(evenement.unite, [evenement]);
+    else recues.push(evenement);
   }
   if (touchees.size === 0) {
     return { tenu: { ...tenu, journal, ids }, recalculees: new Set() };
@@ -114,8 +116,8 @@ export function apresNouveaux(tenu: EtatTenu, nouveaux: readonly Evenement[]): A
   for (const [unite, recues] of touchees) {
     const avant = tenu.parUnite.get(unite);
     const liste = placerDansLeJournal(avant ?? rangerLeJournal([]), recues);
-    // Un contrat que l'outillage lit déjà : l'état d'une unité ne dépend que de ses réponses.
     parUnite.set(unite, liste);
+    // Un contrat que l'outillage lit déjà : l'état d'une unité ne dépend que de ses réponses.
     etats.set(unite, tenu.rejeu.ordonnanceur(liste).get(unite) as EtatUnite);
     fautes.set(unite, fautesDuJournal(liste).get(unite) as EtatDeRebelle);
     if (avant === undefined || avant[0].id !== liste[0].id) ordreChange = true;

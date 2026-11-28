@@ -1,13 +1,17 @@
 import { expect, it } from 'vitest';
+import { reponseDeTest } from '../evenements.fixture.js';
 import {
   comparerPositions,
   creerIdEvenement,
   type Evenement,
   estPretest,
+  estUnJournalRange,
   fusionnerEvenements,
   MODE_PRETEST,
   MODES_DE_REPONSE,
   MODES_DE_REVISION,
+  placerDansLeJournal,
+  rangerLeJournal,
   schemaEvenement,
   trierEvenements,
   VERSION_EVENEMENT,
@@ -527,4 +531,68 @@ it('fusion_garde_le_premier_recu_a_id_egal', () => {
   expect(fusionnerEvenements([premier], [autre])).toEqual([premier]);
   expect(fusionnerEvenements([autre], [premier])).toEqual([autre]);
   expect(fusionnerEvenements([premier, autre], [])).toEqual([premier]);
+});
+
+/** Une réponse à `u1` à `heure` h le 2 mars 2026 (+01:00), d'`id` `n`. */
+const aHeure = (n: number, heure: number): Evenement =>
+  reponseDeTest(n, 'u1', true, `2026-03-02T${String(heure).padStart(2, '0')}:00:00.000+01:00`);
+
+const E10 = aHeure(10, 10);
+const E11 = aHeure(11, 11);
+const E12 = aHeure(12, 12);
+
+it('ranger_le_journal_trie_et_dedoublonne', () => {
+  const donne = [E12, E10, E11, { ...E10 }];
+  const journal = rangerLeJournal(donne);
+
+  expect(journal).toEqual(fusionnerEvenements([E12, E10, E11], []));
+  expect(estUnJournalRange(journal)).toBe(true);
+  expect(estUnJournalRange([...journal])).toBe(false);
+  expect(estUnJournalRange(trierEvenements([E10]))).toBe(false);
+  expect(rangerLeJournal(journal)).toBe(journal);
+  expect(donne).toHaveLength(4);
+});
+
+it('placer_dans_le_journal_met_chaque_evenement_a_sa_place', () => {
+  const journal = rangerLeJournal([aHeure(2, 10), aHeure(4, 11), aHeure(6, 12)]);
+  const nouveaux = [aHeure(8, 13), aHeure(1, 9), aHeure(5, 11), aHeure(3, 11)];
+
+  const resultat = placerDansLeJournal(journal, nouveaux);
+
+  expect(resultat).toEqual(trierEvenements([...journal, ...nouveaux]));
+  expect(resultat.map((e) => e.id)).toEqual([1, 2, 3, 4, 5, 6, 8].map((n) => ID(n)));
+  expect(estUnJournalRange(resultat)).toBe(true);
+  expect(journal).toHaveLength(3);
+  expect(estUnJournalRange(journal)).toBe(true);
+});
+
+it('placer_ignore_une_position_deja_presente', () => {
+  const journal = rangerLeJournal([E10, E11]);
+  const neuve = aHeure(13, 13);
+
+  const resultat = placerDansLeJournal(journal, [{ ...E11 }, neuve, { ...neuve }]);
+
+  expect(resultat).toEqual([E10, E11, neuve]);
+});
+
+it('placer_rien_rend_le_meme_journal', () => {
+  const journal = rangerLeJournal([E10, E11]);
+  expect(placerDansLeJournal(journal, [])).toBe(journal);
+});
+
+it('placer_dans_un_journal_qui_n_est_pas_range_est_refuse', () => {
+  const pasRange = trierEvenements([E10]);
+  expect(() => placerDansLeJournal(pasRange, [E11])).toThrow(RangeError);
+  expect(() => placerDansLeJournal(pasRange, [E11])).toThrow("Le journal n'est pas rangé.");
+  expect(() => placerDansLeJournal(pasRange, [])).toThrow(RangeError);
+  expect(() => placerDansLeJournal(pasRange, [])).toThrow("Le journal n'est pas rangé.");
+});
+
+it('placer_garde_la_queue_du_journal_dans_l_ordre', () => {
+  const journal = rangerLeJournal([E10, E11, E12, aHeure(13, 13)]);
+  const neuve = aHeure(9, 9);
+  const aMilieu = aHeure(20, 11);
+
+  expect(placerDansLeJournal(journal, [aMilieu])).toEqual([E10, E11, aMilieu, E12, aHeure(13, 13)]);
+  expect(placerDansLeJournal(journal, [neuve])).toEqual([neuve, ...journal]);
 });

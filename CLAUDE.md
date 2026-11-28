@@ -113,7 +113,7 @@ Sur le poste, `pnpm` s'appelle par `corepack pnpm …` ; en CI, `corepack enable
   `e2e/mise-a-jour/aide-apres-faute.spec.ts` (lot M9) et
   `e2e/mise-a-jour/explication-apres-faute.spec.ts` (lot M10), chacun sur son compte et sa base.
 - `corepack pnpm mutation` : tests de mutation (Stryker) de `src/domaine/acces.ts`, de
-  `src/domaine/journal/*.ts` (tests exclus), de `src/domaine/progression/etat.ts`, `fsrs.ts`, `ordonnanceur.ts`, `rebelles.ts` et `reglages.ts`, de
+  `src/domaine/journal/*.ts` (tests exclus), de `src/domaine/progression/etat.ts`, `etat-tenu.ts`, `fsrs.ts`, `ordonnanceur.ts`, `rebelles.ts` et `reglages.ts`, de
   `src/domaine/feuilles/deroulement.ts`, `explications.ts` et `correction.ts`, de
   `src/domaine/seances/feuilles.ts`, `heute.ts`, `planning.ts`, `rythme.ts`, `pretest.ts`,
   `semestre.ts` et `revisions.ts`, de

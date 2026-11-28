@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import type { ReglagesLeitner } from '../contenu/modele.js';
-import type { Evenement, ResultatExamen } from '../journal/evenement.js';
+import { type Evenement, type ResultatExamen, rangerLeJournal } from '../journal/evenement.js';
 import { ajouterJours } from '../journal/temps.js';
 import {
   ETAT_NEUF,
@@ -526,4 +526,15 @@ it('les_examens_passes_ne_changent_pas_avec_des_pretests', () => {
     exam(2, '2026-10-17T10:00:00.000+02:00'),
   ];
   expect(examensPasses(journal)).toEqual(examensPasses([journal[1]]));
+});
+
+it('un_journal_range_se_lit_tel_quel', () => {
+  const range = rangerLeJournal(DEUX_APPAREILS);
+
+  expect(journalSansDoublon(range)).toBe(range);
+  const copie = journalSansDoublon([...range]);
+  expect(copie).not.toBe(range);
+  expect(copie).toEqual(range);
+  expect(journalDesRevisions(range)).toEqual(journalDesRevisions(DEUX_APPAREILS));
+  expect(etatsDesUnites(range, LEITNER)).toEqual(etatsDesUnites(DEUX_APPAREILS, LEITNER));
 });

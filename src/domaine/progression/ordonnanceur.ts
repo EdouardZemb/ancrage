@@ -13,6 +13,24 @@ import { etatsFsrs, type ReglagesFsrs } from './fsrs.js';
 /** Rejoue le journal et rend l'état de chaque unité qui a reçu une réponse. */
 export type Ordonnanceur = (evenements: readonly Evenement[]) => ReadonlyMap<string, EtatUnite>;
 
+/** Les réglages d'où se tire l'ordonnanceur d'un cours (M3-P3). */
+export interface ReglagesDOrdonnanceur {
+  leitner: ReglagesLeitner;
+  memoire?: ReglagesMemoire;
+  chapitreDe?: (unite: string) => string | undefined;
+}
+
+/** Ce que le rejeu par unité lit d'un cours (M11) : son ordonnanceur, et la part de chaque unité. */
+export interface Rejeu {
+  ordonnanceur: Ordonnanceur;
+  /**
+   * La part d'une unité dans l'ordre des clés que rend `ordonnanceur` : quand il scinde le journal
+   * (`par-chapitre` avec `chapitreDe`), 0 pour une unité en FSRS et 1 pour une unité en Leitner ;
+   * sinon 0 pour toutes. Dans une part, les unités viennent dans l'ordre de leur première réponse.
+   */
+  part: (unite: string) => 0 | 1;
+}
+
 /**
  * L'ordonnanceur du cours, d'après son `memoire` (M3-P3) :
  * - sans `memoire`, ou en `leitner` : Leitner pour tout le cours ;
@@ -22,11 +40,7 @@ export type Ordonnanceur = (evenements: readonly Evenement[]) => ReadonlyMap<str
  *   unité, chaque part est rejouée par son algorithme, et les deux cartes d'états se réunissent :
  *   aucune unité n'a deux états.
  */
-export function ordonnanceurDe(reglages: {
-  leitner: ReglagesLeitner;
-  memoire?: ReglagesMemoire;
-  chapitreDe?: (unite: string) => string | undefined;
-}): Ordonnanceur {
+export function ordonnanceurDe(reglages: ReglagesDOrdonnanceur): Ordonnanceur {
   const { leitner, memoire, chapitreDe } = reglages;
   if (memoire?.algorithme === 'fsrs') {
     const fsrs = reglagesFsrs(memoire);
@@ -34,11 +48,7 @@ export function ordonnanceurDe(reglages: {
   }
   if (memoire?.algorithme === 'par-chapitre' && chapitreDe !== undefined) {
     const fsrs = reglagesFsrs(memoire);
-    const chapitres = new Set(memoire.chapitres);
-    const enFsrs = (unite: string): boolean => {
-      const chapitre = chapitreDe(unite);
-      return chapitre !== undefined && chapitres.has(chapitre);
-    };
+    const enFsrs = uniteEnFsrs(memoire, chapitreDe);
     return (evenements) =>
       new Map([
         ...etatsFsrs(
@@ -52,6 +62,32 @@ export function ordonnanceurDe(reglages: {
       ]);
   }
   return (evenements) => etatsDesUnites(evenements, leitner);
+}
+
+/** L'unité suit FSRS : son chapitre est l'un des `chapitres` du manifeste (`par-chapitre`). */
+function uniteEnFsrs(
+  memoire: ReglagesMemoire,
+  chapitreDe: (unite: string) => string | undefined,
+): (unite: string) => boolean {
+  const chapitres = new Set(memoire.chapitres);
+  return (unite) => {
+    const chapitre = chapitreDe(unite);
+    return chapitre !== undefined && chapitres.has(chapitre);
+  };
+}
+
+/**
+ * Le rejeu d'un cours (M11) : son ordonnanceur, et la part de chaque unité dans l'ordre de ses
+ * clés. `part` et `ordonnanceurDe` tirent d'une seule fonction le fait qu'une unité suit FSRS.
+ */
+export function rejeuDe(reglages: ReglagesDOrdonnanceur): Rejeu {
+  const { memoire, chapitreDe } = reglages;
+  const scinde = memoire?.algorithme === 'par-chapitre' && chapitreDe !== undefined;
+  const enFsrs = scinde ? uniteEnFsrs(memoire, chapitreDe) : undefined;
+  return {
+    ordonnanceur: ordonnanceurDe(reglages),
+    part: (unite) => (enFsrs === undefined || enFsrs(unite) ? 0 : 1),
+  };
 }
 
 /** Ce que FSRS lit du manifeste : la rétention, les poids et l'examen s'ils y sont. */

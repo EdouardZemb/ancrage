@@ -2,6 +2,7 @@ import type { ReglagesLeitner } from '../contenu/modele.js';
 import {
   type Evenement,
   estPretest,
+  estUnJournalRange,
   fusionnerEvenements,
   type ResultatExamen,
 } from '../journal/evenement.js';
@@ -16,13 +17,13 @@ import { ajouterJours, jourDe } from '../journal/temps.js';
  *
  * Un événement présent deux fois (même `id`) ne compte qu'une fois, et le premier fait foi, comme
  * chez le serveur : chaque fonction rejoue le journal sans doublon (`journalSansDoublon`, ou
- * `journalDesRevisions`, qui retire aussi les pré-tests). Le jour d'un événement est son jour
- * local (`jourDe`).
+ * `journalDesRevisions`, qui retire aussi les pré-tests). Un journal rangé (`rangerLeJournal`, M11)
+ * se lit tel quel, sans être trié de nouveau. Le jour d'un événement est son jour local (`jourDe`).
  */
 
 /** Le journal dans son ordre, chaque `id` une seule fois : le premier fait foi. */
-export function journalSansDoublon(evenements: readonly Evenement[]): Evenement[] {
-  return fusionnerEvenements(evenements, []);
+export function journalSansDoublon(evenements: readonly Evenement[]): readonly Evenement[] {
+  return estUnJournalRange(evenements) ? evenements : fusionnerEvenements(evenements, []);
 }
 
 /**

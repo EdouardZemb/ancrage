@@ -13,6 +13,7 @@
     "src/domaine/progression/ordonnanceur.ts",
     "src/domaine/progression/reglages.ts",
     "src/domaine/progression/rebelles.ts",
+    "src/domaine/progression/etat-tenu.ts",
     "src/domaine/feuilles/deroulement.ts",
     "src/domaine/feuilles/explications.ts",
     "src/domaine/feuilles/correction.ts",

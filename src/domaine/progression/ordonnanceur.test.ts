@@ -7,7 +7,7 @@ import type { Evenement } from '../journal/evenement.js';
 import { ajouterJours, jourDe } from '../journal/temps.js';
 import { type EtatUnite, estDue, etatsDesUnites } from './etat.js';
 import { etatsFsrs } from './fsrs.js';
-import { ordonnanceurDe } from './ordonnanceur.js';
+import { ordonnanceurDe, rejeuDe } from './ordonnanceur.js';
 
 /*
  * NE PAS METTRE DE `describe` DANS CE FICHIER : voir le commentaire de `../acces.test.ts` (Stryker
@@ -332,4 +332,43 @@ it('en par-chapitre, un pré-test sur une carte en FSRS et un sur une carte en L
   // Les unités répondues en pré-test seulement restent neuves.
   expect(etats.has('f2')).toBe(false);
   expect(etats.has('l2')).toBe(false);
+});
+
+const FSRS_90: ReglagesMemoire = { algorithme: 'fsrs', retention: 0.9 };
+const PAR_CHAPITRE_CH1: ReglagesMemoire = {
+  algorithme: 'par-chapitre',
+  retention: 0.9,
+  chapitres: ['ch1'],
+};
+
+it('la_part_de_chaque_unite_suit_l_ordre_des_cles_de_l_ordonnanceur', () => {
+  for (const memoire of [undefined, FSRS_90]) {
+    const { part: partDe } = rejeuDe({ leitner: LEITNER, memoire, chapitreDe });
+    expect(partDe('a1')).toBe(0);
+    expect(partDe('mot1')).toBe(0);
+  }
+
+  const rejeu = rejeuDe({ leitner: LEITNER, memoire: PAR_CHAPITRE_CH1, chapitreDe });
+  expect(rejeu.part('a1')).toBe(0);
+  expect(rejeu.part('b1')).toBe(1);
+  expect(rejeu.part('mot1')).toBe(1);
+  expect([...rejeu.ordonnanceur(journalMele()).keys()]).toEqual([
+    'a1',
+    'a1:inverse',
+    'a2',
+    'b1',
+    'mot1',
+    'b1:inverse',
+  ]);
+
+  expect(rejeuDe({ leitner: LEITNER, memoire: PAR_CHAPITRE_CH1 }).part('a1')).toBe(0);
+});
+
+it('rejeu_de_rend_l_ordonnanceur_des_memes_reglages', () => {
+  for (const memoire of [undefined, FSRS_90, PAR_CHAPITRE_CH1]) {
+    const reglages = { leitner: LEITNER, memoire, chapitreDe };
+    expect(rejeuDe(reglages).ordonnanceur(journalMele())).toEqual(
+      ordonnanceurDe(reglages)(journalMele()),
+    );
+  }
 });

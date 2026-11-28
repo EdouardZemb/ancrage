@@ -25,7 +25,7 @@ const DEBUT_DU_RANG = 5;
 const FIN_DU_RANG = 9;
 
 /** L'identifiant inventé de l'unité de rang `rang` : `m` et sept chiffres. */
-function uniteInventee(rang: number): string {
+export function uniteInventee(rang: number): string {
   return `m${String(rang).padStart(7, '0')}`;
 }
 

@@ -9,10 +9,18 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/preact';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { AlgorithmeMesure } from '../../domaine/progression/mesure-rejeu.js';
+import type { MesureDeTaille } from '../../domaine/progression/mesure-rejeu.js';
 import { Mesure } from './Mesure.js';
 
-const DUREES: Record<AlgorithmeMesure, number> = { leitner: 1.5, fsrs: 40, 'par-chapitre': 20.25 };
+const DUREES: MesureDeTaille = {
+  rejeu: { leitner: 1.5, fsrs: 40, 'par-chapitre': 20.25 },
+  vue: { leitner: 0.5, fsrs: 2.25, 'par-chapitre': 1 },
+  neuve: { leitner: 0.75, fsrs: 3, 'par-chapitre': 1.5 },
+};
+const REJEU_COMPLET = 'Rejeu complet';
+const CARTE_VUE = 'Une carte déjà vue';
+const CARTE_NEUVE = 'Une carte neuve';
+const TABLEAUX = [REJEU_COMPLET, CARTE_VUE, CARTE_NEUVE];
 
 afterEach(() => {
   cleanup();
@@ -20,8 +28,10 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-function ligneDe(taille: string): HTMLElement {
-  return screen.getByRole('row', { name: new RegExp(`^${taille}`) });
+function ligneDe(tableau: string, taille: string): HTMLElement {
+  return within(screen.getByRole('table', { name: tableau })).getByRole('row', {
+    name: new RegExp(`^${taille}`),
+  });
 }
 
 describe('écran de mesure', () => {
@@ -32,7 +42,9 @@ describe('écran de mesure', () => {
 
     expect(mesurer).not.toHaveBeenCalled();
     expect(screen.getByRole('heading', { level: 2 })).toBeTruthy();
-    expect(within(ligneDe('1 000')).getAllByText('—')).toHaveLength(3);
+    for (const tableau of TABLEAUX) {
+      expect(within(ligneDe(tableau, '1 000')).getAllByText('—')).toHaveLength(3);
+    }
   });
 
   it('affiche_la_mediane_de_chaque_algorithme_au_bouton', async () => {
@@ -41,13 +53,23 @@ describe('écran de mesure', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Mesurer 10 000/ }));
 
-    await waitFor(() => expect(within(ligneDe('10 000')).getByText('40 ms')).toBeTruthy());
+    await waitFor(() =>
+      expect(within(ligneDe(REJEU_COMPLET, '10 000')).getByText('40 ms')).toBeTruthy(),
+    );
     expect(mesurer).toHaveBeenCalledTimes(1);
     expect(mesurer.mock.calls[0]?.[0]).toBe(10000);
-    expect(within(ligneDe('10 000')).getByText('1,5 ms')).toBeTruthy();
-    expect(within(ligneDe('10 000')).getByText('20,3 ms')).toBeTruthy();
-    // Les autres tailles ne sont pas mesurées.
-    expect(within(ligneDe('1 000')).getAllByText('—')).toHaveLength(3);
+    const attendues: [string, string[]][] = [
+      [REJEU_COMPLET, ['40 ms', '1,5 ms', '20,3 ms']],
+      [CARTE_VUE, ['0,5 ms', '2,3 ms', '1 ms']],
+      [CARTE_NEUVE, ['0,8 ms', '3 ms', '1,5 ms']],
+    ];
+    for (const [tableau, textes] of attendues) {
+      for (const texte of textes) {
+        expect(within(ligneDe(tableau, '10 000')).getByText(texte)).toBeTruthy();
+      }
+      // Les autres tailles ne sont pas mesurées.
+      expect(within(ligneDe(tableau, '1 000')).getAllByText('—')).toHaveLength(3);
+    }
   });
 
   it('dit_mesure_en_cours_avant_le_calcul', async () => {
@@ -88,8 +110,35 @@ describe('écran de mesure', () => {
 
     await waitFor(() => expect(mesurer).toHaveBeenCalledTimes(1));
     expect(mesurer.mock.calls[0]?.[0]).toBe(30000);
-    await waitFor(() => expect(within(ligneDe('30 000')).getByText('40 ms')).toBeTruthy());
+    await waitFor(() =>
+      expect(within(ligneDe(REJEU_COMPLET, '30 000')).getByText('40 ms')).toBeTruthy(),
+    );
+    expect(within(ligneDe(CARTE_VUE, '30 000')).getByText('2,3 ms')).toBeTruthy();
+    expect(within(ligneDe(CARTE_NEUVE, '30 000')).getByText('3 ms')).toBeTruthy();
     expect(screen.queryByText(/se figer/i)).toBeNull();
+  });
+
+  it('dit_le_seuil_d_une_reponse', () => {
+    render(<Mesure mesurer={() => DUREES} />);
+
+    expect(
+      screen.getByText(
+        'Le seuil : une réponse de plus, sous 300 ms à 30 000 réponses en FSRS, carte neuve comme carte déjà vue.',
+      ),
+    ).toBeTruthy();
+  });
+
+  it('affiche_zero_ms_sans_le_cacher', async () => {
+    const zero = { leitner: 0, fsrs: 0, 'par-chapitre': 0 };
+    render(<Mesure mesurer={() => ({ rejeu: zero, vue: zero, neuve: zero })} />);
+
+    fireEvent.click(screen.getByRole('button', { name: /Mesurer 1 000/ }));
+
+    await waitFor(() =>
+      expect(within(ligneDe(REJEU_COMPLET, '1 000')).getAllByText('0 ms')).toHaveLength(3),
+    );
+    expect(within(ligneDe(CARTE_VUE, '1 000')).getAllByText('0 ms')).toHaveLength(3);
+    expect(within(ligneDe(CARTE_NEUVE, '1 000')).getAllByText('0 ms')).toHaveLength(3);
   });
 
   it('dit_l_appareil_tel_que_le_navigateur_le_nomme', () => {
@@ -109,7 +158,9 @@ describe('écran de mesure', () => {
     fireEvent.click(screen.getByRole('button', { name: /Mesurer 1 000/ }));
 
     await waitFor(() => expect(screen.queryByText(/mesure en cours/i)).toBeNull());
-    expect(within(ligneDe('1 000')).queryByText('—')).toBeNull();
+    for (const tableau of TABLEAUX) {
+      expect(within(ligneDe(tableau, '1 000')).queryByText('—')).toBeNull();
+    }
     expect(fetchEspion).not.toHaveBeenCalled();
     expect(ouvrir).not.toHaveBeenCalled();
     expect(stockage).not.toHaveBeenCalled();

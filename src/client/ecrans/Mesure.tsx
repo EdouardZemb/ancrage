@@ -2,13 +2,16 @@ import { useState } from 'preact/hooks';
 import {
   ALGORITHMES,
   type AlgorithmeMesure,
+  type MesureDeTaille,
   mesurerLaTaille,
 } from '../../domaine/progression/mesure-rejeu.js';
 
 /*
- * L'écran de mesure, à l'adresse /mesure (M3-P7) : un outil du responsable, en français, qui chronomètre sur l'appareil
- * qui l'ouvre le rejeu d'un journal inventé par chaque algorithme de mémoire. Il ne lit ni n'écrit
- * aucune donnée : ni l'API, ni le stockage de l'appareil. Aucun écran n'y renvoie.
+ * L'écran de mesure, à l'adresse /mesure (M3-P7, M11-C5) : un outil du responsable, en français, qui
+ * chronomètre sur l'appareil qui l'ouvre le rejeu d'un journal inventé par chaque algorithme de
+ * mémoire, puis le coût d'une réponse de plus (tout le recalcul du domaine, sur un cours inventé),
+ * à une carte déjà vue et à une carte neuve. Il ne lit ni n'écrit aucune donnée : ni l'API, ni le
+ * stockage de l'appareil. Aucun écran n'y renvoie.
  */
 
 const TAILLES = [1000, 10000, 30000] as const;
@@ -23,8 +26,14 @@ const LIBELLES: Record<AlgorithmeMesure, string> = {
   'par-chapitre': 'Par chapitre',
 };
 
-type Durees = Record<AlgorithmeMesure, number>;
-type Mesurer = (taille: number) => Durees;
+type Mesurer = (taille: number) => MesureDeTaille;
+
+/** Les trois tableaux : leur légende et la mesure qu'ils montrent. */
+const TABLEAUX: readonly { cle: keyof MesureDeTaille; legende: string }[] = [
+  { cle: 'rejeu', legende: 'Rejeu complet' },
+  { cle: 'vue', legende: 'Une carte déjà vue' },
+  { cle: 'neuve', legende: 'Une carte neuve' },
+];
 
 const mesurerSurLAppareil: Mesurer = (taille) =>
   mesurerLaTaille(taille, {
@@ -41,7 +50,7 @@ const formaterTaille = (taille: number): string =>
 
 export function Mesure(props: { mesurer?: Mesurer }) {
   const mesurer = props.mesurer ?? mesurerSurLAppareil;
-  const [durees, setDurees] = useState<Partial<Record<number, Durees>>>({});
+  const [durees, setDurees] = useState<Partial<Record<number, MesureDeTaille>>>({});
   const [enCours, setEnCours] = useState<number | undefined>(undefined);
   const [aConfirmer, setAConfirmer] = useState(false);
 
@@ -63,8 +72,15 @@ export function Mesure(props: { mesurer?: Mesurer }) {
       <h2>Mesure du rejeu du journal</h2>
       <p>
         Chaque mesure fabrique en mémoire un journal inventé de {formaterTaille(UNITES)} unités et
-        le rejoue {REPETITIONS} fois par algorithme. Le tableau donne la médiane, en millisecondes.
-        Rien n'est lu ni écrit.
+        un cours inventé, puis donne, par algorithme, la médiane de {REPETITIONS} répétitions, en
+        millisecondes. « Rejeu complet » : le rejeu du journal entier, qui ne tourne plus qu'au
+        lancement et au changement de cours ou de réglages. « Une carte déjà vue » et « Une carte
+        neuve » : une réponse de plus, avec tout le recalcul du domaine qui la suit. Rien n'est lu
+        ni écrit.
+      </p>
+      <p>
+        Le seuil : une réponse de plus, sous 300 ms à 30 000 réponses en FSRS, carte neuve comme
+        carte déjà vue.
       </p>
       <p>
         Appareil : <code>{navigator.userAgent}</code>
@@ -99,33 +115,36 @@ export function Mesure(props: { mesurer?: Mesurer }) {
       {enCours !== undefined && (
         <p role="status">Mesure en cours ({formaterTaille(enCours)} réponses)…</p>
       )}
-      <table>
-        <thead>
-          <tr>
-            <th scope="col">Réponses</th>
-            {ALGORITHMES.map((algorithme) => (
-              <th scope="col" key={algorithme}>
-                {LIBELLES[algorithme]}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {TAILLES.map((taille) => {
-            const mesuree = durees[taille];
-            return (
-              <tr key={taille}>
-                <th scope="row">{formaterTaille(taille)}</th>
-                {ALGORITHMES.map((algorithme) => (
-                  <td key={algorithme}>
-                    {mesuree === undefined ? '—' : `${nombre.format(mesuree[algorithme])} ms`}
-                  </td>
-                ))}
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+      {TABLEAUX.map(({ cle, legende }) => (
+        <table key={cle}>
+          <caption>{legende}</caption>
+          <thead>
+            <tr>
+              <th scope="col">Réponses</th>
+              {ALGORITHMES.map((algorithme) => (
+                <th scope="col" key={algorithme}>
+                  {LIBELLES[algorithme]}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {TAILLES.map((taille) => {
+              const mesuree = durees[taille]?.[cle];
+              return (
+                <tr key={taille}>
+                  <th scope="row">{formaterTaille(taille)}</th>
+                  {ALGORITHMES.map((algorithme) => (
+                    <td key={algorithme}>
+                      {mesuree === undefined ? '—' : `${nombre.format(mesuree[algorithme])} ms`}
+                    </td>
+                  ))}
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      ))}
     </section>
   );
 }

@@ -254,3 +254,83 @@ export function fusionnerEvenements(a: readonly Evenement[], b: readonly Eveneme
   }
   return trierEvenements([...parId.values()]);
 }
+
+/** Les tableaux que `rangerLeJournal` et `placerDansLeJournal` ont fabriqués (M11-D1). */
+const JOURNAUX_RANGES = new WeakSet<readonly Evenement[]>();
+
+/**
+ * Un journal rangé (M11) : sans doublon, dans l'ordre du journal (`comparerPositions`), reconnu par
+ * un `WeakSet` du module. Seules ces fonctions en fabriquent ; `journalSansDoublon` le rend tel
+ * quel, sans le trier de nouveau. Une copie (`[...journal]`, `slice`) n'est pas rangée. Il n'est
+ * pas figé : le type `readonly` en interdit l'écriture (un tableau figé ralentit `filter`, `slice`
+ * et `forEach` de V8).
+ */
+export function rangerLeJournal(evenements: readonly Evenement[]): readonly Evenement[] {
+  if (JOURNAUX_RANGES.has(evenements)) return evenements;
+  const journal = fusionnerEvenements(evenements, []);
+  JOURNAUX_RANGES.add(journal);
+  return journal;
+}
+
+/** Vrai pour un tableau rendu par `rangerLeJournal` ou `placerDansLeJournal`, et pour lui seul. */
+export function estUnJournalRange(evenements: readonly Evenement[]): boolean {
+  return JOURNAUX_RANGES.has(evenements);
+}
+
+const positionDe = (evenement: Evenement): PositionDansLeJournal => ({
+  instant: Date.parse(evenement.repondu_a),
+  id: evenement.id,
+});
+
+interface Placement extends PositionDansLeJournal {
+  evenement: Evenement;
+}
+
+/**
+ * Le journal rangé `journal`, augmenté de `nouveaux`, chacun à sa place. Refuse d'abord un journal
+ * qui n'est pas rangé, même quand `nouveaux` est vide : `RangeError`, « Le journal n'est pas
+ * rangé. ». Un événement dont la position (instant et `id`) est déjà dans le journal, ou déjà
+ * placée, est ignoré. Les `id` de `nouveaux` sont absents de `journal` et distincts ; sinon le
+ * résultat n'est plus sans doublon (`apresNouveaux` le garantit).
+ *
+ * O(n + k log n) pour `k` nouveaux dans un journal de `n` : chaque nouveau trouve sa place par
+ * recherche dichotomique, et le résultat s'assemble en une seule passe.
+ */
+export function placerDansLeJournal(
+  journal: readonly Evenement[],
+  nouveaux: readonly Evenement[],
+): readonly Evenement[] {
+  if (!estUnJournalRange(journal)) throw new RangeError("Le journal n'est pas rangé.");
+  if (nouveaux.length === 0) return journal;
+  const tries: Placement[] = nouveaux
+    .map((evenement) => ({ evenement, ...positionDe(evenement) }))
+    .sort(comparerPositions);
+  const aPlacer: { indice: number; evenement: Evenement }[] = [];
+  let depuis = 0;
+  for (const [rang, nouveau] of tries.entries()) {
+    if (rang > 0 && comparerPositions(nouveau, tries[rang - 1]) === 0) continue;
+    // Le premier indice, à partir de `depuis`, dont l'événement n'est pas avant `nouveau`.
+    let bas = depuis;
+    let haut = journal.length;
+    let egal = false;
+    while (bas < haut) {
+      const milieu = (bas + haut) >>> 1;
+      const ordre = comparerPositions(positionDe(journal[milieu]), nouveau);
+      if (ordre === 0) egal = true;
+      if (ordre < 0) bas = milieu + 1;
+      else haut = milieu;
+    }
+    depuis = bas;
+    if (egal) continue;
+    aPlacer.push({ indice: bas, evenement: nouveau.evenement });
+  }
+  const resultat: Evenement[] = [];
+  let lus = 0;
+  for (const { indice, evenement } of aPlacer) {
+    while (lus < indice) resultat.push(journal[lus++]);
+    resultat.push(evenement);
+  }
+  while (lus < journal.length) resultat.push(journal[lus++]);
+  JOURNAUX_RANGES.add(resultat);
+  return resultat;
+}

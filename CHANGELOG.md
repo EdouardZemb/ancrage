@@ -1,0 +1,445 @@
+# Journal des lots
+
+Ce que chaque lot d'ancrage a livré, une entrée par lot, la plus récente d'abord. L'« État » de
+[`CLAUDE.md`](CLAUDE.md) ne dit que le présent : à la clôture d'un lot, ce qui en sort vient ici,
+tel quel. La date d'une entrée est celle de la fusion de la PR de clôture du lot ; pour le lot 1a,
+celle de sa mise en ligne ; pour le lot S3, dont l'issue reste ouverte, celle de la naissance de ce
+dépôt. Les entrées du lot 1a au lot M10 sont le texte que portait l'« État » le 28/11/2026.
+
+Les entrées d'avant le lot S3 racontent des lots passés dans le dépôt d'origine, devenu le dépôt de
+données : leurs renvois `ancrage-donnees#NNN` désignent ses issues, qui y restent, et leurs chemins
+`instance/…` sont ceux d'alors.
+
+## Lot M10 — 2026-11-28
+
+Le lot M10 a fait lire, après une faute, pourquoi la réponse est fausse (ancrage#34) :
+- trois clés facultatives sur les éléments d'une fiche : `explication` pour la bonne réponse d'une
+  question `qcm`, d'une phrase à trous et d'une paire d'appariement ; `explications_distracteurs`
+  pour les distracteurs d'une question `qcm`, partiel admis. Elles suivent la règle de l'`aide`
+  d'une carte, et leurs clés sont refusées ailleurs (`schemas.ts` et `analyse.ts`, dans
+  `src/domaine/contenu/`) ;
+- un bloc « Erklärung » (`src/client/cours/questions/Explication.tsx`) : l'explication du
+  distracteur choisi juste après le choix, celle de la bonne réponse après une faute ou à un rebelle
+  (la règle `montrerLAide` du lot M9), dans Arbeitsblätter et dans « Heute » pour un QCM ;
+  « Ergebnis » montre toujours celle de la bonne réponse, et celles des distracteurs après une
+  dernière réponse fausse ; le Quiz, la Prüfung et le pré-test n'en montrent aucune. Dans la liste
+  « Schwierige Begriffe », l'explication d'un QCM rebelle sert d'aide ;
+- une règle pure, `src/domaine/feuilles/explications.ts`, qui décide ce que l'écran montre et lit le
+  contenu sans rigueur ; elle est dans la mutation (groupe `domaine`) ;
+- `contenus:a-verifier` imprime les explications avec leur élément, et `contenus:client` les cherche
+  dans le client construit.
+
+Un cours monté ne reçoit ces clés qu'à partir de la version qui suit la `v0.22.0`, qui porte le
+lot : les schémas sont stricts, et l'image précédente, que le retour arrière remet en
+service, les refuserait (invariant 8). Le cours d'exemple, qui est dans l'image, les écrit. Ni le
+journal, ni l'API, ni le manifeste, ni la notice ne changent : rien de neuf n'est gardé.
+
+La version qui porte le lot est la `v0.22.0`, à Edouard, sans étiquette de données. Les explications
+du cours de l'instance s'écriront au dépôt de données, après la règle de version. Au staging, rien
+ne s'y voit tant que ce cours n'en porte pas ; le test de bout en bout au Pixel 7, dans
+Arbeitsblätter, est la preuve du lot.
+
+Ses décisions et ses arbitrages (« M10-C<n> », « M10-D<n> », un écart E1 et six écarts I1 à I6
+accordés les 27 et 28/11/2026) sont dans `docs/conception/lot-m10.md`.
+
+## Lot M9 — 2026-11-21
+
+Le lot M9 a fait montrer l'aide d'un élément dès la faute (ancrage#74). Sa mesure (le rapport de suivi
+avec `--depuis`) a écarté la première forme de l'issue, qui retirait la montée d'une boîte après une
+reprise du jour : le point faible est ce qui est retenu au moment de la faute. Seul le client change ;
+ni le journal, ni l'API, ni le manifeste, ni l'ordonnanceur, ni la notice :
+- `montrerLAide(rebelle, juste)` (`src/client/cours/questions/montrer-l-aide.ts`) rend `rebelle ||
+  !juste` : après une réponse fausse, l'aide se montre à tous ; une réponse juste ne la montre
+  qu'à un rebelle, comme avant. La carte saisie, la question à choix et le point de schéma la lisent ;
+- une carte retournée montre son aide au verso, à tous, avant le geste qui juge. Une saisie tolérée
+  (faute de frappe, tréma) est juste, donc sans aide ; « Fast » est une faute, donc avec ;
+- dans « Heute », la `correction` d'une affirmation et la `note` d'un schéma suivent la règle ;
+  Karteikarten suit celle d'une carte. L'onglet des schémas, Arbeitsblätter, Wortbaukasten et les
+  exercices montrent déjà la leur à tous ; le Quiz, la Prüfung et le pré-test n'en montrent aucune ;
+  la marque, la liste de Fortschritt et le calcul des rebelles ne changent pas ;
+- `AideDuRebelle` devient `AideDeLElement` (`AideEtMarque.tsx`), la classe `aide-rebelle` devient `aide` ;
+- un test de bout en bout, dans la suite des deux versions, voit l'aide de deux cartes de l'exemple
+  après une faute (`e2e/mise-a-jour/aide-apres-faute.spec.ts`). Le client est hors de Stryker : les
+  promesses sont tenues par des mutants posés à la main.
+
+La version qui porte le lot est la prochaine `vX.Y.Z`, à Edouard, sans étiquette de données. Au
+staging, Edouard voit la correction et la note dans « Heute » ; il ne voit pas l'aide d'une carte,
+dont le cours de l'instance n'a pas encore l'écriture (une PR de données), et le test de bout en bout
+en est la preuve. Une nouvelle mesure, `memoire:rapport --depuis` le jour de la mise en ligne, est
+prévue deux semaines plus tard.
+
+Ses décisions et ses arbitrages (« M9-C<n> », « M9-D<n> », cinq écarts accordés le 21/11/2026) sont
+dans `docs/conception/lot-m9.md`.
+
+## Lot M8 — 2026-11-20
+
+Le lot M8 a donné au rapport de suivi une fenêtre de jours (ancrage#73). C'est un outil du poste,
+hors de l'image : rien ne change pour l'apprenante, et aucune étiquette n'est à poser :
+- `--depuis <AAAA-MM-JJ>` : les moments, les modes et les reprises du jour ne comptent que les
+  réponses de ce jour local et des suivants, la borne ne coupant jamais un jour ; la réussite que
+  lit la projection est celle de la fenêtre (`src/outillage/memoire/`, `mesures.ts`,
+  `reprises.ts`, `cellules.ts`) ;
+- ce que la fenêtre ne borne pas : le moment d'une réponse, les boîtes, les parts vue et sûre, les
+  éléments rebelles, l'état d'où part la projection, l'espacement d'une reprise (toutes les
+  réponses du journal), la charge passée, les minutes et les personnes actives ;
+- la page dit la fenêtre, et sans `--depuis` elle est identique à l'octet près, ce que garde un test
+  d'empreinte de quatre pages (`rapport-fenetre.test.ts`) ; une date mal formée ou future rend 64 ;
+- deux limites : le jour du rapport est le jour UTC du poste, et deux rapports d'ensemble à deux
+  fenêtres, ou avec et sans fenêtre, peuvent se comparer.
+
+Ses décisions et ses arbitrages (« M8-D<n> ») sont dans `docs/conception/lot-m8.md`.
+
+## Lot M7 — 2026-11-20
+
+Le lot M7 a donné au rapport de suivi la mesure des reprises du jour (ancrage#64). C'est un outil
+du poste, hors de l'image : rien ne change pour l'apprenante, et aucune étiquette n'est à poser :
+- une reprise est une réponse à un élément déjà répondu le même jour local, celle que « Redonnée
+  le jour même » compte ; la section « Les reprises du jour » suit celle des moments et des modes
+  (`src/outillage/memoire/reprises.ts`, `rapport.ts`) ;
+- quatre tableaux de réussite ou de répartition (le rang de la reprise, les autres réponses entre
+  les deux, le mode, le nombre de reprises par élément et par jour) et l'effet au lendemain, la
+  réussite à la première réponse d'un autre jour selon les reprises faites depuis la
+  première faute ;
+- chaque tableau, sauf le dernier, a deux moitiés, « après une faute » et « après une réponse
+  juste » ; un rapport d'ensemble les donne en pourcentages entiers, deux moitiés ou réunies, ou
+  omis, et nomme une ligne refusée par une plage (« de la 2e à la 3e reprise ») ;
+- la porte de croisement, dans ses deux sens, garde le mode des reprises et l'effet au lendemain
+  contre la section des moments et des modes, par réunions de lignes. Sa promesse est fermée : tout
+  autre croisement n'est pas gardé, et la porte générale de LE-26 reste à écrire.
+
+Ses décisions et ses arbitrages (« M7-C<n> », « M7-D<n> ») sont dans `docs/conception/lot-m7.md`.
+
+## Lot M6 — 2026-11-18
+
+Le lot M6 a livré les éléments rebelles (ancrage#32). Un élément rebelle est un élément qu'une
+personne rate encore et encore ; le lot ne garde rien de nouveau :
+- le calcul se dérive du journal seul (`src/domaine/progression/rebelles.ts`, muté). La règle :
+  après un premier succès, chaque faute compte, une par jour au plus ; l'unité est rebelle quand
+  ses fautes atteignent le seuil, et trois succès de suite les remettent à zéro (pré-test exclu) ;
+- le manifeste gagne la clé facultative `rebelles.fautes` (5 par défaut, de 2 à 20), et une carte
+  gagne `aide` et `confondu_avec`. Un cours monté ne les reçoit qu'à partir de la version qui suit
+  la première étiquette posée après la `v0.19.0` ;
+- « Heute » ne repose un rebelle qu'une fois par jour : un rebelle manqué ne revient pas en fin de
+  file, et revient le lendemain. Übersicht retire ces éléments de son compte du jour. L'ordonnanceur
+  ne change pas, et les autres onglets posent un rebelle comme avant ;
+- la question d'un rebelle porte la marque « schwierig », et montre une aide après la réponse (celle
+  de la carte, ou ce que le genre porte déjà ; depuis le lot M9, toute réponse fausse la montre
+  aussi) ; le Quiz et la Prüfung n'ont ni l'une ni l'autre ;
+- la liste « Schwierige Begriffe – nochmal ansehen » de Fortschritt remplace « Schwierige Karten » :
+  tous les rebelles, par module, avec leur réponse et leur aide, en lecture seule ;
+- le rapport de suivi compte les rebelles par chapitre, et donne, pour une personne, un tableau
+  selon le seuil.
+
+Ses décisions (« M6-C<n> », « T1-D<n> », « T2-D<n> ») sont dans `docs/conception/lot-m6.md`.
+
+## Lot M5 — 2026-11-18
+
+Le lot M5 a fini la réponse écrite sur une carte (ancrage#33), qui existait depuis le prototype. Le
+lot n'ajoute aucun mode au journal :
+- une faute de frappe (une lettre, sur une réponse de six caractères ou plus) et un tréma oublié ou
+  écrit « ue » sont comptés justes et signalés sur une carte saisie ; la Prüfung reste stricte
+  (`src/domaine/cartes/saisie.ts`) ;
+- la clé facultative `pose_des_cartes` du manifeste (`ecrite` ou `retournee`) donne la valeur de la
+  case « Begriffe eintippen » tant que la personne ne l'a pas touchée ; ensuite son choix l'emporte
+  (`src/client/cours/preferences.ts`, `poseDuCours` de `src/domaine/cours/servi.ts`). Un cours monté
+  ne la reçoit qu'une version après celle qui porte le lot ;
+- « Heute » offre, sous une carte à saisir, un lien vers les cartes retournées, et un autre pour
+  revenir (`src/client/cours/onglets/Heute.tsx`).
+
+Ses décisions (« M5-D<n> ») sont dans `docs/conception/lot-m5.md`.
+
+## Lot M4 — 2026-11-17
+
+Le lot M4 a donné à un cours son planning (ancrage#30). Le cours de l'instance a le sien au staging
+depuis le 17/11/2026, par une PR du dépôt de données, et pas encore de manuels. La prod est en
+`v0.18.0` depuis le même jour, avec le planning, par l'étiquette de données `donnees-2026.11.17.1` :
+- la clé facultative `planning` du manifeste : des étapes, datées ou relatives (« en semaine 3 »),
+  chacune avec ses modules et son genre, `cours` ou `revision`. Un module qu'aucune étape ne nomme
+  reste ouvert. Un cours monté ne la reçoit qu'une version après la `v0.16.0`
+  (`src/domaine/seances/planning.ts`) ;
+- la clé facultative `manuels` : chaque module de cartes dit son manuel, son chapitre et sa Unit, et
+  « Übersicht », le choix du chapitre et la Prüfung se rangent par manuel. Un cours monté la reçoit
+  une version après la `v0.17.0` (`src/domaine/cours/manuels.ts`, `analyse-manuels.ts`) ;
+- « Heute » dit les jours avant l'examen (avec `memoire.examen`), tire ses cartes neuves des étapes
+  ouvertes à un rythme d'après l'étape (`rythme.ts`), et propose, de un à trois jours avant une
+  étape de cours, un pré-test de cinq questions au plus (`pretest.ts`). Le pré-test s'écrit au
+  journal sous un dixième mode, `pretest`, que rien de ce qui s'en dérive ne compte (ADR-0014). Il
+  s'émet depuis la `v0.18.0` : on ne redescend plus sous la `v0.17.0`, et la notice le dit ;
+- un onglet « Lernplan », à `/cours/<id>/planning`, seulement avec un planning : les étapes dans
+  l'ordre, leur état et leur retard (`semestre.ts`, `Planning.tsx`). Pendant une étape `revision`,
+  « Heute » mêle des révisions anticipées d'éléments déjà vus (`revisions.ts`). Rien de nouveau
+  n'est gardé : tout se dérive du journal, du manifeste et du jour.
+
+Ses décisions et ses arbitrages (« M4-C<n> », « A1-D<n> », « A2-D<n> », « B-D<n> », « C-D<n> »)
+sont dans `docs/conception/lot-m4.md`.
+
+## Lot M3 — 2026-11-14
+
+Le lot M3 a donné ce qu'il faut pour passer un cours monté à FSRS, ajusté et suivi (ancrage#21). Le
+cours de l'instance reste en Leitner jusqu'à son passage, qui est une PR du dépôt de données :
+- chaque réponse du journal note son mode, le geste qui l'a donnée, dans `resultat` (ADR-0013). Le
+  serveur l'accepte depuis la `v0.14.0`, le client l'émet depuis la version suivante, et la notice
+  le dit. Une fois cette version en ligne, on ne redescend plus sous la `v0.14.0` ;
+- `memoire` porte `parametres` (les 21 poids de FSRS-6), `examen` (un intervalle vaut au plus
+  la moitié des jours qui restent, et un jour au moins ; M3-P5) et l'algorithme `par-chapitre`,
+  avec ses `chapitres` en FSRS et le reste en Leitner
+  (`src/domaine/progression/ordonnanceur.ts`, `fsrs.ts`, `reglages.ts`) ;
+- l'écran `/mesure` chronomètre le rejeu du journal sur l'appareil. Le seuil de 300 ms pour 10 000
+  réponses est tenu ; un cours entier en FSRS attend ancrage#31 ;
+- deux outils du poste, hors de l'image, lisent une copie de la base : `memoire:ajuster` ajuste les
+  poids, `memoire:rapport` écrit le rapport de suivi. Le rapport d'une personne demande la date de
+  son accord ; le rapport d'ensemble n'affiche une case que si elle passe une règle unique
+  (`caseAdmise`), avec des limites déclarées (`docs/exploitation.md`, « Le rapport de suivi »).
+
+Ses décisions et ses arbitrages (« M3-P<n> », « M3-R<n> ») sont dans `docs/conception/lot-m3.md`.
+
+## Lot M2 — 2026-11-12
+
+Le lot M2 a donné au cours sa séance du jour, « Heute » (ancrage#14) :
+- « Heute » est le premier onglet, à `/cours/<id>/heute`, et l'écran sur lequel l'accueil et le
+  compte ouvrent le cours (`src/client/cours/onglets/Heute.tsx`). L'adresse nue du cours reste
+  l'aperçu ;
+- la séance mêle, en 20 éléments au plus, tout ce qui est dû aujourd'hui d'après `ordonnanceurDe`
+  (cartes, mots, points de schéma, exercices, questions fermées de fiche), les plus en retard
+  d'abord, puis des cartes neuves (`src/domaine/seances/heute.ts`). Une faute revient une fois (sauf un élément rebelle, qui ne revient pas, lot M6) ;
+- les cartes neuves viennent du chapitre choisi dans Karteikarten, et `nouvelles_par_seance` y est
+  un plafond par jour (sans planning ; avec un planning, elles suivent le rythme du lot M4) ;
+- la question de chaque onglet est un composant commun (`src/client/cours/questions/`), que l'onglet
+  et « Heute » posent tous deux. Ni l'API, ni le manifeste, ni le journal n'ont changé.
+
+Ses décisions et ses arbitrages (« M2-P<n> », « M2-R<n> ») sont dans `docs/conception/lot-m2.md`.
+
+## Lot M1 — 2026-11-12
+
+Le lot M1 a donné à chaque cours son ordonnanceur de révisions (ancrage#5, milestone « Le parcours et
+la mémoire »). Rien ne change pour l'apprenante, dont le cours reste en Leitner :
+- `ordonnanceurDe` (`src/domaine/progression/ordonnanceur.ts`) choisit Leitner ou FSRS d'après la clé
+  facultative `memoire` du manifeste, et le client l'appelle. Sans la clé, c'est Leitner ;
+- FSRS-6 rejoue le journal par `ts-fsrs`, sans hasard et en note binaire
+  (`src/domaine/progression/fsrs.ts`, ADR-0012). Les six « Fächer » se dérivent de la stabilité ;
+- le cours d'exemple est en `par-chapitre` : son premier module de cartes suit FSRS, avec un examen
+  lointain et inventé, et le reste suit Leitner (M3). Un cours monté ne reçoit `memoire` qu'une
+  version après celle qui connaît la clé (invariant 8, `docs/format-des-contenus.md`).
+
+Ses décisions et ses arbitrages (« M1-D<n> », « M1-R<n> ») sont dans `docs/conception/lot-m1.md`.
+
+## Le déploiement, aligné sur le modèle — 2026-11-12
+
+Le déploiement est aligné sur la cible `serveur` de `modele-projet` (l'alignement date du lot 2 du
+modèle, en v0.3.0 ; mis à jour en v0.10.0 le 12/11/2026) : `deploiement/` et `tests/deploiement/`
+sont gérés par le modèle (voir « Exploitation »). Ce dépôt est de nature `code` (M-0006) : la porte
+de confidentialité y refuse tout constat, au hook comme en CI. L'ancien dépôt, devenu le dépôt de
+données, est de nature `donnees` (il reste le dépôt de données), et la scission s'est faite en trois lots (S1, S2, S3). La migration du tunnel s'est faite en trois versions (N, N+1, N+2),
+jusqu'à la v0.7.2 du 27/10/2026 : `docs/exploitation.md`, « Le tunnel commun ». Les deux anciens
+tunnels sont supprimés dans Cloudflare depuis le même jour.
+
+## Lot S3 — 2026-11-07
+
+Ce dépôt est né de la scission d'`ancrage-donnees` (lot S3, ancrage-donnees#186) : un seul commit,
+d'après le modèle `modele-projet` en v0.8.1, de nature `code`. La scission est en cours jusqu'à la mise
+en prod depuis ce dépôt. Les paragraphes qui suivent racontent les lots d'avant, tels qu'ils se sont
+passés dans le dépôt d'origine : leurs renvois `ancrage-donnees#NNN` désignent les issues, qui y restent,
+et leurs chemins `instance/…` sont ceux d'alors.
+
+Le lot S3 a séparé le code et les données (ancrage-donnees#186). C'est le troisième lot de la
+scission, et rien n'y change pour l'apprenante :
+- ce dépôt, public, naît d'un seul commit, d'après le modèle en v0.8.1, de nature `code`, en mode
+  `fusion: session`. Il porte le code, le cours d'exemple, `deploiement/` et les docs en rôles. Il n'a
+  ni cours réel, ni nom d'instance, ni secret chiffré, ni licence d'usage : tous droits réservés (S3-D2), ce que dit `LICENSE` depuis la mise à jour du
+  modèle en v0.10.0 ;
+- le dépôt de données, `ancrage-donnees`, reste privé, de nature `donnees`. Il garde l'historique, les
+  issues, le cours (`contenu/`), ses instantanés (`references/`), la part de l'instance de
+  `CLAUDE.md`, le brief, le cadrage, `/feuille`, les secrets chiffrés et l'env de chaque
+  environnement ;
+- la chaîne passe à deux dépôts : la prod suit la plus haute étiquette `vX.Y.Z` d'ici et la plus haute
+  `donnees-AAAA.MM.JJ.n` des données (« Exploitation ») ;
+- la CLI de contenu lit `exemple-contenu` par défaut, et `reference` exige `--references` (S3-D4) ;
+- la recherche du cours dans le code est un hook de `.claude/settings.json`, `scripts/cours-absent.ts`,
+  et la CI du dépôt de données (S3-D5, S3-D6).
+
+## Lot S2 — 2026-11-05
+
+Le lot S2 a rendu publiable l'arbre qui entrera au dépôt public (ancrage-donnees#185). C'est le
+deuxième lot de la scission, et rien n'y change pour l'apprenante :
+- ce qui nomme l'instance était sous `instance/` : la part de `CLAUDE.md` propre à l'instance, le
+  brief, le cadrage et les valeurs du runbook ;
+- `scripts/naissance/inclure.txt` disait ce qui entre dans l'arbre, et `naissance:verifier` le
+  construisait depuis `HEAD`, puis le passait à la porte en régime code. Ils ont servi à la
+  naissance de ce dépôt, et n'y sont pas ;
+- les docs de l'arbre disent des rôles (S2-D6), et leurs renvois s'écrivent `ancrage-donnees#NNN`
+  ou `modele-projet#NNN` (S2-D8) ;
+- le job `arbre-publiable` de `ci.yml` refusait, à chaque PR, un nom, un renvoi nu ou un texte du
+  cours dans l'arbre (S2-R9). Il est parti avec la naissance : au public, la porte du socle, en
+  régime code, prend le relais, et la recherche du cours revient au hook `scripts/cours-absent.ts` et
+  à la CI du dépôt de données (S3-D5, S3-D6).
+
+Ses décisions et ses arbitrages (« S2-D<n> », « S2-R<n> ») sont dans `docs/conception/lot-s2.md`,
+avec ce qui restait pour S3 (ancrage-donnees#186), la scission.
+
+## Lot S1 — 2026-11-05
+
+Le lot S1 a sorti le cours de l'image (ancrage-donnees#184, milestone « La scission »). C'est le premier des trois
+lots de la scission ; rien n'y change pour l'apprenante :
+- le cours vit dans `instance/contenu/` et ses instantanés dans `instance/references/` (depuis S3,
+  `contenu/` et `references/` du dépôt de données). La chaîne du modèle le monte sur `/contenu`, après `VERIFIER_CONTENU` (`verifier-contenu`), et l'image
+  n'embarque plus qu'un cours d'exemple écrit à la main, `exemple-contenu/kueche/` (ADR-0011) ;
+- hors de la prod, sans contenu monté, le serveur sert l'exemple et le dit ; la prod refuse de
+  démarrer ;
+- la notice garde son texte dans le code (`src/domaine/notice-gabarit.ts`) ; ses valeurs d'instance
+  sont dans `notice.yaml`, servies par `GET /api/notice` et gardées sur le téléphone ;
+- les tests passent sur l'exemple, sans nom réel, et un garde-fou tient les chemins de données
+  (`src/outillage/garde-fou-donnees.test.ts`). L'instantané de référence porte la diffusion du
+  cours : son état « à vérifier », sa dérogation et les statuts par module.
+
+Ses décisions et ses arbitrages (« S1-D<n> », « S1-R<n> ») sont dans `docs/conception/lot-s1.md`.
+
+## Lot F3 — 2026-11-04
+
+Le lot F3 a livré la vue « Ergebnis » d'une fiche (ancrage-donnees#175) :
+- sur toute fiche entamée ou faite, un bouton ouvre une vue en lecture seule. Elle montre, dans
+  l'ordre du papier, chaque élément, sa « Lösung », et le verdict de sa dernière réponse avec sa
+  date (`src/client/cours/feuilles/ErgebnisDeFeuille.tsx`) ;
+- elle se dérive du journal du téléphone (`dernieresReponsesDatees` et `resultatsDeFeuille`, dans
+  `src/domaine/feuilles/deroulement.ts`). Rien de nouveau n'est gardé, et la vue n'est jamais une
+  séance ;
+- le job de mutation se fait en deux groupes parallèles, `domaine` et `serveur` (ancrage-donnees#156).
+
+Ses décisions et ses arbitrages (« F3-D<n> », « F3-R<n> ») sont dans `docs/conception/lot-f3.md`.
+La milestone continue : la fiche à venir, faite avant sa correction (F4, ancrage-donnees#176), le quiz calibré
+(F2, ancrage-donnees#91), le bouton « signaler » (ancrage-donnees#92), les Units 7 à 22 (ancrage-donnees#93).
+
+## Lot 2d — 2026-11-03
+
+Le lot 2d a fait la seule mise à jour de la notice avant l'ouverture à la classe (ancrage-donnees#85). Après la
+suppression d'un compte, ses autres appareils se vident :
+- sans session, le module `acces` répond `401 {"erreur":"compte_supprime"}` quand l'en-tête
+  `x-ancrage-personne` nomme un compte du registre des suppressions (100 jours). Une session valide
+  l'emporte toujours ;
+- le client garde le code `non_connecte` et y ajoute un drapeau, `ErreurApi.compteSupprime`. À
+  l'expiration de la session, l'application demande si le compte est supprimé
+  (`verifierLaSuppression`, `src/client/session-locale.ts`). Si oui, elle vide l'appareil et
+  recharge la page sur la connexion, qui le dit ;
+- la notice le dit, en français et en allemand, avec `NOTICE_VERSION` au 03/11/2026. La phrase sur
+  l'adresse IP suit le magasin de 1f-D9.
+
+Ses décisions et ses arbitrages (« 2d-D<n> », « 2d-R<n> ») sont dans `docs/conception/lot-2d.md`.
+
+## Lot 2c — 2026-11-02
+
+Le lot 2c a soldé ancrage-donnees#79 avant l'ouverture à la classe. Rien ne change pour l'apprenante. Le lot a livré :
+- `src/serveur/acces/index.ts`, la moitié serveur du module `acces`, est muté (ADR-0001). Stryker
+  reste en 10.0.x : Dependabot écarte les 10.1, deux à trois fois plus lentes ;
+- `contenus:client` décode les échappements JavaScript du client construit
+  (`desechapperJs`, `src/serveur/contenus/client.ts`) avant d'y chercher les textes de cours, et
+  cherche toujours les octets bruts.
+
+Ses décisions et ses arbitrages (« 2c-D<n> », « 2c-R<n> ») sont dans `docs/conception/lot-2c.md`.
+
+## Lot 2b — 2026-10-28
+
+Le lot 2b a soldé ancrage-donnees#81, « Au prochain passage » (ancrage-donnees#122). Pour l'apprenante, seule la mise à jour change.
+Le lot a livré :
+- une PR de documentation pure ne construit plus l'image et ne lance plus le bout en bout
+  (`src/outillage/documentation-seule.ts`) ;
+- la note des envois fait repartir les réponses qu'une restauration aurait perdues (R17) ;
+- le rechargement attend les envois, et un compte occupé ou une fiche entamée retiennent la
+  version ;
+- `analyse.ts`, `depot.ts`, `Admin.tsx`, `Examen.tsx` et `synchro.test.ts` sont découpés ;
+- un dessin n'admet plus qu'une liste blanche d'éléments SVG, et rien qui charge hors du dessin
+  (`src/domaine/contenu/dessin.ts`).
+
+Ses décisions et ses arbitrages (« 2b-D<n> », « 2b-R<n> ») sont dans `docs/conception/lot-2b.md`.
+
+## Lot 2a — 2026-10-27
+
+Le lot 2a a livré la dernière version sans vider le cache (ancrage-donnees#115) :
+- l'application passe d'elle-même à une nouvelle version, au lancement, au retour ou à une
+  navigation, jamais en pleine séance (`src/client/mise-a-jour.ts`) ;
+- le service worker prend la main sur demande, ce qui remplace la décision 16 du lot 1d ;
+- le pied de page dit la révision du téléphone quand elle diffère de celle du serveur ;
+- la preuve, `corepack pnpm e2e:mise-a-jour`, tourne en CI.
+
+Ses décisions et ses arbitrages (« 2a-D<n> », « 2a-R<n> ») sont dans `docs/conception/lot-2a.md`.
+
+## Lot F1 — 2026-10-23
+
+Le lot F1 a livré les « Arbeitsblätter », les fiches d'exercices de chaque Unit (ancrage-donnees#90, milestone
+« Les fiches de la semaine ») :
+- un type de module `feuille`, en sept genres de tâche, et l'onglet « Arbeitsblätter » ;
+- l'appariement et le classement par glisser-déposer au doigt ;
+- la Unit 1 en feuille, et des questions de fiche dans le Quiz et la Prüfung ;
+- deux points de ancrage-donnees#79 : le contenu servi en liste blanche, et la garde de `resoudreModule` ;
+- la compétence `/feuille`, pour transcrire la fiche de chaque semaine.
+
+Ses décisions et ses arbitrages (« F1-D<n> », « F1-R<n> ») sont dans `docs/conception/lot-f1.md`.
+
+## Lot 1g — 2026-10-22
+
+Le lot 1g a clos l'étape 1 (ancrage-donnees#76), sans changer l'application.
+- Dependabot surveille aussi npm, chaque lundi.
+- Les suites des lots 1b à 1e sont triées, et le cadrage de ancrage-donnees#76 garde le tri.
+
+L'étape suivante est la 2, la classe (milestone « Étape 2 — La classe ») :
+- l'accord de l'enseignante est donné, à l'oral, le 19/10/2026 (ancrage-donnees#7). Reste l'ouverture (ancrage-donnees#9) ;
+- le cours s'ouvre à la classe sans relecture préalable, par décision d'Edouard du 02/11/2026 : la
+  dérogation de diffusion est écrite dans `contenu/terminologie/cours.yaml` du dépôt de données (invariant 9).
+  Les relectures de l'enseignante (ancrage-donnees#8) et de l'allemand (ancrage-donnees#80) ne précèdent plus l'ouverture : les
+  corrections suivront les remontées ;
+- la mise à jour de la notice pour la classe (ancrage-donnees#85) est faite par le lot 2d ; le lot 2c a soldé
+  ancrage-donnees#79. Restent, avant l'ouverture, la `v0.9.0` et les gestes de ancrage-donnees#9.
+
+## Lot 1f — 2026-10-21
+
+Le lot 1f a soldé les suites du lot 1e (ancrage-donnees#65), sans rien changer pour l'apprenante :
+- l'additivité des migrations, dérivée de la base d'avant (`verifierAdditivite`), et le démarrage
+  du serveur testable (`demarrerServeur`) ;
+- une porte de duplication en CI (`duplication`), et la mutation étendue à l'export, à la purge et
+  à la suppression ;
+- un magasin de limitation de débit qui oublie l'adresse à la fin de sa fenêtre, et de petites
+  corrections de l'administration, du filet et des textes.
+
+Ses décisions et ses arbitrages (« 1f-D<n> », « 1f-R<n> ») sont dans `docs/conception/lot-1f.md`.
+
+## Lot 1e — 2026-10-18
+
+Le lot 1e a livré les droits des personnes et l'ouverture à l'apprenante :
+- l'export, le changement du nom affiché et la suppression du compte, par la personne ou par le
+  propriétaire ;
+- le registre des suppressions, rejoué à chaque restauration (`rejouer-suppressions`) ;
+- la notice de confidentialité, en allemand et en français (`/confidentialite`) ;
+- la purge, et des journaux sans donnée personnelle (ADR-0009).
+
+Ses décisions et ses arbitrages (« 1e-D<n> », « 1e-R<n> ») sont dans `docs/conception/lot-1e.md`.
+
+## Lot 1d — 2026-10-18
+
+Le lot 1d a livré l'application du prototype :
+- les 9 onglets du cours, en Preact, dans la langue du cours ;
+- la progression, en journal synchronisé depuis le téléphone (ADR-0004) ;
+- l'installation et le hors-ligne : service worker, contenu dans IndexedDB (ADR-0008).
+
+Ses décisions et ses arbitrages numérotés, auxquels le code renvoie (« décision N », « R<n> »,
+« H:<ligne> »), sont dans `docs/conception/lot-1d.md`.
+
+## Lot 1c — 2026-10-16
+
+Le lot 1c a livré la connexion et les droits :
+- connexion par passkey, sur invitation ;
+- groupes et droits par cours ;
+- une administration minimale, en français.
+
+Le compte propriétaire se crée par une commande sur le serveur (voir « Exploitation »).
+
+## Lot 1b — 2026-10-16
+
+Le lot 1b est fait. Le contenu du premier cours est dans `contenu/terminologie/` du dépôt de données
+(`instance/contenu/terminologie/` avant S3) depuis le lot S1 ; le serveur le valide au démarrage et la CI le contrôle.
+
+## Lot 1a — 2026-10-16
+
+La phase 0 (cadrage) est terminée : le cadrage, propre à l'instance (`instance/docs/cadrage.md` d'alors,
+`docs/cadrage.md` du dépôt de données), est un document figé. Le lot 1a est en
+ligne depuis le 16/10/2026. C'est le squelette livré de bout en bout : serveur, base, image, CI,
+déploiement et sauvegardes.
+- La prod suit la plus haute étiquette `vX.Y.Z` sur `https://ancrage.<domaine>` ; la version en ligne se lit sur `/api/sante`.
+- Le staging suit `main` sur `https://ancrage-staging.<domaine>`.

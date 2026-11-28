@@ -73,11 +73,18 @@ export function Mesure(props: { mesurer?: Mesurer }) {
       <p>
         Chaque mesure fabrique en mémoire un journal inventé de {formaterTaille(UNITES)} unités et
         un cours inventé, puis donne, par algorithme, la médiane de {REPETITIONS} répétitions, en
-        millisecondes. « Rejeu complet » : le rejeu du journal entier, qui ne tourne plus qu'au
-        lancement et au changement de cours ou de réglages. « Une carte déjà vue » et « Une carte
-        neuve » : une réponse de plus, avec tout le recalcul du domaine qui la suit. Rien n'est lu
-        ni écrit.
+        millisecondes. Rien n'est lu ni écrit.
       </p>
+      <ul>
+        <li>
+          « Rejeu complet » : le rejeu du journal entier, qui ne tourne plus qu'au lancement et au
+          changement de cours ou de réglages.
+        </li>
+        <li>
+          « Une carte déjà vue » et « Une carte neuve » : une réponse de plus, avec tout le recalcul
+          du domaine qui la suit.
+        </li>
+      </ul>
       <p>
         Le seuil : une réponse de plus, sous 300 ms à 30 000 réponses en FSRS, carte neuve comme
         carte déjà vue.

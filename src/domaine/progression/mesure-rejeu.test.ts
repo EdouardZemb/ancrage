@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { seuilDesRebelles } from '../cours/servi.js';
-import { schemaEvenement } from '../journal/evenement.js';
+import { type Evenement, schemaEvenement } from '../journal/evenement.js';
 import { jourDe } from '../journal/temps.js';
 import { duesDuJour, sansLesEcartes } from '../seances/heute.js';
 import { departDuPlanning } from '../seances/planning.js';
@@ -118,10 +118,12 @@ it('une_reponse_de_plus_a_un_journal_vide_est_refusee', () => {
   expect(() => reponseDePlus([], 'm0000003')).toThrow(new RangeError('Le journal est vide.'));
 });
 
-// La graine et l'unité sont trouvées une fois (boucle jetable) : le premier journal tiré où, après
-// la réponse, les rebelles, les écartés, les dues, les neuves et les révisions ne sont pas nuls.
-const GRAINE_REBELLE = 1;
-const UNITE_REBELLE = 'm0000017';
+// La graine et l'unité sont trouvées une fois (boucle jetable), et écrites en dur : après la réponse,
+// les rebelles, les écartés, les dues, les neuves et les révisions ne sont pas nuls, et les dues
+// diffèrent avec et sans les écartés (un rebelle fautif plus tôt le même jour reste dû). Sans cela,
+// retirer `sansLesEcartes` des posables ne changerait aucun compte.
+const GRAINE_REBELLE = 2;
+const UNITE_REBELLE = 'm0000000';
 
 it('le_recalcul_d_une_reponse_passe_par_chaque_calcul_de_l_ecran', () => {
   const c = contexteDeMesure(25);
@@ -176,6 +178,7 @@ it('le_recalcul_d_une_reponse_passe_par_chaque_calcul_de_l_ecran', () => {
   ]) {
     expect(compte).toBeGreaterThan(0);
   }
+  expect(recalcul.dues).toBeLessThan(duesDuJour(c.posables, apres.etats, jour).length);
 });
 
 it('la_mediane_d_une_reponse_part_toujours_de_la_meme_copie', () => {
@@ -225,6 +228,39 @@ it('la_reponse_de_plus_ne_recalcule_que_son_unite', () => {
       ...rejeu.ordonnanceur(neuve.tenu.journal).keys(),
     ]);
   }
+});
+
+it('la_mesure_d_une_taille_chronometre_une_carte_vue_puis_une_carte_neuve', () => {
+  const repetitions = 2;
+  const j = journalInvente(200, 20, 1);
+  const vue = j.at(-1)?.unite;
+  const appels: { recalculees: ReadonlySet<string>; cles: string[]; journal: Evenement[] }[] = [];
+
+  mesurerLaTaille(200, {
+    unites: 20,
+    graine: 1,
+    repetitions,
+    maintenant: () => 0,
+    surReponse: ({ apres }) =>
+      appels.push({
+        recalculees: apres.recalculees,
+        cles: [...apres.tenu.etats.keys()],
+        journal: [...apres.tenu.journal],
+      }),
+  });
+
+  const rejeux = Object.values(rejeuxDeMesure());
+  expect(appels).toHaveLength(rejeux.length * 2 * repetitions);
+  rejeux.forEach((rejeu, rang) => {
+    const siens = appels.slice(rang * 2 * repetitions, (rang + 1) * 2 * repetitions);
+    for (const appel of siens.slice(0, repetitions)) {
+      expect(appel.recalculees).toEqual(new Set([vue]));
+    }
+    for (const appel of siens.slice(repetitions)) {
+      expect(appel.recalculees).toEqual(new Set(['m0000020']));
+      expect(appel.cles).toEqual([...rejeu.ordonnanceur(appel.journal).keys()]);
+    }
+  });
 });
 
 it('le_journal_mesure_est_celui_de_la_graine', () => {

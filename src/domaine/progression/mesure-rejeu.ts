@@ -119,7 +119,9 @@ export interface RecalculDUneReponse {
  * `unitesRebelles` et `reponduesLe`, puis les écartés (`useProgression`, `rebellesDuCours`) ;
  * `departDuPlanning` (`usePlanningDuCours`) ; `sansLesEcartes`, `duesDuJour`, `neuvesDuJour`
  * (chapitre `tous`, sens `mix`, avec le planning), `revisionsDuJour` puis `sansLesEcartes`, et
- * `pretestDuJour` (« Heute »). Le jour est celui de la réponse.
+ * `pretestDuJour` (« Heute »). Le jour est celui de la réponse. N'y sont pas `etapeEnCours`,
+ * `cartesNeuves`, `joursAvantExamen` et `avecRevisions` : « Heute » les rappelle, mais aucune ne lit
+ * le journal (le planning, une file de 20 éléments, deux dates), leur coût ne dépend pas de sa taille.
  */
 export function recalculDUneReponse(
   contexte: ContexteDeMesure,
@@ -145,6 +147,8 @@ export function recalculDUneReponse(
     { chapitre: 'tous', sens: 'mix' },
     duPlanning,
   );
+  // Le second `sansLesEcartes` ne change rien ici : `revisionsDuJour` écarte déjà ce qui a été
+  // répondu le jour même. L'écran le garde, la mesure le suit (équivalent).
   const revisions = sansLesEcartes(
     revisionsDuJour(posables, modules, duJournal, duPlanning),
     ecartes,
@@ -220,6 +224,8 @@ export interface OptionsDeMesure {
   maintenant: () => number;
   /** Appelé avec le journal inventé avant de le rejouer. */
   surJournal?: (journal: readonly Evenement[]) => void;
+  /** Appelé à chaque répétition d'une réponse de plus, hors du chronomètre (voir `OptionsDUneReponse`). */
+  surReponse?: (recalcul: RecalculDUneReponse) => void;
 }
 
 export interface MesureDeTaille {
@@ -231,6 +237,11 @@ export interface MesureDeTaille {
   neuve: Record<AlgorithmeMesure, number>;
 }
 
+/** Un résultat par algorithme, dans l'ordre de `ALGORITHMES`. */
+function parAlgorithme<T>(f: (algorithme: AlgorithmeMesure) => T): Record<AlgorithmeMesure, T> {
+  return { leitner: f('leitner'), fsrs: f('fsrs'), 'par-chapitre': f('par-chapitre') };
+}
+
 /**
  * Pour un journal de `taille` réponses, par chaque algorithme : la médiane du rejeu complet, puis
  * celle d'une réponse de plus à une carte déjà vue et à une carte neuve. La copie tenue et le
@@ -239,8 +250,10 @@ export interface MesureDeTaille {
 export function mesurerLaTaille(taille: number, options: OptionsDeMesure): MesureDeTaille {
   const journal = journalInvente(taille, options.unites, options.graine);
   options.surJournal?.(journal);
+  const derniere = journal.at(-1);
+  if (derniere === undefined) throw new RangeError('Le journal est vide.');
   const contexte = contexteDeMesure(options.unites);
-  const surVue = reponseDePlus(journal, journal.at(-1)?.unite ?? uniteInventee(0));
+  const surVue = reponseDePlus(journal, derniere.unite);
   const surNeuve = reponseDePlus(journal, uniteInventee(options.unites));
   const rejeux = rejeuxDeMesure();
   const mesure = (algorithme: AlgorithmeMesure) => {
@@ -252,26 +265,10 @@ export function mesurerLaTaille(taille: number, options: OptionsDeMesure): Mesur
       neuve: medianeDUneReponse(contexte, tenu, surNeuve, options),
     };
   };
-  const mesures = {
-    leitner: mesure('leitner'),
-    fsrs: mesure('fsrs'),
-    'par-chapitre': mesure('par-chapitre'),
-  };
+  const mesures = parAlgorithme(mesure);
   return {
-    rejeu: {
-      leitner: mesures.leitner.rejeu,
-      fsrs: mesures.fsrs.rejeu,
-      'par-chapitre': mesures['par-chapitre'].rejeu,
-    },
-    vue: {
-      leitner: mesures.leitner.vue,
-      fsrs: mesures.fsrs.vue,
-      'par-chapitre': mesures['par-chapitre'].vue,
-    },
-    neuve: {
-      leitner: mesures.leitner.neuve,
-      fsrs: mesures.fsrs.neuve,
-      'par-chapitre': mesures['par-chapitre'].neuve,
-    },
+    rejeu: parAlgorithme((algorithme) => mesures[algorithme].rejeu),
+    vue: parAlgorithme((algorithme) => mesures[algorithme].vue),
+    neuve: parAlgorithme((algorithme) => mesures[algorithme].neuve),
   };
 }

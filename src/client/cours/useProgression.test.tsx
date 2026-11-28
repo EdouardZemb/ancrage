@@ -40,6 +40,8 @@ const page = vi.hoisted(() => ({
   lectures: 0,
   // Vrai : le recalcul de la copie (`apresNouveaux`) lève une exception du domaine.
   echecDuDomaine: false,
+  // Vrai : le rejeu complet (`etatTenu`) d'un journal non vide lève, comme au lancement.
+  echecDuLancement: false,
 }));
 vi.mock('../stockage/base-de-la-page.js', () => ({
   baseDeLaPage: async () => {
@@ -68,6 +70,10 @@ vi.mock('../../domaine/progression/etat-tenu.js', async (original) => {
   const reel = await original<typeof import('../../domaine/progression/etat-tenu.js')>();
   return {
     ...reel,
+    etatTenu: (...args: Parameters<typeof reel.etatTenu>) => {
+      if (page.echecDuLancement && args[0].length > 0) throw new Error('panne du domaine');
+      return reel.etatTenu(...args);
+    },
     apresNouveaux: (...args: Parameters<typeof reel.apresNouveaux>) => {
       if (page.echecDuDomaine) throw new Error('panne du domaine');
       return reel.apresNouveaux(...args);
@@ -107,6 +113,7 @@ beforeEach(async () => {
   page.apresLecture = Promise.resolve();
   page.lectures = 0;
   page.echecDuDomaine = false;
+  page.echecDuLancement = false;
 });
 
 afterEach(() => {
@@ -694,6 +701,69 @@ describe('useProgression', () => {
         expect.objectContaining({ message: 'panne du domaine' }),
       );
       expect(await evenementsDuCours(base, ALICE, ID)).toHaveLength(1);
+    } finally {
+      erreur.mockRestore();
+    }
+  });
+
+  it('les_fautes_suivent_une_reponse', async () => {
+    // Garde : sans la copie en dépendance, les rebelles gardent les fautes d'avant.
+    await ajouterEvenement(
+      page.base as BaseLocale,
+      ALICE,
+      reponseDeTest(1, 'c1000001', true, '2026-10-10'),
+    );
+    await afficher();
+    const avant = progression().fautes.get('c1000001');
+
+    await act(async () => {
+      await progression().enregistrer('c1000001', false, 'retournee');
+    });
+
+    expect(progression().fautes.get('c1000001')).not.toEqual(avant);
+  });
+
+  it('une_erreur_du_domaine_dans_la_synchronisation_n_arrete_pas_ses_suites', async () => {
+    await afficher();
+    const erreur = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      const dAilleurs = reponseDeTest(3, 'c1000001', false, '2026-10-11');
+      vi.mocked(synchroniserCours).mockImplementation(async (b, personne, idCours) => {
+        await recevoirEvenements(b, personne, idCours, [dAilleurs], 1);
+        return { etat: 'hors_ligne', enAttente: 4 };
+      });
+      page.echecDuDomaine = true;
+
+      act(() => progression().finDeSeance());
+      await waitFor(() => expect(progression().enCours).toBe(false));
+
+      expect(progression().synchro).toBe('hors_ligne');
+      expect(progression().enAttente).toBe(4);
+      expect(progression().stockageIndisponible).toBe(false);
+      expect(erreur).toHaveBeenCalledTimes(1);
+    } finally {
+      erreur.mockRestore();
+    }
+  });
+
+  it('une_erreur_du_domaine_au_lancement_n_est_pas_un_journal_illisible', async () => {
+    await ajouterEvenement(
+      page.base as BaseLocale,
+      ALICE,
+      reponseDeTest(1, 'c1000001', true, '2026-10-10'),
+    );
+    const erreur = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      page.echecDuLancement = true;
+
+      await afficher();
+
+      expect(progression().charge).toBe(true);
+      expect(synchroniserCours).toHaveBeenCalledTimes(1);
+      expect(erreur).toHaveBeenCalledWith(
+        'ancrage : le recalcul de la progression a échoué',
+        expect.objectContaining({ message: 'panne du domaine' }),
+      );
     } finally {
       erreur.mockRestore();
     }

@@ -15,7 +15,7 @@
 # --- Base de construction --------------------------------------------------------------------
 # node:24-bookworm-slim (Node 24.22.0), résolue le 2026-10-15 ; empreinte de l'index
 # multi-architecture. corepack (livré avec Node 24) installe le pnpm de `packageManager`.
-FROM node:24-bookworm-slim@sha256:dc26ae92c9fb15cf6b1d63e20f0944b2efe0f115b20e00be48fb23fceb061c54 AS base
+FROM node:24-bookworm-slim@sha256:873f586f3794f52281bd039bf02c048a0be08fde619338f9941bad1eb6b34530 AS base
 ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
 WORKDIR /app
 RUN corepack enable
@@ -44,7 +44,7 @@ RUN rm -rf node_modules \
 
 # --- Exécution ---------------------------------------------------------------------------------
 # Même base que ci-dessus, sans corepack activé ni pnpm.
-FROM node:24-bookworm-slim@sha256:dc26ae92c9fb15cf6b1d63e20f0944b2efe0f115b20e00be48fb23fceb061c54 AS execution
+FROM node:24-bookworm-slim@sha256:873f586f3794f52281bd039bf02c048a0be08fde619338f9941bad1eb6b34530 AS execution
 WORKDIR /app
 
 # `/donnees` (base SQLite) et `/sauvegardes` sont les points de montage du compose : ils

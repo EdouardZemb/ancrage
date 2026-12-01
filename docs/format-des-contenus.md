@@ -1114,15 +1114,43 @@ liens:
 - Une valeur s'affiche telle quelle : un `{…}` ou une balise qu'elle porte n'est ni remplacé ni
   interprété.
 
+## Une PR de contenu
+
+Les PR de contenu se font au dépôt de données, et leurs commandes partent du clone du code, voisin
+(S3-D4) : voir « Commandes ». Ce dépôt ne reçoit que le cours d'exemple. Les chemins ci-dessous
+visent le clone principal des données, `../ancrage-donnees` ; pour une PR qui vit dans un worktree
+des données, on y met ce worktree.
+
+- **Avant de pousser**, sur une branche du dépôt de données à jour de `origin/main` (après
+  `git fetch` et un rebase), depuis le clone du code :
+  `corepack pnpm contenus:verifier --contenu ../ancrage-donnees/contenu --base origin/main`. La CI
+  du dépôt de données fait le même contrôle contre la base de la PR.
+- **Ajouter un élément** : `contenus:id` tire son identifiant, puis `contenus:verrouiller`
+  l'inscrit dans `ids.lock`.
+- **Retirer un élément** : supprimer l'élément, et marquer sa ligne `<id> retiré` dans `ids.lock`.
+  Ne jamais supprimer une ligne de `ids.lock`.
+- **Conflit sur `ids.lock`** entre deux PR de contenu : garder les deux côtés, car le fichier ne
+  fait que grandir. Puis relancer `contenus:verifier`.
+- **Toute modification** : lancer
+  `contenus:reference --references ../ancrage-donnees/references --contenu ../ancrage-donnees/contenu`,
+  puis relire dans la PR la différence de l'instantané `references/<cours>.reference.json`.
+- **La fiche de la semaine** (les Arbeitsblätter d'une Unit, après sa correction en classe) :
+  `/feuille <zip de la Unit>`, compétence du dépôt de données (`.claude/skills/feuille/`), qui ouvre
+  sa PR là-bas. Le zip et les fichiers de l'enseignante restent hors des dépôts.
+- **Relecture de l'enseignante** : la liste imprimable se génère par
+  `corepack pnpm contenus:a-verifier`. Puis passer l'élément en `statut: "vérifié"`, avec
+  `verifie_le` dans le même objet (« Statuts »).
+
 ## Commandes
 
 La CLI de contenu (`src/serveur/contenus/cli.ts`) est un outil du poste et de la CI. Toute commande
 lit `exemple-contenu/` par défaut, ou le dossier que donne `--contenu <dossier>`. Un chemin donné se
 lit depuis le dossier courant ; le défaut, depuis la racine du dépôt. Pour le cours de l'instance, on
 lance la commande depuis le clone de ce dépôt, avec le dépôt de données à côté (S3-D4), par exemple
-`--contenu ../ancrage-donnees/contenu`.
+`--contenu ../ancrage-donnees/contenu`. Depuis le clone des données :
+`cd ../ancrage && corepack pnpm …` (`--dir` est refusé par corepack).
 
-- `corepack pnpm contenus:id [n]` tire des identifiants neufs.
+- `corepack pnpm contenus:id [n]` tire `n` identifiants neufs (un par défaut).
 - `corepack pnpm contenus:verrouiller` ajoute à `ids.lock` les identifiants du contenu qui n'y sont
   pas.
 - `corepack pnpm contenus:verifier [--base <réf>]` contrôle tout le dossier de contenu ; avec
@@ -1133,11 +1161,18 @@ lance la commande depuis le clone de ce dépôt, avec le dépôt de données à 
   différence se relit dans la PR. `--references` est obligatoire, sans défaut (code 64 sans lui) : au
   dépôt de données, c'est `references/`. `--verifier` compare sans écrire (c'est ce que fait la CI du
   dépôt de données).
+- `corepack pnpm contenus:a-verifier [dossier]` écrit la liste imprimable des éléments « à
+  vérifier » de chaque cours, en HTML et en PDF (Chromium de Playwright), dans `dossier`
+  (`dist/a-verifier` par défaut). Elle est en allemand, pour la relecture sur papier : les cartes et
+  la morphologie en tableau, les autres éléments en cadres.
 - `corepack pnpm contenus:client [dossier] [--exclure <nom>]… [--toleres <fichier>]` cherche les
-  textes des cours et les valeurs de la notice dans `dossier` (`dist/client` par défaut), hors des
-  dossiers nommés à sa racine. La CI de ce dépôt le lance sur le client construit, avec l'exemple. Celle
-  du dépôt de données le lance avec le contenu de l'instance, sur le client construit et sur le
-  `/app` de l'image (S1-D12, S3-D5).
+  textes des cours, bruts et sous leurs échappements JavaScript, avec les blancs ramenés à une
+  espace et sans la ponctuation finale, et les valeurs de la notice, qui ne sortent que par
+  `GET /api/notice`. Il cherche dans `dossier` (`dist/client` par défaut, après `build`, service
+  worker compris), hors des dossiers nommés à sa racine : il ne doit y en avoir aucun (invariant 3).
+  La CI de ce dépôt le lance sur le client construit, avec l'exemple. Celle du dépôt de données le
+  lance avec le contenu de l'instance, sur le client construit et sur le `/app` de l'image `:main`,
+  hors de `node_modules` (S1-D12, S3-D5).
 
 Dans l'image, `node dist/serveur/cli.js verifier-contenu <dossier> [<en service>]` charge un
 dossier de contenu comme le démarrage, et compare son `ids.lock` à celui de `<en service>` s'il en

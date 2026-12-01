@@ -54,143 +54,28 @@ La suite est dans les issues GitHub.
 
 ## Commandes
 
-Sur le poste, `pnpm` s'appelle par `corepack pnpm …` ; en CI, `corepack enable` suffit.
+Sur le poste, `pnpm` s'appelle par `corepack pnpm …` ; en CI, `corepack enable` suffit. Le détail
+(options, cas, codes de sortie) est dans [`docs/commandes.md`](docs/commandes.md).
 
 - `corepack pnpm test` : tests unitaires et d'intégration (vitest).
-- `corepack pnpm test:deploiement [fichier.bats]` : tests bats des scripts de déploiement, dans une
-  image Docker de test (Docker est requis). C'est `sh tests/deploiement/lancer.sh`, le banc du
-  modèle, que l'on peut aussi lancer tel quel dans Git Bash ; la CI lance la même commande.
-- `corepack pnpm lint` : Biome.
-- `corepack pnpm duplication` : jscpd sur `src/`, `e2e/` et `scripts/`, tests compris (réglages dans
-  `.jscpd.json`). Il refuse toute copie de 10 lignes ou plus (et d'au moins 50 jetons, le seuil par
-  défaut de jscpd). Les déclarations `import` ne comptent pas : deux fichiers voisins peuvent avoir
-  les mêmes. Une autre copie voulue se marque `// jscpd:ignore-start — <raison>` …
-  `// jscpd:ignore-end` ; sinon, on la retire (fixture ou aide partagée).
-- `node scripts/cours-absent.ts [--donnees <dossier>] [--commit <réf>]` : cherche les textes du cours
-  de `<donnees>/contenu` (par défaut `ANCRAGE_DONNEES`, sinon `ancrage-donnees` à côté du clone principal,
-  même depuis un worktree) dans les fichiers
-  suivis de `<réf>` (`HEAD` par défaut), sauf ceux de `<donnees>/textes-toleres.txt`. Codes : 0 aucun
-  texte ; 1 la recherche n'a pas pu tourner ; 2 un texte du cours ; 64 usage. Avec `--hook`, il lit
-  l'entrée JSON de `PreToolUse` et n'agit que sur un `git push` (S3-D6). Il rassemble les
-  commits que l'envoi publie (`git rev-list <réf> --not --remotes=<distant>`, la tête d'abord),
-  puis fait **une seule** recherche, sur les octets des blobs (`git ls-tree`, `git cat-file`),
-  sans `git archive` : les attributs de git (`export-ignore`, encodage, filtres) ne jouent pas.
-  Sous un dossier temporaire, un dossier par commit, nommé par son SHA complet : la tête posée
-  en entier, chaque autre commit avec les seuls fichiers dont le blob n'a pas encore été posé.
-  Un chemin que le disque ne sait pas écrire (`..`, un segment vide, un caractère de contrôle ;
-  sous Windows `\ : * ? " < > |` ou un point ou une espace final), ou deux noms qui se
-  confondent (la casse), fait échouer la recherche, donc refuse, comme un arbre de tête vide. Le
-  refus nomme le commit par le dossier de chaque fichier cité : le premier commit de l'envoi qui
-  porte ce contenu, la tête de la première référence d'abord ; des commits plus anciens peuvent le
-  porter aussi, et il faut retirer le texte de chacun (réécrire la branche). Le message dit « un
-  texte du cours » seulement quand la CLI en a trouvé un ; sinon, la recherche n'a pas pu tourner.
-  Au début de chaque recherche, il retire les dossiers `cours-absent-*` de plus d'une heure du
-  dossier temporaire. Il bloque aussi à son délai
-  (`"onFailure": "block"` sur le hook, `.claude/settings.json`) : sans ce champ, un hook qui
-  atteint son délai laisse passer l'envoi. Avec lui, le hook bloque aussi s'il ne peut pas
-  démarrer ou s'il plante (sans `node` 24 sur le PATH, par exemple), et alors toute commande Bash
-  ou PowerShell : le remède passe par `!`, ou par l'installation de Node 24. Il coupe la commande
-  à la première redirection (`>`, `2>`, `<`…), au premier `|`, `;`, `&&` ou `||`, et lit `/c/…`
-  donné à `git -C` comme `C:/…`.
-- `corepack pnpm types` : TypeScript, client, service worker et serveur.
-- `corepack pnpm dev:serveur` : serveur en rechargement automatique.
-- `corepack pnpm dev:client` : client Vite.
-- `corepack pnpm build` : client, serveur et migrations dans `dist/`.
-- `corepack pnpm start` : sert `dist/` (après `build`).
-- `dev:serveur` et `start` servent le cours d'exemple (`exemple-contenu/`), et le disent au
-  démarrage, sauf si `ANCRAGE_CONTENUS` désigne un autre dossier, par exemple
-  `ANCRAGE_CONTENUS=../ancrage-donnees/contenu` : le vrai cours n'est servi que s'il est désigné
-  (S1-D3).
-- `corepack pnpm e2e` : tests de bout en bout Playwright (Pixel 7), sur le serveur construit (après
-  `build`) ou sur `E2E_URL`. Le lien du propriétaire, pour le parcours de compte, est créé par
-  `cli.js` (`e2e/amorcage.ts`) ; avec `E2E_URL`, il est lu dans `E2E_LIEN_PROPRIETAIRE`.
-- `corepack pnpm e2e:mise-a-jour` : le test des deux versions (2a-D8), après `build`. Il construit
-  deux clients (`dist-e2e/a` et `dist-e2e/b`), puis les sert l'un après l'autre avec le serveur
-  construit sur `http://localhost:3100`, hors séance et en séance. `pnpm e2e` ne le lance pas.
-  La suite porte aussi le parcours de la séance du jour (`e2e/mise-a-jour/seance-du-jour.spec.ts`,
-  lot M2), qui a besoin d'un compte neuf sur une base à lui : la suite principale n'a qu'un lien
-  de propriétaire, que le parcours de compte consomme. Elle porte aussi
-  `e2e/mise-a-jour/aide-apres-faute.spec.ts` (lot M9) et
-  `e2e/mise-a-jour/explication-apres-faute.spec.ts` (lot M10), chacun sur son compte et sa base.
-- `corepack pnpm mutation` : tests de mutation (Stryker) de `src/domaine/acces.ts`, de
-  `src/domaine/journal/*.ts` (tests exclus), de `src/domaine/progression/etat.ts`, `etat-tenu.ts`, `fsrs.ts`, `ordonnanceur.ts`, `rebelles.ts` et `reglages.ts`, de
-  `src/domaine/feuilles/deroulement.ts`, `explications.ts` et `correction.ts`, de
-  `src/domaine/seances/feuilles.ts`, `heute.ts`, `planning.ts`, `rythme.ts`, `pretest.ts`,
-  `semestre.ts` et `revisions.ts`, de
-  `src/domaine/contenu/analyse-manuels.ts`, de `src/domaine/cours/manuels.ts`, de
-  `src/domaine/cartes/saisie.ts`, de `src/domaine/notice.ts` et, côté serveur, de
-  `src/serveur/acces/index.ts` (la moitié serveur du module `acces`, ADR-0001), de
-  `src/serveur/comptes/export.ts`, `purge.ts` et `suppression.ts`.
-  Échoue sous un score de 90 % ; rapport dans `reports/mutation/`. Les tests de ces fichiers n'ont
-  pas de `describe` (Stryker ne retrouve pas un test placé dans une suite). En CI, la passe se fait
-  en deux groupes parallèles, `domaine` et `serveur`, tirés de la même liste (`mutation.yml`), et
-  chacun échoue sous 90 %. Un seul groupe, au poste :
-  `corepack pnpm mutation --mutate "$(node scripts/mutation-groupe.mjs domaine)"`.
+- `corepack pnpm test:deploiement [fichier.bats]` : tests bats de `deploiement/`, dans Docker.
+- `corepack pnpm lint` : Biome ; `corepack pnpm types` : TypeScript.
+- `corepack pnpm duplication` : jscpd, qui refuse toute copie de 10 lignes ou plus.
+- `corepack pnpm mutation` : Stryker, sur `mutate` de `stryker.config.json` ; échoue sous 90 %. Les
+  tests des fichiers mutés n'ont pas de `describe`.
+- `corepack pnpm dev:serveur` et `dev:client` : le serveur et le client en développement.
+- `corepack pnpm build`, puis `start` : construit `dist/`, puis le sert. `dev:serveur` et `start`
+  servent le cours d'exemple, sauf si `ANCRAGE_CONTENUS` désigne un autre dossier (S1-D3).
+- `corepack pnpm e2e` : bout en bout Playwright (Pixel 7), après `build` ; `e2e:mise-a-jour` : le
+  test des deux versions, et les parcours qui veulent un compte neuf.
 - `corepack pnpm base:generer` : génère une migration Drizzle.
-- La CLI de contenu (`corepack pnpm contenus:…`) lit `exemple-contenu/` par défaut ; toute commande
-  accepte `--contenu <dossier>`. Celle du vrai cours se lance depuis le clone du code, avec le dépôt
-  de données à côté (S3-D4), par exemple
-  `corepack pnpm contenus:verifier --contenu ../ancrage-donnees/contenu --base origin/main` (`../ancrage-donnees` est le clone
-  principal des données ; pour une PR de contenu en worktree, `<clone ou worktree des
-  données>/contenu`), où la base
-  se lit dans le dépôt du contenu. Depuis le clone des données : `cd ../ancrage && corepack pnpm …`
-  (`--dir` est refusé par corepack).
-- `corepack pnpm contenus:verifier [--base <réf>]` : contrôle tout le dossier de contenu ; avec
-  `--base`, compare aussi `ids.lock` à celui de `<réf>`, lu dans le dépôt du contenu (c'est ce que
-  fait la CI du dépôt de données).
-- `corepack pnpm contenus:id [n]` : tire `n` identifiants neufs (un par défaut).
-- `corepack pnpm contenus:verrouiller` : ajoute à `ids.lock` les identifiants du contenu qui n'y
-  sont pas.
-- `corepack pnpm contenus:a-verifier [dossier]` : écrit la liste imprimable des éléments « à
-  vérifier » de chaque cours, en HTML et en PDF (Chromium de Playwright), dans `dossier`
-  (`dist/a-verifier` par défaut). Elle est en allemand, pour la relecture sur papier : les cartes et
-  la morphologie en tableau, les autres éléments en cadres.
-- `corepack pnpm memoire:ajuster --base <copie.sqlite> --cours <id> --contenu <dossier> [--chapitre <module de cartes>]…` :
-  outil du poste, hors de l'image
-  (`src/outillage/memoire/`, dépendance de développement `@open-spaced-repetition/binding`). Ajuste les 21
-  poids de FSRS-6 sur les journaux du cours dans une copie de la base, ouverte en lecture seule, tous
-  comptes confondus et sans rien qui nomme une personne. N'apprend que sur ce que le rejeu lit : les
-  cartes des `--chapitre` donnés ; sinon celles de `chapitres` du manifeste en `par-chapitre` ; sinon,
-  en `fsrs`, toutes les unités du cours ; sinon (Leitner) toutes les cartes. Dit combien de réponses il écarte (toute réponse de pré-test, ADR-0014, en est). Écrit le bloc
-  `parametres:` du manifeste, puis la qualité de la prédiction avant et après, sur ce filtre. Refuse une
-  copie brute en mode WAL (copier par `VACUUM INTO`). Codes : 0 ajusté ; 2 moins de 1 000 révisions
-  exploitables ; 64 usage (sans `--contenu`, ou `--chapitre` qui n'est pas un module de cartes) ; 1 base
-  ou contenu illisible, ou base en WAL. `docs/exploitation.md`, « Ajuster les paramètres de FSRS d'un cours ».
-- `corepack pnpm memoire:rapport --base <copie.sqlite> --cours <id> --contenu <dossier> --sortie <fichier.html> [--personne <identifiant> --accord <JJ/MM/AAAA>] [--jusquau <AAAA-MM-JJ>] [--depuis <AAAA-MM-JJ>] [--ecraser]` :
-  outil du poste, hors de l'image. Écrit le rapport de suivi d'un cours, une page HTML autonome et
-  privée (charge par jour, réussite selon le délai et le mode, reprises du jour (rang, autres
-  réponses entre les deux, mode, répartition des couples, première réponse d'un autre jour après une faute),
-  part vue et sûre, éléments rebelles par chapitre, projection jusqu'à l'examen par algorithme ; les
-  réponses de pré-test n'entrent dans aucune case). Sans `--personne`, rapport d'ensemble : il ne lit que les personnes actives (20
-  réponses dans les 28 jours qui finissent au jour du rapport) ; sous trois il ne garde que le nombre
-  d'éléments du cours ; toute case (jour, semaine, délai, mode, boîte, chapitre, reprise, minutes)
-  n'est gardée qu'à 3 personnes, 20 réponses et aucune personne au-delà de 70 % ; ni compte exact ni total (des
-  pourcentages entiers) ; limites déclarées (`caseAdmise`, `docs/exploitation.md`). Avec `--personne`, la date de
-  l'accord est obligatoire, et c'est une déclaration que l'outil ne contrôle pas. La sortie est
-  refusée dans un dépôt git, et une copie brute en mode WAL aussi (copier par `VACUUM INTO`).
-  `--depuis` (lot M8) : les moments, les modes et les reprises du jour ne comptent que les réponses
-  de ce jour local et des suivants (la projection lit la réussite de la fenêtre) ; l'état, la charge,
-  les minutes et les personnes actives se lisent sur tout le journal ; une date mal formée ou
-  future rend le code 64. Limite : deux rapports d'ensemble à deux fenêtres, ou avec et sans
-  fenêtre, peuvent se comparer. Codes :
-  0 écrit ; 64 usage ; 1 base, contenu, cours ou personne illisible, ou base en WAL. `docs/exploitation.md`, « Le rapport de suivi ».
-- `corepack pnpm contenus:reference --references <dossier>` : régénère l'instantané
-  `<cours>.reference.json` de chaque cours, et celui de la notice composée, `notice.json`, dans
-  `<dossier>`. `--references` est obligatoire, sans défaut : sans lui, code 64. Au dépôt de données, ce
-  dossier est `references/`. Avec `--verifier`, il compare sans écrire.
-- `corepack pnpm contenus:client [dossier] [--exclure <nom>]… [--toleres <fichier>]` : cherche des
-  textes de cours, bruts et sous leurs échappements JavaScript, avec les blancs ramenés à une espace
-  et sans la ponctuation finale, dans le client construit `dist/client` (après `build`) par
-  défaut, service worker compris, où il ne doit y en avoir aucun (invariant 3). Il y cherche aussi
-  les valeurs de la notice (`notice.yaml` du contenu), qui ne sortent que par
-  `GET /api/notice`. La CI de ce dépôt le lance sur l'exemple. Celle du dépôt de données le lance avec
-  le cours de l'instance, sur le client construit et sur le `/app` de l'image `:main`, hors de
-  `node_modules` (S1-D12, S3-D5).
-- `node dist/serveur/cli.js verifier-contenu <dossier> [<en service>]`, dans l'image : charge un
-  dossier de contenu comme le démarrage, et compare son `ids.lock` à celui de `<en service>` s'il en
-  a un ; 0 conforme, 2 non conforme, 64 usage. C'est `VERIFIER_CONTENU` de `deploiement/projet.env`.
-- `node scripts/icones.mjs` : régénère les icônes PNG de l'application installée à partir de
-  `src/client/public/icone.svg`, avec le Chromium de Playwright. Les PNG sont versionnés.
+- `corepack pnpm contenus:…` : la CLI de contenu, sur `exemple-contenu/` par défaut ou sur
+  `--contenu <dossier>` ([`docs/format-des-contenus.md`](docs/format-des-contenus.md), « Commandes »).
+- `corepack pnpm memoire:ajuster` et `memoire:rapport` : outils du poste, hors de l'image, sur une
+  copie de la base (`docs/exploitation.md`).
+- `node scripts/cours-absent.ts` : cherche les textes du cours dans les commits ; c'est aussi le
+  hook de l'envoi (« Méthode »).
+- `node scripts/icones.mjs` : régénère les icônes PNG de l'application installée.
 
 ## Ce qui fait foi
 
@@ -248,45 +133,17 @@ Sur le poste, `pnpm` s'appelle par `corepack pnpm …` ; en CI, `corepack enable
 
 ## Contenus
 
-Les règles du format sont dans `docs/format-des-contenus.md`.
+Le format, et les gestes d'une PR de contenu, sont dans
+[`docs/format-des-contenus.md`](docs/format-des-contenus.md) (« Une PR de contenu »).
 
-- **Où vit le contenu** (ADR-0011) :
-  - le vrai cours est au dépôt de données, dans `contenu/`, ses instantanés de référence dans
-    `references/`. Il n'entre jamais dans l'image : la chaîne de déploiement monte
-    l'instantané du commit de données (la tête de la branche des données en staging, la plus haute
-    étiquette `donnees-…` en prod) en lecture seule sur `/contenu`,
-    après l'avoir vérifié par `VERIFIER_CONTENU` dans un conteneur jetable ;
-  - le cours d'exemple, inventé, est dans `exemple-contenu/`, que l'image porte. Hors de la prod,
-    sans contenu monté (un dossier absent, ou qui ne porte que son `README.md`), le serveur le sert
-    et l'écrit : `contenu : l'exemple (<chemin>), aucun contenu monté`. C'est le cas au poste, en
-    CI et dans les tests de bout en bout ;
-  - la prod ne sert jamais l'exemple : sans contenu monté, elle refuse de démarrer, code 1
-    (`docs/exploitation.md`, « Voir ce qui est en ligne ») ;
-  - aucun test vitest ne lit le cours de l'instance : ils lisent l'exemple, ou `exempleDeCours()`.
-- **Les PR de contenu se font au dépôt de données**, et leurs commandes partent du clone du code,
-  voisin (S3-D4) : voir « Commandes ». Ce dépôt ne reçoit que le cours d'exemple.
-- **Avant de pousser une PR de contenu**, sur une branche du dépôt de données à jour de `origin/main`
-  (après `git fetch` et un rebase), depuis le clone du code :
-  `corepack pnpm contenus:verifier --contenu ../ancrage-donnees/contenu --base origin/main` (avec
-  `<clone ou worktree des données>/contenu` à la place de `../ancrage-donnees/contenu` quand la PR
-  vit dans un worktree des données). La CI du
-  dépôt de données fait le même contrôle contre la base de la PR.
-- **Ajouter un élément** : `contenus:id` tire son identifiant, puis `contenus:verrouiller`
-  l'inscrit dans `ids.lock`.
-- **Retirer un élément** : supprimer l'élément, et marquer sa ligne `<id> retiré` dans `ids.lock`.
-  Ne jamais supprimer une ligne de `ids.lock`.
-- **Conflit sur `ids.lock`** entre deux PR de contenu : garder les deux côtés, car le fichier ne
-  fait que grandir. Puis relancer `contenus:verifier`.
-- **Toute modification** : lancer `contenus:reference`, puis relire dans la PR la différence de
-  l'instantané `references/terminologie.reference.json` du dépôt de données
-  (`contenus:reference --references ../ancrage-donnees/references --contenu ../ancrage-donnees/contenu`,
-  ces chemins visant le clone principal des données ou, pour une PR en worktree, ce worktree).
-- **La fiche de la semaine** (les Arbeitsblätter d'une Unit, après sa correction en classe) :
-  `/feuille <zip de la Unit>`, compétence du dépôt de données (`.claude/skills/feuille/`), qui ouvre
-  sa PR là-bas. Le zip et les fichiers de l'enseignante restent hors des dépôts.
-- **Relecture de l'enseignante** : la liste imprimable se génère par
-  `corepack pnpm contenus:a-verifier`. Puis passer l'élément en `statut: "vérifié"`, avec
-  `verifie_le` dans le même objet.
+- Le vrai cours est au dépôt de données (`contenu/`, ses instantanés dans `references/`). Il n'entre
+  jamais dans l'image : la chaîne le monte en lecture seule sur `/contenu`, après `VERIFIER_CONTENU`
+  (ADR-0011).
+- Le cours d'exemple, inventé, est dans `exemple-contenu/`, que l'image porte. Sans contenu monté,
+  le serveur le sert hors de la prod, et le dit ; la prod refuse de démarrer.
+- Aucun test vitest ne lit le cours de l'instance : ils lisent l'exemple, ou `exempleDeCours()`.
+- Les PR de contenu se font au dépôt de données, leurs commandes depuis le clone du code, voisin
+  (S3-D4). Ce dépôt ne reçoit que le cours d'exemple.
 
 ## Méthode
 
@@ -313,9 +170,9 @@ en tête de ce fichier, dit quelle section lire à quelle étape. Ce qui suit es
   cours. Le hook `PreToolUse` `scripts/cours-absent.ts` (`.claude/settings.json`) le tient à
   l'envoi : il refuse tout `git push` dont un commit publié porte un texte du cours du dépôt de données
   voisin, et refuse aussi quand la recherche ne peut pas tourner ou atteint son délai de 120 s
-  (`onFailure`). Une seule recherche couvre tous les commits : son coût ne dépend presque plus de
-  leur nombre, mais d'abord de la taille de l'arbre de la tête. Sans dépôt de données à cet
-  endroit (une session à distance), il avertit et laisse passer (S3-D6).
+  (`onFailure`). S'il ne peut pas démarrer (sans Node 24), il bloque toute commande : le remède
+  passe par `!`. Sans dépôt de données à cet endroit (une session à distance), il avertit et laisse
+  passer (S3-D6). Le détail : [`docs/commandes.md`](docs/commandes.md).
 - **Les renvois** : `ancrage-donnees#NNN` pour une issue ou une PR d'avant la scission, qui restent au
   dépôt de données, et `modele-projet#NNN` pour le modèle, jamais un `#NNN` nu dans un texte durable
   (S2-D8). Dans le texte d'une PR ou d'un commit, le renvoi au dépôt de données s'écrit
@@ -334,62 +191,24 @@ tout y arrive par git.
 
 ## Exploitation
 
-Le pas-à-pas est dans `docs/exploitation.md`. L'essentiel :
+Le pas-à-pas est dans [`docs/exploitation.md`](docs/exploitation.md). Ce qu'une session doit savoir :
 
-- **La mécanique est celle du modèle** (`modele-projet`, cible `serveur`) : `deploiement/` et
-  `tests/deploiement/`, les deux actions `.github/actions/modele-image-*` et
+- **La mécanique est celle du modèle** (cible `serveur`, M-0003 à M-0006) : `deploiement/`,
+  `tests/deploiement/`, les actions `.github/actions/modele-image-*` et
   `.github/workflows/modele-version.yml` sont gérés, et ne se modifient pas ici (un défaut se
-  corrige dans `modele-projet`, puis `copier update`). Ses décisions : M-0003 à M-0006, dans
-  `docs/modele/decisions/`. Après chaque déploiement réussi, `deployer.sh` fait le ménage des
-  images du projet (`docs/exploitation.md`, « Les images »), et refuse un dossier de données vide
-  ou changé (« Débloquer un déploiement »). Ce qui est à ancrage :
-  - `deploiement/projet.env` : les commandes de la CLI, `SAUVEGARDER`, `VERIFIER` et `REPORTER`
-    (le rejeu du registre des suppressions), `REPORTER_SECTION`, et `VERIFIER_CONTENU` (le contenu
-    de l'instance, monté sur `/contenu`, depuis le dépôt de données). Un test (`src/serveur/projet-env.test.ts`) tient le
-    report et son titre dans le runbook, et `VERIFIER_CONTENU` ; le job `image` de `ci.yml` exerce
-    le report dans l'image ;
-  - `deploiement/compose.projet.yml` (l'ancien tunnel en est sorti à la version N+1), les `.cles` des
-    secrets (`TUNNEL_TOKEN` en est sorti à la version N+2), les jobs `verifier`, `deploiement` et `image` de `ci.yml`.
-  - La CLI (`src/serveur/cli.ts`) garde ses formes sur fichier tant qu'un instantané d'avant
-    l'alignement peut servir : l'ancien `restaurer.sh` s'en sert.
+  corrige dans `modele-projet`). Sont à ancrage : `deploiement/projet.env` (les commandes de la
+  CLI, dont `VERIFIER_CONTENU`), `deploiement/compose.projet.yml`, les `.cles` des secrets, et les
+  jobs `verifier`, `deploiement` et `image` de `ci.yml`. La CLI (`src/serveur/cli.ts`) garde ses
+  formes sur fichier : l'ancien `restaurer.sh` s'en sert.
 - **Deux dépôts** (M-0004, § 8) : ce dépôt porte le code, `ancrage-donnees` l'instance (`env/`,
   `secrets/`, `.sops.yaml`, `cles/`, `contenu/`). Le serveur clone les deux.
-- **Mise en ligne** :
-  - le staging suit `main` ici et la branche des données que nomme son env : il se met à jour à chaque
-    fusion sur l'un ou l'autre ;
-  - la prod suit la plus haute étiquette annotée `vX.Y.Z` d'ici, **avec l'accord d'Edouard**
-    (`modele-version.yml` publie l'image), et la plus haute étiquette `donnees-AAAA.MM.JJ.n` du dépôt
-    de données, elle aussi à Edouard ;
-  - dans les deux cas, la sonde déploie en 5 minutes au plus.
-- **Version qui échoue** : la précédente est remise en service, et la version ratée n'est jamais
-  retentée. On corrige, puis on pose une nouvelle étiquette. D'ici là, Healthchecks reste
-  « down » : c'est voulu.
-- **Retour arrière** : `bash ~/ancrage/deploiement/deployer.sh prod --retour`. Le retour vers le
-  couple d'avant la scission (une image `v0.11.x` avec le commit d'un dépôt unique) n'est pas pris
-  en charge : une étiquette de ce dépôt ne peut viser une version d'avant sa naissance. On corrige,
-  puis on pose une nouvelle étiquette.
-- **Restauration** : `bash ~/ancrage/deploiement/restaurer.sh prod <dossier> --oui`. Pour une
-  archive du Drive, ajouter `--cle /dev/stdin` : la clé hors ligne ne touche jamais le disque du
-  serveur.
-  - Le report rejoue le registre des suppressions de la base remplacée sur l'instantané
-    (`cli.js rejouer-suppressions --dossiers`), pour que les comptes supprimés depuis
-    l'instantané ne reviennent pas.
-  - Si le report échoue (base en service illisible, ou sans aucun compte, image qui ne connaît pas
-    la commande), la restauration est abandonnée sans rien changer. `--sans-report`, qui remplace
-    `--sans-registre`, la force : les comptes supprimés depuis l'instantané reviennent, et le rejeu
-    à la main est alors obligatoire (`docs/exploitation.md`, « Rejouer le registre à la main »).
-  - Données en service vides (serveur perdu) : rien à reporter, les comptes supprimés depuis
-    l'instantané reviennent ; même rejeu à la main.
-  - Un instantané d'avant l'alignement (un fichier `.sqlite`) se restaure par l'ancien
-    `restaurer.sh`, tiré de l'historique du dépôt de données (`ceb8048`, qui n'existe pas dans ce
-    dépôt public ; il demande l'historique complet du clone des données, sinon l'archive se tire du
-    poste) : `docs/exploitation.md`, « Restaurer un instantané d'avant l'alignement ».
-- **Secrets** : ils se refont sur le poste, depuis le clone du dépôt de données, par
-  `scripts/modele/secrets.ps1 refaire`, puis une PR du dépôt de données ; leurs `.cles` restent ici.
-  Un changement de secret n'entre en service en prod qu'avec l'étiquette de données suivante.
-- **Comptes** :
-  - le compte propriétaire se crée par `docker exec <conteneur> node dist/serveur/cli.js proprietaire` ;
-  - un téléphone perdu se remplace par `secours-proprietaire` ;
-  - les deux commandes écrivent un lien qui est un secret. Edouard les lance lui-même, et le lien
-    ne passe jamais par une conversation.
-- **Exercice de restauration distante** et **échéances** : propres à l'instance, voir le `CLAUDE.md` du dépôt de données.
+- **Mise en ligne** : le staging suit `main` et la branche des données que nomme son env ; la prod
+  suit la plus haute étiquette `vX.Y.Z` d'ici et la plus haute `donnees-AAAA.MM.JJ.n` des données,
+  toutes deux **à Edouard**. La sonde déploie en 5 minutes au plus.
+- **Une version qui échoue** n'est jamais retentée : la précédente revient, on corrige, puis on pose
+  une nouvelle étiquette. Le retour arrière, la restauration (avec le rejeu du registre des
+  suppressions) et les secrets sont des gestes 👤 du runbook.
+- **Comptes** : `proprietaire` et `secours-proprietaire`, de la CLI, écrivent un lien qui est un
+  secret. Edouard les lance lui-même, et le lien ne passe jamais par une conversation.
+- **Exercice de restauration distante** et **échéances** : propres à l'instance, voir le `CLAUDE.md`
+  du dépôt de données.

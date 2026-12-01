@@ -37,6 +37,7 @@ Les autres commandes sont dans [CLAUDE.md](CLAUDE.md#commandes).
 | Document | À lire quand |
 |---|---|
 | [CLAUDE.md](CLAUDE.md) | avant de travailler ici |
+| [Les commandes](docs/commandes.md) | pour le détail d'une commande : ses options, ses cas, ses codes de sortie |
 | [La méthode](docs/modele/methode.md) | pour la façon de travailler, commune aux projets nés de `modele-projet` |
 | [Les pistes](docs/pistes.md) | pour ce qui est noté sans être engagé |
 | [Le registre](docs/registre.md) | pour ce que les lots ont appris |

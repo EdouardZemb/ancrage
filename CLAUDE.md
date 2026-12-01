@@ -1,4 +1,4 @@
-@docs/modele/methode.md
+@docs/modele/essentiel.md
 
 # ancrage
 
@@ -291,7 +291,8 @@ Les règles du format sont dans `docs/format-des-contenus.md`.
 ## Méthode
 
 Le cycle d'un lot, la définition de « Fini », les commits et les questions groupées sont dans
-`docs/modele/methode.md`, importé en tête de ce fichier. Ce qui suit est propre à `ancrage`.
+`docs/modele/methode.md`, qui se lit à la demande ; l'essentiel, `docs/modele/essentiel.md`, importé
+en tête de ce fichier, dit quelle section lire à quelle étape. Ce qui suit est propre à `ancrage`.
 
 - **Une PR = un changement.**
 - **La clôture d'un lot** ajoute son entrée en tête de [`CHANGELOG.md`](CHANGELOG.md)

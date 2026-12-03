@@ -33,8 +33,8 @@ l'enseignante est donné, et le cours s'ouvre sans relecture préalable, par la 
 son manifeste (invariant 9). Reste l'ouverture, par les gestes d'ancrage-donnees#9.
 
 **La dernière chose faite** est le lot M10 (ancrage#34), une explication après une faute, porté par
-la `v0.22.0`. Les explications du cours de l'instance s'écrivent au dépôt de données, à partir de la
-version qui suit la `v0.22.0`.
+la `v0.22.0`. Les explications du cours de l'instance s'écrivent au dépôt de données depuis la
+`v0.22.1`, la version qui suit la `v0.22.0`, en prod le 03/12/2026 (sans changement du code).
 
 **La prochaine** est le lot M11, le rejeu d'une seule unité (ancrage#31), dans la milestone « Le
 parcours et la mémoire ». À côté :

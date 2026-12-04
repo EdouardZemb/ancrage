@@ -381,7 +381,8 @@ une étape `revision` les reçoit dès la version qui les livre, sans changer so
   journal ; manquée, elle revient une fois (sauf un élément rebelle, qui ne revient pas) et devient due.
 - **À l'écran** : la ligne de compte de « Heute » ajoute « · {n} zum Auffrischen », et une phrase
   dit l'étape et la raison. L'écran de fin ne propose « Nächste Runde » que pour des dues : une
-  révision n'en relance pas. La clé de la séance gagne les révisions en cinquième part, seulement
+  révision n'en relance pas, sauf après un arrêt, qui la propose dès qu'un élément est laissé
+  (lot M12, M12-D3). La clé de la séance gagne les révisions en cinquième part, seulement
   quand il y en a ; sans révision, elle est celle d'avant.
 
 **Le compte à rebours** ne dépend pas du planning : « Heute » dit « Noch {n} Tage bis zur Prüfung »

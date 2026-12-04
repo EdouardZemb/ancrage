@@ -823,6 +823,33 @@ describe('Heute', () => {
     expect(etatGarde(memoire).seance.faites).toBe(0);
   });
 
+  it('le_verdict_d_une_carte_a_saisir_affiche_a_minuit_reste_jusqu_a_la_suite', () => {
+    const memoire = new Map<string, unknown>();
+    const hier = contexteDe({ memoire });
+    hier.preferences = {
+      ...hier.preferences,
+      cartes: { ...hier.preferences.cartes, saisie: true },
+    };
+    amorcer(hier, memoire, [`${HERZ}:inverse`, LEBER]);
+    rendreDansLeCours(<Heute />, hier);
+    fireEvent.input(screen.getByLabelText(t.cartes_saisie_etiquette), {
+      target: { value: 'Herz' },
+    });
+    cliquer(t.cartes_verifier);
+    const cleDHier = etatGarde(memoire).cle;
+    cleanup();
+
+    const demain = contexteDe({ memoire, aujourdhui: '2026-10-18' });
+    demain.preferences = hier.preferences;
+    rendreDansLeCours(<Heute />, demain);
+
+    expect(etatGarde(memoire).cle).toBe(cleDHier);
+    cliquer(t.cartes_suivante);
+
+    expect(demain.enregistrer).toHaveBeenCalledExactlyOnceWith(`${HERZ}:inverse`, true, 'saisie');
+    expect(etatGarde(memoire).cle.startsWith('2026-10-18|')).toBe(true);
+  });
+
   it('le_lien_d_arret_en_francais', () => {
     const fr = TEXTES_COURS.fr;
     const memoire = new Map<string, unknown>();

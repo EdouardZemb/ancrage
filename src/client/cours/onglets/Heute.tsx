@@ -130,6 +130,15 @@ export interface EtatDeHeute {
 }
 
 /**
+ * Un verdict est affiché sur la question de tête (M12-D3, M12-D5) : la tête est jugée et attend sa
+ * suite, ou c'est une carte à saisir vérifiée, dont la réponse n'est rangée qu'à « Weiter ».
+ */
+export function verdictAffiche(etat: Pick<EtatDeHeute, 'question' | 'repondue'>): boolean {
+  const { question, repondue } = etat;
+  return repondue !== null || (question?.genre === 'carte' && question.etat.verdict !== null);
+}
+
+/**
  * La clé d'une séance : le jour, les identifiants des dues du moment, ceux des cartes neuves
  * candidates, puis le quota du jour (M2-P6, M2-P9, B-D7). Le rythme y entre par ces candidates et
  * ce quota. Une carte neuve répondue ailleurs, ou un changement de chapitre dans Karteikarten sans
@@ -325,8 +334,9 @@ export function Heute() {
   // (une application restée ouverte la nuit), finie ou non, sans verdict affiché (M12-D5) : on
   // recompose. Un verdict affiché reste sous les yeux jusqu'à sa suite.
   let etat = courante;
-  const avantLePremierGeste = courante.seance.faites === 0 && courante.repondue === null;
-  const dUnAutreJour = !courante.cle.startsWith(`${aujourdhui}|`) && courante.repondue === null;
+  // Une carte à saisir vérifiée est déjà un geste : son verdict reste sous les yeux.
+  const avantLePremierGeste = courante.seance.faites === 0 && !verdictAffiche(courante);
+  const dUnAutreJour = !courante.cle.startsWith(`${aujourdhui}|`) && !verdictAffiche(courante);
   if ((courante.cle !== cle && avantLePremierGeste) || dUnAutreJour) {
     etat = composer();
   }
@@ -617,9 +627,7 @@ export function Heute() {
           qcm={tete.element.genre === 'qcm' ? tete.element.question : undefined}
         />
       )}
-      {(seance.faites > 0 ||
-        repondue !== null ||
-        (question.genre === 'carte' && question.etat.verdict !== null)) && (
+      {(seance.faites > 0 || verdictAffiche(etat)) && (
         <p class="muted">
           <button type="button" class="linkbtn" onClick={arreter}>
             {t.heute_arreter}

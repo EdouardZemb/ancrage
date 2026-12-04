@@ -6,6 +6,7 @@ import type { Evenement } from '../journal/evenement.js';
 import { type EtatUnite, etatsDesUnites } from '../progression/etat.js';
 import {
   apresReponseDuJour,
+  arreterLaSeance,
   bilanDuJour,
   cartesNeuves,
   composerSeance,
@@ -451,6 +452,52 @@ it('bilan_du_jour_un_element_manque_deux_fois_compte_une_fois_et_aucun_juste', (
 
 it('bilan_du_jour_sans_retour_les_elements_sont_les_reponses', () => {
   expect(bilanDuJour(seance([], { faites: 5, justes: 4 }))).toEqual({ elements: 5, justes: 4 });
+});
+
+/* L'arrêt d'une séance avant sa fin (M12-D1). */
+
+it('arreter_vide_la_file_sans_rien_juger', () => {
+  const [a, b, c] = lesPosables();
+
+  const arretee = arreterLaSeance(seance([b, c], { revenus: [a.id], faites: 3, justes: 1 }));
+
+  expect(arretee).toEqual({ file: [], revenus: [a.id], faites: 3, justes: 1 });
+});
+
+it('arreter_retire_un_revenu_pas_repris', () => {
+  const [a, b] = lesPosables();
+  // Une réponse fausse à `a`, remis en fin de file derrière `b`, puis l'arrêt.
+  const apres = apresReponseDuJour(seance([a, b]), false);
+
+  const arretee = arreterLaSeance(apres);
+
+  expect(arretee).toEqual({ file: [], revenus: [], faites: 1, justes: 0 });
+  expect(bilanDuJour(arretee)).toEqual({ elements: 1, justes: 0 });
+});
+
+it('arreter_garde_un_revenu_repris', () => {
+  const [a, b, c] = lesPosables();
+  // `a` manqué deux fois, sorti ; `b` manqué une fois, encore dans la file.
+  const arretee = arreterLaSeance(seance([c, b], { revenus: [a.id, b.id], faites: 3, justes: 0 }));
+
+  expect(arretee.revenus).toEqual([a.id]);
+  expect(bilanDuJour(arretee)).toEqual({ elements: 2, justes: 0 });
+});
+
+it('arreter_une_file_vide_rend_une_seance_egale', () => {
+  const [a] = lesPosables();
+  const finie = seance([], { revenus: [a.id], faites: 2, justes: 1 });
+
+  expect(arreterLaSeance(finie)).toEqual(finie);
+});
+
+it('arreter_ne_change_pas_la_seance_d_entree', () => {
+  const [a, b] = lesPosables();
+  const avant = seance([b, a], { revenus: [a.id], faites: 1 });
+
+  arreterLaSeance(avant);
+
+  expect(avant).toEqual({ file: [b, a], revenus: [a.id], faites: 1, justes: 0 });
 });
 
 it('cartes_neuves_ne_garde_que_les_cartes_de_la_boite_zero', () => {

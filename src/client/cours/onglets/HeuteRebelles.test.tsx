@@ -636,6 +636,61 @@ describe('Heute, les rebelles à une étape de révision et selon le sens', () =
     expect(etatGarde(apres).revisions).toEqual(expect.arrayContaining(revisables.slice(1)));
   });
 
+  /* L'arrêt de la séance avec un rebelle (M12-D3). */
+
+  it('arreter_apres_un_rebelle_juge_faux_ne_le_laisse_pas', () => {
+    const memoire = new Map<string, unknown>();
+    const contexte = contexteDe({ memoire, evenements: [...rebelle(QCM), ...fragile(LEBER)] });
+    rendreDansLeCours(<Heute />, contexte);
+    expect(etatGarde(memoire).seance.file.map(({ id }) => id)).toEqual([QCM, LEBER]);
+    const fausse = boutons().find((b) => texteDe(b) !== 'über dem Mass') as HTMLButtonElement;
+    fireEvent.click(fausse);
+    expect(etatGarde(memoire).repondue).toBe(false);
+
+    cliquer(t.heute_arreter);
+
+    // Le rebelle manqué sort sans revenir (T2-D3) : seul Leber est laissé.
+    expect(screen.getByText(new RegExp(t.heute_laisses_1))).toBeTruthy();
+    expect(etatGarde(memoire).arretee).toBe(1);
+  });
+
+  it('arreter_sous_une_carte_rebelle_a_saisir_jugee_la_note_repondue', () => {
+    const memoire = new Map<string, unknown>();
+    const inverse = `${HERZ}:inverse`;
+    const contexte = contexteDe({
+      memoire,
+      evenements: [...rebelle(inverse), ...fragile(LEBER)],
+      saisie: true,
+    });
+    rendreDansLeCours(<Heute />, contexte);
+    expect(etatGarde(memoire).seance.file.map(({ id }) => id)).toEqual([inverse, LEBER]);
+    fireEvent.input(screen.getByLabelText(t.cartes_saisie_etiquette), {
+      target: { value: 'Nichts' },
+    });
+    cliquer(t.cartes_verifier);
+
+    cliquer(t.heute_arreter);
+
+    expect(contexte.enregistrer).toHaveBeenCalledExactlyOnceWith(inverse, false, 'saisie');
+    expect((memoire.get(CLE_REBELLES_REPONDUS) as { ids: string[] }).ids).toEqual([inverse]);
+    // Rebelle manqué : il sort, Leber seul est laissé.
+    expect(etatGarde(memoire).arretee).toBe(1);
+  });
+
+  it('l_ecran_d_arret_porte_le_lien_vers_les_rebelles', () => {
+    const contexte = contexteDe({
+      evenements: [...rebelle(HERZ), ...fragile(LEBER), ...fragile(NIERE)],
+    });
+    rendreDansLeCours(<Heute />, contexte);
+    cliquer(t.cartes_retourner);
+    cliquer(t.cartes_su);
+
+    cliquer(t.heute_arreter);
+
+    expect(screen.getByRole('heading', { name: t.heute_arretee })).toBeTruthy();
+    expect(screen.getByRole('button', { name: LIEN })).toBeTruthy();
+  });
+
   it('le_sens_direct_manque_revient_et_le_sens_inverse_rebelle_manque_sort', () => {
     const contexte = contexteDe({
       evenements: [

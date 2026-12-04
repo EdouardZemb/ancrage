@@ -85,6 +85,9 @@ parties:
 - Les règles de structure restent : au moins une partie, une tâche, un élément ; les termes
   uniques ; les cibles uniques, autant que de paires ; les catégories écrites une fois ; les trous
   en `___` ; une `liste` sans doublon.
+- Trois règles que les réponses imposaient sans les dire s'écrivent : une phrase a au moins un
+  trou ; un classement a au moins une catégorie ; une `liste`, si elle est écrite, a au moins un
+  mot. Sans elles, une fiche où il n'y a rien à remplir passerait l'analyse.
 
 ### F4-S2 — La forme servie : un type de module à lui
 
@@ -111,7 +114,9 @@ Elle tient par construction, et chaque étage a son test :
   comme une clé inconnue, avec son lieu ;
 - **l'API** : le test des clés servies (`cles_servies_de_chaque_type_de_module`) donne la liste
   exacte des clés du nouveau type ;
-- **le client construit** : `contenus:client` y cherche déjà les textes du cours.
+- **le client construit** : `contenus:client` y cherche les textes du cours, une fois les textes
+  de la fiche à venir ajoutés à `textesDuCours` ; le hook `scripts/cours-absent.ts` les cherche
+  alors aussi dans les commits du dépôt public.
 
 Ce que la garantie ne couvre pas, et que l'issue accepte : les cartes du cours, qui donnent une part
 des réponses, restent servies.
@@ -124,7 +129,7 @@ identifiants gardés (invariant 4). Le module redevient un `feuille` servi tel q
 **Si la correction change la structure**, la saisie d'un élément n'est jugée que si elle a encore
 un sens :
 
-- un élément retiré (marqué `retiré` dans `ids.lock`) : sa saisie est effacée ;
+- un élément absent de la fiche corrigée (retiré du contenu) : sa saisie est effacée ;
 - un élément ajouté : il n'a pas de saisie, et reste « jamais répondu » ;
 - une saisie qui n'a plus la forme de l'élément corrigé (un nombre de trous différent, un choix qui
   n'est plus une option, une cible ou une catégorie qui n'existe plus) : elle n'est **pas jugée**,
@@ -149,7 +154,9 @@ fiche : `saisies/<personne>/<cours>/<feuille>`. **La version de la base ne chang
   (`vrai-faux`), un texte par trou (`trous`), un texte tapé (`orthographe`, `ouverte`), le texte de
   la cible choisie pour chaque terme (`appariement`), la catégorie choisie (`classement`).
 - Elle est relue sans rigueur : une valeur qui n'a pas la forme attendue est ignorée, sans planter.
-- **Par personne** : `reserverA` efface les saisies d'une autre personne, comme le reste ; la
+- **Par personne** : `reserverA`, qui n'efface aujourd'hui dans `etat` que `moi`, efface aussi les
+  clés `saisies/` d'une autre personne, **dès la version N** : c'est la version que le retour
+  arrière remet en service une fois N+1 en ligne, et elle doit tenir la règle ; la
   déconnexion les efface avec tout ce qui n'est pas une file d'envoi (`viderSaufLesFiles`, que
   rien ne change), et la notice le dit déjà (« Beim Abmelden wird alles gelöscht »).
 - **Le ménage** : les saisies d'une fiche qui n'est plus au cours, ni à venir ni corrigée, sont
@@ -190,8 +197,9 @@ fiche : `saisies/<personne>/<cours>/<feuille>`. **La version de la base ne chang
   saisie : c'est le moment où l'apprenante a répondu, et il ordonne le journal avant toute réponse
   donnée après la correction.
 - **D'un seul tenant** : les événements entrent au journal local et à la file, et les saisies
-  jugées ou écartées quittent `etat`, **dans une seule transaction**. Une coupure en route ne
-  rejuge rien deux fois sous des `id` différents.
+  jugées ou écartées quittent `etat`, **dans une seule transaction**, par une fonction nouvelle :
+  `ajouterEvenements` n'ouvre que `evenements` et `file`. Une coupure en route ne rejuge rien deux
+  fois sous des `id` différents.
 - **Ce qui s'en voit** : la liste montre la fiche comme une fiche faite ou entamée, son score et
   « Ergebnis » ; « Fehler wiederholen » reprend les éléments faux. Aucun message de plus.
 

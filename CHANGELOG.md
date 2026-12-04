@@ -10,6 +10,40 @@ Les entrées d'avant le lot S3 racontent des lots passés dans le dépôt d'orig
 données : leurs renvois `ancrage-donnees#NNN` désignent ses issues, qui y restent, et leurs chemins
 `instance/…` sont ceux d'alors.
 
+## Lot M11 — 2026-12-04
+
+Le lot M11 a fait qu'une réponse ne rejoue que son unité (ancrage#31), au lieu de tout le journal du
+cours. L'état de chaque unité reste ce que le rejeu complet du journal donne : la copie que l'écran
+garde en mémoire en est un cache dérivé, refait au lancement et à tout changement de cours, de
+personne ou de réglages (invariant 5) :
+- un journal rangé (`rangerLeJournal`, `placerDansLeJournal`, `src/domaine/journal/evenement.ts`) :
+  sans doublon, dans l'ordre, une nouvelle réponse insérée à sa place, et lu tel quel par
+  `journalSansDoublon` (`src/domaine/progression/etat.ts`) : ce qui lit le journal partagé ne le
+  trie plus ;
+- `rejeuDe` (`src/domaine/progression/ordonnanceur.ts`), l'ordonnanceur d'un cours et la part de
+  chaque unité dans l'ordre des clés ;
+- une copie tenue de l'état (`src/domaine/progression/etat-tenu.ts`, dans la mutation, groupe
+  `domaine`) : `etatTenu` la refait en entier, `apresNouveaux` ne rejoue que les unités qui
+  reçoivent une réponse nouvelle, et rend toute autre unité telle quelle ; un test d'égalité au
+  rejeu complet sur des journaux tirés à graine (`etat-tenu-tirage.test.ts`) ;
+- le client (`src/client/cours/useProgression.ts`, `rebelles-du-cours.ts`,
+  `ordonnanceur-du-cours.ts`) tient cette copie ; une synchronisation sans nouveauté ne recalcule
+  rien, et une erreur du recalcul ne se prend plus pour une panne du stockage ;
+- `/mesure` chronomètre le coût d'une réponse de plus, tout le recalcul du domaine compris, sur un
+  cours inventé (`cours-invente.ts`, `mesure-rejeu.ts`, `src/client/ecrans/Mesure.tsx`) : trois
+  tableaux, et un seuil de 300 ms à 30 000 réponses en FSRS, carte neuve comme carte déjà vue
+  (`docs/exploitation.md`).
+
+Ni le journal, ni l'API, ni le manifeste, ni la notice, ni le stockage de l'appareil ne changent :
+rien ne change pour l'apprenante, sauf la vitesse. La version qui porte le lot est la `v0.23.0`, à
+Edouard, sans étiquette de données ni règle de version.
+
+Ses décisions et ses arbitrages (« M11-C<n> », « M11-D<n> »), ses relevés et ses limites sont dans
+`docs/conception/lot-m11.md`.
+
+Avant lui, les explications du cours de l'instance s'écrivent au dépôt de données depuis la
+`v0.22.1`, la version qui suit la `v0.22.0`, en prod le 03/12/2026 (sans changement du code).
+
 ## Lot M10 — 2026-11-28
 
 Le lot M10 a fait lire, après une faute, pourquoi la réponse est fausse (ancrage#34) :

@@ -17,6 +17,8 @@ renvoient : « M6-C<n> » (le cadrage), « T1-D<n> » (la tranche 1) et « T2-D<
 Rien de nouveau n'est gardé (invariant 5) : aucun mode nouveau au journal, et la notice ne change
 pas. Le journal ne garde pas la réponse donnée (ADR-0007) : « confondu avec » ne vient que du
 contenu, jamais d'une observation.
+*Depuis le lot M11 : une copie en mémoire, dérivée du journal et refaite au lancement, tient les
+fautes de chaque unité (M11-D4, `docs/conception/lot-m11.md`). Rien n'est gardé sur l'appareil.*
 
 ## La règle : un élément rebelle ne revient pas
 

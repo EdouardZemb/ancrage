@@ -80,6 +80,9 @@ Edouard a validé la spec et le plan le 12/11/2026.
    dépasse pas une fois et demie Leitner. Au-delà, la question reviendrait à Edouard. Le pic
    réel se lira dans le rapport de suivi, au passage du cours de l'instance : celui d'une
    personne, avec son accord, ou celui d'ensemble, à trois personnes actives au moins.
+   *Depuis le lot M11 : une réponse ne rejoue plus que son unité ; le rejeu de tout le journal ne
+   tourne plus qu'au lancement et au changement de cours ou de réglages (M11-D4 et M11-D9,
+   `docs/conception/lot-m11.md`). Le reste de cette décision tient.*
 10. **M3-P10, l'ajustement lit ce que le rejeu lit.** `etatsFsrs` traite chaque réponse comme une
     révision, celles d'un même jour à zéro jour d'écart. L'outil donne à l'optimiseur la même suite,
     tirée de la même fonction, pour que les paramètres ajustés soient ceux du calcul qui s'en sert.
@@ -112,6 +115,9 @@ Edouard a validé la spec et le plan le 12/11/2026.
    comptait alors environ 9 100 réponses : la ligne des 10 000 s'applique, sous le seuil. Le coût
    monte en ligne droite avec le journal, parce que chaque réponse rejoue tout. Un premier chapitre
    peut passer ; un cours entier attend que le rejeu ne recalcule que l'unité répondue (ancrage#31).
+   *Depuis le lot M11 : une réponse ne rejoue plus que son unité, et le seuil porte sur le coût
+   d'une réponse, sous 300 ms à 30 000 réponses en FSRS (M11-C5 et M11-D8,
+   `docs/conception/lot-m11.md`).*
 2. **M3-R2, un cours monté attend la version qui suit la `v0.14.0`.** La `v0.14.0` est la première
    à connaître `par-chapitre`, `parametres` et `examen` : un manifeste qui les porte n'entre au
    dépôt de données qu'une version plus tard (invariant 8), donc pas avant celle qui la suit.

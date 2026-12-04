@@ -41,6 +41,7 @@ import {
   planifierApresReponse,
   retirerSynchroProgrammee,
 } from '../declencheurs.js';
+import { surRetourUnAutreJour } from '../retour-du-jour.js';
 import { baseDeLaPage } from '../stockage/base-de-la-page.js';
 import type { BaseLocale } from '../stockage/base-locale.js';
 import { ajouterEvenements, evenementsDuCours, fileDuCours } from '../stockage/journal-local.js';
@@ -252,6 +253,11 @@ export function useProgression(personne: string, cours: CoursPrepare): Progressi
 
   // Le retour du réseau, le passage en arrière-plan : tant que l'écran est là.
   useEffect(() => installerDeclencheurs(synchroniser), [synchroniser]);
+
+  // Le retour sur la page un autre jour redessine l'écran, qui relit le jour (M12-D6) : la séance
+  // du jour d'une application restée ouverte la nuit se recompose.
+  const [, relireLeJour] = useState(0);
+  useEffect(() => surRetourUnAutreJour(aujourdhuiLocal, () => relireLeJour((n) => n + 1)), []);
 
   // L'écran quitté (ou le cours changé) dans les 3 s qui suivent une réponse : la synchronisation
   // programmée n'est pas abandonnée, elle part tout de suite, pour la même personne et le même

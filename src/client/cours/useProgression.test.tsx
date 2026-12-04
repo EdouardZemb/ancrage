@@ -447,6 +447,22 @@ describe('useProgression', () => {
     expect(synchroniserCours).toHaveBeenCalledTimes(3);
   });
 
+  it('le_retour_sur_la_page_relit_le_jour', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 9, 17, 23, 30));
+    await afficher();
+    expect(progression().aujourdhui).toBe('2026-10-17');
+
+    // La nuit passe, l'application reste ouverte en arrière-plan, puis revient au premier plan.
+    vi.setSystemTime(new Date(2026, 9, 18, 7, 0));
+    Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true });
+    act(() => {
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+
+    await waitFor(() => expect(progression().aujourdhui).toBe('2026-10-18'));
+  });
+
   it('hors_ligne_demande_la_synchronisation_en_arriere_plan', async () => {
     vi.mocked(synchroniserCours).mockResolvedValue({ etat: 'hors_ligne', enAttente: 1 });
 

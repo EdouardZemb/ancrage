@@ -532,6 +532,314 @@ describe('Heute', () => {
     expect(etatGarde(memoire).seance.faites).toBe(0);
   });
 
+  /* L'arrêt de la séance du jour (M12-D2 à M12-D5). */
+
+  it('le_lien_d_arret_vient_apres_la_premiere_reponse', () => {
+    const memoire = new Map<string, unknown>();
+    const contexte = contexteDe({ memoire });
+    amorcer(contexte, memoire, [HERZ, LEBER]);
+    rendreDansLeCours(<Heute />, contexte);
+    expect(screen.queryByRole('button', { name: t.heute_arreter })).toBeNull();
+    expect(screen.queryByText(t.heute_arreter_suite)).toBeNull();
+
+    cliquer(t.cartes_retourner);
+    cliquer(t.cartes_su);
+
+    expect(screen.getByRole('button', { name: t.heute_arreter })).toBeTruthy();
+    expect(screen.getByText(t.heute_arreter_suite)).toBeTruthy();
+  });
+
+  it('le_lien_d_arret_parait_des_le_premier_verdict', () => {
+    const memoire = new Map<string, unknown>();
+    const contexte = contexteDe({ memoire });
+    amorcer(contexte, memoire, [QCM, HERZ]);
+    rendreDansLeCours(<Heute />, contexte);
+    expect(screen.queryByRole('button', { name: t.heute_arreter })).toBeNull();
+
+    choisir('über dem Mass');
+
+    expect(etatGarde(memoire).seance.faites).toBe(0);
+    expect(screen.getByRole('button', { name: t.heute_arreter })).toBeTruthy();
+  });
+
+  it('arreter_mene_a_l_ecran_de_fin_sans_rien_ecrire', () => {
+    const memoire = new Map<string, unknown>();
+    const contexte = contexteDe({ memoire });
+    amorcer(contexte, memoire, [HERZ, LEBER, NIERE]);
+    rendreDansLeCours(<Heute />, contexte);
+    cliquer(t.cartes_retourner);
+    cliquer(t.cartes_su);
+
+    cliquer(t.heute_arreter);
+
+    expect(contexte.enregistrer).toHaveBeenCalledExactlyOnceWith(HERZ, true, 'retournee');
+    expect(screen.getByRole('heading', { name: t.heute_arretee })).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: t.heute_fin })).toBeNull();
+    expect(
+      screen.getByText(new RegExp(formater(t.heute_resultat, { justes: 1, faites: 1 }))),
+    ).toBeTruthy();
+    expect(screen.getByText(new RegExp(formater(t.heute_laisses_n, { n: 2 })))).toBeTruthy();
+    expect(screen.queryByText(/Noch \d+ fällig/)).toBeNull();
+    expect(screen.getByRole('button', { name: t.heute_encore })).toBeTruthy();
+    expect(etatGarde(memoire).seance.file).toEqual([]);
+    expect(etatGarde(memoire).arretee).toBe(2);
+    expect(etatGarde(memoire).question).toBeNull();
+  });
+
+  it('arreter_avec_un_seul_element_laisse_le_dit_au_singulier', () => {
+    const memoire = new Map<string, unknown>();
+    const contexte = contexteDe({ memoire });
+    amorcer(contexte, memoire, [HERZ, LEBER]);
+    rendreDansLeCours(<Heute />, contexte);
+    cliquer(t.cartes_retourner);
+    cliquer(t.cartes_su);
+
+    cliquer(t.heute_arreter);
+
+    expect(screen.getByText(new RegExp(t.heute_laisses_1))).toBeTruthy();
+    expect(screen.queryByText(/Die übrigen/)).toBeNull();
+  });
+
+  it('arreter_une_tete_jugee_compte_sa_reponse', () => {
+    const memoire = new Map<string, unknown>();
+    const contexte = contexteDe({ memoire });
+    amorcer(contexte, memoire, [QCM, HERZ]);
+    rendreDansLeCours(<Heute />, contexte);
+    choisir('über dem Mass');
+
+    cliquer(t.heute_arreter);
+
+    expect(contexte.enregistrer).toHaveBeenCalledExactlyOnceWith(QCM, true, 'choix');
+    expect(
+      screen.getByText(new RegExp(formater(t.heute_resultat, { justes: 1, faites: 1 }))),
+    ).toBeTruthy();
+    expect(screen.getByText(new RegExp(t.heute_laisses_1))).toBeTruthy();
+    expect(etatGarde(memoire).repondue).toBeNull();
+    expect(etatGarde(memoire).rebelle).toBeUndefined();
+  });
+
+  it('arreter_apres_une_faute_compte_l_element_une_fois', () => {
+    const memoire = new Map<string, unknown>();
+    const contexte = contexteDe({ memoire });
+    amorcer(contexte, memoire, [HERZ, LEBER]);
+    rendreDansLeCours(<Heute />, contexte);
+    cliquer(t.cartes_retourner);
+    cliquer(t.cartes_pas_su);
+    expect(fileDe(memoire)).toEqual([LEBER, HERZ]);
+
+    cliquer(t.heute_arreter);
+
+    expect(screen.getByText('0 von 1 richtig.', { exact: false })).toBeTruthy();
+    expect(screen.getByText(new RegExp(formater(t.heute_laisses_n, { n: 2 })))).toBeTruthy();
+  });
+
+  it('arreter_une_carte_a_saisir_jugee_range_sa_reponse', () => {
+    const memoire = new Map<string, unknown>();
+    const contexte = contexteDe({ memoire });
+    contexte.preferences = {
+      ...contexte.preferences,
+      cartes: { ...contexte.preferences.cartes, saisie: true },
+    };
+    amorcer(contexte, memoire, [HERZ, `${HERZ}:inverse`, LEBER]);
+    rendreDansLeCours(<Heute />, contexte);
+    cliquer(t.cartes_retourner);
+    cliquer(t.cartes_su);
+    // La carte inverse est tapée fausse : le verdict est affiché, la réponse attend « Weiter ».
+    fireEvent.input(screen.getByLabelText(t.cartes_saisie_etiquette), {
+      target: { value: 'Xyz' },
+    });
+    cliquer(t.cartes_verifier);
+    expect(contexte.enregistrer).toHaveBeenCalledTimes(1);
+
+    cliquer(t.heute_arreter);
+
+    expect(contexte.enregistrer).toHaveBeenCalledTimes(2);
+    expect(contexte.enregistrer).toHaveBeenLastCalledWith(`${HERZ}:inverse`, false, 'saisie');
+    expect(
+      screen.getByText(new RegExp(formater(t.heute_resultat, { justes: 1, faites: 2 }))),
+    ).toBeTruthy();
+    // La carte manquée revient une fois, mais l'arrêt la laisse avec Leber.
+    expect(screen.getByText(new RegExp(formater(t.heute_laisses_n, { n: 2 })))).toBeTruthy();
+  });
+
+  it('arreter_sans_rien_laisser_montre_la_fin', async () => {
+    const memoire = new Map<string, unknown>();
+    const contexte = contexteDe({ memoire });
+    amorcer(contexte, memoire, [QCM]);
+    rendreDansLeCours(<Heute />, contexte);
+    choisir('über dem Mass');
+
+    cliquer(t.heute_arreter);
+
+    expect(etatGarde(memoire).arretee).toBeUndefined();
+    expect(screen.getByRole('heading', { name: t.heute_fin })).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: t.heute_arretee })).toBeNull();
+    await waitFor(() => expect(contexte.finDeSeance).toHaveBeenCalledTimes(1));
+    await new Promise((fin) => setTimeout(fin, 10));
+    expect(contexte.finDeSeance).toHaveBeenCalledTimes(1);
+  });
+
+  it('arreter_synchronise_une_fois', async () => {
+    const memoire = new Map<string, unknown>();
+    const contexte = contexteDe({ memoire });
+    amorcer(contexte, memoire, [HERZ, LEBER]);
+    rendreDansLeCours(<Heute />, contexte);
+    cliquer(t.cartes_retourner);
+    cliquer(t.cartes_su);
+    expect(contexte.finDeSeance).not.toHaveBeenCalled();
+
+    cliquer(t.heute_arreter);
+
+    await waitFor(() => expect(contexte.finDeSeance).toHaveBeenCalledTimes(1));
+    await new Promise((fin) => setTimeout(fin, 10));
+    expect(contexte.finDeSeance).toHaveBeenCalledTimes(1);
+  });
+
+  it('une_seance_arretee_ne_retient_plus_la_mise_a_jour', () => {
+    const memoire = new Map<string, unknown>();
+    const predicats: PredicatsDeSeance = new Map();
+    const base = contexteDe({ memoire });
+    amorcer(base, memoire, [HERZ, LEBER]);
+    const contexte: ContexteCours = { ...base, useEtatDOnglet: etatDOngletSur(memoire, predicats) };
+    rendreDansLeCours(<Heute />, contexte);
+    cliquer(t.cartes_retourner);
+    cliquer(t.cartes_su);
+    expect(seanceDansLaMemoire(memoire, predicats)).toBe('journalisee');
+
+    cliquer(t.heute_arreter);
+
+    expect(seanceDansLaMemoire(memoire, predicats)).toBeNull();
+  });
+
+  it('apres_l_arret_la_prochaine_ronde_reprend_les_laisses', () => {
+    const memoire = new Map<string, unknown>();
+    const contexte = contexteDe({ memoire });
+    amorcer(contexte, memoire, [HERZ, LEBER]);
+    rendreDansUnCoursVivant(<Heute />, contexte);
+    cliquer(t.cartes_retourner);
+    cliquer(t.cartes_su);
+    cliquer(t.heute_arreter);
+
+    cliquer(t.heute_encore);
+
+    // Leber, neuve et pas vue, revient ; Herz, découverte aujourd'hui, ne revient pas.
+    expect(fileDe(memoire)).toContain(LEBER);
+    expect(fileDe(memoire)).not.toContain(HERZ);
+    expect(etatGarde(memoire).arretee).toBeUndefined();
+    expect(etatGarde(memoire).seance.faites).toBe(0);
+    // Le quota ne perd que la carte découverte : les neuves du jour moins une.
+    expect(progression()).toContain(formater(t.heute_compte, { dues: 0, neues: 14 }));
+  });
+
+  it('une_seance_entamee_hier_se_recompose_aujourd_hui', () => {
+    const memoire = new Map<string, unknown>();
+    const hier = contexteDe({ memoire });
+    amorcer(hier, memoire, [HERZ, LEBER, NIERE]);
+    rendreDansLeCours(<Heute />, hier);
+    cliquer(t.cartes_retourner);
+    cliquer(t.cartes_su);
+    expect(etatGarde(memoire).seance.faites).toBe(1);
+    cleanup();
+
+    rendreDansLeCours(<Heute />, contexteDe({ memoire, aujourdhui: '2026-10-18' }));
+
+    expect(etatGarde(memoire).cle.startsWith('2026-10-18|')).toBe(true);
+    expect(etatGarde(memoire).seance.faites).toBe(0);
+    expect(etatGarde(memoire).seance.file.length).toBeGreaterThan(0);
+  });
+
+  it('une_seance_arretee_hier_se_recompose_aujourd_hui', () => {
+    const memoire = new Map<string, unknown>();
+    const hier = contexteDe({ memoire });
+    amorcer(hier, memoire, [HERZ, LEBER]);
+    rendreDansLeCours(<Heute />, hier);
+    cliquer(t.cartes_retourner);
+    cliquer(t.cartes_su);
+    cliquer(t.heute_arreter);
+    expect(etatGarde(memoire).arretee).toBe(1);
+    cleanup();
+
+    rendreDansLeCours(<Heute />, contexteDe({ memoire, aujourdhui: '2026-10-18' }));
+
+    expect(screen.queryByRole('heading', { name: t.heute_arretee })).toBeNull();
+    expect(etatGarde(memoire).arretee).toBeUndefined();
+    expect(etatGarde(memoire).cle.startsWith('2026-10-18|')).toBe(true);
+    expect(etatGarde(memoire).seance.file.length).toBeGreaterThan(0);
+  });
+
+  it('l_ecran_d_arret_dit_le_compte_a_rebours', () => {
+    const memoire = new Map<string, unknown>();
+    const contexte = contexteDe({
+      memoire,
+      cours: coursAvec({ memoire: memoireAvecExamen('2026-12-01') }),
+    });
+    amorcer(contexte, memoire, [HERZ, LEBER]);
+    rendreDansLeCours(<Heute />, contexte);
+    cliquer(t.cartes_retourner);
+    cliquer(t.cartes_su);
+
+    cliquer(t.heute_arreter);
+
+    expect(screen.getByRole('heading', { name: t.heute_arretee })).toBeTruthy();
+    expect(screen.getByText(COMPTE_A_REBOURS)).toBeTruthy();
+  });
+
+  it('le_lien_d_arret_parait_sous_le_verdict_d_une_carte_a_saisir', () => {
+    const memoire = new Map<string, unknown>();
+    const contexte = contexteDe({ memoire });
+    contexte.preferences = {
+      ...contexte.preferences,
+      cartes: { ...contexte.preferences.cartes, saisie: true },
+    };
+    amorcer(contexte, memoire, [`${HERZ}:inverse`, LEBER]);
+    rendreDansLeCours(<Heute />, contexte);
+    expect(screen.queryByRole('button', { name: t.heute_arreter })).toBeNull();
+
+    fireEvent.input(screen.getByLabelText(t.cartes_saisie_etiquette), {
+      target: { value: 'Herz' },
+    });
+    cliquer(t.cartes_verifier);
+
+    expect(screen.getByRole('button', { name: t.heute_arreter })).toBeTruthy();
+  });
+
+  it('un_verdict_affiche_a_minuit_reste_jusqu_a_la_suite', () => {
+    const memoire = new Map<string, unknown>();
+    const hier = contexteDe({ memoire });
+    amorcer(hier, memoire, [QCM, HERZ]);
+    rendreDansLeCours(<Heute />, hier);
+    choisir('über dem Mass');
+    const cleDHier = etatGarde(memoire).cle;
+    cleanup();
+
+    rendreDansLeCours(<Heute />, contexteDe({ memoire, aujourdhui: '2026-10-18' }));
+
+    expect(etatGarde(memoire).cle).toBe(cleDHier);
+    expect(etatGarde(memoire).repondue).toBe(true);
+
+    cliquer(t.suivante);
+
+    expect(etatGarde(memoire).cle.startsWith('2026-10-18|')).toBe(true);
+    expect(etatGarde(memoire).seance.faites).toBe(0);
+  });
+
+  it('le_lien_d_arret_en_francais', () => {
+    const fr = TEXTES_COURS.fr;
+    const memoire = new Map<string, unknown>();
+    const contexte = contexteDe({ memoire });
+    contexte.t = fr;
+    amorcer(contexte, memoire, [HERZ, LEBER, NIERE]);
+    rendreDansLeCours(<Heute />, contexte);
+    cliquer(fr.cartes_retourner);
+    cliquer(fr.cartes_su);
+    expect(screen.getByText(fr.heute_arreter_suite)).toBeTruthy();
+
+    cliquer('Arrêter pour aujourd’hui');
+
+    expect(screen.getByRole('heading', { name: fr.heute_arretee })).toBeTruthy();
+    expect(screen.getByText(new RegExp(formater(fr.heute_laisses_n, { n: 2 })))).toBeTruthy();
+  });
+
   it('une_carte_neuve_repondue_ailleurs_avant_le_premier_geste_sort_de_la_file', () => {
     const memoire = new Map<string, unknown>();
     rendreDansLeCours(<Heute />, contexteDe({ memoire }));

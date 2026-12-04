@@ -11,6 +11,8 @@ import { ORIGINE } from './e2e/mise-a-jour/aide-versions.js';
 // celui de l'explication après une faute dans les fiches (`explication-apres-faute.spec.ts`, lot M10).
 // Celui d'un cours en français (`cours-en-francais.spec.ts`, lot I1) y est aussi : son serveur sert
 // une variante du cours d'exemple.
+// Celui de l'arrêt de la séance du jour (`arreter-la-seance.spec.ts`, lot M12) y est aussi, sur son
+// compte.
 export default defineConfig({
   testDir: './e2e/mise-a-jour',
   workers: 1,

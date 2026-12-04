@@ -17,7 +17,7 @@ fait en français.
 Ce dépôt porte le code d'ancrage depuis la scission (lot S3, ancrage-donnees#186) : il est né le
 07/11/2026 d'un seul commit, d'après `modele-projet`, de nature `code` (M-0006). L'instance (le
 cours, les valeurs, l'hôte, les secrets chiffrés) vit au dépôt de données, `ancrage-donnees`. Ce que
-chaque lot a livré, du lot 1a au lot I1, est dans le journal, [`CHANGELOG.md`](CHANGELOG.md) ; ses
+chaque lot a livré, du lot 1a au lot M12, est dans le journal, [`CHANGELOG.md`](CHANGELOG.md) ; ses
 décisions numérotées, dans `docs/conception/lot-<n>.md`.
 
 **Ce qui est en service.**
@@ -32,16 +32,18 @@ décisions numérotées, dans `docs/conception/lot-<n>.md`.
 l'enseignante est donné, et le cours s'ouvre sans relecture préalable, par la dérogation écrite dans
 son manifeste (invariant 9). Reste l'ouverture, par les gestes d'ancrage-donnees#9.
 
-**La dernière chose faite** est le lot I1 (ancrage#111) : l'interface d'un cours en `fr` est en
-français, celle d'un cours en `de` inchangée. Il est porté par la `v0.24.0`.
+**La dernière chose faite** est le lot M12 (ancrage#110) : dans « Heute », un lien arrête la séance
+du jour sans répondre au reste, qui revient à la séance suivante. Il est porté par la première
+`vX.Y.Z` posée après ancrage#118.
 
-**La prochaine** est le lot qui arrête la séance du jour sans répondre aux cartes restantes
-(ancrage#110, milestone « Le parcours et la mémoire »). À côté :
+**La prochaine** est la fiche faite avant sa correction (F4, ancrage-donnees#176, milestone « Les
+fiches de la semaine »). À côté :
+- la porte qui refuse un survivant de Stryker sans raison écrite (ancrage#113) ;
 - la mesure de l'aide dès la faute (lot M9, la `v0.21.0`) : `memoire:rapport --depuis` le jour de
   sa mise en ligne, deux semaines après elle ;
-- la milestone « Les fiches de la semaine » : la fiche faite avant sa correction (F4,
-  ancrage-donnees#176), le quiz calibré (F2, ancrage-donnees#91), le bouton « signaler »
-  (ancrage-donnees#92), les Units 7 à 22 (ancrage-donnees#93).
+- le reste de la milestone « Les fiches de la semaine » : le quiz calibré (F2,
+  ancrage-donnees#91), le bouton « signaler » (ancrage-donnees#92), les Units 7 à 22
+  (ancrage-donnees#93).
 
 **Des règles des lots passés tiennent encore**, chacune écrite là où elle joue :
 - une clé nouvelle du format n'entre dans un cours monté qu'à partir de la version qui suit celle
@@ -156,7 +158,7 @@ en tête de ce fichier, dit quelle section lire à quelle étape. Ce qui suit es
   l'« État » au présent, en 40 lignes non vides au plus.
 - **Les suites sans urgence d'un lot** vont dans une issue « Au prochain passage »
   (ancrage-donnees#81 est fermée ; celle des lots 2c, 2d, F3, S1 et S2 est ancrage-donnees#156 ;
-  celle des lots M1 à M11 est ancrage#11). Une PR qui touche un fichier de cette liste regarde sa
+  celle des lots M1 à M12 est ancrage#11). Une PR qui touche un fichier de cette liste regarde sa
   case, et la coche si elle la règle.
 - **`main` est protégée par une règle de GitHub** (dépôt public), et le garde de Claude refuse toujours
   de pousser sur `main`. Ne fusionner qu'après avoir vérifié que `gh pr checks` est entièrement vert.

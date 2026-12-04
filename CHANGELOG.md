@@ -10,6 +10,27 @@ Les entrées d'avant le lot S3 racontent des lots passés dans le dépôt d'orig
 données : leurs renvois `ancrage-donnees#NNN` désignent ses issues, qui y restent, et leurs chemins
 `instance/…` sont ceux d'alors.
 
+## Lot M12 — 2026-12-04
+
+Le lot M12 a permis d'arrêter la séance du jour sans répondre aux éléments restants (ancrage#110),
+après un retour d'usage : fatiguée, l'apprenante répondait « Gewusst » sans savoir pour finir plus
+vite. Ses décisions sont dans `docs/conception/lot-m12.md` :
+- dans « Heute », dès la première réponse, un lien sous la question (« Für heute aufhören »,
+  « Arrêter pour aujourd'hui » en français) et sa phrase, « Der Rest kommt beim nächsten Mal
+  wieder. » ; l'arrêt, d'un seul geste, ne juge ni n'écrit les éléments restants, qui restent dus ;
+- `arreterLaSeance` (`src/domaine/seances/heute.ts`, muté), pour un bilan qui compte une fois un
+  élément manqué et pas repris ; l'écran « Für heute beendet. » dit le nombre laissé, et « Nächste
+  Runde » les reprend le jour même ; une séance arrêtée ne retient plus la mise à jour ;
+- une séance d'un autre jour, finie ou non, se recompose, sauf sous un verdict affiché
+  (`verdictAffiche`, une carte à saisir vérifiée comprise) ; le retour sur la page un autre jour
+  redessine l'écran (`src/client/retour-du-jour.ts`, appelé par `useProgression`) ;
+- un parcours Pixel 7, `arreter-la-seance.spec.ts` (`pnpm e2e:mise-a-jour`).
+
+La phrase « La dernière chose faite est le lot I1 (ancrage#111) : l'interface d'un cours en `fr` est
+en français, celle d'un cours en `de` inchangée. Il est porté par la `v0.24.0`. » sort de l'« État ».
+Ni le journal, ni l'API, ni le format, ni la base ne changent. La version qui porte le lot est la
+première `vX.Y.Z` posée après ancrage#118, à Edouard, sans étiquette de données ni règle de version.
+
 ## Lot I1 — 2026-12-04
 
 Le lot I1 a donné une version française à l'interface d'un cours (ancrage#111) : un cours dont le

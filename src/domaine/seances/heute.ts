@@ -190,10 +190,25 @@ export function apresReponseDuJour(
 }
 
 /**
- * Le bilan d'une séance finie : les éléments passés et ceux qui sont finalement justes. Un élément
- * manqué revient une fois (M2-P3) et reçoit alors deux réponses : on retire de `faites` autant de
- * réponses que d'éléments revenus. Une réponse juste sort l'élément, donc `justes` compte des
- * éléments.
+ * La séance arrêtée avant sa fin (M12-D1) : la file se vide, rien n'est jugé. Un élément manqué,
+ * remis en fin de file et pas repris, sort des `revenus` : il n'a reçu qu'une réponse, et
+ * `bilanDuJour` le compte une fois. `faites` et `justes` ne changent pas.
+ */
+export function arreterLaSeance(seance: SeanceDuJour): SeanceDuJour {
+  const laisses = new Set(seance.file.map(({ id }) => id));
+  return {
+    file: [],
+    revenus: seance.revenus.filter((id) => !laisses.has(id)),
+    faites: seance.faites,
+    justes: seance.justes,
+  };
+}
+
+/**
+ * Le bilan d'une séance finie, ou arrêtée par `arreterLaSeance` : les éléments passés et ceux qui
+ * sont finalement justes. Un élément manqué revient une fois (M2-P3) et reçoit alors deux
+ * réponses : on retire de `faites` autant de réponses que d'éléments revenus. Une réponse juste
+ * sort l'élément, donc `justes` compte des éléments.
  */
 export function bilanDuJour(seance: SeanceDuJour): { elements: number; justes: number } {
   return { elements: seance.faites - seance.revenus.length, justes: seance.justes };

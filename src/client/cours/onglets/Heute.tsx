@@ -26,6 +26,12 @@
  * entre les étapes (`revisionsDuJour`, `avecRevisions`). Sans planning, ou à une autre étape, rien
  * ne change : même file, même clé, même hasard. Une séance entamée ne change pas de file.
  *
+ * L'arrêt (M12) : dès la première réponse, un lien sous la question arrête la séance d'un seul
+ * geste. Les éléments restants ne sont ni jugés ni écrits : ils restent dus et reviennent à la
+ * séance suivante ; l'écran de fin dit combien, et « Nächste Runde » les reprend le jour même. Une
+ * séance d'un autre jour, finie ou non, se recompose, sauf sous un verdict affiché ; le retour sur
+ * la page un autre jour redessine l'écran (`surRetourUnAutreJour`, dans `useProgression`).
+ *
  * Un geste, une écriture (M2-P7) : la réponse et le verdict, ou la suite et la question d'après,
  * s'écrivent d'un seul bloc.
  *
@@ -47,6 +53,7 @@ import type { Hasard } from '../../../domaine/hasard.js';
 import type { ModeDeReponse } from '../../../domaine/journal/evenement.js';
 import {
   apresReponseDuJour,
+  arreterLaSeance,
   bilanDuJour,
   cartesNeuves,
   composerSeance,
@@ -115,6 +122,11 @@ export interface EtatDeHeute {
    * réponse (T2-D3) ; absent tant que la tête n'est pas jugée.
    */
   rebelle?: boolean;
+  /**
+   * Le nombre d'éléments que l'arrêt a laissés dans la file (M12-D2) ; absent hors arrêt, et quand
+   * l'arrêt n'en laisse aucun. `composer()` ne le pose jamais.
+   */
+  arretee?: number;
 }
 
 /**
@@ -309,13 +321,13 @@ export function Heute() {
       setPretest(null);
     }
   }
-  // Les dues ou les cartes neuves ont changé avant le premier geste, ou la séance est finie et le
-  // jour a changé (une application restée ouverte la nuit) : on recompose.
+  // Les dues ou les cartes neuves ont changé avant le premier geste, ou la séance est d'un autre jour
+  // (une application restée ouverte la nuit), finie ou non, sans verdict affiché (M12-D5) : on
+  // recompose. Un verdict affiché reste sous les yeux jusqu'à sa suite.
   let etat = courante;
   const avantLePremierGeste = courante.seance.faites === 0 && courante.repondue === null;
-  const finieUnAutreJour =
-    courante.seance.file.length === 0 && !courante.cle.startsWith(`${aujourdhui}|`);
-  if ((courante.cle !== cle && avantLePremierGeste) || finieUnAutreJour) {
+  const dUnAutreJour = !courante.cle.startsWith(`${aujourdhui}|`) && courante.repondue === null;
+  if ((courante.cle !== cle && avantLePremierGeste) || dUnAutreJour) {
     etat = composer();
   }
   if (etat !== courante) setCourante(etat);
@@ -366,6 +378,34 @@ export function Heute() {
   };
   const encore = () => setCourante(composer());
 
+  /**
+   * L'arrêt de la séance (M12-D3), d'un seul geste : une carte à saisir dont le verdict est affiché
+   * est d'abord rangée, comme « Weiter » l'aurait fait ; une tête jugée compte sa réponse ; les
+   * éléments restants sortent de la file sans rien écrire, et la synchronisation part une fois.
+   */
+  const arreter = () => {
+    if (tete === undefined) return;
+    // Le verdict « rebelle » de la tête, lu comme au geste qui juge (T2-D3).
+    const rebelle = repondue === null ? rebelles.has(tete.id) : etat.rebelle === true;
+    let juste = repondue;
+    if (juste === null && question?.genre === 'carte' && question.etat.verdict !== null) {
+      juste = question.etat.verdict.juste;
+      ranger(tete.id, juste, 'saisie');
+      if (rebelle) setRepondus(avecRepondu(repondus, tete.id, aujourdhui));
+    }
+    const apres = juste === null ? seance : apresReponseDuJour(seance, juste, rebelle);
+    const arretee = arreterLaSeance(apres);
+    finir(arretee);
+    const { rebelle: _verdict, arretee: _laisses, ...base } = etat;
+    setCourante({
+      ...base,
+      seance: arretee,
+      question: null,
+      repondue: null,
+      ...(apres.file.length === 0 ? {} : { arretee: apres.file.length }),
+    });
+  };
+
   const neuves = cartesNeuves(seance.file, etats).length;
   // Les révisions encore dans la file et pas dues : une révision manquée est due (C-D13).
   const duesDuMoment = new Set(dues.map(({ id }) => id));
@@ -404,7 +444,24 @@ export function Heute() {
     return (
       <section>
         {offre}
-        {seance.faites > 0 ? (
+        {etat.arretee !== undefined ? (
+          <div class="done">
+            <h2>{t.heute_arretee}</h2>
+            {compteARebours}
+            <p class="muted">
+              {formater(t.heute_resultat, { justes, faites: elements })}{' '}
+              {etat.arretee === 1
+                ? t.heute_laisses_1
+                : formater(t.heute_laisses_n, { n: etat.arretee })}
+            </p>
+            <div class="controls">
+              <button type="button" class="primary" onClick={encore}>
+                {t.heute_encore}
+              </button>
+            </div>
+            {lienDesRebelles}
+          </div>
+        ) : seance.faites > 0 ? (
           <div class="done">
             <h2>{t.heute_fin}</h2>
             {compteARebours}
@@ -559,6 +616,16 @@ export function Heute() {
           }
           qcm={tete.element.genre === 'qcm' ? tete.element.question : undefined}
         />
+      )}
+      {(seance.faites > 0 ||
+        repondue !== null ||
+        (question.genre === 'carte' && question.etat.verdict !== null)) && (
+        <p class="muted">
+          <button type="button" class="linkbtn" onClick={arreter}>
+            {t.heute_arreter}
+          </button>{' '}
+          {t.heute_arreter_suite}
+        </p>
       )}
     </section>
   );

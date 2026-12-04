@@ -276,3 +276,64 @@ it('le_journal_mesure_est_celui_de_la_graine', () => {
   expect(vus).toEqual([150]);
   expect(journalInvente(150, 10, 4)).toHaveLength(150);
 });
+
+it('la_mesure_d_une_taille_range_chaque_mediane_a_sa_place', () => {
+  // Une horloge dont la k-ième mesure dure k ms : chaque médiane dit de quelle mesure elle vient
+  // (par algorithme, le rejeu complet, puis la carte déjà vue, puis la carte neuve).
+  let lectures = 0;
+  let t = 0;
+  const maintenant = () => {
+    lectures += 1;
+    if (lectures % 2 === 0) t += lectures / 2;
+    return t;
+  };
+
+  const resultat = mesurerLaTaille(200, { unites: 20, graine: 1, repetitions: 1, maintenant });
+
+  expect(resultat).toEqual({
+    rejeu: { leitner: 1, fsrs: 4, 'par-chapitre': 7 },
+    vue: { leitner: 2, fsrs: 5, 'par-chapitre': 8 },
+    neuve: { leitner: 3, fsrs: 6, 'par-chapitre': 9 },
+  });
+});
+
+it('le_rejeu_complet_de_chaque_colonne_est_celui_de_son_algorithme', () => {
+  // x7 : chaque algorithme rejoue le journal complet par son propre ordonnanceur.
+  const vus: { algorithme: string; cles: string[] }[] = [];
+  let journal: readonly Evenement[] = [];
+
+  mesurerLaTaille(150, {
+    unites: 10,
+    graine: 3,
+    repetitions: 1,
+    maintenant: () => 0,
+    surJournal: (j) => {
+      journal = j;
+    },
+    surRejeu: (algorithme, etats) => vus.push({ algorithme, cles: [...etats.keys()] }),
+  });
+
+  expect(vus.map((v) => v.algorithme)).toEqual(['leitner', 'fsrs', 'par-chapitre']);
+  const rejeux = rejeuxDeMesure();
+  for (const { algorithme, cles } of vus) {
+    expect(cles).toEqual([
+      ...rejeux[algorithme as keyof typeof rejeux].ordonnanceur(journal).keys(),
+    ]);
+  }
+});
+
+it('le_crochet_du_rejeu_ne_change_pas_ce_que_l_horloge_lit', () => {
+  // Le crochet s'appelle après la lecture de l'horloge : il n'entre pas dans la durée.
+  const evenements: string[] = [];
+  mesurerLaTaille(100, {
+    unites: 10,
+    graine: 1,
+    repetitions: 1,
+    maintenant: () => {
+      evenements.push('horloge');
+      return 0;
+    },
+    surRejeu: () => evenements.push('crochet'),
+  });
+  expect(evenements.slice(0, 3)).toEqual(['horloge', 'horloge', 'crochet']);
+});

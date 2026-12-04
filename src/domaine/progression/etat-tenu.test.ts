@@ -386,3 +386,49 @@ it('un_lot_qui_touche_une_unite_deux_fois_dont_une_datee_d_avant_sa_premiere', (
     egaleLeRejeuComplet(tenu, rejeu, [...JOURNAL, ...lot]);
   }
 });
+
+/** Un événement dont chaque lecture de l'unité se compte ; rien d'autre ne change. */
+function piege(evenement: Evenement, lectures: { n: number }): Evenement {
+  const { unite, ...reste } = evenement;
+  return Object.defineProperty({ ...reste }, 'unite', {
+    enumerable: true,
+    get: () => {
+      lectures.n += 1;
+      return unite;
+    },
+  }) as Evenement;
+}
+
+it('une_reponse_ne_lit_aucune_reponse_d_une_autre_unite', () => {
+  // Critère 1 : seules les réponses de l'unité répondue sont rejouées ; celles d'`a1` et d'`a2`,
+  // piégées après le lancement, ne sont pas même lues.
+  const lectures = { n: 0 };
+  const journal = JOURNAL.map((e) => (e.unite === 'b1' ? e : piege(e, lectures)));
+  const avant = etatTenu(journal, PAR_CHAPITRE);
+  lectures.n = 0;
+  const { tenu } = apresNouveaux(avant, [
+    reponseDeTest(5, 'b1', true, '2026-03-05T09:00:00.000+01:00'),
+  ]);
+  expect(lectures.n).toBe(0);
+  expect(tenu.etats.get('a1')).toBe(avant.etats.get('a1'));
+});
+
+it('une_reponse_a_une_unite_deja_vue_ne_refait_pas_l_ordre_des_cles', () => {
+  // M11-D5 : une unité dont la première réponse ne change pas garde sa place sans que l'ordre se
+  // refasse (`part` n'est pas lu) ; une unité neuve le refait.
+  const parts: string[] = [];
+  const espion: Rejeu = {
+    ordonnanceur: PAR_CHAPITRE.ordonnanceur,
+    part: (unite) => {
+      parts.push(unite);
+      return PAR_CHAPITRE.part(unite);
+    },
+  };
+  const avant = etatTenu(JOURNAL, espion);
+  const { tenu } = apresNouveaux(avant, [
+    reponseDeTest(5, 'b1', true, '2026-03-05T09:00:00.000+01:00'),
+  ]);
+  expect(parts).toEqual([]);
+  apresNouveaux(tenu, [reponseDeTest(13, 'a3', true, '2026-03-07T12:00:00.000+01:00')]);
+  expect(new Set(parts)).toEqual(new Set(['a1', 'a2', 'a3', 'b1']));
+});

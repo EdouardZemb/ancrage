@@ -63,18 +63,23 @@ export function mediane(valeurs: readonly number[]): number {
     : ((triees[milieu - 1] as number) + (triees[milieu] as number)) / 2;
 }
 
-/** La médiane, en millisecondes, de `repetitions` rejeux du `journal` par `ordonnanceur`. */
+/**
+ * La médiane, en millisecondes, de `repetitions` rejeux du `journal` par `ordonnanceur`.
+ * `surRejeu`, s'il est donné, reçoit ce qu'a rendu chaque rejeu, après la lecture de l'horloge.
+ */
 export function medianeDuRejeu(
   ordonnanceur: Ordonnanceur,
   journal: readonly Evenement[],
   repetitions: number,
   maintenant: () => number,
+  surRejeu?: (etats: ReturnType<Ordonnanceur>) => void,
 ): number {
   const durees: number[] = [];
   for (let i = 0; i < repetitions; i++) {
     const depart = maintenant();
-    ordonnanceur(journal);
+    const etats = ordonnanceur(journal);
     durees.push(maintenant() - depart);
+    surRejeu?.(etats);
   }
   return mediane(durees);
 }
@@ -226,6 +231,8 @@ export interface OptionsDeMesure {
   surJournal?: (journal: readonly Evenement[]) => void;
   /** Appelé à chaque répétition d'une réponse de plus, hors du chronomètre (voir `OptionsDUneReponse`). */
   surReponse?: (recalcul: RecalculDUneReponse) => void;
+  /** Appelé à chaque répétition du rejeu complet, hors du chronomètre, avec ce qu'a rendu l'ordonnanceur. */
+  surRejeu?: (algorithme: AlgorithmeMesure, etats: ReturnType<Ordonnanceur>) => void;
 }
 
 export interface MesureDeTaille {
@@ -260,7 +267,13 @@ export function mesurerLaTaille(taille: number, options: OptionsDeMesure): Mesur
     const rejeu = rejeux[algorithme];
     const tenu = etatTenu(journal, rejeu);
     return {
-      rejeu: medianeDuRejeu(rejeu.ordonnanceur, journal, options.repetitions, options.maintenant),
+      rejeu: medianeDuRejeu(
+        rejeu.ordonnanceur,
+        journal,
+        options.repetitions,
+        options.maintenant,
+        (etats) => options.surRejeu?.(algorithme, etats),
+      ),
       vue: medianeDUneReponse(contexte, tenu, surVue, options),
       neuve: medianeDUneReponse(contexte, tenu, surNeuve, options),
     };

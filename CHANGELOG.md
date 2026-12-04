@@ -10,6 +10,24 @@ Les entrées d'avant le lot S3 racontent des lots passés dans le dépôt d'orig
 données : leurs renvois `ancrage-donnees#NNN` désignent ses issues, qui y restent, et leurs chemins
 `instance/…` sont ceux d'alors.
 
+## Lot I1 — 2026-12-04
+
+Le lot I1 a donné une version française à l'interface d'un cours (ancrage#111) : un cours dont le
+manifeste dit `langue: "fr"` a ses onglets, ses boutons, sa séance du jour, ses cartes, son examen et
+ses progrès en français. Ses décisions sont dans `docs/conception/lot-i1.md` :
+- une table `fr` dans `TEXTES_COURS` (`src/client/cours/textes-cours.ts`), aux mêmes clés et aux
+  mêmes repères que `de`, gardée par deux tests ; une langue inconnue prend toujours l'allemand ;
+- `formatsDuCours` : les dates et la note suivent la langue du cours, l'allemand garde exactement
+  ses formats d'avant ;
+- les tests d'onglet lisent les libellés de la langue du cours servi ; un parcours Pixel 7
+  (`cours-en-francais.spec.ts`, `pnpm e2e:mise-a-jour`) lit une variante française du cours
+  d'exemple, servie par `ANCRAGE_EXEMPLE_CONTENU` ;
+- `docs/format-des-contenus.md` dit ce que `langue` vaut pour l'interface.
+
+Ni le journal, ni l'API, ni le manifeste, ni la notice, ni le stockage de l'appareil ne changent : un
+cours en `de` s'affiche comme avant. La version qui porte le lot est la `v0.24.0`, à Edouard, sans
+étiquette de données ni règle de version.
+
 ## Lot M11 — 2026-12-04
 
 Le lot M11 a fait qu'une réponse ne rejoue que son unité (ancrage#31), au lieu de tout le journal du

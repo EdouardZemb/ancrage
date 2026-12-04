@@ -4,30 +4,34 @@
  * sien pour son parcours de compte. Une seule copie du bloc, que jscpd refuserait recopié.
  */
 import { expect, type Page } from '@playwright/test';
-import { textes } from '../../src/client/textes.js';
+import { type Langue, textes } from '../../src/client/textes.js';
 import { ajouterAuthentificateur } from '../aide-webauthn.js';
 import { lienDuProprietaire } from '../amorcage.js';
 import { DOSSIER_DU_DEPOT, ORIGINE, servirVersion, type VersionServie } from './aide-versions.js';
 
-const de = textes.de;
-
 /**
  * Un compte neuf sur sa propre base : la version A servie sur `base`, un authentificateur virtuel,
  * le lien du propriétaire tiré de cette base, puis la passkey ; rend la version servie, que le test
- * arrête, une fois la page sur « Heute ».
+ * arrête, une fois la page sur « Heute ». Les écrans du compte sont dans `langue`, celle du
+ * téléphone du test (l'allemand par défaut) ; `exemple` est passé au serveur (`servirVersion`).
  *
  * Si une étape échoue après le lancement du serveur, il est arrêté avant de relancer l'erreur : le
  * test n'a pas encore reçu la version servie, son `afterEach` ne l'arrêterait pas, et le test
  * suivant trouverait le port occupé.
  */
-export async function compteNeufSurHeute(page: Page, base: string): Promise<VersionServie> {
+export async function compteNeufSurHeute(
+  page: Page,
+  base: string,
+  options: { langue?: Langue; exemple?: string } = {},
+): Promise<VersionServie> {
+  const t = textes[options.langue ?? 'de'];
   await ajouterAuthentificateur(page);
-  const serveur = await servirVersion('a', base);
+  const serveur = await servirVersion('a', base, options.exemple);
   try {
     const lien = lienDuProprietaire({ dossier: DOSSIER_DU_DEPOT, base, urlPublique: ORIGINE });
     await page.goto(lien);
-    await page.getByLabel(de.nom_affiche).fill('Prüfer Test');
-    await page.getByRole('button', { name: de.creer_passkey }).click();
+    await page.getByLabel(t.nom_affiche).fill('Prüfer Test');
+    await page.getByRole('button', { name: t.creer_passkey }).click();
     await expect(page).toHaveURL(/\/cours\/[0-9a-z]{8}\/heute$/);
   } catch (erreur) {
     await serveur.arreter();

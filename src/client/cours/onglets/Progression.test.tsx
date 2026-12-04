@@ -275,6 +275,32 @@ describe('Progression', () => {
     expect(screen.queryByText(/Noch keine Probeprüfung/)).toBeNull();
   });
 
+  it('cours_en_francais_libelles_dates_et_note_en_francais', () => {
+    // Le même écran pour un cours en français (lot I1) : ses libellés, ses jours en JJ/MM/AAAA et
+    // sa note avec une virgule.
+    const cours: CoursServi = { ...coursServiDeTest(), langue: 'fr' };
+    const evenements = [
+      examen(0, '2026-10-12', { points: 16, note: 4.5, minutes: 21, chapitres: 4 }),
+      ...reponses(10, '2026-10-16', ['w0000001', true]),
+    ];
+    rendreDansLeCours(<Progression />, contexteDeTest({ cours, evenements }));
+
+    expect(screen.getByRole('heading', { name: '14 derniers jours' })).toBeTruthy();
+    expect(
+      barres()
+        .map((barre) => barre.getAttribute('title'))
+        .slice(-2),
+    ).toEqual(['16/10/2026 – réponses : 1', '17/10/2026 – réponses : 0']);
+    expect(lignes('Examens d’entraînement')).toEqual([
+      ['12/10/2026', 'Points : 16 / 20 · chapitres : 4 · 21 min', 'Note 4,5'],
+    ]);
+    expect(
+      screen.getByText(
+        /^Réponses au total : 1 · Jours d’affilée : 1 · Mots dans « Baukasten » : 1 sur 3/,
+      ),
+    ).toBeTruthy();
+  });
+
   it('examens_colores_selon_la_note_suffisante_du_contenu', () => {
     const evenements = [
       examen(0, '2026-10-10', { note: 3.5 }),

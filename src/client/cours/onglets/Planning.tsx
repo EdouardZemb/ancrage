@@ -15,13 +15,12 @@ import { joursAvantExamen } from '../../../domaine/seances/planning.js';
 import {
   type EtapeDuSemestre,
   etapesDuSemestre,
-  jourAffiche,
   modulesDesPosables,
 } from '../../../domaine/seances/semestre.js';
 import { Barre, ligneDExamen } from '../composants-cours.js';
 import { useCours } from '../contexte-cours.js';
 import { usePlanningDuCours } from '../planning-du-cours.js';
-import { formater } from '../textes-cours.js';
+import { formater, formatsDuCours } from '../textes-cours.js';
 
 /**
  * La classe de la pastille de chaque état : `unit` est le gris neutre, `frei` l'accent clair, `ok`
@@ -31,7 +30,7 @@ const CLASSE_D_ETAT = { 'a-venir': 'unit', ouverte: 'frei', sure: 'ok' } as cons
 
 function LigneDEtape(props: { etape: EtapeDuSemestre; rang: number }) {
   const { etape, rang } = props;
-  const { t } = useCours();
+  const { cours, t } = useCours();
   const libelles = {
     'a-venir': t.planning_a_venir,
     ouverte: t.planning_ouverte,
@@ -39,7 +38,7 @@ function LigneDEtape(props: { etape: EtapeDuSemestre; rang: number }) {
   };
   const meta = [
     etape.etape.genre === 'revision' ? t.planning_revision : undefined,
-    formater(t.planning_ab, { datum: jourAffiche(etape.ouverture) }),
+    formater(t.planning_ab, { datum: formatsDuCours(cours.cours.langue).date(etape.ouverture) }),
     etape.total > 0
       ? formater(t.planning_sicher, { sures: etape.sures, total: etape.total })
       : undefined,

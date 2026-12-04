@@ -27,7 +27,7 @@ import {
 import { rejeuDuCours } from './ordonnanceur-du-cours.js';
 import { preferencesParDefaut } from './preferences.js';
 import { rebellesDuCours } from './rebelles-du-cours.js';
-import { TEXTES_COURS } from './textes-cours.js';
+import { textesDuCours } from './textes-cours.js';
 
 export const AUJOURDHUI_DE_TEST = '2026-10-17';
 
@@ -48,7 +48,8 @@ export function contexteDeTest(
   const oublier = oubliDOngletSur(memoire);
   return {
     cours,
-    t: TEXTES_COURS.de,
+    // Les libellés dans la langue du cours, comme `EcranCours` (décision 3).
+    t: textesDuCours(cours.cours.langue),
     evenements,
     etats: tenu.etats,
     aujourdhui,

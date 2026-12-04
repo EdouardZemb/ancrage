@@ -346,6 +346,36 @@ describe('EcranCours', () => {
     expect(location.pathname).toBe(`/cours/${ID}`);
   });
 
+  it('cours_en_francais_onglets_et_en_tete_en_francais', async () => {
+    // Un cours dont le manifeste dit `fr` (lot I1) : ses onglets et son en-tête en français, et
+    // la langue du document pour le lecteur d'écran.
+    vi.mocked(lireCours).mockResolvedValue({ ...coursServiDeTest(), langue: 'fr' });
+    const fr = TEXTES_COURS.fr;
+    afficher('quiz');
+
+    const barre = await screen.findByRole('tablist');
+    expect(
+      within(barre)
+        .getAllByRole('tab')
+        .map((onglet) => onglet.textContent),
+    ).toEqual([
+      fr.onglet_heute,
+      fr.onglet_apercu,
+      fr.onglet_cartes,
+      fr.onglet_quiz,
+      'Baukasten',
+      fr.onglet_schemas,
+      'Berichte',
+      'Grammatik',
+      fr.onglet_feuilles,
+      'Probeprüfung',
+      fr.onglet_progression,
+    ]);
+    expect(fr.onglet_heute).toBe('Aujourd’hui');
+    expect(document.querySelector('.cours')?.getAttribute('lang')).toBe('fr');
+    expect(await screen.findByText(fr.synchro_a_jour)).toBeTruthy();
+  });
+
   it('onglet_feuilles_entre_exercices_et_examen', async () => {
     history.replaceState(null, '', `/cours/${ID}/feuilles`);
     afficher('feuilles');

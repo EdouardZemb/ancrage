@@ -21,7 +21,7 @@ import { jourDe } from '../../../domaine/journal/temps.js';
 import { focaliser } from '../composants-cours.js';
 import { useCours } from '../contexte-cours.js';
 import { Explication } from '../questions/Explication.js';
-import { type CleTexteCours, formater } from '../textes-cours.js';
+import { type CleTexteCours, formater, formatsDuCours } from '../textes-cours.js';
 
 interface Ligne {
   id: string;
@@ -74,7 +74,7 @@ function lignesDeTache(tache: Tache, t: Record<CleTexteCours, string>): Ligne[] 
 
 export function ErgebnisDeFeuille(props: { feuille: ModuleServiDe<'feuille'>; retour(): void }) {
   const { feuille, retour } = props;
-  const { evenements, t } = useCours();
+  const { cours, evenements, t } = useCours();
   const resultats = useMemo(
     () => resultatsDeFeuille(feuille, dernieresReponsesDatees(evenements)),
     [feuille, evenements],
@@ -105,7 +105,10 @@ export function ErgebnisDeFeuille(props: { feuille: ModuleServiDe<'feuille'>; re
             <ul class="resultats" aria-labelledby={idConsigne}>
               {lignesDeTache(tache, t).map((ligne) => {
                 const reponse = derniere.get(ligne.id) ?? null;
-                const datum = reponse === null ? '' : jourDe(reponse.reponduA);
+                const datum =
+                  reponse === null
+                    ? ''
+                    : formatsDuCours(cours.cours.langue).jourDuJournal(jourDe(reponse.reponduA));
                 return (
                   <li key={ligne.id} class="element">
                     <p class="enonce">{ligne.enonce}</p>

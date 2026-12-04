@@ -13,7 +13,7 @@ import { ajouterJours } from '../../../domaine/journal/temps.js';
 import { examensPasses, reponsesParJour, serie } from '../../../domaine/progression/etat.js';
 import { reussis } from '../../../domaine/progression/statistiques.js';
 import { useCours } from '../contexte-cours.js';
-import { formater } from '../textes-cours.js';
+import { formater, formatsDuCours } from '../textes-cours.js';
 import { ListeDesRebelles } from './ListeDesRebelles.js';
 
 const JOURS_AFFICHES = 14;
@@ -34,6 +34,7 @@ function couleurDeLaNote(note: number, suffisante: number | undefined): string {
 
 export function Progression() {
   const { cours, t, evenements, etats, aujourdhui } = useCours();
+  const f = formatsDuCours(cours.cours.langue);
   const parJour = useMemo(() => reponsesParJour(evenements), [evenements]);
   const examens = useMemo(
     () => examensPasses(evenements).slice(-EXAMENS_AFFICHES).reverse(),
@@ -85,7 +86,7 @@ export function Progression() {
         <div class="days">
           {jours.map((jour) => {
             const n = parJour.get(jour) ?? 0;
-            const titre = formater(t.progression_jour, { jour, n });
+            const titre = formater(t.progression_jour, { jour: f.jourDuJournal(jour), n });
             return (
               <div
                 key={jour}
@@ -115,7 +116,7 @@ export function Progression() {
             <div class="table">
               {examens.map(({ jour, resultat }, i) => (
                 <div key={`${i}|${jour}`}>
-                  <b>{jour}</b>
+                  <b>{f.jourDuJournal(jour)}</b>
                   <span>
                     {formater(t.progression_examen, {
                       points: resultat.points,
@@ -125,7 +126,7 @@ export function Progression() {
                     })}
                   </span>
                   <em style={{ color: couleurDeLaNote(resultat.note, examen?.noteSuffisante) }}>
-                    {formater(t.progression_note, { note: resultat.note.toFixed(1) })}
+                    {formater(t.progression_note, { note: f.note(resultat.note) })}
                   </em>
                 </div>
               ))}

@@ -119,6 +119,13 @@ modules:                   # dans l'ordre du cours (celui de l'affichage, hors �
   - "examen.yaml"
 ```
 
+**La langue.** `langue` est la langue du cours, et celle de son interface : ses onglets, ses
+boutons, la séance du jour, les cartes, l'examen, les progrès, et les formats qui en dépendent (les
+dates, la note). L'interface a deux langues, `de` et `fr` (depuis la `v0.24.0`) ; toute autre valeur
+est acceptée par le format, et le cours s'affiche alors avec l'interface allemande. Les textes du
+cours (titres, cartes, consignes) ne sont jamais traduits : ils sont ceux du contenu. Le reste de
+l'application suit la langue que la personne a choisie dans son compte.
+
 **Un module par type.** Un cours a au plus un module de chacun des types `morphologie`,
 `texte-annote`, `exercices` et `examen` : le client en tire un onglet chacun. Le deuxième, dans
 l'ordre de `modules`, est une erreur (`Au plus un module « <type> » par cours`). Les modules de

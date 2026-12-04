@@ -38,7 +38,7 @@ import { classeDeLaQuestion, focaliser } from '../composants-cours.js';
 import { CLE_SEANCE_IMPOSEE, useCours } from '../contexte-cours.js';
 import { DessinSchema } from '../DessinSchema.js';
 import { examenEnCours } from '../seances-en-cours.js';
-import { formater } from '../textes-cours.js';
+import { formater, formatsDuCours } from '../textes-cours.js';
 import { Minuteur } from './ExamenMinuteur.js';
 import { MS_PAR_MINUTE, Reglages } from './ExamenReglages.js';
 import {
@@ -258,7 +258,7 @@ function Resultat(props: { module: ModuleServiDe<'examen'>; remis: Remis; recomm
     <section>
       <div class="done" style={{ justifyItems: 'center', textAlign: 'center' }}>
         <span class="kind">{t.examen_resultat}</span>
-        <span class="grade">{correction.note.toFixed(1)}</span>
+        <span class="grade">{formatsDuCours(cours.cours.langue).note(correction.note)}</span>
         <span class={`pill ${bestanden ? 'ok' : 'ko'}`}>
           {bestanden ? t.examen_bestanden : t.examen_nicht_bestanden}
         </span>

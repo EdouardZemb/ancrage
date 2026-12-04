@@ -1,13 +1,15 @@
 /*
  * Les libellés de l'interface d'un cours, dans la langue du cours (décision 3) : les phrases
- * allemandes du prototype, mot pour mot, avec des repères `{nom}` pour les valeurs (`formater`).
- * Le français viendra avec un premier cours en français.
+ * allemandes du prototype, mot pour mot, avec des repères `{nom}` pour les valeurs (`formater`), et
+ * leur version française (lot I1, ancrage#111), avec les mêmes clés et les mêmes repères. Une
+ * phrase française qui compte sans forme au singulier est tournée pour tenir à 0 comme à 1.
  *
  * Aucun texte de cours ici (invariant 3) : les titres, les descriptions et tout ce qui cite le
  * contenu viennent de l'API à l'exécution. C'est pourquoi les onglets des modules `morphologie`,
  * `texte-annote`, `exercices` et `examen` n'ont pas de libellé ici : ils prennent le titre de leur
  * module (décision 19).
  */
+import { jourAffiche } from '../../domaine/seances/semestre.js';
 
 const de = {
   // Les onglets dont le libellé n'est pas le titre d'un module (H:199-208).
@@ -303,15 +305,324 @@ const de = {
   progression_aucun_rebelle: 'Noch keine schwierigen Begriffe.',
 } as const;
 
+/*
+ * Les mêmes libellés en français (lot I1). Les noms des écrans du prototype (« Heute »,
+ * « Lernplan », « Übersicht »…) y deviennent des noms français ; « Fach » (une boîte de Leitner)
+ * devient « boîte », « Unit » devient « Unité ». L'échelle des notes reste celle que dit l'examen
+ * du cours (`examen_anleitung`), traduite telle quelle.
+ */
+const fr: Record<CleTexteCours, string> = {
+  onglet_heute: 'Aujourd’hui',
+  onglet_planning: 'Programme',
+  onglet_apercu: 'Vue d’ensemble',
+  onglet_cartes: 'Cartes',
+  onglet_quiz: 'Quiz',
+  onglet_schemas: 'Schémas',
+  onglet_feuilles: 'Fiches',
+  onglet_progression: 'Progrès',
+
+  heute_compte: '{dues} à revoir · {neues} nouvelles',
+  heute_progression: '{faites} répondues · {restantes} restantes',
+  heute_fin: 'Séance terminée !',
+  heute_resultat: 'Justes : {justes} sur {faites}.',
+  heute_reste: 'Encore {n} à revoir.',
+  heute_encore: 'Séance suivante',
+  heute_rien: 'Rien à revoir aujourd’hui.',
+  heute_fertig: 'Tout est fait pour aujourd’hui.',
+  heute_rien_suite: 'Dans les autres onglets, tu peux t’exercer librement.',
+  heute_vers_apercu: 'Vers la vue d’ensemble',
+  heute_rebelles: 'Voir les notions difficiles ({n})',
+  rebelle_marque: 'difficile',
+  aide_titre: 'Pour retenir',
+  aide_confusion: 'À ne pas confondre avec :',
+  explication_titre: 'Explication',
+  heute_retourner: 'Plutôt retourner',
+  heute_saisir: 'Plutôt écrire',
+  heute_revisions: '{n} à rafraîchir',
+  heute_revision:
+    '« {etape} » : s’y ajoutent des questions de toutes les étapes précédentes, mélangées. ' +
+    'Tu retiens ainsi plus longtemps.',
+  heute_examen_n: 'Encore {n} jours avant l’examen',
+  heute_examen_1: 'Encore 1 jour avant l’examen',
+  heute_examen_0: 'L’examen, c’est aujourd’hui',
+
+  planning_a_venir: 'À venir',
+  planning_ouverte: 'Ouverte',
+  planning_sure: 'Acquise',
+  planning_jetzt: 'Maintenant',
+  planning_revision: 'Révision',
+  planning_ab: 'dès le {datum}',
+  planning_sicher: 'acquises : {sures}/{total}',
+  planning_retard_1: '1 nouvelle carte à rattraper',
+  planning_retard_n: '{n} nouvelles cartes à rattraper',
+
+  heute_pretest_angebot:
+    '« {etape} » commence bientôt. Un petit test préalable, avant d’apprendre les cartes ?',
+  heute_pretest_warum:
+    'Deviner avant d’apprendre aide à mieux retenir ensuite – même une réponse fausse y aide, et elle ne compte pas comme une faute.',
+  heute_pretest_starten: 'Commencer le test préalable',
+  heute_pretest_frage: 'Test préalable · question {i} sur {n}',
+  heute_pretest_danach: 'Maintenant, tu connais la réponse.',
+  heute_pretest_fin: 'Test préalable terminé !',
+  heute_pretest_fertig: 'Tu apprendras les cartes quand « {etape} » commencera.',
+  heute_pretest_zurueck: 'Vers la séance du jour',
+  heute_pretest_richtig: 'bonne réponse',
+
+  synchro_en_cours: 'Enregistrement …',
+  synchro_a_jour: 'Enregistré dans ton compte',
+  synchro_une_en_attente: '1 réponse attend la connexion',
+  synchro_en_attente: '{n} réponses attendent la connexion',
+  synchro_stockage_indisponible: 'Stockage indisponible',
+
+  erreur_enregistrement: 'La réponse n’a pas pu être enregistrée.',
+
+  onglet_en_erreur: 'Cet onglet n’a pas pu s’afficher.',
+  recharger: 'Recharger',
+
+  sens_direct: 'Notion → définition',
+  sens_inverse: 'Définition → notion',
+
+  apercu_sures: 'questions acquises',
+  apercu_dues: 'à revoir aujourd’hui',
+  apercu_mots: 'mots décomposés / formés',
+  apercu_derniere_note: 'dernière note d’examen',
+  apercu_aucun_examen: 'pas encore d’examen d’entraînement',
+  apercu_deux_sens: 'Chaque carte est posée dans les deux sens : {direct} et {inverse}.',
+  apercu_serie: 'Jours d’affilée : {serie} · réponses aujourd’hui : {aujourdhui}.',
+  apercu_chapitres: 'Chapitres',
+  apercu_chapitre: 'acquises : {sures}/{total} · à revoir : {dues} · nouvelles : {neues}',
+  apercu_lernen: 'Apprendre',
+  apercu_legende_neu: 'nouvelle / boîte 1',
+  apercu_legende_fach: 'Boîte {n}',
+  apercu_legende_sicher: 'Boîte {n} · acquise',
+  apercu_weitere: 'Autres exercices',
+  division_uebungen: 'Exercices',
+  apercu_unit: 'Unité {n}',
+  apercu_ueben: 'S’exercer',
+  apercu_feuille_une: '1 fiche',
+  apercu_feuilles: '{n} fiches',
+
+  choix_chapitre: 'Chapitre',
+  choix_sens: 'Sens',
+  choix_tous_chapitres: 'Tous les chapitres',
+  choix_sens_mixte: 'Mélangé',
+  carte_chapitre: 'Chap. {n}',
+
+  cartes_saisie: 'Écrire les notions',
+  cartes_progression: '{faites} répondues · {restantes} restantes',
+  cartes_de_l_examen: 'Fautes de l’examen',
+  cartes_retourner: 'Retourner la carte',
+  cartes_indice: 'Pense à la réponse, puis touche la carte pour la retourner',
+  cartes_pas_su: 'Pas su',
+  cartes_su: 'Su',
+  cartes_touches: 'Espace = retourner · 1 = pas su · 2 = su',
+  cartes_boite: 'Boîte {n}',
+  cartes_neuve: 'nouvelle carte',
+  cartes_saisie_etiquette: 'Écrire la notion',
+  cartes_saisie_modele: 'Notion …',
+  cartes_verifier: 'Vérifier',
+  cartes_saisie_indice: 'Tu ne sais pas ? Laisse vide et touche « Vérifier ».',
+  cartes_juste: 'Juste !',
+  cartes_presque: 'Presque – attention à l’orthographe',
+  cartes_frappe: 'Juste – attention à l’orthographe',
+  cartes_fausse: 'Malheureusement faux',
+  cartes_aussi_juste: 'Ma réponse était juste aussi',
+  cartes_suivante: 'Suivante',
+  cartes_touches_saisie: 'Entrée = vérifier / suivante',
+  cartes_serie_finie: 'Série terminée',
+  cartes_rien_a_reviser: 'Tout est revu ici pour aujourd’hui',
+  cartes_resultat: 'Justes : {justes} sur {faites}.',
+  cartes_retour_des_dues: 'Les cartes à revoir reviennent d’elles-mêmes les jours suivants.',
+  cartes_plus: 'D’autres nouvelles cartes',
+  cartes_vers_quiz: 'Vers le quiz',
+
+  quiz_resultat: 'Justes : {justes} / {faites}',
+  quiz_suivante: 'Question suivante',
+  quiz_touches: 'Clavier : 1–4 pour choisir · Entrée = suivante',
+  quiz_vide: 'Aucune question dans cette sélection',
+
+  choix_exercice: 'Exercice',
+  choix_melange: 'Mélangé',
+  serie_resultat: 'Justes : {justes} / {faites}',
+  verdict_juste: 'Juste !',
+  verdict_fausse: 'Malheureusement faux',
+  suivante: 'Suivant',
+  pruefen: 'Vérifier',
+  onglet_vide: 'Aucun exercice dans cette sélection',
+
+  mots_choix_zerlegen: 'Décomposer des mots',
+  mots_choix_bilden: 'Former des mots',
+  mots_geschafft: 'Mots réussis : {n} sur {total}',
+  mots_zerlegen_partie: 'Décomposer le mot · partie {n} sur {total}',
+  mots_was_bedeutet: 'Que signifie {forme} ({categorie}) ?',
+  mots_prefixe: 'Préfixe',
+  mots_radical: 'Radical',
+  mots_suffixe: 'Suffixe',
+  mots_naechstes: 'Mot suivant',
+  mots_bilden: 'Former le mot',
+  mots_indice_tuiles: 'Touche les éléments dans le bon ordre',
+  mots_nicht_ganz: 'Pas tout à fait',
+  mots_retirer: 'Retirer le dernier',
+  mots_touches: 'Décomposer : 1–4 pour choisir · Entrée = suivant',
+
+  schemas_choix: 'Schéma',
+  schemas_benennen: 'Nommer',
+  schemas_zeigen: 'Montrer',
+  schemas_lernansicht: 'Vue d’étude',
+  schemas_gekonnt: 'Structures sues : {n} sur {total}',
+  schemas_nummer: 'Numéro {n}',
+  schemas_wie_heisst: 'Comment s’appelle le {nummer} ?',
+  schemas_tippe_auf: 'Touche : {terme}',
+
+  textes_choix: 'Texte',
+  textes_geschafft: 'Textes réussis : {n} sur {total}',
+  textes_anleitung:
+    'Traduis d’abord les notions en surbrillance, puis réponds aux questions sur le contenu.',
+  textes_begriff: 'Notion {n} sur {total} : que signifie {forme} ?',
+  textes_frage: 'Question {n} sur {total} : {frage}',
+  textes_alles_richtig: 'Tout est juste !',
+  textes_abgeschlossen: 'Texte terminé',
+  textes_bilan:
+    'Notions bien traduites : {termes_justes} sur {termes} · questions sur le contenu justes : {questions_justes} sur {questions}.',
+  textes_naechster: 'Texte suivant',
+  textes_nochmals: 'Encore une fois',
+
+  exercices_gekonnt: 'Exercices sus : {n} sur {total}',
+  exercices_antwort: 'Réponse',
+  exercices_antwort_modele: 'Réponse …',
+  exercices_hinweis: 'Ici, l’orthographe exacte compte.',
+
+  feuilles_score: 'justes : {justes}/{total}',
+  feuilles_bearbeiten: 'Faire',
+  feuilles_fehler: 'Revoir les fautes',
+  feuilles_weitermachen: 'Continuer',
+  feuilles_neu_beginnen: 'Recommencer',
+  feuilles_aufgabe: 'Étape {n} sur {total}',
+  feuilles_bilan: 'Justes : {justes} sur {total}',
+  feuilles_zurueck: 'Retour aux fiches',
+  feuille_richtig: 'Vrai',
+  feuille_falsch: 'Faux',
+  feuilles_zeigen: 'Voir la réponse',
+  feuilles_luecke: 'Trou {n}',
+  feuilles_luecke_mit: 'Trou {n} : {mot}',
+  feuilles_hinweis_ziehen: 'Fais glisser ou touche une notion, puis touche la case.',
+  feuilles_korrigieren: 'Écris correctement : {fautif}',
+
+  feuilles_ergebnis: 'Résultat',
+  feuilles_ergebnis_hinweis:
+    'C’est ta dernière réponse qui compte, y compris celles du quiz et de l’examen.',
+  feuilles_ergebnis_selbst: 'Ici, tu as estimé toi-même si tu savais la réponse.',
+  feuilles_ergebnis_loesung: 'Solution : {loesung}',
+  feuilles_ergebnis_richtig: 'Juste · {datum}',
+  feuilles_ergebnis_falsch: 'Faux · {datum}',
+  feuilles_ergebnis_offen: 'Pas encore répondu',
+
+  examen_titre: 'Examen d’entraînement',
+  examen_anleitung:
+    'Des questions mélangées des chapitres choisis : choix multiples dans les deux sens, notions à écrire et mots à décomposer. Tu ne vois les solutions qu’à la fin. Note sur l’échelle suisse : 6 = meilleure note, réussi dès {note}.',
+  examen_fragen: 'Questions',
+  examen_chrono: 'avec limite de temps ({secondes} s par question)',
+  examen_avec_modules: 'avec schémas, textes, grammaire et fiches',
+  examen_alle: 'Tous',
+  examen_keine: 'Aucun',
+  examen_starten: 'Commencer l’examen',
+  examen_frage: 'Question {n} / {total} · répondues : {beantwortet}',
+  examen_abgeben: 'Rendre',
+  examen_jetzt_abgeben: 'Rendre maintenant ?',
+  examen_zurueck: 'Retour',
+  examen_ueberspringen: 'Passer',
+  examen_zur_abgabe: 'Vers la remise',
+  examen_antwort: 'Réponse',
+  examen_antwort_modele: 'Notion …',
+  examen_eintippen: 'écrire',
+  examen_wort_zerlegen: 'Décomposer le mot',
+  examen_schema: 'Schéma',
+  examen_bericht: 'Texte · {titre}',
+  examen_was_bedeutet: 'Que signifie « {forme} » ?',
+  examen_resultat: 'Résultat',
+  examen_bestanden: 'réussi',
+  examen_nicht_bestanden: 'échoué',
+  examen_punkte: 'Points : {points} sur {questions} ({pourcent} %) · {minutes} min',
+  examen_nach_kapitel: 'Par chapitre',
+  examen_kapitel: 'Chapitre {n}',
+  examen_kapitel_manuel: 'Chapitre {n} · {manuel}',
+  examen_richtig: 'Justes : {justes} / {total}',
+  examen_fehler: 'Fautes ({n})',
+  examen_keine_fehler: 'Aucune faute – excellent !',
+  examen_fehler_ueben: 'Revoir les fautes en cartes',
+  examen_neue: 'Nouvel examen',
+
+  progression_jours: '14 derniers jours',
+  progression_jour: '{jour} – réponses : {n}',
+  progression_antworten: 'Réponses au total : {n}',
+  progression_serie: 'Jours d’affilée : {n}',
+  progression_mots: 'Mots dans « {module} » : {n} sur {total}',
+  progression_schemas: 'Structures des schémas : {n} sur {total}',
+  progression_textes: 'Textes : {n} sur {total}',
+  progression_exercices: 'Exercices de grammaire : {n} sur {total}',
+  progression_examens: 'Examens d’entraînement',
+  progression_examen: 'Points : {points} / {questions} · chapitres : {chapitres} · {minutes} min',
+  progression_note: 'Note {note}',
+  progression_aucun_examen:
+    'Pas encore d’examen d’entraînement – commence-le dans l’onglet « {onglet} ».',
+  progression_rebelles: 'Notions difficiles – à revoir',
+  progression_fausses: '{n}× faux',
+  progression_aucun_rebelle: 'Pas encore de notion difficile.',
+};
+
 export type CleTexteCours = keyof typeof de;
 
-export const TEXTES_COURS: { de: Record<CleTexteCours, string> } = { de };
+/** Les langues de l'interface d'un cours ; tout autre `langue` de manifeste prend l'allemand. */
+export type LangueDuCours = 'de' | 'fr';
 
-/** Les libellés dans la langue d'un cours ; l'allemand pour une langue qui n'en a pas encore. */
+export const TEXTES_COURS: Record<LangueDuCours, Record<CleTexteCours, string>> = { de, fr };
+
+/** La langue d'interface d'un cours : la sienne si l'interface l'a, l'allemand sinon. */
+export function langueDuCours(langue: string): LangueDuCours {
+  return langue === 'fr' ? 'fr' : 'de';
+}
+
+/** Les libellés dans la langue d'un cours ; l'allemand pour une langue qui n'en a pas. */
 export function textesDuCours(langue: string): Record<CleTexteCours, string> {
-  return Object.hasOwn(TEXTES_COURS, langue)
-    ? TEXTES_COURS[langue as keyof typeof TEXTES_COURS]
-    : TEXTES_COURS.de;
+  return TEXTES_COURS[langueDuCours(langue)];
+}
+
+/**
+ * Les formats d'un cours qui dépendent de sa langue. En allemand, ceux d'avant le lot I1, tels
+ * quels : la date d'ouverture d'une étape en `JJ.MM.AAAA`, le jour d'une réponse ou d'un examen
+ * en `AAAA-MM-JJ`, la note avec un point. En français, chaque date en `JJ/MM/AAAA` et la note avec
+ * une virgule.
+ */
+export interface FormatsDuCours {
+  /** Un jour `AAAA-MM-JJ` à venir, celui d'une étape du Lernplan. */
+  date(jour: string): string;
+  /** Un jour `AAAA-MM-JJ` du journal : une réponse, un examen. */
+  jourDuJournal(jour: string): string;
+  /** Une note d'examen, à une décimale. */
+  note(note: number): string;
+}
+
+function jourEnFrancais(jour: string): string {
+  const [annee, mois, jourDuMois] = jour.split('-');
+  return `${jourDuMois}/${mois}/${annee}`;
+}
+
+const FORMATS: Record<LangueDuCours, FormatsDuCours> = {
+  de: {
+    date: jourAffiche,
+    jourDuJournal: (jour) => jour,
+    note: (note) => note.toFixed(1),
+  },
+  fr: {
+    date: jourEnFrancais,
+    jourDuJournal: jourEnFrancais,
+    note: (note) => note.toFixed(1).replace('.', ','),
+  },
+};
+
+/** Les formats dans la langue d'un cours ; ceux de l'allemand pour une langue qui n'en a pas. */
+export function formatsDuCours(langue: string): FormatsDuCours {
+  return FORMATS[langueDuCours(langue)];
 }
 
 /**

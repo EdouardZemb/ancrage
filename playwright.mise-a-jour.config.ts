@@ -9,6 +9,8 @@ import { ORIGINE } from './e2e/mise-a-jour/aide-versions.js';
 // compte neuf sur une base à lui, que la suite principale ne sait pas donner. Le parcours de l'aide
 // d'une carte après une faute (`aide-apres-faute.spec.ts`, lot M9) y est aussi, sur son compte, comme
 // celui de l'explication après une faute dans les fiches (`explication-apres-faute.spec.ts`, lot M10).
+// Celui d'un cours en français (`cours-en-francais.spec.ts`, lot I1) y est aussi : son serveur sert
+// une variante du cours d'exemple.
 export default defineConfig({
   testDir: './e2e/mise-a-jour',
   workers: 1,

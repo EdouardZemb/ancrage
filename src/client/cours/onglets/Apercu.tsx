@@ -25,7 +25,7 @@ import {
   ecartesDuMoment,
   type RebellesRepondus,
 } from '../ecartes-du-jour.js';
-import { formater } from '../textes-cours.js';
+import { formater, formatsDuCours } from '../textes-cours.js';
 
 /** La note quand aucun examen n'a été remis. */
 const SANS_NOTE = '–';
@@ -349,7 +349,9 @@ export function Apercu() {
         {cours.examen !== undefined && (
           <Chiffre
             valeur={
-              dernierExamen === undefined ? SANS_NOTE : dernierExamen.resultat.note.toFixed(1)
+              dernierExamen === undefined
+                ? SANS_NOTE
+                : formatsDuCours(cours.cours.langue).note(dernierExamen.resultat.note)
             }
             libelle={dernierExamen === undefined ? t.apercu_aucun_examen : t.apercu_derniere_note}
           />

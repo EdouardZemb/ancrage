@@ -125,6 +125,20 @@ describe('Planning', () => {
     );
   });
 
+  it('cours_en_francais_etat_et_date_en_francais', () => {
+    // Le Lernplan d'un cours en français (lot I1) : ses libellés, et le jour en JJ/MM/AAAA.
+    rendre({ cours: { ...coursAvec(), langue: 'fr' } });
+
+    const rangees = within(screen.getByRole('list', { name: 'Programme' })).getAllByRole(
+      'listitem',
+    );
+    expect(rangees[1].querySelector('.pill.jetzt')?.textContent).toBe('Maintenant');
+    expect(rangees[0].querySelector('.meta')?.textContent).toBe(
+      'dès le 10/10/2026 · acquises : 0/15',
+    );
+    expect(rangees[2].querySelector('.meta')?.textContent).toBe('Révision · dès le 24/10/2026');
+  });
+
   it('chaque_morceau_de_la_meta_est_insecable_dans_son_span', () => {
     rendre();
 

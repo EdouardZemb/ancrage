@@ -17,7 +17,7 @@ fait en français.
 Ce dépôt porte le code d'ancrage depuis la scission (lot S3, ancrage-donnees#186) : il est né le
 07/11/2026 d'un seul commit, d'après `modele-projet`, de nature `code` (M-0006). L'instance (le
 cours, les valeurs, l'hôte, les secrets chiffrés) vit au dépôt de données, `ancrage-donnees`. Ce que
-chaque lot a livré, du lot 1a au lot M11, est dans le journal, [`CHANGELOG.md`](CHANGELOG.md) ; ses
+chaque lot a livré, du lot 1a au lot I1, est dans le journal, [`CHANGELOG.md`](CHANGELOG.md) ; ses
 décisions numérotées, dans `docs/conception/lot-<n>.md`.
 
 **Ce qui est en service.**
@@ -32,12 +32,11 @@ décisions numérotées, dans `docs/conception/lot-<n>.md`.
 l'enseignante est donné, et le cours s'ouvre sans relecture préalable, par la dérogation écrite dans
 son manifeste (invariant 9). Reste l'ouverture, par les gestes d'ancrage-donnees#9.
 
-**La dernière chose faite** est le lot M11 (ancrage#31) : une réponse ne rejoue que son unité, et
-`/mesure` chronomètre le coût d'une réponse. Il est porté par la `v0.23.0`.
+**La dernière chose faite** est le lot I1 (ancrage#111) : l'interface d'un cours en `fr` est en
+français, celle d'un cours en `de` inchangée. Il est porté par la `v0.24.0`.
 
-**La prochaine** est le lot de l'interface d'un cours en français (ancrage#111), puis celui qui
-arrête la séance du jour sans répondre aux cartes restantes (ancrage#110, milestone « Le parcours et
-la mémoire »). À côté :
+**La prochaine** est le lot qui arrête la séance du jour sans répondre aux cartes restantes
+(ancrage#110, milestone « Le parcours et la mémoire »). À côté :
 - la mesure de l'aide dès la faute (lot M9, la `v0.21.0`) : `memoire:rapport --depuis` le jour de
   sa mise en ligne, deux semaines après elle ;
 - la milestone « Les fiches de la semaine » : la fiche faite avant sa correction (F4,

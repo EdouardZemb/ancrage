@@ -58,9 +58,15 @@ export interface VersionServie {
 /**
  * Lance le serveur de la version `v` sur la base `base`, et attend qu'il réponde. S'il s'arrête
  * avant, son journal est dans l'erreur ; ensuite, `journal` le rend, pour qu'un test en échec le
- * montre.
+ * montre. `exemple`, s'il est donné, est le dossier d'où le serveur sert le cours d'exemple
+ * (`ANCRAGE_EXEMPLE_CONTENU`) : une variante de l'exemple écrite par le test. Aucun contenu n'est
+ * monté pour autant.
  */
-export async function servirVersion(v: Version, base: string): Promise<VersionServie> {
+export async function servirVersion(
+  v: Version,
+  base: string,
+  exemple?: string,
+): Promise<VersionServie> {
   // Avant le lancement : un serveur resté sur le port (même version, même révision) répondrait à la
   // place du nôtre, qui échouerait en `EADDRINUSE` sans que l'attente s'en aperçoive.
   if (await origineRepond()) {
@@ -78,6 +84,7 @@ export async function servirVersion(v: Version, base: string): Promise<VersionSe
       // serveur sert le cours d'exemple (S1-D3).
       ANCRAGE_CLIENT: `dist-e2e/${v}`,
       ANCRAGE_REVISION: `e2e-${v}`,
+      ...(exemple === undefined ? {} : { ANCRAGE_EXEMPLE_CONTENU: exemple }),
     },
     stdio: ['ignore', 'pipe', 'pipe'],
   });

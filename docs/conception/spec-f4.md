@@ -1,6 +1,7 @@
 # Lot F4 — la fiche faite avant sa correction : la spec
 
-- **Statut** : projet du 04/12/2026, à valider par Edouard avant le plan.
+- **Statut** : projet du 04/12/2026. Le plan suit les défauts du § 8 tant qu'Edouard n'y a pas
+  répondu autrement.
 - **Issue** : EdouardZemb/ancrage-donnees#176 (milestone « Les fiches de la semaine »). L'issue
   demande une spec avant le plan : un nouveau type de module, un magasin local et un changement de
   notice.
@@ -40,10 +41,10 @@ la corrige, sans que l'application lui en donne les réponses avant cette correc
 
 ## 3. Les décisions de la spec
 
-### F4-S1 — La forme écrite : une feuille marquée `a_venir`
+### F4-S1 — La forme écrite : un module `feuille-a-venir`
 
-Une fiche à venir est le fichier de la feuille de sa Unit (`feuilles/unit-NN.yaml`), avec
-`a_venir: true` et **aucune réponse**. Le transcripteur n'a pas encore la correction : la forme
+Une fiche à venir est le fichier de la feuille de sa Unit (`feuilles/unit-NN.yaml`), de type
+`feuille-a-venir`, sans **aucune réponse**. Le transcripteur n'a pas encore la correction : la forme
 écrite ne peut pas la porter, et l'analyse refuse toute clé de réponse.
 
 | Genre | Corrigée (aujourd'hui) | À venir |
@@ -57,11 +58,10 @@ Une fiche à venir est le fichier de la feuille de sa Unit (`feuilles/unit-NN.ya
 | `ouverte` | `questions` : `id`, `question`, `reponse` | `questions` : `id`, `question` |
 
 ```yaml
-type: "feuille"
+type: "feuille-a-venir"
 id: "<id>"
 numero: 2
 titre: "Unit 2 – Am Herd"
-a_venir: true
 parties:
   - titre: "Teil A: Zuordnungsaufgaben"
     taches:
@@ -80,9 +80,11 @@ parties:
 - Les identifiants (la feuille, chaque tâche, chaque élément) sont tirés et verrouillés dès la fiche
   à venir, comme ceux d'une feuille corrigée. Le `numero` reste unique parmi toutes les feuilles du
   cours, à venir comprises.
-- Les règles de structure restent : au moins une partie, une tâche, un élément ; les termes uniques ;
-  les cibles uniques, autant que de paires ; les catégories écrites une fois ; les trous en `___` ;
-  une `liste` sans doublon.
+- Le type est distinct de `feuille` : l'analyse reste une union stricte par `type`, et le passage
+  se lit dans la PR de contenu, à la ligne du type.
+- Les règles de structure restent : au moins une partie, une tâche, un élément ; les termes
+  uniques ; les cibles uniques, autant que de paires ; les catégories écrites une fois ; les trous
+  en `___` ; une `liste` sans doublon.
 
 ### F4-S2 — La forme servie : un type de module à lui
 
@@ -116,7 +118,7 @@ des réponses, restent servies.
 
 ### F4-S4 — Le passage de la fiche à venir à la fiche corrigée
 
-La seconde étiquette porte le même fichier : `a_venir` retiré, les réponses ajoutées, les
+La seconde étiquette porte le même fichier : son type devenu `feuille`, les réponses ajoutées, les
 identifiants gardés (invariant 4). Le module redevient un `feuille` servi tel qu'aujourd'hui.
 
 **Si la correction change la structure**, la saisie d'un élément n'est jugée que si elle a encore
@@ -208,7 +210,7 @@ de la fiche, et jugée à son arrivée. La règle est celle du pré-test (ADR-00
 
 Pourquoi un mode à lui et non `pretest` : `pretest` dit un choix au sens direct d'une carte, posé
 par « Heute » (ADR-0014) ; une réponse anticipée peut être tapée, et vient d'une fiche. Le coût est
-le même : deux versions sont de toute façon nécessaires pour la clé `a_venir` (§ 4). Un ADR,
+le même : deux versions sont de toute façon nécessaires pour le type `feuille-a-venir` (§ 4). Un ADR,
 l'ADR-0015, le décide : il amende l'ADR-0013 (un mode qui dit un moment) et l'ADR-0014 (la règle des
 dérivations, qui vaut pour les deux modes), et dit ce que le téléphone garde (F4-S5) : ce qui est
 tapé, sur le téléphone seul, jusqu'au jugement. Le texte saisi n'entre toujours dans aucun
@@ -240,14 +242,14 @@ tapé, sur le téléphone seul, jusqu'au jugement. Le texte saisi n'entre toujou
 
 Au dépôt de données, par une PR à lui (le code et la compétence ne sont pas dans le même dépôt) :
 
-- **avant le cours** : la fiche TN seule, sans « Lö. », écrite en fiche à venir (`a_venir: true`, aucune
+- **avant le cours** : la fiche TN seule, sans « Lö. », écrite en fiche à venir (`feuille-a-venir`, aucune
   réponse), ses identifiants tirés et verrouillés ; puis une étiquette de données ;
-- **après la correction publiée** : le même fichier, `a_venir` retiré, les réponses et les statuts
+- **après la correction publiée** : le même fichier, de type `feuille`, les réponses et les statuts
   ajoutés d'après la « Lö. », sans toucher aux identifiants ; puis la seconde étiquette ;
 - la règle d'aujourd'hui, « une Unit ne se transcrit qu'après sa correction », devient « ne se
   transcrit **avec ses réponses** qu'après sa correction ».
 
-`docs/format-des-contenus.md` décrit la clé `a_venir`, ses formes et la version qui la connaît, dans
+`docs/format-des-contenus.md` décrit le type `feuille-a-venir`, ses formes et la version qui la connaît, dans
 la PR du code qui l'ajoute.
 
 ## 4. Deux versions, puis le contenu (invariant 8)
@@ -256,7 +258,7 @@ Une clé neuve du format n'entre dans un cours monté qu'à partir de la version
 connaît, et un mode neuf n'est émis qu'une version après que le serveur l'accepte (ADR-0013,
 ADR-0014). D'où trois temps :
 
-1. **La version N, qui accepte.** L'analyse lit `a_venir` et ses formes ; le serveur sert
+1. **La version N, qui accepte.** L'analyse lit le type `feuille-a-venir` ; le serveur sert
    `feuille-a-venir` ; le client en contrôle la forme et l'ignore ; le domaine, le serveur et le client
    valident `anticipee`, et toute dérivation l'écarte. L'ADR-0015 et `format-des-contenus.md`. Aucun
    écran ne change, et la notice non plus.
@@ -277,7 +279,7 @@ prod n'en reçoit rien.
 
 ## 5. Critères d'acceptation
 
-- Une fiche `a_venir: true` sans réponse passe `contenus:verifier` ; une clé de réponse, une
+- Une fiche `feuille-a-venir` sans réponse passe `contenus:verifier` ; une clé de réponse, une
   explication ou un statut y sont refusés, avec leur lieu, sans citer de texte du cours.
 - `GET /api/cours/:id` sert la fiche à venir sous `feuille-a-venir`, avec exactement les clés de
   F4-S2, dans l'ordre écrit ; aucune réponse n'y est.

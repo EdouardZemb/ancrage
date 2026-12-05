@@ -2,13 +2,15 @@
 import { cleanup, fireEvent, screen, within } from '@testing-library/preact';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { QuestionAChoix, Tache } from '../../../domaine/contenu/modele.js';
-import { coursServiDeTest } from '../../../domaine/cours/cours.fixture.js';
+import { coursServiDeTest, ficheAVenirDeTest } from '../../../domaine/cours/cours.fixture.js';
 import type { ModuleServiDe } from '../../../domaine/cours/prepare.js';
 import type { CoursServi } from '../../../domaine/cours/servi.js';
+import type { SaisiesDeFiche } from '../../../domaine/feuilles/saisies.js';
 import type { Evenement } from '../../../domaine/journal/evenement.js';
 import {
   AUJOURDHUI_DE_TEST,
   contexteDeTest,
+  rendreDansLeCours,
   rendreDansUnCoursNavigable,
   rendreDansUnCoursVivant,
   reponseDeTest,
@@ -972,6 +974,44 @@ describe('Feuilles', () => {
     // Les marques des autres genres n'y sont pas.
     for (const [autre, , marqueDeLAutre] of GENRES) {
       if (autre !== genre) expect(marqueDeLAutre()).toBe(false);
+    }
+  });
+  it('une_fiche_a_venir_a_son_rang_avec_sa_marque_et_son_bouton_sans_score', () => {
+    // La Unit 1 est à venir, entre la Unit 9 et rien : la liste suit les numéros (F4-E9).
+    const servi = coursAvecUneTache(TROUS);
+    const cours: CoursServi = {
+      ...servi,
+      modules: servi.modules.map((module) =>
+        module.type === 'feuille' && module.id === 'fe000001' ? ficheAVenirDeTest() : module,
+      ),
+    };
+    const saisie = { valeur: true, saisiA: '2026-10-16T09:00:00.000+02:00' };
+    const etats: [ReadonlyMap<string, SaisiesDeFiche>, string][] = [
+      [new Map(), t.feuilles_ausfuellen],
+      [
+        new Map([['fe000001', { rendue: false, elements: { fb000008: saisie } }]]),
+        t.feuilles_weiter_ausfuellen,
+      ],
+      [
+        new Map([['fe000001', { rendue: true, elements: { fb000008: saisie } }]]),
+        t.feuilles_ansehen,
+      ],
+    ];
+    for (const [saisies, attendu] of etats) {
+      rendreDansLeCours(<Feuilles />, contexteDeTest({ cours, saisies }));
+      const [unit9, unit1, ...reste] = lignes();
+      expect(reste).toHaveLength(0);
+      expect(unit9.querySelector('.num')?.textContent).toBe('9');
+      expect(unit1.querySelector('.num')?.textContent).toBe('1');
+      expect(unit1.textContent).toContain('Unit 1 – Übungsblatt');
+      expect(score(unit1)).toBe(t.feuilles_vor_der_korrektur);
+      expect(
+        within(unit1)
+          .getAllByRole('button')
+          .map((b) => b.textContent),
+      ).toEqual([attendu]);
+      expect(unit1.querySelector('.bar')).toBeNull();
+      cleanup();
     }
   });
 });

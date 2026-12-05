@@ -252,6 +252,19 @@ const de = {
   feuilles_ergebnis_richtig: 'Richtig · {datum}',
   feuilles_ergebnis_falsch: 'Falsch · {datum}',
   feuilles_ergebnis_offen: 'Noch nicht beantwortet',
+  // La fiche à venir, remplie avant sa correction (F4-C5) : tels quels, à relire avec la classe.
+  feuilles_vor_der_korrektur: 'vor der Korrektur',
+  feuilles_ausfuellen: 'Ausfüllen',
+  feuilles_weiter_ausfuellen: 'Weiter ausfüllen',
+  feuilles_ansehen: 'Ansehen',
+  feuilles_waehlen: 'Bitte wählen',
+  feuilles_abgeben: 'Abgeben',
+  feuilles_abgeben_hinweis:
+    'Deine Antworten bleiben auf diesem Handy. Mit der Korrektur siehst du, was richtig war.',
+  feuilles_abgeben_frage: 'Abgeben? Danach kannst du nichts mehr ändern.',
+  feuilles_abgeben_ja: 'Ja, abgeben',
+  feuilles_abgeben_nein: 'Abbrechen',
+  feuilles_abgegeben: 'Abgegeben. Mit der Korrektur siehst du, was richtig war.',
 
   // Prüfung (H:2004-2069). La note suffisante de l'anleitung (« ab 4 bestanden ») et la durée par
   // question viennent du module `examen` du cours, pas du texte.
@@ -526,6 +539,18 @@ const fr: Record<CleTexteCours, string> = {
   feuilles_ergebnis_richtig: 'Juste · {datum}',
   feuilles_ergebnis_falsch: 'Faux · {datum}',
   feuilles_ergebnis_offen: 'Pas encore répondu',
+  feuilles_vor_der_korrektur: 'avant la correction',
+  feuilles_ausfuellen: 'Remplir',
+  feuilles_weiter_ausfuellen: 'Continuer à remplir',
+  feuilles_ansehen: 'Voir',
+  feuilles_waehlen: 'Choisir',
+  feuilles_abgeben: 'Rendre',
+  feuilles_abgeben_hinweis:
+    'Tes réponses restent sur ce téléphone. Avec la correction, tu verras ce qui était juste.',
+  feuilles_abgeben_frage: 'Rendre la fiche ? Tu ne pourras plus rien changer.',
+  feuilles_abgeben_ja: 'Oui, rendre',
+  feuilles_abgeben_nein: 'Annuler',
+  feuilles_abgegeben: 'Rendue. Avec la correction, tu verras ce qui était juste.',
 
   examen_titre: 'Examen d’entraînement',
   examen_anleitung:

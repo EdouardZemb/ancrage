@@ -1,0 +1,416 @@
+/*
+ * Le remplissage d'une fiche à venir, avant sa correction (lot F4, F4-E10). Les tâches défilent dans
+ * l'ordre du papier, « Weiter » de l'une à l'autre, sans « Prüfen », sans correction ni explication :
+ * la fiche n'a pas encore de réponses. Chaque geste range la saisie aussitôt, sur l'appareil seul
+ * (`saisies` du contexte) ; revenir au choix vide la retire. Le dernier écran offre « Abgeben », après
+ * une confirmation : la fiche rendue ne change plus, et se rouvre en lecture seule.
+ *
+ * Une saisie simple par genre (F4-S6) : des boutons d'option pour un QCM, un vrai/faux ou le trou
+ * d'une phrase à liste ; une liste déroulante par terme pour un appariement ou un classement ; un
+ * champ de texte pour un trou sans liste, un mot à corriger ou une question ouverte. Rien n'y juge :
+ * ni `useEtatDesElements` ni les tâches de la fiche corrigée, dont l'état entamé est une séance. Le
+ * remplissage n'en est pas une. Une tâche d'un genre inconnu est sautée (F1-D11).
+ */
+import { useState } from 'preact/hooks';
+import { morceauxDePhrase } from '../../../domaine/contenu/feuille.js';
+import type { TacheAVenir } from '../../../domaine/contenu/modele.js';
+import type { ModuleServiDe } from '../../../domaine/cours/prepare.js';
+import { idsDeTacheAVenir, type ValeurSaisie } from '../../../domaine/feuilles/saisies.js';
+import { focaliser } from '../composants-cours.js';
+import { useCours } from '../contexte-cours.js';
+import { formater } from '../textes-cours.js';
+
+type FicheAVenir = ModuleServiDe<'feuille-a-venir'>;
+
+/** Ce qu'une tâche affiche de ses saisies, et le geste qui les change. */
+interface PropsDeSaisie<G extends TacheAVenir['genre']> {
+  tache: Extract<TacheAVenir, { genre: G }>;
+  valeurs: Readonly<Record<string, ValeurSaisie | undefined>>;
+  ecrire(element: string, valeur: ValeurSaisie): void;
+  figee: boolean;
+}
+
+/**
+ * Des boutons d'option : l'option choisie est marquée ; la toucher à nouveau la retire. Le choix est
+ * un texte, ou `undefined` s'il n'y en a pas.
+ */
+function Choix(props: {
+  options: readonly string[];
+  choisie: string | undefined;
+  choisir(option: string | undefined): void;
+  figee: boolean;
+  libelle?: string;
+}) {
+  const { options, choisie, choisir, figee, libelle } = props;
+  const boutons = (
+    <div class="options">
+      {options.map((option, i) => (
+        <button
+          key={`${i}|${option}`}
+          type="button"
+          class={option === choisie ? 'sel' : undefined}
+          aria-pressed={option === choisie}
+          disabled={figee}
+          onClick={() => choisir(option === choisie ? undefined : option)}
+        >
+          <span class="mono muted">{i + 1}</span>&nbsp; {option}
+        </button>
+      ))}
+    </div>
+  );
+  if (libelle === undefined) return boutons;
+  return (
+    <fieldset class="trou">
+      <legend>{libelle}</legend>
+      {boutons}
+    </fieldset>
+  );
+}
+
+/** Une liste déroulante, dont le premier choix, vide, retire la saisie. */
+function Liste(props: {
+  libelle: string;
+  options: readonly string[];
+  choisie: string | undefined;
+  choisir(option: string): void;
+  figee: boolean;
+}) {
+  const { t } = useCours();
+  const { libelle, options, choisie, choisir, figee } = props;
+  return (
+    <label class="saisie-liste">
+      <span>{libelle}</span>
+      <select
+        value={choisie ?? ''}
+        disabled={figee}
+        onChange={(e) => choisir(e.currentTarget.value)}
+      >
+        <option value="">{t.feuilles_waehlen}</option>
+        {options.map((option) => (
+          <option key={option} value={option}>
+            {option}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+/** Un champ de texte : chaque frappe est rangée ; vidé, il retire la saisie. */
+function Champ(props: {
+  libelle: string;
+  valeur: string | undefined;
+  ecrire(texte: string): void;
+  figee: boolean;
+  long?: boolean;
+}) {
+  const { libelle, valeur, ecrire, figee, long } = props;
+  const commun = {
+    'aria-label': libelle,
+    defaultValue: valeur ?? '',
+    disabled: figee,
+    autoComplete: 'off',
+    spellcheck: false,
+    onInput: (e: { currentTarget: HTMLInputElement | HTMLTextAreaElement }) =>
+      ecrire(e.currentTarget.value),
+  };
+  return long === true ? <textarea rows={4} {...commun} /> : <input type="text" {...commun} />;
+}
+
+const texte = (valeur: ValeurSaisie | undefined) =>
+  typeof valeur === 'string' ? valeur : undefined;
+
+function SaisieChoix(props: PropsDeSaisie<'qcm'>) {
+  const { tache, valeurs, ecrire, figee } = props;
+  return (
+    <>
+      {tache.questions.map((question) => (
+        <fieldset key={question.id} class="element">
+          <legend>{question.question}</legend>
+          <Choix
+            options={question.options}
+            choisie={texte(valeurs[question.id])}
+            choisir={(option) => ecrire(question.id, option ?? '')}
+            figee={figee}
+          />
+        </fieldset>
+      ))}
+    </>
+  );
+}
+
+function SaisieVraiFaux(props: PropsDeSaisie<'vrai-faux'>) {
+  const { tache, valeurs, ecrire, figee } = props;
+  const { t } = useCours();
+  const libelles = [t.feuille_richtig, t.feuille_falsch];
+  return (
+    <>
+      {tache.affirmations.map((affirmation) => {
+        const valeur = valeurs[affirmation.id];
+        const choisie = typeof valeur === 'boolean' ? libelles[valeur ? 0 : 1] : undefined;
+        return (
+          <fieldset key={affirmation.id} class="element">
+            <legend>{affirmation.affirmation}</legend>
+            <Choix
+              options={libelles}
+              choisie={choisie}
+              choisir={(option) =>
+                ecrire(affirmation.id, option === undefined ? '' : option === libelles[0])
+              }
+              figee={figee}
+            />
+          </fieldset>
+        );
+      })}
+    </>
+  );
+}
+
+function SaisieListes(props: PropsDeSaisie<'appariement' | 'classement'>) {
+  const { tache, valeurs, ecrire, figee } = props;
+  const [termes, options] =
+    tache.genre === 'appariement'
+      ? [tache.paires, tache.cibles]
+      : [tache.elements, tache.categories];
+  return (
+    <div class="element">
+      {termes.map((terme) => (
+        <Liste
+          key={terme.id}
+          libelle={terme.terme}
+          options={options}
+          choisie={texte(valeurs[terme.id])}
+          choisir={(option) => ecrire(terme.id, option)}
+          figee={figee}
+        />
+      ))}
+    </div>
+  );
+}
+
+function SaisieTrous(props: PropsDeSaisie<'trous'>) {
+  const { tache, valeurs, ecrire, figee } = props;
+  const { t } = useCours();
+  const { liste } = tache;
+  return (
+    <>
+      {tache.phrases.map((phrase) => {
+        const nombre = morceauxDePhrase(phrase.texte).length - 1;
+        const valeur = valeurs[phrase.id];
+        const trous = Array.isArray(valeur) ? valeur : Array<string>(nombre).fill('');
+        const remplir = (n: number, mot: string) =>
+          ecrire(
+            phrase.id,
+            trous.map((avant, i) => (i === n ? mot : avant)),
+          );
+        return (
+          <fieldset key={phrase.id} class="element">
+            <legend>{phrase.texte}</legend>
+            {trous.map((mot, n) => {
+              const libelle = formater(t.feuilles_luecke, { n: n + 1 });
+              return liste === undefined ? (
+                <Champ
+                  key={n}
+                  libelle={libelle}
+                  valeur={mot}
+                  ecrire={(saisi) => remplir(n, saisi)}
+                  figee={figee}
+                />
+              ) : (
+                <Choix
+                  key={n}
+                  libelle={libelle}
+                  options={liste}
+                  choisie={mot === '' ? undefined : mot}
+                  choisir={(option) => remplir(n, option ?? '')}
+                  figee={figee}
+                />
+              );
+            })}
+          </fieldset>
+        );
+      })}
+    </>
+  );
+}
+
+function SaisieOrthographe(props: PropsDeSaisie<'orthographe'>) {
+  const { tache, valeurs, ecrire, figee } = props;
+  const { t } = useCours();
+  return (
+    <>
+      {tache.mots.map((mot) => {
+        const libelle = formater(t.feuilles_korrigieren, { fautif: mot.fautif });
+        return (
+          <div key={mot.id} class="element">
+            <p class="enonce">{libelle}</p>
+            <Champ
+              libelle={libelle}
+              valeur={texte(valeurs[mot.id])}
+              ecrire={(saisi) => ecrire(mot.id, saisi)}
+              figee={figee}
+            />
+          </div>
+        );
+      })}
+    </>
+  );
+}
+
+function SaisieOuverte(props: PropsDeSaisie<'ouverte'>) {
+  const { tache, valeurs, ecrire, figee } = props;
+  return (
+    <>
+      {tache.questions.map((question) => (
+        <div key={question.id} class="element">
+          <p class="enonce">{question.question}</p>
+          <Champ
+            long
+            libelle={question.question}
+            valeur={texte(valeurs[question.id])}
+            ecrire={(saisi) => ecrire(question.id, saisi)}
+            figee={figee}
+          />
+        </div>
+      ))}
+    </>
+  );
+}
+
+/** La saisie d'une tâche selon son genre ; `undefined` pour un genre inconnu, qui est sauté. */
+function saisieDeTache(tache: TacheAVenir, props: Omit<PropsDeSaisie<never>, 'tache'>) {
+  switch (tache.genre) {
+    case 'qcm':
+      return <SaisieChoix key={tache.id} tache={tache} {...props} />;
+    case 'vrai-faux':
+      return <SaisieVraiFaux key={tache.id} tache={tache} {...props} />;
+    case 'appariement':
+    case 'classement':
+      return <SaisieListes key={tache.id} tache={tache} {...props} />;
+    case 'trous':
+      return <SaisieTrous key={tache.id} tache={tache} {...props} />;
+    case 'orthographe':
+      return <SaisieOrthographe key={tache.id} tache={tache} {...props} />;
+    case 'ouverte':
+      return <SaisieOuverte key={tache.id} tache={tache} {...props} />;
+    default: {
+      const _exhaustif: never = tache;
+      return undefined;
+    }
+  }
+}
+
+/** Les tâches de la fiche que cette version sait remplir, dans l'ordre du papier. */
+function tachesARemplir(fiche: FicheAVenir) {
+  return fiche.parties.flatMap((partie) =>
+    partie.taches
+      .filter((tache) => idsDeTacheAVenir(tache).length > 0)
+      .map((tache) => ({ partie: partie.titre, tache })),
+  );
+}
+
+export function RemplirFiche(props: {
+  fiche: FicheAVenir;
+  rang: number;
+  changerRang(rang: number): void;
+  retour(): void;
+}) {
+  const { fiche, rang, changerRang, retour } = props;
+  const { t, saisies } = useCours();
+  const [nonRangee, setNonRangee] = useState(false);
+  const [confirmer, setConfirmer] = useState(false);
+  const siennes = saisies.fiches.get(fiche.id);
+  const figee = siennes?.rendue === true;
+  const valeurs = Object.fromEntries(
+    Object.entries(siennes?.elements ?? {}).map(([id, { valeur }]) => [id, valeur]),
+  );
+  const ecrire = (element: string, valeur: ValeurSaisie) => {
+    void saisies.ecrire(fiche.id, element, valeur).then((rangee) => setNonRangee(!rangee));
+  };
+  const taches = tachesARemplir(fiche);
+  const courante = taches[rang];
+
+  const enTete = (
+    <div class="controls">
+      <button type="button" class="ghost" onClick={retour}>
+        {t.feuilles_zurueck}
+      </button>
+      <span class="progressline">
+        {fiche.titre} · {t.feuilles_vor_der_korrektur}
+      </span>
+    </div>
+  );
+  const alerte = nonRangee && (
+    <p class="erreur" role="alert">
+      {t.erreur_enregistrement}
+    </p>
+  );
+
+  if (courante === undefined) {
+    return (
+      <section>
+        {enTete}
+        <div class="done">
+          <h2>{fiche.titre}</h2>
+          {figee ? (
+            <p>{t.feuilles_abgegeben}</p>
+          ) : confirmer ? (
+            <>
+              <p>{t.feuilles_abgeben_frage}</p>
+              <div class="controls">
+                <button
+                  type="button"
+                  class="primary"
+                  ref={focaliser}
+                  onClick={() => {
+                    setConfirmer(false);
+                    void saisies.rendre(fiche.id).then((rendue) => setNonRangee(!rendue));
+                  }}
+                >
+                  {t.feuilles_abgeben_ja}
+                </button>
+                <button type="button" class="ghost" onClick={() => setConfirmer(false)}>
+                  {t.feuilles_abgeben_nein}
+                </button>
+              </div>
+            </>
+          ) : (
+            <>
+              <p>{t.feuilles_abgeben_hinweis}</p>
+              <div class="controls">
+                <button
+                  type="button"
+                  class="primary"
+                  ref={focaliser}
+                  onClick={() => setConfirmer(true)}
+                >
+                  {t.feuilles_abgeben}
+                </button>
+              </div>
+            </>
+          )}
+          {alerte}
+        </div>
+      </section>
+    );
+  }
+
+  const { partie, tache } = courante;
+  return (
+    <section>
+      {enTete}
+      <p class="progressline">
+        {formater(t.feuilles_aufgabe, { n: rang + 1, total: taches.length })}
+      </p>
+      <div class="tache">
+        <span class="kind">{partie}</span>
+        <p class="consigne">{tache.consigne}</p>
+        {saisieDeTache(tache, { valeurs, ecrire, figee })}
+      </div>
+      {alerte}
+      <button type="button" class="primary" onClick={() => changerRang(rang + 1)}>
+        {t.suivante}
+      </button>
+    </section>
+  );
+}

@@ -257,6 +257,7 @@ const de = {
   feuilles_ausfuellen: 'Ausfüllen',
   feuilles_weiter_ausfuellen: 'Weiter ausfüllen',
   feuilles_ansehen: 'Ansehen',
+  feuilles_antwort_vor_der_korrektur: 'Deine Antwort vor der Korrektur',
   feuilles_waehlen: 'Bitte wählen',
   feuilles_abgeben: 'Abgeben',
   feuilles_abgeben_hinweis:
@@ -543,6 +544,7 @@ const fr: Record<CleTexteCours, string> = {
   feuilles_ausfuellen: 'Remplir',
   feuilles_weiter_ausfuellen: 'Continuer à remplir',
   feuilles_ansehen: 'Voir',
+  feuilles_antwort_vor_der_korrektur: 'Ta réponse avant la correction',
   feuilles_waehlen: 'Choisir',
   feuilles_abgeben: 'Rendre',
   feuilles_abgeben_hinweis:

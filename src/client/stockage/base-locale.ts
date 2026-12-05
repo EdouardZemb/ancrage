@@ -72,7 +72,8 @@ export interface SchemaBaseLocale extends DBSchema {
   /**
    * Ce que l'application sait de la personne connectée, pour démarrer hors ligne, et la dernière
    * copie de la notice de l'instance, pour la lire hors ligne (`notice-locale.ts`, S1-D8). Les
-   * saisies d'une fiche à venir y viendront, sous `cleDesSaisies` (ADR-0015, F4-S5).
+   * saisies d'une fiche à venir y sont aussi, sous `cleDesSaisies` (ADR-0015, F4-S5,
+   * `saisies-locales.ts`).
    */
   etat: {
     key: string;

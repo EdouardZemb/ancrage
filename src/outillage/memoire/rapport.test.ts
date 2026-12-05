@@ -595,7 +595,7 @@ test('l_ecart_median_est_celui_de_la_personne_mediane_et_non_celui_de_toutes_les
   expect(html).not.toContain('(60 secondes)');
 });
 
-test('le_rapport_dit_que_les_reponses_de_pretest_sont_ecartees_et_ne_les_compte_pas', () => {
+test('le_rapport_dit_que_les_reponses_de_pretest_et_anticipees_sont_ecartees_et_ne_les_compte_pas', () => {
   const sans = troisActives();
   const avec = sans.map((journal, i) => [
     ...journal,
@@ -606,7 +606,8 @@ test('le_rapport_dit_que_les_reponses_de_pretest_sont_ecartees_et_ne_les_compte_
         idsDesPosables(cours).at(k) ?? '',
         k % 2 === 0,
         cours.cours.id,
-        'pretest',
+        // Une réponse anticipée (F4, ADR-0015) est écartée comme un pré-test.
+        k % 3 === 0 ? 'anticipee' : 'pretest',
       ),
     ),
   ]);
@@ -616,7 +617,8 @@ test('le_rapport_dit_que_les_reponses_de_pretest_sont_ecartees_et_ne_les_compte_
   expect(html).toBe(rapport(sans));
   // La note des modes et la définition d'une réponse le disent.
   expect(html).toMatch(
-    /Selon le mode de la réponse[\s\S]*Les réponses de pré-test[^.]*sont écartées/,
+    /Selon le mode de la réponse[\s\S]*Les réponses de pré-test[^.]*et les réponses anticipées[^.]*sont écartées/,
   );
-  expect(html).toMatch(/<strong>Une réponse<\/strong>[^<]*pré-test/);
+  expect(html).toMatch(/<strong>Une réponse<\/strong>[^<]*pré-test ou une réponse anticipée/);
+  expect(html).toMatch(/Les réponses de pré-test et les réponses anticipées[^.]*sont écartées/);
 });

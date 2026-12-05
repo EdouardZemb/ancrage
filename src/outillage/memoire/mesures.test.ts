@@ -215,6 +215,28 @@ test('un_journal_avec_des_pretests_a_les_mesures_du_meme_journal_sans_eux', () =
   expect(estActive(vingtEtPretests, '2026-01-30')).toBe(true);
 });
 
+test('un_journal_avec_des_reponses_anticipees_a_les_mesures_du_meme_journal_sans_elles', () => {
+  const sans = petitJournal();
+  const anticipees = [
+    // Avant toute réponse, une unité jamais répondue, une faute après une réponse juste.
+    reponse(4, 9, 0, 0, A, false, 'anticipee'),
+    reponse(5, 11, 0, 0, 'z4n0v1t8', true, 'anticipee'),
+    reponse(9, 10, 0, 0, A, false, 'anticipee'),
+  ];
+  const avec = [anticipees[0], ...sans, ...anticipees.slice(1)];
+
+  for (const jour of ['2026-01-07', '2026-01-09']) {
+    expect(mesures(avec, cours, jour)).toEqual(mesures(sans, cours, jour));
+  }
+  expect(CLES_DE_MODE).not.toContain('anticipee');
+  expect(Object.keys(mesures(avec, cours, '2026-01-09').modes)).not.toContain('anticipee');
+  const dixNeufEtAnticipees = [
+    ...Array.from({ length: 19 }, (_, i) => reponse(30, 9, 0, i, A, true, 'retournee')),
+    ...Array.from({ length: 5 }, (_, i) => reponse(30, 10, 0, i, A, true, 'anticipee')),
+  ];
+  expect(estActive(dixNeufEtAnticipees, '2026-01-30')).toBe(false);
+});
+
 const sommeDe = (comptes: readonly number[] | undefined): number =>
   (comptes ?? []).reduce((s, n) => s + n, 0);
 

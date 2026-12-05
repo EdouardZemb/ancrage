@@ -1,7 +1,7 @@
 import {
   comparerPositions,
   type Evenement,
-  estPretest,
+  horsDesRevisions,
   type PositionDansLeJournal,
   placerDansLeJournal,
   rangerLeJournal,
@@ -40,9 +40,9 @@ export interface ApresNouveaux {
   recalculees: ReadonlySet<string>;
 }
 
-/** Une réponse que le rejeu d'une unité lit : ni examen, ni pré-test. */
+/** Une réponse que le rejeu d'une unité lit : ni examen, ni pré-test, ni réponse anticipée. */
 const estUneRevision = (evenement: Evenement): boolean =>
-  evenement.type === 'reponse' && !estPretest(evenement);
+  evenement.type === 'reponse' && !horsDesRevisions(evenement);
 
 /** Le rejeu complet (M11-C2) : au lancement, au changement de cours, de personne ou de réglages. */
 export function etatTenu(evenements: readonly Evenement[], rejeu: Rejeu): EtatTenu {

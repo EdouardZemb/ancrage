@@ -208,9 +208,14 @@ it('export_rend_le_mode_d_une_reponse', () => {
     ...reponseDeTest(COURS_A, 3, false),
     resultat: { juste: false, mode: 'pretest' },
   } as Evenement;
+  // Une réponse anticipée (ADR-0015) l'est de même.
+  const anticipee = {
+    ...reponseDeTest(COURS_A, 4),
+    resultat: { juste: true, mode: 'anticipee' },
+  } as Evenement;
   creerDepotJournal(base).ajouter(
     lernende.id,
-    [avecMode, reponseDeTest(COURS_A, 2), pretest],
+    [avecMode, reponseDeTest(COURS_A, 2), pretest, anticipee],
     RECU_A,
   );
 
@@ -220,6 +225,7 @@ it('export_rend_le_mode_d_une_reponse', () => {
     { juste: true, mode: 'saisie' },
     { juste: true },
     { juste: false, mode: 'pretest' },
+    { juste: true, mode: 'anticipee' },
   ]);
 });
 

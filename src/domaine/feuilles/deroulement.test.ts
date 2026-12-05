@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { elementsDeTache, idsDeFeuille } from '../contenu/feuille.js';
 import type { ModuleFeuille, Tache } from '../contenu/modele.js';
-import { examenRemisDeTest, reponseDeTest } from '../evenements.fixture.js';
+import { anticipeeDeTest, examenRemisDeTest, reponseDeTest } from '../evenements.fixture.js';
 import {
   dernieresReponses,
   dernieresReponsesDatees,
@@ -350,6 +350,18 @@ it('derniere_datee_ignore_les_examens', () => {
 
   expect(dernieres.get('qcm00001')).toEqual({ juste: true, reponduA: T0 });
   expect(dernieres.has('qcm00002')).toBe(false);
+});
+
+it('derniere_datee_lit_une_reponse_anticipee', () => {
+  // La fiche compte la réponse donnée avant sa correction (ADR-0015) ; une réponse donnée après la
+  // remplace.
+  const anticipee = anticipeeDeTest(1, 'qcm00001', false, T0);
+  expect(dernieresReponsesDatees([anticipee]).get('qcm00001')).toEqual({
+    juste: false,
+    reponduA: T0,
+  });
+  const dernieres = dernieresReponsesDatees([reponseDeTest(2, 'qcm00001', true, T1), anticipee]);
+  expect(dernieres.get('qcm00001')).toEqual({ juste: true, reponduA: T1 });
 });
 
 it('derniere_datee_compte_un_evenement_en_double_une_fois', () => {

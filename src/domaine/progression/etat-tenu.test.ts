@@ -1,6 +1,11 @@
 import { expect, it } from 'vitest';
 import type { ReglagesLeitner } from '../contenu/modele.js';
-import { examenRemisDeTest, pretestDeTest, reponseDeTest } from '../evenements.fixture.js';
+import {
+  anticipeeDeTest,
+  examenRemisDeTest,
+  pretestDeTest,
+  reponseDeTest,
+} from '../evenements.fixture.js';
 import { type Evenement, estUnJournalRange } from '../journal/evenement.js';
 import { journalSansDoublon } from './etat.js';
 import { apresNouveaux, type EtatTenu, etatTenu, pourLeRejeu } from './etat-tenu.js';
@@ -138,6 +143,29 @@ it('un_pretest_entre_au_journal_sans_rien_recalculer', () => {
   expect(tenu.parUnite).toBe(avant.parUnite);
   expect(tenu.ids.has(pretest.id)).toBe(true);
   expect(tenu.ids.size).toBe(5);
+});
+
+it('une_reponse_anticipee_entre_au_journal_sans_rien_recalculer_ni_faire_de_liste', () => {
+  const avant = etatTenu(JOURNAL, PAR_CHAPITRE);
+  const anticipee = anticipeeDeTest(6, 'a1', false, '2026-03-05T08:00:00.000+01:00');
+
+  const { tenu, recalculees } = apresNouveaux(avant, [anticipee]);
+
+  expect(recalculees.size).toBe(0);
+  expect(tenu.journal).toEqual(journalSansDoublon([...JOURNAL, anticipee]));
+  expect(tenu.etats).toBe(avant.etats);
+  expect(tenu.fautes).toBe(avant.fautes);
+  expect(tenu.parUnite).toBe(avant.parUnite);
+  expect(tenu.ids.has(anticipee.id)).toBe(true);
+  // Au lancement non plus : l'unité qui n'a qu'une réponse anticipée n'a pas de liste.
+  for (const rejeu of TROIS) {
+    const lance = etatTenu(
+      [anticipeeDeTest(7, 'p2', true, '2026-03-01T08:00:00.000+01:00')],
+      rejeu,
+    );
+    expect(lance.parUnite.size).toBe(0);
+    expect(lance.etats.size).toBe(0);
+  }
 });
 
 it('un_examen_remis_recalcule_ses_unites', () => {

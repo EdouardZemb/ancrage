@@ -1,6 +1,6 @@
 import type { CoursPrepare } from '../../domaine/cours/prepare.js';
 import { memoireDuCours } from '../../domaine/cours/servi.js';
-import { type Evenement, estPretest } from '../../domaine/journal/evenement.js';
+import { type Evenement, horsDesRevisions } from '../../domaine/journal/evenement.js';
 
 /*
  * Ce que l'ajustement apprend (M3) : ce que le rejeu lit, c'est-à-dire ce que FSRS planifiera. En
@@ -39,8 +39,9 @@ export function chapitresAAjuster(
 
 /**
  * Ne garde des `journaux` que les réponses aux cartes des `chapitres` (`null` : tout le cours), et
- * compte celles qui sont écartées. Toute réponse de pré-test est écartée et comptée (ADR-0014), des
- * chapitres ou non. Rien qui nomme une personne n'en sort : des journaux et un nombre.
+ * compte celles qui sont écartées. Toute réponse de pré-test (ADR-0014) ou anticipée (ADR-0015) est
+ * écartée et comptée, des chapitres ou non. Rien qui nomme une personne n'en sort : des journaux et
+ * un nombre.
  */
 export function garderLesCartes(
   journaux: readonly (readonly Evenement[])[],
@@ -56,7 +57,8 @@ export function garderLesCartes(
   let ecartees = 0;
   const gardes = journaux.map((journal) =>
     journal.filter((evenement) => {
-      const garde = !estPretest(evenement) && (unites === null || unites.has(evenement.unite));
+      const garde =
+        !horsDesRevisions(evenement) && (unites === null || unites.has(evenement.unite));
       if (!garde) ecartees += 1;
       return garde;
     }),

@@ -61,3 +61,17 @@ export function pretestDeTest(
     resultat: { juste, mode: 'pretest' },
   };
 }
+
+/** Une réponse anticipée (ADR-0015) à l'unité : donnée avant la correction, jugée à son arrivée. */
+export function anticipeeDeTest(
+  n: number,
+  unite: string,
+  juste: boolean,
+  reponduA: string,
+): Evenement {
+  return {
+    ...reponseDeTest(n, unite, juste, reponduA),
+    type: 'reponse',
+    resultat: { juste, mode: 'anticipee' },
+  };
+}

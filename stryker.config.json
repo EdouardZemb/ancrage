@@ -17,6 +17,7 @@
     "src/domaine/feuilles/deroulement.ts",
     "src/domaine/feuilles/explications.ts",
     "src/domaine/feuilles/correction.ts",
+    "src/domaine/feuilles/saisies.ts",
     "src/domaine/seances/feuilles.ts",
     "src/domaine/seances/heute.ts",
     "src/domaine/seances/planning.ts",

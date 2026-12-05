@@ -1,0 +1,247 @@
+// @vitest-environment happy-dom
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/preact';
+import { useMemo } from 'preact/hooks';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import {
+  coursAvecFicheAVenirDeTest,
+  ficheAVenirDeTest,
+} from '../../../domaine/cours/cours.fixture.js';
+import type { CoursServi } from '../../../domaine/cours/servi.js';
+import { fermerLesBasesDeTest, ouvrirBaseDeTest } from '../../stockage/base-locale.fixture.js';
+import type { BaseLocale } from '../../stockage/base-locale.js';
+import { ALICE } from '../../stockage/evenements.fixture.js';
+import { lireLesSaisies } from '../../stockage/saisies-locales.js';
+import { contexteDeTest } from '../contexte-cours.fixture.js';
+import {
+  ContexteDuCours,
+  etatDOngletSur,
+  type PredicatsDeSeance,
+  seanceDansLaMemoire,
+} from '../contexte-cours.js';
+import { Feuilles } from '../onglets/Feuilles.js';
+import { TEXTES_COURS } from '../textes-cours.js';
+import { useSaisies } from '../useSaisies.js';
+
+/*
+ * Le remplissage d'une fiche à venir (F4-E10), dans l'onglet des fiches, avec les vraies saisies de
+ * l'appareil (`useSaisies`, sur la base du test). La fiche est celle du cours de test, avant sa
+ * correction.
+ */
+
+const page = vi.hoisted(() => ({ base: undefined as BaseLocale | undefined }));
+vi.mock('../../stockage/base-de-la-page.js', () => ({
+  baseDeLaPage: async () => {
+    if (page.base === undefined) throw new Error('base de test absente');
+    return page.base;
+  },
+}));
+
+const t = TEXTES_COURS.de;
+const COURS = 'cs000001';
+const FICHE = 'fe000001';
+
+let memoire = new Map<string, unknown>();
+let predicats: PredicatsDeSeance = new Map();
+
+function Cours(props: { servi: CoursServi }) {
+  const saisies = useSaisies(ALICE, COURS, 0);
+  const contexte = useMemo(
+    () => ({
+      ...contexteDeTest({ cours: props.servi, memoire }),
+      useEtatDOnglet: etatDOngletSur(memoire, predicats),
+      saisies,
+    }),
+    [saisies, props.servi],
+  );
+  return (
+    <ContexteDuCours.Provider value={contexte}>
+      <Feuilles />
+    </ContexteDuCours.Provider>
+  );
+}
+
+/** L'onglet des fiches, la mémoire des onglets remise à zéro : un nouveau montage. */
+async function afficher(servi: CoursServi = coursAvecFicheAVenirDeTest()): Promise<void> {
+  memoire = new Map();
+  predicats = new Map();
+  render(<Cours servi={servi} />);
+  await screen.findByText(t.feuilles_vor_der_korrektur);
+}
+
+async function saisies() {
+  return lireLesSaisies(page.base as BaseLocale, ALICE, COURS, FICHE);
+}
+
+/** La valeur rangée de l'élément, une fois rangée. */
+async function rangee(element: string, valeur: unknown): Promise<void> {
+  await waitFor(async () => expect((await saisies()).elements[element]?.valeur).toEqual(valeur));
+}
+
+function weiter(): void {
+  fireEvent.click(screen.getByRole('button', { name: t.suivante }));
+}
+
+function bouton(nom: string, dans: HTMLElement = document.body): HTMLButtonElement {
+  return within(dans).getByRole('button', { name: new RegExp(nom) }) as HTMLButtonElement;
+}
+
+function liste(terme: string): HTMLSelectElement {
+  return screen.getByRole('combobox', { name: terme }) as HTMLSelectElement;
+}
+
+function champ(nom: string): HTMLInputElement {
+  return screen.getByRole('textbox', { name: nom }) as HTMLInputElement;
+}
+
+function groupe(nom: string): HTMLElement {
+  return screen.getByRole('group', { name: nom });
+}
+
+beforeEach(async () => {
+  page.base = await ouvrirBaseDeTest();
+});
+
+afterEach(() => {
+  cleanup();
+  fermerLesBasesDeTest();
+});
+
+it('chaque_genre_se_saisit_se_range_aussitot_et_se_retrouve_apres_un_nouveau_montage', async () => {
+  await afficher();
+  fireEvent.click(screen.getByRole('button', { name: t.feuilles_ausfuellen }));
+
+  // Appariement : une liste déroulante par terme, les cibles dans l'ordre du papier.
+  expect(screen.getByText('Schritt 1 von 8')).toBeTruthy();
+  fireEvent.change(liste('Herz'), { target: { value: 'Organ im Brustkorb' } });
+  await rangee('fb000001', 'Organ im Brustkorb');
+  weiter();
+  // Classement : une liste déroulante par élément.
+  fireEvent.change(liste('brady-'), { target: { value: 'Tempo' } });
+  await rangee('fb000005', 'Tempo');
+  weiter();
+  // QCM : des boutons d'option, sans « Prüfen » ni couleur de correction.
+  fireEvent.click(bouton('schnell'));
+  await rangee('fb000007', 'schnell');
+  expect(bouton('schnell').getAttribute('aria-pressed')).toBe('true');
+  expect(bouton('schnell').className).toBe('sel');
+  weiter();
+  // Vrai/faux : deux boutons par affirmation.
+  fireEvent.click(bouton(t.feuille_falsch, groupeDe('Der Magen ist ein paariges Organ.')));
+  await rangee('fb000009', false);
+  fireEvent.click(bouton(t.feuille_richtig, groupeDe('Die Milz filtert das Blut.')));
+  await rangee('fb000008', true);
+  weiter();
+  // Trous avec liste : des boutons d'option par trou ; un trou vide reste vide.
+  fireEvent.click(bouton('Niere', groupe('Lücke 2')));
+  await rangee('fb000010', ['', 'Niere']);
+  weiter();
+  // Trous sans liste : un champ par trou.
+  fireEvent.input(champ('Lücke 1'), { target: { value: 'tachy-' } });
+  await rangee('fb000011', ['tachy-']);
+  weiter();
+  // Orthographe : un champ.
+  fireEvent.input(champ('Richtig schreiben: Tachykardi'), { target: { value: 'Tachykardie' } });
+  await rangee('fb000012', 'Tachykardie');
+  weiter();
+  // Question ouverte : un champ long.
+  fireEvent.input(champ('Wozu dient die Leber?'), { target: { value: 'Sie entgiftet.' } });
+  await rangee('fb000013', 'Sie entgiftet.');
+  weiter();
+  expect(screen.getByRole('button', { name: t.feuilles_abgeben })).toBeTruthy();
+  // Nulle part une réponse, un « Prüfen », une correction.
+  expect(screen.queryByText(/Grosse Drüse|Sie verarbeitet/)).toBeNull();
+
+  cleanup();
+  await afficher();
+  fireEvent.click(await screen.findByRole('button', { name: t.feuilles_weiter_ausfuellen }));
+  expect(liste('Herz').value).toBe('Organ im Brustkorb');
+  weiter();
+  expect(liste('brady-').value).toBe('Tempo');
+  weiter();
+  expect(bouton('schnell').getAttribute('aria-pressed')).toBe('true');
+  weiter();
+  weiter();
+  expect(bouton('Niere', groupe('Lücke 2')).getAttribute('aria-pressed')).toBe('true');
+  weiter();
+  expect(champ('Lücke 1').value).toBe('tachy-');
+  weiter();
+  expect(champ('Richtig schreiben: Tachykardi').value).toBe('Tachykardie');
+  weiter();
+  expect(champ('Wozu dient die Leber?').value).toBe('Sie entgiftet.');
+});
+
+/** Le groupe de boutons sous la légende `legende`. */
+function groupeDe(legende: string): HTMLElement {
+  return screen.getByText(legende).closest('fieldset') as HTMLElement;
+}
+
+it('revenir_au_choix_vide_retire_la_saisie', async () => {
+  await afficher();
+  fireEvent.click(screen.getByRole('button', { name: t.feuilles_ausfuellen }));
+  fireEvent.change(liste('Herz'), { target: { value: 'Organ im Brustkorb' } });
+  await rangee('fb000001', 'Organ im Brustkorb');
+  // Le premier choix de la liste est vide : il retire la saisie.
+  expect([liste('Herz').options[0].value, liste('Herz').options[0].text]).toEqual([
+    '',
+    t.feuilles_waehlen,
+  ]);
+  fireEvent.change(liste('Herz'), { target: { value: '' } });
+  await waitFor(async () => expect(await saisies()).toStrictEqual({ rendue: false, elements: {} }));
+
+  weiter();
+  weiter();
+  fireEvent.click(bouton('schnell'));
+  await rangee('fb000007', 'schnell');
+  // Toucher à nouveau l'option choisie la retire.
+  fireEvent.click(bouton('schnell'));
+  await rangee('fb000007', undefined);
+  expect(bouton('schnell').getAttribute('aria-pressed')).toBe('false');
+});
+
+it('abgeben_demande_confirmation_fige_la_fiche_et_la_rouvre_en_lecture_seule', async () => {
+  await afficher();
+  fireEvent.click(screen.getByRole('button', { name: t.feuilles_ausfuellen }));
+  fireEvent.change(liste('Herz'), { target: { value: 'Organ im Brustkorb' } });
+  await rangee('fb000001', 'Organ im Brustkorb');
+  for (let i = 0; i < 8; i += 1) weiter();
+
+  fireEvent.click(screen.getByRole('button', { name: t.feuilles_abgeben }));
+  expect(screen.getByText(t.feuilles_abgeben_frage)).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: t.feuilles_abgeben_nein }));
+  expect((await saisies()).rendue).toBe(false);
+  fireEvent.click(screen.getByRole('button', { name: t.feuilles_abgeben }));
+  fireEvent.click(screen.getByRole('button', { name: t.feuilles_abgeben_ja }));
+
+  await waitFor(async () => expect((await saisies()).rendue).toBe(true));
+  expect(await screen.findByText(t.feuilles_abgegeben)).toBeTruthy();
+  expect(screen.queryByRole('button', { name: t.feuilles_abgeben })).toBeNull();
+
+  // Rouverte, elle se lit sans rien changer.
+  fireEvent.click(screen.getByRole('button', { name: t.feuilles_zurueck }));
+  fireEvent.click(await screen.findByRole('button', { name: t.feuilles_ansehen }));
+  expect(liste('Herz').value).toBe('Organ im Brustkorb');
+  expect(liste('Herz').disabled).toBe(true);
+});
+
+it('un_genre_inconnu_est_saute', async () => {
+  const fiche = ficheAVenirDeTest();
+  const inconnue = { id: 'fa000099', genre: 'dessin', consigne: 'Zeichnen Sie.', traits: [] };
+  fiche.parties[0].taches.unshift(inconnue as never);
+  const servi = coursAvecFicheAVenirDeTest();
+  servi.modules = servi.modules.map((module) =>
+    module.type === 'feuille-a-venir' ? fiche : module,
+  );
+  await afficher(servi);
+  fireEvent.click(screen.getByRole('button', { name: t.feuilles_ausfuellen }));
+  expect(screen.getByText('Schritt 1 von 8')).toBeTruthy();
+  expect(screen.queryByText('Zeichnen Sie.')).toBeNull();
+});
+
+it('le_remplissage_n_est_pas_une_seance', async () => {
+  await afficher();
+  fireEvent.click(screen.getByRole('button', { name: t.feuilles_ausfuellen }));
+  fireEvent.change(liste('Herz'), { target: { value: 'Organ im Brustkorb' } });
+  await rangee('fb000001', 'Organ im Brustkorb');
+  weiter();
+  expect(seanceDansLaMemoire(memoire, predicats)).toBeNull();
+});

@@ -138,7 +138,7 @@ function estUnite(valeur: string): boolean {
  * l'instant lu, et il doit être identique au texte reçu. Cela refuse aussi `-00:00`, que
  * l'appareil n'écrit jamais.
  */
-function estHorodatage(texte: string): boolean {
+export function estHorodatage(texte: string): boolean {
   const lu = FORMAT_REPONDU_A.exec(texte);
   if (lu === null) return false;
   const instant = Date.parse(texte);

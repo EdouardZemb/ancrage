@@ -13,6 +13,8 @@ import { ORIGINE } from './e2e/mise-a-jour/aide-versions.js';
 // une variante du cours d'exemple.
 // Celui de l'arrêt de la séance du jour (`arreter-la-seance.spec.ts`, lot M12) y est aussi, sur son
 // compte.
+// Celui de la fiche remplie avant sa correction (`fiche-avant-la-correction.spec.ts`, lot F4) y est
+// aussi : son serveur sert une copie du cours d'exemple, qu'il réécrit puis relance sur la même base.
 export default defineConfig({
   testDir: './e2e/mise-a-jour',
   workers: 1,

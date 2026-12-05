@@ -5,9 +5,14 @@
  *
  * L'état de chaque question (réponse montrée, jugement) vit dans la mémoire de l'onglet, rangé par
  * identifiant de question.
+ *
+ * Une question remplie avant la correction de sa fiche (F4-C3, F4-E11) garde sa saisie sur
+ * l'appareil : elle paraît au-dessus de la réponse modèle, sous « Deine Antwort vor der Korrektur ».
+ * Le jugement reste celui de la personne ; l'onglet retire la saisie une fois la réponse rangée.
  */
 import type { QuestionOuverte } from '../../../domaine/contenu/modele.js';
 import { useCours } from '../contexte-cours.js';
+import { saisieGardee } from '../useSaisies.js';
 import { type PropsDeTache, useEtatDesElements } from './tache.js';
 
 interface Etat {
@@ -18,7 +23,7 @@ interface Etat {
 
 export function TacheOuverte(props: PropsDeTache<'ouverte'>) {
   const { tache, onRepondu } = props;
-  const { t } = useCours();
+  const { t, saisies } = useCours();
   const [etats, changer] = useEtatDesElements<QuestionOuverte, Etat>(
     tache,
     tache.questions,
@@ -34,9 +39,16 @@ export function TacheOuverte(props: PropsDeTache<'ouverte'>) {
     <>
       {tache.questions.map((question) => {
         const { montree, juste } = etats[question.id];
+        const gardee = saisieGardee(saisies.fiches, question.id);
         return (
           <div key={question.id} class="element">
             <p class="enonce">{question.question}</p>
+            {gardee !== undefined && (
+              <div class="avant-correction">
+                <span class="kind">{t.feuilles_antwort_vor_der_korrektur}</span>
+                <p>{gardee.texte}</p>
+              </div>
+            )}
             {!montree && (
               <button
                 type="button"

@@ -1229,7 +1229,7 @@ function sectionDesReprises(tables: TablesDesReprises, personne: boolean): strin
     },
     dessiner: (lignes) => tableDeRepartition(lignes, personne),
   });
-  const definition = `Une reprise est une réponse donnée à un élément qui a déjà été répondu le même jour : ce sont les réponses que réunit la ligne des moments. Le rang, les autres réponses et le mode séparent les reprises qui suivent une faute et celles qui suivent une réponse juste, d’après la réponse d’avant du même élément ce jour-là ; la répartition sépare les couples d’après leur première réponse du jour ; le dernier tableau n’a pas de moitiés. Le rang est le nombre de réponses du jour avant la reprise ; « autres réponses » compte celles des autres éléments entre les deux ; un couple est un élément et un jour, compté selon ses reprises. Les réponses de pré-test sont écartées.${
+  const definition = `Une reprise est une réponse donnée à un élément qui a déjà été répondu le même jour : ce sont les réponses que réunit la ligne des moments. Le rang, les autres réponses et le mode séparent les reprises qui suivent une faute et celles qui suivent une réponse juste, d’après la réponse d’avant du même élément ce jour-là ; la répartition sépare les couples d’après leur première réponse du jour ; le dernier tableau n’a pas de moitiés. Le rang est le nombre de réponses du jour avant la reprise ; « autres réponses » compte celles des autres éléments entre les deux ; un couple est un élément et un jour, compté selon ses reprises. Les réponses de pré-test et les réponses anticipées (d’une fiche remplie avant sa correction) sont écartées.${
     personne
       ? ' Une ligne donne la part de justes et le nombre de réponses ; une case vide n’a pas de ligne.'
       : ' Un tableau s’affiche en deux moitiés si chacune passe la règle, réuni sinon, et il est omis si même réuni il ne la passe pas ; une ligne qui ne la passe pas se fond avec sa voisine en une plage (« de … à … », « … et au-delà »), ou, pour le mode, dans une ligne d’autres modes ; un mode, ou le tableau après un jour de faute, qui à lui seul laisserait retrouver une case refusée par différence avec une réunion de lignes d’un même tableau des moments ou des modes, dans l’un ou l’autre sens, se fond de même, ou est omis. Ni compte ni total : des pourcentages entiers.'
@@ -1609,7 +1609,7 @@ ${chiffres(tableauDeLignes(lignesDeDelai))}
 <h3>Selon le mode de la réponse</h3>
 ${barresHorizontales(lignesDeMode, 's2', 'La réussite selon le mode de la réponse', personne)}
 ${chiffres(tableauDeLignes(lignesDeMode))}
-${p(`${personne ? 'Le nombre de réponses de chaque ligne suit son pourcentage. ' : 'Seules les lignes qui passent la règle sont affichées, en pourcentages entiers : le rapport d’ensemble ne donne ni nombre de réponses, ni total. '}Les réponses données avant que le journal note le mode n’en portent pas : elles sont comptées à part, « sans mode ». Les réponses de pré-test, données avant d’avoir appris l’élément, sont écartées : elles ne sont dans aucune ligne.`)}`,
+${p(`${personne ? 'Le nombre de réponses de chaque ligne suit son pourcentage. ' : 'Seules les lignes qui passent la règle sont affichées, en pourcentages entiers : le rapport d’ensemble ne donne ni nombre de réponses, ni total. '}Les réponses données avant que le journal note le mode n’en portent pas : elles sont comptées à part, « sans mode ». Les réponses de pré-test, données avant d’avoir appris l’élément, et les réponses anticipées, données sur une fiche avant sa correction, sont écartées : elles ne sont dans aucune ligne.`)}`,
       constat,
     ),
   );
@@ -1634,7 +1634,7 @@ ${p(`${personne ? 'Le nombre de réponses de chaque ligne suit son pourcentage. 
   sections.push(
     feuille(
       `<ul>
-${li('<strong>Une réponse</strong> est un élément répondu une fois : une carte retournée, une saisie, un choix, un exercice, une question de fiche ou d’examen, sauf une réponse de pré-test, écartée de tous les chiffres. Une faute redonnée le jour même compte pour une réponse de plus.')}${
+${li('<strong>Une réponse</strong> est un élément répondu une fois : une carte retournée, une saisie, un choix, un exercice, une question de fiche ou d’examen, sauf une réponse de pré-test ou une réponse anticipée, écartées de tous les chiffres. Une faute redonnée le jour même compte pour une réponse de plus.')}${
   depuis === undefined
     ? ''
     : `

@@ -174,13 +174,13 @@ test('le_message_nomme_les_pretests_parmi_les_reponses_ecartees', async () => {
   expect(resultat.code).toBe(0);
   // Trois réponses à des cartes du chapitre gardé, écartées parce que ce sont des pré-tests.
   expect(resultat.sortie).toContain('3 réponse(s) écartée(s)');
-  expect(resultat.sortie).toContain('pré-tests');
+  expect(resultat.sortie).toContain('pré-tests, réponses anticipées');
   // Avec deux chapitres demandés : les mêmes pré-tests sont écartés et nommés.
   // La branche « tout le cours » (un contenu en `fsrs`) reste hors test.
   const toutLeCours = await lancer(
     ...arguments_('--chapitre', CHAPITRE_FSRS, '--chapitre', AUTRES_CHAPITRES[0] ?? ''),
   );
-  expect(toutLeCours.sortie).toContain('pré-tests');
+  expect(toutLeCours.sortie).toContain('pré-tests, réponses anticipées');
 }, 60_000);
 
 test('trop_peu_de_revisions_le_message_nomme_aussi_les_pretests', async () => {
@@ -193,5 +193,7 @@ test('trop_peu_de_revisions_le_message_nomme_aussi_les_pretests', async () => {
   const resultat = await lancer(...arguments_());
 
   expect(resultat.code).toBe(2);
-  expect(resultat.erreurs).toContain('3 réponse(s) écartée(s), pré-tests compris');
+  expect(resultat.erreurs).toContain(
+    '3 réponse(s) écartée(s), pré-tests et réponses anticipées compris',
+  );
 }, 60_000);

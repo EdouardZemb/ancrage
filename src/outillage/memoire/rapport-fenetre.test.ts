@@ -69,10 +69,12 @@ const lesTroisPages = (): string[] => [
 
 const empreinte = (texte: string): string => createHash('sha256').update(texte).digest('hex');
 
-const EMPREINTE_ENSEMBLE = 'd54c4e53c7a3d19dbd14cb7461737376538f573b79c9b72b05bc366e54fc9a38';
-const EMPREINTE_PERSONNE = '53b51d888d5050b91dde4b01b36a134f00cff55afb7f418994c7be5a0c363d46';
+// Les empreintes suivent le texte des pages : le lot F4 y nomme les réponses anticipées, écartées
+// comme les pré-tests ; le rapport limité n'a pas ces phrases.
+const EMPREINTE_ENSEMBLE = 'a38c49386c93fc2b6d64513ce16f2fa445ae18ae50dffedbca464a9a19f3696c';
+const EMPREINTE_PERSONNE = '7112b3aee279e5795d5360971e4c94a3b4d5dfcabcd91fa7a0b0b111157d87b5';
 const EMPREINTE_LIMITE = 'f03f458a6733f7376df44e9a3c6a2266a4a527def6ec37f475c8c5ca96bbc52f';
-const EMPREINTE_REPRISES = '9b127955f22c103a52266e4b76e42faee4b3594ad86ddefb4f9643d28884e4ac';
+const EMPREINTE_REPRISES = '4fb9a98944abe0b3f8bf27c58c0ae384923199840691758075a49eaa666c4966';
 
 test('sans_depuis_la_page_est_celle_d_avant_le_lot', () => {
   const pages = lesTroisPages();

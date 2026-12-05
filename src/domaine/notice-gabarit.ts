@@ -19,7 +19,7 @@
 import { composerNotice, dateAffichee, type Notice, type ValeursDeNotice } from './notice.js';
 
 /** La version du gabarit : la date de fusion de la PR qui l'a changé, `AAAA-MM-JJ`. */
-export const NOTICE_VERSION = '2026-11-17';
+export const NOTICE_VERSION = '2026-12-05';
 
 /** Les langues de la notice, celles de l'interface. */
 export type LangueDeNotice = keyof ValeursDeNotice['valeurs'];
@@ -53,7 +53,7 @@ const fr: Notice = {
         'pour chaque passkey : sa clé publique, son compteur, ses modes de connexion, le type d’appareil et ses dates ;',
         'pour chaque session : une empreinte de son jeton, le type d’appareil et ses dates ;',
         'tes groupes et tes droits sur les cours ;',
-        'ton journal de réponses : pour chaque réponse, l’élément du cours, le résultat (juste ou faux ; pour un examen, les points, le nombre de questions, la note, la durée et le nombre de chapitres), la manière dont tu as répondu (carte retournée, texte tapé, texte tapé puis compté juste par toi, choix parmi des propositions, tuiles assemblées, point touché, éléments associés ou classés, réponse montrée, bilan d’un texte, réponse à un pré-test, donnée avant d’avoir appris l’élément, qui ne compte pas dans ta progression : jamais ce que tu as répondu), l’heure, et un code tiré au hasard sur ton appareil, qui distingue tes appareils sans rien dire d’eux.',
+        'ton journal de réponses : pour chaque réponse, l’élément du cours, le résultat (juste ou faux ; pour un examen, les points, le nombre de questions, la note, la durée et le nombre de chapitres), la manière dont tu as répondu (carte retournée, texte tapé, texte tapé puis compté juste par toi, choix parmi des propositions, tuiles assemblées, point touché, éléments associés ou classés, réponse montrée, bilan d’un texte, réponse à un pré-test, donnée avant d’avoir appris l’élément, qui ne compte pas dans ta progression, réponse donnée sur une fiche avant sa correction, jugée quand la correction arrive, qui n’y compte pas non plus : jamais ce que tu as répondu), l’heure, et un code tiré au hasard sur ton appareil, qui distingue tes appareils sans rien dire d’eux.',
       ],
       paragraphes: [
         'Jamais : ton adresse e-mail, ton numéro de téléphone, ton vrai nom, la signature de ton navigateur (User-Agent), dont seul le type d’appareil est tiré, ni le texte que tu tapes. Ton adresse IP n’est jamais enregistrée : le serveur la garde seulement en mémoire, pour limiter les tentatives de connexion, et l’oublie au plus tard une minute après ta dernière tentative.',
@@ -84,6 +84,7 @@ const fr: Notice = {
       titre: 'Sur ton téléphone',
       paragraphes: [
         'Pour fonctionner hors ligne, l’application garde dans ton navigateur une copie de tes cours, de ta progression et des réponses pas encore envoyées. Tout est effacé à la déconnexion, sauf les réponses qui n’ont pas pu partir et le code tiré au hasard sur ton appareil, qui ne dit rien de toi.',
+        'Ce que tu remplis sur une fiche avant sa correction reste sur ce téléphone seul : le serveur ne le reçoit jamais. Quand la correction arrive, l’application en tire, pour chaque élément, une réponse juste ou fausse, qui entre dans ton journal, et efface ce que tu avais rempli ; seule la réponse à une question ouverte reste, jusqu’à ce que tu l’aies jugée toi-même. La déconnexion l’efface aussi.',
         'Quand tu supprimes ton compte, cet appareil est vidé lui aussi, réponses en attente comprises : seul ce code reste. Tes autres appareils se vident de même la prochaine fois qu’ils joignent le serveur, s’ils le font dans les 100 jours ; au-delà, ils gardent leur copie jusqu’à ce que tu t’y déconnectes. Il en va de même quand c’est le responsable qui supprime ton compte.',
         'Ta passkey est gardée par ton téléphone (par exemple dans le gestionnaire de mots de passe de Google), avec ton nom affiché. Quand ton compte est supprimé, l’application demande au navigateur de la retirer, sur chaque appareil qu’elle vide, mais tous les navigateurs ne le font pas : si elle y est encore, supprime-la toi-même dans ce gestionnaire.',
       ],
@@ -126,7 +127,7 @@ const de: Notice = {
         'für jeden Passkey: sein öffentlicher Schlüssel, sein Zähler, seine Verbindungsarten, der Gerätetyp und wann er erstellt und zuletzt benutzt wurde;',
         'für jede Sitzung: ein Fingerabdruck ihres Tokens, der Gerätetyp und wann sie begonnen hat, zuletzt benutzt wurde und abläuft;',
         'deine Gruppen und deine Berechtigungen für die Kurse;',
-        'das Protokoll deiner Antworten: für jede Antwort das Element des Kurses, das Ergebnis (richtig oder falsch; bei einer Probeprüfung die Punkte, die Zahl der Fragen, die Note, die Dauer und die Zahl der Kapitel), die Art, wie du geantwortet hast (Karte umgedreht, Text getippt, Text getippt und von dir als richtig gewertet, Auswahl unter Vorschlägen, Kacheln zusammengesetzt, angetippter Punkt, Elemente zugeordnet oder eingeordnet, gezeigte Antwort, Auswertung eines Textes, Antwort in einem Vortest, die du gibst, bevor du das Element gelernt hast, und die nicht zu deinem Lernfortschritt zählt: nie, was du geantwortet hast), die Uhrzeit und ein auf deinem Gerät zufällig erzeugter Code, der deine Geräte unterscheidet, ohne etwas über sie zu verraten.',
+        'das Protokoll deiner Antworten: für jede Antwort das Element des Kurses, das Ergebnis (richtig oder falsch; bei einer Probeprüfung die Punkte, die Zahl der Fragen, die Note, die Dauer und die Zahl der Kapitel), die Art, wie du geantwortet hast (Karte umgedreht, Text getippt, Text getippt und von dir als richtig gewertet, Auswahl unter Vorschlägen, Kacheln zusammengesetzt, angetippter Punkt, Elemente zugeordnet oder eingeordnet, gezeigte Antwort, Auswertung eines Textes, Antwort in einem Vortest, die du gibst, bevor du das Element gelernt hast, und die nicht zu deinem Lernfortschritt zählt, Antwort auf einem Arbeitsblatt vor der Korrektur, die beim Eintreffen der Korrektur bewertet wird und ebenfalls nicht dazu zählt: nie, was du geantwortet hast), die Uhrzeit und ein auf deinem Gerät zufällig erzeugter Code, der deine Geräte unterscheidet, ohne etwas über sie zu verraten.',
       ],
       paragraphes: [
         'Niemals: deine E-Mail-Adresse, deine Telefonnummer, dein echter Name, die Signatur deines Browsers (User-Agent), aus der nur der Gerätetyp abgeleitet wird, oder der Text, den du eintippst. Deine IP-Adresse wird nirgends aufgezeichnet: Der Server hält sie nur im Arbeitsspeicher, um Anmeldeversuche zu begrenzen, und vergisst sie spätestens eine Minute nach deinem letzten Anmeldeversuch.',
@@ -157,6 +158,7 @@ const de: Notice = {
       titre: 'Auf deinem Handy',
       paragraphes: [
         'Damit die App auch offline funktioniert, speichert sie in deinem Browser eine Kopie deiner Kurse, deines Lernfortschritts und der noch nicht gesendeten Antworten. Beim Abmelden wird alles gelöscht, ausser den Antworten, die nicht gesendet werden konnten, und dem zufällig erzeugten Code deines Geräts, der nichts über dich verrät.',
+        'Was du auf einem Arbeitsblatt vor der Korrektur ausfüllst, bleibt nur auf diesem Handy: Der Server erhält es nie. Sobald die Korrektur da ist, macht die App daraus für jedes Element eine richtige oder falsche Antwort, die in dein Protokoll kommt, und löscht, was du ausgefüllt hattest; nur die Antwort auf eine offene Frage bleibt, bis du sie selbst bewertet hast. Auch das Abmelden löscht es.',
         'Wenn du dein Konto löschst, wird auch dieses Gerät geleert, samt den wartenden Antworten: Nur dieser Code bleibt. Deine anderen Geräte leeren sich ebenso, sobald sie das nächste Mal den Server erreichen, sofern das innert 100 Tagen geschieht. Erreichen sie ihn erst später, behalten sie ihre Kopie, bis du dich dort abmeldest. Dasselbe gilt, wenn der Verantwortliche dein Konto löscht.',
         'Dein Passkey wird von deinem Handy aufbewahrt (zum Beispiel im Passwortmanager von Google), zusammen mit deinem Anzeigenamen. Wenn dein Konto gelöscht wird, bittet die App den Browser auf jedem Gerät, das sie leert, den Passkey zu entfernen, aber nicht jeder Browser tut das: Ist er noch da, lösche ihn selbst in diesem Passwortmanager.',
       ],

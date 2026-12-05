@@ -45,6 +45,7 @@ import {
 import { Avancement, focaliser } from '../composants-cours.js';
 import { useCours } from '../contexte-cours.js';
 import { ErgebnisDeFeuille } from '../feuilles/ErgebnisDeFeuille.js';
+import { RemplirFiche } from '../feuilles/RemplirFiche.js';
 import { TacheAChoix, TacheVraiFaux } from '../feuilles/TacheAChoix.js';
 import { TacheAGlisser } from '../feuilles/TacheAGlisser.js';
 import { TacheATrous } from '../feuilles/TacheATrous.js';
@@ -53,11 +54,19 @@ import { TacheOuverte } from '../feuilles/TacheOuverte.js';
 import { CLE_FEUILLES, type ResultatDElement } from '../feuilles/tache.js';
 import { feuilleEnCours } from '../seances-en-cours.js';
 import { type CleTexteCours, formater } from '../textes-cours.js';
+import { saisieGardee } from '../useSaisies.js';
 
 /** L'écran « Ergebnis » : l'`id` de la fiche affichée, ou `null`. Ce n'est pas une séance (F3-D6). */
 const CLE_ERGEBNIS = `${CLE_FEUILLES}/ergebnis`;
 
+/**
+ * Le remplissage d'une fiche à venir : la fiche ouverte et le rang de sa tâche, ou `null`. Ce n'est
+ * pas une séance (F4-E10) : ses saisies sont rangées à chaque geste, rien n'attend la fin.
+ */
+export const CLE_REMPLIR = `${CLE_FEUILLES}/remplir`;
+
 type Feuille = ModuleServiDe<'feuille'>;
+type FicheAVenir = ModuleServiDe<'feuille-a-venir'>;
 type Dernieres = ReadonlyMap<string, boolean>;
 type Repondu = (resultats: readonly ResultatDElement[]) => void;
 
@@ -153,6 +162,10 @@ export function Feuilles() {
     },
   );
   const [ergebnis, setErgebnis] = useEtatDOnglet<string | null>(CLE_ERGEBNIS, () => null);
+  const [remplie, setRemplie] = useEtatDOnglet<{ fiche: string; rang: number } | null>(
+    CLE_REMPLIR,
+    () => null,
+  );
   const dernieres = useMemo(() => dernieresReponses(evenements), [evenements]);
   const feuille = cours.feuilles.find(({ id }) => id === deroule?.feuille);
 
@@ -170,11 +183,31 @@ export function Feuilles() {
     setErgebnis(choisie.id);
   };
 
-  // La vue, si sa fiche est encore au contenu ; sinon le déroulé ; sinon la liste.
+  // La vue, si sa fiche est encore au contenu ; sinon la fiche à venir qu'on remplit, tant qu'elle
+  // est à venir ; sinon le déroulé ; sinon la liste.
   const vue = cours.feuilles.find(({ id }) => id === ergebnis);
   if (vue !== undefined) return <ErgebnisDeFeuille feuille={vue} retour={() => ouvrir(null)} />;
+  const aRemplir = cours.fichesAVenir.find(({ id }) => id === remplie?.fiche);
+  if (remplie !== null && aRemplir !== undefined) {
+    return (
+      <RemplirFiche
+        key={aRemplir.id}
+        fiche={aRemplir}
+        rang={remplie.rang}
+        changerRang={(rang) => setRemplie({ fiche: aRemplir.id, rang })}
+        retour={() => setRemplie(null)}
+      />
+    );
+  }
   if (deroule === null || feuille === undefined) {
-    return <ListeDesFeuilles dernieres={dernieres} commencer={commencer} voir={voir} />;
+    return (
+      <ListeDesFeuilles
+        dernieres={dernieres}
+        commencer={commencer}
+        voir={voir}
+        remplir={(fiche) => setRemplie({ fiche: fiche.id, rang: 0 })}
+      />
+    );
   }
   return (
     <DerouleDeFeuille
@@ -206,17 +239,52 @@ function boutonsDeFeuille(
   return boutons;
 }
 
+/**
+ * La ligne d'une fiche à venir (F4-E9) : la marque « vor der Korrektur » à la place du score, et un
+ * seul bouton, selon ses saisies : « Ausfüllen », « Weiter ausfüllen », ou « Ansehen » une fois
+ * rendue.
+ */
+function LigneAVenir(props: { fiche: FicheAVenir; remplir(fiche: FicheAVenir): void }) {
+  const { fiche, remplir } = props;
+  const { t, saisies } = useCours();
+  const siennes = saisies.fiches.get(fiche.id);
+  let libelle = t.feuilles_ausfuellen;
+  if (siennes?.rendue) libelle = t.feuilles_ansehen;
+  else if (siennes !== undefined) libelle = t.feuilles_weiter_ausfuellen;
+  return (
+    <li class="chap">
+      <span class="num">{fiche.numero}</span>
+      <span class="title">
+        {fiche.titre}
+        <br />
+        <span class="meta">{t.feuilles_vor_der_korrektur}</span>
+      </span>
+      <span class="boutons-feuille">
+        <button type="button" class="small-btn" onClick={() => remplir(fiche)}>
+          {libelle}
+        </button>
+      </span>
+    </li>
+  );
+}
+
 function ListeDesFeuilles(props: {
   dernieres: Dernieres;
   commencer(feuille: Feuille, mode: ModeDeDeroule): void;
   voir(feuille: Feuille): void;
+  remplir(fiche: FicheAVenir): void;
 }) {
-  const { dernieres, commencer, voir } = props;
+  const { dernieres, commencer, voir, remplir } = props;
   const { cours, t } = useCours();
+  // Les fiches corrigées et les fiches à venir, de la plus récente à la plus ancienne (F4-E9).
+  const fiches = [...cours.feuilles, ...cours.fichesAVenir].sort((a, b) => b.numero - a.numero);
   return (
     <section>
       <ul class="chapters" aria-label={t.onglet_feuilles}>
-        {cours.feuilles.map((feuille) => {
+        {fiches.map((feuille) => {
+          if (feuille.type === 'feuille-a-venir') {
+            return <LigneAVenir key={feuille.id} fiche={feuille} remplir={remplir} />;
+          }
           const { justes, total } = scoreDeFeuille(feuille, dernieres);
           const avecErreurs = aDesErreurs(feuille, dernieres);
           const etat = etatAffiche(feuille, dernieres);
@@ -263,7 +331,7 @@ function DerouleDeFeuille(props: {
   repeter: (() => void) | undefined;
 }) {
   const { feuille, deroule, changer, retour, repeter } = props;
-  const { t, enregistrer, oublierEtatDOnglet } = useCours();
+  const { t, enregistrer, oublierEtatDOnglet, saisies } = useCours();
   const consigne = useRef<HTMLParagraphElement>(null);
   /** « Weiter » vient d'être touché : le focus va à la consigne de la tâche suivante (point 8). */
   const versLaConsigne = useRef(false);
@@ -307,7 +375,14 @@ function DerouleDeFeuille(props: {
     if (nouveaux.length === 0) return;
     const ajoutes = Object.fromEntries(nouveaux.map(({ id, juste }) => [id, juste]));
     changer({ ...deroule, resultats: { ...deroule.resultats, ...ajoutes } });
-    for (const { id, juste, mode } of nouveaux) void enregistrer(id, juste, mode);
+    for (const { id, juste, mode } of nouveaux) {
+      // La saisie gardée d'avant la correction (F4-C3) ne part qu'une fois la réponse rangée : un
+      // rangement refusé la laisse, et la question la remontre à la reprise.
+      const gardee = saisieGardee(saisies.fiches, id);
+      void enregistrer(id, juste, mode).then((rangee) => {
+        if (rangee && gardee !== undefined) void saisies.retirer(gardee.fiche, id);
+      });
+    }
   };
 
   return (

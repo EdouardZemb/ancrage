@@ -384,3 +384,51 @@ describe('ongletsDuCours', () => {
     expect(ongletsDuCours({ ...prepare, feuilles: [] })).not.toContain('feuilles');
   });
 });
+
+/** Une fiche à venir servie, inventée, de numéro `numero` (F4-S2). */
+function ficheAVenir(id: string, numero: number): ModuleServi {
+  return {
+    type: 'feuille-a-venir',
+    id,
+    numero,
+    titre: `Unit ${numero}`,
+    parties: [
+      {
+        titre: 'Teil A',
+        taches: [
+          {
+            id: `${id.slice(0, 6)}t1`,
+            genre: 'vrai-faux',
+            consigne: 'Richtig oder falsch?',
+            affirmations: [{ id: `${id.slice(0, 6)}e1`, affirmation: 'Erfunden.' }],
+          },
+        ],
+      },
+    ],
+  };
+}
+
+describe('preparerCours, les fiches à venir (F4-E7)', () => {
+  it('fiches_a_venir_preparees_a_part_de_la_plus_recente_a_la_plus_ancienne', () => {
+    const cours = coursServiDeTest();
+    cours.modules.push(ficheAVenir('fa000002', 2), ficheAVenir('fa000004', 4));
+
+    const prepare = preparerCours(cours);
+
+    expect(prepare.fichesAVenir.map((f) => [f.id, f.numero])).toEqual([
+      ['fa000004', 4],
+      ['fa000002', 2],
+    ]);
+    // Ni parmi les feuilles corrigées, ni leurs éléments parmi les unités qui reçoivent une réponse.
+    expect(prepare.feuilles.map((f) => f.id)).toEqual(['fe000001']);
+    expect([...prepare.unitesConnues].filter((id) => id.startsWith('fa0000'))).toEqual([]);
+    expect(preparerCours(coursServiDeTest()).fichesAVenir).toEqual([]);
+  });
+
+  it('l_onglet_des_feuilles_parait_pour_une_fiche_a_venir_seule', () => {
+    const cours = sans(coursServiDeTest(), 'feuille');
+    expect(ongletsDuCours(preparerCours(cours))).not.toContain('feuilles');
+    cours.modules.push(ficheAVenir('fa000002', 2));
+    expect(ongletsDuCours(preparerCours(cours))).toContain('feuilles');
+  });
+});

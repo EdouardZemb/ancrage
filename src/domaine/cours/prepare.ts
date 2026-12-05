@@ -66,6 +66,11 @@ export interface CoursPrepare {
   examen?: ModuleServiDe<'examen'>;
   /** De la plus récente à la plus ancienne : par `numero` décroissant. */
   feuilles: ModuleServiDe<'feuille'>[];
+  /**
+   * Les fiches à venir, sans réponse (lot F4), par `numero` décroissant. Seul « Arbeitsblätter » les
+   * lit : l'aperçu, le Quiz et la Prüfung ne lisent que `feuilles` (F4-S9).
+   */
+  fichesAVenir: ModuleServiDe<'feuille-a-venir'>[];
   /** Toute unité qui peut recevoir une réponse dans le contenu actuel (décision 8). */
   unitesConnues: ReadonlySet<string>;
 }
@@ -79,7 +84,8 @@ function modulesDe<T extends ModuleServi['type']>(cours: CoursServi, type: T): M
  * celles de la décision 8 : les cartes dans chaque sens, les mots, les points des schémas, les
  * textes annotés entiers et les exercices, puis les éléments des feuilles (F1-D2). Les jetons et
  * les questions d'un texte n'y sont pas : ils ne produisent pas d'événement. Les tâches d'une
- * feuille non plus.
+ * feuille non plus, ni les éléments d'une fiche à venir, qui ne reçoivent de réponse qu'une fois
+ * corrigée (lot F4).
  *
  * Un cours a au plus un module `morphologie`, `texte-annote`, `exercices` ou `examen` (le chargeur
  * le garantit) : le premier est pris. Il a autant de feuilles qu'on veut.
@@ -95,6 +101,7 @@ export function preparerCours(cours: CoursServi): CoursPrepare {
   const [examen] = modulesDe(cours, 'examen');
   // `modulesDe` rend une liste neuve : la trier laisse le cours servi dans son ordre.
   const feuilles = modulesDe(cours, 'feuille').sort((a, b) => b.numero - a.numero);
+  const fichesAVenir = modulesDe(cours, 'feuille-a-venir').sort((a, b) => b.numero - a.numero);
 
   const unitesConnues = new Set<string>([
     ...unites.map((unite) => unite.id),
@@ -122,6 +129,7 @@ export function preparerCours(cours: CoursServi): CoursPrepare {
     exercices,
     examen,
     feuilles,
+    fichesAVenir,
     unitesConnues,
   };
 }
@@ -143,7 +151,7 @@ export function ongletsDuCours(cours: CoursPrepare): Onglet[] {
   if (cours.schemas.length > 0) onglets.push('schemas');
   if (cours.textes !== undefined) onglets.push('textes');
   if (cours.exercices !== undefined) onglets.push('exercices');
-  if (cours.feuilles.length > 0) onglets.push('feuilles');
+  if (cours.feuilles.length > 0 || cours.fichesAVenir.length > 0) onglets.push('feuilles');
   if (cours.examen !== undefined) onglets.push('examen');
   onglets.push('progression');
   return onglets;

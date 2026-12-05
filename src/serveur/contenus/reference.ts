@@ -11,12 +11,15 @@ import type {
   ModuleExamen,
   ModuleExercices,
   ModuleFeuille,
+  ModuleFeuilleAVenir,
   ModuleMorphologie,
   ModuleSchema,
   ModuleTexteAnnote,
   Tache,
+  TacheAVenir,
   TirageExamen,
 } from '../../domaine/contenu/modele.js';
+import { tacheAVenirServie } from '../../domaine/cours/servi.js';
 import type { Notice, ValeursDeNotice } from '../../domaine/notice.js';
 import { type LangueDeNotice, noticeComposee } from '../../domaine/notice-gabarit.js';
 
@@ -134,6 +137,16 @@ export interface Reference {
     titre: string;
     parties: { titre: string; taches: TacheDeReference[] }[];
   }[];
+  /**
+   * Dans l'ordre du cours, les fiches à venir (F4-D6), écrites comme le serveur les sert. La clé
+   * n'existe que si le cours en a une : l'instantané d'un cours qui n'en a pas reste celui d'avant.
+   */
+  fichesAVenir?: {
+    id: string;
+    numero: number;
+    titre: string;
+    parties: { titre: string; taches: TacheAVenir[] }[];
+  }[];
   /** Dans l'ordre du cours : les modules qui ont une `description`. */
   descriptions: { module: string; description: string }[];
   /** Dans l'ordre du cours : les modules de textes annotés qui ont une `consigne`. */
@@ -167,6 +180,7 @@ function modulesParType(cours: Cours) {
     textes: [] as ModuleTexteAnnote[],
     exercices: [] as ModuleExercices[],
     feuilles: [] as ModuleFeuille[],
+    fichesAVenir: [] as ModuleFeuilleAVenir[],
     examens: [] as ModuleExamen[],
   };
   for (const module of cours.modules) {
@@ -188,6 +202,9 @@ function modulesParType(cours: Cours) {
         break;
       case 'feuille':
         rangees.feuilles.push(module);
+        break;
+      case 'feuille-a-venir':
+        rangees.fichesAVenir.push(module);
         break;
       case 'examen':
         rangees.examens.push(module);
@@ -364,6 +381,19 @@ export function calculerReference(cours: Cours): Reference {
         taches: partie.taches.map(tacheDeReference),
       })),
     })),
+    ...(modules.fichesAVenir.length === 0
+      ? {}
+      : {
+          fichesAVenir: modules.fichesAVenir.map((fiche) => ({
+            id: fiche.id,
+            numero: fiche.numero,
+            titre: fiche.titre,
+            parties: fiche.parties.map((partie) => ({
+              titre: partie.titre,
+              taches: partie.taches.map(tacheAVenirServie),
+            })),
+          })),
+        }),
     descriptions: cours.modules.flatMap((module) =>
       'description' in module && module.description !== undefined
         ? [{ module: module.id, description: module.description }]

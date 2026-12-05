@@ -218,24 +218,31 @@ describe('POST puis GET /api/cours/:id/journal', () => {
       resultat: { juste: false, mode: 'pretest' },
     } as Evenement;
 
+    // Une réponse anticipée (ADR-0015), qu'un appareil de la version suivante enverra.
+    const anticipee = {
+      ...reponseDeTest(ID_SOURCE, 5, false),
+      resultat: { juste: false, mode: 'anticipee' },
+    } as Evenement;
+
     const envoi = await envoyer(
       app,
       ID_SOURCE,
-      { evenements: [avecMode, sansMode, pretestJuste, pretestFaux] },
+      { evenements: [avecMode, sansMode, pretestJuste, pretestFaux, anticipee] },
       alice.jeton,
     );
 
     expect(envoi.statusCode).toBe(200);
-    expect(envoi.json()).toStrictEqual({ acceptes: 4 });
+    expect(envoi.json()).toStrictEqual({ acceptes: 5 });
     const rangees = base.sqlite.prepare('select resultat from evenement order by rang').all();
     expect(rangees).toStrictEqual([
       { resultat: '{"juste":false,"mode":"corrigee"}' },
       { resultat: '{"juste":true}' },
       { resultat: '{"juste":true,"mode":"pretest"}' },
       { resultat: '{"juste":false,"mode":"pretest"}' },
+      { resultat: '{"juste":false,"mode":"anticipee"}' },
     ]);
     const lus = ((await lire(app, ID_SOURCE, alice.jeton)).json() as Page).evenements;
-    expect(lus).toStrictEqual([avecMode, sansMode, pretestJuste, pretestFaux]);
+    expect(lus).toStrictEqual([avecMode, sansMode, pretestJuste, pretestFaux, anticipee]);
     expect(lus[1].resultat).not.toHaveProperty('mode');
   });
 

@@ -28,8 +28,10 @@ function elementsDuModule(module: Module): readonly Etat[] {
       return module.familles.flatMap((famille) => famille.exercices);
     case 'feuille':
       return module.parties.flatMap((partie) => partie.taches.flatMap(elementsDeTache));
+    case 'feuille-a-venir':
     case 'examen':
-      // Des réglages, pas un contenu à relire : aucun statut, donc jamais « à vérifier ».
+      // Des réglages, ou une fiche sans réponse (F4-S1) : rien à relire, aucun statut, donc jamais
+      // « à vérifier ».
       return [];
     default: {
       // Un nouveau type de module doit dire ici où sont ses statuts : `pnpm types` échoue tant que
@@ -54,11 +56,11 @@ const CLE_DU_STATUT: Readonly<Record<Statut, keyof CompteDesStatuts>> = {
 };
 
 /**
- * Les éléments du module, comptés par statut, comme `coursAVerifier` les voit. L'examen n'a pas de
- * statut : `undefined`.
+ * Les éléments du module, comptés par statut, comme `coursAVerifier` les voit. L'examen et la fiche
+ * à venir n'ont pas de statut : `undefined`.
  */
 export function statutsDuModule(module: Module): CompteDesStatuts | undefined {
-  if (module.type === 'examen') return undefined;
+  if (module.type === 'examen' || module.type === 'feuille-a-venir') return undefined;
   const compte: CompteDesStatuts = { source: 0, aVerifier: 0, verifie: 0 };
   for (const { statut } of elementsDuModule(module)) compte[CLE_DU_STATUT[statut]]++;
   return compte;

@@ -24,7 +24,7 @@ import {
   signaler,
   signalerDoublons,
 } from './analyse-commun.js';
-import { resoudreFeuille } from './analyse-feuilles.js';
+import { resoudreFeuille, resoudreFeuilleAVenir } from './analyse-feuilles.js';
 import { controlerManuels, noterManuels } from './analyse-manuels.js';
 import { defautsDuDessin, lireDessin } from './dessin.js';
 import type { ErreurContenu } from './erreurs.js';
@@ -445,6 +445,8 @@ function resoudreModule(
       return resoudreExercices(analyse, fichier, ecrit);
     case 'feuille':
       return resoudreFeuille(analyse, fichier, ecrit);
+    case 'feuille-a-venir':
+      return resoudreFeuilleAVenir(analyse, fichier, ecrit);
     case 'examen':
       return resoudreExamen(fichier, ecrit);
     default: {
@@ -829,14 +831,21 @@ function resoudreExamen(fichier: string, ecrit: Ecrit<'examen'>): ModuleExamen {
 }
 
 /**
- * `numero` est unique parmi les modules de cartes d'un cours, et parmi ses feuilles. Une feuille
- * peut porter le numéro d'un module de cartes.
+ * `numero` est unique parmi les modules de cartes d'un cours, et parmi ses feuilles, à venir
+ * comprises (F4-S1). Une feuille peut porter le numéro d'un module de cartes.
  */
 function controlerNumeros(analyse: Analyse, modules: readonly Module[]) {
   const parNumero = new Map<string, string>();
   for (const module of modules) {
-    if (module.type !== 'cartes' && module.type !== 'feuille') continue;
-    const cle = `${module.type} ${module.numero}`;
+    if (
+      module.type !== 'cartes' &&
+      module.type !== 'feuille' &&
+      module.type !== 'feuille-a-venir'
+    ) {
+      continue;
+    }
+    const famille = module.type === 'cartes' ? 'cartes' : 'feuille';
+    const cle = `${famille} ${module.numero}`;
     const premier = parNumero.get(cle);
     if (premier === undefined) {
       parNumero.set(cle, module.fichier);

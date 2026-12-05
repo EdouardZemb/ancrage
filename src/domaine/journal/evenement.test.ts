@@ -7,6 +7,8 @@ import {
   estPretest,
   estUnJournalRange,
   fusionnerEvenements,
+  horsDesRevisions,
+  MODE_ANTICIPEE,
   MODE_PRETEST,
   MODES_DE_REPONSE,
   MODES_DE_REVISION,
@@ -101,8 +103,10 @@ it('le_mode_d_une_reponse_est_facultatif_et_ferme', () => {
   ];
   expect(MODES_DE_REVISION).toEqual(gestes);
   expect(MODE_PRETEST).toBe('pretest');
-  // Le dixième mode, celui d'un pré-test (ADR-0014), vient après les neuf gestes.
-  expect(MODES_DE_REPONSE).toEqual([...gestes, 'pretest']);
+  expect(MODE_ANTICIPEE).toBe('anticipee');
+  // Le dixième mode, celui d'un pré-test (ADR-0014), vient après les neuf gestes ; le onzième,
+  // celui d'une réponse anticipée (ADR-0015), après lui.
+  expect(MODES_DE_REPONSE).toEqual([...gestes, 'pretest', 'anticipee']);
   // Sans mode, accepté, et rendu sans la clé.
   expect(schemaEvenement.parse(REPONSE)).not.toHaveProperty('mode');
   // Avec chacun des modes, accepté, et conservé.
@@ -144,6 +148,31 @@ it('est_pretest_ne_vaut_que_pour_une_reponse_de_ce_mode', () => {
     expect(estPretest(lu(reponse({ resultat: { juste: true, mode } }))), mode).toBe(false);
   }
   expect(estPretest(lu(EXAMEN))).toBe(false);
+});
+
+it('une_reponse_anticipee_est_acceptee_et_conservee_juste_comme_fausse', () => {
+  for (const juste of [true, false]) {
+    const evenement = reponse({ resultat: { juste, mode: 'anticipee' } });
+    expect(accepte(evenement), String(juste)).toBe(true);
+    expect(schemaEvenement.parse(evenement)).toEqual(evenement);
+  }
+  // Une réponse anticipée n'est pas un pré-test : le pré-test ne lit que les siens.
+  const lue = schemaEvenement.parse(reponse({ resultat: { juste: true, mode: 'anticipee' } }));
+  expect(estPretest(lue)).toBe(false);
+});
+
+it('hors_des_revisions_vaut_pour_pretest_et_anticipee_et_pour_eux_seuls', () => {
+  const lu = (valeur: unknown): Evenement => schemaEvenement.parse(valeur);
+  for (const mode of ['pretest', 'anticipee']) {
+    for (const juste of [true, false]) {
+      expect(horsDesRevisions(lu(reponse({ resultat: { juste, mode } }))), mode).toBe(true);
+    }
+  }
+  expect(horsDesRevisions(lu(REPONSE))).toBe(false);
+  for (const mode of MODES_DE_REVISION) {
+    expect(horsDesRevisions(lu(reponse({ resultat: { juste: false, mode } }))), mode).toBe(false);
+  }
+  expect(horsDesRevisions(lu(EXAMEN))).toBe(false);
 });
 
 it('champ_personne_refuse', () => {

@@ -4,8 +4,10 @@ import { analyserContenus } from '../contenu/analyse.js';
 import {
   EXPLICATIONS_D_ESSAI,
   exempleAvecExplications,
+  exempleAvecFicheAVenir,
   exempleAvecManuels,
   exempleDeCours,
+  FICHE_A_VENIR,
   ID_MANUEL_ALPHA,
   ID_MANUEL_BETA,
   modifier,
@@ -20,6 +22,7 @@ import {
   coursServiParLaV030,
   EXPLICATIONS_DE_TEST,
 } from './cours.fixture.js';
+import { preparerCours } from './prepare.js';
 import type { CoursServi } from './servi.js';
 import {
   coursServiUtilisable,
@@ -610,4 +613,164 @@ it('cours_de_test_avec_explications_utilisable', () => {
   const cours = coursAvecExplications(coursServiDeTest());
   expect(coursServiUtilisable(JSON.parse(JSON.stringify(cours)))).toBe(true);
   expect(elementsDeFeuille(cours).get('fb000007')).toMatchObject(EXPLICATIONS_DE_TEST.fb000007);
+});
+
+/** Le cours d'essai servi, avec sa fiche à venir (F4-S2), et cette fiche telle qu'elle est servie. */
+function servirAvecFicheAVenir() {
+  const [cours] = analyserContenus(exempleAvecFicheAVenir()).cours;
+  const servi = versCoursServi(cours);
+  const fiche = servi.modules.find((module) => module.type === 'feuille-a-venir');
+  if (fiche === undefined) throw new Error('pas de fiche à venir servie');
+  return { cours, servi, fiche };
+}
+
+/** Le cours servi, dont la fiche à venir est remplacée par ce que rend `changer`. */
+function avecFicheChangee(changer: (fiche: Record<string, unknown>) => unknown) {
+  const { servi } = servirAvecFicheAVenir();
+  return {
+    ...servi,
+    modules: servi.modules.map((module) =>
+      module.type === 'feuille-a-venir' ? changer(JSON.parse(JSON.stringify(module))) : module,
+    ),
+  };
+}
+
+describe('la fiche à venir servie (F4-S2)', () => {
+  it('fiche_a_venir_servie_telle_que_le_modele_sans_le_fichier_choix_dans_l_ordre', () => {
+    const { cours, fiche } = servirAvecFicheAVenir();
+    const modele = cours.modules.find((module) => module.type === 'feuille-a-venir');
+    const { fichier: _fichier, ...sansFichier } = modele ?? {};
+    expect(fiche).toStrictEqual(sansFichier);
+    if (fiche.type !== 'feuille-a-venir') throw new Error('type');
+    const qcm = fiche.parties[1].taches[0];
+    if (qcm.genre !== 'qcm') throw new Error('genre');
+    expect(qcm.questions[0].options).toEqual([
+      'die Musterhüllenwand',
+      'die Probekernzone',
+      'der Probefaserstrang',
+      'der Musterpol',
+    ]);
+  });
+
+  it('cours_qui_porte_une_fiche_a_venir_utilisable', () => {
+    const { servi } = servirAvecFicheAVenir();
+    expect(coursServiUtilisable(servi)).toBe(true);
+    expect(coursServiUtilisable(JSON.parse(JSON.stringify(servi)))).toBe(true);
+  });
+
+  it('fiche_a_venir_mal_formee_refusee', () => {
+    const premiereTache = (fiche: Record<string, unknown>) =>
+      (fiche.parties as { taches: Record<string, unknown>[] }[])[0].taches[0];
+    const qcm = (fiche: Record<string, unknown>) =>
+      (fiche.parties as { taches: Record<string, unknown>[] }[])[1].taches[0];
+    for (const [nom, changer] of [
+      ['sans parties', (fiche: Record<string, unknown>) => ({ ...fiche, parties: undefined })],
+      ['sans numéro', (fiche: Record<string, unknown>) => ({ ...fiche, numero: '2' })],
+      [
+        'des cibles qui ne sont pas une liste',
+        (fiche: Record<string, unknown>) => {
+          premiereTache(fiche).cibles = 'x';
+          return fiche;
+        },
+      ],
+      [
+        'une paire sans terme',
+        (fiche: Record<string, unknown>) => {
+          premiereTache(fiche).paires = [{ id: 'q2ave001' }];
+          return fiche;
+        },
+      ],
+      [
+        'des options qui ne sont pas une liste',
+        (fiche: Record<string, unknown>) => {
+          (qcm(fiche).questions as Record<string, unknown>[])[0].options = 'x';
+          return fiche;
+        },
+      ],
+      [
+        'une tâche sans consigne',
+        (fiche: Record<string, unknown>) => {
+          delete premiereTache(fiche).consigne;
+          return fiche;
+        },
+      ],
+    ] as const) {
+      expect(coursServiUtilisable(avecFicheChangee(changer)), nom).toBe(false);
+    }
+  });
+
+  it('fiche_a_venir_d_un_genre_inconnu_reste_utilisable', () => {
+    const futur = { id: 'fa000009', genre: 'futur', consigne: 'Neu.', karten: [{ id: 'x' }] };
+    const avecFutur = avecFicheChangee((fiche) => ({
+      ...fiche,
+      parties: [...(fiche.parties as unknown[]), { titre: 'Teil E', taches: [futur] }],
+    }));
+    expect(coursServiUtilisable(avecFutur)).toBe(true);
+  });
+
+  it('preparer_cours_ne_montre_pas_la_fiche_a_venir', () => {
+    // La version N ne la montre nulle part : `feuilles` ne garde que les feuilles corrigées.
+    const prepare = preparerCours(servirAvecFicheAVenir().servi);
+    expect(prepare.feuilles.map((feuille) => feuille.id)).toEqual(['9wjxv82j']);
+    // Ni ses éléments parmi les unités qui peuvent recevoir une réponse (décision 8).
+    expect([...prepare.unitesConnues].filter((id) => id.startsWith('q2av'))).toEqual([]);
+  });
+});
+
+describe('la fiche à venir servie, chaque genre contrôlé (F4-D7)', () => {
+  /** La tâche `n` de la partie `p` de la fiche servie. */
+  const tacheDe = (fiche: Record<string, unknown>, p: number, n: number) =>
+    (fiche.parties as { taches: Record<string, unknown>[] }[])[p].taches[n];
+  /** Retire `cle` du premier élément de la liste `liste` de la tâche (p, n). */
+  const sansCle =
+    (p: number, n: number, liste: string, cle: string) => (fiche: Record<string, unknown>) => {
+      delete (tacheDe(fiche, p, n)[liste] as Record<string, unknown>[])[0][cle];
+      return fiche;
+    };
+
+  it.each([
+    ['appariement, une paire sans id', sansCle(0, 0, 'paires', 'id')],
+    ['classement, un élément sans terme', sansCle(0, 1, 'elements', 'terme')],
+    ['qcm, une question sans texte', sansCle(1, 0, 'questions', 'question')],
+    ['vrai-faux, une affirmation sans texte', sansCle(1, 1, 'affirmations', 'affirmation')],
+    ['trous, une phrase sans texte', sansCle(2, 0, 'phrases', 'texte')],
+    ['orthographe, un mot sans forme fautive', sansCle(2, 1, 'mots', 'fautif')],
+    ['ouverte, une question sans texte', sansCle(3, 0, 'questions', 'question')],
+    [
+      'classement sans catégories',
+      (fiche: Record<string, unknown>) => {
+        delete tacheDe(fiche, 0, 1).categories;
+        return fiche;
+      },
+    ],
+    [
+      'trous, une liste qui n’en est pas une',
+      (fiche: Record<string, unknown>) => {
+        tacheDe(fiche, 2, 0).liste = 'x';
+        return fiche;
+      },
+    ],
+    ['une fiche sans titre', ({ titre: _titre, ...fiche }: Record<string, unknown>) => fiche],
+    [
+      'une partie sans titre',
+      (fiche: Record<string, unknown>) => {
+        delete (fiche.parties as Record<string, unknown>[])[0].titre;
+        return fiche;
+      },
+    ],
+  ] as const)('fiche_a_venir_refusee : %s', (_nom, changer) => {
+    expect(coursServiUtilisable(avecFicheChangee(changer))).toBe(false);
+  });
+
+  it('fiche_a_venir_aux_trous_sans_liste_servie_sans_la_cle', () => {
+    const [cours] = analyserContenus(
+      exempleAvecFicheAVenir(
+        FICHE_A_VENIR.replace('        liste: ["ganz weit aussen", "ganz weit innen"]\n', ''),
+      ),
+    ).cours;
+    const fiche = versCoursServi(cours).modules.find((module) => module.type === 'feuille-a-venir');
+    if (fiche?.type !== 'feuille-a-venir') throw new Error('pas de fiche à venir');
+    expect(fiche.parties[2].taches[0]).not.toHaveProperty('liste');
+    expect(coursServiUtilisable(versCoursServi(cours))).toBe(true);
+  });
 });

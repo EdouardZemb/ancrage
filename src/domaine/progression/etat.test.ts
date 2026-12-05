@@ -460,6 +460,28 @@ it('journal_des_revisions_retire_les_pretests_garde_l_ordre_et_les_doublons_en_m
   expect(journalSansDoublon(journal).map((e) => e.id)).toEqual([ID(1), ID(2), ID(3), ID(4), ID(5)]);
 });
 
+/** Une réponse anticipée (ADR-0015), donnée à l'instant local `reponduA`. */
+function ant(n: number, unite: string, juste: boolean, reponduA: string): Evenement {
+  return { ...rep(n, unite, juste, reponduA), resultat: { juste, mode: 'anticipee' } } as Evenement;
+}
+
+it('journal_des_revisions_retire_les_reponses_anticipees_comme_les_pretests', () => {
+  const vraie = rep(1, U1, true, '2026-10-16T10:00:00.000+02:00');
+  const anticipee = ant(2, U2, false, '2026-10-16T09:00:00.000+02:00');
+  const test = pre(3, U1, true, '2026-10-16T11:00:00.000+02:00');
+  const journal = [test, vraie, anticipee, anticipee];
+
+  expect(journalDesRevisions(journal).map((e) => e.id)).toEqual([ID(1)]);
+  // Le journal sans doublon, lui, la garde.
+  expect(journalSansDoublon(journal).map((e) => e.id)).toEqual([ID(2), ID(1), ID(3)]);
+  // Une unité répondue en réponse anticipée seulement reste neuve ; une faute anticipée ne renvoie
+  // pas une unité sue en boîte 1, et aucun jour n'en vient.
+  expect(etatsDesUnites([anticipee], LEITNER).size).toBe(0);
+  const fauteApres = ant(4, U1, false, '2026-10-17T10:00:00.000+02:00');
+  expect(etatsDesUnites([vraie, fauteApres], LEITNER)).toEqual(etatsDesUnites([vraie], LEITNER));
+  expect(reponsesParJour([vraie, fauteApres])).toEqual(new Map([['2026-10-16', 1]]));
+});
+
 it('journal_des_revisions_d_un_journal_sans_pretest_est_le_journal_sans_doublon', () => {
   const journal = [
     rep(2, U2, true, '2026-10-16T12:00:00.000+02:00'),

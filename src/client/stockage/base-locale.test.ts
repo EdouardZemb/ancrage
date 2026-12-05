@@ -6,7 +6,13 @@ import type { Moi } from '../api.js';
 import { lireNoticeLocale } from '../notice-locale.js';
 import { envoyerFile } from '../synchro.js';
 import { fermerLesBasesDeTest, ouvrirBaseDeTest } from './base-locale.fixture.js';
-import { type BaseLocale, ouvrirBaseLocale, reserverA, viderSaufLesFiles } from './base-locale.js';
+import {
+  type BaseLocale,
+  cleDesSaisies,
+  ouvrirBaseLocale,
+  reserverA,
+  viderSaufLesFiles,
+} from './base-locale.js';
 import { coursLocal, enregistrerCours, enregistrerListe, listeLocale } from './cours-local.js';
 import {
   ALICE,
@@ -181,6 +187,32 @@ describe('base locale', () => {
     } finally {
       v1.close();
     }
+  });
+
+  it('reserver_a_efface_les_saisies_d_une_autre_personne', async () => {
+    // F4-D10 : les saisies d'une fiche à venir, que la version N+1 rangera dans `etat`, sont à leur
+    // personne. La version N, que le retour arrière remet en service, tient déjà la règle.
+    const base = await ouvrirBaseDeTest();
+    await remplirPour(base, ALICE, 'Alice');
+    await remplirPour(base, BERTHE, 'Berthe');
+    const saisie = (personne: string) => ({
+      cle: cleDesSaisies(personne, COURS_DE_TEST, 'q2avnr01'),
+      valeur: { q2ave001: { saisie: 'x', a: '2026-12-05T10:00:00.000+01:00' } },
+    });
+    await base.put('etat', saisie(ALICE));
+    await base.put('etat', saisie(BERTHE));
+    // Une personne dont l'identifiant commence par celui d'une autre n'est pas cette autre.
+    await base.put('etat', saisie(`${BERTHE}x`));
+
+    await reserverA(base, BERTHE);
+
+    expect((await base.getAllKeys('etat')).sort()).toEqual(
+      ['moi', cleDesSaisies(BERTHE, COURS_DE_TEST, 'q2avnr01')].sort(),
+    );
+  });
+
+  it('la_cle_des_saisies_nomme_la_personne_le_cours_et_la_fiche', () => {
+    expect(cleDesSaisies('p1', 'c2', 'f3')).toBe('saisies/p1/c2/f3');
   });
 
   it('reserver_a_sur_une_base_vide_ne_fait_rien', async () => {

@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import type { ErreurContenu } from '../../domaine/contenu/erreurs.js';
-import type { Cours, Tache } from '../../domaine/contenu/modele.js';
+import type { Cours, Tache, TacheAVenir } from '../../domaine/contenu/modele.js';
 import type { ValeursDeNotice } from '../../domaine/notice.js';
 import { estUnDossier, LienSymboliqueRefuse, listerFichiers } from './chargeur.js';
 
@@ -108,6 +108,15 @@ export function textesDuCours(cours: Cours): string[] {
           }
         }
         break;
+      case 'feuille-a-venir':
+        for (const partie of module.parties) {
+          ajouter(partie.titre);
+          for (const tache of partie.taches) {
+            ajouter(tache.consigne);
+            textesDeTacheAVenir(tache).forEach(ajouter);
+          }
+        }
+        break;
       case 'examen':
         // Des nombres, et un titre déjà pris plus haut.
         break;
@@ -148,6 +157,31 @@ export function textesDeLaNotice(notice: ValeursDeNotice): string[] {
 }
 
 /** Les textes propres au genre d'une tâche : ceux de ses éléments, et ses listes. */
+/** Les textes d'une tâche de fiche à venir (F4-S3) : chacun de ceux que la fiche montre. */
+function textesDeTacheAVenir(tache: TacheAVenir): string[] {
+  switch (tache.genre) {
+    case 'appariement':
+      return [...tache.paires.map((paire) => paire.terme), ...tache.cibles];
+    case 'classement':
+      return [...tache.categories, ...tache.elements.map((element) => element.terme)];
+    case 'qcm':
+      return tache.questions.flatMap((q) => [q.question, ...q.options]);
+    case 'vrai-faux':
+      return tache.affirmations.map((a) => a.affirmation);
+    case 'trous':
+      return [...(tache.liste ?? []), ...tache.phrases.map((p) => p.texte)];
+    case 'orthographe':
+      return tache.mots.map((mot) => mot.fautif);
+    case 'ouverte':
+      return tache.questions.map((q) => q.question);
+    default: {
+      // Un nouveau genre de tâche doit dire ici quels textes ne sortent jamais.
+      const _exhaustif: never = tache;
+      throw new Error('genre de tâche non géré');
+    }
+  }
+}
+
 function textesDeTache(tache: Tache): string[] {
   switch (tache.genre) {
     case 'appariement':

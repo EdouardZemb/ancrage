@@ -1,9 +1,9 @@
 import type { ReglagesLeitner } from '../contenu/modele.js';
 import {
   type Evenement,
-  estPretest,
   estUnJournalRange,
   fusionnerEvenements,
+  horsDesRevisions,
   type ResultatExamen,
 } from '../journal/evenement.js';
 import { ajouterJours, jourDe } from '../journal/temps.js';
@@ -17,8 +17,9 @@ import { ajouterJours, jourDe } from '../journal/temps.js';
  *
  * Un événement présent deux fois (même `id`) ne compte qu'une fois, et le premier fait foi, comme
  * chez le serveur : chaque fonction rejoue le journal sans doublon (`journalSansDoublon`, ou
- * `journalDesRevisions`, qui retire aussi les pré-tests). Un journal rangé (`rangerLeJournal`, M11)
- * se lit tel quel, sans être trié de nouveau. Le jour d'un événement est son jour local (`jourDe`).
+ * `journalDesRevisions`, qui retire aussi les pré-tests et les réponses anticipées). Un journal
+ * rangé (`rangerLeJournal`, M11) se lit tel quel, sans être trié de nouveau. Le jour d'un événement
+ * est son jour local (`jourDe`).
  */
 
 /** Le journal dans son ordre, chaque `id` une seule fois : le premier fait foi. */
@@ -27,12 +28,13 @@ export function journalSansDoublon(evenements: readonly Evenement[]): readonly E
 }
 
 /**
- * Le journal sans doublon et sans les réponses de pré-test (ADR-0014) : ce que lisent l'état de
- * Leitner, FSRS, les découvertes du jour et les réponses par jour. Le départ d'un planning,
- * l'export, la suppression et la purge lisent, eux, tout le journal.
+ * Le journal sans doublon, sans les réponses de pré-test (ADR-0014) ni les réponses anticipées
+ * (ADR-0015) : ce que lisent l'état de Leitner, FSRS, les découvertes du jour et les réponses par
+ * jour. Le départ d'un planning, l'export, la suppression, la purge et les feuilles
+ * (`dernieresReponsesDatees`) lisent, eux, tout le journal.
  */
 export function journalDesRevisions(evenements: readonly Evenement[]): Evenement[] {
-  return journalSansDoublon(evenements).filter((evenement) => !estPretest(evenement));
+  return journalSansDoublon(evenements).filter((evenement) => !horsDesRevisions(evenement));
 }
 
 /** La dernière boîte de Leitner : les boîtes vont de 0 (neuve) à 5. */

@@ -43,12 +43,22 @@ export const MODES_DE_REVISION = [
 /** Le mode d'une réponse de pré-test (ADR-0014) : un choix, donné avant d'avoir appris. */
 export const MODE_PRETEST = 'pretest';
 
-/** Tous les modes qu'une réponse peut porter : les gestes d'une révision, puis `pretest`. */
-export const MODES_DE_REPONSE = [...MODES_DE_REVISION, MODE_PRETEST] as const;
+/**
+ * Le mode d'une réponse anticipée (ADR-0015) : donnée sur une fiche avant sa correction, et jugée à
+ * l'arrivée des réponses.
+ */
+export const MODE_ANTICIPEE = 'anticipee';
+
+/**
+ * Tous les modes qu'une réponse peut porter : les gestes d'une révision, puis `pretest` et
+ * `anticipee`, qui disent un moment et non un geste, et qu'aucune dérivation ne compte comme une
+ * révision (`horsDesRevisions`).
+ */
+export const MODES_DE_REPONSE = [...MODES_DE_REVISION, MODE_PRETEST, MODE_ANTICIPEE] as const;
 
 export type ModeDeReponse = (typeof MODES_DE_REPONSE)[number];
 
-/** Les modes d'une révision : tous, sauf `pretest`. */
+/** Les modes d'une révision : tous, sauf `pretest` et `anticipee`. */
 export type ModeDeRevision = (typeof MODES_DE_REVISION)[number];
 
 export interface ResultatReponse {
@@ -93,6 +103,16 @@ export type Evenement =
 /** Une réponse de pré-test : rien de ce qui se dérive du journal ne la compte (B-D9, ADR-0014). */
 export function estPretest(evenement: Evenement): boolean {
   return evenement.type === 'reponse' && evenement.resultat.mode === MODE_PRETEST;
+}
+
+/**
+ * Une réponse que rien de ce qui se dérive du journal ne compte comme une révision : un pré-test
+ * (ADR-0014) ou une réponse anticipée (ADR-0015).
+ */
+export function horsDesRevisions(evenement: Evenement): boolean {
+  if (evenement.type !== 'reponse') return false;
+  const { mode } = evenement.resultat;
+  return mode === MODE_PRETEST || mode === MODE_ANTICIPEE;
 }
 
 const SUFFIXE_INVERSE = ':inverse';

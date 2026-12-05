@@ -1006,6 +1006,74 @@ Comment l'application juge une réponse (F1-D4, F1-D5), dans l'onglet comme dans
   se jugent un par un, dans l'ordre : le premier trou contre la première des `reponses`, et ainsi de
   suite. La Prüfung ne pose que les phrases à un trou.
 
+## Module `feuille-a-venir`
+
+La fiche d'une Unit **avant** sa correction en classe (lot F4) : le fichier de la feuille de sa
+Unit, écrit sans aucune réponse, parce que le transcripteur n'a pas encore la correction. Sa forme
+est celle d'une feuille, privée de tout ce qui parle de la réponse : ni réponse, ni explication, ni
+`correction`, ni statut.
+
+```yaml
+type: "feuille-a-venir"
+id: "<id>"
+numero: 2                  # le numéro de la Unit
+titre: "Unit 2 – Am Herd"
+parties:
+  - titre: "Teil A: Zuordnungsaufgaben"
+    taches:
+      - id: "<id>"
+        genre: "appariement"
+        consigne: "Ordnen Sie die Begriffe den richtigen Definitionen zu."
+        paires:
+          - id: "<id>"
+            terme: "Bratpfanne"
+        cibles: ["Ein Spiegelei braten"]
+```
+
+| Genre | Champs propres |
+| --- | --- |
+| `appariement` | `paires` : `id`, `terme` ; et `cibles`, la liste des cibles, une par paire, dans l'ordre du papier |
+| `classement` | `categories`, et `elements` : `id`, `terme` |
+| `qcm` | `questions` : `id`, `question`, `options` (exactement 4, dans l'ordre du papier) |
+| `vrai-faux` | `affirmations` : `id`, `affirmation` |
+| `trous` | `liste` facultative, et `phrases` : `id`, `texte` avec ses `___` |
+| `orthographe` | `mots` : `id`, `fautif` |
+| `ouverte` | `questions` : `id`, `question` |
+
+Règles des fiches à venir :
+- **Aucune réponse** : toute autre clé, une réponse, une explication, une `correction`, un
+  `statut` ou un `verifie_le`, à la fiche comme à un élément, est refusée comme une clé inconnue,
+  avec son lieu.
+- **Rien à vérifier** : une fiche à venir n'a pas de statut, et ne compte jamais parmi les éléments
+  « à vérifier » (invariant 9). La liste à relire n'en montre rien.
+- **Numéro** : unique parmi toutes les feuilles du cours, à venir comprises. Une fiche à venir peut
+  porter le numéro d'un module de cartes.
+- **Identifiants** : la fiche, chaque tâche et chaque élément ont le leur, tiré par `contenus:id`
+  et inscrit dans `ids.lock` dès la fiche à venir.
+- **Structure** : celle d'une feuille. Au moins une partie, une tâche, un élément ; les termes
+  uniques dans leur tâche ; les cibles uniques, et autant de cibles que de paires ; les catégories
+  écrites une fois ; les 4 options distinctes (à l'identique) ; un trou en `___`, rien de plus long ;
+  une `liste` sans doublon.
+- **Ce que les réponses imposaient** : une phrase a au moins un trou, un classement au moins une
+  catégorie, et une `liste`, si elle est écrite, au moins un mot.
+- **Servie sans réponse** : le serveur la sert sous le type `feuille-a-venir`, les choix dans
+  l'ordre écrit ; ses textes sont des textes du cours, que `contenus:client` cherche dans le client
+  construit. L'instantané de référence la range sous `fichesAVenir`, une clé qui n'existe que si le
+  cours en a une.
+
+**Le passage à la feuille corrigée.** Quand la correction arrive, le même fichier devient une
+`feuille` : les identifiants restent, la ligne `type` change, et les réponses s'ajoutent à leurs
+éléments (la `cible` de chaque paire, la `categorie` de chaque élément, la `reponse` et les
+`distracteurs` de chaque question, le `vrai` de chaque affirmation, les `reponses` de chaque
+phrase, la `reponse` de chaque mot et de chaque question ouverte), avec le `statut` de la feuille.
+Les `cibles` et les `options` disparaissent.
+
+**La version.** Un cours monté ne reçoit `feuille-a-venir` qu'à partir de la version qui suit celle
+qui la connaît, la première étiquette posée après la `v0.25.0` (invariant 8) : l'image précédente,
+que le retour arrière remet en service, refuserait le type. Le cours d'exemple, qui est dans
+l'image, en porte une (`kueche/feuilles/blatt-02.yaml`). L'application de cette version-là la
+contrôle sans la montrer.
+
 ## Module `examen`
 
 Les réglages de l'examen blanc (« Prüfung »). Ce n'est pas un contenu à relire : le module n'a

@@ -1,0 +1,77 @@
+type: "feuille-a-venir"
+id: "npcfda3y"
+numero: 2
+titre: "Arbeitsblatt 2 – Am Herd"
+parties:
+  - titre: "Teil A: Geräte und Zutaten"
+    taches:
+      - id: "tbw86gqf"
+        genre: "appariement"
+        consigne: "Verbinde jedes Gerät mit seiner Aufgabe."
+        paires:
+          - id: "0279pc7s"
+            terme: "Bratpfanne"
+          - id: "s7edxawn"
+            terme: "Dampfkochtopf"
+          - id: "vzf8acss"
+            terme: "Bratschaufel"
+        cibles:
+          - "Gemüse schnell weich garen"
+          - "Ein Spiegelei braten"
+          - "Rösti wenden"
+      - id: "j5kr9p1a"
+        genre: "classement"
+        consigne: "Ordne jede Zutat ihrer Gruppe zu."
+        categories:
+          - "Gewürz"
+          - "Getreide"
+        elements:
+          - id: "qm7g4wzp"
+            terme: "Muskatnuss"
+          - id: "e6ew3qh8"
+            terme: "Hirse"
+  - titre: "Teil B: Auswählen"
+    taches:
+      - id: "1a4v6kb5"
+        genre: "qcm"
+        consigne: "Welche Antwort passt? Wähle sie aus."
+        questions:
+          - id: "8ah95yh2"
+            question: "Womit prüfst du, ob die Kartoffeln gar sind?"
+            options:
+              - "Mit dem Wallholz"
+              - "Mit einer Gabel"
+              - "Mit dem Schwingbesen"
+              - "Mit dem Sieb"
+      - id: "4tazjdx4"
+        genre: "vrai-faux"
+        consigne: "Stimmt die Aussage oder nicht?"
+        affirmations:
+          - id: "4p39zvkp"
+            affirmation: "Heisses Öl löschst du mit Wasser."
+  - titre: "Teil C: Ergänzen, dann Fehler finden"
+    taches:
+      - id: "qex9da81"
+        genre: "trous"
+        consigne: "Setz das passende Wort aus der Liste ein."
+        liste:
+          - "Deckel"
+          - "Herdplatte"
+          - "Topflappen"
+        phrases:
+          - id: "v3dgwvvx"
+            texte: "Mit dem ___ kocht das Wasser schneller."
+      - id: "0v69prwk"
+        genre: "orthographe"
+        consigne: "Schreib das Wort richtig."
+        mots:
+          - id: "hkt1r95q"
+            fautif: "Pfanenstiel"
+  - titre: "Teil D: Selber schreiben"
+    taches:
+      - id: "6nwey2wh"
+        genre: "ouverte"
+        consigne: "Antworte in einem ganzen Satz."
+        questions:
+          - id: "5fvedwsp"
+            question: "Warum drehst du den Pfannenstiel nach innen?"

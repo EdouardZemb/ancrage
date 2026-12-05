@@ -1,6 +1,7 @@
 # ADR-0014 — Le pré-test au journal : un mode à lui, que rien de ce qui se dérive ne compte
 
-- **Statut** : accepté le 2026-11-15
+- **Statut** : accepté le 2026-11-15 ; amendé le 2026-12-04 par l'ADR-0015, dont la règle des
+  dérivations vaut aussi pour un onzième mode, `anticipee`
 - **Contexte amont** : issue 30 du dépôt (`ancrage#30`, lot M4, partie B) ; ADR-0004 (le journal, auquel
   on ne fait qu'ajouter) ; ADR-0007 (ce que l'application collecte, et sa « Difficile à changer ») ;
   ADR-0013 (le mode d'une réponse, qu'il précise). Il déroge à un point de l'ADR-0013, « le geste et

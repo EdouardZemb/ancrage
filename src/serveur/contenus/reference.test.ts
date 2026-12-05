@@ -4,6 +4,7 @@ import { analyserContenus } from '../../domaine/contenu/analyse.js';
 import {
   EXPLICATIONS_D_ESSAI,
   exempleAvecExplications,
+  exempleAvecFicheAVenir,
   exempleAvecManuels,
   exempleDeCours,
   ID_MANUEL_ALPHA,
@@ -11,6 +12,7 @@ import {
   REGLAGES_DE_L_EXAMEN,
 } from '../../domaine/contenu/exemple.fixture.js';
 import type { Cours, Manuel, Planning } from '../../domaine/contenu/modele.js';
+import { versCoursServi } from '../../domaine/cours/servi.js';
 import { calculerReference } from './reference.js';
 
 function coursDe(fichiers: Map<string, string>): Cours {
@@ -617,4 +619,41 @@ describe('calculerReference, explications', () => {
     expect(par('m68hg1re')).not.toHaveProperty('explication');
     expect(par('m68hg1re')).not.toHaveProperty('statut');
   });
+});
+
+it('reference_range_les_fiches_a_venir_a_part_et_seulement_s_il_y_en_a', () => {
+  // F4-D6 : un cours sans fiche à venir n'a pas la clé, et son instantané ne change pas.
+  expect(calculerReference(coursDe(exempleDeCours()))).not.toHaveProperty('fichesAVenir');
+
+  const reference = calculerReference(coursDe(exempleAvecFicheAVenir()));
+  const cles = Object.keys(reference);
+  expect(cles.indexOf('fichesAVenir')).toBe(cles.indexOf('feuilles') + 1);
+  expect(reference.feuilles.map((feuille) => feuille.id)).toEqual(['9wjxv82j']);
+  expect(reference.fichesAVenir?.map((fiche) => fiche.id)).toEqual(['q2avnr01']);
+  // Aucun statut : la fiche à venir ne compte pas dans la diffusion.
+  expect(reference.diffusion.statuts.map((compte) => compte.module)).not.toContain('q2avnr01');
+  // L'instantané l'écrit dans un ordre fixe, celui de la forme servie, choix compris.
+  const [fiche] = reference.fichesAVenir ?? [];
+  expect(Object.keys(fiche)).toEqual(['id', 'numero', 'titre', 'parties']);
+  // Ses valeurs sont celles de la forme servie, sans le type.
+  const servie = versCoursServi(coursDe(exempleAvecFicheAVenir())).modules.find(
+    (module) => module.type === 'feuille-a-venir',
+  );
+  const { type: _type, ...attendue } = servie ?? { type: '' };
+  expect(fiche).toStrictEqual(attendue);
+  expect(fiche.numero).toBe(2);
+  expect(fiche.titre).toBe('Übungsblatt 2 – Musterlehre');
+  const [appariement, classement] = fiche.parties[0].taches;
+  expect(Object.keys(appariement)).toEqual(['id', 'genre', 'consigne', 'paires', 'cibles']);
+  expect(appariement).toStrictEqual({
+    id: 'q2avt001',
+    genre: 'appariement',
+    consigne: 'Ordnen Sie die Begriffe den Erklärungen zu.',
+    paires: [
+      { id: 'q2ave001', terme: 'Musterhüllenwand' },
+      { id: 'q2ave002', terme: 'Probefaserstrang' },
+    ],
+    cibles: ['Äussere Schicht des Musterorgans', 'Feiner Strang im Probelappen'],
+  });
+  expect(Object.keys(classement)).toEqual(['id', 'genre', 'consigne', 'categories', 'elements']);
 });

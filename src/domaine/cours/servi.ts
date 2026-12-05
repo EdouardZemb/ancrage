@@ -10,6 +10,7 @@ import type {
   ReglagesMemoire,
   SegmentDeTexte,
   Tache,
+  TacheAVenir,
 } from '../contenu/modele.js';
 import { lireReglagesDeMemoire, lireSeuilDesRebelles } from '../progression/reglages.js';
 
@@ -199,6 +200,72 @@ function tacheServie(tache: Tache): Tache {
 }
 
 /**
+ * Une tâche de fiche à venir (F4-S2), construite champ par champ : les identifiants et les textes,
+ * les choix dans l'ordre écrit, et rien d'autre. Le modèle n'a aucune réponse (F4-S3) ; cette liste
+ * n'en ajouterait pas une qu'il gagnerait. L'instantané de référence l'écrit de même.
+ */
+export function tacheAVenirServie(tache: TacheAVenir): TacheAVenir {
+  // L'en-tête de chaque genre ; `genre` est redit plus bas, où TypeScript le connaît.
+  const entete = { id: tache.id, genre: tache.genre, consigne: tache.consigne };
+  switch (tache.genre) {
+    case 'appariement':
+      return {
+        ...entete,
+        genre: tache.genre,
+        paires: tache.paires.map(({ id, terme }) => ({ id, terme })),
+        cibles: [...tache.cibles],
+      };
+    case 'classement':
+      return {
+        ...entete,
+        genre: tache.genre,
+        categories: [...tache.categories],
+        elements: tache.elements.map(({ id, terme }) => ({ id, terme })),
+      };
+    case 'qcm':
+      return {
+        ...entete,
+        genre: tache.genre,
+        questions: tache.questions.map(({ id, question, options }) => ({
+          id,
+          question,
+          options: [...options],
+        })),
+      };
+    case 'vrai-faux':
+      return {
+        ...entete,
+        genre: tache.genre,
+        affirmations: tache.affirmations.map(({ id, affirmation }) => ({ id, affirmation })),
+      };
+    case 'trous':
+      return {
+        ...entete,
+        genre: tache.genre,
+        ...(tache.liste === undefined ? {} : { liste: [...tache.liste] }),
+        phrases: tache.phrases.map(({ id, texte }) => ({ id, texte })),
+      };
+    case 'orthographe':
+      return {
+        ...entete,
+        genre: tache.genre,
+        mots: tache.mots.map(({ id, fautif }) => ({ id, fautif })),
+      };
+    case 'ouverte':
+      return {
+        ...entete,
+        genre: tache.genre,
+        questions: tache.questions.map(({ id, question }) => ({ id, question })),
+      };
+    default: {
+      // Un nouveau genre de tâche doit dire ici ce qu'il sert.
+      const _exhaustif: never = tache;
+      return _exhaustif;
+    }
+  }
+}
+
+/**
  * Un module tel que l'API le sert, construit champ par champ, éléments imbriqués compris : ce que
  * le modèle ajoute à un module ne part pas tant qu'on ne l'a pas écrit ici. `ModuleServi` est le
  * module sans son `fichier` : un type de module de plus fait échouer la garde `never`. Un champ
@@ -298,6 +365,17 @@ export function moduleServi(module: Module): ModuleServi {
         parties: module.parties.map((partie) => ({
           titre: partie.titre,
           taches: partie.taches.map(tacheServie),
+        })),
+      };
+    case 'feuille-a-venir':
+      return {
+        type: 'feuille-a-venir',
+        id: module.id,
+        numero: module.numero,
+        titre: module.titre,
+        parties: module.parties.map((partie) => ({
+          titre: partie.titre,
+          taches: partie.taches.map(tacheAVenirServie),
         })),
       };
     case 'examen':
@@ -553,7 +631,57 @@ const moduleFeuille = z.object({
   parties: liste(z.object({ titre: texte, taches: liste(tache) })),
 });
 
-/** La forme de chaque type de module que ce client sait afficher. */
+/**
+ * La forme propre à chaque genre de tâche d'une fiche à venir (F4-S2) : les identifiants, les textes
+ * et les choix, sans réponse. `satisfies` fait échouer `pnpm types` tant qu'un genre y manque.
+ */
+const FORMES_A_VENIR_PAR_GENRE = {
+  appariement: z.object({
+    paires: liste(z.object({ id: texte, terme: texte })),
+    cibles: liste(texte),
+  }),
+  classement: z.object({
+    categories: liste(texte),
+    elements: liste(z.object({ id: texte, terme: texte })),
+  }),
+  qcm: z.object({
+    questions: liste(z.object({ id: texte, question: texte, options: liste(texte) })),
+  }),
+  'vrai-faux': z.object({ affirmations: liste(z.object({ id: texte, affirmation: texte })) }),
+  trous: z.object({
+    liste: liste(texte).optional(),
+    phrases: liste(z.object({ id: texte, texte })),
+  }),
+  orthographe: z.object({ mots: liste(z.object({ id: texte, fautif: texte })) }),
+  ouverte: z.object({ questions: liste(z.object({ id: texte, question: texte })) }),
+} satisfies Record<TacheAVenir['genre'], z.ZodType>;
+
+const FORME_DES_TACHES_A_VENIR: ReadonlyMap<string, z.ZodType> = new Map(
+  Object.entries(FORMES_A_VENIR_PAR_GENRE),
+);
+
+/**
+ * Une fiche à venir : la forme d'une feuille, ses tâches lues par genre. Comme pour une feuille,
+ * une tâche d'un genre inconnu passe (F1-D11). La version N la contrôle sans la montrer : un cours
+ * qui en porte une mal formée est refusé, et `preparerCours` ne la prend pas.
+ */
+const moduleFeuilleAVenir = z.object({
+  id: texte,
+  numero: z.number(),
+  titre: texte,
+  parties: liste(
+    z.object({
+      titre: texte,
+      taches: liste(
+        z
+          .looseObject({ id: texte, genre: texte, consigne: texte })
+          .refine((lue) => FORME_DES_TACHES_A_VENIR.get(lue.genre)?.safeParse(lue).success ?? true),
+      ),
+    }),
+  ),
+});
+
+/** La forme de chaque type de module que ce client sait lire, qu'il le montre ou non. */
 const FORME_DES_MODULES: ReadonlyMap<string, z.ZodType> = new Map<ModuleServi['type'], z.ZodType>([
   ['cartes', moduleCartes],
   ['morphologie', moduleMorphologie],
@@ -561,6 +689,7 @@ const FORME_DES_MODULES: ReadonlyMap<string, z.ZodType> = new Map<ModuleServi['t
   ['texte-annote', moduleTexteAnnote],
   ['exercices', moduleExercices],
   ['feuille', moduleFeuille],
+  ['feuille-a-venir', moduleFeuilleAVenir],
   ['examen', moduleExamen],
 ]);
 

@@ -258,6 +258,78 @@ export interface ModuleFeuille {
   parties: PartieDeFeuille[];
 }
 
+/*
+ * Une fiche à venir (F4-S1), la feuille d'une Unit avant sa correction : la même structure qu'une
+ * feuille, mais aucun élément n'a de réponse, d'explication ni d'état. Ce sont les identifiants et
+ * les textes que l'apprenante a sous les yeux sur le papier, rien de plus (F4-S3).
+ */
+
+/** Un élément d'appariement ou de classement : le terme seul. */
+export interface TermeAVenir {
+  id: string;
+  terme: string;
+}
+
+/** Une question à choix : ses 4 options dans l'ordre du papier, sans dire laquelle est juste. */
+export interface QuestionAOptions {
+  id: string;
+  question: string;
+  options: string[];
+}
+
+export interface AffirmationAVenir {
+  id: string;
+  affirmation: string;
+}
+
+export interface PhraseAVenir {
+  id: string;
+  /** Au moins un trou, marqué `___` (`MARQUE_DE_TROU`). */
+  texte: string;
+}
+
+export interface MotAVenir {
+  id: string;
+  fautif: string;
+}
+
+export interface QuestionOuverteAVenir {
+  id: string;
+  question: string;
+}
+
+export type TacheAVenir = TacheCommune &
+  // `cibles` : une par paire, dans l'ordre du papier, sans dire laquelle va avec quel terme.
+  (
+    | { genre: 'appariement'; paires: TermeAVenir[]; cibles: string[] }
+    | { genre: 'classement'; categories: string[]; elements: TermeAVenir[] }
+    | { genre: 'qcm'; questions: QuestionAOptions[] }
+    | { genre: 'vrai-faux'; affirmations: AffirmationAVenir[] }
+    | { genre: 'trous'; liste?: string[]; phrases: PhraseAVenir[] }
+    | { genre: 'orthographe'; mots: MotAVenir[] }
+    | { genre: 'ouverte'; questions: QuestionOuverteAVenir[] }
+  );
+
+/** Ce que l'apprenante remplira dans une fiche à venir : un élément d'une tâche. */
+export type ElementAVenir =
+  | TermeAVenir
+  | QuestionAOptions
+  | AffirmationAVenir
+  | PhraseAVenir
+  | MotAVenir
+  | QuestionOuverteAVenir;
+
+export interface ModuleFeuilleAVenir {
+  type: 'feuille-a-venir';
+  id: string;
+  fichier: string;
+  /** Le numéro de la Unit, unique parmi les feuilles du cours, à venir comprises. */
+  numero: number;
+  titre: string;
+  /** Dans l'ordre du papier. */
+  parties: { titre: string; taches: TacheAVenir[] }[];
+}
+
 /**
  * Les seuils du tirage des questions, repris tels quels du prototype (terminologie-trainer.html,
  * l. 1942-1954), tous dans [0, 1].
@@ -313,6 +385,7 @@ export type Module =
   | ModuleTexteAnnote
   | ModuleExercices
   | ModuleFeuille
+  | ModuleFeuilleAVenir
   | ModuleExamen;
 
 /** Les réglages de la méthode des boîtes de Leitner. */

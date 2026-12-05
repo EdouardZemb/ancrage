@@ -103,3 +103,22 @@ test('une_reponse_de_pretest_est_ecartee_et_comptee_avec_des_chapitres_comme_san
     toutLeCours.journaux[0].every((e) => e.type === 'reponse' && e.resultat.mode !== 'pretest'),
   ).toBe(true);
 });
+
+test('une_reponse_anticipee_est_ecartee_et_comptee_comme_un_pretest', () => {
+  const duModule = (module: string) =>
+    parChapitre.unites.find((unite) => unite.module === module)?.id ?? '';
+  const reponse = (rang: number, unite: string, mode?: 'anticipee') =>
+    reponseInventee(Date.UTC(2026, 0, 1, 10, rang), rang, unite, true, parChapitre.cours.id, mode);
+  const journal = [
+    reponse(1, duModule(PREMIER)),
+    reponse(2, duModule(PREMIER), 'anticipee'),
+    reponse(3, duModule(SECOND), 'anticipee'),
+  ];
+
+  const toutLeCours = garderLesCartes([journal], parChapitre, null);
+  expect(toutLeCours.ecartees).toBe(2);
+  expect(toutLeCours.journaux).toEqual([[journal[0]]]);
+  const avecChapitres = garderLesCartes([journal], parChapitre, new Set([PREMIER]));
+  expect(avecChapitres.ecartees).toBe(2);
+  expect(avecChapitres.journaux).toEqual([[journal[0]]]);
+});

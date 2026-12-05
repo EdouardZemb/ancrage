@@ -207,8 +207,9 @@ function elementsAVerifier(
         }));
     case 'feuille':
       return module.parties.flatMap((partie) => partie.taches.flatMap(elementsDeFeuille));
+    case 'feuille-a-venir':
     case 'examen':
-      // Des réglages, pas un contenu à relire : aucun statut, donc jamais dans la liste.
+      // Des réglages, ou une fiche sans réponse (F4-S1) : aucun statut, donc jamais dans la liste.
       return [];
     default: {
       // Un nouveau type de module doit dire ici comment s'imprime : `pnpm types` échoue sinon.
@@ -316,6 +317,7 @@ function htmlElements(module: ModuleAVerifier): string {
       return cadres(2);
     case 'exercices':
     case 'feuille':
+    case 'feuille-a-venir':
     case 'examen':
       return cadres(1);
     default: {

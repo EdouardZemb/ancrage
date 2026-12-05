@@ -49,4 +49,5 @@ modules:
   - "rezepte.yaml"
   - "grammatik.yaml"
   - "feuilles/blatt-01.yaml"
+  - "feuilles/blatt-02.yaml"
   - "examen.yaml"

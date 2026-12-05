@@ -558,3 +558,28 @@ describe('a_verifier, explications', () => {
     ]);
   });
 });
+
+it('une_fiche_a_venir_n_entre_jamais_dans_la_liste_a_relire', () => {
+  // F4-S1 : sans réponse, rien à relire ; et aucun statut, donc rien « à vérifier ».
+  const fiche: Module = {
+    type: 'feuille-a-venir',
+    id: 'f',
+    fichier: 'f.yaml',
+    numero: 1,
+    titre: 'Blatt',
+    parties: [
+      {
+        titre: 'Teil A',
+        taches: [
+          {
+            id: 't',
+            genre: 'vrai-faux',
+            consigne: 'Richtig?',
+            affirmations: [{ id: 'a', affirmation: 'x' }],
+          },
+        ],
+      },
+    ],
+  };
+  expect(listeAVerifier(cours([fiche]))).toEqual([]);
+});

@@ -5,6 +5,7 @@ import { analyserContenus } from '../../domaine/contenu/analyse.js';
 import {
   EXPLICATIONS_D_ESSAI,
   exempleAvecExplications,
+  exempleAvecFicheAVenir,
   exempleAvecManuels,
   exempleDeCours,
   ID_MANUEL_ALPHA,
@@ -508,4 +509,29 @@ describe('textesDuCours, explications', () => {
       expect(textesDeLExemple()).not.toContain(texte);
     }
   });
+});
+
+it('textes_du_cours_comprennent_ceux_d_une_fiche_a_venir', () => {
+  // F4-S3 : le client construit et le hook de l'envoi cherchent aussi les textes d'une fiche à venir.
+  const resultat = analyserContenus(exempleAvecFicheAVenir());
+  expect(resultat.erreurs).toEqual([]);
+  const textes = textesDuCours(resultat.cours[0]);
+  for (const texte of [
+    'Übungsblatt 2 – Musterlehre', // titre de la fiche
+    'Teil A: Zuordnen', // titre d'une partie
+    'Ordnen Sie die Begriffe den Erklärungen zu.', // consigne
+    'Musterhüllenwand', // terme d'un appariement et d'un classement
+    'Feiner Strang im Probelappen', // cible
+    'Aussenschicht', // catégorie
+    'Probekernzone', // terme d'un classement
+    'Was umgibt das Musterorgan?', // question d'un QCM
+    'der Probefaserstrang', // option
+    'Die Musterhüllenwand liegt innen.', // affirmation
+    'ganz weit aussen', // mot de la liste
+    'Die Hülle liegt ___, der Kern ___.', // phrase à trous
+    'Musterhülenwand', // forme fautive
+    'Wozu dient die Musterhüllenwand?', // question ouverte
+  ]) {
+    expect(textes, texte).toContain(texte);
+  }
 });

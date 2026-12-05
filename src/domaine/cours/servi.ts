@@ -10,6 +10,7 @@ import type {
   ReglagesMemoire,
   SegmentDeTexte,
   Tache,
+  TacheAVenir,
 } from '../contenu/modele.js';
 import { lireReglagesDeMemoire, lireSeuilDesRebelles } from '../progression/reglages.js';
 
@@ -199,6 +200,72 @@ function tacheServie(tache: Tache): Tache {
 }
 
 /**
+ * Une tâche de fiche à venir (F4-S2), construite champ par champ : les identifiants et les textes,
+ * les choix dans l'ordre écrit, et rien d'autre. Le modèle n'a aucune réponse (F4-S3) ; cette liste
+ * n'en ajouterait pas une qu'il gagnerait. L'instantané de référence l'écrit de même.
+ */
+export function tacheAVenirServie(tache: TacheAVenir): TacheAVenir {
+  // L'en-tête de chaque genre ; `genre` est redit plus bas, où TypeScript le connaît.
+  const entete = { id: tache.id, genre: tache.genre, consigne: tache.consigne };
+  switch (tache.genre) {
+    case 'appariement':
+      return {
+        ...entete,
+        genre: tache.genre,
+        paires: tache.paires.map(({ id, terme }) => ({ id, terme })),
+        cibles: [...tache.cibles],
+      };
+    case 'classement':
+      return {
+        ...entete,
+        genre: tache.genre,
+        categories: [...tache.categories],
+        elements: tache.elements.map(({ id, terme }) => ({ id, terme })),
+      };
+    case 'qcm':
+      return {
+        ...entete,
+        genre: tache.genre,
+        questions: tache.questions.map(({ id, question, options }) => ({
+          id,
+          question,
+          options: [...options],
+        })),
+      };
+    case 'vrai-faux':
+      return {
+        ...entete,
+        genre: tache.genre,
+        affirmations: tache.affirmations.map(({ id, affirmation }) => ({ id, affirmation })),
+      };
+    case 'trous':
+      return {
+        ...entete,
+        genre: tache.genre,
+        ...(tache.liste === undefined ? {} : { liste: [...tache.liste] }),
+        phrases: tache.phrases.map(({ id, texte }) => ({ id, texte })),
+      };
+    case 'orthographe':
+      return {
+        ...entete,
+        genre: tache.genre,
+        mots: tache.mots.map(({ id, fautif }) => ({ id, fautif })),
+      };
+    case 'ouverte':
+      return {
+        ...entete,
+        genre: tache.genre,
+        questions: tache.questions.map(({ id, question }) => ({ id, question })),
+      };
+    default: {
+      // Un nouveau genre de tâche doit dire ici ce qu'il sert.
+      const _exhaustif: never = tache;
+      return _exhaustif;
+    }
+  }
+}
+
+/**
  * Un module tel que l'API le sert, construit champ par champ, éléments imbriqués compris : ce que
  * le modèle ajoute à un module ne part pas tant qu'on ne l'a pas écrit ici. `ModuleServi` est le
  * module sans son `fichier` : un type de module de plus fait échouer la garde `never`. Un champ
@@ -298,6 +365,17 @@ export function moduleServi(module: Module): ModuleServi {
         parties: module.parties.map((partie) => ({
           titre: partie.titre,
           taches: partie.taches.map(tacheServie),
+        })),
+      };
+    case 'feuille-a-venir':
+      return {
+        type: 'feuille-a-venir',
+        id: module.id,
+        numero: module.numero,
+        titre: module.titre,
+        parties: module.parties.map((partie) => ({
+          titre: partie.titre,
+          taches: partie.taches.map(tacheAVenirServie),
         })),
       };
     case 'examen':

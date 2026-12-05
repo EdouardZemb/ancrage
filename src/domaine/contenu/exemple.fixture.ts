@@ -143,6 +143,107 @@ export function modifier(
   return fichiers;
 }
 
+/** Le chemin de la fiche à venir d'`exempleAvecFicheAVenir`. */
+export const FICHE_A_VENIR_D_ESSAI = 'essai/fiche-a-venir.yaml';
+
+/** Les identifiants de `FICHE_A_VENIR`, inventés, que `exempleAvecFicheAVenir` inscrit au verrou. */
+export const IDS_DE_LA_FICHE_A_VENIR = [
+  'q2avnr01',
+  ...[1, 2, 3, 4, 5, 6, 7].map((n) => `q2avt00${n}`),
+  ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => `q2ave00${n}`),
+];
+
+/**
+ * Ajoute à `fichiers` la fiche à venir (F4-S1) `fiche`, numéro 2, inscrite après la feuille, ses
+ * identifiants au verrou.
+ */
+export function avecFicheAVenir(
+  fichiers: Map<string, string>,
+  fiche: string = FICHE_A_VENIR,
+): Map<string, string> {
+  fichiers.set(FICHE_A_VENIR_D_ESSAI, fiche);
+  modifier(
+    fichiers,
+    'essai/cours.yaml',
+    '  - "feuille.yaml"\n',
+    '  - "feuille.yaml"\n  - "fiche-a-venir.yaml"\n',
+  );
+  const verrou = fichiers.get(FICHIER_VERROU) ?? '';
+  fichiers.set(FICHIER_VERROU, `${verrou}${IDS_DE_LA_FICHE_A_VENIR.join('\n')}\n`);
+  return fichiers;
+}
+
+/** L'exemple, avec une fiche à venir de chaque genre ; `fiche` remplace son texte. */
+export function exempleAvecFicheAVenir(fiche: string = FICHE_A_VENIR): Map<string, string> {
+  return avecFicheAVenir(exempleDeCours(), fiche);
+}
+
+/** Une fiche à venir inventée : la feuille d'une Unit avant sa correction, sans aucune réponse. */
+export const FICHE_A_VENIR = `type: "feuille-a-venir"
+id: "q2avnr01"
+numero: 2
+titre: "Übungsblatt 2 – Musterlehre"
+parties:
+  - titre: "Teil A: Zuordnen"
+    taches:
+      - id: "q2avt001"
+        genre: "appariement"
+        consigne: "Ordnen Sie die Begriffe den Erklärungen zu."
+        paires:
+          - id: "q2ave001"
+            terme: "Musterhüllenwand"
+          - id: "q2ave002"
+            terme: "Probefaserstrang"
+        cibles: ["Äussere Schicht des Musterorgans", "Feiner Strang im Probelappen"]
+      - id: "q2avt002"
+        genre: "classement"
+        consigne: "Ordnen Sie die Begriffe der richtigen Gruppe zu."
+        categories: ["Aussenschicht", "Innenschicht"]
+        elements:
+          - id: "q2ave003"
+            terme: "Musterhüllenwand"
+          - id: "q2ave004"
+            terme: "Probekernzone"
+  - titre: "Teil B: Auswählen"
+    taches:
+      - id: "q2avt003"
+        genre: "qcm"
+        consigne: "Wählen Sie die richtige Antwort."
+        questions:
+          - id: "q2ave005"
+            question: "Was umgibt das Musterorgan?"
+            options: ["die Musterhüllenwand", "die Probekernzone", "der Probefaserstrang", "der Musterpol"]
+      - id: "q2avt004"
+        genre: "vrai-faux"
+        consigne: "Richtig oder falsch?"
+        affirmations:
+          - id: "q2ave006"
+            affirmation: "Die Musterhüllenwand liegt innen."
+  - titre: "Teil C: Ergänzen"
+    taches:
+      - id: "q2avt005"
+        genre: "trous"
+        consigne: "Ergänzen Sie die Lücken mit den Wörtern der Liste."
+        liste: ["ganz weit aussen", "ganz weit innen"]
+        phrases:
+          - id: "q2ave007"
+            texte: "Die Hülle liegt ___, der Kern ___."
+      - id: "q2avt006"
+        genre: "orthographe"
+        consigne: "Korrigieren Sie die Schreibweise."
+        mots:
+          - id: "q2ave008"
+            fautif: "Musterhülenwand"
+  - titre: "Teil D: Offene Fragen"
+    taches:
+      - id: "q2avt007"
+        genre: "ouverte"
+        consigne: "Beantworten Sie die Frage in einem Satz."
+        questions:
+          - id: "q2ave009"
+            question: "Wozu dient die Musterhüllenwand?"
+`;
+
 /** Une instance inventée : des noms factices, et le domaine `exemple.test`. */
 const NOTICE = `format: 1
 date: "2026-11-03"

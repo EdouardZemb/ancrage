@@ -1,6 +1,7 @@
 import { egalOrthographe } from '../feuilles/correction.js';
 import {
   type Analyse,
+  aDesDoublons,
   controlerDistracteurs,
   type Ecrit,
   etatHerite,
@@ -10,10 +11,18 @@ import {
   signalerDoublons,
 } from './analyse-commun.js';
 import { MARQUE_DE_TROU, morceauxDePhrase } from './feuille.js';
-import type { Etat, ModuleFeuille, Statut, Tache } from './modele.js';
+import type {
+  Etat,
+  ModuleFeuille,
+  ModuleFeuilleAVenir,
+  Statut,
+  Tache,
+  TacheAVenir,
+} from './modele.js';
 import { messagesDExplication } from './schemas.js';
 
 type TacheEcrite = Ecrit<'feuille'>['parties'][number]['taches'][number];
+type TacheAVenirEcrite = Ecrit<'feuille-a-venir'>['parties'][number]['taches'][number];
 /** Un élément de feuille tel qu'il est écrit : son identifiant, et peut-être son état. */
 type ElementEcrit = { id: string; statut?: Statut; verifie_le?: string };
 
@@ -263,15 +272,7 @@ function controlerTrous(
   liste: readonly string[] | undefined,
   lieu: string,
 ): void {
-  if (/_{4,}/.test(phrase.texte)) {
-    signaler(
-      analyse,
-      fichier,
-      `${lieu}.texte`,
-      `Suite de 4 tirets bas ou plus : un trou s'écrit avec exactement trois (${MARQUE_DE_TROU}).`,
-    );
-  }
-  const trous = morceauxDePhrase(phrase.texte).length - 1;
+  const trous = compterTrous(analyse, fichier, phrase.texte, `${lieu}.texte`);
   const reponses = phrase.reponses.length;
   if (trous !== reponses) {
     signaler(
@@ -291,4 +292,139 @@ function controlerTrous(
       );
     }
   });
+}
+
+/**
+ * Le nombre de trous du `texte` d'une phrase, situé à `lieu`. Un trou s'écrit avec exactement trois
+ * tirets bas : une suite de quatre ou plus se lirait comme un trou collé à un tiret bas, et elle est
+ * signalée.
+ */
+function compterTrous(analyse: Analyse, fichier: string, texte: string, lieu: string): number {
+  if (/_{4,}/.test(texte)) {
+    signaler(
+      analyse,
+      fichier,
+      lieu,
+      `Suite de 4 tirets bas ou plus : un trou s'écrit avec exactement trois (${MARQUE_DE_TROU}).`,
+    );
+  }
+  return morceauxDePhrase(texte).length - 1;
+}
+
+/**
+ * Une fiche à venir (F4-S1) : la forme d'une feuille, sans réponse ni statut. Chaque identifiant est
+ * noté pour le verrou ; les règles de structure d'une feuille restent, et trois s'écrivent que les
+ * réponses imposaient sans les dire : une phrase a au moins un trou, un classement au moins une
+ * catégorie et une liste au moins un mot (les deux dernières, dans le schéma).
+ */
+export function resoudreFeuilleAVenir(
+  analyse: Analyse,
+  fichier: string,
+  ecrit: Ecrit<'feuille-a-venir'>,
+): ModuleFeuilleAVenir {
+  return {
+    type: 'feuille-a-venir',
+    id: ecrit.id,
+    fichier,
+    numero: ecrit.numero,
+    titre: ecrit.titre,
+    parties: ecrit.parties.map((partie, rang) => ({
+      titre: partie.titre,
+      taches: partie.taches.map((tache, n) =>
+        resoudreTacheAVenir(analyse, fichier, tache, `parties[${rang}].taches[${n}]`),
+      ),
+    })),
+  };
+}
+
+/** Une tâche d'une fiche à venir et les règles de son genre, sans citer aucun texte. */
+function resoudreTacheAVenir(
+  analyse: Analyse,
+  fichier: string,
+  tache: TacheAVenirEcrite,
+  lieu: string,
+): TacheAVenir {
+  noterIdentifiant(analyse, tache.id, fichier, `${lieu}.id`);
+  /** Note l'identifiant de chaque élément de la liste `cle`, et la rend telle quelle. */
+  const noter = <E extends { id: string }>(cle: string, elements: E[]): E[] => {
+    elements.forEach((element, rang) => {
+      noterIdentifiant(analyse, element.id, fichier, `${lieu}.${cle}[${rang}].id`);
+    });
+    return elements;
+  };
+  const doublons = (cle: string, valeurs: readonly string[], nom: string) => {
+    signalerDoublons(analyse, fichier, valeurs, (rang) => `${lieu}.${cle}[${rang}]`, nom);
+  };
+
+  switch (tache.genre) {
+    case 'appariement': {
+      const paires = noter('paires', tache.paires);
+      signalerDoublons(
+        analyse,
+        fichier,
+        paires.map((paire) => paire.terme),
+        (rang) => `${lieu}.paires[${rang}].terme`,
+        'Terme',
+      );
+      doublons('cibles', tache.cibles, 'Cible');
+      const cibles = tache.cibles.length;
+      if (cibles !== paires.length) {
+        signaler(
+          analyse,
+          fichier,
+          `${lieu}.cibles`,
+          `${cibles} ${cibles > 1 ? 'cibles' : 'cible'} pour ${paires.length} ${paires.length > 1 ? 'paires' : 'paire'} : il en faut autant.`,
+        );
+      }
+      return { ...tache, paires };
+    }
+    case 'classement': {
+      const elements = noter('elements', tache.elements);
+      signalerDoublons(
+        analyse,
+        fichier,
+        elements.map((element) => element.terme),
+        (rang) => `${lieu}.elements[${rang}].terme`,
+        'Terme',
+      );
+      doublons('categories', tache.categories, 'Catégorie');
+      return { ...tache, elements };
+    }
+    case 'qcm': {
+      const questions = noter('questions', tache.questions);
+      questions.forEach((question, rang) => {
+        if (aDesDoublons(question.options)) {
+          signaler(analyse, fichier, `${lieu}.questions[${rang}].options`, 'Options en double.');
+        }
+      });
+      return { ...tache, questions };
+    }
+    case 'vrai-faux':
+      return { ...tache, affirmations: noter('affirmations', tache.affirmations) };
+    case 'trous': {
+      const phrases = noter('phrases', tache.phrases);
+      if (tache.liste !== undefined) doublons('liste', tache.liste, 'Mot de la liste');
+      phrases.forEach((phrase, rang) => {
+        const lieuDuTexte = `${lieu}.phrases[${rang}].texte`;
+        if (compterTrous(analyse, fichier, phrase.texte, lieuDuTexte) === 0) {
+          signaler(
+            analyse,
+            fichier,
+            lieuDuTexte,
+            `Aucun trou (${MARQUE_DE_TROU}) : attendu au moins un.`,
+          );
+        }
+      });
+      return { ...tache, phrases };
+    }
+    case 'orthographe':
+      return { ...tache, mots: noter('mots', tache.mots) };
+    case 'ouverte':
+      return { ...tache, questions: noter('questions', tache.questions) };
+    default: {
+      // Un nouveau genre de tâche doit être résolu ici : TypeScript refuse l'oubli.
+      const _exhaustif: never = tache;
+      return _exhaustif;
+    }
+  }
 }

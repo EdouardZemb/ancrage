@@ -305,6 +305,9 @@ function listeDElements<Element extends z.ZodType>(element: Element) {
   return z.array(element).min(1, { error: 'La tâche est vide : attendu au moins un élément.' });
 }
 
+const GENRE_INCONNU =
+  'Genre de tâche inconnu : attendu « appariement », « classement », « qcm », « vrai-faux », « trous », « orthographe » ou « ouverte ».';
+
 /** Une tâche a un identifiant et une consigne, mais pas de statut (F1-D2). */
 const tacheCommune = { id: identifiant, consigne: z.string() };
 
@@ -349,11 +352,22 @@ const tache = z.discriminatedUnion(
       questions: listeDElements(questionOuverte),
     }),
   ],
-  {
-    error:
-      'Genre de tâche inconnu : attendu « appariement », « classement », « qcm », « vrai-faux », « trous », « orthographe » ou « ouverte ».',
-  },
+  { error: GENRE_INCONNU },
 );
+
+/** Les parties d'une feuille, ou d'une fiche à venir : au moins une, chacune d'au moins une tâche. */
+function partiesDe<Tache extends z.ZodType>(tache: Tache) {
+  return z
+    .array(
+      z.strictObject({
+        titre: z.string(),
+        taches: z
+          .array(tache)
+          .min(1, { error: 'La partie est vide : attendu au moins une tâche.' }),
+      }),
+    )
+    .min(1, { error: 'La feuille est vide : attendu au moins une partie.' });
+}
 
 const moduleFeuille = z
   .strictObject({
@@ -362,18 +376,80 @@ const moduleFeuille = z
     numero: entierPositif,
     titre: z.string(),
     ...etatDuModule,
-    parties: z
-      .array(
-        z.strictObject({
-          titre: z.string(),
-          taches: z
-            .array(tache)
-            .min(1, { error: 'La partie est vide : attendu au moins une tâche.' }),
-        }),
-      )
-      .min(1, { error: 'La feuille est vide : attendu au moins une partie.' }),
+    parties: partiesDe(tache),
   })
   .superRefine(controlerStatut);
+
+/*
+ * Une fiche à venir (F4-S1) : la feuille d'une Unit écrite avant sa correction. Elle ne porte
+ * aucune réponse, aucune explication ni aucun statut : chaque élément n'a que son identifiant et son
+ * texte, et toute autre clé est refusée comme inconnue, avec son lieu.
+ */
+const termeAVenir = z.strictObject({ id: identifiant, terme: z.string() });
+
+const tacheAVenir = z.discriminatedUnion(
+  'genre',
+  [
+    z.strictObject({
+      ...tacheCommune,
+      genre: z.literal('appariement'),
+      paires: listeDElements(termeAVenir),
+      // Les cibles, une par paire, dans l'ordre du papier : rien ne dit laquelle va avec quel terme.
+      cibles: z.array(z.string()),
+    }),
+    z.strictObject({
+      ...tacheCommune,
+      genre: z.literal('classement'),
+      categories: z.array(z.string()).min(1, { error: 'Attendu au moins une catégorie.' }),
+      elements: listeDElements(termeAVenir),
+    }),
+    z.strictObject({
+      ...tacheCommune,
+      genre: z.literal('qcm'),
+      questions: listeDElements(
+        z.strictObject({
+          id: identifiant,
+          question: z.string(),
+          // `enFrancais` ne traduit pas les erreurs de taille : le message est écrit ici.
+          options: z.array(z.string()).length(4, { error: 'Attendu exactement 4 options.' }),
+        }),
+      ),
+    }),
+    z.strictObject({
+      ...tacheCommune,
+      genre: z.literal('vrai-faux'),
+      affirmations: listeDElements(z.strictObject({ id: identifiant, affirmation: z.string() })),
+    }),
+    z.strictObject({
+      ...tacheCommune,
+      genre: z.literal('trous'),
+      liste: z
+        .array(z.string())
+        .min(1, { error: 'La liste est vide : attendu au moins un mot.' })
+        .optional(),
+      phrases: listeDElements(z.strictObject({ id: identifiant, texte: z.string() })),
+    }),
+    z.strictObject({
+      ...tacheCommune,
+      genre: z.literal('orthographe'),
+      mots: listeDElements(z.strictObject({ id: identifiant, fautif: z.string() })),
+    }),
+    z.strictObject({
+      ...tacheCommune,
+      genre: z.literal('ouverte'),
+      questions: listeDElements(z.strictObject({ id: identifiant, question: z.string() })),
+    }),
+  ],
+  { error: GENRE_INCONNU },
+);
+
+const moduleFeuilleAVenir = z.strictObject({
+  type: z.literal('feuille-a-venir'),
+  id: identifiant,
+  numero: entierPositif,
+  titre: z.string(),
+  parties: partiesDe(tacheAVenir),
+});
 
 /** Des entiers positifs, chacun plus grand que le précédent. */
 const taillesCroissantes = z
@@ -463,11 +539,12 @@ export const schemaDeModule = z.discriminatedUnion(
     moduleTexteAnnote,
     moduleExercices,
     moduleFeuille,
+    moduleFeuilleAVenir,
     moduleExamen,
   ],
   {
     error:
-      'Type de module inconnu : attendu « cartes », « morphologie », « schema », « texte-annote », « exercices », « feuille » ou « examen ».',
+      'Type de module inconnu : attendu « cartes », « morphologie », « schema », « texte-annote », « exercices », « feuille », « feuille-a-venir » ou « examen ».',
   },
 );
 

@@ -7,6 +7,7 @@
 import { analyserContenus } from '../domaine/contenu/analyse.js';
 import {
   avecExplications,
+  avecFicheAVenir,
   exempleAvecManuels,
   exempleDeCours,
 } from '../domaine/contenu/exemple.fixture.js';
@@ -112,7 +113,7 @@ const REBELLES = 'rebelles:\n  fautes: 3\n';
  * (`cles_servies_de_chaque_type_de_module`). Il nomme aussi deux manuels, et range ses modules de
  * cartes et son schéma dans l'un d'eux : les clés des manuels sont servies elles aussi. Il porte
  * enfin un planning de deux étapes : la clé `planning` est servie, elle aussi (M4), et un seuil
- * de rebelles (M6).
+ * de rebelles (M6). Il porte une fiche à venir (F4-S1), dont chaque clé est servie aussi.
  */
 export const COURS_SOURCE = variante(
   ID_SOURCE,
@@ -137,7 +138,7 @@ export const COURS_SOURCE = variante(
       return texteRelu.replace(relu.avant, () => relu.apres);
     }, avecAide);
   },
-  avecExplications(exempleAvecManuels()),
+  avecFicheAVenir(avecExplications(exempleAvecManuels())),
 );
 /** Une variante « à vérifier » dont le manifeste autorise la diffusion à un groupe. */
 export const COURS_DEROGE = variante(ID_DEROGE, 'Ausnahmekurs', (chemin, texte) =>

@@ -103,13 +103,18 @@ it('une_fiche_sans_saisie_ni_rendu_quitte_la_liste', async () => {
 it('une_relecture_suit_ce_que_le_jugement_a_retire', async () => {
   const base = page.base as BaseLocale;
   await ecrireLaSaisie(base, ALICE, COURS, FICHE, 'fb000008', true, A);
+  await ecrireLaSaisie(base, ALICE, COURS, FICHE, 'fb000013', 'Sie entgiftet.', A);
   const { rerender } = render(<Sonde personne={ALICE} relecture={0} />);
   await waitFor(() => expect(saisies().fiches.size).toBe(1));
 
   await retirerLaSaisie(base, ALICE, COURS, FICHE, 'fb000008');
   rerender(<Sonde personne={ALICE} relecture={1} />);
+  // Pendant la relecture, les saisies tenues restent affichées : rien ne clignote à vide.
+  expect(saisies().fiches.size).toBe(1);
 
-  await waitFor(() => expect(saisies().fiches.size).toBe(0));
+  await waitFor(() =>
+    expect(Object.keys(saisies().fiches.get(FICHE)?.elements ?? {})).toEqual(['fb000013']),
+  );
 });
 
 it('un_geste_qui_echoue_rend_faux', async () => {

@@ -938,11 +938,19 @@ describe('useProgression', () => {
     const put = vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(() => {
       throw new DOMException('plein', 'QuotaExceededError');
     });
+    const erreur = vi.spyOn(console, 'error').mockImplementation(() => {});
     try {
       await afficher();
-      await waitFor(() => expect(progression().charge).toBe(true));
+      // Le passage du jugement est fini, et il a bien essayé d'écrire ; l'échec se signale.
+      await waitFor(() => expect(progression().jugementsDesFiches).toBe(1));
+      expect(put).toHaveBeenCalled();
+      expect(erreur).toHaveBeenCalledWith(
+        'ancrage : le jugement d’une fiche remplie avant sa correction a échoué',
+        expect.anything(),
+      );
     } finally {
       put.mockRestore();
+      erreur.mockRestore();
     }
     expect(Object.keys((await lireLesSaisies(base, ALICE, ID, FICHE)).elements)).toHaveLength(4);
     expect(await evenementsDuCours(base, ALICE, ID)).toEqual([]);

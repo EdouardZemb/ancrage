@@ -54,6 +54,7 @@ import { TacheOuverte } from '../feuilles/TacheOuverte.js';
 import { CLE_FEUILLES, type ResultatDElement } from '../feuilles/tache.js';
 import { feuilleEnCours } from '../seances-en-cours.js';
 import { type CleTexteCours, formater } from '../textes-cours.js';
+import { saisieGardee } from '../useSaisies.js';
 
 /** L'écran « Ergebnis » : l'`id` de la fiche affichée, ou `null`. Ce n'est pas une séance (F3-D6). */
 const CLE_ERGEBNIS = `${CLE_FEUILLES}/ergebnis`;
@@ -330,7 +331,7 @@ function DerouleDeFeuille(props: {
   repeter: (() => void) | undefined;
 }) {
   const { feuille, deroule, changer, retour, repeter } = props;
-  const { t, enregistrer, oublierEtatDOnglet } = useCours();
+  const { t, enregistrer, oublierEtatDOnglet, saisies } = useCours();
   const consigne = useRef<HTMLParagraphElement>(null);
   /** « Weiter » vient d'être touché : le focus va à la consigne de la tâche suivante (point 8). */
   const versLaConsigne = useRef(false);
@@ -374,7 +375,14 @@ function DerouleDeFeuille(props: {
     if (nouveaux.length === 0) return;
     const ajoutes = Object.fromEntries(nouveaux.map(({ id, juste }) => [id, juste]));
     changer({ ...deroule, resultats: { ...deroule.resultats, ...ajoutes } });
-    for (const { id, juste, mode } of nouveaux) void enregistrer(id, juste, mode);
+    for (const { id, juste, mode } of nouveaux) {
+      // La saisie gardée d'avant la correction (F4-C3) ne part qu'une fois la réponse rangée : un
+      // rangement refusé la laisse, et la question la remontre à la reprise.
+      const gardee = saisieGardee(saisies.fiches, id);
+      void enregistrer(id, juste, mode).then((rangee) => {
+        if (rangee && gardee !== undefined) void saisies.retirer(gardee.fiche, id);
+      });
+    }
   };
 
   return (

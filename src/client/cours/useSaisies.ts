@@ -32,6 +32,21 @@ export interface SaisiesDuCours {
 
 const AUCUNE: ReadonlyMap<string, SaisiesDeFiche> = new Map();
 
+/**
+ * La saisie gardée de l'élément `id` (la question ouverte d'une fiche corrigée, F4-C3), et la fiche
+ * qui la porte ; `undefined` s'il n'y en a pas.
+ */
+export function saisieGardee(
+  fiches: ReadonlyMap<string, SaisiesDeFiche>,
+  id: string,
+): { fiche: string; texte: string } | undefined {
+  for (const [fiche, { elements }] of fiches) {
+    const valeur = elements[id]?.valeur;
+    if (typeof valeur === 'string') return { fiche, texte: valeur };
+  }
+  return undefined;
+}
+
 /** Les fiches qui ont des saisies, rangées dans `fiches` : une fiche sans rien n'y est pas. */
 function avec(
   fiches: ReadonlyMap<string, SaisiesDeFiche>,
@@ -54,10 +69,17 @@ export function useSaisies(personne: string, cours: string, relecture: number): 
   // Compte les gestes : une lecture lancée avant un geste ne l'écrase pas.
   const gestes = useRef(0);
   const generation = useRef(0);
+  // La personne et le cours des saisies tenues : une relecture du même cours les garde affichées
+  // jusqu'à ce qu'elle finisse ; seul un autre cours, ou une autre personne, les vide d'abord.
+  const tenues = useRef('');
 
   useEffect(() => {
     const lancee = ++generation.current;
-    setFiches(AUCUNE);
+    const cle = `${personne}/${cours}`;
+    if (tenues.current !== cle) {
+      tenues.current = cle;
+      setFiches(AUCUNE);
+    }
     void (async () => {
       try {
         const base = await baseDeLaPage();

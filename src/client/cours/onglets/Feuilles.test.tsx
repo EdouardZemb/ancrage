@@ -977,13 +977,18 @@ describe('Feuilles', () => {
     }
   });
   it('une_fiche_a_venir_a_son_rang_avec_sa_marque_et_son_bouton_sans_score', () => {
-    // La Unit 1 est à venir, entre la Unit 9 et rien : la liste suit les numéros (F4-E9).
+    // La fiche à venir prend son rang par son numéro, parmi les fiches corrigées (F4-E9).
     const servi = coursAvecUneTache(TROUS);
     const cours: CoursServi = {
       ...servi,
-      modules: servi.modules.map((module) =>
-        module.type === 'feuille' && module.id === 'fe000001' ? ficheAVenirDeTest() : module,
-      ),
+      modules: [
+        ...servi.modules.map((module) =>
+          module.type === 'feuille' && module.id === 'fe000001'
+            ? { ...ficheAVenirDeTest(), numero: 5 }
+            : module,
+        ),
+        UNIT_2,
+      ],
     };
     const saisie = { valeur: true, saisiA: '2026-10-16T09:00:00.000+02:00' };
     const etats: [ReadonlyMap<string, SaisiesDeFiche>, string][] = [
@@ -999,10 +1004,12 @@ describe('Feuilles', () => {
     ];
     for (const [saisies, attendu] of etats) {
       rendreDansLeCours(<Feuilles />, contexteDeTest({ cours, saisies }));
-      const [unit9, unit1, ...reste] = lignes();
+      // La fiche à venir, Unit 5, entre la Unit 9 et la Unit 2, corrigées.
+      const [unit9, unit1, unit2, ...reste] = lignes();
       expect(reste).toHaveLength(0);
       expect(unit9.querySelector('.num')?.textContent).toBe('9');
-      expect(unit1.querySelector('.num')?.textContent).toBe('1');
+      expect(unit1.querySelector('.num')?.textContent).toBe('5');
+      expect(unit2.querySelector('.num')?.textContent).toBe('2');
       expect(unit1.textContent).toContain('Unit 1 – Übungsblatt');
       expect(score(unit1)).toBe(t.feuilles_vor_der_korrektur);
       expect(
@@ -1013,5 +1020,63 @@ describe('Feuilles', () => {
       expect(unit1.querySelector('.bar')).toBeNull();
       cleanup();
     }
+  });
+  it('la_saisie_gardee_part_une_fois_le_jugement_de_la_question_ouverte_range', async () => {
+    // La question ouverte d'une fiche corrigée garde sa saisie d'avant la correction (F4-C3).
+    const saisies = new Map([
+      [
+        'fe000001',
+        {
+          rendue: true,
+          elements: {
+            fb000013: { valeur: 'Sie entgiftet.', saisiA: '2026-10-16T09:00:00.000+02:00' },
+          },
+        },
+      ],
+    ]);
+    const autres = Array.from({ length: 12 }, (_, i) => `fb0000${String(i + 1).padStart(2, '0')}`);
+    for (const rangee of [true, false]) {
+      const contexte = contexteDeTest({
+        saisies,
+        evenements: autres.map((unite, n) => reponseDeTest(n + 1, unite, true, AUJOURDHUI_DE_TEST)),
+      });
+      vi.mocked(contexte.enregistrer).mockResolvedValue(rangee);
+      rendreDansLeCours(<Feuilles />, contexte);
+      fireEvent.click(bouton(lignes()[0], t.feuilles_weitermachen) as HTMLElement);
+      expect(screen.getByText(t.feuilles_antwort_vor_der_korrektur)).toBeTruthy();
+
+      fireEvent.click(screen.getByRole('button', { name: t.feuilles_zeigen }));
+      fireEvent.click(screen.getByRole('button', { name: t.cartes_su }));
+
+      await vi.waitFor(() => expect(contexte.enregistrer).toHaveBeenCalledTimes(1));
+      await Promise.resolve();
+      // Rangée, la réponse emporte la saisie ; refusée, la saisie reste pour la reprise.
+      if (rangee) {
+        await vi.waitFor(() =>
+          expect(contexte.saisies.retirer).toHaveBeenCalledExactlyOnceWith('fe000001', 'fb000013'),
+        );
+      } else {
+        expect(contexte.saisies.retirer).not.toHaveBeenCalled();
+      }
+      cleanup();
+    }
+  });
+
+  it('les_reponses_anticipees_font_le_score_l_ergebnis_et_les_fautes', () => {
+    // Les réponses jugées d'une fiche remplie avant sa correction (F4-S8) comptent dans la fiche.
+    const anticipee = (n: number, unite: string, juste: boolean) =>
+      reponseDeTest(n, unite, juste, AUJOURDHUI_DE_TEST, 'anticipee');
+    rendreDansLeCours(
+      <Feuilles />,
+      contexteDeTest({
+        cours: coursAvecDeuxFeuilles(),
+        evenements: [anticipee(1, 'fb000021', true), anticipee(2, 'fb000022', false)],
+      }),
+    );
+    const [unit2] = lignes();
+    expect(score(unit2)).toBe('1/3 richtig');
+    expect(bouton(unit2, t.feuilles_weitermachen)).toBeTruthy();
+    expect(bouton(unit2, t.feuilles_ergebnis)).toBeTruthy();
+    expect(bouton(unit2, t.feuilles_fehler)).toBeTruthy();
   });
 });

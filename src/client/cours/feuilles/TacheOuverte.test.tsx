@@ -54,7 +54,7 @@ describe('TacheOuverte', () => {
     ]);
     expect(screen.queryByRole('button', { name: 'Gewusst' })).toBeNull();
   });
-  it('la_saisie_gardee_parait_au_dessus_de_la_reponse_et_part_au_jugement', () => {
+  it('la_saisie_gardee_parait_au_dessus_de_la_reponse', () => {
     // La question remplie avant la correction (F4-C3, F4-E11) : sa saisie est gardée jusqu'ici.
     const contexte = contexteDeTest({
       saisies: new Map([
@@ -82,12 +82,8 @@ describe('TacheOuverte', () => {
     fireEvent.click(bouton('Antwort zeigen'));
     const texte = premiere?.textContent ?? '';
     expect(texte.indexOf('Den Saft')).toBeLessThan(texte.indexOf('Das Blut'));
-    expect(contexte.saisies.retirer).not.toHaveBeenCalled();
+    // Le retrait revient à l'onglet, une fois la réponse rangée : la tâche ne touche pas aux saisies.
     fireEvent.click(bouton('Gewusst'));
-    expect(contexte.saisies.retirer).toHaveBeenCalledExactlyOnceWith('fe000061', 'fb000061');
-
-    fireEvent.click(bouton('Antwort zeigen'));
-    fireEvent.click(bouton('Nicht gewusst'));
-    expect(contexte.saisies.retirer).toHaveBeenCalledTimes(1);
+    expect(contexte.saisies.retirer).not.toHaveBeenCalled();
   });
 });

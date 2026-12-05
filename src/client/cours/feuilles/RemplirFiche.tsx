@@ -11,7 +11,7 @@
  * ni `useEtatDesElements` ni les tâches de la fiche corrigée, dont l'état entamé est une séance. Le
  * remplissage n'en est pas une. Une tâche d'un genre inconnu est sautée (F1-D11).
  */
-import { useState } from 'preact/hooks';
+import { useRef, useState } from 'preact/hooks';
 import { morceauxDePhrase } from '../../../domaine/contenu/feuille.js';
 import type { TacheAVenir } from '../../../domaine/contenu/modele.js';
 import type { ModuleServiDe } from '../../../domaine/cours/prepare.js';
@@ -192,17 +192,24 @@ function SaisieTrous(props: PropsDeSaisie<'trous'>) {
   const { tache, valeurs, ecrire, figee } = props;
   const { t } = useCours();
   const { liste } = tache;
+  // Les trous tels que la personne les voit : un geste part de là, et non de l'état relu, qui peut
+  // retarder d'une écriture ou avoir échoué à la ranger.
+  const vus = useRef<Record<string, readonly string[]>>({});
   return (
     <>
       {tache.phrases.map((phrase) => {
         const nombre = morceauxDePhrase(phrase.texte).length - 1;
         const valeur = valeurs[phrase.id];
-        const trous = Array.isArray(valeur) ? valeur : Array<string>(nombre).fill('');
-        const remplir = (n: number, mot: string) =>
-          ecrire(
-            phrase.id,
-            trous.map((avant, i) => (i === n ? mot : avant)),
+        const trous =
+          vus.current[phrase.id] ??
+          (Array.isArray(valeur) ? valeur : Array<string>(nombre).fill(''));
+        const remplir = (n: number, mot: string) => {
+          const suivants = (vus.current[phrase.id] ?? trous).map((avant, i) =>
+            i === n ? mot : avant,
           );
+          vus.current[phrase.id] = suivants;
+          ecrire(phrase.id, suivants);
+        };
         return (
           <fieldset key={phrase.id} class="element">
             <legend>{phrase.texte}</legend>

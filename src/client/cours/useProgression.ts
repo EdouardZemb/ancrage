@@ -168,8 +168,12 @@ async function jugerLesFiches(
       } else if (!aVenir.has(fiche)) {
         await effacerLesSaisies(base, personne, id, fiche);
       }
-    } catch {
+    } catch (erreur) {
       // Les saisies restent : le prochain passage s'en chargera.
+      console.error(
+        'ancrage : le jugement d’une fiche remplie avant sa correction a échoué',
+        erreur,
+      );
     }
   }
   return rangees;
@@ -329,7 +333,12 @@ export function useProgression(personne: string, cours: CoursPrepare): Progressi
         const jugees = await jugerLesFiches(base, personne, cours);
         if (jugees.length > 0) {
           const file = await fileDuCours(base, personne, cours.cours.id);
-          if (lancee !== generation.current) return;
+          // L'écran a changé de cours ou de personne pendant le passage : les réponses rangées
+          // partent quand même, pour ce cours et cette personne.
+          if (lancee !== generation.current) {
+            synchroniserSansEcran(personne, cours.cours.id);
+            return;
+          }
           ajouter(jugees);
           setEnAttente(file.length);
           planifierApresReponse(synchroniser);

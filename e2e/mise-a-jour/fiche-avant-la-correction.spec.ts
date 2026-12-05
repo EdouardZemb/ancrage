@@ -151,7 +151,10 @@ test('une_fiche_remplie_hors_ligne_avant_sa_correction_est_jugee_a_son_arrivee',
     await expect(page.getByRole('combobox', { name: 'Bratpfanne' })).toHaveValue(
       'Ein Spiegelei braten',
     );
-    for (let i = 0; i < 7; i += 1) await weiter(page);
+    for (let i = 0; i < 6; i += 1) await weiter(page);
+    // La dernière saisie, tapée juste avant le rechargement, est rangée elle aussi.
+    await expect(page.getByRole('textbox')).toHaveValue('Damit ihn niemand umstösst.');
+    await weiter(page);
     await page.getByRole('button', { name: t.feuilles_abgeben, exact: true }).click();
     await page.getByRole('button', { name: t.feuilles_abgeben_ja }).click();
     await expect(page.getByText(t.feuilles_abgegeben)).toBeVisible();
@@ -170,6 +173,8 @@ test('une_fiche_remplie_hors_ligne_avant_sa_correction_est_jugee_a_son_arrivee',
     await expect(ligne(page)).toContainText('6/10 richtig');
     await expect(ligne(page)).not.toContainText(t.feuilles_vor_der_korrektur);
     await ligne(page).getByRole('button', { name: t.feuilles_ergebnis }).click();
-    await expect(page.getByText('Ein Spiegelei braten').first()).toBeVisible();
+    // Le résultat dit les verdicts du jugement, à la date de la saisie ; aucun n'est faux.
+    await expect(page.getByText(/^Richtig · /)).toHaveCount(6);
+    await expect(page.getByText(/^Falsch · /)).toHaveCount(0);
   });
 });

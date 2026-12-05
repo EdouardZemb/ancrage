@@ -14,10 +14,12 @@ répondu autrement :
 - F4-C2. « Abgeben » fige la fiche (question 2).
 - F4-C3. La saisie d'une question ouverte reste après la correction, et s'affiche quand
   l'apprenante se juge (question 3).
-- F4-C4. L'essai de la version N+1 sur le staging, par une branche de données d'essai (question 4).
+- F4-C4. L'essai de la version N+1 sur le staging, sur la vraie fiche à venir fusionnée sur `main`
+  des données, sans branche d'essai (question 4, réponse du 05/12/2026).
 - F4-C5. Les textes allemands tels quels, relus ensuite avec EdouardZemb/ancrage-donnees#80
   (question 5).
-- F4-C6. L'exécution par sous-agents, un agent par tâche, une relecture par tâche (question 6).
+- F4-C6. La méthode du modèle sans *superpowers* : une tâche à la fois, le test d'abord, la
+  relecture d'un agent neuf avant chaque PR (question 6, réponse du 05/12/2026).
 
 **Le découpage vient de l'invariant 8** (spec, § 4) : une version N accepte le type
 `feuille-a-venir` et le mode `anticipee` sans rien montrer ; la version N+1, posée une fois N en
@@ -26,16 +28,16 @@ de données.
 
 ## Mécanismes annoncés
 
-- `src/domaine/cours/servi.ts:586` — `?? true` — un module d'un type que le client ne connaît pas ne
+- `src/domaine/cours/servi.ts:715` — `?? true` — un module d'un type que le client ne connaît pas ne
   rend pas le cours inutilisable : il est ignoré.
-- `src/domaine/cours/servi.ts:210` — `export function moduleServi` — chaque type de module est servi
+- `src/domaine/cours/servi.ts:277` — `export function moduleServi` — chaque type de module est servi
   champ par champ ; un type nouveau fait échouer la garde `never`.
-- `src/domaine/contenu/schemas.ts:457` — `export const schemaDeModule = z.discriminatedUnion(` — les
+- `src/domaine/contenu/schemas.ts:533` — `export const schemaDeModule = z.discriminatedUnion(` — les
   modules écrits forment une union stricte par `type`.
-- `src/domaine/journal/evenement.ts:47` — `MODES_DE_REPONSE = ` — le mode est une énumération
+- `src/domaine/journal/evenement.ts:57` — `MODES_DE_REPONSE = ` — le mode est une énumération
   fermée, que le schéma strict d'un événement valide, au serveur comme au client.
-- `src/domaine/progression/etat.ts:35` — `!estPretest(evenement)` — les dérivations écartent les
-  réponses de pré-test en un seul lieu.
+- `src/domaine/progression/etat.ts:37` — `!horsDesRevisions(evenement)` — les dérivations écartent les
+  réponses de pré-test et les réponses anticipées en un seul lieu.
 - `src/domaine/feuilles/deroulement.ts:25` — `export function dernieresReponsesDatees` — la fiche lit
   les pré-tests avec les autres réponses.
 - `src/client/stockage/base-locale.ts:20` — `const VERSION = 1;` — la base locale est à sa première
@@ -83,7 +85,8 @@ Plan : `.claude/plans/2026-12-04-lot-f4-t1.md`.
 
 ### Tranche 2 · La version N+1, qui émet
 
-Plan à écrire à l'entrée de la tranche, une fois N en service en prod.
+Plan : `.claude/plans/2026-12-05-lot-f4-t2.md`. N, la `v0.26.0`, est en service en prod depuis le
+05/12/2026.
 
 - Les saisies dans le magasin `etat`, par personne, sans montée de version (F4-S5).
 - Le remplissage et « Abgeben » dans « Arbeitsblätter » (F4-S6, F4-C2).
@@ -95,8 +98,8 @@ Plan à écrire à l'entrée de la tranche, une fois N en service en prod.
 - `ajouterEvenements` n'ouvre que `evenements` et `file` : le jugement a sa propre fonction, qui
   ouvre aussi `etat`, pour une seule transaction.
 - Un parcours bout en bout Pixel 7 : remplir, rendre, recevoir la correction, voir le score.
-- Sortie : l'essai d'Edouard sur le staging, par une branche de données d'essai (F4-C4), puis la
-  `vX.Y.Z` de N+1 ; après elle, la PR de données de `/feuille` en deux temps.
+- Sortie : l'essai d'Edouard sur le staging, sur la vraie fiche à venir (F4-C4), puis la
+  `vX.Y.Z` de N+1, puis l'étiquette de données ; la PR de données de `/feuille` en deux temps.
 
 ### Tranche 3 · La revue finale du lot et ses corrections
 

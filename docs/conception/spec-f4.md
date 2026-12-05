@@ -280,10 +280,12 @@ ADR-0014). D'où trois temps :
 serveur d'avant refuserait tout lot qui porte `anticipee`) ; `docs/exploitation.md` le dit, comme
 pour la `v0.17.0`.
 
-**L'essai sur le staging** : le staging suit `main` des deux dépôts. Pour essayer N+1 avant son
-étiquette, une branche de données d'essai porte une fiche à venir puis sa correction, et
-`env/staging.env` la nomme le temps de l'essai, par une PR au dépôt de données ; le contenu de la
-prod n'en reçoit rien.
+**L'essai sur le staging** (décision d'Edouard, 05/12/2026) : le staging suit `main` des deux
+dépôts, le code et les données, et la prod leurs étiquettes. Aucune branche de données d'essai :
+le staging est l'aperçu de la prochaine étiquette. N+1 s'essaie donc sur la vraie fiche à venir de
+la prochaine Unit, fusionnée sur `main` des données après l'accord de l'enseignante, puis sur sa
+correction ; viennent ensuite l'étiquette du code, puis celle des données, qui l'amène en prod. Le
+cours d'exemple sert aux tests automatiques.
 
 ## 5. Critères d'acceptation
 
@@ -338,8 +340,11 @@ Chacune a sa réponse par défaut, que la spec suit tant qu'il n'a pas répondu.
 3. **La question ouverte** : sa saisie reste après la correction et s'affiche quand l'apprenante se
    juge (F4-S7) ? Défaut : oui. L'autre voie l'efface avec les autres, et la question reste à faire.
 4. **L'essai de N+1 sur le staging** par une branche de données d'essai, que `env/staging.env` nomme
-   le temps de l'essai (§ 4) ? Défaut : oui.
+   le temps de l'essai (§ 4) ? Défaut : oui. **Réponse (05/12/2026) : non.** Le staging reste sur
+   `main` des données ; l'essai passe par la vraie fiche à venir (§ 4).
 5. **Les textes allemands** (« vor der Korrektur », « Ausfüllen », « Weiter ausfüllen »,
    « Abgeben ») tels quels, puis relus avec EdouardZemb/ancrage-donnees#80, comme pour F3 ?
    Défaut : oui.
-6. **L'exécution du plan par sous-agents**, comme pour F3 ? Défaut : oui.
+6. **L'exécution du plan par sous-agents**, comme pour F3 ? Défaut : oui. **Réponse (05/12/2026) :**
+   la méthode du modèle ; sans *superpowers*, une tâche à la fois, le test d'abord, et la relecture
+   d'un agent neuf avant la PR. Les questions 1, 2, 3 et 5 suivent leur défaut.

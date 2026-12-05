@@ -409,3 +409,19 @@ it('fiche_a_venir_sans_statut_ni_rien_a_verifier', () => {
     derogation: false,
   });
 });
+
+it('fiche_a_venir_rien_a_verifier_meme_avec_une_derogation', () => {
+  const fichiers = exempleAvecFicheAVenir();
+  fichiers.set(
+    'essai/cours.yaml',
+    (fichiers.get('essai/cours.yaml') ?? '').replace(
+      'modules:\n',
+      'derogation_diffusion:\n  motif: "Relecture en cours, diffusion acceptée par écrit"\n  date: "2026-10-16"\nmodules:\n',
+    ),
+  );
+  const { cours, erreurs } = analyserContenus(fichiers);
+  expect(erreurs).toEqual([]);
+  const fiche = cours[0].modules.find((module) => module.type === 'feuille-a-venir');
+  expect(fiche && statutsDuModule(fiche)).toBeUndefined();
+  expect(versCoursAcces(cours[0]).derogation).toBe(true);
+});

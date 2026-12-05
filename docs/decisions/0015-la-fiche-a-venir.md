@@ -81,8 +81,8 @@
 - **Le seuil du retour arrière.** Une fois la version N+1 en ligne, le serveur ne redescend plus sous
   la version N : un serveur d'avant refuserait tout lot qui porte `anticipee`, et la file resterait
   entière, sans perte, jusqu'au retour d'un serveur qui accepte. N est aussi la version qui tient la
-  règle des saisies par personne, si le retour arrière la remet en service
-  (`docs/exploitation.md`, « Revenir en arrière »).
+  règle des saisies par personne, si le retour arrière la remet en service. La version N+1 écrit
+  ce seuil dans `docs/exploitation.md`, comme celui de la `v0.17.0`.
 - **La notice change à la version N+1**, pas avant : elle dit que les saisies d'une fiche remplie
   d'avance restent sur le téléphone jusqu'à la correction, et que la réponse anticipée ne compte pas
   dans le progrès. Les personnes sont prévenues avant l'étiquette (ADR-0007).

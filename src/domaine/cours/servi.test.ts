@@ -7,6 +7,7 @@ import {
   exempleAvecFicheAVenir,
   exempleAvecManuels,
   exempleDeCours,
+  FICHE_A_VENIR,
   ID_MANUEL_ALPHA,
   ID_MANUEL_BETA,
   modifier,
@@ -713,5 +714,63 @@ describe('la fiche à venir servie (F4-S2)', () => {
     expect(prepare.feuilles.map((feuille) => feuille.id)).toEqual(['9wjxv82j']);
     // Ni ses éléments parmi les unités qui peuvent recevoir une réponse (décision 8).
     expect([...prepare.unitesConnues].filter((id) => id.startsWith('q2av'))).toEqual([]);
+  });
+});
+
+describe('la fiche à venir servie, chaque genre contrôlé (F4-D7)', () => {
+  /** La tâche `n` de la partie `p` de la fiche servie. */
+  const tacheDe = (fiche: Record<string, unknown>, p: number, n: number) =>
+    (fiche.parties as { taches: Record<string, unknown>[] }[])[p].taches[n];
+  /** Retire `cle` du premier élément de la liste `liste` de la tâche (p, n). */
+  const sansCle =
+    (p: number, n: number, liste: string, cle: string) => (fiche: Record<string, unknown>) => {
+      delete (tacheDe(fiche, p, n)[liste] as Record<string, unknown>[])[0][cle];
+      return fiche;
+    };
+
+  it.each([
+    ['appariement, une paire sans id', sansCle(0, 0, 'paires', 'id')],
+    ['classement, un élément sans terme', sansCle(0, 1, 'elements', 'terme')],
+    ['qcm, une question sans texte', sansCle(1, 0, 'questions', 'question')],
+    ['vrai-faux, une affirmation sans texte', sansCle(1, 1, 'affirmations', 'affirmation')],
+    ['trous, une phrase sans texte', sansCle(2, 0, 'phrases', 'texte')],
+    ['orthographe, un mot sans forme fautive', sansCle(2, 1, 'mots', 'fautif')],
+    ['ouverte, une question sans texte', sansCle(3, 0, 'questions', 'question')],
+    [
+      'classement sans catégories',
+      (fiche: Record<string, unknown>) => {
+        delete tacheDe(fiche, 0, 1).categories;
+        return fiche;
+      },
+    ],
+    [
+      'trous, une liste qui n’en est pas une',
+      (fiche: Record<string, unknown>) => {
+        tacheDe(fiche, 2, 0).liste = 'x';
+        return fiche;
+      },
+    ],
+    ['une fiche sans titre', ({ titre: _titre, ...fiche }: Record<string, unknown>) => fiche],
+    [
+      'une partie sans titre',
+      (fiche: Record<string, unknown>) => {
+        delete (fiche.parties as Record<string, unknown>[])[0].titre;
+        return fiche;
+      },
+    ],
+  ] as const)('fiche_a_venir_refusee : %s', (_nom, changer) => {
+    expect(coursServiUtilisable(avecFicheChangee(changer))).toBe(false);
+  });
+
+  it('fiche_a_venir_aux_trous_sans_liste_servie_sans_la_cle', () => {
+    const [cours] = analyserContenus(
+      exempleAvecFicheAVenir(
+        FICHE_A_VENIR.replace('        liste: ["ganz weit aussen", "ganz weit innen"]\n', ''),
+      ),
+    ).cours;
+    const fiche = versCoursServi(cours).modules.find((module) => module.type === 'feuille-a-venir');
+    if (fiche?.type !== 'feuille-a-venir') throw new Error('pas de fiche à venir');
+    expect(fiche.parties[2].taches[0]).not.toHaveProperty('liste');
+    expect(coursServiUtilisable(versCoursServi(cours))).toBe(true);
   });
 });

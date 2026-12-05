@@ -521,6 +521,7 @@ it('textes_du_cours_comprennent_ceux_d_une_fiche_a_venir', () => {
     'Teil A: Zuordnen', // titre d'une partie
     'Ordnen Sie die Begriffe den Erklärungen zu.', // consigne
     'Musterhüllenwand', // terme d'un appariement et d'un classement
+    'Probefaserstrang', // terme d'un appariement seulement
     'Feiner Strang im Probelappen', // cible
     'Aussenschicht', // catégorie
     'Probekernzone', // terme d'un classement

@@ -12,6 +12,7 @@ import {
   REGLAGES_DE_L_EXAMEN,
 } from '../../domaine/contenu/exemple.fixture.js';
 import type { Cours, Manuel, Planning } from '../../domaine/contenu/modele.js';
+import { versCoursServi } from '../../domaine/cours/servi.js';
 import { calculerReference } from './reference.js';
 
 function coursDe(fichiers: Map<string, string>): Cours {
@@ -634,6 +635,14 @@ it('reference_range_les_fiches_a_venir_a_part_et_seulement_s_il_y_en_a', () => {
   // L'instantané l'écrit dans un ordre fixe, celui de la forme servie, choix compris.
   const [fiche] = reference.fichesAVenir ?? [];
   expect(Object.keys(fiche)).toEqual(['id', 'numero', 'titre', 'parties']);
+  // Ses valeurs sont celles de la forme servie, sans le type.
+  const servie = versCoursServi(coursDe(exempleAvecFicheAVenir())).modules.find(
+    (module) => module.type === 'feuille-a-venir',
+  );
+  const { type: _type, ...attendue } = servie ?? { type: '' };
+  expect(fiche).toStrictEqual(attendue);
+  expect(fiche.numero).toBe(2);
+  expect(fiche.titre).toBe('Übungsblatt 2 – Musterlehre');
   const [appariement, classement] = fiche.parties[0].taches;
   expect(Object.keys(appariement)).toEqual(['id', 'genre', 'consigne', 'paires', 'cibles']);
   expect(appariement).toStrictEqual({

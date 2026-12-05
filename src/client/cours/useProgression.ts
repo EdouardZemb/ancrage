@@ -22,6 +22,7 @@ import type { CoursPrepare } from '../../domaine/cours/prepare.js';
 import {
   creerIdEvenement,
   type Evenement,
+  MODE_ANTICIPEE,
   type ModeDeReponse,
   type ResultatExamen,
   VERSION_EVENEMENT,
@@ -45,6 +46,12 @@ import { surRetourUnAutreJour } from '../retour-du-jour.js';
 import { baseDeLaPage } from '../stockage/base-de-la-page.js';
 import type { BaseLocale } from '../stockage/base-locale.js';
 import { ajouterEvenements, evenementsDuCours, fileDuCours } from '../stockage/journal-local.js';
+import {
+  effacerLesSaisies,
+  fichesAvecSaisies,
+  type Jugee,
+  jugerEtRanger,
+} from '../stockage/saisies-locales.js';
 import { type EtatSynchro, synchroniserCours } from '../synchro.js';
 import type { ContexteCours } from './contexte-cours.js';
 import { rejeuDuCours } from './ordonnanceur-du-cours.js';
@@ -83,6 +90,11 @@ export type Progression = Pick<
    * et l'écran ne doit pas dire le contraire.
    */
   stockageIndisponible: boolean;
+  /**
+   * Compte les passages du jugement des fiches remplies avant leur correction (F4-E5) : à chaque
+   * passage fini, les saisies de l'appareil ont pu changer, et l'écran les relit.
+   */
+  jugementsDesFiches: number;
 };
 
 /** Les octets aléatoires d'un identifiant d'événement (`creerIdEvenement`). */
@@ -97,16 +109,70 @@ export function horodatageLocal(instant: number): string {
   return horodatage(instant, -new Date(instant).getTimezoneOffset());
 }
 
-/** Un événement de cet appareil, daté à l'heure locale de `instant` (décision 9). */
-function evenementA(cours: string, instant: number, corps: Corps): Evenement {
+/**
+ * Un événement de cet appareil, daté de `reponduA` (F4-E4) : l'`id` est tiré à `instant`, l'heure de
+ * sa fabrication. Une réponse donnée tout de suite est datée de cet instant ; une réponse jugée
+ * d'une fiche remplie avant sa correction, de l'heure de sa saisie.
+ */
+export function fabriquerEvenement(
+  cours: string,
+  corps: Corps,
+  reponduA: string,
+  instant: number = Date.now(),
+): Evenement {
   return {
     id: creerIdEvenement(instant, crypto.getRandomValues(new Uint8Array(OCTETS_ALEATOIRES))),
     cours,
     ...corps,
-    repondu_a: horodatageLocal(instant),
+    repondu_a: reponduA,
     appareil: identifiantAppareil(),
     v: VERSION_EVENEMENT,
   };
+}
+
+/** Un événement de cet appareil, daté à l'heure locale de `instant` (décision 9). */
+function evenementA(cours: string, instant: number, corps: Corps): Evenement {
+  return fabriquerEvenement(cours, corps, horodatageLocal(instant), instant);
+}
+
+/** La réponse `anticipee` d'un élément jugé, à l'heure de sa saisie (F4-E4). */
+function reponseAnticipee(cours: string, { unite, juste, reponduA }: Jugee): Evenement {
+  return fabriquerEvenement(
+    cours,
+    { type: 'reponse', unite, resultat: { juste, mode: MODE_ANTICIPEE } },
+    reponduA,
+  );
+}
+
+/**
+ * Juge les fiches corrigées du cours qui ont des saisies, et fait le ménage des autres (F4-E5,
+ * F4-E6) : celles d'une fiche qui n'est plus au cours, ni à venir ni corrigée, sont effacées. Rend
+ * les réponses rangées. Une fiche dont le jugement échoue garde ses saisies : il se refera.
+ */
+async function jugerLesFiches(
+  base: BaseLocale,
+  personne: string,
+  cours: CoursPrepare,
+): Promise<Evenement[]> {
+  const id = cours.cours.id;
+  const corrigees = new Map(cours.feuilles.map((feuille) => [feuille.id, feuille]));
+  const aVenir = new Set(cours.fichesAVenir.map((fiche) => fiche.id));
+  const rangees: Evenement[] = [];
+  for (const fiche of await fichesAvecSaisies(base, personne, id)) {
+    const feuille = corrigees.get(fiche);
+    try {
+      if (feuille !== undefined) {
+        rangees.push(
+          ...(await jugerEtRanger(base, personne, id, feuille, (j) => reponseAnticipee(id, j))),
+        );
+      } else if (!aVenir.has(fiche)) {
+        await effacerLesSaisies(base, personne, id, fiche);
+      }
+    } catch {
+      // Les saisies restent : le prochain passage s'en chargera.
+    }
+  }
+  return rangees;
 }
 
 /** Le jour local de l'appareil, maintenant. */
@@ -160,6 +226,7 @@ export function useProgression(personne: string, cours: CoursPrepare): Progressi
   // Une synchronisation part au montage : elle est en cours dès le premier affichage.
   const [enCours, setEnCours] = useState(true);
   const [stockageIndisponible, setStockageIndisponible] = useState(false);
+  const [jugementsDesFiches, setJugementsDesFiches] = useState(0);
   // Change à chaque (personne, cours) et au démontage : un résultat d'avant est ignoré.
   const generation = useRef(0);
   const synchronisations = useRef(0);
@@ -250,6 +317,29 @@ export function useProgression(personne: string, cours: CoursPrepare): Progressi
       generation.current += 1;
     };
   }, [personne, id, charger, synchroniser]);
+
+  // Les fiches remplies avant leur correction (F4-E5) : à chaque cours préparé, et non au seul
+  // chargement, car la copie du réseau remplace la copie locale sans démontage. Les réponses jugées
+  // entrent comme une réponse donnée : au journal en mémoire, au compte en attente, à l'envoi.
+  useEffect(() => {
+    const lancee = generation.current;
+    void (async () => {
+      try {
+        const base = await baseDeLaPage();
+        const jugees = await jugerLesFiches(base, personne, cours);
+        if (jugees.length > 0) {
+          const file = await fileDuCours(base, personne, cours.cours.id);
+          if (lancee !== generation.current) return;
+          ajouter(jugees);
+          setEnAttente(file.length);
+          planifierApresReponse(synchroniser);
+        }
+      } catch {
+        // Le stockage manque : les saisies restent, le jugement se refera.
+      }
+      if (lancee === generation.current) setJugementsDesFiches((n) => n + 1);
+    })();
+  }, [personne, cours, ajouter, synchroniser]);
 
   // Le retour du réseau, le passage en arrière-plan : tant que l'écran est là.
   useEffect(() => installerDeclencheurs(synchroniser), [synchroniser]);
@@ -354,5 +444,6 @@ export function useProgression(personne: string, cours: CoursPrepare): Progressi
     enAttente,
     enCours,
     stockageIndisponible,
+    jugementsDesFiches,
   };
 }

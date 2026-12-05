@@ -193,13 +193,17 @@ export async function jugerEtRanger(
     if (!saisies.rendue && Object.keys(saisies.elements).length === 0) return [];
     const journal = tx.objectStore('evenements');
     const rangees = await journal.index('par_cours').getAll([personne, cours]);
+    const reponses = rangees.map(({ evenement }) => evenement).filter((e) => e.type === 'reponse');
     const dejaAnticipees = new Set(
-      rangees
-        .map(({ evenement }) => evenement)
-        .filter((e) => e.type === 'reponse' && e.resultat.mode === MODE_ANTICIPEE)
-        .map((e) => e.unite),
+      reponses.filter((e) => e.resultat.mode === MODE_ANTICIPEE).map((e) => e.unite),
     );
-    const { jugees, gardees } = jugerLesSaisies(feuille, saisies, dejaAnticipees);
+    const repondues = new Set(reponses.map((e) => e.unite));
+    const jugement = jugerLesSaisies(feuille, saisies, dejaAnticipees);
+    const { jugees } = jugement;
+    // Une question ouverte déjà jugée par l'apprenante n'a plus de saisie à garder (F4-E6).
+    const gardees = Object.fromEntries(
+      Object.entries(jugement.gardees).filter(([element]) => !repondues.has(element)),
+    );
     const evenements = jugees.map(fabrique);
     if (!evenements.every((evenement) => schemaEvenement.safeParse(evenement).success)) {
       throw new Error("Réponse jugée invalide : rien n'a été rangé.");

@@ -13,7 +13,7 @@ import {
   ouvrirBaseDeTest,
 } from './base-locale.fixture.js';
 import { cleDesSaisies, viderSaufLesFiles } from './base-locale.js';
-import { evenementsDuCours, fileDuCours } from './journal-local.js';
+import { ajouterEvenement, evenementsDuCours, fileDuCours } from './journal-local.js';
 import {
   ecrireLaSaisie,
   effacerLesSaisies,
@@ -179,6 +179,18 @@ it('juger_et_ranger_ecarte_un_element_deja_anticipe_au_journal', async () => {
   expect((await evenementsDuCours(base, ALICE, COURS)).map((e) => e.id)).toEqual(
     premier.map((e) => e.id),
   );
+  expect(await base.getAllKeys('etat')).toEqual([]);
+});
+
+it('juger_et_ranger_efface_la_saisie_gardee_d_une_question_ouverte_deja_repondue', async () => {
+  const base = await ouvrirBaseDeTest();
+  await ecrireLaSaisie(base, ALICE, COURS, FICHE, 'x4jzxbsn', 'Zum Üben.', A);
+  await jugerEtRanger(base, ALICE, COURS, feuille(), fabrique);
+  // L'auto-jugement de la question ouverte est au journal, mais la saisie n'a pas été retirée.
+  const juge = fabrique({ unite: 'x4jzxbsn', juste: true, reponduA: B });
+  if (juge.type !== 'reponse') throw new Error('une réponse attendue');
+  await ajouterEvenement(base, ALICE, { ...juge, resultat: { juste: true, mode: 'retournee' } });
+  expect(await jugerEtRanger(base, ALICE, COURS, feuille(), fabrique)).toEqual([]);
   expect(await base.getAllKeys('etat')).toEqual([]);
 });
 

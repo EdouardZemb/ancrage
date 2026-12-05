@@ -3,12 +3,20 @@ import { act, cleanup, render, waitFor } from '@testing-library/preact';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { coursServiDeTest } from '../../domaine/cours/cours.fixture.js';
 import { type CoursPrepare, preparerCours } from '../../domaine/cours/prepare.js';
-import type { CoursServi } from '../../domaine/cours/servi.js';
-import { schemaEvenement, trierEvenements } from '../../domaine/journal/evenement.js';
+import type { CoursServi, ModuleServi } from '../../domaine/cours/servi.js';
+import {
+  type Evenement,
+  schemaEvenement,
+  trierEvenements,
+} from '../../domaine/journal/evenement.js';
 import { ajouterJours } from '../../domaine/journal/temps.js';
 import { posablesDuCours } from '../../domaine/seances/heute.js';
 import { identifiantAppareil } from '../appareil.js';
-import { annulerSynchrosProgrammees, demanderSyncArrierePlan } from '../declencheurs.js';
+import {
+  annulerSynchrosProgrammees,
+  demanderSyncArrierePlan,
+  planifierApresReponse,
+} from '../declencheurs.js';
 import { fermerLesBasesDeTest, ouvrirBaseDeTest } from '../stockage/base-locale.fixture.js';
 import type { BaseLocale } from '../stockage/base-locale.js';
 import { ALICE, BERTHE } from '../stockage/evenements.fixture.js';
@@ -18,6 +26,7 @@ import {
   fileDuCours,
   recevoirEvenements,
 } from '../stockage/journal-local.js';
+import { ecrireLaSaisie, fichesAvecSaisies, lireLesSaisies } from '../stockage/saisies-locales.js';
 import { synchroniserCours } from '../synchro.js';
 import { reponseDeTest } from './contexte-cours.fixture.js';
 import { ordonnanceurDuCours } from './ordonnanceur-du-cours.js';
@@ -28,10 +37,15 @@ vi.mock('../synchro.js', async (original) => ({
   ...(await original<typeof import('../synchro.js')>()),
   synchroniserCours: vi.fn(),
 }));
-vi.mock('../declencheurs.js', async (original) => ({
-  ...(await original<typeof import('../declencheurs.js')>()),
-  demanderSyncArrierePlan: vi.fn(async () => {}),
-}));
+vi.mock('../declencheurs.js', async (original) => {
+  const reel = await original<typeof import('../declencheurs.js')>();
+  return {
+    ...reel,
+    demanderSyncArrierePlan: vi.fn(async () => {}),
+    // Le vrai, espionné : une réponse jugée programme l'envoi comme une réponse donnée (F4-E5).
+    planifierApresReponse: vi.fn(reel.planifierApresReponse),
+  };
+});
 const page = vi.hoisted(() => ({
   base: undefined as BaseLocale | undefined,
   // La lecture du journal local, retenue après avoir lu : résolue par défaut.
@@ -103,12 +117,72 @@ async function afficher(personne = ALICE): Promise<BaseLocale> {
   return page.base as BaseLocale;
 }
 
+/*
+ * Le lot F4 : la fiche `fe000001` du cours de test, d'abord à venir, puis corrigée. Les saisies
+ * sont celles d'une apprenante qui l'a remplie avant la correction.
+ */
+const FICHE = 'fe000001';
+const SAISI_A = '2026-12-01T09:00:00.000+01:00';
+const SAISI_B = '2026-12-01T09:02:00.000+01:00';
+
+/** Le cours de test dont la fiche `fe000001` est encore à venir : ses réponses ne sont pas là. */
+function coursAvecFicheAVenir(): CoursPrepare {
+  const servi = coursServiDeTest();
+  servi.modules = servi.modules.map((module): ModuleServi => {
+    if (module.type !== 'feuille') return module;
+    return {
+      type: 'feuille-a-venir',
+      id: module.id,
+      numero: module.numero,
+      titre: module.titre,
+      parties: [],
+    };
+  });
+  return preparerCours(servi);
+}
+
+/** Le cours de test sans la fiche : elle n'est plus au cours, ni à venir ni corrigée. */
+function coursSansFiche(): CoursPrepare {
+  const servi = coursServiDeTest();
+  servi.modules = servi.modules.filter((module) => module.type !== 'feuille');
+  return preparerCours(servi);
+}
+
+/** Des saisies sur la fiche : deux jugeables, une question ouverte, une qui n'a plus de sens. */
+async function remplirLaFiche(base: BaseLocale, personne = ALICE): Promise<void> {
+  await ecrireLaSaisie(base, personne, ID, FICHE, 'fb000008', true, SAISI_A);
+  await ecrireLaSaisie(base, personne, ID, FICHE, 'fb000007', 'schnell', SAISI_B);
+  await ecrireLaSaisie(base, personne, ID, FICHE, 'fb000013', 'Sie entgiftet.', SAISI_A);
+  await ecrireLaSaisie(base, personne, ID, FICHE, 'fb000011', ['tachy-', 'brady-'], SAISI_A);
+}
+
+/** Les réponses anticipées d'un journal : [unité, juste, heure]. */
+function anticipees(evenements: readonly Evenement[]): [string, boolean, string][] {
+  return evenements
+    .filter((e) => e.type === 'reponse' && e.resultat.mode === 'anticipee')
+    .map(
+      (e) =>
+        [e.unite, e.type === 'reponse' && e.resultat.juste, e.repondu_a] as [
+          string,
+          boolean,
+          string,
+        ],
+    )
+    .sort(([a], [b]) => a.localeCompare(b));
+}
+
+const JUGEES: [string, boolean, string][] = [
+  ['fb000007', false, SAISI_B],
+  ['fb000008', true, SAISI_A],
+];
+
 beforeEach(async () => {
   page.base = await ouvrirBaseDeTest();
   // Remis à zéro après l'attente : un appel resté en vol du test précédent ne compte pas ici.
   vi.mocked(synchroniserCours).mockReset();
   vi.mocked(synchroniserCours).mockResolvedValue({ etat: 'a_jour', enAttente: 0 });
   vi.mocked(demanderSyncArrierePlan).mockClear();
+  vi.mocked(planifierApresReponse).mockClear();
   vi.mocked(posablesDuCours).mockClear();
   page.apresLecture = Promise.resolve();
   page.lectures = 0;
@@ -789,5 +863,99 @@ describe('useProgression', () => {
     } finally {
       erreur.mockRestore();
     }
+  });
+  it('une_fiche_corrigee_qui_a_des_saisies_est_jugee_au_montage', async () => {
+    const base = page.base as BaseLocale;
+    await remplirLaFiche(base);
+
+    await afficher();
+
+    await waitFor(() => expect(anticipees(progression().evenements)).toEqual(JUGEES));
+    expect(anticipees(await evenementsDuCours(base, ALICE, ID))).toEqual(JUGEES);
+    expect(anticipees(await fileDuCours(base, ALICE, ID))).toEqual(JUGEES);
+    await waitFor(() => expect(progression().enAttente).toBe(2));
+    expect(planifierApresReponse).toHaveBeenCalledTimes(1);
+    // Le passage fini est compté : l'écran relit les saisies.
+    await waitFor(() => expect(progression().jugementsDesFiches).toBe(1));
+    // Hors des révisions : aucune échéance n'en naît.
+    expect(progression().etats.has('fb000007')).toBe(false);
+    expect(progression().etats.has('fb000008')).toBe(false);
+    // Seule la question ouverte garde sa saisie, pour l'auto-jugement.
+    expect(await lireLesSaisies(base, ALICE, ID, FICHE)).toStrictEqual({
+      rendue: false,
+      elements: { fb000013: { valeur: 'Sie entgiftet.', saisiA: SAISI_A } },
+    });
+    for (const evenement of await evenementsDuCours(base, ALICE, ID)) {
+      expect(schemaEvenement.safeParse(evenement).success).toBe(true);
+      expect(evenement.appareil).toBe(identifiantAppareil());
+    }
+  });
+
+  it('un_second_passage_ne_rejuge_rien', async () => {
+    const base = page.base as BaseLocale;
+    await remplirLaFiche(base);
+    await afficher();
+    await waitFor(() => expect(anticipees(progression().evenements)).toEqual(JUGEES));
+    cleanup();
+
+    await afficher();
+
+    await waitFor(() => expect(progression().charge).toBe(true));
+    expect(await evenementsDuCours(base, ALICE, ID)).toHaveLength(2);
+    expect(anticipees(progression().evenements)).toEqual(JUGEES);
+  });
+
+  it('la_fiche_arrivee_corrigee_sans_demontage_est_jugee_au_changement', async () => {
+    const base = page.base as BaseLocale;
+    await remplirLaFiche(base);
+    const aVenir = coursAvecFicheAVenir();
+    const { rerender } = render(<Sonde personne={ALICE} cours={aVenir} />);
+    await waitFor(() => expect(progression().enCours).toBe(false));
+    // Encore à venir : les saisies restent, rien n'est jugé.
+    expect(Object.keys((await lireLesSaisies(base, ALICE, ID, FICHE)).elements)).toHaveLength(4);
+    expect(anticipees(progression().evenements)).toEqual([]);
+
+    rerender(<Sonde personne={ALICE} cours={cours} />);
+
+    await waitFor(() => expect(anticipees(progression().evenements)).toEqual(JUGEES));
+    await waitFor(() => expect(progression().enAttente).toBe(2));
+  });
+
+  it('les_saisies_d_une_fiche_qui_n_est_plus_au_cours_sont_effacees', async () => {
+    const base = page.base as BaseLocale;
+    await remplirLaFiche(base);
+    // Celles d'un autre cours ne sont pas touchées.
+    await ecrireLaSaisie(base, ALICE, 'autre001', FICHE, 'fb000008', true, SAISI_A);
+    render(<Sonde personne={ALICE} cours={coursSansFiche()} />);
+
+    await waitFor(async () => expect(await fichesAvecSaisies(base, ALICE, ID)).toEqual([]));
+    expect(await fichesAvecSaisies(base, ALICE, 'autre001')).toEqual([FICHE]);
+    expect(await evenementsDuCours(base, ALICE, ID)).toEqual([]);
+  });
+
+  it('une_saisie_gardee_dont_l_element_est_repondu_est_effacee', async () => {
+    const base = page.base as BaseLocale;
+    await ecrireLaSaisie(base, ALICE, ID, FICHE, 'fb000013', 'Sie entgiftet.', SAISI_A);
+    await ajouterEvenement(base, ALICE, reponseDeTest(1, 'fb000013', true, '2026-12-02'));
+
+    await afficher();
+
+    await waitFor(async () => expect(await fichesAvecSaisies(base, ALICE, ID)).toEqual([]));
+  });
+
+  it('un_echec_du_stockage_laisse_les_saisies', async () => {
+    const base = page.base as BaseLocale;
+    await remplirLaFiche(base);
+    const put = vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(() => {
+      throw new DOMException('plein', 'QuotaExceededError');
+    });
+    try {
+      await afficher();
+      await waitFor(() => expect(progression().charge).toBe(true));
+    } finally {
+      put.mockRestore();
+    }
+    expect(Object.keys((await lireLesSaisies(base, ALICE, ID, FICHE)).elements)).toHaveLength(4);
+    expect(await evenementsDuCours(base, ALICE, ID)).toEqual([]);
   });
 });

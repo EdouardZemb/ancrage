@@ -13,6 +13,7 @@ import { vi } from 'vitest';
 import { coursServiDeTest } from '../../domaine/cours/cours.fixture.js';
 import { type Onglet, preparerCours } from '../../domaine/cours/prepare.js';
 import type { CoursServi } from '../../domaine/cours/servi.js';
+import type { SaisiesDeFiche } from '../../domaine/feuilles/saisies.js';
 import { hasardDeterministe } from '../../domaine/hasard.js';
 import type { Evenement, ModeDeReponse } from '../../domaine/journal/evenement.js';
 import { apresNouveaux, etatTenu } from '../../domaine/progression/etat-tenu.js';
@@ -38,6 +39,8 @@ export function contexteDeTest(
     aujourdhui?: string;
     /** La mémoire des onglets : la même d'un contexte à l'autre, pour rendre un onglet à nouveau. */
     memoire?: Map<string, unknown>;
+    /** Les saisies des fiches remplies avant leur correction, par fiche. */
+    saisies?: ReadonlyMap<string, SaisiesDeFiche>;
   } = {},
 ): ContexteCours {
   const cours = preparerCours(options.cours ?? coursServiDeTest());
@@ -61,6 +64,12 @@ export function contexteDeTest(
     changerPreferences: vi.fn(),
     hasard: hasardDeterministe(1),
     aller: vi.fn(),
+    saisies: {
+      fiches: options.saisies ?? new Map(),
+      ecrire: vi.fn(async () => true),
+      retirer: vi.fn(async () => true),
+      rendre: vi.fn(async () => true),
+    },
     useEtatDOnglet: etatDOngletSur(memoire),
     oublierEtatDOnglet: vi.fn(oublier),
   };

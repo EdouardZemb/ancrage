@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   CHAPITRE_1,
   CHAPITRE_2,
+  coursAvecFicheAVenirDeTest,
   coursSans,
   coursServiDeTest,
   coursServiParLaV030,
@@ -24,6 +25,7 @@ import type { BaseLocale } from '../stockage/base-locale.js';
 import { coursLocal, enregistrerCours } from '../stockage/cours-local.js';
 import { ALICE } from '../stockage/evenements.fixture.js';
 import { ajouterEvenement, evenementsDuCours } from '../stockage/journal-local.js';
+import { ecrireLaSaisie } from '../stockage/saisies-locales.js';
 import { synchroniserCours } from '../synchro.js';
 import { textes } from '../textes.js';
 import { reponseDeTest } from './contexte-cours.fixture.js';
@@ -399,6 +401,26 @@ describe('EcranCours', () => {
     expect(location.pathname).toBe(`/cours/${ID}/progression`);
     fireEvent.click(screen.getByRole('tab', { name: t.onglet_feuilles }));
     expect(location.pathname).toBe(`/cours/${ID}/feuilles`);
+  });
+
+  it('la_liste_des_fiches_lit_les_saisies_de_l_appareil', async () => {
+    // Une fiche à venir remplie en partie (F4-E8) : la liste le lit dans la base de l'appareil.
+    vi.mocked(lireCours).mockResolvedValue(coursAvecFicheAVenirDeTest());
+    await ecrireLaSaisie(
+      page.base as BaseLocale,
+      ALICE,
+      ID,
+      'fe000001',
+      'fb000008',
+      true,
+      '2026-10-16T09:00:00.000+02:00',
+    );
+    history.replaceState(null, '', `/cours/${ID}/feuilles`);
+
+    afficher('feuilles');
+
+    expect(await screen.findByRole('button', { name: t.feuilles_weiter_ausfuellen })).toBeTruthy();
+    expect(screen.getByText(t.feuilles_vor_der_korrektur)).toBeTruthy();
   });
 
   it('onglet_feuilles_absent_sans_feuille', async () => {

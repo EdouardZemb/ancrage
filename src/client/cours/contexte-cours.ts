@@ -14,6 +14,7 @@ import type { EtatDeRebelle } from '../../domaine/progression/rebelles.js';
 import type { Seance } from '../seance.js';
 import type { Preferences } from './preferences.js';
 import type { CleTexteCours } from './textes-cours.js';
+import type { SaisiesDuCours } from './useSaisies.js';
 
 export interface ContexteCours {
   cours: CoursPrepare;
@@ -51,6 +52,8 @@ export interface ContexteCours {
   hasard: Hasard;
   /** Ouvre un autre onglet du cours. */
   aller(onglet: Onglet): void;
+  /** Les saisies des fiches remplies avant leur correction, et leurs gestes (F4-E8). */
+  saisies: SaisiesDuCours;
   /**
    * L'état d'un onglet (sa série, sa question, son examen en cours), qui survit au changement
    * d'onglet comme les variables du prototype (`session`, `quiz`, H:1699) : la valeur de `cle`

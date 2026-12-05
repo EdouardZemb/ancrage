@@ -548,3 +548,120 @@ export function coursAvecExplications(servi: CoursServi): CoursServi {
     servi,
   );
 }
+
+/**
+ * La fiche `fe000001` du cours de test avant sa correction (F4) : les mêmes éléments, sous les mêmes
+ * identifiants, sans aucune réponse. Les options du QCM et les cibles de l'appariement sont dans
+ * l'ordre du papier.
+ */
+export function ficheAVenirDeTest(): ModuleServi & { type: 'feuille-a-venir' } {
+  return {
+    type: 'feuille-a-venir',
+    id: 'fe000001',
+    numero: 1,
+    titre: 'Unit 1 – Übungsblatt',
+    parties: [
+      {
+        titre: 'Teil A: Zuordnen',
+        taches: [
+          {
+            id: 'fa000001',
+            genre: 'appariement',
+            consigne: 'Ordnen Sie die Begriffe den Erklärungen zu.',
+            paires: [
+              { id: 'fb000001', terme: 'Herz' },
+              { id: 'fb000002', terme: 'Leber' },
+              { id: 'fb000003', terme: 'Niere' },
+            ],
+            cibles: ['Organ der Harnbildung', 'Organ im Brustkorb', 'Grosse Drüse im Oberbauch'],
+          },
+          {
+            id: 'fa000002',
+            genre: 'classement',
+            consigne: 'Ordnen Sie die Vorsilben zu.',
+            categories: ['Tempo', 'Lage'],
+            elements: [
+              { id: 'fb000004', terme: 'tachy-' },
+              { id: 'fb000005', terme: 'brady-' },
+              { id: 'fb000006', terme: 'endo-' },
+            ],
+          },
+        ],
+      },
+      {
+        titre: 'Teil B: Auswählen',
+        taches: [
+          {
+            id: 'fa000003',
+            genre: 'qcm',
+            consigne: 'Wählen Sie die richtige Antwort.',
+            questions: [
+              {
+                id: 'fb000007',
+                question: 'Was bedeutet hyper-?',
+                options: ['unter dem Mass', 'über dem Mass', 'schnell', 'langsam'],
+              },
+            ],
+          },
+          {
+            id: 'fa000004',
+            genre: 'vrai-faux',
+            consigne: 'Richtig oder falsch?',
+            affirmations: [
+              { id: 'fb000008', affirmation: 'Die Milz filtert das Blut.' },
+              { id: 'fb000009', affirmation: 'Der Magen ist ein paariges Organ.' },
+            ],
+          },
+        ],
+      },
+      {
+        titre: 'Teil C: Ergänzen',
+        taches: [
+          {
+            id: 'fa000005',
+            genre: 'trous',
+            consigne: 'Ergänzen Sie mit den Wörtern der Liste.',
+            liste: ['Herz', 'Leber', 'Niere'],
+            phrases: [
+              { id: 'fb000010', texte: 'Das ___ hat vier Kammern, die ___ bildet den Harn.' },
+            ],
+          },
+          {
+            id: 'fa000006',
+            genre: 'trous',
+            consigne: 'Ergänzen Sie.',
+            phrases: [{ id: 'fb000011', texte: 'Die Vorsilbe ___ bedeutet schnell.' }],
+          },
+          {
+            id: 'fa000007',
+            genre: 'orthographe',
+            consigne: 'Korrigieren Sie die Schreibweise.',
+            mots: [{ id: 'fb000012', fautif: 'Tachykardi' }],
+          },
+        ],
+      },
+      {
+        titre: 'Teil D: Offene Fragen',
+        taches: [
+          {
+            id: 'fa000008',
+            genre: 'ouverte',
+            consigne: 'Beantworten Sie die Frage.',
+            questions: [{ id: 'fb000013', question: 'Wozu dient die Leber?' }],
+          },
+        ],
+      },
+    ],
+  };
+}
+
+/** Le cours de test dont la fiche `fe000001` est encore à venir (F4). */
+export function coursAvecFicheAVenirDeTest(): CoursServi {
+  const servi = coursServiDeTest();
+  return {
+    ...servi,
+    modules: servi.modules.map((module) =>
+      module.type === 'feuille' ? ficheAVenirDeTest() : module,
+    ),
+  };
+}

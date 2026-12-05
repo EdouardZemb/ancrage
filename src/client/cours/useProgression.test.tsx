@@ -1,9 +1,9 @@
 // @vitest-environment happy-dom
 import { act, cleanup, render, waitFor } from '@testing-library/preact';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { coursServiDeTest } from '../../domaine/cours/cours.fixture.js';
+import { coursAvecFicheAVenirDeTest, coursServiDeTest } from '../../domaine/cours/cours.fixture.js';
 import { type CoursPrepare, preparerCours } from '../../domaine/cours/prepare.js';
-import type { CoursServi, ModuleServi } from '../../domaine/cours/servi.js';
+import type { CoursServi } from '../../domaine/cours/servi.js';
 import {
   type Evenement,
   schemaEvenement,
@@ -127,18 +127,7 @@ const SAISI_B = '2026-12-01T09:02:00.000+01:00';
 
 /** Le cours de test dont la fiche `fe000001` est encore à venir : ses réponses ne sont pas là. */
 function coursAvecFicheAVenir(): CoursPrepare {
-  const servi = coursServiDeTest();
-  servi.modules = servi.modules.map((module): ModuleServi => {
-    if (module.type !== 'feuille') return module;
-    return {
-      type: 'feuille-a-venir',
-      id: module.id,
-      numero: module.numero,
-      titre: module.titre,
-      parties: [],
-    };
-  });
-  return preparerCours(servi);
+  return preparerCours(coursAvecFicheAVenirDeTest());
 }
 
 /** Le cours de test sans la fiche : elle n'est plus au cours, ni à venir ni corrigée. */

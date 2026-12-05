@@ -631,7 +631,57 @@ const moduleFeuille = z.object({
   parties: liste(z.object({ titre: texte, taches: liste(tache) })),
 });
 
-/** La forme de chaque type de module que ce client sait afficher. */
+/**
+ * La forme propre à chaque genre de tâche d'une fiche à venir (F4-S2) : les identifiants, les textes
+ * et les choix, sans réponse. `satisfies` fait échouer `pnpm types` tant qu'un genre y manque.
+ */
+const FORMES_A_VENIR_PAR_GENRE = {
+  appariement: z.object({
+    paires: liste(z.object({ id: texte, terme: texte })),
+    cibles: liste(texte),
+  }),
+  classement: z.object({
+    categories: liste(texte),
+    elements: liste(z.object({ id: texte, terme: texte })),
+  }),
+  qcm: z.object({
+    questions: liste(z.object({ id: texte, question: texte, options: liste(texte) })),
+  }),
+  'vrai-faux': z.object({ affirmations: liste(z.object({ id: texte, affirmation: texte })) }),
+  trous: z.object({
+    liste: liste(texte).optional(),
+    phrases: liste(z.object({ id: texte, texte })),
+  }),
+  orthographe: z.object({ mots: liste(z.object({ id: texte, fautif: texte })) }),
+  ouverte: z.object({ questions: liste(z.object({ id: texte, question: texte })) }),
+} satisfies Record<TacheAVenir['genre'], z.ZodType>;
+
+const FORME_DES_TACHES_A_VENIR: ReadonlyMap<string, z.ZodType> = new Map(
+  Object.entries(FORMES_A_VENIR_PAR_GENRE),
+);
+
+/**
+ * Une fiche à venir : la forme d'une feuille, ses tâches lues par genre. Comme pour une feuille,
+ * une tâche d'un genre inconnu passe (F1-D11). La version N la contrôle sans la montrer : un cours
+ * qui en porte une mal formée est refusé, et `preparerCours` ne la prend pas.
+ */
+const moduleFeuilleAVenir = z.object({
+  id: texte,
+  numero: z.number(),
+  titre: texte,
+  parties: liste(
+    z.object({
+      titre: texte,
+      taches: liste(
+        z
+          .looseObject({ id: texte, genre: texte, consigne: texte })
+          .refine((lue) => FORME_DES_TACHES_A_VENIR.get(lue.genre)?.safeParse(lue).success ?? true),
+      ),
+    }),
+  ),
+});
+
+/** La forme de chaque type de module que ce client sait lire, qu'il le montre ou non. */
 const FORME_DES_MODULES: ReadonlyMap<string, z.ZodType> = new Map<ModuleServi['type'], z.ZodType>([
   ['cartes', moduleCartes],
   ['morphologie', moduleMorphologie],
@@ -639,6 +689,7 @@ const FORME_DES_MODULES: ReadonlyMap<string, z.ZodType> = new Map<ModuleServi['t
   ['texte-annote', moduleTexteAnnote],
   ['exercices', moduleExercices],
   ['feuille', moduleFeuille],
+  ['feuille-a-venir', moduleFeuilleAVenir],
   ['examen', moduleExamen],
 ]);
 

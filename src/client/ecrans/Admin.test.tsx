@@ -280,7 +280,7 @@ function lignesDePasskeys(laFiche: HTMLElement): HTMLElement[] {
 /** Le nom accessible du bouton qui supprime une passkey, avant le toucher qui confirme. */
 function nomDeSuppression(personne: string, passkey: PasskeyEnregistree): string {
   const appareil = passkey.appareil === 'autre' ? t.appareil_autre : passkey.appareil;
-  return `${t.supprimer} : ${T.passkeys_titre}, ${personne}, ${appareil}, ${formaterDate(passkey.creeLe, 'fr')}`;
+  return `Retirer la passkey : ${personne}, ${appareil}, ${formaterDate(passkey.creeLe, 'fr')}`;
 }
 
 describe('passkeys', () => {
@@ -310,7 +310,7 @@ describe('passkeys', () => {
     expect(autre).toContain(t.appareil_autre);
     expect(autre).toContain(t.jamais_utilisee);
     for (const ligne of lignes) {
-      expect(within(ligne).getByRole('button').textContent).toBe(t.supprimer);
+      expect(within(ligne).getByRole('button').textContent).toBe('Retirer la passkey');
     }
 
     const sans = await fiche('Sans Passkey Test');

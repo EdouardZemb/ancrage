@@ -850,7 +850,7 @@ it('un_module_vide_n_est_pas_de_l_examen', () => {
   // Un vide à côté d'un plein n'ôte rien : le tirage saute le vide, la case nomme le module.
   const melanges = preparerCours({
     ...servi,
-    modules: servi.modules.flatMap((m) => {
+    modules: servi.modules.flatMap((m): ModuleServi[] => {
       if (m.type === 'schema') return [{ ...m, id: 'sch00099', points: [] }, m];
       if (m.type === 'exercices') {
         const [famille] = m.familles;

@@ -551,7 +551,7 @@ async function examenEtProgressionDansLaMarge(page: Page): Promise<void> {
   await ouvrirUnOnglet(page, 'examen');
   await expect(page.getByRole('heading', { name: de.examen_titre })).toBeVisible();
   await ongletDansLaMarge(page, 'Prüfung (réglages)');
-  await page.getByLabel(de.examen_fragen).selectOption('20');
+  await page.getByRole('combobox', { name: de.examen_fragen }).selectOption('20');
   await page.getByRole('button', { name: de.examen_starten }).click();
 
   const progression = page.locator('.cours .progressline');

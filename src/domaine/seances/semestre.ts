@@ -72,7 +72,8 @@ export function etapeEnCours(lu: PlanningDuJour, aujourdhui: string): EtapeDePla
   const derniere = ouvertes[ouvertes.length - 1];
   // Stryker disable next-line ConditionalExpression: seul le mutant `false` est équivalent. Sans
   // étape ouverte, l'horizon suit `aujourdhui` et le code rend avant `derniere.genre` : ce chemin
-  // est inaccessible (le test garde le typage).
+  // est inaccessible (la condition garde le typage). `true` est tué par
+  // `etape_en_cours_la_derniere_ouverte`.
   if (derniere === undefined) return undefined;
   // Des dates `AAAA-MM-JJ` se classent comme des chaînes.
   if (aujourdhui < horizonDuRythme(planning, depart, aujourdhui, examen)) return derniere;
@@ -82,7 +83,8 @@ export function etapeEnCours(lu: PlanningDuJour, aujourdhui: string): EtapeDePla
   // C-D3 tient à `JOURS_APRES_LA_DERNIERE_ETAPE` (7), l'horizon d'une dernière étape.
   if (derniere.genre !== 'revision') return undefined;
   // Stryker disable next-line ConditionalExpression: seul le mutant `false` est équivalent : sans
-  // examen, `aujourdhui <= undefined` est faux (le test garde le typage).
+  // examen, `aujourdhui <= undefined` est faux (la condition garde le typage). `true` est tué par
+  // `etape_en_cours_une_derniere_revision_dure_jusqu_a_l_examen`.
   if (examen === undefined) return undefined;
   return aujourdhui <= examen ? derniere : undefined;
 }

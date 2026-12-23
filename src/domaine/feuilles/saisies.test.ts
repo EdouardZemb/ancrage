@@ -123,6 +123,15 @@ it('lire_saisies_d_une_valeur_mal_formee_rend_des_saisies_vides', () => {
   expect(lireSaisies({ rendue: 1, elements: {} }).rendue).toBe(false);
 });
 
+it('lire_saisies_ignore_sans_lever_un_horodatage_qui_ne_se_convertit_pas_en_texte', () => {
+  // Une valeur que JSON admet, et que `String()` refuse par une exception.
+  const saisiA = { toString: 1, valueOf: 1 };
+  const lues = lireSaisies({
+    elements: { a: { valeur: 'x', saisiA }, b: { valeur: 'y', saisiA: A } },
+  });
+  expect(lues.elements).toEqual({ b: { valeur: 'y', saisiA: A } });
+});
+
 it('ids_de_tache_a_venir_dans_l_ordre_du_papier', () => {
   const taches = ficheAVenir().parties.flatMap((partie) => partie.taches);
   expect(taches.map(idsDeTacheAVenir)).toEqual([
@@ -249,6 +258,18 @@ it('juger_trous_avec_liste_un_mot_hors_liste_ecarte_un_trou_vide_faux', () => {
   expect(jugerLesSaisies(feuille(), saisies({ ymn0s16n: 'oberes Ende' }), RIEN).ecartees).toEqual([
     'ymn0s16n',
   ]);
+});
+
+it('juger_trous_avec_liste_exige_l_option_exacte', () => {
+  // Deux options que seule la casse distingue : avec une liste, la saisie est choisie (F1-D4).
+  const corrigee = feuille();
+  const phrase = { id: 'trouliste', texte: 'Der ___ ist rund.', reponses: ['Ring'] };
+  const tache = { id: 'tache099', genre: 'trous', consigne: '', liste: ['Ring', 'ring'] };
+  corrigee.parties[0].taches = [{ ...tache, phrases: [phrase] } as unknown as Tache];
+  const juger = (mot: string) =>
+    jugerLesSaisies(corrigee, saisies({ trouliste: [mot] }), RIEN).jugees.map((j) => j.juste);
+  expect(juger('Ring')).toEqual([true]);
+  expect(juger('ring')).toEqual([false]);
 });
 
 it('juger_les_cas_limites_de_la_casse', () => {

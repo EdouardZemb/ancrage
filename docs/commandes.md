@@ -25,6 +25,15 @@ Sur le poste, `pnpm` s'appelle par `corepack pnpm …` ; en CI, `corepack enable
   test placé dans une suite). En CI, la passe se fait en deux groupes parallèles, `domaine` et
   `serveur`, tirés de la même liste (`mutation.yml`), et chacun échoue sous 90 %. Un seul groupe,
   au poste : `corepack pnpm mutation --mutate "$(node scripts/mutation-groupe.mjs domaine)"`.
+- `node scripts/survivants.ts [rapport]` : la porte des survivants (lot G1), que `mutation.yml`
+  lance après chaque groupe. Elle lit `reports/mutation/mutation.json`, que Stryker vient d'écrire,
+  et refuse (code 1) tout mutant qui survit ou qu'aucun test n'atteint, en nommant le fichier, la
+  ligne et le mutateur ; un rapport absent ou illisible refuse aussi. Un survivant se tue par un
+  test, ou s'annote sur sa ligne : `// Stryker disable next-line <mutateur>: <raison>`, la raison
+  sur la même ligne. Une annotation tait tous les mutants de ce mutateur qui commencent sur la ligne
+  suivante : l'expression visée se met seule sur la sienne, à droite de l'opérateur, ou la raison dit
+  lequel est équivalent et quel test tue l'autre. Sans `next-line`, avec `all`, ou pour un mutant tu
+  par la configuration de Stryker, la porte refuse.
 - `deploiement/projet.env` : un test (`src/serveur/projet-env.test.ts`) tient le report et son
   titre dans le runbook, et `VERIFIER_CONTENU` ; le job `image` de `ci.yml` exerce le report dans
   l'image.

@@ -55,7 +55,9 @@ export function jugerLaCarte(
   const frappe = { juste: true, presque: false, frappe: true };
   const autreReponse = () =>
     [...index.values()].some((reponses) => [...reponses].some((x) => plier(x) === g));
-  const ecritsBruts = [saisie, unite.reponse, ...(unite.reponses ?? [])];
+  // Stryker disable next-line ArrayDeclaration: équivalent, le texte que Stryker met dans le repli n'a ni ae, ni oe, ni ue
+  const autresReponses = unite.reponses ?? [];
+  const ecritsBruts = [saisie, unite.reponse, ...autresReponses];
   const avecDigramme = ecritsBruts.some((e) => DIGRAMME.test(e.normalize('NFC')));
   const nu = sansTrema(g);
   if (!avecDigramme && [...pliees].some((x) => sansTrema(x) === nu) && !autreReponse()) {

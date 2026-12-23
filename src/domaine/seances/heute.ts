@@ -125,9 +125,10 @@ export interface SeanceDuJour {
 
 /**
  * Les échéances sont des `AAAA-MM-JJ` : la comparaison de chaînes les classe, sans dépendre de la
- * langue de l'appareil (jamais `localeCompare`).
+ * langue de l'appareil (jamais `localeCompare`). Deux échéances égales rendent 0 dans les deux sens :
+ * le tri, stable, garde alors l'ordre du mélange.
  */
-function parEcheance(etats: ReadonlyMap<string, EtatUnite>) {
+export function parEcheance(etats: ReadonlyMap<string, EtatUnite>) {
   // Stryker disable next-line StringLiteral: une due a toujours une échéance (`estDue`), le repli
   // ne sert que le typage (équivalent).
   const echeanceDe = (p: Posable): string => etatDe(etats, p.id).echeance ?? '';

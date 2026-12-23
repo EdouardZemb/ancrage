@@ -69,8 +69,11 @@ function elementsDeLaTache(tache: Tache): ElementTirable[] {
     }
     case 'orthographe':
       return tache.mots.map((mot) => ({ genre: 'orthographe', mot }));
+    // Stryker disable next-line StringLiteral: équivalent, sans ce cas le défaut rend la même liste vide
     case 'appariement':
+    // Stryker disable next-line StringLiteral: équivalent, sans ce cas le défaut rend la même liste vide
     case 'classement':
+    // Stryker disable next-line StringLiteral,ConditionalExpression: équivalent, sans ce cas le défaut rend la même liste vide
     case 'ouverte':
       // Stryker disable next-line ArrayDeclaration: une valeur sans `genre` est écartée par le
       // filtre de genre d'`elementsTirables`, le seul appelant (équivalent).

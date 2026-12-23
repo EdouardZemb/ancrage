@@ -9,7 +9,7 @@ name: Mutation
 # La passe se fait en deux groupes parallèles, `domaine` et `serveur` (ancrage-donnees#156) : en un seul job, elle
 # approchait le délai de 20 minutes. Chaque groupe prend dans `stryker.config.json` les globs de son
 # dossier (`scripts/mutation-groupe.mjs`), de sorte que la liste reste unique ; chacun est tenu au
-# seuil de 90 %.
+# seuil de 90 %, puis à la porte des survivants (`scripts/survivants.ts`, lot G1).
 on:
   pull_request:
     paths:
@@ -35,7 +35,10 @@ on:
       - 'src/serveur/journal/depot-journal.ts'
       - 'src/serveur/journal/evenements.fixture.ts'
       - 'stryker.config.json'
+      - 'vitest.config.ts'
+      - 'vitest.mutation.config.ts'
       - 'scripts/mutation-groupe.mjs'
+      - 'scripts/survivants.ts'
       - 'package.json'
       - '.github/workflows/mutation.yml'
   schedule:
@@ -83,3 +86,6 @@ jobs:
       - run: pnpm mutation --mutate "$FICHIERS"
         env:
           FICHIERS: ${{ steps.fichiers.outputs.fichiers }}
+      # Tout mutant que rien ne tue porte sa raison sur sa ligne (lot G1).
+      - name: Survivants sans raison
+        run: node scripts/survivants.ts

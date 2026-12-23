@@ -131,6 +131,7 @@ function verdict(tache: Tache, rang: number, valeur: ValeurSaisie): Verdict {
     case 'orthographe':
       if (typeof valeur !== 'string') return undefined;
       return egalOrthographe(valeur, tache.mots[rang].reponse);
+    // Stryker disable next-line ConditionalExpression: équivalent, sortir du `switch` rend aussi `undefined`
     default:
       // La question ouverte n'est pas jugée ici ; un genre inconnu non plus.
       return undefined;

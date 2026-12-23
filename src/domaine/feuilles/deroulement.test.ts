@@ -429,6 +429,22 @@ it('resultats_feuille_sans_tache_d_un_genre_inconnu', () => {
   expect(resultats).toHaveLength(7);
 });
 
+it('deroule_erreurs_et_nouveaux_sans_tache_d_un_genre_inconnu', () => {
+  const inconnue = {
+    id: 'tache098',
+    genre: 'zeichnen',
+    consigne: 'Zeichnen Sie.',
+  } as unknown as Tache;
+  const [teilA] = FEUILLE.parties;
+  const feuille = { parties: [{ ...teilA, taches: [inconnue, ...teilA.taches] }] };
+  const connue = { parties: [teilA] };
+
+  for (const mode of ['erreurs', 'nouveaux'] as const) {
+    const attendu = tachesADerouler(connue, mode, new Map());
+    expect(tachesADerouler(feuille, mode, new Map()), mode).toEqual(attendu);
+  }
+});
+
 it('resultats_feuille_vide', () => {
   expect(resultatsDeFeuille({ parties: [] }, new Map())).toEqual([]);
 });

@@ -36,7 +36,7 @@ export function estDateIso(texte: string): boolean {
  */
 export function poidsFsrsValides(poids: unknown): poids is number[] {
   if (!Array.isArray(poids)) return false;
-  if (!poids.every((poids) => typeof poids === 'number' && Number.isFinite(poids))) return false;
+  if (!poids.every((valeur) => Number.isFinite(valeur))) return false;
   try {
     checkFSRS6Parameters(poids);
     return true;

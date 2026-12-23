@@ -1,5 +1,5 @@
-import type { FastifyInstance, FastifyRequest } from 'fastify';
-import { expect, it } from 'vitest';
+import Fastify, { type FastifyInstance, type FastifyRequest } from 'fastify';
+import { expect, it, vi } from 'vitest';
 import type { Base } from '../base/base.js';
 import type { Depot } from '../comptes/depot.js';
 import { nouveauJeton } from '../comptes/jetons.js';
@@ -21,6 +21,7 @@ import {
   coursAutorise,
   coursVisiblesPour,
   ENTETE_PERSONNE,
+  enregistrerAcces,
   inventaireDesRoutes,
   ouvertureAutoriseePour,
   personneConnectee,
@@ -666,6 +667,20 @@ it('entete_absent_vide_ou_repete_401_non_connecte', async () => {
     expect(reponse.statusCode).toBe(401);
     expect(reponse.body).toBe(NON_CONNECTE);
   }
+});
+
+it('sans_entete_le_registre_des_suppressions_n_est_pas_interroge', async () => {
+  // Le contrôle seul, sur un dépôt espionné : `creerApp` construit le sien.
+  const compteSupprime = vi.fn(() => false);
+  const app = Fastify();
+  enregistrerAcces(app, { depot: { compteSupprime } as unknown as Depot, cours: [] });
+  app.get('/api/essai', { config: { acces: 'connecte' } }, async () => ({}));
+
+  expect((await demander(app, '/api/essai')).body).toBe(NON_CONNECTE);
+  expect(compteSupprime).not.toHaveBeenCalled();
+  expect((await demanderNomme(app, '/api/essai', 'quelqu-un')).body).toBe(NON_CONNECTE);
+  expect(compteSupprime.mock.calls).toEqual([['quelqu-un']]);
+  await app.close();
 });
 
 it('session_valide_l_emporte_sur_l_entete_d_un_compte_supprime', async () => {

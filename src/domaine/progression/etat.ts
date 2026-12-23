@@ -104,7 +104,12 @@ export function etatDe(etats: ReadonlyMap<string, EtatUnite>, unite: string): Et
 
 /** `isDue` : l'unité a été répondue et son échéance est atteinte. Une unité neuve n'est pas due. */
 export function estDue(etat: EtatUnite, aujourdhui: string): boolean {
-  return etat.boite > 0 && etat.echeance !== null && etat.echeance <= aujourdhui;
+  return (
+    etat.boite > 0 &&
+    // Stryker disable next-line ConditionalExpression: équivalent, `null <= jour` est faux : la condition ne sert que le typage
+    etat.echeance !== null &&
+    etat.echeance <= aujourdhui
+  );
 }
 
 /**

@@ -7,16 +7,44 @@
  * contenu, ses événements et son curseur (avec sa note des envois) disparaissent, mais pas sa file
  * d'envoi, pour ne perdre aucune révision.
  */
-import type { CoursServi } from '../../domaine/cours/servi.js';
+import { type CoursServi, coursServiUtilisable } from '../../domaine/cours/servi.js';
 import type { CoursResume } from '../api.js';
 import type { BaseLocale } from './base-locale.js';
 
+/** Range un cours, avec l'empreinte que le serveur a donnée à ce contenu, s'il en a donné une. */
 export async function enregistrerCours(
   base: BaseLocale,
   personne: string,
   cours: CoursServi,
+  empreinte?: string,
 ): Promise<void> {
-  await base.put('cours', { personne, id: cours.id, contenu: cours });
+  await base.put('cours', {
+    personne,
+    id: cours.id,
+    contenu: cours,
+    ...(empreinte === undefined ? {} : { empreinte }),
+  });
+}
+
+/** Une copie que cette version sait afficher, et son empreinte, si le serveur en a donné une. */
+export interface CopieDuCours {
+  contenu: CoursServi;
+  empreinte?: string;
+}
+
+/**
+ * La copie rangée d'un cours, ou `undefined` si elle manque ou n'a pas la forme attendue : son
+ * empreinte ne part donc jamais pour un contenu que l'écran ne pourrait pas montrer.
+ */
+export async function copieDuCours(
+  base: BaseLocale,
+  personne: string,
+  id: string,
+): Promise<CopieDuCours | undefined> {
+  const rangee = await base.get('cours', [personne, id]);
+  if (rangee === undefined || !coursServiUtilisable(rangee.contenu)) return undefined;
+  const { contenu, empreinte } = rangee;
+  return empreinte === undefined ? { contenu } : { contenu, empreinte };
 }
 
 /**

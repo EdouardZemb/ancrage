@@ -83,18 +83,18 @@ function erreurDeLaReponse(statut: number, corps: string): ErreurApi {
 }
 
 /**
- * Appelle l'API. Le corps, s'il y en a un, part en JSON ; sans corps, la requête n'a pas d'en-tête
- * `content-type` : Fastify refuse un `content-type` JSON sans corps par une erreur à lui, d'un
- * autre format. `entetes` s'ajoutent aux en-têtes de la requête. Rend le JSON de la réponse, ou
- * `undefined` pour un 204.
+ * Envoie une requête à l'API et rend la réponse, quel que soit son statut. Le corps, s'il y en a un,
+ * part en JSON ; sans corps, la requête n'a pas d'en-tête `content-type` : Fastify refuse un
+ * `content-type` JSON sans corps par une erreur à lui, d'un autre format. `entetes` s'ajoutent aux
+ * en-têtes de la requête.
  */
-export async function appeler<T = void>(
+async function demander(
   methode: Methode,
   chemin: string,
-  corps?: unknown,
-  recuperer: typeof fetch = fetch,
-  entetes: Readonly<Record<string, string>> = {},
-): Promise<T> {
+  corps: unknown,
+  recuperer: typeof fetch,
+  entetes: Readonly<Record<string, string>>,
+): Promise<Response> {
   const init: RequestInit = { method: methode, credentials: 'same-origin' };
   const tous: Record<string, string> = { ...entetes };
   if (corps !== undefined) {
@@ -105,13 +105,15 @@ export async function appeler<T = void>(
     init.headers = tous;
   }
 
-  let reponse: Response;
   try {
-    reponse = await recuperer(chemin, init);
+    return await recuperer(chemin, init);
   } catch {
     throw new ErreurApi(0, 'reseau');
   }
+}
 
+/** Le JSON d'une réponse, ou `undefined` pour un 204. @throws `ErreurApi` pour un échec. */
+async function lireLaReponse<T>(reponse: Response): Promise<T> {
   if (!reponse.ok) {
     throw erreurDeLaReponse(reponse.status, await reponse.text());
   }
@@ -123,6 +125,17 @@ export async function appeler<T = void>(
   } catch {
     throw new ErreurApi(reponse.status, 'inconnue');
   }
+}
+
+/** Appelle l'API (`demander`). Rend le JSON de la réponse, ou `undefined` pour un 204. */
+export async function appeler<T = void>(
+  methode: Methode,
+  chemin: string,
+  corps?: unknown,
+  recuperer: typeof fetch = fetch,
+  entetes: Readonly<Record<string, string>> = {},
+): Promise<T> {
+  return lireLaReponse<T>(await demander(methode, chemin, corps, recuperer, entetes));
 }
 
 /** La réponse des routes `…/options` : les options WebAuthn, et la clé de la cérémonie. */
@@ -342,20 +355,42 @@ export async function listerCours(
 }
 
 /**
+ * Ce que rend la lecture d'un cours : son contenu, avec l'empreinte que le serveur lui donne (aucune
+ * pour un serveur de la version précédente), ou `inchange` : la copie dont on a envoyé l'empreinte
+ * est encore celle du serveur.
+ */
+export type LectureDuCours = { contenu: unknown; empreinte: string | undefined } | 'inchange';
+
+/**
  * Le contenu d'un cours (`GET /api/cours/:id`), qui ne sort que par ici (invariant 3), pour le
  * ranger chez `personne` : le serveur refuse (409) si la session est celle d'une autre personne.
  * Il est rendu tel que le serveur l'a servi : un serveur d'une autre version (un retour arrière)
  * peut le servir sous une autre forme. À contrôler (`coursServiUtilisable`) avant de le ranger ou
  * de l'afficher.
+ *
+ * `connue` est l'empreinte de la copie de l'appareil : si le contenu n'a pas changé, le serveur le
+ * dit sans le renvoyer (304). À ne passer que pour une copie qu'on sait afficher. Avec cet en-tête,
+ * le navigateur laisse son propre cache de côté et rend le 304 tel quel.
  */
-export function lireCours(
+export async function lireCours(
   id: string,
   personne: string,
+  connue: string | undefined,
   recuperer: typeof fetch = fetch,
-): Promise<unknown> {
-  return appeler<unknown>('GET', `/api/cours/${encodeURIComponent(id)}`, undefined, recuperer, {
-    [ENTETE_PERSONNE]: personne,
-  });
+): Promise<LectureDuCours> {
+  const reponse = await demander(
+    'GET',
+    `/api/cours/${encodeURIComponent(id)}`,
+    undefined,
+    recuperer,
+    {
+      [ENTETE_PERSONNE]: personne,
+      ...(connue === undefined ? {} : { 'if-none-match': connue }),
+    },
+  );
+  if (connue !== undefined && reponse.status === 304) return 'inchange';
+  const contenu = await lireLaReponse<unknown>(reponse);
+  return { contenu, empreinte: reponse.headers.get('etag') ?? undefined };
 }
 
 /** Une page du journal de la personne dans un cours (`GET /api/cours/:id/journal`). */

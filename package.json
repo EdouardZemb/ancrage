@@ -8,6 +8,7 @@
     "node": ">=24 <25"
   },
   "scripts": {
+    "prepare": "git --git-dir=.git config core.hooksPath .githooks || exit 0",
     "test": "vitest run",
     "test:deploiement": "sh tests/deploiement/lancer.sh",
     "lint": "biome check .",

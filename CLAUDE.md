@@ -77,7 +77,7 @@ Sur le poste, `pnpm` s'appelle par `corepack pnpm …` ; en CI, `corepack enable
 - `corepack pnpm memoire:ajuster` et `memoire:rapport` : outils du poste, hors de l'image, sur une
   copie de la base (`docs/exploitation.md`).
 - `node scripts/cours-absent.ts` : cherche les textes du cours dans les commits ; c'est aussi le
-  hook de l'envoi (« Méthode »).
+  hook de l'envoi, et ce que lance `scripts/avant-envoi.sh` (« Méthode »).
 - `node scripts/icones.mjs` : régénère les icônes PNG de l'application installée.
 
 ## Ce qui fait foi
@@ -174,8 +174,11 @@ en tête de ce fichier, dit quelle section lire à quelle étape. Ce qui suit es
   l'envoi : il refuse tout `git push` dont un commit publié porte un texte du cours du dépôt de données
   voisin, et refuse aussi quand la recherche ne peut pas tourner ou atteint son délai de 120 s
   (`onFailure`). S'il ne peut pas démarrer (sans Node 24), il bloque toute commande : le remède
-  passe par `!`. Sans dépôt de données à cet endroit (une session à distance), il avertit et laisse
-  passer (S3-D6). Le détail : [`docs/commandes.md`](docs/commandes.md).
+  passe par `!`. Sans dépôt de données à cet endroit, il avertit et laisse passer (S3-D6). Le hook git
+  `pre-push` refait la recherche par `scripts/avant-envoi.sh`, où que la session soit ouverte, et
+  refuse alors sans dépôt de données ; dans le cloud, il refuse aussi une étiquette, et un envoi sans
+  la liste privée. `pnpm install` pose les hooks git. Le détail :
+  [`docs/commandes.md`](docs/commandes.md).
 - **Les renvois** : `ancrage-donnees#NNN` pour une issue ou une PR d'avant la scission, qui restent au
   dépôt de données, et `modele-projet#NNN` pour le modèle, jamais un `#NNN` nu dans un texte durable
   (S2-D8). Dans le texte d'une PR ou d'un commit, le renvoi au dépôt de données s'écrit

@@ -7,12 +7,15 @@
  *
  *   node scripts/cours-absent.ts [--donnees <dossier>] [--commit <réf>]
  *   node scripts/cours-absent.ts --hook            (entrée JSON de `PreToolUse` sur stdin)
+ *   node scripts/cours-absent.ts --envoi <distant> <sha>…      (lancé par `scripts/avant-envoi.sh`)
  *
  * Les données sont `--donnees`, sinon `ANCRAGE_DONNEES`, sinon `ancrage-donnees` à côté du
  * clone principal (le parent du dossier git commun, `git rev-parse --git-common-dir`). Le dépôt cherché est le dossier courant (en mode hook, le `cwd` de l'entrée).
  *
  * Codes : 0 aucun texte du cours ; 1 la recherche n'a pas pu tourner ; 2 un texte du cours, ou
- * (avec `--hook`) tout code autre que 0, pour que Claude Code bloque la commande ; 64 usage.
+ * (avec `--hook`) tout code autre que 0, pour que Claude Code bloque la commande ; 64 usage. Avec
+ * `--envoi`, un 0 s'accompagne de la ligne `PREUVE` sur la sortie standard, et un dépôt de données
+ * absent est un refus (64).
  *
  * Lancé par `node` (Node 24 retire les types) : il n'importe que des modules `node:`. La recherche
  * lance la CLI de contenu (`--import tsx`), sans l'importer.
@@ -35,6 +38,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const LIGNE_RECHERCHE_FAITE = 'aucun texte de cours dans';
 // La ligne que la CLI écrit pour un texte du cours trouvé (`chercherTextesDansClient`).
 const LIGNE_TEXTE_TROUVE = 'texte de cours trouvé dans un fichier servi';
+// Ce que `avant-envoi.sh` attend sur la sortie standard, seule ligne qui y paraisse.
+const PREUVE = 'cours-absent: recherche faite';
 const RACINE = fileURLToPath(new URL('..', import.meta.url));
 
 class Usage extends Error {}
@@ -377,6 +382,7 @@ function lireOptions(args: string[]) {
     hook: false,
     donnees: undefined as string | undefined,
     commit: undefined as string | undefined,
+    envoi: undefined as Envoi | undefined,
   };
   for (let i = 0; i < args.length; i++) {
     const a = args[i];
@@ -386,6 +392,13 @@ function lireOptions(args: string[]) {
       if (v === undefined) throw new Usage(`${a} demande une valeur`);
       if (a === '--donnees') o.donnees = v;
       else o.commit = v;
+    } else if (a === '--envoi') {
+      const [distant, ...refs] = args.slice(i + 1);
+      if (distant === undefined || refs.length === 0) {
+        throw new Usage('--envoi demande un distant et au moins un SHA');
+      }
+      o.envoi = { depot: null, distant, refs };
+      break;
     } else throw new Usage(`option inconnue : ${a}`);
   }
   return o;
@@ -402,7 +415,7 @@ function lireStdin(): string {
 function principal(args: string[]): number {
   const o = lireOptions(args);
   let depotDuHook = process.cwd();
-  let envois: Envoi[] = [{ depot: null, refs: [o.commit ?? 'HEAD'] }];
+  let envois: Envoi[] = [o.envoi ?? { depot: null, refs: [o.commit ?? 'HEAD'] }];
   if (o.hook) {
     let entree: { cwd?: unknown; tool_input?: { command?: unknown } };
     try {
@@ -439,8 +452,11 @@ function principal(args: string[]): number {
     }
   }
   const r = chercherSansEchouer([...lots.values()], donnees);
-  if (r.code === 0) return 0;
-  if (!o.hook) return r.code;
+  if (r.code === 0) {
+    if (o.envoi) console.log(PREUVE);
+    return 0;
+  }
+  if (!o.hook && !o.envoi) return r.code;
   console.error(
     r.code === 2 && r.trouve
       ? "cours-absent : push refusé, un texte du cours est dans ce que l'envoi publie. Le dossier de chaque fichier nommé ci-dessus est le commit qui le porte : le premier de l'envoi qui porte ce contenu, la tête de la première référence d'abord, d'autres plus anciens pouvant le porter aussi. Retirer le texte de chaque commit de l'envoi qui le porte (réécrire la branche), ou tolérer la ligne dans textes-toleres.txt du dépôt de données."

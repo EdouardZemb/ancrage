@@ -95,8 +95,10 @@ export function revuesDuJournal(
     // Le journal est trié par instant, le jour est local : il peut reculer (changement de fuseau,
     // deux appareils). Le jour d'une unité ne recule jamais dans le rejeu.
     const local = jourDe(evenement.repondu_a);
-    const dernier = suite.jours.at(-1);
-    suite.jours.push(dernier !== undefined && dernier > local ? dernier : local);
+    const dernier = suite.jours.at(-1) ?? local;
+    // Stryker disable next-line EqualityOperator: seul `>=` est équivalent, à égalité les deux jours sont le même. `<=` est tué par « un jour local qui recule est ramené au dernier jour de l'unité »
+    const recule = dernier > local;
+    suite.jours.push(recule ? dernier : local);
     suite.justes.push(evenement.resultat.juste);
   }
   return [...revues.values()];

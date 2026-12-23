@@ -69,11 +69,9 @@ function uniteEnFsrs(
   memoire: ReglagesMemoire,
   chapitreDe: (unite: string) => string | undefined,
 ): (unite: string) => boolean {
-  const chapitres = new Set(memoire.chapitres);
-  return (unite) => {
-    const chapitre = chapitreDe(unite);
-    return chapitre !== undefined && chapitres.has(chapitre);
-  };
+  // Une unité sans chapitre cherche `undefined`, qu'aucun manifeste ne porte : elle reste en Leitner.
+  const chapitres = new Set<string | undefined>(memoire.chapitres);
+  return (unite) => chapitres.has(chapitreDe(unite));
 }
 
 /**

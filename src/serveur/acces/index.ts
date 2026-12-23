@@ -50,7 +50,7 @@ import type { PersonneConnectee } from '../comptes/session.js';
  */
 export type Classement = 'public' | 'connecte' | 'cours' | 'proprietaire';
 
-const CLASSEMENTS: ReadonlySet<string> = new Set<Classement>([
+const CLASSEMENTS: ReadonlySet<unknown> = new Set<Classement>([
   'public',
   'connecte',
   'cours',
@@ -93,6 +93,11 @@ interface ContexteAcces {
   inventaire: RouteClassee[];
 }
 
+/** Vrai pour un classement connu : une route sans classement, ou mal classée, n'en a pas. */
+function estUnClassement(acces: unknown): acces is Classement {
+  return CLASSEMENTS.has(acces);
+}
+
 const CONTEXTE = Symbol('ancrage.acces');
 
 /** Le cours d'une route `cours`, posé par le crochet une fois le droit de le lire vérifié. */
@@ -113,7 +118,7 @@ function peutRepondreSousApi(url: string): boolean {
   if (url === '/api' || url.startsWith('/api/')) {
     return true;
   }
-  const [premierSegment = ''] = (url.startsWith('/') ? url.slice(1) : url).split('/');
+  const premierSegment = (url.startsWith('/') ? url.slice(1) : url).split('/')[0];
   const special = premierSegment.search(/[*:]/);
   return special !== -1 && 'api'.startsWith(premierSegment.slice(0, special));
 }
@@ -167,7 +172,7 @@ export function enregistrerAcces(
     }
     const methodes = [route.method].flat();
     const acces = route.config?.acces;
-    if (acces === undefined || !CLASSEMENTS.has(acces)) {
+    if (!estUnClassement(acces)) {
       throw new Error(
         `route qui répond sous /api sans classement d'accès (config.acces) : ${methodes.join(',')} ${route.url}`,
       );
@@ -201,10 +206,15 @@ export function enregistrerAcces(
         // Lues avant de chercher le cours, quel qu'il soit : ni le temps de réponse ni une panne de
         // la base ne distinguent un cours existant d'un cours inexistant.
         const autorisations = autorisationsCourantes(requete);
-        const { id } = requete.params as { id?: unknown };
-        const cours = typeof id === 'string' ? contexteAcces.parId.get(id) : undefined;
+        // Une route sans paramètre `:id` cherche `undefined`, qu'aucun cours ne porte.
+        const { id } = requete.params as { id: string };
+        const cours = contexteAcces.parId.get(id);
         // Un cours inexistant et un cours sans droit passent par le même refus.
-        if (cours === undefined || !peut(personne, 'lire', cours, autorisations)) {
+        if (
+          !peut(personne, 'lire', cours, autorisations) ||
+          // Stryker disable next-line ConditionalExpression: seul `false` est équivalent, `peut` refuse déjà un cours absent et le test ne sert que le typage. `true` est tué par tout cours servi
+          cours === undefined
+        ) {
           return reponse.code(404).send(INTROUVABLE);
         }
         coursControles.set(requete, cours.cours);

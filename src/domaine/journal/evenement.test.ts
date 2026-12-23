@@ -175,6 +175,14 @@ it('hors_des_revisions_vaut_pour_pretest_et_anticipee_et_pour_eux_seuls', () => 
   expect(horsDesRevisions(lu(EXAMEN))).toBe(false);
 });
 
+it('un_examen_qui_porterait_un_mode_n_est_ni_un_pretest_ni_hors_des_revisions', () => {
+  for (const mode of [MODE_PRETEST, MODE_ANTICIPEE]) {
+    const examen = { ...EXAMEN, resultat: { ...EXAMEN.resultat, mode } } as Evenement;
+    expect(estPretest(examen), mode).toBe(false);
+    expect(horsDesRevisions(examen), mode).toBe(false);
+  }
+});
+
 it('champ_personne_refuse', () => {
   toutRefuse([
     ['personne', reponse({ personne: 'p0000001' })],

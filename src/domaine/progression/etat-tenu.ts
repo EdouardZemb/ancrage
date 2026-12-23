@@ -132,6 +132,7 @@ export function apresNouveaux(tenu: EtatTenu, nouveaux: readonly Evenement[]): A
       ids,
       parUnite,
       etats: remettreEnOrdre(etats, parUnite, tenu.rejeu.part),
+      // Stryker disable next-line ArrowFunction: équivalent, un rang `undefined` partout donne `NaN`, qui laisse la place au départage comme 0
       fautes: remettreEnOrdre(fautes, parUnite, () => 0),
     },
     recalculees,

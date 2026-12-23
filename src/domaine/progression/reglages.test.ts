@@ -1,5 +1,5 @@
-import { FSRS6_DEFAULT_WEIGHTS } from 'ts-fsrs/models/fsrs-6';
-import { expect, it } from 'vitest';
+import { checkFSRS6Parameters, FSRS6_DEFAULT_WEIGHTS } from 'ts-fsrs/models/fsrs-6';
+import { expect, it, vi } from 'vitest';
 import {
   estDateIso,
   FAUTES_MAXIMUM,
@@ -9,6 +9,12 @@ import {
   lireSeuilDesRebelles,
   poidsFsrsValides,
 } from './reglages.js';
+
+// La vraie bibliothèque, sous un espion : on observe ce qu'elle reçoit.
+vi.mock('ts-fsrs/models/fsrs-6', async (importer) => {
+  const vraie = await importer<typeof import('ts-fsrs/models/fsrs-6')>();
+  return { ...vraie, checkFSRS6Parameters: vi.fn(vraie.checkFSRS6Parameters) };
+});
 
 const POIDS = [...FSRS6_DEFAULT_WEIGHTS];
 
@@ -30,6 +36,17 @@ it('poids_hors_bornes_ou_non_numeriques_refuses_sans_exception', () => {
   expect(poidsFsrsValides(POIDS.map((p, i) => (i === 3 ? null : p)))).toBe(false);
   expect(poidsFsrsValides('poids')).toBe(false);
   expect(poidsFsrsValides(undefined)).toBe(false);
+});
+
+it('la_bibliotheque_ne_recoit_que_des_nombres_finis', () => {
+  const espion = vi.mocked(checkFSRS6Parameters);
+  espion.mockClear();
+  for (const intrus of ['0.5', null, undefined, Number.NaN, Number.POSITIVE_INFINITY, [1]]) {
+    expect(poidsFsrsValides(POIDS.map((p, i) => (i === 3 ? intrus : p)))).toBe(false);
+  }
+  expect(espion).not.toHaveBeenCalled();
+  expect(poidsFsrsValides(POIDS)).toBe(true);
+  expect(espion).toHaveBeenCalledTimes(1);
 });
 
 it('date_iso_qui_existe', () => {

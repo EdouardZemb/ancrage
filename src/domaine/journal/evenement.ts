@@ -337,6 +337,7 @@ export function placerDansLeJournal(
       const milieu = (bas + haut) >>> 1;
       const ordre = comparerPositions(positionDe(journal[milieu]), nouveau);
       if (ordre === 0) egal = true;
+      // Stryker disable next-line EqualityOperator: seul `<=` est équivalent : à égalité, `egal` fait sauter la pose, et les nouveaux qui suivent sont strictement après. `>=` est tué par `placer_dans_le_journal_met_chaque_evenement_a_sa_place`
       if (ordre < 0) bas = milieu + 1;
       else haut = milieu;
     }

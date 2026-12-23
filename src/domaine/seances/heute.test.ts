@@ -13,6 +13,7 @@ import {
   decouvertesLe,
   duesDuJour,
   type Posable,
+  parEcheance,
   posablesDuCours,
   type SeanceDuJour,
   sansLesEcartes,
@@ -235,6 +236,22 @@ it('compose_seance_compare_les_echeances_comme_des_chaines_de_date', () => {
   expect(file).toHaveLength(20);
   expect(ids(file)).toContain('q0000001');
   expect(ids(file)).toContain('q0000002');
+});
+
+it('par_echeance_est_coherent_dans_les_deux_sens_et_nul_a_egalite', () => {
+  const [a, b, c] = lesPosables();
+  const etat = (echeance: string): EtatUnite => ({ boite: 1, echeance, justes: 1, fausses: 0 });
+  const comparer = parEcheance(
+    new Map([
+      [a.id, etat('2026-10-09')],
+      [b.id, etat('2026-10-10')],
+      [c.id, etat('2026-10-10')],
+    ]),
+  );
+  expect(comparer(a, b)).toBe(-1);
+  expect(comparer(b, a)).toBe(1);
+  expect(comparer(b, c)).toBe(0);
+  expect(comparer(c, b)).toBe(0);
 });
 
 it('compose_seance_a_echeance_egale_la_meme_graine_donne_la_meme_file', () => {

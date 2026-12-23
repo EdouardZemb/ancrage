@@ -1,9 +1,16 @@
 import { FSRS6_DEFAULT_WEIGHTS } from 'ts-fsrs/models/fsrs-6';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { examenRemisDeTest, pretestDeTest, reponseDeTest } from '../evenements.fixture.js';
 import type { Evenement } from '../journal/evenement.js';
 import { ajouterJours } from '../journal/temps.js';
-import { boiteDeStabilite, etatsFsrs, revuesDuJournal } from './fsrs.js';
+import {
+  boiteDeStabilite,
+  etatsFsrs,
+  midiUtc,
+  ordonnanceurFsrs,
+  reviserFsrs,
+  revuesDuJournal,
+} from './fsrs.js';
 
 /*
  * NE PAS METTRE DE `describe` DANS CE FICHIER : voir le commentaire de `../acces.test.ts` (Stryker
@@ -370,6 +377,14 @@ it('des poids donnés changent les échéances', () => {
   expect(ajuste?.echeance).not.toBe(par_defaut?.echeance);
   expect((ajuste?.echeance ?? '') > (par_defaut?.echeance ?? '')).toBe(true);
   expect(ajuste?.justes).toBe(4);
+});
+
+it('une_carte_neuve_nait_au_jour_de_la_reponse_pas_a_l_heure_de_l_appareil', () => {
+  const planificateur = ordonnanceurFsrs({ retention: 0.9 });
+  const newCard = vi.fn(planificateur.newCard.bind(planificateur));
+  const espionne = Object.assign(Object.create(planificateur), { newCard });
+  reviserFsrs(espionne, undefined, J0, true, undefined);
+  expect(newCard.mock.calls).toEqual([[{ now: midiUtc(J0) }]]);
 });
 
 it('revues_du_journal_saute_une_reponse_de_pretest', () => {

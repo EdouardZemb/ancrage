@@ -70,6 +70,31 @@ async function dansLaTransaction<T>(
   return resultat;
 }
 
+/** Les gestes de chaque base dont la transaction n'est pas finie. */
+const enCours = new WeakMap<BaseLocale, Set<Promise<unknown>>>();
+
+/** Garde la trace d'un geste tant que sa transaction n'est pas finie, réussie ou non. */
+function suivre<T>(base: BaseLocale, geste: Promise<T>): Promise<T> {
+  const gestes = enCours.get(base) ?? new Set();
+  enCours.set(base, gestes);
+  gestes.add(geste);
+  const retirer = () => {
+    gestes.delete(geste);
+  };
+  geste.then(retirer, retirer);
+  return geste;
+}
+
+/**
+ * Se résout quand plus aucune saisie ne s'écrit sur cette base. Une page qui se recharge avant perd
+ * la dernière : une transaction lit puis écrit, et le navigateur annule celle qui n'est pas finie.
+ * Ne rejette jamais : l'échec d'un geste regarde celui qui l'a lancé.
+ */
+export async function attendreLesSaisies(base: BaseLocale): Promise<void> {
+  const gestes = enCours.get(base);
+  while (gestes !== undefined && gestes.size > 0) await Promise.allSettled([...gestes]);
+}
+
 /** Change les saisies d'une fiche dans une seule transaction, par `changer`. */
 function changerLesSaisies(
   base: BaseLocale,
@@ -78,11 +103,12 @@ function changerLesSaisies(
 ): Promise<SaisiesDeFiche> {
   const tx = base.transaction('etat', 'readwrite');
   const etat = tx.objectStore('etat') as unknown as MagasinEtat;
-  return dansLaTransaction(tx, async () => {
+  const geste = dansLaTransaction(tx, async () => {
     const apres = changer(await lireDans(etat, cle));
     await ecrireDans(etat, cle, apres);
     return apres;
   });
+  return suivre(base, geste);
 }
 
 /** Les saisies d'une fiche ; vides s'il n'y en a pas. */

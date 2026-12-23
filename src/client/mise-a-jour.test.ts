@@ -2,7 +2,9 @@ import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import {
   ABSENCE_LONGUE_MS,
   ATTENTE_DES_ENVOIS_MS,
+  ATTENTE_DES_SAISIES_MS,
   attendreLesEnvoisDeLaPage,
+  attendreLesSaisiesDeLaPage,
   DELAI_DE_PRISE_DE_MAIN_MS,
   type EnvironnementMiseAJour,
   installerMiseAJour,
@@ -10,6 +12,7 @@ import {
 } from './mise-a-jour.js';
 import type { Seance } from './seance.js';
 import type { BaseLocale } from './stockage/base-locale.js';
+import { attendreLesSaisies } from './stockage/saisies-locales.js';
 import { MESSAGE_PRENDRE_LA_MAIN } from './sw-protocole.js';
 import { attendreLesSynchronisations } from './synchro.js';
 
@@ -20,6 +23,7 @@ const laPage = vi.hoisted(() => ({
 }));
 vi.mock('./stockage/base-de-la-page.js', () => ({ baseDeLaPage: () => laPage.ouvrir() }));
 vi.mock('./synchro.js', () => ({ attendreLesSynchronisations: vi.fn(async () => {}) }));
+vi.mock('./stockage/saisies-locales.js', () => ({ attendreLesSaisies: vi.fn(async () => {}) }));
 
 const MINUTE = 60 * 1000;
 
@@ -116,6 +120,17 @@ async function laisserFiler(): Promise<void> {
   else await new Promise<void>((resolve) => setTimeout(resolve, 0));
 }
 
+/** Ajoute à `enCours` un travail qui dure jusqu'à l'appel de la fonction rendue. */
+function commencer(enCours: Set<Promise<void>>): () => void {
+  let finir = () => {};
+  const travail = new Promise<void>((resolve) => {
+    finir = resolve;
+  });
+  enCours.add(travail);
+  void travail.then(() => enCours.delete(travail));
+  return finir;
+}
+
 /** Une page simulée : son environnement, et de quoi y faire arriver chaque événement. */
 function pageSimulee(options: { enAttente?: boolean } = {}) {
   const registration = new FausseRegistration();
@@ -130,6 +145,8 @@ function pageSimulee(options: { enAttente?: boolean } = {}) {
   // Les envois en cours (les réponses de la sortie du cours, la remise d'un examen) : l'attente des
   // envois se règle quand tous sont finis (2b-D5).
   const envois = new Set<Promise<void>>();
+  // Les saisies de fiche en cours d'écriture sur l'appareil.
+  const saisies = new Set<Promise<void>>();
   const abonnes = new Set<() => void>();
   const differes: (() => void)[] = [];
   // Une horloge réaliste : une absence comptée depuis l'instant 0 se verrait.
@@ -148,6 +165,9 @@ function pageSimulee(options: { enAttente?: boolean } = {}) {
     seanceEnCours: () => etat.seance,
     attendreLesEnvois: async () => {
       while (envois.size > 0) await Promise.all([...envois]);
+    },
+    attendreLesSaisies: async () => {
+      while (saisies.size > 0) await Promise.all([...saisies]);
     },
     surNavigation: (abonne) => {
       abonnes.add(abonne);
@@ -202,15 +222,9 @@ function pageSimulee(options: { enAttente?: boolean } = {}) {
       await laisserFiler();
     },
     /** Un envoi part ; il dure jusqu'à l'appel de la fonction rendue. */
-    envoyer(): () => void {
-      let finir = () => {};
-      const envoi = new Promise<void>((resolve) => {
-        finir = resolve;
-      });
-      envois.add(envoi);
-      void envoi.then(() => envois.delete(envoi));
-      return finir;
-    },
+    envoyer: () => commencer(envois),
+    /** Une saisie s'écrit ; elle dure jusqu'à l'appel de la fonction rendue. */
+    saisir: () => commencer(saisies),
   };
 }
 
@@ -606,6 +620,45 @@ describe('installerMiseAJour', () => {
     }
   });
 
+  it('rechargement_attend_la_saisie_commencee_pendant_l_attente_des_envois', async () => {
+    vi.useFakeTimers();
+    try {
+      const page = pageSimulee({ enAttente: true });
+      await installerMiseAJour(page.env);
+      // Un envoi qui ne finit pas prend toute son attente ; la personne tape à la fin de celle-ci.
+      page.envoyer();
+      await page.changerDeControleur();
+      await vi.advanceTimersByTimeAsync(ATTENTE_DES_ENVOIS_MS - 1);
+      const finir = page.saisir();
+      await vi.advanceTimersByTimeAsync(1);
+      expect(page.etat.rechargements).toBe(0);
+
+      finir();
+      await laisserFiler();
+      expect(page.etat.rechargements).toBe(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('attente_des_saisies_bornee', async () => {
+    expect(ATTENTE_DES_SAISIES_MS).toBe(2000);
+    vi.useFakeTimers();
+    try {
+      const page = pageSimulee({ enAttente: true });
+      await installerMiseAJour(page.env);
+      // Une écriture que l'appareil ne finit pas ne retient pas la version pour toujours.
+      page.saisir();
+      await page.changerDeControleur();
+      await vi.advanceTimersByTimeAsync(ATTENTE_DES_SAISIES_MS - 1);
+      expect(page.etat.rechargements).toBe(0);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(page.etat.rechargements).toBe(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('seance_commencee_pendant_l_attente_retient', async () => {
     const page = pageSimulee({ enAttente: true });
     await installerMiseAJour(page.env);
@@ -669,8 +722,11 @@ describe('installerMiseAJour', () => {
     expect(page.etat.rechargements).toBe(1);
   });
 
-  it('envois_de_la_page_attendus_sur_sa_base', async () => {
-    const attendre = vi.mocked(attendreLesSynchronisations);
+  it.each([
+    ['envois', attendreLesEnvoisDeLaPage, attendreLesSynchronisations],
+    ['saisies', attendreLesSaisiesDeLaPage, attendreLesSaisies],
+  ] as const)('%s_de_la_page_attendus_sur_sa_base', async (_quoi, deLaPage, surLaBase) => {
+    const attendre = vi.mocked(surLaBase);
     // Indépendant des autres tests : les appels comptent depuis zéro, et la base de la page
     // reprend son état d'origine à la fin.
     attendre.mockClear();
@@ -678,12 +734,12 @@ describe('installerMiseAJour', () => {
     onTestFinished(() => {
       laPage.ouvrir = ouvrirDOrigine;
     });
-    // La base ne s'ouvre pas : aucun envoi ne peut être en cours, rien à attendre.
+    // La base ne s'ouvre pas : rien ne peut être en cours, ni être attendu.
     laPage.ouvrir = () => Promise.reject(new Error('IndexedDB indisponible'));
-    await expect(attendreLesEnvoisDeLaPage()).resolves.toBeUndefined();
+    await expect(deLaPage()).resolves.toBeUndefined();
     expect(attendre).not.toHaveBeenCalled();
 
-    // Ouverte : ses synchronisations, envois compris.
+    // Ouverte : ce qui est en cours sur elle.
     const base = {} as BaseLocale;
     laPage.ouvrir = async () => base;
     let finir = () => {};
@@ -694,7 +750,7 @@ describe('installerMiseAJour', () => {
         }),
     );
     let reglee = false;
-    const attente = attendreLesEnvoisDeLaPage().then(() => {
+    const attente = deLaPage().then(() => {
       reglee = true;
     });
     await laisserFiler();

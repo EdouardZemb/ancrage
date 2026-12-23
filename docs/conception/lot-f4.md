@@ -239,6 +239,9 @@ relire.
 - Une écriture de saisie encore en vol pendant le jugement peut recréer la clé des saisies après
   lui : la fenêtre est minime ; au passage suivant, la saisie recréée est écartée si l'élément est
   déjà jugé, sinon jugée à une heure d'après la correction (AM-6).
+- Une saisie se range en quelques millisecondes, sans attendre « Weiter ». Une application tuée dans
+  cet intervalle perd la dernière frappe, jamais les précédentes. Le rechargement d'une mise à jour,
+  lui, attend la fin de l'écriture (`attendreLesSaisies`).
 - Une saisie retirée d'une fiche rendue reste possible par le code (`retirerLaSaisie`), que l'écran
   n'offre que pour la question ouverte jugée.
 - Hors ligne, ou face à un serveur d'une autre version, le ménage attend la prochaine copie lue au

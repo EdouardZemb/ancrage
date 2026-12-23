@@ -15,6 +15,7 @@ import {
 import { cleDesSaisies, viderSaufLesFiles } from './base-locale.js';
 import { ajouterEvenement, evenementsDuCours, fileDuCours } from './journal-local.js';
 import {
+  attendreLesSaisies,
   ecrireLaSaisie,
   effacerLesSaisies,
   fichesAvecSaisies,
@@ -251,6 +252,30 @@ it('deux_jugements_croises_ne_rangent_qu_une_fois', async () => {
   expect(un.length + deux.length).toBe(2);
   expect(await evenementsDuCours(base, ALICE, COURS)).toHaveLength(2);
   expect(await fileDuCours(base, ALICE, COURS)).toHaveLength(2);
+});
+
+it('attendre_les_saisies_attend_les_gestes_en_cours_meme_en_echec', async () => {
+  const base = await ouvrirBaseDeTest();
+  await attendreLesSaisies(base);
+
+  // Chaque geste se note à la fin de sa transaction : relire la base ne prouverait rien, car une
+  // lecture attend d'elle-même les écritures déjà ouvertes.
+  const finis: string[] = [];
+  const finir = (geste: string) => () => void finis.push(geste);
+  void ecrireLaSaisie(base, ALICE, COURS, FICHE, 'npcgzqe2', true, A).then(finir('écrire'));
+  void retirerLaSaisie(base, ALICE, COURS, FICHE, 'x9wzygy4').then(finir('retirer'));
+  void rendreLaFiche(base, ALICE, COURS, FICHE).then(finir('rendre'));
+  await attendreLesSaisies(base);
+  expect(finis).toEqual(['écrire', 'retirer', 'rendre']);
+
+  // Un geste qui échoue regarde celui qui l'a lancé : l'attente se règle quand même.
+  vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(() => {
+    throw new DOMException('refusé', 'DataCloneError');
+  });
+  const geste = ecrireLaSaisie(base, ALICE, COURS, FICHE, 'npcgzqe2', false, B);
+  const echec = expect(geste).rejects.toThrow('refusé');
+  await expect(attendreLesSaisies(base)).resolves.toBeUndefined();
+  await echec;
 });
 
 it('la_deconnexion_efface_les_saisies', async () => {

@@ -1304,6 +1304,83 @@ modules: ["${CHAPITRE_2}"]`),
     expect(module.cartes[1]).not.toHaveProperty('confonduAvec');
   });
 
+  /** Les erreurs du cours de test, sa carte « proto » portant ces distracteurs. */
+  const avecDistracteurs = (distracteurs: string) =>
+    erreursApres(
+      CARTES_2,
+      'reponses: ["proto"]',
+      `reponses: ["proto"]\n    distracteurs: ${distracteurs}`,
+    );
+
+  it('une_carte_admet_des_distracteurs_recopies_dans_le_modele', () => {
+    const analyse = analyserContenus(
+      modifier(
+        exempleDeCours(),
+        CARTES_2,
+        'reponses: ["proto"]',
+        'reponses: ["proto"]\n    distracteurs: { recto: ["meta-"], verso: ["zuletzt", "nie"] }',
+      ),
+    );
+
+    expect(analyse.erreurs).toEqual([]);
+    const module = moduleDe(analyse.cours[0].modules, CARTES_2, 'cartes');
+    expect(module.cartes[0].distracteurs).toEqual({ recto: ['meta-'], verso: ['zuletzt', 'nie'] });
+    expect(module.cartes[1]).not.toHaveProperty('distracteurs');
+    // Un seul des deux côtés suffit.
+    expect(avecDistracteurs('{ recto: ["meta-"] }')).toEqual([]);
+    expect(avecDistracteurs('{ verso: ["zuletzt"] }')).toEqual([]);
+  });
+
+  it('carte_distracteurs_mal_formes_refuses', () => {
+    const LIEU = 'cartes[0].distracteurs';
+    expect(avecDistracteurs('{}')).toEqual([erreur(CARTES_2, LIEU, /recto, verso ou les deux/)]);
+    expect(avecDistracteurs('{ recto: [] }')).toEqual([
+      erreur(CARTES_2, `${LIEU}.recto`, /liste est vide/),
+    ]);
+    expect(avecDistracteurs('{ verso: [""] }')).toEqual([
+      erreur(CARTES_2, `${LIEU}.verso[0]`, /vide/),
+    ]);
+    expect(avecDistracteurs('{ verso: [" zuletzt"] }')).toEqual([
+      erreur(CARTES_2, `${LIEU}.verso[0]`, /espace/),
+    ]);
+    expect(avecDistracteurs('{ recto: [1] }')).toHaveLength(1);
+    expect(avecDistracteurs('["meta-"]')).toHaveLength(1);
+    expect(avecDistracteurs('{ recto: ["meta-"], rueckseite: ["zuletzt"] }')).toHaveLength(1);
+  });
+
+  it('carte_distracteurs_en_double_ou_justes_refuses_sans_citer_leur_texte', () => {
+    const LIEU = 'cartes[0].distracteurs';
+    // « Citrus » et « Zitrus » comptent pour la même réponse.
+    expect(avecDistracteurs('{ recto: ["Citrus", "zitrus"] }')).toEqual([
+      erreur(CARTES_2, `${LIEU}.recto`, /en double/),
+    ]);
+    expect(avecDistracteurs('{ verso: ["zuletzt", "Zuletzt"] }')).toEqual([
+      erreur(CARTES_2, `${LIEU}.verso`, /en double/),
+    ]);
+    expect(avecDistracteurs('{ recto: ["Proto"] }')).toEqual([
+      erreur(CARTES_2, `${LIEU}.recto`, /réponse que la carte accepte/),
+    ]);
+    const verso = moduleDe(analyserContenus(exempleDeCours()).cours[0].modules, CARTES_2, 'cartes')
+      .cartes[0].verso;
+    const erreurs = avecDistracteurs(`{ verso: ["${verso}"] }`);
+    expect(erreurs).toEqual([erreur(CARTES_2, `${LIEU}.verso`, /même chose que le verso/)]);
+    expect(JSON.stringify(erreurs)).not.toContain(verso);
+  });
+
+  it('refuse_un_faux_terme_sur_une_carte_sans_sens_inverse', () => {
+    // Le verso contient le terme : la carte ne se demande que du terme vers la définition.
+    const avec = (cote: string) =>
+      erreursApres(
+        CARTES_2,
+        'verso: "gegen"',
+        `verso: "gegen, wie in kontra- und Kontrapunkt"\n    distracteurs: { ${cote}: ["zuletzt"] }`,
+      );
+    expect(avec('recto')).toEqual([
+      erreur(CARTES_2, 'cartes[1].distracteurs.recto', /ne se demande pas/),
+    ]);
+    expect(avec('verso')).toEqual([]);
+  });
+
   it('confondu_avec_admet_une_carte_d_un_module_lu_plus_tard_ou_plus_tot', () => {
     const versLeSuivant = modifier(
       exempleDeCours(),

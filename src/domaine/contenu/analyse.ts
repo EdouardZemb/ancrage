@@ -12,6 +12,9 @@ import {
   visit,
 } from 'yaml';
 import type { ZodType } from 'zod';
+import { ditLaMemeChose } from '../cartes/gloses.js';
+import { alternativesDeCarte, canonique } from '../cartes/reponses.js';
+import { estUneQuestion, unitesDeCartes } from '../cartes/unites.js';
 import type { ValeursDeNotice } from '../notice.js';
 import {
   type Analyse,
@@ -51,6 +54,7 @@ import type {
   TexteAnnote,
 } from './modele.js';
 import { FICHIER_NOTICE, schemaDeNotice, valeursDeNotice } from './notice.js';
+import { copieDuPlanning } from './planning.js';
 import {
   type CoursEcrit,
   lieuDe,
@@ -400,19 +404,7 @@ function analyserCours(
               : { chapitres: [...ecrit.memoire.chapitres] }),
           },
         }),
-    ...(ecrit.planning === undefined
-      ? {}
-      : {
-          planning: {
-            etapes: ecrit.planning.etapes.map((etape) => ({
-              titre: etape.titre,
-              ...(etape.seance === undefined ? {} : { seance: etape.seance }),
-              ...(etape.semaine === undefined ? {} : { semaine: etape.semaine }),
-              genre: etape.genre,
-              modules: [...etape.modules],
-            })),
-          },
-        }),
+    ...(ecrit.planning === undefined ? {} : { planning: copieDuPlanning(ecrit.planning) }),
     ...(ecrit.manuels === undefined
       ? {}
       : { manuels: ecrit.manuels.map(({ id, titre }) => ({ id, titre })) }),
@@ -495,6 +487,7 @@ function resoudreCartes(
       ...(carte.reponses === undefined ? {} : { reponses: carte.reponses }),
       ...(carte.aide === undefined ? {} : { aide: carte.aide }),
       ...(carte.confondu_avec === undefined ? {} : { confonduAvec: carte.confondu_avec }),
+      ...(carte.distracteurs === undefined ? {} : { distracteurs: carte.distracteurs }),
       ...(carte.emploie === undefined ? {} : { emploie: carte.emploie }),
       ...etatHerite(carte, parent),
     };
@@ -506,6 +499,9 @@ function resoudreCartes(
     (rang) => `cartes[${rang}].recto`,
     'Recto',
   );
+  cartes.forEach((carte, rang) => {
+    controlerDistracteursDeCarte(analyse, fichier, ecrit.numero, carte, `cartes[${rang}]`);
+  });
   return {
     type: 'cartes',
     id: ecrit.id,
@@ -517,6 +513,35 @@ function resoudreCartes(
     ...(ecrit.unit === undefined ? {} : { unit: ecrit.unit }),
     cartes,
   };
+}
+
+/**
+ * Les distracteurs écrits d'une carte (F2-D3) : distincts, faux, et utiles. Aucun message ne cite un
+ * texte du cours.
+ */
+function controlerDistracteursDeCarte(
+  analyse: Analyse,
+  fichier: string,
+  numero: number,
+  carte: Carte,
+  lieuDeLaCarte: string,
+) {
+  const { recto = [], verso = [] } = carte.distracteurs ?? {};
+  const refuser = (cote: 'recto' | 'verso', message: string) =>
+    signaler(analyse, fichier, `${lieuDeLaCarte}.distracteurs.${cote}`, message);
+  if (aDesDoublons(recto.map(canonique))) refuser('recto', 'Distracteurs en double.');
+  if (aDesDoublons(verso.map(canonique))) refuser('verso', 'Distracteurs en double.');
+  const acceptees = alternativesDeCarte(carte);
+  if (recto.some((x) => acceptees.has(canonique(x)))) {
+    refuser('recto', 'Un distracteur est une réponse que la carte accepte.');
+  }
+  if (verso.some((x) => ditLaMemeChose(x, carte.verso, estUneQuestion(carte.type)))) {
+    refuser('verso', 'Un distracteur dit la même chose que le verso.');
+  }
+  const unites = unitesDeCartes([{ id: '', numero, cartes: [carte] }]);
+  if (recto.length > 0 && !unites.some((unite) => unite.sens === 'inverse')) {
+    refuser('recto', 'Cette carte ne se demande pas de la définition vers le terme.');
+  }
 }
 
 function resoudreMorphologie(
@@ -835,6 +860,7 @@ function resoudreExamen(fichier: string, ecrit: Ecrit<'examen'>): ModuleExamen {
     minutesMinimum: ecrit.minutes_minimum,
     noteSuffisante: ecrit.note_suffisante,
     seuilChapitre: ecrit.seuil_chapitre,
+    ...(ecrit.seuil_note_4 === undefined ? {} : { seuilNote4: ecrit.seuil_note_4 }),
     tirage: { schema, texte, exercice, feuille, mot, direct, aTaper: a_taper },
   };
 }

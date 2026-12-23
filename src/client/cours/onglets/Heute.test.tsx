@@ -239,6 +239,17 @@ const SANS_PLANNING: [string, () => Evenement[], string, { cle: string; file: st
   ],
 ];
 
+/** Joue une séance d'une seule carte, sue : l'écran de fin est affiché. */
+function finirLaSeanceDeHerz(contexte: ContexteCours, memoire: Map<string, unknown>): void {
+  amorcer(contexte, memoire, [HERZ]);
+  rendreDansUnCoursVivant(<Heute />, contexte);
+
+  cliquer(t.cartes_retourner);
+  cliquer(t.cartes_su);
+
+  expect(screen.getByRole('heading', { name: t.heute_fin })).toBeTruthy();
+}
+
 describe('Heute', () => {
   it('une_file_melee_pose_chaque_element_a_la_maniere_de_son_onglet', () => {
     const memoire = new Map<string, unknown>();
@@ -434,13 +445,7 @@ describe('Heute', () => {
   it('la_fin_dit_le_resultat_et_propose_la_suivante_quand_il_reste_des_dues', () => {
     const memoire = new Map<string, unknown>();
     const contexte = contexteDe({ memoire, evenements: manquees(HERZ, LEBER) });
-    amorcer(contexte, memoire, [HERZ]);
-    rendreDansUnCoursVivant(<Heute />, contexte);
-
-    cliquer(t.cartes_retourner);
-    cliquer(t.cartes_su);
-
-    expect(screen.getByRole('heading', { name: t.heute_fin })).toBeTruthy();
+    finirLaSeanceDeHerz(contexte, memoire);
     expect(
       screen.getByText(new RegExp(formater(t.heute_resultat, { justes: 1, faites: 1 }))),
     ).toBeTruthy();
@@ -458,13 +463,7 @@ describe('Heute', () => {
   it('la_fin_sans_rien_de_du_dit_la_journee_faite_et_mene_a_l_apercu', () => {
     const memoire = new Map<string, unknown>();
     const contexte = contexteDe({ memoire });
-    amorcer(contexte, memoire, [HERZ]);
-    rendreDansUnCoursVivant(<Heute />, contexte);
-
-    cliquer(t.cartes_retourner);
-    cliquer(t.cartes_su);
-
-    expect(screen.getByRole('heading', { name: t.heute_fin })).toBeTruthy();
+    finirLaSeanceDeHerz(contexte, memoire);
     expect(screen.getByText(t.heute_fertig)).toBeTruthy();
     expect(screen.getByText(t.heute_rien_suite)).toBeTruthy();
     expect(screen.queryByText(/Noch \d+ fällig/)).toBeNull();

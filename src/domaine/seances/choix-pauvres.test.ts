@@ -97,7 +97,7 @@ it('morpheme_et_mot_pauvres_signales', () => {
   expect(dits[3].message).toContain('options montrées, 2 ;');
 });
 
-it('morpheme_sans_mot_et_mot_sans_examen_jamais_demandes', () => {
+it('morpheme_sans_mot_et_mot_sans_examen_qui_en_tire_jamais_demandes', () => {
   const morphologie = 'essai/morphologie.yaml';
   const libre = modifier(
     exempleDeCours(),
@@ -109,7 +109,10 @@ it('morpheme_sans_mot_et_mot_sans_examen_jamais_demandes', () => {
 
   const sansExamen = modifier(exempleDeCours(), 'essai/cours.yaml', '  - "examen.yaml"\n', '');
   sansExamen.delete('essai/examen.yaml');
-  expect(lieux(sansExamen, morphologie)).toEqual(['morphemes[0]', 'morphemes[1]', 'morphemes[2]']);
+  const sansPart = modifier(exempleDeCours(), 'essai/examen.yaml', '  mot: 0.12\n', '  mot: 0\n');
+  for (const fichiers of [sansExamen, sansPart]) {
+    expect(lieux(fichiers, morphologie)).toEqual(['morphemes[0]', 'morphemes[1]', 'morphemes[2]']);
+  }
 });
 
 it('schema_de_deux_points_signale_de_trois_non', () => {

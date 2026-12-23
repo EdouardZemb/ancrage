@@ -24,8 +24,16 @@ export interface Carte extends Etat {
   aide?: string;
   /** L'identifiant d'une autre carte du cours, avec laquelle celle-ci se confond (M6, T2-D6). */
   confonduAvec?: string;
+  /** Les mauvaises réponses écrites : au moins l'une des deux listes (F2-D3). */
+  distracteurs?: DistracteursDeCarte;
   /** Les cartes du cours qu'il faut comprendre avant celle-ci (N1-D1). Jamais servies. */
   emploie?: string[];
+}
+
+/** `recto` : de faux termes, pour le sens inverse. `verso` : de fausses définitions. */
+export interface DistracteursDeCarte {
+  recto?: string[];
+  verso?: string[];
 }
 
 export interface ModuleCartes {
@@ -377,6 +385,8 @@ export interface ModuleExamen {
   noteSuffisante: number;
   /** La part de réponses justes, dans ]0, 1], à partir de laquelle un chapitre est réussi. */
   seuilChapitre: number;
+  /** La part de réponses justes, dans ]0, 1[, qui donne la note 4. Absente : 60 % (F2-D6). */
+  seuilNote4?: number;
   tirage: TirageExamen;
 }
 

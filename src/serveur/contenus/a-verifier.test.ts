@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Cours, Module, Statut, Tache } from '../../domaine/contenu/modele.js';
+import type { Carte, Cours, Module, Statut, Tache } from '../../domaine/contenu/modele.js';
 import { htmlAVerifier, listeAVerifier, nombreDElements } from './a-verifier.js';
 import { coursDExemple } from './exemple.disque.fixture.js';
 
@@ -19,12 +19,7 @@ function cours(modules: Module[]): Cours {
   };
 }
 
-function carte(
-  id: string,
-  statut: Statut,
-  recto = 'r',
-  extra: { reponses?: string[]; aide?: string; confonduAvec?: string } = {},
-) {
+function carte(id: string, statut: Statut, recto = 'r', extra: Partial<Carte> = {}) {
   return { id, type: 'b', recto, verso: 'v', statut, ...extra };
 }
 
@@ -404,6 +399,26 @@ describe('a_verifier, aide et confondu_avec', () => {
       'Antworten',
       'Merkhilfe',
     ]);
+  });
+
+  it('la_liste_donne_les_distracteurs_de_chaque_cote', () => {
+    const module = (distracteurs: Carte['distracteurs']): Module => ({
+      type: 'cartes',
+      id: 'm',
+      fichier: 'a.yaml',
+      numero: 1,
+      titre: 'T',
+      cartes: [carte('k1', V, 'Vorne', { distracteurs })],
+    });
+    const champs = (distracteurs: Carte['distracteurs']) =>
+      listeAVerifier(cours([module(distracteurs)]))[0].elements[0].champs.slice(2);
+
+    expect(champs({ recto: ['Links', 'Rechts'], verso: ['Oben'] }).map((c) => c.libelle)).toEqual([
+      'Falsche Vorderseiten',
+      'Falsche Rückseiten',
+    ]);
+    expect(JSON.stringify(champs({ recto: ['Links', 'Rechts'] }))).toMatch(/Links.*Rechts/);
+    expect(champs({ verso: ['Oben'] }).map((c) => c.libelle)).toEqual(['Falsche Rückseiten']);
   });
 
   it('la_page_imprime_chaque_champ_de_la_carte_sous_son_libelle_et_echappe', () => {

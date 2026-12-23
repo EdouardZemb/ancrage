@@ -37,10 +37,6 @@ updates:
       # pair 7.x de @preact/preset-vite ; retirer quand il accepte la 8
       - dependency-name: "@babel/core"
         update-types: ["version-update:semver-major"]
-      # jscpd 5.4.4 compte aussi la ligne où commence et celle où finit une copie : au même réglage, il
-      # trouve 20 copies que la 5.4.3 laissait passer. Retirer cette règle quand elles sont retirées.
-      - dependency-name: "jscpd"
-        versions: ["5.4.4"]
   # Les images épinglées par empreinte : le Dockerfile du projet, à la racine, et celui de l'image
   # de test de la mécanique (tests/deploiement/Dockerfile, géré par le modèle).
   - package-ecosystem: docker

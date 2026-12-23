@@ -10,6 +10,32 @@ Les entrées d'avant le lot S3 racontent des lots passés dans le dépôt d'orig
 données : leurs renvois `ancrage-donnees#NNN` désignent ses issues, qui y restent, et leurs chemins
 `instance/…` sont ceux d'alors.
 
+## Lot Q1 — 2026-12-23
+
+Le lot Q1 signale une question trop pauvre en choix, et garde la composition de la Prüfung
+(ancrage#164). Ses décisions sont dans `docs/conception/lot-q1.md` :
+- `contenus:verifier` avertit, sans échouer, de chaque question à choix qui montre moins de trois
+  options ; il compte par les fonctions qui tirent les options, et ne cite aucun texte du cours ;
+- `examen.ts` et ce qu'il appelle entrent dans la mutation ; les 27 mutants qui vivaient dans
+  `examen.ts` sont tués, rendus impossibles par un code plus simple, ou annotés.
+
+Rien ne change pour l'apprenante.
+
+## Lot P1 — 2026-12-23
+
+Le lot P1 a permis à une personne de suivre plusieurs cours (ancrage#35). Ses décisions sont dans
+`docs/conception/lot-p1.md` :
+- l'accueil liste les cours dès qu'il y en a deux, et dit de chacun ce qui est dû aujourd'hui, avec ou
+  sans réseau ; un seul cours mène toujours droit à sa séance du jour (P1-D1 à P1-D3) ;
+- au-dessus d'un cours, « ← Meine Kurse » ramène à la liste, si elle en a plusieurs (P1-D4) ;
+- les textes d'un cours ne nomment que ses modules : la case et la consigne de l'examen,
+  « Ergebnis », les progrès (P1-D5) ;
+- un cours voisin inventé, `e2e/voisin/`, et un parcours Pixel 7 à deux cours, en partie hors ligne,
+  `plusieurs-cours.spec.ts` (P1-D6). Ni l'API, ni le format, ni la base ne changent (P1-D7).
+
+La phrase « Avant lui, le lot G1 (ancrage#113) : la CI refuse un survivant de Stryker sans raison
+écrite. » sort de l'« État ».
+
 ## Lot N1 — 2026-12-23
 
 Le lot N1 relie les notions d'un cours (ancrage#150), première étape de la piste « comprendre une

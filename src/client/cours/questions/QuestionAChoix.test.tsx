@@ -33,7 +33,7 @@ function question(choisie: number | null = null): QuestionDeChoix {
   return {
     id: 'c1000001',
     reponse: 'Vier',
-    enonce: { texte: 'Wie viele Kammern hat das Herz?' },
+    enonce: { type: 'texte', texte: 'Wie viele Kammern hat das Herz?' },
     options: ['Zwei', 'Vier', 'Sechs'],
     choisie,
   };
@@ -128,7 +128,8 @@ describe('QuestionAChoix', () => {
     for (const { element } of tirables) {
       const q = questionDeLElement(element, hasardDeterministe(1));
       expect(q.choisie).toBeNull();
-      expect('texte' in q.enonce).toBe(true);
+      expect(q.enonce.type).toBe('texte');
+      expect(q.vraiFaux).toBe(element.genre === 'vrai-faux' ? true : undefined);
       expect(q.options).toContain(q.reponse);
       expect(q.id).toBe(element.genre === 'qcm' ? element.question.id : element.affirmation.id);
     }
@@ -210,13 +211,22 @@ describe('QuestionAChoix', () => {
     expect(screen.queryByText(t.explication_titre)).toBeNull();
   });
 
+  it('une_option_qui_s_ecrit_comme_un_code_reste_telle_quelle_hors_d_un_vrai_faux', () => {
+    poser({ ...question(), reponse: VRAI, options: [VRAI, FAUX, 'Vier'] });
+    expect(boutons().map((b) => texteDe(b))).toEqual([VRAI, FAUX, 'Vier']);
+    cleanup();
+    poser({ ...question(), reponse: VRAI, options: [VRAI, FAUX, 'Vier'], choisie: 1 });
+    expect(boutons().map((b) => b.className)).toEqual(['right', 'wrong', '']);
+  });
+
   it('un_vrai_faux_en_codes_montre_sa_correction_apres_une_faute', () => {
     const vraiFaux = (choisie: number | null): QuestionDeChoix => ({
       id: 'c1000002',
       reponse: FAUX,
-      enonce: { texte: 'Die Milz filtert das Blut.' },
+      enonce: { type: 'texte', texte: 'Die Milz filtert das Blut.' },
       options: [VRAI, FAUX],
       choisie,
+      vraiFaux: true,
     });
     const CORRECTION = 'Eine Korrektur zum Testen.';
     poser(vraiFaux(0), vi.fn(), vi.fn(), false, { aide: CORRECTION });

@@ -563,6 +563,42 @@ it('une_aide_qui_n_est_pas_un_texte_ne_bloque_pas_le_client', () => {
   expect(coursServiUtilisable(servi)).toBe(true);
 });
 
+it('distracteurs_et_seuil_servis_et_leur_valeur_illisible_ne_bloque_pas_le_client', () => {
+  const avecDistracteurs = modifier(
+    exempleDeCours(),
+    'essai/cartes/02-vorsilben.yaml',
+    AIDES.avant,
+    'reponses: ["proto"]\n    distracteurs: { recto: ["meta-"], verso: ["zuletzt"] }',
+  );
+  const { cours, erreurs } = analyserContenus(
+    modifier(
+      avecDistracteurs,
+      'essai/examen.yaml',
+      'seuil_chapitre: 0.6',
+      'seuil_chapitre: 0.6\nseuil_note_4: 0.55',
+    ),
+  );
+  expect(erreurs).toEqual([]);
+  const servi = JSON.parse(JSON.stringify(versCoursServi(cours[0]))) as CoursServi;
+  const carte = carteServieDe(servi, '4g84caqa') as unknown as Record<string, unknown>;
+  const examen = servi.modules.find((module) => module.type === 'examen') as unknown as Record<
+    string,
+    unknown
+  >;
+
+  expect(carte.distracteurs).toEqual({ recto: ['meta-'], verso: ['zuletzt'] });
+  expect(carteServieDe(servi, 'rzbyrqna')).not.toHaveProperty('distracteurs');
+  expect(examen.seuilNote4).toBe(0.55);
+  expect(coursServiUtilisable(servi)).toBe(true);
+
+  for (const illisible of [null, 42, 'x', { recto: 3 }]) {
+    carte.distracteurs = illisible;
+    examen.seuilNote4 = illisible;
+    expect(coursServiUtilisable(servi)).toBe(true);
+    expect(() => preparerCours(servi)).not.toThrow();
+  }
+});
+
 /** Les éléments de feuille du cours servi, par identifiant. */
 function elementsDeFeuille(servi: CoursServi): Map<string, Record<string, unknown>> {
   const elements = new Map<string, Record<string, unknown>>();

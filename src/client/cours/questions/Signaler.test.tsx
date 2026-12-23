@@ -161,7 +161,7 @@ const choix = (choisie: number | null) => (
     question={{
       id: inverse.id,
       reponse: 'a',
-      enonce: { unite: inverse },
+      enonce: { type: 'carte', unite: inverse },
       options: ['a', 'b'],
       choisie,
     }}
@@ -172,7 +172,13 @@ const choix = (choisie: number | null) => (
 );
 const choixDeFiche = (choisie: number | null) => (
   <QuestionAChoix
-    question={{ id: 'fb000007', reponse: 'a', enonce: { texte: '?' }, options: ['a'], choisie }}
+    question={{
+      id: 'fb000007',
+      reponse: 'a',
+      enonce: { type: 'texte', texte: '?' },
+      options: ['a'],
+      choisie,
+    }}
     libelleSuivante="weiter"
     onChoix={vi.fn()}
     onSuivante={vi.fn()}

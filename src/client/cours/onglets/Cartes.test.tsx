@@ -102,6 +102,14 @@ function taper(valeur: string): void {
   fireEvent.click(screen.getByRole('button', { name: t.cartes_verifier }));
 }
 
+/** Choisit le chapitre 2, dont `tachy-` est la seule carte : une série neuve la pose. */
+function choisirLeChapitre2DeTachy(): void {
+  fireEvent.change(screen.getByLabelText(t.choix_chapitre), { target: { value: CHAPITRE_2 } });
+
+  expect(progression()).toBe('0 beantwortet · 1 übrig');
+  expect(enonce()).toBe('tachy-');
+}
+
 describe('Cartes', () => {
   it('retourner_puis_gewusst_journalise_juste', () => {
     const contexte = contexteDe([HERZ]);
@@ -501,6 +509,7 @@ describe('Cartes', () => {
       ['direct', 'Begriff → Bedeutung'],
       ['inverse', 'Bedeutung → Begriff'],
     ]);
+    expect(sens.disabled).toBe(false);
     fireEvent.change(sens, { target: { value: 'inverse' } });
 
     expect(contexte.changerPreferences).toHaveBeenLastCalledWith({
@@ -681,10 +690,7 @@ describe('Cartes', () => {
     expect(progression()).toBe('1 beantwortet · 1 übrig');
 
     // La série gardée vient d'un choix ; un autre choix en bâtit une neuve.
-    fireEvent.change(screen.getByLabelText(t.choix_chapitre), { target: { value: CHAPITRE_2 } });
-
-    expect(progression()).toBe('0 beantwortet · 1 übrig');
-    expect(enonce()).toBe('tachy-');
+    choisirLeChapitre2DeTachy();
   });
 
   it('entree_sur_un_bouton_ne_retourne_pas_la_carte', () => {
@@ -773,10 +779,7 @@ describe('Cartes', () => {
       rendreDansUnCoursVivant(<Cartes seanceImposee={seance} />, contexte);
       expect(progression()).toContain('Fehler aus der Prüfung');
 
-      fireEvent.change(screen.getByLabelText(t.choix_chapitre), { target: { value: CHAPITRE_2 } });
-
-      expect(progression()).toBe('0 beantwortet · 1 übrig');
-      expect(enonce()).toBe('tachy-');
+      choisirLeChapitre2DeTachy();
     });
   });
 });

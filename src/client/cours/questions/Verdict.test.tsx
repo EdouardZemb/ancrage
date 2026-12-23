@@ -120,7 +120,7 @@ describe('question à choix', () => {
         question={{
           id: 'c1000001',
           reponse: 'Vier',
-          enonce: { texte: 'Wie viele Kammern hat das Herz?' },
+          enonce: { type: 'texte', texte: 'Wie viele Kammern hat das Herz?' },
           options: ['Zwei', 'Vier', 'Sechs'],
           choisie,
         }}

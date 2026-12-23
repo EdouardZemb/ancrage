@@ -5,6 +5,7 @@
   "plugins_comment": "Avec pnpm, Stryker ne trouve pas le lanceur vitest tout seul : on le nomme. Relu au lot 2c avec Stryker 10.0.0 : sans lui, « Cannot find TestRunner plugin vitest ».",
   "mutate": [
     "src/domaine/acces.ts",
+    "src/domaine/contenu/acces-cours.ts",
     "src/serveur/acces/index.ts",
     "src/domaine/journal/*.ts",
     "!src/domaine/journal/*.test.ts",
@@ -18,6 +19,7 @@
     "src/domaine/feuilles/explications.ts",
     "src/domaine/feuilles/correction.ts",
     "src/domaine/feuilles/saisies.ts",
+    "src/domaine/seances/bareme.ts",
     "src/domaine/seances/choix-pauvres.ts",
     "src/domaine/seances/examen.ts",
     "src/domaine/seances/exercices.ts",
@@ -27,6 +29,8 @@
     "src/domaine/seances/poids.ts",
     "src/domaine/seances/rythme.ts",
     "src/domaine/seances/pretest.ts",
+    "src/domaine/seances/proximite.ts",
+    "src/domaine/seances/quiz.ts",
     "src/domaine/seances/semestre.ts",
     "src/domaine/seances/revisions.ts",
     "src/domaine/seances/schemas.ts",
@@ -34,6 +38,7 @@
     "src/domaine/contenu/analyse-manuels.ts",
     "src/domaine/contenu/notions.ts",
     "src/domaine/cours/manuels.ts",
+    "src/domaine/cartes/gloses.ts",
     "src/domaine/cartes/saisie.ts",
     "src/domaine/notice.ts",
     "src/domaine/signalements.ts",
@@ -45,6 +50,8 @@
   "reporters": ["clear-text", "progress", "html", "json"],
   "htmlReporter": { "fileName": "reports/mutation/mutation.html" },
   "vitest": { "configFile": "vitest.mutation.config.ts" },
+  "timeoutMS": 120000,
+  "timeoutMS_comment": "Un mutant du chargement (statique) relance toute la suite. Avec les 5 s par défaut, un tel survivant pouvait dépasser le délai, et comptait alors comme tué : la passe était verte ou rouge au hasard. Une vraie boucle sans fin s'arrête avant, à la limite de passages de Stryker (« Hit limit reached »).",
   "tsconfigFile": "tsconfig.stryker-sans-reecriture.json",
   "tsconfigFile_comment": "Stryker réécrit le tsconfig avec l'API JavaScript de TypeScript, absente de TypeScript 7 (compilateur natif). Notre tsconfig.json n'a ni extends ni references hors du dépôt : la réécriture ne changerait rien. Ce fichier n'existe pas exprès, pour que Stryker saute la réécriture. Relu au lot 2c avec Stryker 10.0.0 : sans lui, « ts.parseConfigFileTextToJson is not a function »."
 }

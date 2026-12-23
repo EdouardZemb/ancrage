@@ -19,6 +19,7 @@ import type {
   TacheAVenir,
   TirageExamen,
 } from '../../domaine/contenu/modele.js';
+import { copieDuPlanning } from '../../domaine/contenu/planning.js';
 import { tacheAVenirServie } from '../../domaine/cours/servi.js';
 import type { Notice, ValeursDeNotice } from '../../domaine/notice.js';
 import { type LangueDeNotice, noticeComposee } from '../../domaine/notice-gabarit.js';
@@ -100,6 +101,7 @@ export interface Reference {
     reponse: string;
     aide?: string;
     confonduAvec?: string;
+    distracteurs?: string[];
     acceptees: string[];
   }[];
   morphemes: { id: string; categorie: string; forme: string; sens: string }[];
@@ -172,6 +174,7 @@ export interface Reference {
       minutesMinimum: number;
       noteSuffisante: number;
       seuilChapitre: number;
+      seuilNote4?: number;
       tirage: TirageExamen;
     };
   };
@@ -279,19 +282,7 @@ export function calculerReference(cours: Cours): Reference {
                 : { chapitres: [...cours.memoire.chapitres] }),
             },
           }),
-      ...(cours.planning === undefined
-        ? {}
-        : {
-            planning: {
-              etapes: cours.planning.etapes.map((etape) => ({
-                titre: etape.titre,
-                ...(etape.seance === undefined ? {} : { seance: etape.seance }),
-                ...(etape.semaine === undefined ? {} : { semaine: etape.semaine }),
-                genre: etape.genre,
-                modules: [...etape.modules],
-              })),
-            },
-          }),
+      ...(cours.planning === undefined ? {} : { planning: copieDuPlanning(cours.planning) }),
       ...(cours.manuels === undefined
         ? {}
         : { manuels: cours.manuels.map(({ id, titre }) => ({ id, titre })) }),
@@ -328,6 +319,7 @@ export function calculerReference(cours: Cours): Reference {
       reponse: unite.reponse,
       ...(unite.aide === undefined ? {} : { aide: unite.aide }),
       ...(unite.confonduAvec === undefined ? {} : { confonduAvec: unite.confonduAvec }),
+      ...(unite.distracteurs === undefined ? {} : { distracteurs: [...unite.distracteurs] }),
       acceptees: [...reponsesAcceptees(unite, index)].sort(),
     })),
     morphemes: modules.morphologie.flatMap((module) =>
@@ -498,6 +490,7 @@ function reglagesDe(modules: ReturnType<typeof modulesParType>): Reference['regl
             minutesMinimum: examen.minutesMinimum,
             noteSuffisante: examen.noteSuffisante,
             seuilChapitre: examen.seuilChapitre,
+            ...(examen.seuilNote4 === undefined ? {} : { seuilNote4: examen.seuilNote4 }),
             tirage: { ...examen.tirage },
           },
         }),

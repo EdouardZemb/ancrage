@@ -87,6 +87,18 @@ const explication = texteDeCarte.max(LONGUEUR_MAXIMALE_D_UNE_AIDE, {
   error: `L'explication dépasse ${LONGUEUR_MAXIMALE_D_UNE_AIDE} caractères.`,
 });
 
+const listeDeDistracteurs = z
+  .array(texteDeCarte)
+  .min(1, { error: 'La liste est vide.' })
+  .optional();
+
+/** Les mauvaises réponses d'une carte (F2-D3) ; l'analyse les compare aux réponses de la carte. */
+const distracteursDeCarte = z
+  .strictObject({ recto: listeDeDistracteurs, verso: listeDeDistracteurs })
+  .refine(({ recto, verso }) => recto !== undefined || verso !== undefined, {
+    error: 'Attendu recto, verso ou les deux.',
+  });
+
 const carte = z
   .strictObject({
     id: identifiant,
@@ -103,6 +115,7 @@ const carte = z
       })
       .optional(),
     confondu_avec: identifiant.optional(),
+    distracteurs: distracteursDeCarte.optional(),
     emploie: z.array(identifiant).min(1, { error: 'La liste est vide.' }).optional(),
     ...etatFacultatif,
   })
@@ -525,6 +538,10 @@ const moduleExamen = z
       .number()
       .refine((note) => note >= 1 && note <= 6, { error: 'Attendu un nombre entre 1 et 6.' }),
     seuil_chapitre: partReussie,
+    seuil_note_4: z
+      .number()
+      .refine((part) => part > 0 && part < 1, { error: 'Attendu un nombre entre 0 et 1, exclus.' })
+      .optional(),
     tirage,
   })
   .superRefine((examen, ctx) => {

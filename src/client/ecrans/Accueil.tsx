@@ -31,7 +31,12 @@ import { surRetourUnAutreJour } from '../retour-du-jour.js';
 import { cheminDOuverture, destinationDeLAccueil, naviguer } from '../routeur.js';
 import { baseDeLaPage } from '../stockage/base-de-la-page.js';
 import type { BaseLocale } from '../stockage/base-locale.js';
-import { enregistrerCours, enregistrerListe, listeLocale } from '../stockage/cours-local.js';
+import {
+  copieDuCours,
+  enregistrerCours,
+  enregistrerListe,
+  listeLocale,
+} from '../stockage/cours-local.js';
 import { synchroniserCours } from '../synchro.js';
 import type { CleTexte } from '../textes.js';
 
@@ -67,15 +72,17 @@ function signaler(erreur: unknown): void {
   console.error('ancrage : l’accueil n’a pas pu compter ce qui est dû', erreur);
 }
 
-/** Range le contenu du cours tel que le serveur le sert aujourd'hui. */
+/** Range le contenu du cours tel que le serveur le sert aujourd'hui, s'il a changé. */
 async function prendreLeContenu(
   base: BaseLocale,
   personne: string,
   id: string,
   tour: Tour,
 ): Promise<void> {
-  const lu: unknown = await lireCours(id, personne);
-  if (tour.actif() && coursServiUtilisable(lu)) await enregistrerCours(base, personne, lu);
+  const copie = await copieDuCours(base, personne, id);
+  const lu = await lireCours(id, personne, copie?.empreinte);
+  if (lu === 'inchange' || !tour.actif() || !coursServiUtilisable(lu.contenu)) return;
+  await enregistrerCours(base, personne, lu.contenu, lu.empreinte);
 }
 
 /** Met un cours à jour depuis le serveur ; rend faux si le tour doit s'arrêter là. */

@@ -3,13 +3,21 @@ import { act, cleanup, screen, waitFor } from '@testing-library/preact';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { coursServiDeTest } from '../../domaine/cours/cours.fixture.js';
 import type { CoursServi } from '../../domaine/cours/servi.js';
-import { type CoursResume, ErreurApi, lireCours, listerCours, type Moi } from '../api.js';
+import {
+  type CoursResume,
+  ErreurApi,
+  type LectureDuCours,
+  lireCours,
+  listerCours,
+  type Moi,
+} from '../api.js';
 import { enAttente } from '../attente.fixture.js';
 import { contexteAppDeTest, rendreDansLApp } from '../contexte.fixture.js';
 import { reponseDeTest } from '../cours/contexte-cours.fixture.js';
 import { fermerLesBasesDeTest, ouvrirBaseDeTest } from '../stockage/base-locale.fixture.js';
 import type { BaseLocale } from '../stockage/base-locale.js';
 import {
+  copieDuCours,
   coursLocal,
   enregistrerCours,
   enregistrerListe,
@@ -44,6 +52,8 @@ const UN = 'cs000001';
 const DEUX = 'cs000002';
 const servi = (id: string): CoursServi => ({ ...coursServiDeTest(), id, titre: `Kurs ${id}` });
 const resume = (id: string): CoursResume => ({ id, titre: `Kurs ${id}`, langue: 'de' });
+/** Ce que `lireCours` rend d'un contenu que le serveur a servi. */
+const lu = (contenu: unknown, empreinte?: string): LectureDuCours => ({ contenu, empreinte });
 const LISTE = [resume(UN), resume(DEUX)];
 const definirMoi = vi.fn();
 let base: BaseLocale;
@@ -70,7 +80,7 @@ beforeEach(async () => {
   vi.mocked(listerCours).mockReset().mockResolvedValue(LISTE);
   vi.mocked(lireCours)
     .mockReset()
-    .mockImplementation(async (id) => servi(id));
+    .mockImplementation(async (id) => lu(servi(id)));
   // Une synchronisation qui aboutit : le journal est lu, vide chez le serveur.
   vi.mocked(synchroniserCours)
     .mockReset()
@@ -121,12 +131,32 @@ describe('Accueil', () => {
     expect(await coursLocal(base, ALICE, UN)).toEqual(servi(UN));
   });
 
+  it('un_contenu_inchange_garde_la_copie_et_se_compte', async () => {
+    await enregistrerCours(base, ALICE, servi(UN), 'W/"a"');
+    await ajouterEvenement(base, ALICE, due(UN));
+    vi.mocked(lireCours).mockImplementation(async (id) =>
+      id === UN ? 'inchange' : lu(servi(id), 'W/"b"'),
+    );
+    afficher();
+    await attendre([`Kurs ${UN}Heute 1 fällig`, `Kurs ${DEUX}Noch nicht begonnen`]);
+    expect(vi.mocked(lireCours).mock.calls).toEqual([
+      [UN, ALICE, 'W/"a"'],
+      [DEUX, ALICE, undefined],
+    ]);
+    expect(await copieDuCours(base, ALICE, UN)).toEqual({
+      contenu: servi(UN),
+      empreinte: 'W/"a"',
+    });
+    expect(await copieDuCours(base, ALICE, DEUX)).toEqual({
+      contenu: servi(DEUX),
+      empreinte: 'W/"b"',
+    });
+  });
+
   it('un_contenu_illisible_n_ecrase_pas_la_copie', async () => {
     await enregistrerCours(base, ALICE, servi(UN));
     await ajouterEvenement(base, ALICE, due(UN));
-    vi.mocked(lireCours).mockImplementation(async (id) =>
-      id === UN ? ({ id } as CoursServi) : servi(id),
-    );
+    vi.mocked(lireCours).mockImplementation(async (id) => lu(id === UN ? { id } : servi(id)));
     afficher();
     await attendre([`Kurs ${UN}Heute 1 fällig`, `Kurs ${DEUX}Noch nicht begonnen`]);
     expect(await coursLocal(base, ALICE, UN)).toEqual(servi(UN));
@@ -205,13 +235,13 @@ describe('Accueil', () => {
     afficher();
     await attendre([`Kurs ${UN}Noch nicht abgeglichen`, `Kurs ${DEUX}Noch nicht auf diesem Gerät`]);
     // Le réseau qui manque arrête le tour : le second cours n'est pas demandé.
-    expect(vi.mocked(lireCours).mock.calls).toEqual([[UN, ALICE]]);
+    expect(vi.mocked(lireCours).mock.calls).toEqual([[UN, ALICE, undefined]]);
   });
 
   it('droit_retire_le_cours_quitte_la_liste_qui_reste', async () => {
     vi.mocked(lireCours).mockImplementation(async (id) => {
       if (id === UN) throw new ErreurApi(404, 'introuvable');
-      return servi(id);
+      return lu(servi(id));
     });
     vi.mocked(synchroniserCours).mockImplementation(async (b, personne, cours) => {
       if (cours === UN) return { etat: 'indisponible', enAttente: 0 };
@@ -264,12 +294,12 @@ describe('Accueil', () => {
     expect(await listeLocale(base, ALICE)).toBeUndefined();
 
     vi.mocked(listerCours).mockResolvedValue(LISTE);
-    const contenu = enAttente<CoursServi>();
+    const contenu = enAttente<LectureDuCours>();
     vi.mocked(lireCours).mockReturnValue(contenu.promesse);
     const second = afficher();
     await waitFor(() => expect(lireCours).toHaveBeenCalledTimes(1));
     second.unmount();
-    contenu.regler(servi(UN));
+    contenu.regler(lu(servi(UN)));
     await unTemps();
     expect(await coursLocal(base, ALICE, UN)).toBeUndefined();
     expect(synchroniserCours).not.toHaveBeenCalled();

@@ -34,11 +34,15 @@ son manifeste (invariant 9). Reste l'ouverture, par les gestes d'ancrage-donnees
 
 **La dernière chose faite** est le lot P1 (ancrage#35) : l'accueil liste les cours d'une personne qui
 en a plusieurs, avec ce qui est dû dans chacun ; son essai au téléphone, sur le staging, reste à
-faire. Avant lui, le lot F4 (EdouardZemb/ancrage-donnees#176) : l'apprenante remplit
-la fiche de la semaine suivante avant sa correction, ses saisies restent sur le téléphone, et
-l'application les juge quand la fiche corrigée arrive. La `v0.26.0`, en prod, accepte le type et le
-mode ; la version qui les montre est sur le staging. Avant son étiquette : l'essai de l'arrivée d'une
-correction, puis la classe prévenue du changement de notice (`docs/conception/lot-f4.md`).
+faire. Avant lui, le lot N1 (ancrage#150) : un cours relie ses cartes par `emploie`,
+et `contenus:verifier` contrôle ces liens. Un cours monté ne les écrit qu'à partir de la version qui
+suit celle qui les connaît. La suite de sa piste est le lot « ordre et aide »
+(`docs/conception/piste-comprendre.md`). Avant encore, le lot F4 (EdouardZemb/ancrage-donnees#176) :
+l'apprenante remplit la fiche de la semaine suivante avant sa correction, ses saisies restent sur le
+téléphone, et l'application les juge quand la fiche corrigée arrive. La `v0.26.0`, en prod, accepte
+le type et le mode ; la version qui les montre est sur le staging. Avant son étiquette : l'essai de
+l'arrivée d'une correction, puis la classe prévenue du changement de notice
+(`docs/conception/lot-f4.md`).
 
 **La prochaine** est à choisir dans la milestone « Les fiches de la semaine » : le quiz calibré (F2,
 ancrage-donnees#91), le bouton « signaler » (ancrage-donnees#92), les Units 7 à 22
@@ -50,8 +54,7 @@ venir puis corrigées. À côté, la mesure de l'aide dès la faute (lot M9, la 
 - une clé nouvelle du format n'entre dans un cours monté qu'à partir de la version qui suit celle
   qui la connaît (invariant 8) : `docs/format-des-contenus.md` donne la version de chaque clé ;
 - le retour arrière ne redescend plus sous la `v0.17.0` (ADR-0014), puis, une fois en ligne la
-  version qui suit la `v0.26.0`, sous la `v0.26.0` (ADR-0015, `docs/exploitation.md`) ;
-- Stryker reste en 10.0.x (2c-D4, `.github/dependabot.yml`).
+  version qui suit la `v0.26.0`, sous la `v0.26.0` (ADR-0015, `docs/exploitation.md`).
 
 La suite est dans les issues GitHub.
 

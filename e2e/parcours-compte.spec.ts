@@ -793,7 +793,12 @@ parcours('invitation_passkey_reconnexion_et_lien_de_secours', async ({ telephone
       await page.goto('/');
       // Le service worker ne contrôle la page qu'après un rechargement (2a-D1). La page
       // rechargée en ligne relit le journal : les trois réponses du premier téléphone y sont.
+      // Le contenu n'a pas changé depuis la connexion : le serveur le dit, sans le renvoyer.
+      const relecture = page.waitForResponse((reponse) =>
+        /^\/api\/cours\/[^/]+$/.test(new URL(reponse.url()).pathname),
+      );
       await pageControlee(page);
+      expect((await relecture).status(), 'statut de la relecture du cours').toBe(304);
       await surLeCours(page, origine);
       await ouvrirOnglet(page, 'apercu');
       await expect.poll(() => reponsesDuJour(page), { message: 'réponses du jour' }).toBe(3);

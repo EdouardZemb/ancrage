@@ -13,7 +13,7 @@ import { preparerCours } from '../../domaine/cours/prepare.js';
 import type { CoursServi } from '../../domaine/cours/servi.js';
 import { ajouterJours, horodatage, jourDe } from '../../domaine/journal/temps.js';
 import { posablesDuCours } from '../../domaine/seances/heute.js';
-import { ErreurApi, lireCours, type Moi } from '../api.js';
+import { ErreurApi, type LectureDuCours, lireCours, type Moi } from '../api.js';
 import { enAttente } from '../attente.fixture.js';
 import { contexteAppDeTest, dansLApp } from '../contexte.fixture.js';
 import { annulerSynchrosProgrammees } from '../declencheurs.js';
@@ -22,7 +22,12 @@ import { naviguer, surNavigation, useChemin } from '../routeur.js';
 import { type Seance, seanceEnCours } from '../seance.js';
 import { fermerLesBasesDeTest, ouvrirBaseDeTest } from '../stockage/base-locale.fixture.js';
 import type { BaseLocale } from '../stockage/base-locale.js';
-import { coursLocal, enregistrerCours, enregistrerListe } from '../stockage/cours-local.js';
+import {
+  copieDuCours,
+  coursLocal,
+  enregistrerCours,
+  enregistrerListe,
+} from '../stockage/cours-local.js';
 import { ALICE } from '../stockage/evenements.fixture.js';
 import { ajouterEvenement, evenementsDuCours } from '../stockage/journal-local.js';
 import { ecrireLaSaisie, fichesAvecSaisies } from '../stockage/saisies-locales.js';
@@ -58,6 +63,8 @@ const t = TEXTES_COURS.de;
 const MOI: Moi = { id: ALICE, nomAffiche: 'Alice Test', langue: 'fr', proprietaire: false };
 const servi = coursServiDeTest();
 const ID = servi.id;
+/** Ce que `lireCours` rend d'un contenu que le serveur a servi. */
+const lu = (contenu: unknown, empreinte?: string): LectureDuCours => ({ contenu, empreinte });
 
 type OngletDeTest =
   | 'apercu'
@@ -184,7 +191,7 @@ beforeEach(async () => {
   vi.mocked(Quiz).mockReset();
   definirMoi.mockReset();
   vi.mocked(synchroniserCours).mockResolvedValue({ etat: 'a_jour', enAttente: 0 });
-  vi.mocked(lireCours).mockResolvedValue(coursServiDeTest());
+  vi.mocked(lireCours).mockResolvedValue(lu(coursServiDeTest()));
   history.replaceState(null, '', `/cours/${ID}`);
 });
 
@@ -202,19 +209,60 @@ describe('EcranCours', () => {
     const base = page.base as BaseLocale;
     const ancien: CoursServi = { ...coursServiDeTest(), titre: 'Alter Übungskurs' };
     await enregistrerCours(base, ALICE, ancien);
-    const reseau = enAttente<CoursServi>();
+    const reseau = enAttente<LectureDuCours>();
     vi.mocked(lireCours).mockReturnValue(reseau.promesse);
 
     afficher();
 
     // D'abord la copie de l'appareil, sans attendre le réseau.
     expect(await screen.findByRole('heading', { name: 'Alter Übungskurs' })).toBeTruthy();
-    reseau.regler(coursServiDeTest());
+    reseau.regler(lu(coursServiDeTest()));
     expect(await screen.findByRole('heading', { name: 'Übungskurs' })).toBeTruthy();
-    expect(lireCours).toHaveBeenCalledWith(ID, ALICE);
+    // Une copie sans empreinte (rangée par la version précédente) : le contenu entier.
+    expect(lireCours).toHaveBeenCalledWith(ID, ALICE, undefined);
     await waitFor(async () =>
       expect(await coursLocal(base, ALICE, ID)).toEqual(coursServiDeTest()),
     );
+  });
+
+  it('contenu_inchange_la_copie_vaut_celle_du_serveur', async () => {
+    const base = page.base as BaseLocale;
+    await enregistrerCours(base, ALICE, coursServiDeTest(), 'W/"a"');
+    // Une fiche corrigée depuis : sa saisie ne s'efface que d'après un contenu lu au serveur.
+    await ecrireLaSaisie(
+      base,
+      ALICE,
+      ID,
+      'fe000000',
+      'fb000008',
+      true,
+      '2026-10-16T09:00:00.000+02:00',
+    );
+    vi.mocked(lireCours).mockResolvedValue('inchange');
+
+    afficher();
+
+    expect(await screen.findByRole('heading', { name: 'Übungskurs' })).toBeTruthy();
+    expect(lireCours).toHaveBeenCalledWith(ID, ALICE, 'W/"a"');
+    await waitFor(async () => expect(await fichesAvecSaisies(base, ALICE, ID)).toEqual([]));
+    expect(await copieDuCours(base, ALICE, ID)).toEqual({
+      contenu: coursServiDeTest(),
+      empreinte: 'W/"a"',
+    });
+  });
+
+  it('contenu_change_range_avec_son_empreinte', async () => {
+    const base = page.base as BaseLocale;
+    await enregistrerCours(base, ALICE, { ...coursServiDeTest(), titre: 'Alt' }, 'W/"a"');
+    vi.mocked(lireCours).mockResolvedValue(lu(coursServiDeTest(), 'W/"b"'));
+
+    afficher();
+
+    expect(await screen.findByRole('heading', { name: 'Übungskurs' })).toBeTruthy();
+    expect(await copieDuCours(base, ALICE, ID)).toEqual({
+      contenu: coursServiDeTest(),
+      empreinte: 'W/"b"',
+    });
   });
 
   it('cours_introuvable_n_affiche_que_cela', async () => {
@@ -254,10 +302,12 @@ describe('EcranCours', () => {
   it('contenu_d_une_version_anterieure_garde_la_copie_locale', async () => {
     const base = page.base as BaseLocale;
     await enregistrerCours(base, ALICE, coursServiDeTest());
-    vi.mocked(lireCours).mockResolvedValue({
-      ...coursServiParLaV030(),
-      titre: 'Kurs der Vorversion',
-    });
+    vi.mocked(lireCours).mockResolvedValue(
+      lu({
+        ...coursServiParLaV030(),
+        titre: 'Kurs der Vorversion',
+      }),
+    );
 
     afficher();
 
@@ -272,7 +322,7 @@ describe('EcranCours', () => {
 
   it('contenu_d_une_version_anterieure_sans_copie_cours_indisponible', async () => {
     const base = page.base as BaseLocale;
-    vi.mocked(lireCours).mockResolvedValue(coursServiParLaV030());
+    vi.mocked(lireCours).mockResolvedValue(lu(coursServiParLaV030()));
 
     afficher();
 
@@ -289,17 +339,19 @@ describe('EcranCours', () => {
       personne: ALICE,
       id: ID,
       contenu: coursServiParLaV030() as unknown as CoursServi,
+      empreinte: 'W/"a"',
     });
-    const reseau = enAttente<CoursServi>();
+    const reseau = enAttente<LectureDuCours>();
     vi.mocked(lireCours).mockReturnValue(reseau.promesse);
 
     afficher();
 
-    await waitFor(() => expect(lireCours).toHaveBeenCalled());
+    // Son empreinte ne part pas : « inchangé » laisserait l'écran sans contenu.
+    await waitFor(() => expect(lireCours).toHaveBeenCalledWith(ID, ALICE, undefined));
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(screen.getByText(textes.fr.chargement)).toBeTruthy();
     expect(screen.queryByRole('tablist')).toBeNull();
-    reseau.regler(coursServiDeTest());
+    reseau.regler(lu(coursServiDeTest()));
     expect(await screen.findByRole('heading', { name: 'Übungskurs' })).toBeTruthy();
     await waitFor(async () =>
       expect(await coursLocal(base, ALICE, ID)).toEqual(coursServiDeTest()),
@@ -351,7 +403,7 @@ describe('EcranCours', () => {
   it('cours_en_francais_onglets_et_en_tete_en_francais', async () => {
     // Un cours dont le manifeste dit `fr` (lot I1) : ses onglets et son en-tête en français, et
     // la langue du document pour le lecteur d'écran.
-    vi.mocked(lireCours).mockResolvedValue({ ...coursServiDeTest(), langue: 'fr' });
+    vi.mocked(lireCours).mockResolvedValue(lu({ ...coursServiDeTest(), langue: 'fr' }));
     const fr = TEXTES_COURS.fr;
     afficher('quiz');
 
@@ -405,7 +457,7 @@ describe('EcranCours', () => {
 
   it('la_liste_des_fiches_lit_les_saisies_de_l_appareil', async () => {
     // Une fiche à venir remplie en partie (F4-E8) : la liste le lit dans la base de l'appareil.
-    vi.mocked(lireCours).mockResolvedValue(coursAvecFicheAVenirDeTest());
+    vi.mocked(lireCours).mockResolvedValue(lu(coursAvecFicheAVenirDeTest()));
     await ecrireLaSaisie(
       page.base as BaseLocale,
       ALICE,
@@ -442,7 +494,7 @@ describe('EcranCours', () => {
     expect(await fichesAvecSaisies(base, ALICE, ID)).toEqual(['fe000000']);
     cleanup();
 
-    vi.mocked(lireCours).mockResolvedValue(coursServiDeTest());
+    vi.mocked(lireCours).mockResolvedValue(lu(coursServiDeTest()));
     afficher();
 
     await waitFor(async () => expect(await fichesAvecSaisies(base, ALICE, ID)).toEqual([]));
@@ -450,7 +502,7 @@ describe('EcranCours', () => {
 
   it('onglet_feuilles_absent_sans_feuille', async () => {
     // Un cours sans fiche, ou le contenu d'une version antérieure : ni onglet, ni adresse.
-    vi.mocked(lireCours).mockResolvedValue(coursSans('feuille'));
+    vi.mocked(lireCours).mockResolvedValue(lu(coursSans('feuille')));
     history.replaceState(null, '', `/cours/${ID}/feuilles`);
 
     afficher('feuilles');
@@ -463,7 +515,7 @@ describe('EcranCours', () => {
 
   it('onglet_lernplan_apres_heute_quand_le_cours_a_un_planning', async () => {
     const planning = { etapes: [{ titre: 'Woche 1', semaine: 1, modules: [CHAPITRE_1] }] };
-    vi.mocked(lireCours).mockResolvedValue({ ...servi, planning });
+    vi.mocked(lireCours).mockResolvedValue(lu({ ...servi, planning }));
     history.replaceState(null, '', `/cours/${ID}/planning`);
 
     afficher('planning');
@@ -495,7 +547,7 @@ describe('EcranCours', () => {
       ...servi,
       modules: servi.modules.filter((module) => module.type !== 'texte-annote'),
     };
-    vi.mocked(lireCours).mockResolvedValue(sansTextes);
+    vi.mocked(lireCours).mockResolvedValue(lu(sansTextes));
     history.replaceState(null, '', `/cours/${ID}/textes`);
 
     afficher('textes');
@@ -514,10 +566,12 @@ describe('EcranCours', () => {
       reponseDeTest(1, 'c1000001', true, ajouterJours(aujourdhui, -1)),
     );
     const base = coursServiDeTest();
-    vi.mocked(lireCours).mockResolvedValue({
-      ...base,
-      leitner: { ...base.leitner, nouvellesParSeance: 1 },
-    });
+    vi.mocked(lireCours).mockResolvedValue(
+      lu({
+        ...base,
+        leitner: { ...base.leitner, nouvellesParSeance: 1 },
+      }),
+    );
 
     afficher('cartes');
 
@@ -698,7 +752,7 @@ describe('EcranCours', () => {
   it('etat_des_onglets_remis_a_zero_quand_le_contenu_change', async () => {
     cartesDirectes();
     await enregistrerCours(page.base as BaseLocale, ALICE, coursServiDeTest());
-    const reseau = enAttente<CoursServi>();
+    const reseau = enAttente<LectureDuCours>();
     vi.mocked(lireCours).mockReturnValue(reseau.promesse);
     afficher('cartes');
     expect(await screen.findByText('0 beantwortet · 8 übrig')).toBeTruthy();
@@ -707,7 +761,7 @@ describe('EcranCours', () => {
     await screen.findByText(t.synchro_une_en_attente);
 
     // Le serveur rend un contenu qui a changé : les unités de la série ne sont plus celles du cours.
-    reseau.regler({ ...coursServiDeTest(), titre: 'Neuer Übungskurs' });
+    reseau.regler(lu({ ...coursServiDeTest(), titre: 'Neuer Übungskurs' }));
 
     expect(await screen.findByRole('heading', { name: 'Neuer Übungskurs' })).toBeTruthy();
     // Une série neuve : sans la carte répondue, qui n'est plus neuve ni due.
@@ -718,11 +772,11 @@ describe('EcranCours', () => {
     // L'onglet des cartes est ouvert sur la copie de l'appareil quand le réseau rend un autre contenu.
     cartesDirectes();
     await enregistrerCours(page.base as BaseLocale, ALICE, coursServiDeTest());
-    const reseau = enAttente<CoursServi>();
+    const reseau = enAttente<LectureDuCours>();
     vi.mocked(lireCours).mockReturnValue(reseau.promesse);
     afficher('cartes');
     expect(await screen.findByText('0 beantwortet · 8 übrig')).toBeTruthy();
-    reseau.regler({ ...coursServiDeTest(), titre: 'Neuer Übungskurs' });
+    reseau.regler(lu({ ...coursServiDeTest(), titre: 'Neuer Übungskurs' }));
     expect(await screen.findByRole('heading', { name: 'Neuer Übungskurs' })).toBeTruthy();
     expect(await screen.findByText('0 beantwortet · 8 übrig')).toBeTruthy();
 
@@ -773,14 +827,14 @@ describe('EcranCours', () => {
 
   it('contenu_lu_apres_le_demontage_n_est_pas_range', async () => {
     const base = page.base as BaseLocale;
-    const reseau = enAttente<CoursServi>();
+    const reseau = enAttente<LectureDuCours>();
     vi.mocked(lireCours).mockReturnValue(reseau.promesse);
     const { unmount } = afficher();
     await waitFor(() => expect(lireCours).toHaveBeenCalled());
 
     // L'écran est quitté (une autre personne se connecte, par exemple) avant la réponse.
     unmount();
-    reseau.regler(coursServiDeTest());
+    reseau.regler(lu(coursServiDeTest()));
     await new Promise((resolve) => setTimeout(resolve, 50));
 
     expect(await coursLocal(base, ALICE, ID)).toBeUndefined();
@@ -814,7 +868,7 @@ describe('EcranCours', () => {
   it('changement_de_contenu_efface_la_seance', async () => {
     const base = page.base as BaseLocale;
     await enregistrerCours(base, ALICE, coursServiDeTest());
-    const reseau = enAttente<CoursServi>();
+    const reseau = enAttente<LectureDuCours>();
     vi.mocked(lireCours).mockReturnValue(reseau.promesse);
     history.replaceState(null, '', `/cours/${ID}/quiz`);
     afficher('quiz');
@@ -824,7 +878,7 @@ describe('EcranCours', () => {
 
     // Un autre contenu arrive du réseau : la mémoire des onglets, et la séance avec elle, repart
     // de zéro, car les unités de la série ne seraient plus celles du cours.
-    reseau.regler({ ...coursServiDeTest(), titre: 'Neuer Kurs' });
+    reseau.regler(lu({ ...coursServiDeTest(), titre: 'Neuer Kurs' }));
     expect(await screen.findByRole('heading', { name: 'Neuer Kurs' })).toBeTruthy();
 
     expect(seanceEnCours()).toBeNull();

@@ -40,9 +40,7 @@ import { langueDuNavigateur, textes } from './textes.js';
 import { REVISION_CLIENT, texteDeVersion } from './version.js';
 
 type EtatSante =
-  | { etat: 'chargement' }
-  | { etat: 'erreur' }
-  | { etat: 'pret'; sante: ReponseSante };
+  { etat: 'chargement' } | { etat: 'erreur' } | { etat: 'pret'; sante: ReponseSante };
 
 /**
  * Ce que l'on sait du visiteur pour le choix des écrans. Hors ligne ou en session expirée, la

@@ -22,8 +22,21 @@ Le lot P1 a permis à une personne de suivre plusieurs cours (ancrage#35). Ses d
 - un cours voisin inventé, `e2e/voisin/`, et un parcours Pixel 7 à deux cours, en partie hors ligne,
   `plusieurs-cours.spec.ts` (P1-D6). Ni l'API, ni le format, ni la base ne changent (P1-D7).
 
-La phrase « La dernière chose faite est le lot G1 (ancrage#113) : la CI refuse un survivant de Stryker
-sans raison écrite. » sort de l'« État ».
+La phrase « Avant lui, le lot G1 (ancrage#113) : la CI refuse un survivant de Stryker sans raison
+écrite. » sort de l'« État ».
+
+## Lot N1 — 2026-12-23
+
+Le lot N1 relie les notions d'un cours (ancrage#150), première étape de la piste « comprendre une
+notion ». Ses décisions sont dans `docs/conception/lot-n1.md` :
+- une carte nomme les cartes qu'elle emploie (`emploie`), et `cours.yaml` dit à qui le cours
+  s'adresse (`public`) et ce que ce public sait déjà (`acquis`) ; un lien faux et un cycle sont
+  refusés ;
+- `contenus:verifier` avertit, sans échouer, d'une carte posée avant celle qu'elle emploie et, si le
+  cours déclare son `public`, d'une définition qui cite une autre carte sans lien ;
+- `contenus:notions` écrit le graphe : les notions les plus employées, la plus longue chaîne, les
+  cartes sans lien ;
+- l'application ne reçoit rien de neuf, et un cours sans ces clés ne change pas.
 
 ## Lot G1 — 2026-12-23
 

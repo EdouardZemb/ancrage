@@ -103,6 +103,7 @@ const carte = z
       })
       .optional(),
     confondu_avec: identifiant.optional(),
+    emploie: z.array(identifiant).min(1, { error: 'La liste est vide.' }).optional(),
     ...etatFacultatif,
   })
   .superRefine(controlerStatut);
@@ -759,6 +760,8 @@ export const schemaDeCours = z.strictObject({
     .optional(),
   rebelles: reglagesRebelles.optional(),
   derogation_diffusion: derogationDiffusion.optional(),
+  public: texteDeCarte.optional(),
+  acquis: z.array(texteDeCarte).min(1, { error: 'La liste est vide.' }).optional(),
   modules: z.array(z.string()),
 });
 

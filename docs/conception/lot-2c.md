@@ -103,6 +103,8 @@ La cause n'est pas trouvée.
   `@stryker-mutator/vitest-runner`. Elle se retire quand une version corrige, après une nouvelle
   mesure. `plugins` et `tsconfigFile` servent encore : sans le premier, « Cannot find TestRunner
   plugin vitest » ; sans le second, « ts.parseConfigFileTextToJson is not a function ».
+  Levé le 23/12/2026 : en CI, sur les mêmes sources, le groupe `domaine` prend 16 min 19 s en 10.2.0
+  contre 14 min 3 s en 10.0.0, dans la marge de 2c-D8.
 - **2c-R4** : la règle sans `describe` (1f-R10) reste, sans preuve qu'elle serve encore. L'essai
   « à plat, sans test ajouté » n'a pas été fait : le saut de 39,8 % à 90,6 % mêle l'aplatissement
   et les tests ajoutés. Un indice va dans les deux sens : pour les survivants, Stryker énumère des

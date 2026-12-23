@@ -26,7 +26,8 @@ Le plan est ancrage#140 ; l'implémentation, avec les corrections de la revue fi
 - **P1-D3. D'où vient le compte.** De l'appareil d'abord, donc sans réseau. Puis, cours par cours,
   l'accueil relit le contenu et le range, synchronise le journal, et recompte. Le plan ne lisait le
   contenu que s'il manquait ; la relecture a montré qu'une copie ancienne ne compterait pas une carte
-  publiée depuis. Le coût est une lecture par cours à chaque ouverture de l'accueil. Un droit retiré
+  publiée depuis. Le coût est une demande par cours à chaque
+  ouverture de l'accueil, sans corps si le contenu n'a pas changé (ancrage#160). Un droit retiré
   ôte le cours de la liste ; le réseau qui manque arrête le tour ; une panne sur un cours ne prive pas
   les autres de leur compte. Le retour du réseau et un autre jour relisent la liste. Un tour périmé,
   ou un écran quitté, n'écrit plus rien, sauf une synchronisation déjà lancée, qui va au bout ; et

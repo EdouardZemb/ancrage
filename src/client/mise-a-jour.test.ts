@@ -235,6 +235,25 @@ async function naviguerEtRendre(page: PageSimulee): Promise<void> {
   await page.rendre();
 }
 
+/** La séance finie, deux moments permis passent : le second ne doit rien recharger de plus. */
+async function finirLaSeance(page: PageSimulee): Promise<void> {
+  page.etat.seance = null;
+  await naviguerEtRendre(page);
+  await naviguerEtRendre(page);
+}
+
+/** Une version attend, installée sous une horloge simulée, que `essai` avance. */
+async function avecUneVersionEnAttente(essai: (page: PageSimulee) => Promise<void>): Promise<void> {
+  vi.useFakeTimers();
+  try {
+    const page = pageSimulee({ enAttente: true });
+    await installerMiseAJour(page.env);
+    await essai(page);
+  } finally {
+    vi.useRealTimers();
+  }
+}
+
 /** Installe la mise à jour, puis fait arriver chaque moment : rien ne doit se passer. */
 async function installerSansEffet(page: PageSimulee, env: EnvironnementMiseAJour): Promise<void> {
   await expect(installerMiseAJour(env)).resolves.toBeUndefined();
@@ -470,9 +489,7 @@ describe('installerMiseAJour', () => {
     await naviguerEtRendre(page);
     expect(page.etat.rechargements).toBe(0);
 
-    page.etat.seance = null;
-    await naviguerEtRendre(page);
-    await naviguerEtRendre(page);
+    await finirLaSeance(page);
 
     expect(page.etat.rechargements).toBe(1);
     expect(page.worker.messages).toEqual([]);
@@ -489,9 +506,7 @@ describe('installerMiseAJour', () => {
     await naviguerEtRendre(page);
     expect(page.etat.rechargements).toBe(0);
 
-    page.etat.seance = null;
-    await naviguerEtRendre(page);
-    await naviguerEtRendre(page);
+    await finirLaSeance(page);
     expect(page.etat.rechargements).toBe(1);
   });
 
@@ -603,10 +618,7 @@ describe('installerMiseAJour', () => {
 
   it('attente_bornee_a_deux_secondes', async () => {
     expect(ATTENTE_DES_ENVOIS_MS).toBe(2000);
-    vi.useFakeTimers();
-    try {
-      const page = pageSimulee({ enAttente: true });
-      await installerMiseAJour(page.env);
+    await avecUneVersionEnAttente(async (page) => {
       // Un envoi qui ne finit pas, sur un réseau lent : la page se recharge tout de même.
       page.envoyer();
 
@@ -615,16 +627,11 @@ describe('installerMiseAJour', () => {
       expect(page.etat.rechargements).toBe(0);
       await vi.advanceTimersByTimeAsync(1);
       expect(page.etat.rechargements).toBe(1);
-    } finally {
-      vi.useRealTimers();
-    }
+    });
   });
 
   it('rechargement_attend_la_saisie_commencee_pendant_l_attente_des_envois', async () => {
-    vi.useFakeTimers();
-    try {
-      const page = pageSimulee({ enAttente: true });
-      await installerMiseAJour(page.env);
+    await avecUneVersionEnAttente(async (page) => {
       // Un envoi qui ne finit pas prend toute son attente ; la personne tape à la fin de celle-ci.
       page.envoyer();
       await page.changerDeControleur();
@@ -636,17 +643,12 @@ describe('installerMiseAJour', () => {
       finir();
       await laisserFiler();
       expect(page.etat.rechargements).toBe(1);
-    } finally {
-      vi.useRealTimers();
-    }
+    });
   });
 
   it('attente_des_saisies_bornee', async () => {
     expect(ATTENTE_DES_SAISIES_MS).toBe(2000);
-    vi.useFakeTimers();
-    try {
-      const page = pageSimulee({ enAttente: true });
-      await installerMiseAJour(page.env);
+    await avecUneVersionEnAttente(async (page) => {
       // Une écriture que l'appareil ne finit pas ne retient pas la version pour toujours.
       page.saisir();
       await page.changerDeControleur();
@@ -654,9 +656,7 @@ describe('installerMiseAJour', () => {
       expect(page.etat.rechargements).toBe(0);
       await vi.advanceTimersByTimeAsync(1);
       expect(page.etat.rechargements).toBe(1);
-    } finally {
-      vi.useRealTimers();
-    }
+    });
   });
 
   it('seance_commencee_pendant_l_attente_retient', async () => {
@@ -674,9 +674,7 @@ describe('installerMiseAJour', () => {
     expect(page.etat.rechargements).toBe(0);
 
     // La série finie, le moment permis suivant recharge, une seule fois, sans nouvelle demande.
-    page.etat.seance = null;
-    await naviguerEtRendre(page);
-    await naviguerEtRendre(page);
+    await finirLaSeance(page);
     await page.revenirApres(MINUTE);
     expect(page.etat.rechargements).toBe(1);
     expect(page.worker.messages).toEqual([MESSAGE_PRENDRE_LA_MAIN]);

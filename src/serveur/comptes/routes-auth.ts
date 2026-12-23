@@ -332,6 +332,25 @@ export const routesAuth: FastifyPluginAsync<OptionsRoutesAuth> = async (routes, 
     }
   }
 
+  /**
+   * L'inscription d'une passkey par un lien : sa cérémonie, prise même si la suite échoue, puis sa
+   * clé vérifiée ; sinon, le motif du refus. Le lien n'est pas encore consommé.
+   */
+  async function inscriptionParLien(
+    corps: { jeton: string; ceremonie: string; reponse: ReponseInscription },
+    but: CeremonieInscription['but'],
+  ): Promise<
+    | { empreinteLien: string; ceremonie: CeremonieInscription; cle: WebAuthnCredential }
+    | { motif: string; detail?: string }
+  > {
+    const empreinteLien = empreinte(corps.jeton);
+    const ceremonie = prendreCeremonieDeLien(corps.ceremonie, but, empreinteLien);
+    if (ceremonie === undefined) return { motif: 'cérémonie' };
+    const verification = await verifierInscription(corps.reponse, ceremonie.defi);
+    if ('echec' in verification) return { motif: 'webauthn', detail: verification.echec };
+    return { empreinteLien, ceremonie, cle: verification.valeur };
+  }
+
   /** Le nouveau compteur de la clé, si SimpleWebAuthn vérifie l'assertion contre ce défi. */
   async function verifierAssertion(
     reponse: ReponseAuthentification,
@@ -428,16 +447,11 @@ export const routesAuth: FastifyPluginAsync<OptionsRoutesAuth> = async (routes, 
     if (!corps.success) {
       return refuser(reponse, REQUETE, 'corps');
     }
-    const empreinteLien = empreinte(corps.data.jeton);
-    const ceremonie = prendreCeremonieDeLien(corps.data.ceremonie, 'invitation', empreinteLien);
-    if (ceremonie === undefined) {
-      return refuser(reponse, LIEN_INVALIDE, 'cérémonie');
+    const inscription = await inscriptionParLien(corps.data, 'invitation');
+    if ('motif' in inscription) {
+      return refuser(reponse, LIEN_INVALIDE, inscription.motif, inscription.detail);
     }
-    const verification = await verifierInscription(corps.data.reponse, ceremonie.defi);
-    if ('echec' in verification) {
-      return refuser(reponse, LIEN_INVALIDE, 'webauthn', verification.echec);
-    }
-    const cle = verification.valeur;
+    const { empreinteLien, ceremonie, cle } = inscription;
     const userAgent = requete.headers['user-agent'];
     const personne = enTransaction(base, () => {
       const lien = depot.consommerLien(empreinteLien, 'invitation');
@@ -549,16 +563,11 @@ export const routesAuth: FastifyPluginAsync<OptionsRoutesAuth> = async (routes, 
     if (!corps.success) {
       return refuser(reponse, REQUETE, 'corps');
     }
-    const empreinteLien = empreinte(corps.data.jeton);
-    const ceremonie = prendreCeremonieDeLien(corps.data.ceremonie, 'lien', empreinteLien);
-    if (ceremonie === undefined) {
-      return refuser(reponse, LIEN_INVALIDE, 'cérémonie');
+    const inscription = await inscriptionParLien(corps.data, 'lien');
+    if ('motif' in inscription) {
+      return refuser(reponse, LIEN_INVALIDE, inscription.motif, inscription.detail);
     }
-    const verification = await verifierInscription(corps.data.reponse, ceremonie.defi);
-    if ('echec' in verification) {
-      return refuser(reponse, LIEN_INVALIDE, 'webauthn', verification.echec);
-    }
-    const cle = verification.valeur;
+    const { empreinteLien, ceremonie, cle } = inscription;
     const session = enTransaction(base, () => {
       const lien = depot.consommerLien(empreinteLien, 'connexion');
       if (

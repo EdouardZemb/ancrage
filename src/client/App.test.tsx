@@ -1284,6 +1284,18 @@ describe('mes appareils (1e-D7)', () => {
     },
   ];
 
+  /** L'écran des appareils d'Alice, chargé : son signal des passkeys acceptées est parti une fois. */
+  async function ouvrirLesAppareilsDAlice() {
+    serveur.session = ALICE_DE;
+    serveur.passkeys = PASSKEYS;
+    const { signalAllAcceptedCredentials } = telephone();
+    history.replaceState(null, '', '/appareils');
+
+    render(<App />);
+    await waitFor(() => expect(signalAllAcceptedCredentials).toHaveBeenCalledTimes(1));
+    return signalAllAcceptedCredentials;
+  }
+
   /** L'écran des appareils d'Alice : deux passkeys et un lien actif, dont la phrase est rendue. */
   function ouvrirLesAppareilsAvecUnLien(): string {
     serveur.session = ALICE_DE;
@@ -1368,15 +1380,8 @@ describe('mes appareils (1e-D7)', () => {
   });
 
   it('appareils_signale_les_cles_acceptees', async () => {
-    serveur.session = ALICE_DE;
-    serveur.passkeys = PASSKEYS;
-    const { signalAllAcceptedCredentials } = telephone();
-    history.replaceState(null, '', '/appareils');
-
-    render(<App />);
-
     // Après le chargement : le téléphone apprend les passkeys que le serveur accepte encore.
-    await waitFor(() => expect(signalAllAcceptedCredentials).toHaveBeenCalledTimes(1));
+    const signalAllAcceptedCredentials = await ouvrirLesAppareilsDAlice();
     expect(signalAllAcceptedCredentials).toHaveBeenLastCalledWith({
       rpId: location.hostname,
       userId: identifiantUtilisateur(ALICE),
@@ -1456,13 +1461,7 @@ describe('mes appareils (1e-D7)', () => {
     // téléphone (1e-R15) : l'écran nomme sa personne, le serveur refuse, rien n'est signalé.
     const base = page.base as BaseLocale;
     await memoriserMoi(base, ALICE_DE);
-    serveur.session = ALICE_DE;
-    serveur.passkeys = PASSKEYS;
-    const { signalAllAcceptedCredentials } = telephone();
-    history.replaceState(null, '', '/appareils');
-
-    render(<App />);
-    await waitFor(() => expect(signalAllAcceptedCredentials).toHaveBeenCalledTimes(1));
+    const signalAllAcceptedCredentials = await ouvrirLesAppareilsDAlice();
     serveur.session = BERTHE_FR;
 
     // Supprimer une passkey relit la liste, désormais sous la session de Berthe.

@@ -767,6 +767,14 @@ function constructeur() {
   return { evenements, ajouter };
 }
 
+/** Le 5 janvier, en saisie : 15 fautes, puis `autres` réponses justes à d'autres unités. */
+function quinzeFautesEtDAutres(autres: number) {
+  const j = constructeur();
+  for (let i = 0; i < 15; i++) j.ajouter(5, `f${i}`, false, 'saisie');
+  for (let i = 0; i < autres; i++) j.ajouter(5, `x${i}`, true, 'saisie');
+  return j;
+}
+
 test('un_mode_dont_le_reste_est_refuse_ne_s_affiche_pas_seul_dans_les_reprises', () => {
   // A : 40 premières réponses en saisie, 10 reprises en saisie et 10 en retournée. B et C : 5
   // premières réponses en saisie, 10 reprises en saisie, 10 en retournée, puis 20 réponses en
@@ -864,9 +872,7 @@ test('apres_un_jour_de_faute_est_omis_si_le_reste_d_un_mode_est_refuse', () => {
   // réponses en saisie : « Réponse tapée » vaut [90,30,30] (15 + 60 + 15 pour la première), les retours [15,15,15], et le
   // reste [75,15,15] est refusé (71 %).
   const journaux = [60, 0, 0].map((autres) => {
-    const j = constructeur();
-    for (let i = 0; i < 15; i++) j.ajouter(5, `f${i}`, false, 'saisie');
-    for (let i = 0; i < autres; i++) j.ajouter(5, `x${i}`, true, 'saisie');
+    const j = quinzeFautesEtDAutres(autres);
     for (let i = 0; i < 15; i++) j.ajouter(6, `f${i}`, true, 'saisie');
     return j.evenements;
   });
@@ -1171,9 +1177,7 @@ test('un_reste_de_mode_venu_du_lendemain_omet_le_lendemain_sans_fondre_les_modes
   // Comme le cas où « Réponse tapée » a un reste refusé à cause des retours, avec en plus 10
   // reprises « choix » par personne, affichées seules : le tableau des modes n'a pas à changer.
   const journaux = [60, 0, 0].map((autres) => {
-    const j = constructeur();
-    for (let i = 0; i < 15; i++) j.ajouter(5, `f${i}`, false, 'saisie');
-    for (let i = 0; i < autres; i++) j.ajouter(5, `x${i}`, true, 'saisie');
+    const j = quinzeFautesEtDAutres(autres);
     for (let i = 0; i < 10; i++) {
       j.ajouter(5, `c${i}`, true, 'choix');
       j.ajouter(5, `c${i}`, true, 'choix');

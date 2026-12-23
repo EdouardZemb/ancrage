@@ -8,7 +8,7 @@ import type { Depot, PersonneEnregistree, SessionEnregistree } from './comptes/d
 import { empreinte, nouveauJeton } from './comptes/jetons.js';
 import { demanderOptionsDeLien, jetonDuLien } from './comptes/liens.fixture.js';
 import { ajouterPasskeyDeTest } from './comptes/passkey.fixture.js';
-import { POINT_DE_CONTROLE_INCOMPLET } from './comptes/suppression.js';
+import { attendreAvertissementSansSecret } from './comptes/suppression.fixture.js';
 import { ORIGINE_DE_TEST } from './comptes/webauthn.fixture.js';
 import { installerEnvironnement, profilsDeTest, T0 } from './environnement.fixture.js';
 import { creerDepotJournal } from './journal/depot-journal.js';
@@ -92,6 +92,18 @@ async function appeler(
     ...(corps === undefined ? {} : { payload: corps as object }),
     ...(jeton === undefined ? {} : { cookies: { ancrage_session: jeton } }),
   });
+}
+
+/** Une personne connectée, dont le compte disparaît pendant sa prochaine requête. */
+function appDUnCompteDisparu() {
+  const app = creerAppDeTest();
+  const personne = creerPersonne('Lernende Test');
+  const { jeton } = connecter(personne);
+  // Une autre requête supprime le compte entre le contrôle de la session et la route.
+  app.addHook('preHandler', async () => {
+    base.sqlite.prepare('delete from personne where id = ?').run(personne.id);
+  });
+  return { app, personne, jeton };
 }
 
 /** Le cookie de session que la réponse efface, s'il le fait. */
@@ -414,13 +426,7 @@ describe('PATCH /api/moi', () => {
   });
 
   it('patch_moi_d_un_compte_disparu_404_et_efface_le_cookie', async () => {
-    const app = creerAppDeTest();
-    const personne = creerPersonne('Lernende Test');
-    const { jeton } = connecter(personne);
-    // Une autre requête supprime le compte entre le contrôle de la session et la route.
-    app.addHook('preHandler', async () => {
-      base.sqlite.prepare('delete from personne where id = ?').run(personne.id);
-    });
+    const { app, jeton } = appDUnCompteDisparu();
 
     const reponse = await appeler(app, 'PATCH', '/api/moi', { jeton, corps: { langue: 'fr' } });
 
@@ -504,17 +510,12 @@ describe('DELETE /api/moi', () => {
     // La suppression a bien eu lieu ; le journal avertit, sans rien citer de la personne.
     expect(reponse.statusCode).toBe(204);
     expect(depot.personne(personne.id)).toBeUndefined();
-    const avertissements = journalServeur.lignes.filter((ligne) =>
-      ligne.includes(POINT_DE_CONTROLE_INCOMPLET),
-    );
-    expect(avertissements).toHaveLength(1);
-    expect(JSON.parse(avertissements[0] as string)).toMatchObject({
-      level: 40,
-      msg: POINT_DE_CONTROLE_INCOMPLET,
-    });
-    for (const secret of [personne.id, 'Témoin-Zoé-7f3a', jeton, empreinte(jeton)]) {
-      expect(avertissements[0]).not.toContain(secret);
-    }
+    attendreAvertissementSansSecret(journalServeur.lignes, [
+      personne.id,
+      'Témoin-Zoé-7f3a',
+      jeton,
+      empreinte(jeton),
+    ]);
   });
 
   it('supprimer_mon_compte_proprietaire_refuse', async () => {
@@ -598,13 +599,7 @@ describe('DELETE /api/moi', () => {
   });
 
   it('supprimer_mon_compte_deja_supprime_404', async () => {
-    const app = creerAppDeTest();
-    const personne = creerPersonne('Lernende Test');
-    const { jeton } = connecter(personne);
-    // Une autre requête supprime le compte entre le contrôle de la session et la route.
-    app.addHook('preHandler', async () => {
-      base.sqlite.prepare('delete from personne where id = ?').run(personne.id);
-    });
+    const { app, personne, jeton } = appDUnCompteDisparu();
 
     const reponse = await appeler(app, 'DELETE', '/api/moi', {
       jeton,

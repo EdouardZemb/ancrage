@@ -194,6 +194,7 @@ questions :
 
 ## Les suites
 
+  Réglé le 23/12/2026 (ancrage#11) : la liste rend le focus au bouton « Ergebnis » de la fiche.
 - **Dans « Au prochain passage » (ancrage-donnees#156)** :
   - le contraste des pastilles, à corriger dans les jetons de couleur ;
   - le focus au retour à la liste ;

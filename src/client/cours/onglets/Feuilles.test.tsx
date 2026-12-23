@@ -582,6 +582,25 @@ describe('Feuilles', () => {
     expect(score(lignes()[0])).toBe('1/3 richtig');
   });
 
+  it('zurueck_de_l_ergebnis_rend_le_focus_a_son_bouton', () => {
+    rendreDansUnCoursVivant(<Feuilles />, contexteDe(['fb000021', true], ['fb000001', true]));
+    const zurueck = () =>
+      fireEvent.click(
+        screen.getAllByRole('button', { name: t.feuilles_zurueck })[0] as HTMLElement,
+      );
+    // À l'ouverture de l'onglet, la liste ne prend pas le focus.
+    expect(document.activeElement).toBe(document.body);
+
+    ouvrirLaUnit2(t.feuilles_ergebnis);
+    zurueck();
+    expect(document.activeElement).toBe(bouton(lignes()[0], t.feuilles_ergebnis));
+
+    // Le retour du déroulé, lui, ne va pas au bouton de la vue ouverte avant.
+    ouvrirLaUnit2(t.feuilles_weitermachen);
+    zurueck();
+    expect(document.activeElement).not.toBe(bouton(lignes()[0], t.feuilles_ergebnis));
+  });
+
   it('ergebnis_n_est_pas_une_seance', () => {
     const { contexte, seance } = avecSeance(contexteDe(['fb000021', true]));
     rendreDansUnCoursVivant(<Feuilles />, contexte);

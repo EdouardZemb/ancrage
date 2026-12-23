@@ -52,6 +52,33 @@ it('trou_sans_liste_canonique', () => {
   expect(trouJuste('Servix', 'Cervix', false)).toBe(false);
 });
 
+it('trou_intervalle_de_nombres_ecrit_autrement_juste', () => {
+  for (const saisie of ['4-6', '4 - 6', '4–6', '4 – 6', '4 bis 6', '4 Bis 6', '4bis6']) {
+    expect(trouJuste(saisie, '4-6', false), saisie).toBe(true);
+    expect(trouJuste('4-6', saisie, false), saisie).toBe(true);
+  }
+  expect(trouJuste('10 bis 12 Tassen', '10–12 Tassen', false)).toBe(true);
+  expect(trouJuste('1-2 oder 4-6', '1 bis 2 oder 4 bis 6', false)).toBe(true);
+});
+
+it('trou_intervalle_d_autres_nombres_faux', () => {
+  expect(trouJuste('4 bis 5', '4-6', false)).toBe(false);
+  expect(trouJuste('3 bis 6', '4-6', false)).toBe(false);
+  expect(trouJuste('4 6', '4-6', false)).toBe(false);
+  expect(trouJuste('46', '4-6', false)).toBe(false);
+  expect(trouJuste('4 und 6', '4-6', false)).toBe(false);
+});
+
+it('trou_tiret_ou_bis_entre_des_mots_compte', () => {
+  expect(trouJuste('Topf bis Deckel', 'Topf-Deckel', false)).toBe(false);
+  expect(trouJuste('Topf bis 6', 'Topf-6', false)).toBe(false);
+  expect(trouJuste('4 bis Topf', '4-Topf', false)).toBe(false);
+});
+
+it('trou_avec_liste_intervalle_exact', () => {
+  expect(trouJuste('4 bis 6', '4-6', true)).toBe(false);
+});
+
 it('trou_avec_liste_exact', () => {
   expect(trouJuste('Cervix', 'Cervix', true)).toBe(true);
   expect(trouJuste('Zervix', 'Cervix', true)).toBe(false);

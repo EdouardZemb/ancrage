@@ -1075,7 +1075,8 @@ Comment l'application juge une réponse (F1-D4, F1-D5), dans l'onglet comme dans
 - **Trous sans liste** : chaque trou se compare comme une réponse de carte dans la Prüfung (`canonique`, sans « ue » ni
   faute tolérée). La casse,
   les guillemets, la ponctuation de fin (`. … ! ?`), les tirets de bord, ae/ä et oe/ö ne comptent
-  pas ; la virgule, les deux-points et les parenthèses comptent. Enfin, la lettre c se confond
+  pas ; la virgule, les deux-points et les parenthèses comptent. Entre deux nombres, « bis »,
+  « - » et « – » se valent, avec ou sans espaces : « 4 bis 6 » est juste pour « 4-6 ». Enfin, la lettre c se confond
   avec k (avec z devant e, i, y, ä, ö). Ainsi « c » est jugé juste pour un trou dont la réponse
   est « k » : une phrase qui porte sur ces lettres gagne à avoir une `liste`.
 - **Trous avec liste, QCM, vrai/faux** : le choix doit être l'option, à l'identique.

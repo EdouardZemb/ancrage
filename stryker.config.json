@@ -46,6 +46,8 @@
   "reporters": ["clear-text", "progress", "html", "json"],
   "htmlReporter": { "fileName": "reports/mutation/mutation.html" },
   "vitest": { "configFile": "vitest.mutation.config.ts" },
+  "timeoutMS": 120000,
+  "timeoutMS_comment": "Un mutant du chargement (statique) relance toute la suite. Avec les 5 s par défaut, un tel survivant pouvait dépasser le délai, et comptait alors comme tué : la passe était verte ou rouge au hasard. Une vraie boucle sans fin s'arrête avant, à la limite de passages de Stryker (« Hit limit reached »).",
   "tsconfigFile": "tsconfig.stryker-sans-reecriture.json",
   "tsconfigFile_comment": "Stryker réécrit le tsconfig avec l'API JavaScript de TypeScript, absente de TypeScript 7 (compilateur natif). Notre tsconfig.json n'a ni extends ni references hors du dépôt : la réécriture ne changerait rien. Ce fichier n'existe pas exprès, pour que Stryker saute la réécriture. Relu au lot 2c avec Stryker 10.0.0 : sans lui, « ts.parseConfigFileTextToJson is not a function »."
 }

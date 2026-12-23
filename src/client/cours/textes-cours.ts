@@ -9,6 +9,7 @@
  * `texte-annote`, `exercices` et `examen` n'ont pas de libellé ici : ils prennent le titre de leur
  * module (décision 19).
  */
+import { morceauxDePhrase } from '../../domaine/contenu/feuille.js';
 import { jourAffiche } from '../../domaine/seances/semestre.js';
 
 const de = {
@@ -703,5 +704,12 @@ export function formatsDuCours(langue: string): FormatsDuCours {
 export function formater(modele: string, valeurs: Record<string, string | number>): string {
   return modele.replace(/\{([a-z_]+)\}/g, (repere, nom: string) =>
     Object.hasOwn(valeurs, nom) ? String(valeurs[nom]) : repere,
+  );
+}
+
+/** Une phrase telle qu'un nom accessible la dit : chaque « ___ » y devient « Lücke n ». */
+export function phraseLue(texte: string, t: Record<CleTexteCours, string>): string {
+  return morceauxDePhrase(texte).reduce(
+    (lue, morceau, n) => lue + formater(t.feuilles_luecke, { n }) + morceau,
   );
 }

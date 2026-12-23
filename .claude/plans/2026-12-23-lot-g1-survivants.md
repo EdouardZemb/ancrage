@@ -23,10 +23,12 @@ et non dans `docs/modele/methode.md`, qui est géré par le modèle.
 
 ## Les décisions
 
-- **G1-D1. Ce que la porte refuse.** Un mutant `Survived` ou `NoCoverage`. Un mutant `Ignored` sans
-  raison : vide, ou celle que Stryker met à la place d'une raison absente (« Ignored using a
-  comment »). Une annotation sans `next-line`, ou qui nomme `all` : elle tairait plus que sa ligne
-  ou que son mutateur, survivants à venir compris.
+- **G1-D1. Ce que la porte refuse.** Un mutant `Survived` ou `NoCoverage`. Un mutant `Ignored`
+  dont la raison ne se retrouve pas dans une annotation `next-line` de la source, au-dessus de lui,
+  qui nomme son mutateur : c'est le cas d'une raison absente (Stryker écrit « Ignored using a
+  comment »), et d'un mutant tu par la configuration (`excludedMutations`, `ignoreStatic`, un
+  greffon). Une annotation sans `next-line`, ou qui nomme `all` : elle tairait plus que sa ligne ou
+  que son mutateur, survivants à venir compris.
 - **G1-D2. Ce qui n'est pas un rapport refuse.** Un fichier absent, un JSON illisible, une forme
   inattendue, un rapport sans aucun mutant, un état inconnu ou `Pending` : code 1. `Killed`,
   `Timeout`, `RuntimeError` et `CompileError` passent, comme dans le score de Stryker.
@@ -38,7 +40,9 @@ et non dans `docs/modele/methode.md`, qui est géré par le modèle.
   décision, un coût) se tue, même s'il ne change pas le résultat. Un repli que seul le typage
   demande se retire quand le code reste aussi clair. Le reste s'annote. Une annotation couvre tous
   les mutants du même mutateur sur la ligne : l'expression visée est mise seule sur sa ligne quand
-  elle voisine avec des mutants tués, et sinon la raison dit lequel est équivalent.
+  elle voisine avec des mutants tués, et sinon la raison dit lequel est équivalent et quel test tient
+  l'autre. Stryker compare la ligne où commence l'expression : l'opérande de gauche commence avec la
+  condition entière, et ne s'isole pas. Il passe à droite avant d'être annoté.
 - **G1-D5. Le comportement ne change pas.** Aucun fichier de `src/` ne change de résultat ; aucune
   version n'est à étiqueter pour ce lot, et rien n'est à essayer sur un téléphone.
 
@@ -48,16 +52,16 @@ et non dans `docs/modele/methode.md`, qui est géré par le modèle.
 |---|---|---|
 | `cartes/saisie.ts` 58 | 1 | annoté, le repli `?? []` seul sur sa ligne |
 | `feuilles/deroulement.ts` 91 | 2 | tués : un genre inconnu en modes `erreurs` et `nouveaux` |
-| `feuilles/saisies.ts` 51 | 1 | tué : un horodatage dans un tableau est refusé |
+| `feuilles/saisies.ts` 51 | 1 | tué : un `saisiA` qui ne se convertit pas en texte est ignoré, sans lever |
 | `feuilles/saisies.ts` 129 | 1 | tué : avec une liste, l'option exacte (F1-D4) |
 | `feuilles/saisies.ts` 134 | 1 | annoté : sortir du `switch` rend aussi `undefined` |
 | `journal/evenement.ts` 105, 113 | 2 | tués : un examen qui porterait un `mode` |
 | `journal/evenement.ts` 340 | 1 | annoté : à égalité, `egal` est posé et la place sautée |
 | `progression/etat-tenu.ts` 135 | 1 | annoté : `NaN` et 0 laissent la même place au départage |
 | `progression/etat.ts` 107 | 1 | annoté, seul sur sa ligne : `null <= jour` est faux |
-| `progression/fsrs.ts` 99 | 2 | le test d'`undefined` retiré ; `>=` annoté |
+| `progression/fsrs.ts` 99 | 2 | `at(-1) ?? local` remplace le test d'`undefined` ; `>=` annoté |
 | `progression/fsrs.ts` 135 | 1 | tué : la carte neuve naît au jour de la réponse |
-| `progression/ordonnanceur.ts` 75 | 1 | le test d'`undefined` retiré |
+| `progression/ordonnanceur.ts` 75 | 1 | un `Set<string \| undefined>` remplace le test |
 | `progression/reglages.ts` 39 | 5 | `typeof` retiré ; tués par un espion sur la bibliothèque |
 | `seances/feuilles.ts` 72 à 74 | 4 | annotés : le défaut rend la même liste vide |
 | `seances/heute.ts` 137, 138 | 5 | tués : le comparateur, exporté, éprouvé dans les deux sens |
@@ -65,7 +69,7 @@ et non dans `docs/modele/methode.md`, qui est géré par le modèle.
 | `acces/index.ts` 135 | 1 | tué : sans en-tête, le registre n'est pas interrogé |
 | `acces/index.ts` 170 | 1 | une garde de type remplace les deux tests |
 | `acces/index.ts` 205 | 1 | le `typeof` retiré : `Map.get(undefined)` ne trouve rien |
-| `acces/index.ts` 207 | 1 | annoté, seul sur sa ligne : `peut` refuse déjà un cours absent |
+| `acces/index.ts` 207 | 1 | annoté, passé à droite de `peut`, qui refuse déjà un cours absent |
 
 ## Mécanismes annoncés
 
@@ -80,19 +84,26 @@ et non dans `docs/modele/methode.md`, qui est géré par le modèle.
 
 ## Outils et cas limites
 
-- Stryker — une annotation sans raison donne « Ignored using a comment », et `: ` suivi de rien une
-  raison vide — `une_annotation_sans_raison_est_refusee_sur_un_vrai_instrumenteur`
+- Stryker — une annotation sans raison donne « Ignored using a comment » ; avec `: ` suivi de rien,
+  la raison est vide et le mutant est éprouvé comme les autres — `une_annotation_sans_raison_est_refusee_sur_un_vrai_instrumenteur`
 - Stryker — un mutant qu'aucun test n'atteint est `NoCoverage`, pas `Survived` —
   `un_mutant_sans_couverture_est_refuse`
 - Stryker — une annotation sans `next-line` vaut jusqu'à la fin du fichier —
   `une_annotation_sans_next_line_est_refusee`
+- Stryker — il lit une annotation dont le texte commence à la ligne qui suit `/*` —
+  `une_annotation_sans_next_line_est_refusee`
+- Stryker — il tait un mutant par sa configuration, avec une raison à lui —
+  `un_mutant_ignore_sans_annotation_dans_la_source_est_refuse`
 
 ## Effets cherchés
 
 - Tout survivant refuse — chaque PR qui touche un chemin de `mutation.yml`, Dependabot compris, et
   la passe du lundi — la passe de la PR d'implémentation est verte sur les deux groupes
 - `scripts/survivants.ts` décide d'un contrôle — la liste `paths` de `mutation.yml` — le script y
-  est ajouté, et la passe se relance quand il change
+  est ajouté avec les deux configurations de vitest, et la passe se relance quand ils changent
+- Un test du client peut être le seul à tuer un mutant du domaine — une PR qui ne touche que
+  `src/client/` ne lance pas la mutation — limite acceptée : la passe du lundi le montre, et la
+  clôture l'écrit dans `docs/conception/lot-g1.md`
 - Une promesse de coût se garde par un test qui observe le travail — `CLAUDE.md`, « Méthode » —
   relu à la revue finale, et `documentation.py --memoire` reste sous le budget
 - Le rapport JSON s'écrit aussi au poste — `reports/`, déjà ignoré par git — `git status` reste

@@ -846,6 +846,32 @@ it('un_module_vide_n_est_pas_de_l_examen', () => {
     }),
   });
   expect(modulesDeLExamen(vides)).toEqual(['feuilles']);
+
+  // Un vide à côté d'un plein n'ôte rien : le tirage saute le vide, la case nomme le module.
+  const melanges = preparerCours({
+    ...servi,
+    modules: servi.modules.flatMap((m) => {
+      if (m.type === 'schema') return [{ ...m, id: 'sch00099', points: [] }, m];
+      if (m.type === 'exercices') {
+        const [famille] = m.familles;
+        if (famille === undefined) throw new Error('famille attendue');
+        return [{ ...m, familles: [{ ...famille, code: 'vide', exercices: [] }, ...m.familles] }];
+      }
+      return [m];
+    }),
+  });
+  expect(modulesDeLExamen(melanges)).toEqual(['schemas', 'textes', 'exercices', 'feuilles']);
+
+  // Un texte sans mot à traduire est là, mais ne donne aucune question à l'examen.
+  const sansJeton = preparerCours({
+    ...servi,
+    modules: servi.modules.map((m) =>
+      m.type === 'texte-annote'
+        ? { ...m, textes: m.textes.map((texte) => ({ ...texte, segments: [] })) }
+        : m,
+    ),
+  });
+  expect(modulesDeLExamen(sansJeton)).toEqual(['schemas', 'exercices', 'feuilles']);
 });
 
 it('modules_de_l_examen_dans_l_ordre_du_cours', () => {

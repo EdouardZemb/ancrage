@@ -121,6 +121,17 @@ describe('Accueil', () => {
     expect(await coursLocal(base, ALICE, UN)).toEqual(servi(UN));
   });
 
+  it('un_contenu_illisible_n_ecrase_pas_la_copie', async () => {
+    await enregistrerCours(base, ALICE, servi(UN));
+    await ajouterEvenement(base, ALICE, due(UN));
+    vi.mocked(lireCours).mockImplementation(async (id) =>
+      id === UN ? ({ id } as CoursServi) : servi(id),
+    );
+    afficher();
+    await attendre([`Kurs ${UN}Heute 1 fällig`, `Kurs ${DEUX}Noch nicht begonnen`]);
+    expect(await coursLocal(base, ALICE, UN)).toEqual(servi(UN));
+  });
+
   it('une_panne_sur_un_cours_ne_prive_pas_les_autres_de_leur_compte', async () => {
     const journal = vi.spyOn(console, 'error').mockImplementation(() => {});
     vi.mocked(synchroniserCours).mockImplementation(async (b, personne, cours) => {
@@ -129,7 +140,7 @@ describe('Accueil', () => {
       return { etat: 'a_jour', enAttente: 0 };
     });
     afficher();
-    await attendre([`Kurs ${UN}Noch nicht auf diesem Gerät`, `Kurs ${DEUX}Noch nicht begonnen`]);
+    await attendre([`Kurs ${UN}Noch nicht abgeglichen`, `Kurs ${DEUX}Noch nicht begonnen`]);
     expect(journal).toHaveBeenCalledTimes(1);
   });
 

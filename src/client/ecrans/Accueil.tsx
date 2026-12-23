@@ -60,6 +60,11 @@ interface Tour {
   perdreLaSession(): void;
 }
 
+/** Une panne du stockage ou d'un calcul sur un cours : son lien reste, et le tour continue. */
+function signaler(erreur: unknown): void {
+  console.error('ancrage : l’accueil n’a pas pu compter ce qui est dû', erreur);
+}
+
 /** Range le contenu du cours tel que le serveur le sert aujourd'hui. */
 async function prendreLeContenu(
   base: BaseLocale,
@@ -90,7 +95,11 @@ async function mettreAJour(
     // Un contenu introuvable ou illisible : la synchronisation dira si le droit est retiré.
   }
   if (!tour.actif()) return false;
-  const { etat } = await synchroniserCours(base, personne, id);
+  // Une panne n'empêche pas de recompter : le contenu vient d'être rangé.
+  const { etat } = await synchroniserCours(base, personne, id).catch((erreur) => {
+    signaler(erreur);
+    return { etat: 'erreur' as const };
+  });
   if (!tour.actif()) return false;
   if (etat === 'indisponible') {
     tour.retirer(id);
@@ -133,25 +142,21 @@ async function faireLeTour(personne: string, tour: Tour): Promise<void> {
     return;
   }
   for (const { id } of cours) {
-    await sansArreterLeTour(async () => {
+    try {
       tour.dire(id, await etatSurLAppareil(base, personne, id, aujourdhuiLocal()));
-      return true;
-    });
+    } catch (erreur) {
+      signaler(erreur);
+      tour.dire(id, { etat: 'non_synchronise' });
+    }
   }
   if (!duReseau) return;
   for (const { id } of cours) {
     if (!tour.actif()) return;
-    if (!(await sansArreterLeTour(() => mettreAJour(base, personne, id, tour)))) return;
-  }
-}
-
-/** Une panne du stockage ou d'un calcul sur un cours : son lien reste, et le tour continue. */
-async function sansArreterLeTour(faire: () => Promise<boolean>): Promise<boolean> {
-  try {
-    return await faire();
-  } catch (erreur) {
-    console.error('ancrage : l’accueil n’a pas pu compter ce qui est dû', erreur);
-    return true;
+    try {
+      if (!(await mettreAJour(base, personne, id, tour))) return;
+    } catch (erreur) {
+      signaler(erreur);
+    }
   }
 }
 

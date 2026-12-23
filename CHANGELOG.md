@@ -12,7 +12,7 @@ données : leurs renvois `ancrage-donnees#NNN` désignent ses issues, qui y rest
 
 ## Lot L1 — 2026-12-23
 
-Le lot L1 rend les couleurs lisibles et fait annoncer les réponses (ancrage#11). Ses décisions sont
+Le lot L1 rend les couleurs lisibles et fait annoncer les réponses (ancrage#179). Ses décisions sont
 dans `docs/conception/lot-l1.md` :
 - cinq couleurs du mode clair foncent : liens, pastilles, verdicts et texte discret passent au
   contraste de 4,5:1 ; un test lit `styles.css` et refuse une couleur trop pâle, dans les deux modes

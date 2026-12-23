@@ -1,4 +1,4 @@
-# Lot L1 : des couleurs lisibles et des réponses annoncées
+# Lot L1 : des couleurs lisibles et des réponses annoncées (ancrage#179)
 
 Le lot L1 rend l'application lisible en mode clair, et dit à un lecteur d'écran si une réponse est
 juste, et quelle était la bonne. Son plan, à tâches et sans tranches, a été supprimé à la clôture ; ce

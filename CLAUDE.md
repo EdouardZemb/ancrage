@@ -32,7 +32,7 @@ décisions numérotées, dans `docs/conception/lot-<n>.md`.
 l'enseignante est donné, et le cours s'ouvre sans relecture préalable, par la dérogation écrite dans
 son manifeste (invariant 9). Reste l'ouverture, par les gestes d'ancrage-donnees#9.
 
-**La dernière chose faite** est le lot L1 (ancrage#11) : en mode clair, tout texte passe au contraste
+**La dernière chose faite** est le lot L1 (ancrage#179) : en mode clair, tout texte passe au contraste
 de 4,5:1, et un lecteur d'écran dit si une réponse est juste, et quelle était la bonne. Avant lui, le
 lot Q1 (ancrage#164) : `contenus:verifier` avertit d'une question trop pauvre en choix, et la Prüfung
 passe par la mutation. Avant encore, le lot P1 (ancrage#35) : l'accueil liste les cours d'une personne

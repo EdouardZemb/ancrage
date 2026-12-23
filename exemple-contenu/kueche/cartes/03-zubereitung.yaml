@@ -31,10 +31,12 @@ cartes:
     type: "t"
     recto: "auswallen"
     verso: "Teig mit dem Wallholz flach rollen"
+    emploie: ["e9h6gpkb"]
   - id: "pfgv04n3"
     type: "t"
     recto: "panieren"
     verso: "in Mehl, Ei und Paniermehl wenden"
+    emploie: ["pr2qqv76"]
   - id: "nn87mkdj"
     type: "t"
     recto: "pochieren"

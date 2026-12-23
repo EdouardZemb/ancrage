@@ -32,6 +32,7 @@
     "src/domaine/seances/schemas.ts",
     "src/domaine/seances/textes.ts",
     "src/domaine/contenu/analyse-manuels.ts",
+    "src/domaine/contenu/notions.ts",
     "src/domaine/cours/manuels.ts",
     "src/domaine/cartes/saisie.ts",
     "src/domaine/notice.ts",

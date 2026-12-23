@@ -6,6 +6,7 @@ import { analyserContenus } from '../../domaine/contenu/analyse.js';
 import type { ErreurContenu } from '../../domaine/contenu/erreurs.js';
 import { nouvelIdentifiant } from '../../domaine/contenu/identifiants.js';
 import type { Cours, ResultatContenus } from '../../domaine/contenu/modele.js';
+import { avertissementsDeNotions, rapportDeNotions } from '../../domaine/contenu/notions.js';
 import {
   ajouterAuVerrou,
   comparerVerrous,
@@ -37,6 +38,7 @@ const USAGE = [
   `  toute commande accepte --contenu <dossier> (${DOSSIER_DE_CONTENU_PAR_DEFAUT} par défaut)`,
   '  un chemin donné se lit depuis le dossier courant ; un chemin par défaut, depuis la racine du dépôt',
   '  verifier [--base <réf>]   contrôle le contenu ; avec --base, compare ids.lock à celui de <réf>',
+  '  notions                   écrit le graphe des liens « emploie » de chaque cours',
   '  id [n]                    tire n identifiants neufs (1 par défaut)',
   "  verrouiller               ajoute à ids.lock les identifiants du contenu qui n'y sont pas",
   `  reference --references <dossier> [--verifier]   écrit <cours>.reference.json pour chaque cours, et ${FICHIER_REFERENCE_NOTICE}, dans dossier (obligatoire, sans défaut) ; avec --verifier, compare sans écrire`,
@@ -178,8 +180,11 @@ function commandeVerifier(base: string | undefined, dossier: string, sortie: Sor
     }
   }
   if (erreurs.length > 0) return afficherErreurs(sortie, erreurs);
-  // Des avertissements ne sont pas des erreurs : le contenu reste conforme.
-  const avertissements = resultat.cours.flatMap(avertissementsDeChoix);
+  // Des avertissements ne sont pas des erreurs : le contenu reste conforme (N1-D6, Q1-D2).
+  const avertissements = resultat.cours.flatMap((cours) => [
+    ...avertissementsDeNotions(cours),
+    ...avertissementsDeChoix(cours),
+  ]);
   for (const avertissement of avertissements) {
     sortie.out(`avertissement : ${formaterErreur(avertissement)}`);
   }
@@ -187,6 +192,29 @@ function commandeVerifier(base: string | undefined, dossier: string, sortie: Sor
   sortie.out(
     `contenus valides (${nomDuDossier(dossier)}) : ${resultat.cours.length} cours, ${resultat.identifiants.size} identifiants.`,
   );
+  return SORTIE_OK;
+}
+
+/** Le nombre de notions que `notions` cite parmi les plus employées. */
+const NOTIONS_CITEES = 10;
+
+/** Écrit le graphe de chaque cours (N1-D7). Un outil du poste : il cite les rectos. */
+function commandeNotions(contenu: string, sortie: Sortie): number {
+  const resultat = chargerContenus(contenu);
+  if (resultat.erreurs.length > 0) return afficherErreurs(sortie, resultat.erreurs);
+  for (const cours of resultat.cours) {
+    const { cartes, liens, employees, chaine, isolees } = rapportDeNotions(cours.modules);
+    sortie.out(`${cours.dossier} : ${cartes} cartes, ${liens} liens « emploie ».`);
+    if (liens === 0) continue;
+    sortie.out('  les plus employées :');
+    for (const { carte, par } of employees.slice(0, NOTIONS_CITEES)) {
+      sortie.out(`    ${par} × ${carte.recto}`);
+    }
+    sortie.out(`  la plus longue chaîne (${chaine.length} cartes) :`);
+    sortie.out(`    ${chaine.map((carte) => carte.recto).join(' → ')}`);
+    sortie.out(`  sans lien (${isolees.length} cartes) :`);
+    for (const carte of isolees) sortie.out(`    ${carte.recto}`);
+  }
   return SORTIE_OK;
 }
 
@@ -425,6 +453,7 @@ function estUneValeur(argument: string | undefined): argument is string {
 /** Les options que chaque commande admet. */
 const OPTIONS_ADMISES: Record<string, readonly string[]> = {
   verifier: ['--contenu', '--base'],
+  notions: ['--contenu'],
   id: ['--contenu'],
   verrouiller: ['--contenu'],
   reference: ['--contenu', '--references', '--verifier'],
@@ -450,6 +479,8 @@ export async function executer(
         return positionnels.length === 0
           ? commandeVerifier(options.base, contenu, sortie)
           : afficherUsage(sortie);
+      case 'notions':
+        return positionnels.length === 0 ? commandeNotions(contenu, sortie) : afficherUsage(sortie);
       case 'id': {
         const n = lireNombre(positionnels);
         return n === undefined ? afficherUsage(sortie) : commandeId(n, contenu, sortie);

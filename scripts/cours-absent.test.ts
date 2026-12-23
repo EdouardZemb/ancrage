@@ -25,7 +25,7 @@ import {
 const RACINE = fileURLToPath(new URL('..', import.meta.url));
 const SCRIPT = join(RACINE, 'scripts', 'cours-absent.ts');
 // Un texte du cours d'exemple, jamais du vrai cours.
-const TEXTE_DU_COURS = 'Gerät zum Schlagen von Rahm und Eiweiss';
+const TEXTE_DU_COURS = 'Gerät zum Schlagen von Eiweiss und Sahne';
 const EN_TETE = '# textes tolérés\n';
 
 let dossier: string;

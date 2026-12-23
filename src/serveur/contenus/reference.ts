@@ -75,6 +75,12 @@ export interface Reference {
     derogation: { motif: string; date: string } | null;
     statuts: ({ module: string } & CompteDesStatuts)[];
   };
+  /** Le graphe des notions (N1-D9), seulement si le cours en écrit une clé. */
+  notions?: {
+    public?: string;
+    acquis?: string[];
+    liens: { carte: string; emploie: string[] }[];
+  };
   /** `manuel`, `chapitre` et `unit` ne sont écrits que si le module les porte. */
   chapitres: {
     module: string;
@@ -220,6 +226,25 @@ function modulesParType(cours: Cours) {
   return rangees;
 }
 
+function notionsDeReference(
+  cours: Cours,
+  modules: readonly ModuleCartes[],
+): Pick<Reference, 'notions'> {
+  const liens = modules.flatMap((module) =>
+    module.cartes.flatMap(({ id, emploie }) =>
+      emploie === undefined ? [] : [{ carte: id, emploie: [...emploie] }],
+    ),
+  );
+  if (cours.public === undefined && liens.length === 0) return {};
+  return {
+    notions: {
+      ...(cours.public === undefined ? {} : { public: cours.public }),
+      ...(cours.acquis === undefined ? {} : { acquis: [...cours.acquis] }),
+      liens,
+    },
+  };
+}
+
 /** Calcule la référence d'un cours dont l'analyse n'a donné aucune erreur. */
 export function calculerReference(cours: Cours): Reference {
   const modules = modulesParType(cours);
@@ -285,6 +310,7 @@ export function calculerReference(cours: Cours): Reference {
         return compte === undefined ? [] : [{ module: module.id, ...compte }];
       }),
     },
+    ...notionsDeReference(cours, cartes),
     chapitres: cartes.map((module) => ({
       module: module.id,
       numero: module.numero,

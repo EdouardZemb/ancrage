@@ -531,6 +531,22 @@ it('aide_et_confondu_avec_servis_pour_la_carte_qui_les_porte_et_pour_elle_seule'
   expect(coursServiUtilisable(servi)).toBe(true);
 });
 
+it('le_graphe_des_notions_n_est_pas_servi', () => {
+  const fichiers = modifier(
+    exempleDeCours(),
+    'essai/cartes/02-vorsilben.yaml',
+    AIDES.avant,
+    `${AIDES.avant}\n    emploie: ["rzbyrqna"]`,
+  );
+  const cles = 'public: "Wer gerne übt"\nacquis: ["Organ"]\nmodules:\n';
+  modifier(fichiers, 'essai/cours.yaml', 'modules:\n', cles);
+  const { cours, erreurs } = analyserContenus(fichiers);
+  expect(erreurs).toEqual([]);
+  // N1-D8 : l'application reçoit, à l'octet près, le cours d'avant ces clés.
+  const [sans] = analyserContenus(exempleDeCours()).cours;
+  expect(JSON.stringify(versCoursServi(cours[0]))).toBe(JSON.stringify(versCoursServi(sans)));
+});
+
 it('une_aide_qui_n_est_pas_un_texte_ne_bloque_pas_le_client', () => {
   const fichiers = modifier(
     exempleDeCours(),

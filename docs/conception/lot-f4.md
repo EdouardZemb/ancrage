@@ -1,350 +1,253 @@
-# Lot F4 — la fiche faite avant sa correction : la spec
+# Lot F4 : la fiche faite avant sa correction (EdouardZemb/ancrage-donnees#176)
 
-- **Statut** : projet du 04/12/2026. Le plan suit les défauts du § 8 tant qu'Edouard n'y a pas
-  répondu autrement.
-- **Issue** : EdouardZemb/ancrage-donnees#176 (milestone « Les fiches de la semaine »). L'issue
-  demande une spec avant le plan : un nouveau type de module, un magasin local et un changement de
-  notice.
-- **Ce qui la suit** : le plan du lot, dans `.claude/plans/`, puis, à la clôture, `lot-f4.md`, qui
-  reprend les décisions que le code cite (« F4-D<n> ») ; cette spec y est alors fondue.
+Le lot F4 (issue EdouardZemb/ancrage-donnees#176, milestone « Les fiches de la semaine ») laisse
+l'apprenante remplir dans l'application la fiche d'exercices de la semaine suivante avant que la
+classe la corrige, sans que l'application lui en donne les réponses avant cette correction. Une
+étiquette de données apporte la **fiche à venir**, sans aucune réponse ; ses saisies restent sur le
+téléphone ; quand une seconde étiquette apporte la même fiche corrigée, l'application juge les
+saisies, qui deviennent des réponses au journal, et les efface.
 
-Les exemples sont pris au cours d'exemple, ou inventés. Aucun texte du cours de l'instance n'y
-paraît.
+Ce document est la spec du lot, réécrite à sa clôture : ses décisions gardent leurs libellés, auxquels
+le code renvoie. Le plan maître et les plans des deux tranches ont été supprimés à la clôture ; leurs
+décisions sont reprises ici. **Le comportement est fixé par le code et les tests.** Les exemples sont
+pris au cours d'exemple, ou inventés.
 
-## 1. L'usage
+Les PR du lot : la spec et le plan maître (ancrage#122), la version N (ancrage#123, la `v0.26.0`),
+le plan de la tranche 2 (ancrage#124), la version N+1 (ancrage#125), les corrections de la revue
+finale (ancrage#130), le renommage de ce document (ancrage#131), puis la clôture. Au dépôt de
+données : la notice composée (EdouardZemb/ancrage-donnees#245), la première fiche à venir
+(EdouardZemb/ancrage-donnees#246), le ménage des feuilles qui ne venaient pas de la classe
+(EdouardZemb/ancrage-donnees#247), la feuille de l'Unit 7 (EdouardZemb/ancrage-donnees#251).
 
-L'apprenante veut faire dans ancrage la fiche d'exercices de la semaine suivante avant que la classe
-la corrige, sans que l'application lui en donne les réponses avant cette correction.
+## L'usage
 
-1. Avant le cours, une étiquette de données apporte la **fiche à venir** : la fiche de la Unit
-   suivante, **sans aucune réponse**. Dans « Arbeitsblätter », elle paraît en tête de liste, avec une
-   marque « vor der Korrektur ».
-2. L'apprenante la remplit dans l'application, à la place du papier. Chaque saisie est gardée **sur
-   son téléphone**, et nulle part ailleurs.
-3. Pendant la correction en classe, elle rouvre la fiche et voit ce qu'elle a répondu.
-4. Une fois la correction publiée (la « Lö. » de l'enseignante), une seconde étiquette de données
-   apporte la même fiche, **avec ses réponses**. L'application juge alors les saisies gardées :
-   chacune devient une réponse au journal, et les saisies sont effacées du téléphone. La fiche
-   montre son score et son « Ergebnis », comme une fiche faite.
+1. Avant le cours, une étiquette de données apporte la fiche de la Unit suivante, sans aucune
+   réponse. Dans « Arbeitsblätter », elle prend son rang par son numéro, avec la marque « vor der
+   Korrektur ».
+2. L'apprenante la remplit dans l'application, à la place du papier. Chaque saisie est gardée sur son
+   téléphone, et nulle part ailleurs. « Abgeben » la rend : elle ne se rouvre plus qu'en lecture.
+3. Pendant la correction en classe, elle la rouvre (« Ansehen ») et voit ce qu'elle a répondu.
+4. Une fois la correction publiée, une seconde étiquette apporte la même fiche, avec ses réponses.
+   L'application juge les saisies : chacune devient une réponse `anticipee` au journal, et elles
+   quittent le téléphone. La fiche montre son score et son « Ergebnis », comme une fiche faite.
 
-## 2. Ce qui est décidé (03/11/2026, Edouard)
+## Les décisions
 
-1. **L'usage** : celui du § 1. La notice change d'une ligne, « Sur ton téléphone », et la classe en
-   est prévenue.
-2. **La garantie** : les réponses sont absentes de tout ce que la fiche envoie au téléphone, et pas
-   seulement de l'écran. Les cartes du cours, qui en donnent une part, restent servies.
-3. **L'ouverture de la correction** : c'est l'étiquette qui apporte les réponses. Deux étiquettes par
-   Unit : l'une avant le cours, l'autre une fois la correction publiée.
-4. **L'accord de l'enseignante** : l'apprenante lui demande, avant la première fiche à venir, si elle
-   accepte que sa fiche soit diffusée avant sa correction.
-5. **L'ordre** : après F3, avant F2 (EdouardZemb/ancrage-donnees#91).
+### Les décisions d'Edouard
 
-## 3. Les décisions de la spec
+Du 03/11/2026 : l'usage ci-dessus ; la garantie (les réponses sont absentes de tout ce que la fiche
+envoie au téléphone, les cartes du cours restant servies) ; l'étiquette ouvre la correction, deux
+étiquettes par Unit ; l'accord de l'enseignante avant la première fiche à venir (donné, et étendu le
+05/12/2026 à l'usage de ses feuilles) ; l'ordre, après F3 et avant F2.
 
-### F4-S1 — La forme écrite : un module `feuille-a-venir`
+Les six questions de la spec (04/12/2026) :
 
-Une fiche à venir est le fichier de la feuille de sa Unit (`feuilles/unit-NN.yaml`), de type
-`feuille-a-venir`, sans **aucune réponse**. Le transcripteur n'a pas encore la correction : la forme
-écrite ne peut pas la porter, et l'analyse refuse toute clé de réponse.
+- **F4-C1.** Un mode à lui, `anticipee`, écarté des dérivations comme le pré-test.
+- **F4-C2.** « Abgeben » fige la fiche, qui ne se rouvre plus qu'en lecture.
+- **F4-C3.** La saisie d'une question ouverte reste après la correction, s'affiche quand
+  l'apprenante se juge, et part à ce jugement. C'est l'exception à la règle de l'ADR-0015, qui dit
+  que le jugement retire les saisies : elle s'écrit ici, un ADR ne se réécrivant pas (F4-E15).
+- **F4-C4.** L'essai de la version N+1 sur le staging, sur la vraie fiche à venir fusionnée sur
+  `main` des données, sans branche de données d'essai (réponse du 05/12/2026).
+- **F4-C5.** Les textes allemands tels quels, relus ensuite avec EdouardZemb/ancrage-donnees#80.
+- **F4-C6.** La méthode du modèle sans *superpowers* : une tâche à la fois, le test d'abord, la
+  relecture d'un agent neuf avant chaque PR (réponse du 05/12/2026).
 
-| Genre | Corrigée (aujourd'hui) | À venir |
-| --- | --- | --- |
-| `appariement` | `paires` : `id`, `terme`, `cible` | `paires` : `id`, `terme` ; et `cibles`, la liste des cibles, une par paire |
-| `classement` | `categories`, `elements` : `id`, `terme`, `categorie` | `categories`, `elements` : `id`, `terme` |
-| `qcm` | `questions` : `id`, `question`, `reponse`, `distracteurs` | `questions` : `id`, `question`, `options` (exactement 4, distinctes) |
-| `vrai-faux` | `affirmations` : `id`, `affirmation`, `vrai` | `affirmations` : `id`, `affirmation` |
-| `trous` | `liste` facultative, `phrases` : `id`, `texte`, `reponses` | `liste` facultative, `phrases` : `id`, `texte` |
-| `orthographe` | `mots` : `id`, `fautif`, `reponse` | `mots` : `id`, `fautif` |
-| `ouverte` | `questions` : `id`, `question`, `reponse` | `questions` : `id`, `question` |
+Le 06/12/2026, Edouard a décidé que les feuilles du cours de l'instance ne viennent que de la classe,
+telles quelles : les feuilles écrites d'après le manuel ont été retirées
+(EdouardZemb/ancrage-donnees#247).
 
-```yaml
-type: "feuille-a-venir"
-id: "<id>"
-numero: 2
-titre: "Unit 2 – Am Herd"
-parties:
-  - titre: "Teil A: Zuordnungsaufgaben"
-    taches:
-      - id: "<id>"
-        genre: "appariement"
-        consigne: "Ordnen Sie die Begriffe den richtigen Definitionen zu."
-        paires:
-          - id: "<id>"
-            terme: "Sieb"
-        cibles: ["Teigwaren abgiessen"]
-```
+### La spec
 
-- Les explications, la `correction` d'une affirmation et les statuts n'y sont pas : ils parlent de la
-  réponse. Une fiche à venir n'a pas de statut, et ne compte jamais parmi les éléments « à vérifier »
-  (invariant 9) : il n'y a rien à vérifier tant qu'il n'y a pas de réponse.
-- Les identifiants (la feuille, chaque tâche, chaque élément) sont tirés et verrouillés dès la fiche
-  à venir, comme ceux d'une feuille corrigée. Le `numero` reste unique parmi toutes les feuilles du
-  cours, à venir comprises.
-- Le type est distinct de `feuille` : l'analyse reste une union stricte par `type`, et le passage
-  se lit dans la PR de contenu, à la ligne du type.
-- Les règles de structure restent : au moins une partie, une tâche, un élément ; les termes
-  uniques ; les cibles uniques, autant que de paires ; les catégories écrites une fois ; les trous
-  en `___` ; une `liste` sans doublon.
-- Trois règles que les réponses imposaient sans les dire s'écrivent : une phrase a au moins un
-  trou ; un classement a au moins une catégorie ; une `liste`, si elle est écrite, a au moins un
-  mot. Sans elles, une fiche où il n'y a rien à remplir passerait l'analyse.
+- **F4-S1. La forme écrite : un module `feuille-a-venir`.** Le fichier de la feuille de sa Unit, de
+  type `feuille-a-venir`, sans aucune réponse ; l'analyse refuse toute clé de réponse, toute
+  explication et tout statut. Par genre :
 
-### F4-S2 — La forme servie : un type de module à lui
+  | Genre | Corrigée | À venir |
+  | --- | --- | --- |
+  | `appariement` | `paires` : `id`, `terme`, `cible` | `paires` : `id`, `terme` ; et `cibles`, une par paire |
+  | `classement` | `categories`, `elements` : `id`, `terme`, `categorie` | `categories`, `elements` : `id`, `terme` |
+  | `qcm` | `questions` : `id`, `question`, `reponse`, `distracteurs` | `questions` : `id`, `question`, `options` (exactement 4, distinctes) |
+  | `vrai-faux` | `affirmations` : `id`, `affirmation`, `vrai` | `affirmations` : `id`, `affirmation` |
+  | `trous` | `liste` facultative, `phrases` : `id`, `texte`, `reponses` | `liste` facultative, `phrases` : `id`, `texte` |
+  | `orthographe` | `mots` : `id`, `fautif`, `reponse` | `mots` : `id`, `fautif` |
+  | `ouverte` | `questions` : `id`, `question`, `reponse` | `questions` : `id`, `question` |
 
-Le serveur sert une fiche à venir sous un **type de module nouveau, `feuille-a-venir`**, construit
-champ par champ comme les autres (`moduleServi`, liste blanche). Ce choix vient du code :
+  Une fiche à venir n'a pas de statut et ne compte jamais parmi les éléments « à vérifier »
+  (invariant 9). Ses identifiants sont tirés et verrouillés dès la fiche à venir ; le `numero` est
+  unique parmi toutes les feuilles du cours, à venir comprises. Les règles de structure des feuilles
+  restent, et trois règles que les réponses imposaient sans les dire s'écrivent : une phrase a au
+  moins un trou, un classement au moins une catégorie, une `liste` écrite au moins un mot.
+- **F4-S2. La forme servie : un type de module à lui.** Le serveur sert `feuille-a-venir`, construit
+  champ par champ. Un client de la version précédente ignore un type qu'il ne connaît pas, et le
+  cours reste utilisable ; il aurait refusé tout le cours pour un module `feuille` privé de ses
+  réponses. Les choix sont servis dans l'ordre écrit, celui du papier : la forme écrite ne portant
+  aucune réponse, cet ordre ne trahit rien.
+- **F4-S3. La garantie** tient par construction, chaque étage ayant son test : le modèle n'a aucun
+  champ de réponse ; les schémas stricts refusent une clé de réponse avec son lieu ; le test des clés
+  servies donne la liste exacte des clés du type ; `contenus:client` et le hook
+  `scripts/cours-absent.ts` cherchent aussi les textes de la fiche à venir. Les cartes du cours, qui
+  donnent une part des réponses, restent servies.
+- **F4-S4. Le passage à la fiche corrigée.** La seconde étiquette porte le même fichier, de type
+  `feuille`, les réponses ajoutées, les identifiants gardés (invariant 4). La saisie d'un élément
+  retiré est effacée ; un élément ajouté reste « jamais répondu » ; une saisie qui n'a plus la forme
+  de l'élément corrigé n'est pas jugée, et part. Aucune règle de l'analyse ne compare les deux
+  fiches.
+- **F4-S5. Le magasin local.** Les saisies vivent dans IndexedDB, dans le magasin `etat`, sous
+  `saisies/<personne>/<cours>/<feuille>`, sans changer la version de la base : une montée ferait
+  échouer l'ouverture par l'application que le retour arrière remet en service. Pour chaque élément,
+  la saisie et son heure (`saisiA`, au format de `repondu_a`). Relues sans rigueur. `reserverA`
+  efface celles d'une autre personne dès la version N ; la déconnexion les efface. Les saisies d'une
+  fiche qui n'est plus au cours, ni à venir ni corrigée, sont effacées au chargement suivant d'une
+  copie du cours lue au réseau.
+- **F4-S6. Remplir la fiche.** « Ausfüllen », « Weiter ausfüllen » si une saisie existe, « Ansehen »
+  une fois rendue, sans score. Le remplissage suit les tâches, avec « Weiter », sans rien juger ; une
+  saisie simple par genre, sans glisser-déposer. Chaque saisie est rangée à chaque changement : le
+  remplissage n'est pas une séance et ne retient pas la mise à jour. « Abgeben » fige la fiche
+  (F4-C2) ; une fiche non rendue est jugée de même.
+- **F4-S7. Juger, à l'arrivée des réponses.** Au chargement d'un cours dont une fiche corrigée a des
+  saisies, une fois, sur l'appareil qui les a. Les règles de la fiche corrigée (F1-D4, F1-D5,
+  F1-D7). La question ouverte n'est pas jugée par l'application (F4-C3). Une réponse par élément
+  jugé, `resultat: { juste, mode: 'anticipee' }`, datée de la saisie. Les événements entrent au
+  journal local et à la file, et les saisies jugées ou écartées quittent `etat`, dans une seule
+  transaction.
+- **F4-S8. Le journal : un mode à lui, que rien de ce qui se dérive ne compte.** `anticipee`, le
+  onzième mode, suit la règle du pré-test (ADR-0014) : Leitner, FSRS, la série, les découvertes, le
+  rapport de suivi et l'ajustement l'écartent ; seule la fiche le compte (score, état,
+  « Ergebnis », « Fehler wiederholen »). L'ADR-0015 le décide ; le texte saisi n'entre dans aucun
+  événement (ADR-0007).
+- **F4-S9. Ce qui reste à l'écart.** Le Quiz et la Prüfung ne tirent rien d'une fiche à venir :
+  `elementsTirables` lit `cours.feuilles`, qui n'a que les feuilles corrigées (F4-E7, F4-E15).
+  L'aperçu ne la compte ni ne la montre. Le pré-test de « Heute » ne lit pas les réponses
+  anticipées. Le planning cite la fiche par son identifiant, le même avant et après la correction.
+- **F4-S10. La notice**, à la version N+1 : « Sur ton téléphone » et « Auf deinem Handy » disent ce
+  qui reste sur le téléphone jusqu'à la correction ; la liste des modes ajoute la réponse anticipée ;
+  `NOTICE_VERSION` change ; la classe est prévenue avant l'étiquette (ADR-0007).
+- **F4-S11. La compétence `/feuille` en deux temps**, au dépôt de données : avant le cours, la feuille
+  de la classe seule, en fiche à venir ; après la correction publiée, le même fichier, de type
+  `feuille`, les réponses et les statuts ajoutés, sans toucher aux identifiants. Elle n'est pas
+  encore écrite (« Les suites »).
 
-- un client de la version précédente qui recevrait un module `feuille` privé de ses réponses
-  refuserait tout le cours (`coursServiUtilisable`, garde de forme) ;
-- un module d'un type qu'il ne connaît pas, lui, est ignoré (`?? true`), et le cours reste
-  utilisable : la fiche à venir n'y paraît simplement pas.
+### La version N, qui accepte (tranche 1, la `v0.26.0`)
 
-**L'ordre des choix est celui du papier** : les `options` d'un QCM, les `cibles` d'un appariement,
-les `categories` et la `liste` sont servies dans l'ordre écrit. La forme écrite ne porte aucune
-réponse, si bien que cet ordre ne trahit rien ; et c'est celui que l'apprenante suit pendant la
-correction en classe. La crainte de l'issue, un ordre qui trahirait la clé, ne vaut que pour une
-forme qui porterait les réponses, et F4-S1 l'écarte.
+- **F4-D1. Le mode.** `MODE_ANTICIPEE` entre dans `MODES_DE_REPONSE`, après `pretest`.
+  `horsDesRevisions(evenement)` rend vrai pour `pretest` et `anticipee`, et remplace `estPretest`
+  dans `journalDesRevisions` (`etat.ts`), `etat-tenu.ts` et `cartes-a-ajuster.ts` ; `pretest.ts`
+  garde `estPretest`. `dernieresReponsesDatees` lit déjà tout.
+- **F4-D2. L'ADR-0015**, « La fiche à venir » : il amende l'ADR-0013 et l'ADR-0014, et décide ce que
+  le téléphone garde.
+- **F4-D3. Le format écrit** (`schemas.ts`) : le module `feuille-a-venir`, strict, de la forme de
+  F4-S1 ; l'union des genres a son message d'erreur.
+- **F4-D4. Le modèle** (`modele.ts`) : `ModuleFeuilleAVenir`, `TacheAVenir`, `ElementAVenir`, sans
+  champ de réponse ; chaque `switch` sur `module.type` a son cas (`statutsDuModule` rend
+  `undefined`, `a-verifier.ts` ne le liste pas, `textesDuCours` prend tous ses textes).
+- **F4-D5. L'analyse** (`analyse-feuilles.ts`, `resoudreFeuilleAVenir`) : les règles de F4-S1 ;
+  « Attendu exactement 4 options. » ; aucun message ne cite un texte du cours. `controlerNumeros`
+  compte les deux types de feuille ensemble.
+- **F4-D6. L'instantané de référence** range les fiches à venir à part, sous une clé facultative :
+  le JSON d'un cours qui n'en a pas reste octet pour octet celui d'avant.
+- **F4-D7. La forme servie** (`servi.ts`) : `moduleServi` construit le type champ par champ ; le
+  client en contrôle la forme (`FORME_DES_MODULES`), et la version N ne le montre nulle part.
+- **F4-D8. Le cours d'exemple** porte une fiche à venir de tous les genres,
+  `exemple-contenu/kueche/feuilles/blatt-02.yaml`.
+- **F4-D9. La version** : la `v0.26.0`, en prod depuis le 05/12/2026.
+- **F4-D10. L'appareil réservé à une personne** (`reserverA`) efface dès N les clés `saisies/` d'une
+  autre personne.
 
-### F4-S3 — La garantie
+### La version N+1, qui émet (tranche 2)
 
-Elle tient par construction, et chaque étage a son test :
+- **F4-E1. Les saisies, au domaine** (`src/domaine/feuilles/saisies.ts`, muté) :
+  `{ rendue, elements: { [id]: { valeur, saisiA } } }`, la `valeur` selon le genre. Un texte vide
+  retire l'élément. `lireSaisies` relit sans rigueur. `idsDeTacheAVenir` lit les éléments d'une
+  `TacheAVenir`.
+- **F4-E2. Le jugement, fonction pure** (`jugerLesSaisies(feuille, saisies, dejaAnticipees)`) : les
+  verdicts et leurs heures, les saisies gardées (la question ouverte) et les écartées (F4-S4, et
+  l'élément qui a déjà une réponse `anticipee`).
+- **F4-E3. Le stockage** (`src/client/stockage/saisies-locales.ts`) : chaque geste est une
+  transaction sur `etat`. `jugerEtRanger` ouvre `evenements`, `file` et `etat` dans une seule
+  transaction : il relit les saisies et le journal, juge, range les événements contrôlés par
+  `schemaEvenement`, et réécrit la clé avec les seules gardées. Un identifiant d'événement déjà au
+  journal annule tout le passage : le journal ne fait que grandir (invariant 5). Deux jugements qui
+  se croisent ne rangent jamais deux fois.
+- **F4-E4. La fabrique d'événements** (`useProgression.ts`) : une réponse jugée porte l'unité de
+  l'élément, `repondu_a` = `saisiA`, l'appareil de `identifiantAppareil()`.
+- **F4-E5. Juger quand le cours change** : un effet de `useProgression` sur la personne, le cours et
+  `duReseau`. Il tourne sur la copie de l'appareil, puis sur celle du réseau ; les événements entrent
+  au journal en mémoire, la file est relue, l'envoi programmé. Un échec du stockage laisse les
+  saisies.
+- **F4-E6. Le ménage** (même effet) : les saisies d'une fiche qui n'est plus au cours, ni à venir ni
+  corrigée, sont effacées, mais seulement sur une copie lue au réseau (`duReseau`, porté par l'état
+  `pret` d'`EcranCours`) : la copie de l'appareil peut être plus ancienne que celle où la fiche
+  était à venir. Une saisie gardée de question ouverte dont l'élément a déjà une réponse part aussi.
+- **F4-E7. La préparation** (`prepare.ts`) : `CoursPrepare` gagne `fichesAVenir` ; `feuilles` ne
+  change pas ; « Arbeitsblätter » paraît s'il y a l'une ou l'autre.
+- **F4-E8. Le contexte des onglets** : un membre `saisies` (les fiches, `lues`, écrire, retirer,
+  rendre), fourni par `useSaisies`. Les onglets ne touchent jamais la base. Tant que `lues` est faux,
+  la fiche à venir ne s'ouvre pas : un champ ouvert vide remplaçait la saisie gardée.
+- **F4-E9. La liste** (`onglets/Feuilles.tsx`) : la fiche à venir à son rang par `numero`, sa marque
+  et son bouton.
+- **F4-E10. Le remplissage** (`feuilles/RemplirFiche.tsx`) : les tâches dans l'ordre du papier, sans
+  rien juger ; son état vit sous sa propre clé de la mémoire de l'onglet, sans prédicat de séance.
+  Un genre inconnu est sauté (F1-D11).
+- **F4-E11. La question ouverte** (`feuilles/TacheOuverte.tsx`) : la saisie gardée s'affiche
+  au-dessus de la réponse modèle, sous « Deine Antwort vor der Korrektur », et part au jugement
+  (F4-C3).
+- **F4-E12. La notice** (`notice-gabarit.ts`) : F4-S10 ; le rapport de suivi et `cli-ajuster.ts`
+  nomment aussi les réponses anticipées.
+- **F4-E13. Le seuil du retour arrière** (`docs/exploitation.md`) : une fois N+1 en ligne, le
+  serveur ne redescend plus sous la `v0.26.0`.
+- **F4-E14. L'essai sur le staging** : le staging suit `main` du code et des données, la prod leurs
+  étiquettes. N+1 s'essaie sur la vraie fiche à venir, puis sur sa correction.
+- **F4-E15. Ce que la clôture reprend** : l'exception de F4-C3 à l'ADR-0015, et la formulation de
+  F4-S9 ; toutes deux sont écrites ci-dessus.
 
-- **le modèle** : le type `ModuleFeuilleAVenir` n'a aucun champ de réponse ;
-- **l'analyse** : les schémas sont stricts ; une clé de réponse dans une fiche à venir est refusée
-  comme une clé inconnue, avec son lieu ;
-- **l'API** : le test des clés servies (`cles_servies_de_chaque_type_de_module`) donne la liste
-  exacte des clés du nouveau type ;
-- **le client construit** : `contenus:client` y cherche les textes du cours, une fois les textes
-  de la fiche à venir ajoutés à `textesDuCours` ; le hook `scripts/cours-absent.ts` les cherche
-  alors aussi dans les commits du dépôt public.
+## Les écarts
 
-Ce que la garantie ne couvre pas, et que l'issue accepte : les cartes du cours, qui donnent une part
-des réponses, restent servies.
+- **`idsDeTacheAVenir`** : le plan de la tranche 2 nommait `elementsDeTacheAVenir` ; la fonction
+  rend les identifiants, et porte ce nom.
+- **Le ménage attend la copie du réseau** (F4-E6) : la spec le faisait « au chargement suivant du
+  cours ». La revue finale a montré qu'une copie ancienne de l'appareil pouvait effacer les saisies
+  d'une fiche encore à venir.
 
-### F4-S4 — Le passage de la fiche à venir à la fiche corrigée
+## Ce qui est livré
 
-La seconde étiquette porte le même fichier : son type devenu `feuille`, les réponses ajoutées, les
-identifiants gardés (invariant 4). Le module redevient un `feuille` servi tel qu'aujourd'hui.
+Les onze critères de la spec (§ 5) sont tenus ; chacun a ses tests, du domaine (mutation à 98,67 % sur
+`evenement.ts`, `etat.ts`, `etat-tenu.ts` et `saisies.ts`), du magasin, de l'onglet et de l'écran,
+et un parcours Pixel 7 (`pnpm e2e:mise-a-jour`) : remplir, rendre, recevoir la correction, voir le
+score. Edouard a essayé la version N+1 sur le staging, sur un téléphone Android, le 23/12/2026, sur
+la fiche à venir de la Unit suivante : remplir, fermer, rouvrir par « Weiter ausfüllen », rendre,
+relire.
 
-**Si la correction change la structure**, la saisie d'un élément n'est jugée que si elle a encore
-un sens :
+## Ce que les revues ont trouvé
 
-- un élément absent de la fiche corrigée (retiré du contenu) : sa saisie est effacée ;
-- un élément ajouté : il n'a pas de saisie, et reste « jamais répondu » ;
-- une saisie qui n'a plus la forme de l'élément corrigé (un nombre de trous différent, un choix qui
-  n'est plus une option, une cible ou une catégorie qui n'existe plus) : elle n'est **pas jugée**,
-  ni juste ni fausse, et elle est effacée. L'élément reste « jamais répondu » ; l'apprenante le fait
-  dans le déroulé ordinaire.
+- **La revue finale** (tranche 3), par un agent qui n'avait écrit aucune tranche : aucun défaut
+  bloquant, et trois défauts mineurs, corrigés par ancrage#130. Le ménage pouvait effacer les saisies
+  sur une copie ancienne de l'appareil (F4-E6) ; un champ ouvert avant la lecture des saisies les
+  remplaçait (F4-E8) ; `jugerEtRanger` n'avait pas le dédoublonnage que F4-E3 promettait (LE-37).
+  Elle a aussi relevé les écarts de documentation que la clôture règle.
+- **La relecture des corrections**, par le même agent : justes ; un test attendait un délai, il
+  attend un signal.
 
-Aucune règle de l'analyse ne compare la fiche corrigée à la fiche à venir : le jugement absorbe un
-écart, et la PR de contenu de la correction le relit.
+## Ce qui n'a pas été vérifié
 
-### F4-S5 — Le magasin local
+- L'arrivée de la fiche corrigée sur le téléphone : le jugement, le score et l'effacement des
+  saisies. Il s'essaie sur le staging quand la correction de la Unit suivante entre au dépôt de
+  données, avant l'étiquette de N+1.
 
-Les saisies vivent dans IndexedDB, dans le magasin `etat`, sous une clé par personne, par cours et par
-fiche : `saisies/<personne>/<cours>/<feuille>`. **La version de la base ne change pas.**
+## Les limites
 
-- Une montée de version (un magasin `saisies` neuf) ferait échouer l'ouverture de la base par
-  l'application de la version précédente, que le retour arrière remet en service (`VersionError`
-  d'IndexedDB). Le magasin `etat` admet déjà des clés de plusieurs sortes, et l'application
-  précédente ne lit que les siennes ; c'est le même choix que `envoyes`, ajouté sans montée de
-  version (2b-D4).
-- La valeur, pour chaque élément saisi : la saisie et son heure (`saisiA`, au format de
-  `repondu_a`). La saisie dépend du genre : le texte de l'option choisie (`qcm`), un booléen
-  (`vrai-faux`), un texte par trou (`trous`), un texte tapé (`orthographe`, `ouverte`), le texte de
-  la cible choisie pour chaque terme (`appariement`), la catégorie choisie (`classement`).
-- Elle est relue sans rigueur : une valeur qui n'a pas la forme attendue est ignorée, sans planter.
-- **Par personne** : `reserverA`, qui n'efface aujourd'hui dans `etat` que `moi`, efface aussi les
-  clés `saisies/` d'une autre personne, **dès la version N** : c'est la version que le retour
-  arrière remet en service une fois N+1 en ligne, et elle doit tenir la règle ; la
-  déconnexion les efface avec tout ce qui n'est pas une file d'envoi (`viderSaufLesFiles`, que
-  rien ne change), et la notice le dit déjà (« Beim Abmelden wird alles gelöscht »).
-- **Le ménage** : les saisies d'une fiche qui n'est plus au cours, ni à venir ni corrigée, sont
-  effacées au chargement suivant du cours.
+- Une écriture de saisie encore en vol pendant le jugement peut recréer la clé des saisies après
+  lui : la fenêtre est minime, et la saisie recréée serait écartée au passage suivant (AM-6).
+- Une saisie retirée d'une fiche rendue reste possible par le code (`retirerLaSaisie`), que l'écran
+  n'offre que pour la question ouverte jugée.
+- Hors ligne, ou face à un serveur d'une autre version, le ménage attend la prochaine copie lue au
+  réseau.
 
-### F4-S6 — Remplir la fiche
+## Les suites
 
-- Dans la liste d'« Arbeitsblätter », la fiche à venir porte la marque « vor der Korrektur » et un
-  bouton « Ausfüllen » (« Weiter ausfüllen » si une saisie existe), sans score.
-- Le remplissage suit le déroulé d'une fiche, tâche par tâche, avec « Weiter » ; mais rien n'y est
-  jugé : ni « Prüfen », ni correction, ni explication.
-- Chaque genre a une saisie simple, la même pour tous les choix : des boutons d'option (`qcm`,
-  `vrai-faux`, et un trou avec `liste`), une liste déroulante par terme ou par élément
-  (`appariement`, `classement`), un champ de texte (`trous` sans liste, `orthographe`, `ouverte`).
-  Pas de glisser-déposer : il juge à « Prüfen » dans la fiche corrigée, et ici rien ne se juge.
-- Chaque saisie est rangée **à chaque changement** : quitter la fiche, recharger, ou voir
-  l'application fermée ne perd rien. Le remplissage n'est donc pas une séance : il ne retient pas
-  la mise à jour de l'application (2a).
-- **« Abgeben »** clôt la fiche : ses saisies sont figées, et la fiche ne se rouvre plus qu'en
-  lecture, pour suivre la correction en classe. Sans lui, l'apprenante corrigerait ses réponses
-  pendant la correction, et le jugement les dirait justes. Une fiche non rendue est jugée de même
-  à l'arrivée des réponses (question 2).
-
-### F4-S7 — Juger, à l'arrivée des réponses
-
-- **Quand** : au chargement d'un cours dont une fiche corrigée a des saisies gardées sur le
-  téléphone. Le jugement est fait une fois, sur l'appareil qui a les saisies.
-- **Comment** : une fonction pure du domaine, `jugerLesSaisies(feuille, saisies)`, rend pour chaque
-  élément jugeable son verdict et son heure, et la liste des saisies écartées (F4-S4). Les règles
-  sont celles de la fiche corrigée (F1-D4, F1-D5, F1-D7) : l'option exacte pour un choix,
-  `phraseJuste` pour une phrase, `egalOrthographe` pour un mot ; la cible ou la catégorie exacte.
-- **La question ouverte** n'est pas jugée par l'application, qui ne corrige pas un texte libre. Sa
-  saisie reste sur le téléphone après la correction ; dans le déroulé ordinaire, la tâche ouverte la
-  montre au-dessus de la réponse modèle, et l'apprenante juge elle-même ; la saisie est effacée à
-  ce jugement (question 3).
-- **L'événement** : une réponse par élément jugé, `type: 'reponse'`, sur l'identifiant de
-  l'élément, `resultat: { juste, mode: 'anticipee' }` (F4-S8), et pour `repondu_a` l'heure de la
-  saisie : c'est le moment où l'apprenante a répondu, et il ordonne le journal avant toute réponse
-  donnée après la correction.
-- **D'un seul tenant** : les événements entrent au journal local et à la file, et les saisies
-  jugées ou écartées quittent `etat`, **dans une seule transaction**, par une fonction nouvelle :
-  `ajouterEvenements` n'ouvre que `evenements` et `file`. Une coupure en route ne rejuge rien deux
-  fois sous des `id` différents.
-- **Ce qui s'en voit** : la liste montre la fiche comme une fiche faite ou entamée, son score et
-  « Ergebnis » ; « Fehler wiederholen » reprend les éléments faux. Aucun message de plus.
-
-### F4-S8 — Le journal : un mode à lui, que rien de ce qui se dérive ne compte
-
-Les réponses jugées portent un onzième mode, **`anticipee`** : une réponse donnée avant la correction
-de la fiche, et jugée à son arrivée. La règle est celle du pré-test (ADR-0014) :
-
-- **rien de ce qui se dérive du journal ne la compte comme une révision** : Leitner, FSRS, la série,
-  les découvertes du jour, le rapport de suivi et l'ajustement l'écartent, comme `pretest`
-  (`journalDesRevisions`, `etat-tenu.ts`, `cartes-a-ajuster.ts`). Un élément ainsi répondu reste neuf
-  pour le Quiz et la Prüfung ;
-- **ce qui la compte** : la fiche elle-même. `dernieresReponsesDatees` lit déjà les pré-tests ; le
-  score, l'état, « Ergebnis » et « Fehler wiederholen » lisent donc les réponses anticipées ;
-- l'export, la suppression et la purge, comme pour tout événement.
-
-Pourquoi un mode à lui et non `pretest` : `pretest` dit un choix au sens direct d'une carte, posé
-par « Heute » (ADR-0014) ; une réponse anticipée peut être tapée, et vient d'une fiche. Le coût est
-le même : deux versions sont de toute façon nécessaires pour le type `feuille-a-venir` (§ 4). Un ADR,
-l'ADR-0015, le décide : il amende l'ADR-0013 (un mode qui dit un moment) et l'ADR-0014 (la règle des
-dérivations, qui vaut pour les deux modes), et dit ce que le téléphone garde (F4-S5) : ce qui est
-tapé, sur le téléphone seul, jusqu'au jugement. Le texte saisi n'entre toujours dans aucun
-événement (ADR-0007).
-
-### F4-S9 — Ce qui reste à l'écart
-
-- **Le Quiz et la Prüfung** ne tirent rien d'une fiche à venir : `elementsTirables` ne lit que les
-  modules `feuille`. Le poids `feuille` de `examen.yaml` ne change pas.
-- **L'aperçu** ne compte pas la fiche à venir dans le score des feuilles ; il ne la montre pas.
-- **Le pré-test de « Heute »** ne pose que des cartes, et ne lit pas les réponses anticipées.
-- **Le planning** cite une fiche par son identifiant, le même avant et après la correction : rien
-  ne change.
-- **L'invariant 9** : une fiche à venir n'a rien « à vérifier » (F4-S1) ; la fiche corrigée suit la
-  règle d'aujourd'hui.
-
-### F4-S10 — La notice
-
-À la version qui stocke les saisies (§ 4, version N+1), pas avant :
-
-- « Sur ton téléphone » / « Auf deinem Handy » dit que les réponses d'une fiche remplie avant sa
-  correction restent sur le téléphone jusqu'à l'arrivée de la correction, puis en sont effacées ;
-- la liste des modes du journal ajoute la réponse anticipée, qui ne compte pas dans le progrès ;
-- `NOTICE_VERSION` prend la date de fusion, et l'instantané de la notice composée change au dépôt
-  de données ;
-- la classe est prévenue avant l'étiquette (ADR-0007) : un geste 👤 d'Edouard.
-
-### F4-S11 — La compétence `/feuille` en deux temps
-
-Au dépôt de données, par une PR à lui (le code et la compétence ne sont pas dans le même dépôt) :
-
-- **avant le cours** : la fiche TN seule, sans « Lö. », écrite en fiche à venir (`feuille-a-venir`, aucune
-  réponse), ses identifiants tirés et verrouillés ; puis une étiquette de données ;
-- **après la correction publiée** : le même fichier, de type `feuille`, les réponses et les statuts
-  ajoutés d'après la « Lö. », sans toucher aux identifiants ; puis la seconde étiquette ;
-- la règle d'aujourd'hui, « une Unit ne se transcrit qu'après sa correction », devient « ne se
-  transcrit **avec ses réponses** qu'après sa correction ».
-
-`docs/format-des-contenus.md` décrit le type `feuille-a-venir`, ses formes et la version qui la connaît, dans
-la PR du code qui l'ajoute.
-
-## 4. Deux versions, puis le contenu (invariant 8)
-
-Une clé neuve du format n'entre dans un cours monté qu'à partir de la version qui suit celle qui la
-connaît, et un mode neuf n'est émis qu'une version après que le serveur l'accepte (ADR-0013,
-ADR-0014). D'où trois temps :
-
-1. **La version N, qui accepte.** L'analyse lit le type `feuille-a-venir` ; le serveur sert
-   `feuille-a-venir` ; le client en contrôle la forme et l'ignore ; le domaine, le serveur et le client
-   valident `anticipee`, et toute dérivation l'écarte. L'ADR-0015 et `format-des-contenus.md`. Aucun
-   écran ne change, et la notice non plus.
-2. **La version N+1, qui émet**, une fois N en service en prod : le remplissage, les saisies
-   locales, « Abgeben », le jugement, la tâche ouverte qui montre la saisie, la notice. Elle se
-   pose après l'essai d'Edouard sur le staging.
-3. **Le contenu**, une fois N+1 en service en prod et l'accord de l'enseignante obtenu : la
-   compétence `/feuille` en deux temps, puis la première fiche à venir, par une étiquette de données.
-
-**Le seuil du retour arrière** : une fois N+1 en ligne, le serveur ne redescend plus sous N (un
-serveur d'avant refuserait tout lot qui porte `anticipee`) ; `docs/exploitation.md` le dit, comme
-pour la `v0.17.0`.
-
-**L'essai sur le staging** (décision d'Edouard, 05/12/2026) : le staging suit `main` des deux
-dépôts, le code et les données, et la prod leurs étiquettes. Aucune branche de données d'essai :
-le staging est l'aperçu de la prochaine étiquette. N+1 s'essaie donc sur la vraie fiche à venir de
-la prochaine Unit, fusionnée sur `main` des données après l'accord de l'enseignante, puis sur sa
-correction ; viennent ensuite l'étiquette du code, puis celle des données, qui l'amène en prod. Le
-cours d'exemple sert aux tests automatiques.
-
-## 5. Critères d'acceptation
-
-- Une fiche `feuille-a-venir` sans réponse passe `contenus:verifier` ; une clé de réponse, une
-  explication ou un statut y sont refusés, avec leur lieu, sans citer de texte du cours.
-- `GET /api/cours/:id` sert la fiche à venir sous `feuille-a-venir`, avec exactement les clés de
-  F4-S2, dans l'ordre écrit ; aucune réponse n'y est.
-- Un client de la version précédente reçoit un cours qui porte une fiche à venir, le garde
-  utilisable, et n'en montre rien.
-- Le serveur accepte une réponse de mode `anticipee` ; aucune dérivation ne la compte, sauf la
-  fiche (score, état, « Ergebnis », « Fehler wiederholen »).
-- L'apprenante remplit une fiche à venir hors ligne, la quitte, recharge, la retrouve telle quelle,
-  la rend, puis la relit sans pouvoir la changer.
-- À l'arrivée de la fiche corrigée, chaque saisie jugeable devient une réponse `anticipee` datée de
-  sa saisie, la fiche montre son score, et les saisies jugées ou écartées ont quitté le téléphone,
-  d'un seul tenant.
-- Une saisie qui n'a plus de sens après la correction n'est pas jugée, et son élément reste à faire.
-- La question ouverte remplie avant la correction montre la saisie au moment de se juger.
-- La déconnexion efface les saisies ; une autre personne sur le même téléphone ne les voit pas.
-- La notice, en français et en allemand, dit ce qui reste sur le téléphone ; `NOTICE_VERSION`
-  change.
-- Des tests du domaine (mutation ≥ 90 %), des tests de l'onglet et du magasin, et un parcours bout
-  en bout Pixel 7 : remplir, rendre, recevoir la correction, voir le score.
-
-## 6. Hors périmètre
-
-- **Garder les saisies sur le serveur**, ou les faire passer d'un appareil à l'autre : il faudrait
-  un nouvel ADR.
-- **Une ouverture de la correction par date ou par interrupteur**, ou **par groupe** : l'étiquette
-  l'ouvre, et il n'y a qu'une classe.
-- **Comparer la fiche corrigée à la fiche à venir dans l'analyse** (F4-S4).
-- **Montrer, dans « Ergebnis », ce que l'apprenante avait saisi** : la saisie est effacée au
-  jugement (ADR-0007, la donnée la plus courte).
-- **Le glisser-déposer** dans la fiche à venir (F4-S6).
-
-## 7. Les gestes d'Edouard 👤
-
-- Les étiquettes `vX.Y.Z` de N, puis de N+1, chacune après son essai sur le staging.
-- Prévenir la classe du changement de notice, avant l'étiquette de N+1.
-- Faire demander à l'enseignante son accord, avant la première fiche à venir (décision 4).
-- Les étiquettes de données, deux par Unit.
-
-## 8. Les questions à Edouard (04/12/2026)
-
-Chacune a sa réponse par défaut, que la spec suit tant qu'il n'a pas répondu.
-
-1. **Le mode des réponses jugées** : un mode à lui, `anticipee`, écarté des dérivations comme le
-   pré-test (F4-S8) ? Défaut : oui. L'autre voie reprend `pretest`, sans ADR de mode.
-2. **« Abgeben »** fige la fiche, qui ne se rouvre plus qu'en lecture pendant la correction en
-   classe (F4-S6) ? Défaut : oui. Sans lui, les saisies restent modifiables jusqu'à l'arrivée des
-   réponses, et une saisie corrigée en classe serait jugée juste.
-3. **La question ouverte** : sa saisie reste après la correction et s'affiche quand l'apprenante se
-   juge (F4-S7) ? Défaut : oui. L'autre voie l'efface avec les autres, et la question reste à faire.
-4. **L'essai de N+1 sur le staging** par une branche de données d'essai, que `env/staging.env` nomme
-   le temps de l'essai (§ 4) ? Défaut : oui. **Réponse (05/12/2026) : non.** Le staging reste sur
-   `main` des données ; l'essai passe par la vraie fiche à venir (§ 4).
-5. **Les textes allemands** (« vor der Korrektur », « Ausfüllen », « Weiter ausfüllen »,
-   « Abgeben ») tels quels, puis relus avec EdouardZemb/ancrage-donnees#80, comme pour F3 ?
-   Défaut : oui.
-6. **L'exécution du plan par sous-agents**, comme pour F3 ? Défaut : oui. **Réponse (05/12/2026) :**
-   la méthode du modèle ; sans *superpowers*, une tâche à la fois, le test d'abord, et la relecture
-   d'un agent neuf avant la PR. Les questions 1, 2, 3 et 5 suivent leur défaut.
+- La compétence `/feuille` en deux temps (F4-S11), au dépôt de données.
+- La correction de la fiche à venir de la Unit suivante, une fois publiée ; son essai sur le staging.
+- Prévenir la classe du changement de notice, puis l'étiquette `vX.Y.Z` de N+1, puis celle des
+  données : des gestes 👤 d'Edouard.
+- Sans urgence, dans ancrage#11 : la fenêtre de l'écriture en vol (AM-6) ; restreindre
+  `retirerLaSaisie` à la question ouverte.

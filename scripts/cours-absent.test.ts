@@ -9,7 +9,7 @@ import {
   utimesSync,
   writeFileSync,
 } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { devNull, tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, expect, it } from 'vitest';
@@ -27,6 +27,10 @@ const SCRIPT = join(RACINE, 'scripts', 'cours-absent.ts');
 // Un texte du cours d'exemple, jamais du vrai cours.
 const TEXTE_DU_COURS = 'Gerät zum Schlagen von Rahm und Eiweiss';
 const EN_TETE = '# textes tolérés\n';
+
+// Sans la configuration globale du poste, dont celle qui signe chaque commit : ni les dépôts de ces
+// tests, ni le script qu'ils lancent n'en dépendent.
+process.env.GIT_CONFIG_GLOBAL = devNull;
 
 let dossier: string;
 let donnees: string;

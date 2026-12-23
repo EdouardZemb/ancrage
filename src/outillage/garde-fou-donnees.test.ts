@@ -62,7 +62,9 @@ function fichiersVises(): string[] {
     ...fichiers('src', (nom) => /\.(test|fixture)\.tsx?$/.test(nom)),
     ...fichiers('e2e', (nom) => nom.endsWith('.ts')),
     ...fs.readdirSync(RACINE).filter((nom) => /^playwright.*\.config\.ts$/.test(nom)),
+    'vitest.commun.config.ts',
     'vitest.config.ts',
+    'vitest.mutation.config.ts',
   ].filter((chemin) => chemin !== ICI && !EXCEPTIONS.has(chemin));
 }
 

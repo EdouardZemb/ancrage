@@ -30,8 +30,19 @@ const rapport = (
   en: { jusquau?: string; accord?: string } = {},
 ) => construireRapport({ cours, journaux, aujourdhui: AUJOURDHUI, jusquau: EXAMEN, ...en });
 
+/** Un rapport que plusieurs tests lisent, construit une seule fois : `construireRapport` est pure. */
+function uneFois(construire: () => string): () => string {
+  let html: string | undefined;
+  return () => {
+    html ??= construire();
+    return html;
+  };
+}
+const rapportDeTrois = uneFois(() => rapport(troisActives()));
+const rapportDUneSeule = uneFois(() => rapport([actif(1)], { accord: '25/02/2026' }));
+
 test('un_rapport_d_ensemble_de_trois_personnes_actives_a_ses_sections', () => {
-  const html = rapport(troisActives());
+  const html = rapportDeTrois();
   expect(html).toContain('<title>Rapport de suivi</title>');
   expect(html).toMatch(/<h1>Environ \d+ réponses par jour et par personne jusqu’à l’examen<\/h1>/);
   expect(html).toContain('chiffres d’ensemble');
@@ -45,7 +56,7 @@ test('un_rapport_d_ensemble_de_trois_personnes_actives_a_ses_sections', () => {
 });
 
 test('un_rapport_ne_charge_rien_du_reseau_et_n_a_aucun_script', () => {
-  for (const html of [rapport(troisActives()), rapport([actif(1)], { accord: '25/02/2026' })]) {
+  for (const html of [rapportDeTrois(), rapportDUneSeule()]) {
     expect(html).not.toMatch(/https?:\/\//);
     expect(html).not.toMatch(/\b(src|href)\s*=/i);
     expect(html).not.toMatch(/<script|<link|<img|<iframe|@import|url\(/i);
@@ -211,7 +222,7 @@ test('sans_date_d_examen_le_rapport_n_a_pas_de_projection_et_le_dit', () => {
 });
 
 test('les_chiffres_de_la_projection_et_de_l_etat_sont_dans_la_page', () => {
-  const html = rapport([actif(1)], { accord: '25/02/2026' });
+  const html = rapportDUneSeule();
   expect(html).toContain('840 réponses');
   expect(html).toContain('jours avant l’examen');
   expect(html).toContain('<details>');
@@ -265,7 +276,7 @@ function uneParUnite(jour: string, n: number, mode?: ModeDeReponse): Evenement[]
 }
 
 test('un_compte_ancien_ne_change_aucun_chiffre_du_rapport_d_ensemble', () => {
-  const sans = rapport(troisActives());
+  const sans = rapportDeTrois();
   const ancien = [reponseAu('2025-12-01', 0, 'xyv4pn7g', true)];
   const avec = rapport([...troisActives(), ancien]);
   expect(avec).toBe(sans);
@@ -461,7 +472,7 @@ test('un_rapport_d_ensemble_n_imprime_aucun_nombre_de_reponses_par_ligne', () =>
   // La page de moments et de modes n'a que des pourcentages entiers.
   expect(html).toMatch(/<th scope="col">Réponses justes<\/th><\/tr>/);
   // Le rapport d'une personne garde ses effectifs.
-  const seul = rapport([actif(1)], { accord: '25/02/2026' });
+  const seul = rapportDUneSeule();
   expect(seul).toContain('<th scope="col">Réponses</th>');
   expect(seul).toContain(' de justes sur ');
 });
@@ -488,13 +499,13 @@ test('un_seul_jour_se_dit_au_singulier', () => {
   const html = rapport([unJour], { accord: '25/02/2026', jusquau: '2026-03-03' });
   expect(html).toContain('Un seul jour est détaillé : une courte durée');
   expect(html).toContain('>1</div><div class="texte">jour avant l’examen<');
-  const plusieurs = rapport([actif(1)], { accord: '25/02/2026' });
+  const plusieurs = rapportDUneSeule();
   expect(plusieurs).toMatch(/Les jours détaillés couvrent \d+ jours : /);
   expect(plusieurs).toContain('jours avant l’examen');
 });
 
 test('la_mediane_se_dit_sur_la_page', () => {
-  const html = rapport(troisActives());
+  const html = rapportDeTrois();
   expect(html).toContain('Tout le cours est vu le (personne médiane)');
   expect(html).toContain('Minutes par jour (au rythme de la personne médiane)');
   expect(html).toContain('min par jour, au rythme de la personne médiane');
@@ -513,7 +524,7 @@ test('l_ecart_median_demande_la_regle_comme_toute_case', () => {
   expect(html).toContain('minutes par jour inconnues · Leitner');
   expect(html).toContain('non communiqué');
   // Avec trois personnes qui répondent vite, la durée est donnée.
-  expect(rapport(troisActives())).toContain('min par jour');
+  expect(rapportDeTrois()).toContain('min par jour');
 });
 
 test('une_case_autres_additionne_les_personnes_et_les_reponses_de_toutes_les_cases_fondues', () => {
@@ -566,7 +577,7 @@ test('la_projection_ne_lit_que_les_moments_affiches', () => {
 // Quatrième tour : les largeurs et la médiane d'un rapport d'ensemble.
 
 test('les_boites_d_un_rapport_d_ensemble_sont_des_pourcentages_entiers_qui_font_cent', () => {
-  const html = rapport(troisActives());
+  const html = rapportDeTrois();
   const boites = html.slice(html.indexOf('aria-label="Les éléments du cours par boîte"'));
   const pourcents = [...boites.matchAll(/<title>Boîte[^<]*: (\d+) %<\/title>/g)].map((m) =>
     Number(m[1]),
@@ -588,7 +599,7 @@ test('les_boites_d_un_rapport_d_ensemble_sont_des_pourcentages_entiers_qui_font_
 });
 
 test('les_barres_de_reussite_d_un_rapport_d_ensemble_ont_la_largeur_d_un_pourcentage_entier', () => {
-  const html = rapport(troisActives());
+  const html = rapportDeTrois();
   const barres = [
     ...html.matchAll(
       /<rect class="s[12]" x="200" y="[\d.]+" width="([\d.]+)" height="14"[^>]*><title>[^<]*: (\d+) % de justes<\/title>/g,

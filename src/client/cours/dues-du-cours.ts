@@ -22,8 +22,7 @@ import { rebellesDuCours } from './rebelles-du-cours.js';
  * - `dues` : le nombre d'éléments dus aujourd'hui.
  */
 export type EtatDuCours =
-  | { etat: 'absent' | 'non_synchronise' | 'pas_commence' }
-  | { etat: 'dues'; n: number };
+  { etat: 'absent' | 'non_synchronise' | 'pas_commence' } | { etat: 'dues'; n: number };
 
 /**
  * Le nombre d'éléments dus que « Heute » affiche : les posables dus, tous genres confondus, sans les

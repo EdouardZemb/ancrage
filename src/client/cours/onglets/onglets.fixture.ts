@@ -65,3 +65,37 @@ export function optionsHorsGroupes(choix: HTMLSelectElement): [string, string | 
     option.textContent,
   ]);
 }
+
+const enUneLigne = (texte: string | null): string => (texte ?? '').replace(/\s+/g, ' ').trim();
+
+/**
+ * Ce qu'un lecteur d'écran dit d'un élément après son nom (`aria-describedby`) : le texte de chaque
+ * élément visé, ou son nom s'il en a un, dans l'ordre. Un `id` absent de la page est une
+ * erreur.
+ */
+export function descriptionDe(element: Element): string {
+  const ids = (element.getAttribute('aria-describedby') ?? '').split(' ').filter(Boolean);
+  const textes = ids.map((id) => {
+    const vise = document.getElementById(id);
+    if (vise === null) throw new Error(`aria-describedby vise un id absent : ${id}`);
+    return vise.getAttribute('aria-label') ?? textesDe(vise);
+  });
+  return enUneLigne(textes.join(' '));
+}
+
+/** Les textes d'un élément, séparés : ses enfants sont des blocs, que le navigateur sépare. */
+function textesDe(element: Element): string {
+  return Array.from(element.childNodes, (noeud) =>
+    noeud.nodeType === Node.ELEMENT_NODE ? ` ${noeud.textContent} ` : noeud.textContent,
+  ).join('');
+}
+
+/** Ce que disent les zones d'annonce de l'écran (`role="status"`), à la suite. */
+export function texteAnnonce(): string {
+  return enUneLigne(
+    screen
+      .queryAllByRole('status')
+      .map((zone) => zone.textContent)
+      .join(' '),
+  );
+}

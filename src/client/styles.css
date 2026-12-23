@@ -16,15 +16,15 @@
   --bg: #f4f7f8;
   --surface: #ffffff;
   --ink: #12222b;
-  --muted: #5a6b74;
+  --muted: #54646d;
   --line: #d6e0e4;
-  --accent: #0b7f8f;
+  --accent: #0a7280;
   --accent-soft: #dff1f3;
-  --good: #1f8a4c;
+  --good: #1a7a42;
   --good-soft: #e1f3e8;
-  --bad: #c2412d;
+  --bad: #b33a27;
   --bad-soft: #fbe6e1;
-  --warn: #9a6a00;
+  --warn: #875c00;
   --warn-soft: #fbf0d4;
   --org: #f4dcd5;
   --org2: #e6b9ad;
@@ -130,6 +130,32 @@ button,
 input,
 select {
   font-family: inherit;
+}
+
+/* Celle du navigateur est trop pâle, et Firefox la pâlit encore (L1-D3). */
+::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
+/*
+ * Un texte pour les seuls lecteurs d'écran (L1-D5) : rogné à un pixel, il reste sur place, sans
+ * élargir la page ni prendre de place dans une grille.
+ */
+.hors-ecran {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Une enveloppe qui ne porte qu'un `id` : ses enfants gardent la mise en page de son parent. */
+.enveloppe {
+  display: contents;
 }
 
 button:focus-visible,

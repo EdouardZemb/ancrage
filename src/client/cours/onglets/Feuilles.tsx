@@ -31,7 +31,7 @@
  * fiche quittée.
  */
 import type { ComponentChild } from 'preact';
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useId, useMemo, useRef, useState } from 'preact/hooks';
 import { idsDeTache } from '../../../domaine/contenu/feuille.js';
 import type { Tache } from '../../../domaine/contenu/modele.js';
 import type { ModuleServiDe } from '../../../domaine/cours/prepare.js';
@@ -53,6 +53,7 @@ import { TacheATrous } from '../feuilles/TacheATrous.js';
 import { TacheOrthographe } from '../feuilles/TacheOrthographe.js';
 import { TacheOuverte } from '../feuilles/TacheOuverte.js';
 import { CLE_FEUILLES, type ResultatDElement } from '../feuilles/tache.js';
+import { HorsEcran, idDuVerdict } from '../questions/Verdict.js';
 import { feuilleEnCours } from '../seances-en-cours.js';
 import { type CleTexteCours, formater } from '../textes-cours.js';
 import { saisieGardee } from '../useSaisies.js';
@@ -348,6 +349,9 @@ function ListeDesFeuilles(props: {
   );
 }
 
+/** Les genres dont chaque élément annonce son verdict au geste, sous `idDuVerdict` (L1-D8). */
+const GENRES_ANNONCES: ReadonlySet<Tache['genre']> = new Set(['qcm', 'vrai-faux', 'orthographe']);
+
 function DerouleDeFeuille(props: {
   feuille: Feuille;
   deroule: Deroule;
@@ -358,6 +362,12 @@ function DerouleDeFeuille(props: {
 }) {
   const { feuille, deroule, changer, retour, repeter } = props;
   const { t, enregistrer, oublierEtatDOnglet, saisies } = useCours();
+  const idCompte = useId();
+  /**
+   * Le dernier élément répondu : son verdict décrit « Weiter », qui prend le focus (L1-D8). Un détour
+   * par un autre onglet l'oublie : le compte reste.
+   */
+  const dernier = useRef<string | null>(null);
   const consigne = useRef<HTMLParagraphElement>(null);
   /** « Weiter » vient d'être touché : le focus va à la consigne de la tâche suivante (point 8). */
   const versLaConsigne = useRef(false);
@@ -378,9 +388,15 @@ function DerouleDeFeuille(props: {
       <section>
         <div class="done">
           <h2>{feuille.titre}</h2>
-          <p>{formater(t.feuilles_bilan, { justes, total: reponses.length })}</p>
+          <p id={idCompte}>{formater(t.feuilles_bilan, { justes, total: reponses.length })}</p>
           <div class="controls">
-            <button type="button" class="primary" ref={focaliser} onClick={retour}>
+            <button
+              type="button"
+              class="primary"
+              aria-describedby={idCompte}
+              ref={focaliser}
+              onClick={retour}
+            >
               {t.feuilles_zurueck}
             </button>
             {repeter !== undefined && (
@@ -399,6 +415,7 @@ function DerouleDeFeuille(props: {
   const repondu: Repondu = (resultats) => {
     const nouveaux = resultats.filter(({ id }) => !dejaRepondu(id));
     if (nouveaux.length === 0) return;
+    dernier.current = GENRES_ANNONCES.has(tache.genre) ? nouveaux[nouveaux.length - 1].id : null;
     const ajoutes = Object.fromEntries(nouveaux.map(({ id, juste }) => [id, juste]));
     changer({ ...deroule, resultats: { ...deroule.resultats, ...ajoutes } });
     for (const { id, juste, mode } of nouveaux) {
@@ -410,6 +427,13 @@ function DerouleDeFeuille(props: {
       });
     }
   };
+
+  const elements = idsDeTache(tache);
+  const faite = elements.every(dejaRepondu);
+  const decritPar = [
+    ...(dernier.current === null ? [] : [idDuVerdict(dernier.current)]),
+    idCompte,
+  ].join(' ');
 
   return (
     <section>
@@ -429,10 +453,19 @@ function DerouleDeFeuille(props: {
         </p>
         {vueDeTache(tache)?.(repondu)}
       </div>
-      {idsDeTache(tache).every(dejaRepondu) && (
+      {faite && (
+        <HorsEcran id={idCompte}>
+          {formater(t.feuilles_bilan, {
+            justes: elements.filter((id) => deroule.resultats[id]).length,
+            total: elements.length,
+          })}
+        </HorsEcran>
+      )}
+      {faite && (
         <button
           type="button"
           class="primary"
+          aria-describedby={decritPar}
           ref={focaliser}
           onClick={() => {
             versLaConsigne.current = true;

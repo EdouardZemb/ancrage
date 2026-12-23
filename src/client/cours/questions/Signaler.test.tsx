@@ -298,7 +298,10 @@ describe('une fiche', () => {
     for (const reponse of phrase.reponses) cliquer(reponse);
     expect(noms()).toEqual([]);
     cliquer(t.pruefen);
-    expect(noms()).toEqual([quoi(phrase.texte)]);
+    // Le nom accessible dit les trous comme les cases : « Lücke n », jamais « ___ ».
+    expect(noms()).toEqual([
+      quoi(phrase.texte.replace('___', 'Lücke 1').replace('___', 'Lücke 2')),
+    ]);
   });
 
   it('le_mot_corrige_a_le_bouton', () => {

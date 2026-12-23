@@ -327,6 +327,7 @@ export const textesAdmin = {
   deconnecter_appareils: 'Déconnecter ses appareils',
   passkeys_titre: 'Passkeys',
   aucune_passkey: 'Aucune passkey',
+  retirer_passkey: 'Retirer la passkey',
   supprimer_compte: 'Supprimer le compte',
   supprimer_compte_confirmer: 'Confirmer : tout son compte est effacé',
 

@@ -3,7 +3,7 @@ import type { Cours, Module } from '../contenu/modele.js';
 import { type CoursPrepare, preparerCours } from '../cours/prepare.js';
 import { versCoursServi } from '../cours/servi.js';
 import { type Hasard, hasardDeterministe } from '../hasard.js';
-import { optionsDeMot } from './examen.js';
+import { examenAvecMotsPossible, optionsDeMot } from './examen.js';
 import { optionsDeSens } from './mots.js';
 import { optionsQcm } from './quiz.js';
 import { optionsDuPoint } from './schemas.js';
@@ -50,9 +50,10 @@ function questionsAuChoix(module: Module, cours: CoursPrepare): QuestionAuChoix[
       }));
     }
     case 'morphologie': {
-      // Un morphème ne se demande que dans un mot qui l'emploie, et un mot entier que dans la Prüfung.
+      // Un morphème ne se demande que dans un mot qui l'emploie, et un mot entier que dans une
+      // Prüfung qui en tire.
       const employes = new Set(module.mots.flatMap((mot) => mot.segments.map((s) => s.morpheme)));
-      const mots = module.mots.filter(() => cours.examen !== undefined);
+      const mots = module.mots.filter(() => examenAvecMotsPossible(cours));
       return [
         ...module.morphemes.flatMap((morpheme, rang) =>
           employes.has(morpheme.id)

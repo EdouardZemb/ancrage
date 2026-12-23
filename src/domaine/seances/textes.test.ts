@@ -21,7 +21,18 @@ it('abreviation_selon_le_prototype', () => {
   for (const forme of ['EL', 'TL', 'Msp.', 'Hypo-Ca', 'n. B.', 'z. B.', 'Topf-Ca']) {
     expect(estAbreviation(forme), forme).toBe(true);
   }
-  for (const forme of ['Stunde', 'Rahm', 'Gemüse', 'Ca', 'K', 'abc', 'ABCDEFG', 'Aa', '']) {
+  for (const forme of [
+    'Stunde',
+    'Rahm',
+    'Gemüse',
+    'Ca',
+    'K',
+    'abc',
+    'ABCDEFG',
+    'Aa',
+    'Topf-Carré',
+    '',
+  ]) {
     expect(estAbreviation(forme), forme).toBe(false);
   }
 });
@@ -164,6 +175,7 @@ it('texte_reussi_suit_le_seuil_du_module', () => {
 it('texte_reussi_sans_aucune_reponse_n_est_pas_reussi', () => {
   expect(texteReussi([], 0.8)).toBe(false);
   expect(texteReussi([], 0.1)).toBe(false);
+  expect(texteReussi([], 0)).toBe(false);
 });
 
 it('jetons_du_module_tous_les_jetons_de_tous_les_textes_dans_l_ordre', () => {

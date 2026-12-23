@@ -1238,6 +1238,10 @@ lance la commande depuis le clone de ce dépôt, avec le dépôt de données à 
 - `corepack pnpm contenus:verifier [--base <réf>]` contrôle tout le dossier de contenu ; avec
   `--base`, il compare aussi son `ids.lock` à celui de `<réf>`, lu au même chemin, par `git -C <dossier du contenu>` : la base se lit donc dans le
   dépôt du contenu, même si on lance la commande depuis un autre dépôt.
+  Sur un contenu valide, il avertit, sans échouer, de chaque question à choix qui montre moins de
+  trois options (deux dans un chapitre de deux cartes, une liste de deux mots) : elle se devine. Un
+  vrai/faux n'est pas compté, ni une fiche à venir. L'avertissement dit le fichier et le lieu ;
+  `verifier-contenu`, avant une mise en ligne, n'en dit rien.
 - `corepack pnpm contenus:reference --references <dossier>` régénère l'instantané
   `<cours>.reference.json`, et celui de la notice composée, `notice.json`, dans `<dossier>` ; leur
   différence se relit dans la PR. `--references` est obligatoire, sans défaut (code 64 sans lui) : au

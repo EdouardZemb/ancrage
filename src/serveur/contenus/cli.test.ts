@@ -153,8 +153,37 @@ describe('executer verifier', () => {
     const { code, out, err } = await lancer(racine, 'verifier');
 
     expect(err).toEqual([]);
-    expect(out).toHaveLength(1);
+    expect(out.at(-1)).toContain('contenus valides');
     expect(code).toBe(0);
+  });
+
+  it('verifier_avertit_d_une_question_pauvre_sans_echouer', async () => {
+    // Le chapitre 2 du cours d'essai n'a que deux cartes ; le cours d'exemple n'a rien à redire.
+    const { code, out, err } = await lancer(creerDepotTemporaire(exempleDeCours()), 'verifier');
+
+    expect(err).toEqual([]);
+    expect(code).toBe(0);
+    expect(out).toContain(
+      'avertissement : essai/cartes/02-vorsilben.yaml cartes[1] : Question trop pauvre en choix (sens direct) : options montrées, 2 ; attendu au moins 3.',
+    );
+    const avertissements = out.filter((ligne) => ligne.startsWith('avertissement : '));
+    expect(out.slice(avertissements.length)).toEqual([
+      `${avertissements.length} avertissement(s).`,
+      expect.stringContaining('contenus valides'),
+    ]);
+
+    const exemple = await lancer(RACINE_DU_CODE, 'verifier');
+    expect(exemple.out).toHaveLength(1);
+  });
+
+  it('verifier_n_avertit_pas_sur_un_contenu_refuse', async () => {
+    const fichiers = exempleDeCours();
+    sansCarte(fichiers, GRUNDBEGRIFFE, '586my7a4');
+
+    const { code, out } = await lancer(creerDepotTemporaire(fichiers), 'verifier');
+
+    expect(code).toBe(1);
+    expect(out).toEqual([]);
   });
 
   it('sonde_negative_verifier_code_1_si_identifiant_disparu', async () => {

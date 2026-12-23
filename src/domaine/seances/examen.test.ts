@@ -220,7 +220,7 @@ it('bareme_suisse_reste_entre_1_et_6', () => {
 
 it('examen_sans_module_examen_leve_une_erreur', () => {
   expect(() => composerExamen(coursSans('examen'), AUCUN, choix(), hasardDeterministe(1))).toThrow(
-    RangeError,
+    new RangeError("Le cours n'a pas de module examen."),
   );
 });
 
@@ -1052,6 +1052,109 @@ it('examen_sans_doublon_d_unite_ni_de_jeton', () => {
   }
 });
 
+it('chaque_genre_peut_revenir_dans_un_examen', () => {
+  // Deux questions différentes d'un même genre ne sont pas un doublon.
+  const comptes = new Map<string, number>();
+  for (let graine = 1; graine <= 20; graine++) {
+    const { questions } = composerExamen(
+      cours,
+      AUCUN,
+      choix({ chapitres: [CHAPITRE_1, CHAPITRE_2], taille: 25, avecModules: true }),
+      hasardDeterministe(graine),
+    );
+    for (const { genre } of questions) {
+      const ici = questions.filter((q) => q.genre === genre).length;
+      comptes.set(genre, Math.max(comptes.get(genre) ?? 0, ici));
+    }
+  }
+
+  expect([...comptes.keys()].sort()).toEqual(
+    ['carte', 'exercice', 'feuille', 'jeton', 'mot', 'schema'].sort(),
+  );
+  for (const [genre, compte] of comptes) expect(compte, genre).toBeGreaterThan(1);
+});
+
+it('sous_le_seuil_direct_la_carte_est_toujours_directe', () => {
+  // La dernière unité du chapitre est une inverse : le tirage du sens direct ne la voit pas.
+  expect(cours.unites.filter((u) => u.module === CHAPITRE_2).at(-1)?.sens).toBe('inverse');
+
+  const q = premiere(cours, {}, [0.3, 0.999]);
+
+  if (q.genre !== 'carte') throw new Error(`genre inattendu : ${q.genre}`);
+  expect(q.unite.sens).toBe('direct');
+});
+
+it('un_seul_chapitre_choisi_de_la_morphologie_suffit_aux_mots', () => {
+  const servi = coursServiDeTest();
+  const c = preparerCours({
+    ...servi,
+    modules: servi.modules.map((m) =>
+      m.type === 'morphologie' ? { ...m, chapitres: [CHAPITRE_1, CHAPITRE_2] } : m,
+    ),
+  });
+
+  expect(premiere(c, { chapitres: [CHAPITRE_1] }, [0.05]).genre).toBe('mot');
+});
+
+it('une_famille_vide_n_empeche_pas_les_exercices_des_autres', () => {
+  const servi = coursServiDeTest();
+  const c = preparerCours({
+    ...servi,
+    modules: servi.modules.map((m) =>
+      m.type === 'exercices'
+        ? {
+            ...m,
+            familles: m.familles.map((f, rang) => (rang === 0 ? { ...f, exercices: [] } : f)),
+          }
+        : m,
+    ),
+  });
+
+  expect(premiere(c, { avecModules: true }, [0.5, 0.2]).genre).toBe('exercice');
+});
+
+/** Le nombre de tirages au hasard que prend un examen de `taille` questions, qui en a `posees`. */
+function tiragesDe(c: CoursPrepare, taille: number, posees: number): number {
+  const hasard = hasardDeterministe(1);
+  let tirages = 0;
+  const examen = composerExamen(c, AUCUN, choix({ taille }), () => {
+    tirages++;
+    return hasard();
+  });
+  expect(examen.questions).toHaveLength(posees);
+  return tirages;
+}
+
+/** Le cours où `CHAPITRE_2` n'a que `n` cartes, toutes directes, et la morphologie `n` mots. */
+function coursReduit(n: number, genre: 'carte' | 'mot'): CoursPrepare {
+  const servi = coursServiDeTest();
+  return preparerCours({
+    ...servi,
+    modules: servi.modules.map((m) => {
+      if (m.type === 'cartes' && m.id === CHAPITRE_2) return { ...m, cartes: m.cartes.slice(0, n) };
+      if (m.type === 'morphologie') return { ...m, mots: m.mots.slice(0, n) };
+      if (m.type !== 'examen') return m;
+      return { ...m, tirage: { ...m.tirage, mot: genre === 'mot' ? 1 : 0, direct: 1 } };
+    }),
+  });
+}
+
+it('un_examen_epuise_s_arrete_a_5000_essais', () => {
+  // Une seule question à poser : chaque essai de plus ne tire que son genre et son rang.
+  for (const genre of ['carte', 'mot'] as const) {
+    const c = coursReduit(1, genre);
+    expect(tiragesDe(c, 2, 1) - tiragesDe(c, 1, 1), genre).toBe(2 * (5000 - 1));
+  }
+});
+
+it('une_question_deja_posee_ne_recompose_pas_ses_options', () => {
+  // Deux questions, chacune proposée à l'autre : composer des options tire au hasard. Les refaire
+  // aux 4998 essais perdus ajouterait autant de tirages, au moins ; les composer deux fois, peu.
+  for (const genre of ['carte', 'mot'] as const) {
+    expect(tiragesDe(coursReduit(2, genre), 3, 2), genre).toBeLessThan(2 * 5000 + 100);
+  }
+});
+
 // ---------- La correction ----------
 
 it('non_repondue_comptee_fausse_et_journalisee', () => {
@@ -1249,6 +1352,20 @@ it('saisie_pour_une_question_a_taper_pas_un_indice', () => {
   expect(corrigerExamen(cours, examenDe([q]), [0]).fautes[0].donnee).toBeUndefined();
 });
 
+it('une_saisie_ne_repond_pas_a_une_question_toujours_a_choix', () => {
+  // Même sans ses options, que seul un défaut de composition lui ôterait.
+  const jeton = premiere(cours, { avecModules: true }, [0.5, 0.12]);
+  const mot = premiere(cours, {}, [0.05]);
+  const point = premiere(cours, { avecModules: true }, [0.5, 0.05]);
+  expect([mot.genre, point.genre, jeton.genre]).toEqual(['mot', 'schema', 'jeton']);
+
+  for (const question of [mot, point, jeton]) {
+    const nue = { ...question, options: undefined } as unknown as QuestionExamen;
+    const { points } = corrigerExamen(cours, examenDe([nue]), [reponseAttendue(question)]);
+    expect(points, question.genre).toBe(0);
+  }
+});
+
 it('fautes_donnent_ce_qui_a_ete_repondu', () => {
   const choixFaux = exercice('e1000002'); // die
   const saisieFausse = exercice('e2000002'); // Probelae
@@ -1388,9 +1505,11 @@ it('par_groupe_garde_un_chapitre_que_le_cours_ne_connait_pas', () => {
     unite: unite('c1000001'),
   };
 
-  const correction = corrigerExamen(cours, examenDe([inconnue, carte('c2000001')]), []);
+  // Après tout ce que le cours connaît, le dernier module compris.
+  const fiche = premiere(cours, { avecModules: true }, [0.5, 0.3]);
+  const correction = corrigerExamen(cours, examenDe([inconnue, fiche, carte('c2000001')]), []);
 
-  expect([...correction.parGroupe.keys()]).toEqual([CHAPITRE_2, 'inconnu0']);
+  expect([...correction.parGroupe.keys()]).toEqual([CHAPITRE_2, 'feuilles', 'inconnu0']);
 });
 
 it('groupe_de_chaque_genre_de_question', () => {

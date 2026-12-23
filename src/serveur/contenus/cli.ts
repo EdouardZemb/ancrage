@@ -13,6 +13,7 @@ import {
   lireVerrou,
 } from '../../domaine/contenu/verrou.js';
 import type { ValeursDeNotice } from '../../domaine/notice.js';
+import { avertissementsDeChoix } from '../../domaine/seances/choix-pauvres.js';
 import { htmlAVerifier, listeAVerifier, nombreDElements } from './a-verifier.js';
 import {
   chargerContenus,
@@ -177,6 +178,12 @@ function commandeVerifier(base: string | undefined, dossier: string, sortie: Sor
     }
   }
   if (erreurs.length > 0) return afficherErreurs(sortie, erreurs);
+  // Des avertissements ne sont pas des erreurs : le contenu reste conforme.
+  const avertissements = resultat.cours.flatMap(avertissementsDeChoix);
+  for (const avertissement of avertissements) {
+    sortie.out(`avertissement : ${formaterErreur(avertissement)}`);
+  }
+  if (avertissements.length > 0) sortie.out(`${avertissements.length} avertissement(s).`);
   sortie.out(
     `contenus valides (${nomDuDossier(dossier)}) : ${resultat.cours.length} cours, ${resultat.identifiants.size} identifiants.`,
   );

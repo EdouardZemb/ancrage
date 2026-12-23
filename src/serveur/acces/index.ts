@@ -212,7 +212,7 @@ export function enregistrerAcces(
         // Un cours inexistant et un cours sans droit passent par le même refus.
         if (
           !peut(personne, 'lire', cours, autorisations) ||
-          // Stryker disable next-line ConditionalExpression: seul `false` est équivalent, `peut` refuse déjà un cours absent et le test ne sert que le typage. `true` est tué par tout cours servi
+          // Stryker disable next-line ConditionalExpression: équivalent, `peut` refuse déjà un cours absent : la condition ne sert que le typage
           cours === undefined
         ) {
           return reponse.code(404).send(INTROUVABLE);

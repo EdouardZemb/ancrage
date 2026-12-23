@@ -79,6 +79,9 @@ it('un_mutant_ignore_sans_annotation_dans_la_source_est_refuse', () => {
   const raison = 'équivalent';
   const ignore = { status: 'Ignored', statusReason: raison, ligne: 3 };
   expect(refus(rapport([ignore], annotee(raison)))).toEqual([]);
+  // En bloc, sur la ligne même de l'expression : Stryker l'admet.
+  const surLaLigne = `const b = /* Stryker disable next-line EqualityOperator: ${raison} */ 1 < 2;\n`;
+  expect(refus(rapport([{ ...ignore, ligne: 1 }], surLaLigne))).toEqual([]);
   // Une raison que Stryker tire de sa configuration.
   const exclu = {
     ...ignore,

@@ -87,7 +87,7 @@ function defautDuMutant(mutant: Mutant, annotations: Annotation[]): string | und
       ({ ligne, mutateurs, raison }) =>
         raison !== '' &&
         raison === statusReason &&
-        ligne < location.start.line &&
+        ligne <= location.start.line &&
         mutateurs.includes(mutatorName.toLowerCase()),
     );
     if (ecrite) return undefined;

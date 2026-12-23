@@ -106,7 +106,7 @@ export function etatDe(etats: ReadonlyMap<string, EtatUnite>, unite: string): Et
 export function estDue(etat: EtatUnite, aujourdhui: string): boolean {
   return (
     etat.boite > 0 &&
-    // Stryker disable next-line ConditionalExpression: seul `true` est équivalent, `null <= jour` est faux et le test ne sert que le typage. `false` est tué par `dues_du_jour_echeance_aujourd_hui_oui_demain_non`
+    // Stryker disable next-line ConditionalExpression: équivalent, `null <= jour` est faux : la condition ne sert que le typage
     etat.echeance !== null &&
     etat.echeance <= aujourdhui
   );

@@ -58,8 +58,9 @@ export function controlerManuels(
     if (!connus.has(module.manuel)) {
       signaler(analyse, module.fichier, 'manuel', MESSAGE_INCONNU);
     } else {
-      // Stryker disable next-line ConditionalExpression: équivalent, un schéma n'a jamais de
-      // `chapitre` : il sortirait aussitôt par la ligne suivante.
+      // Stryker disable next-line ConditionalExpression: seul `false` est équivalent, un
+      // schéma n'a jamais de `chapitre` : il sortirait aussitôt par la ligne suivante. `true` est tué
+      // par le test du message « Chapitre 2 de ce manuel en double ».
       if (module.type !== 'cartes') continue;
       if (module.chapitre === undefined) continue;
       const cle = `${module.manuel} ${module.chapitre}`;

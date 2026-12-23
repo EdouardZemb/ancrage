@@ -64,10 +64,13 @@ export function horizonDuRythme(
   const suivante = ouvertures.find((ouverture) => ouverture > aujourdhui);
   const derniere = ouvertures[ouvertures.length - 1] ?? aujourdhui;
   const horizon = suivante ?? ajouterJours(derniere, JOURS_APRES_LA_DERNIERE_ETAPE);
-  // Stryker disable next-line ConditionalExpression,EqualityOperator: sans examen, `undefined >
-  // jour` est faux ; un examen au jour de l'horizon rend ce même jour (équivalents).
-  if (examen !== undefined && examen > aujourdhui && examen < horizon) return examen;
-  return horizon;
+  // Sans examen, l'horizon ne se borne qu'à lui-même.
+  const borne = examen ?? horizon;
+  const compte =
+    borne > aujourdhui &&
+    // Stryker disable next-line EqualityOperator: seul `<=` est équivalent, un examen au jour de l'horizon rend ce même jour. `>=` est tué par `horizon_l_examen_avant_la_prochaine_ouverture`
+    borne < horizon;
+  return compte ? borne : horizon;
 }
 
 /** ⌈neuvesAuMatin / J⌉, au plus `plafond`, `J` d'au moins un jour (B-D3). */

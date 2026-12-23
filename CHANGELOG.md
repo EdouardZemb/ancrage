@@ -10,6 +10,17 @@ Les entrées d'avant le lot S3 racontent des lots passés dans le dépôt d'orig
 données : leurs renvois `ancrage-donnees#NNN` désignent ses issues, qui y restent, et leurs chemins
 `instance/…` sont ceux d'alors.
 
+## Lot Q1 — 2026-12-23
+
+Le lot Q1 signale une question trop pauvre en choix, et garde la composition de la Prüfung
+(ancrage#164). Ses décisions sont dans `docs/conception/lot-q1.md` :
+- `contenus:verifier` avertit, sans échouer, de chaque question à choix qui montre moins de trois
+  options ; il compte par les fonctions qui tirent les options, et ne cite aucun texte du cours ;
+- `examen.ts` et ce qu'il appelle entrent dans la mutation ; les 27 mutants qui vivaient dans
+  `examen.ts` sont tués, rendus impossibles par un code plus simple, ou annotés.
+
+Rien ne change pour l'apprenante.
+
 ## Lot P1 — 2026-12-23
 
 Le lot P1 a permis à une personne de suivre plusieurs cours (ancrage#35). Ses décisions sont dans

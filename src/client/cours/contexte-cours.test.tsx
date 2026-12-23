@@ -23,6 +23,16 @@ function Compteur(props: { utiliser: UtiliserEtat; cle: string; initial: () => n
   );
 }
 
+/** Deux compteurs de la même mémoire : `a` part de 0, `b` de 100. */
+function DeuxCompteurs({ utiliser }: { utiliser: UtiliserEtat }) {
+  return (
+    <>
+      <Compteur utiliser={utiliser} cle="a" initial={() => 0} />
+      <Compteur utiliser={utiliser} cle="b" initial={() => 100} />
+    </>
+  );
+}
+
 describe('useEtatDOnglet', () => {
   it('valeur_gardee_apres_un_demontage', () => {
     const utiliser = etatDOngletSur(new Map());
@@ -42,12 +52,7 @@ describe('useEtatDOnglet', () => {
 
   it('cles_independantes', () => {
     const utiliser = etatDOngletSur(new Map());
-    render(
-      <>
-        <Compteur utiliser={utiliser} cle="a" initial={() => 0} />
-        <Compteur utiliser={utiliser} cle="b" initial={() => 100} />
-      </>,
-    );
+    render(<DeuxCompteurs utiliser={utiliser} />);
 
     fireEvent.click(screen.getByRole('button', { name: 'a=0' }));
 
@@ -59,24 +64,14 @@ describe('useEtatDOnglet', () => {
     const memoire = new Map<string, unknown>();
     const utiliser = etatDOngletSur(memoire);
     const oublier = oubliDOngletSur(memoire);
-    const premier = render(
-      <>
-        <Compteur utiliser={utiliser} cle="a" initial={() => 0} />
-        <Compteur utiliser={utiliser} cle="b" initial={() => 100} />
-      </>,
-    );
+    const premier = render(<DeuxCompteurs utiliser={utiliser} />);
     fireEvent.click(screen.getByRole('button', { name: 'a=0' }));
     fireEvent.click(screen.getByRole('button', { name: 'b=100' }));
     premier.unmount();
 
     oublier('a');
     oublier('inconnue');
-    render(
-      <>
-        <Compteur utiliser={utiliser} cle="a" initial={() => 0} />
-        <Compteur utiliser={utiliser} cle="b" initial={() => 100} />
-      </>,
-    );
+    render(<DeuxCompteurs utiliser={utiliser} />);
 
     expect(screen.getByRole('button', { name: 'a=0' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'b=101' })).toBeTruthy();

@@ -27,6 +27,19 @@ function passkeyDeTest(
   };
 }
 
+/** Un dépôt où une personne a une session, d'empreinte `empreinte-1` ; `id` est celui de la session. */
+function depotAvecUneSession() {
+  const { depot } = creerDepotDeTest();
+  const { id: personne } = depot.creerPersonne({ nomAffiche: 'Lernende Test', langue: 'de' });
+  const { id } = depot.creerSession({
+    personne,
+    empreinte: 'empreinte-1',
+    appareil: 'Android',
+    expireLe: PLUS_TARD,
+  });
+  return { depot, id };
+}
+
 describe('personnes', () => {
   it('cree_et_lit_une_personne', () => {
     const { depot } = creerDepotDeTest();
@@ -222,14 +235,7 @@ describe('sessions', () => {
   });
 
   it('prolonge_une_session', () => {
-    const { depot } = creerDepotDeTest();
-    const { id: personne } = depot.creerPersonne({ nomAffiche: 'Lernende Test', langue: 'de' });
-    const { id } = depot.creerSession({
-      personne,
-      empreinte: 'empreinte-1',
-      appareil: 'Android',
-      expireLe: PLUS_TARD,
-    });
+    const { depot, id } = depotAvecUneSession();
     horloge.maintenant = new Date('2026-10-18T08:00:00.000Z');
 
     depot.prolongerSession(id, '2027-04-16T08:00:00.000Z');
@@ -273,14 +279,7 @@ describe('sessions', () => {
   });
 
   it('supprime_une_session_sans_preciser_la_personne', () => {
-    const { depot } = creerDepotDeTest();
-    const { id: personne } = depot.creerPersonne({ nomAffiche: 'Lernende Test', langue: 'de' });
-    const { id } = depot.creerSession({
-      personne,
-      empreinte: 'empreinte-1',
-      appareil: 'Android',
-      expireLe: PLUS_TARD,
-    });
+    const { depot, id } = depotAvecUneSession();
 
     expect(depot.supprimerSession(id)).toBe(true);
     expect(depot.supprimerSession(id)).toBe(false);

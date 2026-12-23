@@ -96,6 +96,15 @@ async function appareilDAlice(): Promise<BaseLocale> {
   return base;
 }
 
+/** L'appareil d'Alice, dont le stockage refusera de se vider, sur un téléphone qui a l'API Signal. */
+async function appareilQuiRefuseDeSEffacer() {
+  const base = await appareilDAlice();
+  const signalAllAcceptedCredentials = vi.fn(async () => {});
+  vi.stubGlobal('PublicKeyCredential', { signalAllAcceptedCredentials });
+  vi.mocked(viderSaufLesFiles).mockRejectedValueOnce(new Error('stockage plein'));
+  return { base, signalAllAcceptedCredentials };
+}
+
 /** Le nombre d'enregistrements de chaque magasin de la base. */
 async function contenuDeLaBase(base: BaseLocale): Promise<Record<string, number>> {
   const compte: Record<string, number> = {};
@@ -815,10 +824,7 @@ describe('supprimerLeCompte (1e-D4)', () => {
     // de retour en arrière, donc rien n'échoue. Le téléphone est prié d'oublier les passkeys, ce
     // qui ne dépend pas du stockage (préférences, caches, service worker) s'efface quand même,
     // l'appareil ne connaît plus la personne, et le résultat dit que l'effacement est incomplet.
-    const base = await appareilDAlice();
-    const signalAllAcceptedCredentials = vi.fn(async () => {});
-    vi.stubGlobal('PublicKeyCredential', { signalAllAcceptedCredentials });
-    vi.mocked(viderSaufLesFiles).mockRejectedValueOnce(new Error('stockage plein'));
+    const { base, signalAllAcceptedCredentials } = await appareilQuiRefuseDeSEffacer();
     const serveur = new ServeurFactice();
     const { env, noms, supprimes, desinscrits } = environnement();
     const ordre: string[] = [];
@@ -913,10 +919,7 @@ describe('verifierLaSuppression (2d-D5)', () => {
   });
 
   it('compte_supprime_ailleurs_stockage_refuse_incomplet', async () => {
-    const base = await appareilDAlice();
-    const signalAllAcceptedCredentials = vi.fn(async () => {});
-    vi.stubGlobal('PublicKeyCredential', { signalAllAcceptedCredentials });
-    vi.mocked(viderSaufLesFiles).mockRejectedValueOnce(new Error('stockage plein'));
+    const { base, signalAllAcceptedCredentials } = await appareilQuiRefuseDeSEffacer();
     const { env, noms, supprimes, desinscrits } = environnement();
 
     const effacement = await verifierLaSuppression(base, ALICE, async () => true, env);

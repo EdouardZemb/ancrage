@@ -16,6 +16,20 @@ import { BaseEnWal, lireJournalDe, lireJournaux } from './lire-journaux.js';
 const dossierDuTest = installerDossierTemporaire();
 const base = () => path.join(dossierDuTest(), 'copie.sqlite');
 
+/** Ce qui est lu ne porte ni l'identifiant, ni le nom d'une personne. */
+function attendreSansRienQuiNomme(
+  lu: unknown,
+  personnes: readonly { id: string; nom: string }[],
+): void {
+  const texte = JSON.stringify(lu);
+  for (const personne of personnes) {
+    expect(texte).not.toContain(personne.id);
+    expect(texte).not.toContain(personne.nom);
+  }
+  // L'appareil non plus : il désignerait la personne d'un téléphone à l'autre.
+  expect(texte).not.toContain('4b3f0a52');
+}
+
 test('deux_personnes_donnent_deux_journaux_sans_rien_qui_les_nomme', () => {
   const a = journalSimule({ unites: 3, passages: 4, graine: 1 });
   const b = journalSimule({ unites: 2, passages: 5, graine: 2 });
@@ -24,13 +38,7 @@ test('deux_personnes_donnent_deux_journaux_sans_rien_qui_les_nomme', () => {
   const { journaux } = lireJournaux(base(), COURS_DE_TEST);
 
   expect(journaux.map((journal) => journal.length).sort()).toEqual([10, 12]);
-  const texte = JSON.stringify(journaux);
-  for (const personne of personnes) {
-    expect(texte).not.toContain(personne.id);
-    expect(texte).not.toContain(personne.nom);
-  }
-  // L'appareil non plus : il désignerait la personne d'un téléphone à l'autre.
-  expect(texte).not.toContain('4b3f0a52');
+  attendreSansRienQuiNomme(journaux, personnes);
 });
 
 test('un_journal_est_dans_l_ordre_du_journal_de_sa_personne', () => {
@@ -123,12 +131,7 @@ test('le_journal_d_une_personne_se_lit_seul_par_son_identifiant_opaque', () => {
   const personnes = ecrireJournal(base(), [a, b]);
   const journal = lireJournalDe(base(), COURS_DE_TEST, personnes[1]?.id ?? '');
   expect(journal.map((e) => e.id)).toEqual(b.map((e) => e.id));
-  const texte = JSON.stringify(journal);
-  for (const personne of personnes) {
-    expect(texte).not.toContain(personne.id);
-    expect(texte).not.toContain(personne.nom);
-  }
-  expect(texte).not.toContain('4b3f0a52');
+  attendreSansRienQuiNomme(journal, personnes);
 });
 
 test('un_identifiant_inconnu_ou_un_autre_cours_donne_un_journal_vide', () => {

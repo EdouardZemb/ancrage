@@ -54,6 +54,7 @@ import type {
   TexteAnnote,
 } from './modele.js';
 import { FICHIER_NOTICE, schemaDeNotice, valeursDeNotice } from './notice.js';
+import { copieDuPlanning } from './planning.js';
 import {
   type CoursEcrit,
   lieuDe,
@@ -403,19 +404,7 @@ function analyserCours(
               : { chapitres: [...ecrit.memoire.chapitres] }),
           },
         }),
-    ...(ecrit.planning === undefined
-      ? {}
-      : {
-          planning: {
-            etapes: ecrit.planning.etapes.map((etape) => ({
-              titre: etape.titre,
-              ...(etape.seance === undefined ? {} : { seance: etape.seance }),
-              ...(etape.semaine === undefined ? {} : { semaine: etape.semaine }),
-              genre: etape.genre,
-              modules: [...etape.modules],
-            })),
-          },
-        }),
+    ...(ecrit.planning === undefined ? {} : { planning: copieDuPlanning(ecrit.planning) }),
     ...(ecrit.manuels === undefined
       ? {}
       : { manuels: ecrit.manuels.map(({ id, titre }) => ({ id, titre })) }),

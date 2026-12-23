@@ -111,6 +111,17 @@ function progression(): Progression {
   return courante;
 }
 
+/** Remet un examen de deux réponses : une choisie, juste, et une saisie, fausse. */
+function remettreUnExamen() {
+  return progression().enregistrerExamen(
+    { points: 1, questions: 2, note: 3.5, minutes: 5, chapitres: 2 },
+    [
+      { unite: 'c2000001', juste: true, mode: 'choix' },
+      { unite: 'w0000001', juste: false, mode: 'saisie' },
+    ],
+  );
+}
+
 async function afficher(personne = ALICE): Promise<BaseLocale> {
   render(<Sonde personne={personne} cours={cours} />);
   await waitFor(() => expect(progression().enCours).toBe(false));
@@ -297,13 +308,7 @@ describe('useProgression', () => {
 
     await act(async () => {
       await progression().enregistrer('c1000001', false, 'corrigee');
-      await progression().enregistrerExamen(
-        { points: 1, questions: 2, note: 3.5, minutes: 5, chapitres: 2 },
-        [
-          { unite: 'c2000001', juste: true, mode: 'choix' },
-          { unite: 'w0000001', juste: false, mode: 'saisie' },
-        ],
-      );
+      await remettreUnExamen();
     });
 
     const evenements = await evenementsDuCours(base, ALICE, ID);
@@ -679,13 +684,7 @@ describe('useProgression', () => {
     const avant = progression();
 
     await act(async () => {
-      await progression().enregistrerExamen(
-        { points: 1, questions: 2, note: 3.5, minutes: 5, chapitres: 2 },
-        [
-          { unite: 'c2000001', juste: true, mode: 'choix' },
-          { unite: 'w0000001', juste: false, mode: 'saisie' },
-        ],
-      );
+      await remettreUnExamen();
     });
 
     const complet = ordonnanceurDuCours(cours)(progression().evenements);

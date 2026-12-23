@@ -36,6 +36,15 @@ function texteEntier(langue: Langue): string {
   return morceaux(langue).join('\n');
 }
 
+/** Chaque texte attendu est dans la notice de sa langue. */
+function attendreDansLaNotice(attendus: Readonly<Record<Langue, readonly string[]>>): void {
+  for (const langue of LANGUES) {
+    for (const attendu of attendus[langue]) {
+      expect(texteEntier(langue), `${langue} : ${attendu}`).toContain(attendu);
+    }
+  }
+}
+
 describe('notice', () => {
   it('gabarit_porte_exactement_les_cles', () => {
     // Chaque clé de l'instance a son trou dans chaque langue, et il n'y en a pas d'autre.
@@ -159,11 +168,7 @@ describe('notice', () => {
         'ohne dein Einverständnis sieht er nur die Gesamtzahlen',
       ],
     };
-    for (const langue of LANGUES) {
-      for (const attendu of attendus[langue]) {
-        expect(texteEntier(langue), `${langue} : ${attendu}`).toContain(attendu);
-      }
-    }
+    attendreDansLaNotice(attendus);
     // L'ancienne formule laissait croire qu'aucun identifiant ne venait de l'appareil.
     expect(texteEntier('fr')).not.toContain('l’identifiant de ton navigateur');
     expect(texteEntier('de')).not.toContain('Kennung deines Browsers');
@@ -199,11 +204,7 @@ describe('notice', () => {
         'die Fehler, die du gemeldet hast und die ohne deinen Namen und deine Kennung gespeichert sind',
       ],
     };
-    for (const langue of LANGUES) {
-      for (const attendu of attendus[langue]) {
-        expect(texteEntier(langue), langue).toContain(attendu);
-      }
-    }
+    attendreDansLaNotice(attendus);
   });
 
   it('notice_dit_les_limites_de_ce_qu_elle_promet', () => {
@@ -242,11 +243,7 @@ describe('notice', () => {
         'Drei Dinge sind nicht darin: der Fingerabdruck des Tokens jeder Sitzung',
       ],
     };
-    for (const langue of LANGUES) {
-      for (const attendu of attendus[langue]) {
-        expect(texteEntier(langue), `${langue} : ${attendu}`).toContain(attendu);
-      }
-    }
+    attendreDansLaNotice(attendus);
     // Les anciennes formules : l'adresse IP gardée jusqu'au redémarrage, les autres appareils qui
     // gardent leur copie jusqu'à une déconnexion à la main ; l'adresse IP parmi ce qui n'est « jamais »
     // gardé ; le rejeu promis sans exception.

@@ -6,7 +6,7 @@ import type { Depot, PersonneEnregistree, SessionEnregistree } from './comptes/d
 import { empreinte, nouveauJeton } from './comptes/jetons.js';
 import { demanderOptionsDeLien, jetonDuLien } from './comptes/liens.fixture.js';
 import { ajouterPasskeyDeTest } from './comptes/passkey.fixture.js';
-import { POINT_DE_CONTROLE_INCOMPLET } from './comptes/suppression.js';
+import { attendreAvertissementSansSecret } from './comptes/suppression.fixture.js';
 import { ORIGINE_DE_TEST } from './comptes/webauthn.fixture.js';
 import {
   CATALOGUE,
@@ -84,6 +84,17 @@ function lienDeLaBase(jeton: string, type: 'invitation' | 'connexion') {
   return depot.lienUtilisable(empreinte(jeton), type);
 }
 
+/** Le propriétaire demande un lien de secours pour une personne. */
+async function demanderLienDeSecours() {
+  const app = creerAppDeTest();
+  const chef = proprietaire();
+  const lernende = creerPersonne('Lernende Test');
+  const reponse = await appeler(app, 'POST', `/api/admin/personnes/${lernende.id}/lien`, {
+    jeton: chef.jeton,
+  });
+  return { app, chef, lernende, reponse };
+}
+
 /** Les autorisations de la base, sans identifiant ni date : de quoi les comparer. */
 function droitsEnBase(): string[] {
   return depot
@@ -92,18 +103,28 @@ function droitsEnBase(): string[] {
     .sort();
 }
 
+/** Chaque corps, envoyé par POST à `url`, est refusé (400 `requete`). */
+async function attendreCorpsRefuses(
+  app: FastifyInstance,
+  url: string,
+  jeton: string,
+  corpsRefuses: unknown[],
+): Promise<void> {
+  for (const corps of corpsRefuses) {
+    const reponse = await appeler(app, 'POST', url, { jeton, corps });
+
+    expect(reponse.statusCode, JSON.stringify(corps)).toBe(400);
+    expect(reponse.body, JSON.stringify(corps)).toBe(REQUETE);
+  }
+}
+
 /** Chaque corps est refusé (400 `requete`), et aucun droit n'est ouvert. */
 async function attendreAutorisationsRefusees(
   app: FastifyInstance,
   jeton: string,
   corpsRefuses: unknown[],
 ): Promise<void> {
-  for (const corps of corpsRefuses) {
-    const reponse = await appeler(app, 'POST', '/api/admin/autorisations', { jeton, corps });
-
-    expect(reponse.statusCode, JSON.stringify(corps)).toBe(400);
-    expect(reponse.body, JSON.stringify(corps)).toBe(REQUETE);
-  }
+  await attendreCorpsRefuses(app, '/api/admin/autorisations', jeton, corpsRefuses);
   expect(droitsEnBase()).toEqual([]);
 }
 
@@ -511,22 +532,14 @@ describe('POST /api/admin/invitations', () => {
     const chef = proprietaire();
     const groupe = depot.creerGroupe('Klasse Test');
 
-    for (const corps of [
+    await attendreCorpsRefuses(app, '/api/admin/invitations', chef.jeton, [
       { cours: [ID_INEXISTANT] },
       { cours: [ID_SOURCE, ID_INEXISTANT] },
       { groupes: ['groupe-inconnu'] },
       { groupes: [groupe.id, 'groupe-inconnu'], cours: [ID_SOURCE] },
       // Un identifiant de personne n'est pas un identifiant de groupe.
       { groupes: [chef.personne.id] },
-    ]) {
-      const reponse = await appeler(app, 'POST', '/api/admin/invitations', {
-        jeton: chef.jeton,
-        corps,
-      });
-
-      expect(reponse.statusCode, JSON.stringify(corps)).toBe(400);
-      expect(reponse.body, JSON.stringify(corps)).toBe(REQUETE);
-    }
+    ]);
     expect(nombreDeLiens()).toBe(0);
   });
 
@@ -534,7 +547,7 @@ describe('POST /api/admin/invitations', () => {
     const app = creerAppDeTest();
     const chef = proprietaire();
 
-    for (const corps of [
+    await attendreCorpsRefuses(app, '/api/admin/invitations', chef.jeton, [
       { groupes: ID_SOURCE },
       { cours: [1] },
       { cours: [null] },
@@ -545,15 +558,7 @@ describe('POST /api/admin/invitations', () => {
       { proprietaire: true },
       { cours: [ID_SOURCE], expireLe: '2030-01-01T00:00:00.000Z' },
       [],
-    ]) {
-      const reponse = await appeler(app, 'POST', '/api/admin/invitations', {
-        jeton: chef.jeton,
-        corps: corps as object,
-      });
-
-      expect(reponse.statusCode, JSON.stringify(corps)).toBe(400);
-      expect(reponse.body, JSON.stringify(corps)).toBe(REQUETE);
-    }
+    ]);
     expect(nombreDeLiens()).toBe(0);
   });
 });
@@ -1034,13 +1039,7 @@ describe('sessions et liens des personnes', () => {
   });
 
   it('lien_de_secours_pour_une_personne', async () => {
-    const app = creerAppDeTest();
-    const chef = proprietaire();
-    const lernende = creerPersonne('Lernende Test');
-
-    const reponse = await appeler(app, 'POST', `/api/admin/personnes/${lernende.id}/lien`, {
-      jeton: chef.jeton,
-    });
+    const { app, chef, lernende, reponse } = await demanderLienDeSecours();
 
     expect(reponse.statusCode).toBe(200);
     const corps = reponse.json() as { lien: string };
@@ -1069,12 +1068,7 @@ describe('sessions et liens des personnes', () => {
   });
 
   it('lien_de_secours_valable_24_heures_pas_plus', async () => {
-    const app = creerAppDeTest();
-    const chef = proprietaire();
-    const lernende = creerPersonne('Lernende Test');
-    const reponse = await appeler(app, 'POST', `/api/admin/personnes/${lernende.id}/lien`, {
-      jeton: chef.jeton,
-    });
+    const { reponse } = await demanderLienDeSecours();
     const jeton = jetonDuLien((reponse.json() as { lien: string }).lien, CONNEXION_ATTENDUE);
 
     horloge.maintenant = new Date(T0.getTime() + UN_JOUR - 1);
@@ -1355,17 +1349,10 @@ describe('DELETE /api/admin/personnes/:id', () => {
     // La suppression a bien eu lieu ; le journal avertit, sans rien citer de la personne.
     expect(reponse.statusCode).toBe(204);
     expect(depot.personne(victime.id)).toBeUndefined();
-    const avertissements = journalServeur.lignes.filter((ligne) =>
-      ligne.includes(POINT_DE_CONTROLE_INCOMPLET),
+    attendreAvertissementSansSecret(
+      journalServeur.lignes,
+      secretsDeLaSuppression(victime, sessionVictime, chef),
     );
-    expect(avertissements).toHaveLength(1);
-    expect(JSON.parse(avertissements[0] as string)).toMatchObject({
-      level: 40,
-      msg: POINT_DE_CONTROLE_INCOMPLET,
-    });
-    for (const secret of secretsDeLaSuppression(victime, sessionVictime, chef)) {
-      expect(avertissements[0]).not.toContain(secret);
-    }
   });
 
   it('admin_supprime_le_proprietaire_refuse', async () => {

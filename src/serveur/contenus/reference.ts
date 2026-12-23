@@ -19,6 +19,7 @@ import type {
   TacheAVenir,
   TirageExamen,
 } from '../../domaine/contenu/modele.js';
+import { copieDuPlanning } from '../../domaine/contenu/planning.js';
 import { tacheAVenirServie } from '../../domaine/cours/servi.js';
 import type { Notice, ValeursDeNotice } from '../../domaine/notice.js';
 import { type LangueDeNotice, noticeComposee } from '../../domaine/notice-gabarit.js';
@@ -281,19 +282,7 @@ export function calculerReference(cours: Cours): Reference {
                 : { chapitres: [...cours.memoire.chapitres] }),
             },
           }),
-      ...(cours.planning === undefined
-        ? {}
-        : {
-            planning: {
-              etapes: cours.planning.etapes.map((etape) => ({
-                titre: etape.titre,
-                ...(etape.seance === undefined ? {} : { seance: etape.seance }),
-                ...(etape.semaine === undefined ? {} : { semaine: etape.semaine }),
-                genre: etape.genre,
-                modules: [...etape.modules],
-              })),
-            },
-          }),
+      ...(cours.planning === undefined ? {} : { planning: copieDuPlanning(cours.planning) }),
       ...(cours.manuels === undefined
         ? {}
         : { manuels: cours.manuels.map(({ id, titre }) => ({ id, titre })) }),

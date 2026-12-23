@@ -108,6 +108,8 @@ rebelles:                  # facultative : voir « Les éléments rebelles »
 derogation_diffusion:      # facultative : voir « Dérogation de diffusion »
   motif: "<pourquoi>"
   date: "2026-10-16"
+public: "Wer in der Schweiz kochen lernt"   # facultative : voir « Les notions »
+acquis: ["Teig", "Sahne"]  # facultative : voir « Les notions »
 modules:                   # dans l'ordre du cours (celui de l'affichage, hors « Les manuels »)
   - "cartes/01-geraete.yaml"
   # … les autres modules de cartes, puis :
@@ -624,6 +626,48 @@ de plus.
   juste ou faux, puis dans la vue « Ergebnis ».
 - Le Quiz, la Prüfung et le pré-test de « Heute » n'en montrent aucune.
 
+### Les notions
+
+Une définition emploie d'autres notions. Trois clés facultatives permettent de l'écrire et de le
+contrôler (lot N1, `docs/conception/piste-comprendre.md`) : `emploie` sur une carte, `public` et
+`acquis` dans `cours.yaml`. Elles servent à la personne qui écrit le cours : l'application ne les
+reçoit pas.
+
+- `emploie` : une liste non vide d'identifiants de cartes du cours, de n'importe quel module, celles
+  qu'il faut comprendre avant celle-ci. Le lien est orienté, à la différence de `confondu_avec`, qui
+  dit « voisin ». Sont refusés : ce qui n'est pas une carte du cours, la carte elle-même, une carte
+  employée deux fois, et un lien qui ferme un cycle.
+- `public` : un texte d'une ligne, à qui le cours s'adresse. L'écrire, c'est dire que le cours suit la
+  règle de fermeture : tout terme technique d'une définition est une carte liée, un acquis, ou se
+  reformule. `contenus:client` le cherche comme un texte du cours.
+- `acquis` : une liste non vide de textes d'une ligne, les termes que ce public connaît déjà. Elle
+  demande `public`. Un acquis en double est refusé, et un acquis qui est aussi le terme d'une carte :
+  c'est l'un ou l'autre. `contenus:client` ne les cherche pas : ce sont des mots courants.
+
+`contenus:verifier` ajoute des **avertissements**, qui ne font pas échouer la commande :
+
+- **l'ordre** : une carte posée, dans l'ordre du cours et non du planning, avant une carte qu'elle
+  emploie. Dans un module, une ligne par lien ; entre deux modules, une seule ligne, qui les compte :
+  des chapitres s'emploient souvent l'un l'autre, et aucun ordre n'y convient à tous les liens ;
+- **le lien qui manque**, seulement si le cours écrit `public` : une définition qui cite le terme
+  d'une autre carte sans l'employer. Suivre tous ces avertissements ne ferme aucun cycle : quand deux
+  cartes se citent, un seul lien est demandé, vers celle qui est posée d'abord.
+
+Une carte est citée par son recto hors parenthèses, par chacune de ses parties séparées par `/` ou
+`,`, par un sigle entre parenthèses (« (API) », et non « (cuisson) ») et par ses `reponses`. La
+recherche se fait mot à mot, sur la forme canonique, et le terme le plus long l'emporte, acquis
+compris. Limites : seuls le `s` et le `x` du pluriel sont reconnus, sur un mot qui garde quatre lettres
+sans eux ou sur un sigle ; un terme de moins de trois caractères, en forme canonique (« ae » y compte
+pour un), ne se cherche pas ; un mot courant
+qui est aussi le terme d'une carte est signalé même dans son autre sens.
+
+L'instantané de référence gagne une section `notions` (le public, les acquis, les liens), seulement si
+le cours écrit l'une de ces clés : la relecture d'une PR de contenu y voit un lien changer.
+
+**Un cours monté ne reçoit ces trois clés qu'à partir de la version qui suit la première étiquette
+posée après la `v0.26.0`** : les schémas sont stricts, et l'image précédente les refuserait
+(invariant 8). Le cours d'exemple, qui est dans l'image, écrit `emploie` et `public`.
+
 ### Dérogation de diffusion
 
 Un cours qui contient au moins un élément `à vérifier` (voir « Statuts ») ne peut être ouvert à un
@@ -729,6 +773,7 @@ cartes:
     #   - "…"
     # aide: "Eine Eselsbrücke in einer Zeile."   # voir « L'aide d'un élément »
     # confondu_avec: "<id d'une autre carte du cours>"
+    # emploie: ["<id d'une carte à comprendre avant>"]   # voir « Les notions »
 ```
 
 Règles des cartes :
@@ -1237,7 +1282,10 @@ lance la commande depuis le clone de ce dépôt, avec le dépôt de données à 
   pas.
 - `corepack pnpm contenus:verifier [--base <réf>]` contrôle tout le dossier de contenu ; avec
   `--base`, il compare aussi son `ids.lock` à celui de `<réf>`, lu au même chemin, par `git -C <dossier du contenu>` : la base se lit donc dans le
-  dépôt du contenu, même si on lance la commande depuis un autre dépôt.
+  dépôt du contenu, même si on lance la commande depuis un autre dépôt. Il écrit aussi des
+  avertissements (« Les notions »), sans changer son code de sortie.
+- `corepack pnpm contenus:notions` écrit le graphe des liens `emploie` de chaque cours : les dix cartes
+  les plus employées, la plus longue chaîne et les cartes sans lien. Il cite les rectos.
 - `corepack pnpm contenus:reference --references <dossier>` régénère l'instantané
   `<cours>.reference.json`, et celui de la notice composée, `notice.json`, dans `<dossier>` ; leur
   différence se relit dans la PR. `--references` est obligatoire, sans défaut (code 64 sans lui) : au

@@ -109,6 +109,113 @@ function depotGit(fichiers: Map<string, string>): string {
   return racine;
 }
 
+/** L'exemple, dont la deuxième carte du second module emploie la première. */
+function exempleAvecLien(): Map<string, string> {
+  return modifier(
+    exempleDeCours(),
+    'essai/cartes/02-vorsilben.yaml',
+    'verso: "gegen"',
+    'verso: "gegen"\n    emploie: ["4g84caqa"]',
+  );
+}
+
+describe('executer verifier, avertissements', () => {
+  it('verifier_ecrit_les_avertissements_et_rend_0', async () => {
+    const fichiers = modifier(
+      exempleAvecLien(),
+      GRUNDBEGRIFFE,
+      'verso: "Teil des Musterorgans"',
+      'verso: "Teil des Musterorgans"\n    emploie: ["586my7a4", "rzbyrqna"]',
+    );
+    const { code, out, err } = await lancer(creerDepotTemporaire(fichiers), 'verifier');
+
+    expect(err).toEqual([]);
+    expect(code).toBe(0);
+    expect(out).toEqual([
+      expect.stringMatching(/^avertissement : .*01-grundbegriffe\.yaml.*cartes\[1\]\.emploie\[0\]/),
+      expect.stringMatching(/^avertissement : .*02-vorsilben\.yaml : 1\.$/),
+      '2 avertissement(s).',
+      expect.stringMatching(/^contenus valides/),
+    ]);
+  });
+
+  it('verifier_sans_avertissement_n_en_dit_rien', async () => {
+    const { out } = await lancer(creerDepotTemporaire(exempleDeCours()), 'verifier');
+    expect(out).toEqual([expect.stringMatching(/^contenus valides/)]);
+  });
+
+  it('verifier_ne_dit_que_les_erreurs_d_un_contenu_en_defaut', async () => {
+    const fichiers = modifier(exempleAvecLien(), GRUNDBEGRIFFE, 'numero: 1', 'numero: 2');
+    const { code, out, err } = await lancer(creerDepotTemporaire(fichiers), 'verifier');
+    expect(code).toBe(1);
+    expect(out).toEqual([]);
+    expect(err).toHaveLength(1);
+  });
+});
+
+describe('executer notions', () => {
+  it('notions_ecrit_le_graphe_du_cours', async () => {
+    const racine = creerDepotTemporaire(exempleAvecLien());
+    const { code, out, err } = await lancer(racine, 'notions');
+    expect(err).toEqual([]);
+    expect(code).toBe(0);
+    expect(out).toEqual([
+      'essai : 5 cartes, 1 liens « emploie ».',
+      '  les plus employées :',
+      '    1 × proto-',
+      '  la plus longue chaîne (2 cartes) :',
+      '    kontra- → proto-',
+      '  sans lien (3 cartes) :',
+      '    Musterorgan',
+      '    Probelappen',
+      '    warm – kalt',
+    ]);
+  });
+
+  it('notions_cite_les_dix_plus_employees', async () => {
+    // Une carte en emploie onze autres : la onzième n'est pas citée.
+    const id = (i: number) => `aaaaaa${String(i).padStart(2, '0')}`;
+    const rangs = Array.from({ length: 11 }, (_, i) => i);
+    const cartes = rangs.map(
+      (i) => `  - id: "${id(i)}"\n    type: "b"\n    recto: "Karte ${i}"\n    verso: "x"\n`,
+    );
+    const fichiers = modifier(
+      exempleAvecLien(),
+      GRUNDBEGRIFFE,
+      'cartes:\n',
+      `cartes:\n${cartes.join('')}`,
+    );
+    modifier(
+      fichiers,
+      'essai/cartes/02-vorsilben.yaml',
+      '["4g84caqa"]',
+      JSON.stringify(rangs.map(id)),
+    );
+    fichiers.set(
+      'ids.lock',
+      `${fichiers.get('ids.lock')}${rangs.map((i) => `${id(i)}\n`).join('')}`,
+    );
+    const { out, err } = await lancer(creerDepotTemporaire(fichiers), 'notions');
+    expect(err).toEqual([]);
+    expect(out.filter((ligne) => ligne.includes(' × '))).toEqual(
+      rangs.slice(0, 10).map((i) => `    1 × Karte ${i}`),
+    );
+  });
+
+  it('notions_d_un_cours_sans_lien_tient_en_une_ligne', async () => {
+    const { out } = await lancer(creerDepotTemporaire(exempleDeCours()), 'notions');
+    expect(out).toEqual(['essai : 5 cartes, 0 liens « emploie ».']);
+  });
+
+  it('notions_refuse_un_contenu_en_defaut_et_un_argument_de_trop', async () => {
+    const fichiers = modifier(exempleDeCours(), GRUNDBEGRIFFE, 'numero: 1', 'numero: 2');
+    const enDefaut = await lancer(creerDepotTemporaire(fichiers), 'notions');
+    expect(enDefaut).toMatchObject({ code: 1, out: [] });
+    const deTrop = await lancer(creerDepotTemporaire(exempleDeCours()), 'notions', 'essai');
+    expect(deTrop).toMatchObject({ code: 64, out: [] });
+  });
+});
+
 describe('executer verifier', () => {
   it('verifier_lit_l_exemple_par_defaut', async () => {
     // Depuis la racine du code, le défaut est `exemple-contenu`, que le dépôt porte (S3-D4).

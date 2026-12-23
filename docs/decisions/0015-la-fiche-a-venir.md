@@ -2,7 +2,7 @@
 
 - **Statut** : accepté le 2026-12-04
 - **Contexte amont** : issue 176 du dépôt de données (`ancrage-donnees#176`, lot F4) ; sa spec,
-  `docs/conception/spec-f4.md` (F4-S5, F4-S8, § 4) ; ADR-0004 (le journal, auquel on ne fait
+  `docs/conception/lot-f4.md` (F4-S5, F4-S8, § 4) ; ADR-0004 (le journal, auquel on ne fait
   qu'ajouter) ; ADR-0007 (ce que l'application collecte, et sa « Difficile à changer ») ; ADR-0013 (le
   mode d'une réponse) ; ADR-0014 (le pré-test). Il amende l'ADR-0013 sur un point, un deuxième mode
   qui dit un moment et non un geste, et l'ADR-0014 sur un point, la règle des dérivations, qui vaut

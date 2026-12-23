@@ -6,7 +6,7 @@
 correction en classe ; aucune réponse n'est servie avant cette correction ; ses saisies restent sur
 son téléphone, et l'application les juge quand la fiche corrigée arrive.
 
-**Spec :** `docs/conception/spec-f4.md` (F4-S1 à F4-S11, § 4 et § 5), et les décisions d'Edouard du
+**Spec :** `docs/conception/lot-f4.md` (F4-S1 à F4-S11, § 4 et § 5), et les décisions d'Edouard du
 03/11/2026 qu'elle reprend. Ses six questions (§ 8) suivent leur défaut tant qu'Edouard n'y a pas
 répondu autrement :
 

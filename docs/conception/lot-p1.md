@@ -24,13 +24,14 @@ Le plan est ancrage#140 ; l'implémentation, avec les corrections de la revue fi
   compte est celui de « Heute », sans les rebelles déjà répondus aujourd'hui (`duesDuCours`). Les
   cartes neuves n'y sont pas : l'issue demande ce qui est dû.
 - **P1-D3. D'où vient le compte.** De l'appareil d'abord, donc sans réseau. Puis, cours par cours,
-  l'accueil relit le contenu, le range s'il a changé, synchronise le journal, et recompte. Le plan ne
-  lisait le contenu que s'il manquait ; la relecture a montré qu'une copie ancienne ne compterait pas
-  une carte publiée depuis. Relire le contenu coûte une demande par cours à chaque ouverture de
-  l'accueil, sans corps s'il n'a pas changé (ancrage#160). Un droit retiré ôte le cours de la liste ; le réseau qui manque arrête le tour ; une panne sur un cours ne prive pas
-  les autres de leur compte. Le retour du réseau et un autre jour relisent la liste. Un tour périmé,
-  ou un écran quitté, n'écrit plus rien, sauf une synchronisation déjà lancée, qui va au bout ; et
-  l'écran est propre à une personne (invariant 1).
+  l'accueil relit le contenu, le range s'il a changé, synchronise le journal, et recompte. Le plan
+  ne lisait le contenu que s'il manquait ; la relecture a montré qu'une copie ancienne ne compterait
+  pas une carte publiée depuis. Relire le contenu coûte une demande par cours à chaque ouverture de
+  l'accueil, sans corps s'il n'a pas changé (ancrage#160). Un droit retiré ôte le cours de la
+  liste ; le réseau qui manque arrête le tour ; une panne sur un cours ne prive pas les autres de leur
+  compte. Le retour du réseau et un autre jour relisent la liste. Un tour périmé, ou un écran
+  quitté, n'écrit plus rien, sauf une synchronisation déjà lancée, qui va au bout ; et l'écran est
+  propre à une personne (invariant 1).
 - **P1-D4. Le retour.** Au-dessus d'un cours, « ← Meine Kurse » mène à `/`, seulement si la liste
   gardée sur l'appareil a plus d'un cours. Il est hors du cours, dans la langue de la personne, et
   tient aussi quand le cours est introuvable, illisible ou retiré.

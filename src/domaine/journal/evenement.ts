@@ -120,8 +120,7 @@ const SUFFIXE_INVERSE = ':inverse';
 const FORMAT_ID_EVENEMENT = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const FORMAT_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 /** `AAAA-MM-JJTHH:MM:SS.mmm±HH:MM`, le décalage en trois groupes : signe, heures, minutes. */
-// Stryker disable next-line Regex: seuls les retraits de `^` et de `$` sont équivalents, `estHorodatage`
-// refuse un texte de trop en comparant à l'horodatage refait. Les autres sont tués par « evenement_valide_accepte ».
+// Stryker disable next-line Regex: seul le retrait de `$` est équivalent, l'horodatage refait a la longueur du format. Celui de `^` est tué par « repondu_a_sans_decalage_refuse », les autres par « evenement_valide_accepte ».
 const FORMAT_REPONDU_A = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}([+-])(\d{2}):(\d{2})$/;
 
 const MINUTES_PAR_HEURE = 60;

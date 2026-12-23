@@ -409,6 +409,14 @@ it('resultats_feuille_portent_la_derniere_reponse_datee', () => {
   expect(elements).toHaveLength(13);
 });
 
+it('resultats_feuille_ne_suivent_pas_l_ordre_d_arrivee_du_journal', () => {
+  const resultats = (journal: typeof JOURNAL_DE_RESULTATS) =>
+    resultatsDeFeuille(FEUILLE, dernieresReponsesDatees(journal));
+  const [juste, faux, ouverte, inconnu] = JOURNAL_DE_RESULTATS;
+
+  expect(resultats([faux, inconnu, ouverte, juste])).toEqual(resultats(JOURNAL_DE_RESULTATS));
+});
+
 it('resultats_feuille_sans_tache_d_un_genre_inconnu', () => {
   const inconnue = (id: string) =>
     ({ id, genre: 'zeichnen', consigne: 'Zeichnen Sie.' }) as unknown as Tache;

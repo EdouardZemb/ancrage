@@ -3,7 +3,7 @@ import { act, cleanup, render, waitFor } from '@testing-library/preact';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { coursAvecFicheAVenirDeTest, coursServiDeTest } from '../../domaine/cours/cours.fixture.js';
 import { type CoursPrepare, preparerCours } from '../../domaine/cours/prepare.js';
-import type { CoursServi } from '../../domaine/cours/servi.js';
+import { type CoursServi, seuilDesRebelles } from '../../domaine/cours/servi.js';
 import {
   type Evenement,
   schemaEvenement,
@@ -524,6 +524,51 @@ describe('useProgression', () => {
     });
 
     await waitFor(() => expect(progression().aujourdhui).toBe('2026-10-18'));
+  });
+
+  it('apres_minuit_un_rebelle_repondu_la_veille_n_est_plus_ecarte', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 9, 17, 23, 30));
+    const unite = 'c1000001';
+    await afficher();
+    // Sue une première fois, puis une faute par jour jusqu'au seuil : la dernière est du 17 octobre.
+    const seuil = seuilDesRebelles(cours.cours);
+    for (let n = 0; n <= seuil; n++) {
+      vi.setSystemTime(new Date(2026, 9, 17 - seuil + n, 23, 30));
+      await act(async () => {
+        await progression().enregistrer(unite, n === 0, 'retournee');
+      });
+    }
+    await waitFor(() => expect([...progression().ecartes]).toEqual([unite]));
+
+    // Rien n'est répondu : seul le jour change, et le calcul en dépend.
+    vi.setSystemTime(new Date(2026, 9, 18, 0, 5));
+    Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true });
+    act(() => {
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+
+    await waitFor(() => expect(progression().aujourdhui).toBe('2026-10-18'));
+    expect([...progression().rebelles]).toEqual([unite]);
+    expect(progression().ecartes.size).toBe(0);
+  });
+
+  it('le_demontage_retire_l_ecouteur_du_retour_sur_la_page', async () => {
+    const poses = vi.spyOn(document, 'addEventListener');
+    const retires = vi.spyOn(document, 'removeEventListener');
+    const ecouteurs = (espion: { mock: { calls: unknown[][] } }) =>
+      espion.mock.calls.filter(([type]) => type === 'visibilitychange').map(([, ecoute]) => ecoute);
+    await afficher();
+    expect(ecouteurs(poses).length).toBeGreaterThan(0);
+
+    cleanup();
+
+    // Preact retire les effets un peu après le démontage : ceux du test d'avant peuvent s'y ajouter.
+    await waitFor(() =>
+      expect(ecouteurs(retires)).toEqual(expect.arrayContaining(ecouteurs(poses))),
+    );
+    poses.mockRestore();
+    retires.mockRestore();
   });
 
   it('hors_ligne_demande_la_synchronisation_en_arriere_plan', async () => {

@@ -101,6 +101,18 @@ it("l'ordre d'arrivée ne compte pas", () => {
   expect(etatsFsrs(melange, { retention: 0.9 })).toEqual(endroit);
 });
 
+it("au même instant, l'ordre d'arrivée ne compte pas : l'`id` départage", () => {
+  // Juste puis fausse, ou l'inverse, au même instant : le résultat dépend de l'ordre rejoué.
+  const premiere = repAMidi(1, 'u1', true, '2026-03-02');
+  const juste = repAMidi(2, 'u1', true, '2026-03-09');
+  const fausse = repAMidi(3, 'u1', false, '2026-03-09');
+  const endroit = etatsFsrs([premiere, juste, fausse], { retention: 0.9 });
+  expect(etatsFsrs([premiere, fausse, juste], { retention: 0.9 })).toEqual(endroit);
+  // Les deux `id` échangés, le départage s'inverse, et l'état avec lui.
+  const inverses = [premiere, { ...juste, id: fausse.id }, { ...fausse, id: juste.id }];
+  expect(etatsFsrs(inverses, { retention: 0.9 })).not.toEqual(endroit);
+});
+
 it("un doublon ne compte qu'une fois", () => {
   const premiere = repAMidi(1, 'u1', true, J0);
   const seconde = repAMidi(2, 'u1', true, ajouterJours(J0, 2));

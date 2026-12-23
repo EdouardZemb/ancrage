@@ -6,10 +6,11 @@ name: Mutation
 # directement, la configuration de Stryker ou ce workflow est contrôlée, et une passe complète a
 # lieu chaque lundi. Le seuil bloquant est dans `stryker.config.json` (`thresholds.break`).
 #
-# La passe se fait en deux groupes parallèles, `domaine` et `serveur` (ancrage-donnees#156) : en un seul job, elle
-# approchait le délai de 20 minutes. Chaque groupe prend dans `stryker.config.json` les globs de son
-# dossier (`scripts/mutation-groupe.mjs`), de sorte que la liste reste unique ; chacun est tenu au
-# seuil de 90 %, puis à la porte des survivants (`scripts/survivants.ts`, lot G1).
+# La passe se fait en trois groupes parallèles (ancrage-donnees#156, puis ancrage#11) : `seances` (les
+# séances et les fiches), `domaine` (le reste du domaine) et `serveur`. Chaque groupe prend dans
+# `stryker.config.json` les globs de ses dossiers (`scripts/mutation-groupe.mjs`), de sorte que la
+# liste reste unique ; chacun est tenu au seuil de 90 %, puis à la porte des survivants
+# (`scripts/survivants.ts`, lot G1).
 on:
   pull_request:
     paths:
@@ -58,13 +59,13 @@ jobs:
   mutation:
     name: mutation (${{ matrix.groupe }})
     runs-on: ubuntu-latest
-    # Le groupe `domaine` a pris 19 min 49 s le 18/11/2026 (lot M6) : le délai laisse de la marge, en
-    # attendant de couper le groupe (ancrage#11).
+    # Le groupe `domaine` a pris 20 min 8 s avant d'être coupé en deux (lot M6) : le délai laisse de la
+    # marge.
     timeout-minutes: 35
     strategy:
       fail-fast: false
       matrix:
-        groupe: [domaine, serveur]
+        groupe: [domaine, seances, serveur]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

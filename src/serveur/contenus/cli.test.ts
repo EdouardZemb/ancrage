@@ -172,6 +172,36 @@ describe('executer notions', () => {
     ]);
   });
 
+  it('notions_cite_les_dix_plus_employees', async () => {
+    // Une carte en emploie onze autres : la onzième n'est pas citée.
+    const id = (i: number) => `aaaaaa${String(i).padStart(2, '0')}`;
+    const rangs = Array.from({ length: 11 }, (_, i) => i);
+    const cartes = rangs.map(
+      (i) => `  - id: "${id(i)}"\n    type: "b"\n    recto: "Karte ${i}"\n    verso: "x"\n`,
+    );
+    const fichiers = modifier(
+      exempleAvecLien(),
+      GRUNDBEGRIFFE,
+      'cartes:\n',
+      `cartes:\n${cartes.join('')}`,
+    );
+    modifier(
+      fichiers,
+      'essai/cartes/02-vorsilben.yaml',
+      '["4g84caqa"]',
+      JSON.stringify(rangs.map(id)),
+    );
+    fichiers.set(
+      'ids.lock',
+      `${fichiers.get('ids.lock')}${rangs.map((i) => `${id(i)}\n`).join('')}`,
+    );
+    const { out, err } = await lancer(creerDepotTemporaire(fichiers), 'notions');
+    expect(err).toEqual([]);
+    expect(out.filter((ligne) => ligne.includes(' × '))).toEqual(
+      rangs.slice(0, 10).map((i) => `    1 × Karte ${i}`),
+    );
+  });
+
   it('notions_d_un_cours_sans_lien_tient_en_une_ligne', async () => {
     const { out } = await lancer(creerDepotTemporaire(exempleDeCours()), 'notions');
     expect(out).toEqual(['essai : 5 cartes, 0 liens « emploie ».']);

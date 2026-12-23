@@ -53,11 +53,12 @@ const PLURIEL = /(?<=.{4})[sx]$/;
 
 /**
  * Un terme ou une définition, prêt à se comparer mot à mot : en forme canonique, sans marque de
- * pluriel. Une apostrophe sépare deux mots : `canonique` la retirerait et les collerait.
+ * pluriel. Une apostrophe sépare deux mots : `canonique` la retirerait et les collerait. Un `+` ou un
+ * `#` final reste : « C++ » n'est pas « C ».
  */
 function motsDe(texte: string): string[] {
   const forme = canonique(texte.replace(/['’]/g, ' ').replace(SIGLE_AU_PLURIEL, '$1'));
-  return [...forme.matchAll(/[\p{L}\p{N}]+/gu)].map(([mot]) => mot.replace(PLURIEL, ''));
+  return [...forme.matchAll(/[\p{L}\p{N}]+[+#]*/gu)].map(([mot]) => mot.replace(PLURIEL, ''));
 }
 
 /** Un sigle entre parenthèses, « (API) », nomme la notion ; une précision, « (cuisson) », non. */

@@ -657,8 +657,12 @@ Une carte est citée par son recto hors parenthèses, par chacune de ses parties
 `,`, par un sigle entre parenthèses (« (API) », et non « (cuisson) ») et par ses `reponses`. La
 recherche se fait mot à mot, sur la forme canonique, et le terme le plus long l'emporte, acquis
 compris. Limites : seuls le `s` et le `x` du pluriel sont reconnus, sur un mot qui garde quatre lettres
-sans eux ou sur un sigle ; un terme de moins de trois caractères ne se cherche pas ; un mot courant
+sans eux ou sur un sigle ; un terme de moins de trois caractères, en forme canonique (« ae » y compte
+pour un), ne se cherche pas ; un mot courant
 qui est aussi le terme d'une carte est signalé même dans son autre sens.
+
+L'instantané de référence gagne une section `notions` (le public, les acquis, les liens), seulement si
+le cours écrit l'une de ces clés : la relecture d'une PR de contenu y voit un lien changer.
 
 **Un cours monté ne reçoit ces trois clés qu'à partir de la version qui suit la première étiquette
 posée après la `v0.26.0`** : les schémas sont stricts, et l'image précédente les refuserait

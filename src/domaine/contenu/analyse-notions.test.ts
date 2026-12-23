@@ -201,6 +201,7 @@ it('acquis_en_double_refuse_a_la_forme_pres', () => {
     `${COURS} acquis[2] Acquis en double.`,
   ]);
   expect(refus(avecManifeste('public: "Wer"\nacquis: ["Brot Teig", "Brotteig"]'))).toEqual([]);
+  expect(refus(avecManifeste('public: "Wer"\nacquis: ["C", "C++", "C#"]'))).toEqual([]);
 });
 
 it('acquis_qui_est_aussi_une_carte_refuse_quelle_que_soit_son_ecriture', () => {

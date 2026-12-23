@@ -27,10 +27,11 @@
  * par « Ergebnis » (F3, ancrage-donnees#175). C'est une lecture du journal, qui se dérive à chaque rendu : une
  * réponse donnée ailleurs y paraît aussitôt. Son état vit sous une sous-clé de la mémoire de
  * l'onglet, sans prédicat de séance (F3-D6) : la vue n'est jamais une séance et ne retient pas la
- * mise à jour de l'application. « Zurück » rend la liste.
+ * mise à jour de l'application. « Zurück » rend la liste, le focus sur le bouton « Ergebnis » de la
+ * fiche quittée.
  */
 import type { ComponentChild } from 'preact';
-import { useEffect, useMemo, useRef } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { idsDeTache } from '../../../domaine/contenu/feuille.js';
 import type { Tache } from '../../../domaine/contenu/modele.js';
 import type { ModuleServiDe } from '../../../domaine/cours/prepare.js';
@@ -166,12 +167,15 @@ export function Feuilles() {
     CLE_REMPLIR,
     () => null,
   );
+  /** La fiche dont on vient de quitter la vue : la liste rend le focus à son bouton « Ergebnis ». */
+  const [vueQuittee, setVueQuittee] = useState<string | null>(null);
   const dernieres = useMemo(() => dernieresReponses(evenements), [evenements]);
   const feuille = cours.feuilles.find(({ id }) => id === deroule?.feuille);
 
   /** Un autre déroulé, ou la liste (`null`) : l'état des tâches du précédent est oublié. */
   const ouvrir = (suivant: Deroule | null) => {
     oublierEtatDOnglet(CLE_FEUILLES);
+    setVueQuittee(null);
     setDeroule(suivant);
   };
   const commencer = (choisie: Feuille, mode: ModeDeDeroule) =>
@@ -186,7 +190,13 @@ export function Feuilles() {
   // La vue, si sa fiche est encore au contenu ; sinon la fiche à venir qu'on remplit, tant qu'elle
   // est à venir et ses saisies lues ; sinon le déroulé ; sinon la liste.
   const vue = cours.feuilles.find(({ id }) => id === ergebnis);
-  if (vue !== undefined) return <ErgebnisDeFeuille feuille={vue} retour={() => ouvrir(null)} />;
+  if (vue !== undefined) {
+    const quitter = () => {
+      ouvrir(null);
+      setVueQuittee(vue.id);
+    };
+    return <ErgebnisDeFeuille feuille={vue} retour={quitter} />;
+  }
   const aRemplir = cours.fichesAVenir.find(({ id }) => id === remplie?.fiche);
   if (remplie !== null && aRemplir !== undefined && saisies.lues) {
     return (
@@ -195,7 +205,10 @@ export function Feuilles() {
         fiche={aRemplir}
         rang={remplie.rang}
         changerRang={(rang) => setRemplie({ fiche: aRemplir.id, rang })}
-        retour={() => setRemplie(null)}
+        retour={() => {
+          setVueQuittee(null);
+          setRemplie(null);
+        }}
       />
     );
   }
@@ -206,6 +219,7 @@ export function Feuilles() {
         commencer={commencer}
         voir={voir}
         remplir={(fiche) => setRemplie({ fiche: fiche.id, rang: 0 })}
+        vueQuittee={vueQuittee}
       />
     );
   }
@@ -279,8 +293,9 @@ function ListeDesFeuilles(props: {
   commencer(feuille: Feuille, mode: ModeDeDeroule): void;
   voir(feuille: Feuille): void;
   remplir(fiche: FicheAVenir): void;
+  vueQuittee: string | null;
 }) {
-  const { dernieres, commencer, voir, remplir } = props;
+  const { dernieres, commencer, voir, remplir, vueQuittee } = props;
   const { cours, t } = useCours();
   // Les fiches corrigées et les fiches à venir, de la plus récente à la plus ancienne (F4-E9).
   const fiches = [...cours.feuilles, ...cours.fichesAVenir].sort((a, b) => b.numero - a.numero);
@@ -314,7 +329,12 @@ function ListeDesFeuilles(props: {
                   </button>
                 ))}
                 {etat !== 'neuve' && (
-                  <button type="button" class="ghost" onClick={() => voir(feuille)}>
+                  <button
+                    type="button"
+                    class="ghost"
+                    ref={feuille.id === vueQuittee ? focaliser : undefined}
+                    onClick={() => voir(feuille)}
+                  >
                     {t.feuilles_ergebnis}
                   </button>
                 )}

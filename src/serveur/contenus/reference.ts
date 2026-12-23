@@ -100,6 +100,7 @@ export interface Reference {
     reponse: string;
     aide?: string;
     confonduAvec?: string;
+    distracteurs?: string[];
     acceptees: string[];
   }[];
   morphemes: { id: string; categorie: string; forme: string; sens: string }[];
@@ -172,6 +173,7 @@ export interface Reference {
       minutesMinimum: number;
       noteSuffisante: number;
       seuilChapitre: number;
+      seuilNote4?: number;
       tirage: TirageExamen;
     };
   };
@@ -328,6 +330,7 @@ export function calculerReference(cours: Cours): Reference {
       reponse: unite.reponse,
       ...(unite.aide === undefined ? {} : { aide: unite.aide }),
       ...(unite.confonduAvec === undefined ? {} : { confonduAvec: unite.confonduAvec }),
+      ...(unite.distracteurs === undefined ? {} : { distracteurs: [...unite.distracteurs] }),
       acceptees: [...reponsesAcceptees(unite, index)].sort(),
     })),
     morphemes: modules.morphologie.flatMap((module) =>
@@ -498,6 +501,7 @@ function reglagesDe(modules: ReturnType<typeof modulesParType>): Reference['regl
             minutesMinimum: examen.minutesMinimum,
             noteSuffisante: examen.noteSuffisante,
             seuilChapitre: examen.seuilChapitre,
+            ...(examen.seuilNote4 === undefined ? {} : { seuilNote4: examen.seuilNote4 }),
             tirage: { ...examen.tirage },
           },
         }),

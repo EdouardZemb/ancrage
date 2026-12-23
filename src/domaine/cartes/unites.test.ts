@@ -224,6 +224,24 @@ describe('aide_des_unites', () => {
     return trouvee;
   };
 
+  it('chaque_sens_porte_les_distracteurs_de_sa_reponse', () => {
+    const [directe, inverse] = unitesDeCartes([
+      moduleDeCartes('mod00001', 1, [
+        avecAide('aaaaaaa1', { distracteurs: { recto: ['Milz'], verso: ['Hohlorgan'] } }),
+      ]),
+    ]);
+    expect(directe.distracteurs).toEqual(['Hohlorgan']);
+    expect(inverse.distracteurs).toEqual(['Milz']);
+
+    for (const distracteurs of [{}, undefined, null as unknown as undefined]) {
+      const sans = unitesDeCartes([
+        moduleDeCartes('mod00001', 1, [avecAide('aaaaaaa1', { distracteurs })]),
+      ]);
+      expect(sans).toHaveLength(2);
+      for (const unite of sans) expect(unite).not.toHaveProperty('distracteurs');
+    }
+  });
+
   it('les_deux_sens_portent_l_aide_et_le_confondu_avec_et_pas_sans_eux', () => {
     const unites = lesUnites();
 

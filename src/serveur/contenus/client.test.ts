@@ -492,6 +492,24 @@ describe('textesDuCours, l_aide_d_une_carte', () => {
   });
 });
 
+describe('textesDuCours, les_distracteurs_d_une_carte', () => {
+  it('les_distracteurs_des_deux_cotes_sont_des_textes_du_cours', () => {
+    const resultat = analyserContenus(
+      modifier(
+        exempleDeCours(),
+        'essai/cartes/02-vorsilben.yaml',
+        'reponses: ["proto"]',
+        'reponses: ["proto"]\n    distracteurs: { recto: ["Falscher Begriff"], verso: ["Falscher Sinn"] }',
+      ),
+    );
+    expect(resultat.erreurs).toEqual([]);
+
+    expect(textesDuCours(resultat.cours[0])).toEqual(
+      expect.arrayContaining(['Falscher Begriff', 'Falscher Sinn']),
+    );
+  });
+});
+
 describe('textesDuCours, le graphe des notions', () => {
   it('le_public_est_un_texte_du_cours_et_un_acquis_non', () => {
     const cles = 'public: "Wer gerne lange übt"\nacquis: ["ein bekanntes Wort"]\nmodules:\n';

@@ -773,6 +773,11 @@ cartes:
     #   - "…"
     # aide: "Eine Eselsbrücke in einer Zeile."   # voir « L'aide d'un élément »
     # confondu_avec: "<id d'une autre carte du cours>"
+    # distracteurs:          # mauvaises réponses écrites ; l'un des deux côtés suffit
+    #   recto:
+    #     - "…"
+    #   verso:
+    #     - "…"
     # emploie: ["<id d'une carte à comprendre avant>"]   # voir « Les notions »
 ```
 
@@ -810,6 +815,29 @@ Règles des cartes :
   est strict, et l'image précédente, que le retour arrière remet en service, les refuserait
   (invariant 8).
   Le cours d'exemple, qui est dans l'image, les écrit.
+- `distracteurs`, si elle est présente (lot F2), est un objet qui porte `recto` (de faux termes,
+  proposés quand on demande le terme), `verso` (de fausses définitions, proposées quand on demande la
+  définition), ou les deux. Chaque côté est une liste non vide de textes qui suivent la règle du
+  recto. On l'écrit là où un piège existe : un pluriel, un genre, une orthographe, un préfixe proche.
+  - Sont refusés, sans que le message cite le texte : deux distracteurs de même forme canonique ; un
+    faux terme que la carte accepte comme réponse ; une fausse définition qui ne dit rien d'autre que
+    le verso, sa parenthèse comprise (sur une carte `q` ou `g`, une liste incomplète est bien fausse, et admise) ; un faux terme sur une carte sans sens inverse, où il ne servirait jamais.
+  - Ce sont des textes du cours, sous le statut de leur carte : ils sont dans la liste à relire, dans
+    les textes que `contenus:client` cherche et dans l'instantané de référence.
+- Une question à choix (Quiz, Prüfung, pré-test) propose, dans l'ordre et jusqu'à trois : les
+  distracteurs écrits ; la carte de `confondu_avec`, dans un sens ou dans l'autre, si elle est parmi
+  les cartes du tirage ; des cartes tirées parmi les six qui ressemblent le plus à la question ou à la
+  réponse, du même `type` d'abord (`src/domaine/seances/quiz.ts`, `proximite.ts`).
+  - Une carte qui partage avec la question un terme ou une glose de sa définition n'est pas proposée :
+    elle serait juste. Les gloses sont les parties de la définition, avant « – » et hors
+    parenthèses, séparées par `,`, `;` ou `/` (la virgule d'un nombre ne sépare rien). Les
+    `reponses` de la carte comptent parmi ses termes. Dans un petit chapitre, il peut alors rester
+    moins de quatre options. S'il ne restait que la bonne réponse, ces cartes reviennent, sauf celles
+    que la question accepte : un distracteur écrit l'évite.
+- **Un cours monté ne reçoit `distracteurs` ni `seuil_note_4` (module `examen`) qu'à partir de la
+  version qui suit la première étiquette posée après le lot F2** : comme pour `aide`, l'image
+  précédente les refuserait (invariant 8). Le client lit les deux sans rigueur : une valeur illisible
+  est ignorée. Le cours d'exemple, qui est dans l'image, les écrit.
 - Saisie d'une carte (sens « définition vers terme ») : une lettre fausse, en trop ou en moins est
   tolérée et signalée sur une réponse d'au moins six caractères, comptés après le repli de « ae »,
   « oe » et « ue » ; « ue » vaut « ü ». Un ou plusieurs trémas oubliés ou en trop (« u » pour « ü »,
@@ -1141,6 +1169,7 @@ secondes_par_question: 45
 minutes_minimum: 5
 note_suffisante: 4
 seuil_chapitre: 0.6
+seuil_note_4: 0.55    # facultatif
 tirage:
   schema: 0.10
   texte: 0.17
@@ -1151,7 +1180,7 @@ tirage:
   a_taper: 0.72
 ```
 
-Toutes les clés sont obligatoires, et toute autre clé est refusée.
+Toutes les clés sont obligatoires, sauf `seuil_note_4`, et toute autre clé est refusée.
 
 | Clé | Règle |
 | --- | --- |
@@ -1162,6 +1191,7 @@ Toutes les clés sont obligatoires, et toute autre clé est refusée.
 | `minutes_minimum` | Un entier positif : la durée minimale d'un examen chronométré. |
 | `note_suffisante` | Un nombre de 1 à 6 : la note à partir de laquelle l'examen est réussi. |
 | `seuil_chapitre` | Un nombre de 0 (exclu) à 1 (inclus) : la part de réponses justes à partir de laquelle un chapitre est réussi. |
+| `seuil_note_4` | Facultatif (lot F2). Un nombre entre 0 et 1, exclus : la part de réponses justes qui donne la note 4. La note suit deux droites, 0 % → 1, ce seuil → 4, 100 % → 6, arrondie ensuite au demi-point : 3,75 donne donc déjà 4, un peu sous le seuil. Absent, il vaut 0.6. Changer le seuil ne change pas les notes passées : le journal garde chaque note. |
 | `tirage` | Les sept seuils ci-dessous. |
 
 Les seuils du `tirage` sont ceux du prototype, sauf `feuille`, venu avec les feuilles (F1-D6). Ils

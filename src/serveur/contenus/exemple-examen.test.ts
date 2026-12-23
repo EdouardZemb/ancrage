@@ -3,10 +3,10 @@ import { preparerCours } from '../../domaine/cours/prepare.js';
 import { FAUX, VRAI } from '../../domaine/feuilles/correction.js';
 import { hasardDeterministe } from '../../domaine/hasard.js';
 import type { EtatUnite } from '../../domaine/progression/etat.js';
+import { noteSuisse } from '../../domaine/seances/bareme.js';
 import {
   composerExamen,
   corrigerExamen,
-  noteSuisse,
   type QuestionExamen,
   type ReponseExamen,
   reponseAttendue,

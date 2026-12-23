@@ -56,6 +56,8 @@ export function ChoixDeCartes(props: {
   sens: SensChoisi;
   /** Ajoute le choix « Arbeitsblätter » (les questions fermées des feuilles, dans le Quiz). */
   avecFeuilles?: boolean;
+  /** Le sens ne joue pas dans le choix courant : sa liste est désactivée. */
+  sansSens?: boolean;
   /** Reçoit le seul choix qui change : le chapitre, ou le sens. */
   choisir(suite: { chapitre?: string; sens?: SensChoisi }): void;
 }) {
@@ -93,6 +95,7 @@ export function ChoixDeCartes(props: {
       <select
         aria-label={t.choix_sens}
         value={props.sens}
+        disabled={props.sansSens === true}
         onChange={(e) => props.choisir({ sens: e.currentTarget.value as SensChoisi })}
       >
         {SENS.map((sens) => (
@@ -193,8 +196,8 @@ export function enGras(
 }
 
 /**
- * Ce que montre une option du Quiz ou de la Prüfung : les codes du vrai/faux (`VRAI`, `FAUX`,
- * F1-D7) deviennent « Richtig » et « Falsch », toute autre option reste telle quelle.
+ * Ce que montre une option d'un vrai/faux : ses codes (`VRAI`, `FAUX`, F1-D7) deviennent « Richtig »
+ * et « Falsch ». À n'appeler que pour un vrai/faux : l'option d'un QCM peut s'écrire comme un code.
  */
 export function libelleDOption(option: string, t: Record<CleTexteCours, string>): string {
   return option === VRAI ? t.feuille_richtig : option === FAUX ? t.feuille_falsch : option;

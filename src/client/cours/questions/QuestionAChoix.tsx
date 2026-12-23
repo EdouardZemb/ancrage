@@ -39,24 +39,32 @@ export interface QuestionDeChoix {
   /** La bonne réponse, parmi `options`. */
   reponse: string;
   /** Ce que la question montre : une carte, ou le texte d'un élément de feuille. */
-  enonce: { unite: UniteDeCarte } | { texte: string };
+  enonce: { type: 'carte'; unite: UniteDeCarte } | { type: 'texte'; texte: string };
   /** Les options, en codes pour un vrai/faux (`VRAI`, `FAUX`). */
   options: string[];
   /** L'index de l'option choisie, `null` tant que la question attend sa réponse. */
   choisie: number | null;
+  /** Les options sont les codes d'un vrai/faux : l'écran les traduit, et elles seules (F2-D7). */
+  vraiFaux?: true;
 }
 
 /** La question d'un élément fermé d'une fiche (`qcm` ou `vrai-faux`), ses options tirées. */
 export function questionDeLElement(element: ElementFerme, hasard: Hasard): QuestionDeChoix {
+  // Une question fermée a toujours ses options.
+  return questionPosee(element, optionsDeLElement(element, hasard) as string[]);
+}
+
+/** La même question, ses options déjà tirées (le Quiz). */
+export function questionPosee(element: ElementFerme, options: string[]): QuestionDeChoix {
   const texte =
     element.genre === 'qcm' ? element.question.question : element.affirmation.affirmation;
   return {
     id: idDeLElement(element),
     reponse: reponseDeLElement(element),
-    enonce: { texte },
-    // Une question fermée a toujours ses options.
-    options: optionsDeLElement(element, hasard) as string[],
+    enonce: { type: 'texte', texte },
+    options,
     choisie: null,
+    ...(element.genre === 'vrai-faux' ? { vraiFaux: true } : {}),
   };
 }
 
@@ -93,8 +101,10 @@ export function QuestionAChoix(props: {
     onChoix(i, question.options[i] === question.reponse, 'choix');
   };
 
-  // Un vrai/faux montre « Richtig » et « Falsch » : le domaine ne parle qu'en codes.
-  const libelle = (option: string): string => libelleDOption(option, t);
+  // Un vrai/faux montre « Richtig » et « Falsch » : le domaine ne parle qu'en codes. L'option d'une
+  // autre question se montre telle quelle, même si elle s'écrit comme un code.
+  const libelle = (option: string): string =>
+    question.vraiFaux === true ? libelleDOption(option, t) : option;
 
   const touches = Object.fromEntries(
     NUMEROS_D_OPTIONS.map((numero, i) => [numero, () => repondre(i)]),
@@ -110,7 +120,7 @@ export function QuestionAChoix(props: {
     <>
       {rebelle === true && <MarqueDeRebelle bloc />}
       <div class="card" style={{ minHeight: '160px' }}>
-        {'unite' in question.enonce ? (
+        {question.enonce.type === 'carte' ? (
           <Enonce unite={question.enonce.unite} avecChapitre={false} />
         ) : (
           <span class={classeDeLaQuestion(question.enonce.texte)}>{question.enonce.texte}</span>

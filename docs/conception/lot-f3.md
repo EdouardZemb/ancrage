@@ -188,7 +188,8 @@ questions :
   pour `.ok` et 4,3:1 pour `.ko`. Les deux dernières existaient avant le lot : c'est un défaut des
   jetons de couleur.
 - **Les « ___ » d'un texte à trous** gardent leur forme dans la vue, que TalkBack lit mal. Le
-  déroulé, lui, nomme chaque trou « Lücke n ».
+  déroulé, lui, nomme chaque trou « Lücke n ». Réglé le 23/12/2026 : la vue garde les « ___ » à
+  l'œil, et chaque trou s'y nomme aussi « Lücke n ».
 - **Au retour à la liste**, le focus ne revient pas sur le bouton « Ergebnis ». Le déroulé fait de
   même. Réglé pour la vue le 23/12/2026 : la liste rend le focus au bouton de la fiche quittée.
 

@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { cleanup, fireEvent, screen } from '@testing-library/preact';
+import { cleanup, fireEvent, screen, within } from '@testing-library/preact';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   coursAvecExplications,
@@ -8,7 +8,7 @@ import {
 } from '../../../domaine/cours/cours.fixture.js';
 import type { ModuleServiDe } from '../../../domaine/cours/prepare.js';
 import { contexteDeTest, rendreDansLeCours, reponseDeTest } from '../contexte-cours.fixture.js';
-import { TEXTES_COURS } from '../textes-cours.js';
+import { formater, TEXTES_COURS } from '../textes-cours.js';
 import { ErgebnisDeFeuille } from './ErgebnisDeFeuille.js';
 
 afterEach(cleanup);
@@ -98,6 +98,23 @@ describe('ErgebnisDeFeuille', () => {
     expect(loesung('Wozu dient die Leber?')).toBe('Lösung: Sie verarbeitet Nährstoffe.');
     // Le cours de test n'écrit aucune explication : le bloc ne paraît nulle part.
     expect(container.querySelector('.explication')).toBeNull();
+  });
+
+  it('ergebnis_nomme_chaque_trou_pour_le_lecteur_d_ecran', () => {
+    const { container } = afficher();
+    const phrase = ligne(container, 'Das ___ hat vier Kammern, die ___ bildet den Harn.');
+    const trous = within(phrase).getAllByRole('img');
+    expect(trous.map((trou) => trou.getAttribute('aria-label'))).toEqual(['Lücke 1', 'Lücke 2']);
+    // À l'œil, le trou garde la forme du papier.
+    expect(trous.map((trou) => trou.textContent)).toEqual(['___', '___']);
+    // Une ligne d'un autre genre n'a aucun trou à nommer.
+    expect(within(ligne(container, 'Herz')).queryByRole('img')).toBeNull();
+    // Le bouton de signalement lit la phrase de la même façon.
+    expect(within(phrase).getByRole('button', { name: /Lücke/ }).getAttribute('aria-label')).toBe(
+      formater(t.signaler_quoi, {
+        quoi: 'Das Lücke 1 hat vier Kammern, die Lücke 2 bildet den Harn.',
+      }),
+    );
   });
 
   it('ergebnis_dit_le_verdict_et_la_date_de_la_derniere_reponse', () => {
@@ -201,7 +218,7 @@ describe('ErgebnisDeFeuille', () => {
         lignesDe(ligne(container, 'Das ___ hat vier Kammern, die ___ bildet den Harn.')),
       ).toEqual(['Die Lücken füllt der Brummelkopf von links nach rechts.']);
       expect(ligne(container, 'Wozu dient die Leber?').querySelector('.explication')).toBeNull();
-      expect(container.querySelector('[role]')).toBeNull();
+      expect(container.querySelector('[role="status"], [role="alert"]')).toBeNull();
     });
 
     it('ergebnis_montre_les_explications_des_distracteurs_apres_une_derniere_reponse_fausse', () => {

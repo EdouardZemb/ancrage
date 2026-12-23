@@ -857,6 +857,11 @@ it('un_module_vide_n_est_pas_de_l_examen', () => {
         if (famille === undefined) throw new Error('famille attendue');
         return [{ ...m, familles: [{ ...famille, code: 'vide', exercices: [] }, ...m.familles] }];
       }
+      if (m.type === 'texte-annote') {
+        const [premier, ...suite] = m.textes;
+        if (premier === undefined) throw new Error('texte attendu');
+        return [{ ...m, textes: [{ ...premier, segments: [] }, ...suite] }];
+      }
       return [m];
     }),
   });

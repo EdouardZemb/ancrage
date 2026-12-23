@@ -144,6 +144,24 @@ describe('Accueil', () => {
     expect(journal).toHaveBeenCalledTimes(1);
   });
 
+  it('un_calcul_en_echec_ne_laisse_pas_le_cours_sans_etat', async () => {
+    const journal = vi.spyOn(console, 'error').mockImplementation(() => {});
+    await enregistrerListe(base, ALICE, LISTE);
+    await enregistrerCours(base, ALICE, servi(UN));
+    await enregistrerCours(base, ALICE, servi(DEUX));
+    await ajouterEvenement(base, ALICE, due(UN));
+    await ajouterEvenement(base, ALICE, due(DEUX, 2));
+    vi.mocked(listerCours).mockRejectedValue(new ErreurApi(0, 'reseau'));
+    const reel = base.get.bind(base);
+    vi.spyOn(base, 'get').mockImplementation(((magasin: 'curseurs', cle: [string, string]) => {
+      if (magasin === 'curseurs' && cle[1] === UN) throw new Error('panne inventée');
+      return reel(magasin, cle);
+    }) as typeof base.get);
+    afficher();
+    await attendre([`Kurs ${UN}Noch nicht abgeglichen`, `Kurs ${DEUX}Heute 1 fällig`]);
+    expect(journal).toHaveBeenCalledTimes(1);
+  });
+
   it('la_synchronisation_fait_recompter', async () => {
     await enregistrerCours(base, ALICE, servi(UN));
     vi.mocked(synchroniserCours).mockImplementation(async (b, personne, cours) => {

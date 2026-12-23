@@ -34,8 +34,8 @@ son manifeste (invariant 9). Reste l'ouverture, par les gestes d'ancrage-donnees
 
 **La dernière chose faite** est le lot F4 (EdouardZemb/ancrage-donnees#176) : l'apprenante remplit
 la fiche de la semaine suivante avant sa correction, ses saisies restent sur le téléphone, et
-l'application les juge quand la fiche corrigée arrive. La `v0.26.0` accepte le type et le mode ; la
-version qui les montre est sur le staging. Avant son étiquette : l'essai de l'arrivée d'une
+l'application les juge quand la fiche corrigée arrive. La `v0.26.0`, en prod, accepte le type et le
+mode ; la version qui les montre est sur le staging. Avant son étiquette : l'essai de l'arrivée d'une
 correction, puis la classe prévenue du changement de notice (`docs/conception/lot-f4.md`).
 
 **La prochaine** est à choisir dans la milestone « Les fiches de la semaine » : le quiz calibré (F2,

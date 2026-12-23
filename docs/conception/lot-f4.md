@@ -190,8 +190,8 @@ telles quelles : les feuilles écrites d'après le manuel ont été retirées
   rien juger ; son état vit sous sa propre clé de la mémoire de l'onglet, sans prédicat de séance.
   Un genre inconnu est sauté (F1-D11).
 - **F4-E11. La question ouverte** (`feuilles/TacheOuverte.tsx`) : la saisie gardée s'affiche
-  au-dessus de la réponse modèle, sous « Deine Antwort vor der Korrektur », et part au jugement
-  (F4-C3).
+  au-dessus de la réponse modèle, sous « Deine Antwort vor der Korrektur », et part une fois
+  l'auto-jugement rangé (F4-C3).
 - **F4-E12. La notice** (`notice-gabarit.ts`) : F4-S10 ; le rapport de suivi et `cli-ajuster.ts`
   nomment aussi les réponses anticipées.
 - **F4-E13. Le seuil du retour arrière** (`docs/exploitation.md`) : une fois N+1 en ligne, le
@@ -221,7 +221,7 @@ relire.
 ## Ce que les revues ont trouvé
 
 - **La revue finale** (tranche 3), par un agent qui n'avait écrit aucune tranche : aucun défaut
-  bloquant, et trois défauts mineurs, corrigés par ancrage#130. Le ménage pouvait effacer les saisies
+  bloquant, et quatre défauts mineurs : trois corrigés par ancrage#130, le quatrième laissé (AM-6). Le ménage pouvait effacer les saisies
   sur une copie ancienne de l'appareil (F4-E6) ; un champ ouvert avant la lecture des saisies les
   remplaçait (F4-E8) ; `jugerEtRanger` n'avait pas le dédoublonnage que F4-E3 promettait (LE-37).
   Elle a aussi relevé les écarts de documentation que la clôture règle.
@@ -237,7 +237,8 @@ relire.
 ## Les limites
 
 - Une écriture de saisie encore en vol pendant le jugement peut recréer la clé des saisies après
-  lui : la fenêtre est minime, et la saisie recréée serait écartée au passage suivant (AM-6).
+  lui : la fenêtre est minime ; au passage suivant, la saisie recréée est écartée si l'élément est
+  déjà jugé, sinon jugée à une heure d'après la correction (AM-6).
 - Une saisie retirée d'une fiche rendue reste possible par le code (`retirerLaSaisie`), que l'écran
   n'offre que pour la question ouverte jugée.
 - Hors ligne, ou face à un serveur d'une autre version, le ménage attend la prochaine copie lue au

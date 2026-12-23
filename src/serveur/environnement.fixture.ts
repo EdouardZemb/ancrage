@@ -59,9 +59,9 @@ export interface Installation {
   journalServeur: { lignes: string[] };
   /**
    * L'application complète sur la base du test, avec une configuration de CI. Hors d'un test, elle
-   * échoue.
+   * échoue. `cours` remplace le catalogue de l'installation : un redémarrage sur un autre contenu.
    */
-  creerApp: () => FastifyInstance;
+  creerApp: (cours?: Cours[]) => FastifyInstance;
 }
 
 /**
@@ -100,14 +100,14 @@ export function installerEnvironnement(
   return {
     horloge,
     journalServeur,
-    creerApp: () => {
+    creerApp: (catalogue = cours) => {
       if (courante === undefined) {
         throw new Error("l'application ne se crée que pendant un test");
       }
       return creerApp({
         config: lireConfig({ ANCRAGE_ENV: 'ci', ANCRAGE_CLIENT: CLIENT_ABSENT }),
         base: courante,
-        cours,
+        cours: catalogue,
         notice: valeursDeNoticeDExemple(),
         etatBase: () => ({ schema: 0, instance: 'i-1' }),
         horloge: () => horloge.maintenant,

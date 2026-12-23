@@ -40,10 +40,14 @@ export interface SchemaBaseLocale extends DBSchema {
     value: EvenementRange;
     indexes: { par_cours: [personne: string, cours: string] };
   };
-  /** Le contenu d'un cours, tel que l'API l'a servi. */
+  /**
+   * Le contenu d'un cours, tel que l'API l'a servi, et l'empreinte que le serveur lui a donnée. Le
+   * champ est optionnel, pour ne pas changer la version de la base : le client de la version
+   * précédente l'ignore, et réécrit l'enregistrement sans lui ; le contenu est alors relu en entier.
+   */
   cours: {
     key: [personne: string, id: string];
-    value: { personne: string; id: string; contenu: CoursServi };
+    value: { personne: string; id: string; contenu: CoursServi; empreinte?: string };
   };
   /** La liste des cours de la personne. */
   listes: {

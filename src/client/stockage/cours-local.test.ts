@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { coursServiDeTest } from '../../domaine/cours/cours.fixture.js';
+import { coursServiDeTest, coursServiParLaV030 } from '../../domaine/cours/cours.fixture.js';
+import type { CoursServi } from '../../domaine/cours/servi.js';
 import { fermerLesBasesDeTest, ouvrirBaseDeTest } from './base-locale.fixture.js';
 import {
+  copieDuCours,
   coursLocal,
   enregistrerCours,
   enregistrerListe,
@@ -51,6 +53,30 @@ describe('cours local', () => {
     await enregistrerCours(base, ALICE, { ...cours, titre: 'Neuer Titel' });
 
     expect(await coursLocal(base, ALICE, cours.id)).toEqual({ ...cours, titre: 'Neuer Titel' });
+  });
+
+  it('l_empreinte_va_avec_la_copie_qu_elle_decrit', async () => {
+    const base = await ouvrirBaseDeTest();
+    const cours = coursServiDeTest();
+    expect(await copieDuCours(base, ALICE, cours.id)).toBeUndefined();
+
+    await enregistrerCours(base, ALICE, cours, 'W/"a"');
+    expect(await copieDuCours(base, ALICE, cours.id)).toEqual({
+      contenu: cours,
+      empreinte: 'W/"a"',
+    });
+    expect(await copieDuCours(base, BERTHE, cours.id)).toBeUndefined();
+
+    // Un contenu servi sans empreinte ne garde pas celle du précédent.
+    await enregistrerCours(base, ALICE, { ...cours, titre: 'Neuer Titel' });
+    const copie = await copieDuCours(base, ALICE, cours.id);
+    expect(copie?.contenu.titre).toBe('Neuer Titel');
+    expect(copie?.empreinte).toBeUndefined();
+
+    // Une copie que cette version ne sait pas afficher n'en est pas une.
+    const ancienne = { ...coursServiParLaV030(), id: cours.id } as unknown as CoursServi;
+    await enregistrerCours(base, ALICE, ancienne, 'W/"a"');
+    expect(await copieDuCours(base, ALICE, cours.id)).toBeUndefined();
   });
 
   it('la_liste_enregistree_est_relue_telle_quelle', async () => {

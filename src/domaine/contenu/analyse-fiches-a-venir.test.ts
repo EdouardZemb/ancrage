@@ -299,13 +299,14 @@ it('fiche_a_venir_categories_en_double_ou_absentes_refusees', () => {
   ]);
 });
 
-it('fiche_a_venir_exactement_quatre_options_distinctes', () => {
+it('fiche_a_venir_trois_ou_quatre_options_distinctes', () => {
   const options =
     'options: ["die Musterhüllenwand", "die Probekernzone", "der Probefaserstrang", "der Musterpol"]';
   const lieu = `${QCM}.questions[0].options`;
-  for (const autre of ['["a", "b", "c"]', '["a", "b", "c", "d", "e"]', '[]']) {
+  expect(erreursApres(options, 'options: ["a", "b", "c"]')).toEqual([]);
+  for (const autre of ['["a", "b"]', '["a", "b", "c", "d", "e"]', '[]']) {
     expect(erreursApres(options, `options: ${autre}`), autre).toEqual([
-      erreur(lieu, /^Attendu exactement 4 options\.$/),
+      erreur(lieu, /^Attendu 3 ou 4 options\.$/),
     ]);
   }
   expect(erreursApres(options, 'options: ["a", "b", "a", "d"]')).toEqual([

@@ -175,7 +175,7 @@ export interface QuestionAChoix extends Etat {
   id: string;
   question: string;
   reponse: string;
-  /** Exactement 3, distincts, sans la réponse. */
+  /** Deux ou trois, distincts, sans la réponse. */
   distracteurs: string[];
   /** Ce qui explique la bonne réponse, après une faute (M10). */
   explication?: string;
@@ -270,7 +270,7 @@ export interface TermeAVenir {
   terme: string;
 }
 
-/** Une question à choix : ses 4 options dans l'ordre du papier, sans dire laquelle est juste. */
+/** Une question à choix : ses 3 ou 4 options, dans l'ordre du papier, sans dire la juste. */
 export interface QuestionAOptions {
   id: string;
   question: string;

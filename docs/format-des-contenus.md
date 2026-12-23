@@ -938,7 +938,7 @@ Une tâche a un `id`, un `genre` et une `consigne`, puis les champs propres à s
 | --- | --- |
 | `appariement` | `paires` : `id`, `terme`, `cible`, `explication` facultative |
 | `classement` | `categories` (une liste de textes), et `elements` : `id`, `terme`, `categorie` |
-| `qcm` | `questions` : `id`, `question`, `reponse`, `distracteurs` (exactement 3), `explication` et `explications_distracteurs` facultatifs |
+| `qcm` | `questions` : `id`, `question`, `reponse`, `distracteurs` (2 ou 3), `explication` et `explications_distracteurs` facultatifs |
 | `vrai-faux` | `affirmations` : `id`, `affirmation`, `vrai` (`true` ou `false`), `correction` facultative |
 | `trous` | `liste` facultative (la liste de mots), et `phrases` : `id`, `texte` avec ses `___`, `reponses` dans l'ordre des trous, `explication` facultative |
 | `orthographe` | `mots` : `id`, `fautif`, `reponse` |
@@ -957,7 +957,11 @@ Règles des feuilles :
 - **Appariement** : `terme` est unique dans la tâche, et `cible` aussi.
 - **Classement** : `terme` est unique dans la tâche, chaque catégorie n'est écrite qu'une fois dans
   `categories`, et `categorie` est l'une des `categories` de la tâche.
-- **QCM** : exactement 3 distracteurs, distincts, dont aucun n'est égal à la réponse.
+- **QCM** : 2 ou 3 distracteurs, distincts, dont aucun n'est égal à la réponse : la question a
+  trois ou quatre choix, comme sur le papier (ancrage#133). **Un cours monté ne reçoit une question
+  à trois choix qu'à partir de la version qui suit la première qui les connaît**, soit la première
+  étiquette posée après la PR d'ancrage#133 : l'image d'avant, que le retour arrière remettrait en
+  service, refuse deux distracteurs comme trois options (invariant 8).
 - **Trous** : un trou s'écrit `___`, exactement trois tirets bas : une suite de quatre ou plus est
   refusée, car elle se lirait comme un trou collé à un tiret bas. Une phrase a au moins une réponse,
   et autant de trous que de `reponses`. Avec une `liste`, chaque mot n'y est écrit qu'une fois, et
@@ -1034,7 +1038,7 @@ parties:
 | --- | --- |
 | `appariement` | `paires` : `id`, `terme` ; et `cibles`, la liste des cibles, une par paire, dans l'ordre du papier |
 | `classement` | `categories`, et `elements` : `id`, `terme` |
-| `qcm` | `questions` : `id`, `question`, `options` (exactement 4, dans l'ordre du papier) |
+| `qcm` | `questions` : `id`, `question`, `options` (3 ou 4, dans l'ordre du papier) |
 | `vrai-faux` | `affirmations` : `id`, `affirmation` |
 | `trous` | `liste` facultative, et `phrases` : `id`, `texte` avec ses `___` |
 | `orthographe` | `mots` : `id`, `fautif` |
@@ -1052,8 +1056,8 @@ Règles des fiches à venir :
   et inscrit dans `ids.lock` dès la fiche à venir.
 - **Structure** : celle d'une feuille. Au moins une partie, une tâche, un élément ; les termes
   uniques dans leur tâche ; les cibles uniques, et autant de cibles que de paires ; les catégories
-  écrites une fois ; les 4 options distinctes (à l'identique) ; un trou en `___`, rien de plus long ;
-  une `liste` sans doublon.
+  écrites une fois ; les 3 ou 4 options distinctes (à l'identique) ; un trou en `___`, rien de plus
+  long ; une `liste` sans doublon.
 - **Ce que les réponses imposaient** : une phrase a au moins un trou, un classement au moins une
   catégorie, et une `liste`, si elle est écrite, au moins un mot.
 - **Servie sans réponse** : le serveur la sert sous le type `feuille-a-venir`, les choix dans

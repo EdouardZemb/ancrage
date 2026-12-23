@@ -6,12 +6,13 @@
  * jamais sous les yeux, ni en pleine séance (2a-D3), sauf après une absence longue, qui abandonne
  * une séance journalisée, jamais une séance retenue (2a-D4, `Seance`). La séance se relit à chaque
  * décision, celle de recharger comprise. Le rechargement laisse d'abord finir les synchronisations
- * en cours, envois et lectures, au plus deux secondes, puis relit la règle : une séance commencée
- * entre-temps le reporte au moment permis suivant (2b-D5).
+ * en cours, envois et lectures, au plus deux secondes, puis les saisies de fiche qui s'écrivent, et
+ * relit la règle : une séance commencée entre-temps le reporte au moment permis suivant (2b-D5).
  */
 import { surNavigation } from './routeur.js';
 import { type Seance, seanceEnCours } from './seance.js';
 import { baseDeLaPage } from './stockage/base-de-la-page.js';
+import { attendreLesSaisies } from './stockage/saisies-locales.js';
 import { MESSAGE_PRENDRE_LA_MAIN } from './sw-protocole.js';
 import { attendreLesSynchronisations } from './synchro.js';
 
@@ -36,6 +37,12 @@ export const DELAI_DE_PRISE_DE_MAIN_MS = 5000;
  * rien perdre.
  */
 export const ATTENTE_DES_ENVOIS_MS = 2000;
+
+/**
+ * L'attente la plus longue des saisies de fiche en cours d'écriture, avant un rechargement. Une
+ * écriture prend quelques millisecondes : la borne ne sert que si l'appareil n'en finit pas.
+ */
+export const ATTENTE_DES_SAISIES_MS = 2000;
 
 /** Les seuls moments où une version s'applique (2a-D2). */
 export type Moment = 'lancement' | 'retour' | 'navigation';
@@ -69,6 +76,11 @@ export interface EnvironnementMiseAJour {
    * rechargement l'attend, au plus `ATTENTE_DES_ENVOIS_MS`.
    */
   attendreLesEnvois(): Promise<void>;
+  /**
+   * Se règle quand aucune saisie de fiche ne s'écrit plus. Remplir une fiche n'est pas une séance
+   * (F4-S6) : la page peut se recharger pendant que la personne tape.
+   */
+  attendreLesSaisies(): Promise<void>;
   /** Le moment « navigation » : après `naviguer`, et au bouton « retour » (`routeur.ts`). */
   surNavigation(abonne: () => void): () => void;
   /** Exécute `f` une fois rendue la nouvelle adresse. */
@@ -92,6 +104,11 @@ export function attendreLesEnvoisDeLaPage(): Promise<void> {
   return baseDeLaPage().then(attendreLesSynchronisations, () => undefined);
 }
 
+/** Les saisies de fiche que la page est en train d'écrire (`attendreLesSaisies`). */
+export function attendreLesSaisiesDeLaPage(): Promise<void> {
+  return baseDeLaPage().then(attendreLesSaisies, () => undefined);
+}
+
 function environnementDeLaPage(): EnvironnementMiseAJour {
   return {
     conteneur: 'serviceWorker' in navigator ? navigator.serviceWorker : undefined,
@@ -100,6 +117,7 @@ function environnementDeLaPage(): EnvironnementMiseAJour {
     recharger: () => location.reload(),
     seanceEnCours,
     attendreLesEnvois: attendreLesEnvoisDeLaPage,
+    attendreLesSaisies: attendreLesSaisiesDeLaPage,
     surNavigation,
     differer: differerApresLeRendu,
   };
@@ -151,19 +169,22 @@ export async function installerMiseAJour(
     peutAppliquer(moment, { seance: env.seanceEnCours(), absenceMs });
 
   // Le rechargement permis à `moment`, après `absenceMs` : il attend les envois en cours, au plus
-  // `ATTENTE_DES_ENVOIS_MS`, puis relit la règle avec ce même moment et cette même absence. Une
-  // séance commencée pendant l'attente le reporte au moment permis suivant (2b-D5).
+  // `ATTENTE_DES_ENVOIS_MS`, puis les saisies, en dernier : une frappe peut arriver pendant l'attente
+  // des envois. Il relit enfin la règle avec ce même moment et cette même absence. Une séance
+  // commencée pendant l'attente le reporte au moment permis suivant (2b-D5).
   const recharger = (moment: Moment, absenceMs: number) => {
     if (recharge) return;
     recharge = true;
-    void attendreAuPlus(() => env.attendreLesEnvois(), ATTENTE_DES_ENVOIS_MS).then(() => {
-      if (permis(moment, absenceMs)) {
-        env.recharger();
-        return;
-      }
-      recharge = false;
-      rechargementDu = true;
-    });
+    void attendreAuPlus(() => env.attendreLesEnvois(), ATTENTE_DES_ENVOIS_MS)
+      .then(() => attendreAuPlus(() => env.attendreLesSaisies(), ATTENTE_DES_SAISIES_MS))
+      .then(() => {
+        if (permis(moment, absenceMs)) {
+          env.recharger();
+          return;
+        }
+        recharge = false;
+        rechargementDu = true;
+      });
   };
 
   const evaluer = (moment: Moment, absenceMs: number) => {

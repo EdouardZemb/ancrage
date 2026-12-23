@@ -7,7 +7,10 @@ Sur le poste, `pnpm` s'appelle par `corepack pnpm …` ; en CI, `corepack enable
 
 ## Tests et contrôles
 
-- `corepack pnpm test` : tests unitaires et d'intégration (vitest).
+- `corepack pnpm test` : tests unitaires et d'intégration (vitest). Les fichiers du domaine, du
+  serveur et des outils partagent leurs processus (projet `partage`) ; ceux du client et de
+  `scripts/` ont chacun le leur (projet `isole`), et un fichier qui appelle `vi.mock` se nomme dans
+  `vitest.config.ts` pour l'avoir aussi : un test le refuse sinon.
 - `corepack pnpm test:deploiement [fichier.bats]` : tests bats des scripts de déploiement, dans une
   image Docker de test (Docker est requis). C'est `sh tests/deploiement/lancer.sh`, le banc du
   modèle, que l'on peut aussi lancer tel quel dans Git Bash ; la CI lance la même commande.

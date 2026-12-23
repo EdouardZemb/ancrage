@@ -171,6 +171,9 @@ const de = {
   serie_resultat: '{justes} / {faites} richtig',
   verdict_juste: 'Richtig!',
   verdict_fausse: 'Leider falsch',
+  // Dits aux seuls lecteurs d'écran (L1-D5) : l'écran le montre par une couleur ou un mot barré.
+  verdict_deine_antwort: 'Deine Antwort:',
+  verdict_richtige_antwort: 'Richtige Antwort:',
   suivante: 'Weiter',
   pruefen: 'Prüfen',
   // Le prototype n'a pas cet état : un tirage sans élément y faisait planter l'onglet.
@@ -307,6 +310,20 @@ const de = {
   examen_keine_fehler: 'Keine Fehler – ausgezeichnet!',
   examen_fehler_ueben: 'Fehler als Karteikarten üben',
   examen_neue: 'Neue Prüfung',
+
+  // Le signalement d'une erreur de contenu (ADR-0016), une fois la question répondue.
+  signaler: 'Fehler melden',
+  signaler_quoi: 'Fehler melden: {quoi}',
+  signaler_question: 'Was stimmt nicht?',
+  signaler_reponse_fausse: 'Die Antwort ist falsch',
+  signaler_reponse_refusee: 'Meine Antwort müsste auch gelten',
+  signaler_question_confuse: 'Die Frage ist unklar',
+  signaler_faute_de_frappe: 'Ein Tippfehler',
+  signaler_autre: 'Etwas anderes',
+  signaler_annuler: 'Abbrechen',
+  signaler_merci: 'Danke, gemeldet.',
+  signaler_echec: 'Das konnte nicht gespeichert werden. Versuch es nochmals.',
+  signaler_termes: 'Fehler bei einem Begriff melden',
 
   // Fortschritt (H:2200-2216), sans « Neu anfangen » (décision 2). Les totaux d'un module que le
   // cours n'a pas manquent, ils ne valent pas zéro. Le titre d'un module est un texte du
@@ -474,6 +491,8 @@ const fr: Record<CleTexteCours, string> = {
   serie_resultat: 'Justes : {justes} / {faites}',
   verdict_juste: 'Juste !',
   verdict_fausse: 'Malheureusement faux',
+  verdict_deine_antwort: 'Ta réponse :',
+  verdict_richtige_antwort: 'La bonne réponse :',
   suivante: 'Suivant',
   pruefen: 'Vérifier',
   onglet_vide: 'Aucun exercice dans cette sélection',
@@ -594,6 +613,20 @@ const fr: Record<CleTexteCours, string> = {
   examen_keine_fehler: 'Aucune faute – excellent !',
   examen_fehler_ueben: 'Revoir les fautes en cartes',
   examen_neue: 'Nouvel examen',
+
+  // Le signalement d'une erreur de contenu (ADR-0016), une fois la question répondue.
+  signaler: 'Signaler une erreur',
+  signaler_quoi: 'Signaler une erreur : {quoi}',
+  signaler_question: 'Qu’est-ce qui ne va pas ?',
+  signaler_reponse_fausse: 'La réponse est fausse',
+  signaler_reponse_refusee: 'Ma réponse devrait aussi être juste',
+  signaler_question_confuse: 'La question n’est pas claire',
+  signaler_faute_de_frappe: 'Une faute de frappe',
+  signaler_autre: 'Autre chose',
+  signaler_annuler: 'Annuler',
+  signaler_merci: 'Merci, c’est signalé.',
+  signaler_echec: 'Impossible de l’enregistrer. Réessaie.',
+  signaler_termes: 'Signaler une erreur sur un terme',
 
   progression_jours: '14 derniers jours',
   progression_jour: '{jour} – réponses : {n}',

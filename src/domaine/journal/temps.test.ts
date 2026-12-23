@@ -46,7 +46,7 @@ it('jour_de_prend_les_dix_premiers_caracteres', () => {
   expect(jourDe('2026-01-02T00:00:00.000-04:00')).toBe('2026-01-02');
 });
 
-// F3 : les tests tournent à l'heure de Zurich (`vitest.config.ts`), en CI (UTC) comme sur un poste.
+// F3 : les tests tournent à l'heure de Zurich (`vitest.commun.config.ts`), en CI (UTC) comme sur un poste.
 // Sans cela, les nuits de 23 h et de 25 h n'existent pas en CI, et le test suivant ne mord pas.
 it('les_tests_tournent_a_l_heure_de_zurich', () => {
   expect(Intl.DateTimeFormat().resolvedOptions().timeZone).toBe('Europe/Zurich');

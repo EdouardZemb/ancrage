@@ -12,6 +12,8 @@ import { expect } from 'vitest';
 import { creerDepot } from '../comptes/depot.js';
 import { creerDepotJournal } from '../journal/depot-journal.js';
 import { reponseDeTest } from '../journal/evenements.fixture.js';
+import { creerDepotSignalements } from '../signalements/depot-signalements.js';
+import { signalementDeTest } from '../signalements/signalements.fixture.js';
 import {
   appliquerMigrations,
   type Base,
@@ -163,7 +165,7 @@ export function peuplerLesComptes(base: Base, cours: string): string {
 /**
  * Au moins une ligne dans chaque table qui existe, chaque étape seulement si ses tables existent
  * (la version 1 n'a que l'instance) : l'instance, les comptes, un événement par cours, une entrée
- * du registre des suppressions.
+ * du registre des suppressions, un signalement.
  *
  * Une table que rien ne remplit fait échouer `verifierAdditivite` (« table vide avant de
  * migrer ») : l'auteur d'une migration qui ajoute une table étend cette fonction, sans toucher
@@ -190,6 +192,15 @@ export function peuplerLaBase(base: Base, cours: readonly string[]): void {
       .prepare('insert into suppression (personne, supprime_le) values (?, ?)')
       .run('personne-disparue', INSTANT.toISOString());
   }
+  if (tableExiste(base.sqlite, 'signalement')) {
+    creerDepotSignalements(base).ajouter(premier, signalementDeTest(1), INSTANT);
+  }
+}
+
+/** L'ordre d'insertion, ou celui de la première colonne pour une table `WITHOUT ROWID`. */
+function ordreDe(sqlite: Base['sqlite'], table: string): string {
+  const [ligne] = sqlite.pragma(`table_list(${identifiant(table)})`) as { wr: number }[];
+  return ligne?.wr === 1 ? '1' : 'rowid';
 }
 
 function nombreDeLignes(sqlite: Base['sqlite'], table: string): number {
@@ -217,7 +228,7 @@ export function instantane(
     .all(...tables);
   const lignes = tables.map((table): [string, unknown[]] => [
     table,
-    sqlite.prepare(`select * from ${identifiant(table)} order by rowid`).all(),
+    sqlite.prepare(`select * from ${identifiant(table)} order by ${ordreDe(sqlite, table)}`).all(),
   ]);
   const registre = sqlite
     .prepare('select hash, created_at from __drizzle_migrations order by id limit ?')
@@ -293,7 +304,9 @@ function structureDe(sqlite: Base['sqlite'], table: string): Structure {
 /** Les lignes de `table`, dans l'ordre d'insertion, réduites aux `colonnes` données. */
 function lignesDe(sqlite: Base['sqlite'], table: string, colonnes: readonly string[]): unknown[] {
   const liste = colonnes.map(identifiant).join(', ');
-  return sqlite.prepare(`select ${liste} from ${identifiant(table)} order by rowid`).all();
+  return sqlite
+    .prepare(`select ${liste} from ${identifiant(table)} order by ${ordreDe(sqlite, table)}`)
+    .all();
 }
 
 function objetsDeCode(sqlite: Base['sqlite']): ObjetsDeCode {

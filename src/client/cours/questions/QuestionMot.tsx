@@ -8,7 +8,7 @@
  * mot, le verdict avec elle. L'appelant écrit alors la tâche, son compte et son enregistrement
  * d'un bloc.
  */
-import { useMemo } from 'preact/hooks';
+import { useId, useMemo } from 'preact/hooks';
 import type { Morpheme, Mot } from '../../../domaine/contenu/modele.js';
 import type { ModuleServiDe } from '../../../domaine/cours/prepare.js';
 import type { Hasard } from '../../../domaine/hasard.js';
@@ -19,6 +19,8 @@ import { enGras, focaliser, Options } from '../composants-cours.js';
 import { useCours } from '../contexte-cours.js';
 import { formater } from '../textes-cours.js';
 import { MarqueDeRebelle } from './AideEtMarque.js';
+import { Signaler } from './Signaler.js';
+import { Annonce, Repere, verdictAvecSens } from './Verdict.js';
 
 /** Les touches 1 à 4 choisissent la première à la quatrième option (H:2247). */
 const NUMEROS_D_OPTIONS = ['1', '2', '3', '4'];
@@ -81,6 +83,8 @@ export function QuestionMot(props: {
 }) {
   const { module, tache, onTache, onSuivante, rebelle } = props;
   const { t, hasard } = useCours();
+  const idAnnonce = useId();
+  const idMot = useId();
   const libelleSuivante = props.libelleSuivante ?? t.mots_naechstes;
 
   const morphemes = useMemo(() => new Map(module.morphemes.map((m) => [m.id, m])), [module]);
@@ -93,6 +97,15 @@ export function QuestionMot(props: {
     p: t.mots_prefixe,
     s: t.mots_radical,
     x: t.mots_suffixe,
+  };
+
+  /** Le verdict de la dernière partie répondue, avec son sens : la question passe aussitôt à l'autre. */
+  const verdictDeLaPartie = (): string | undefined => {
+    if (tache.mode !== 'zerlegen' || tache.resultats.length === 0) return undefined;
+    const rang = tache.resultats.length - 1;
+    const segment = tache.mot.segments[rang];
+    const sens = `${segment.texte} = ${morpheme(segment.morpheme).sens}`;
+    return verdictAvecSens(t, tache.resultats[rang], sens);
   };
 
   const choisirUnePartie = (i: number) => {
@@ -169,7 +182,7 @@ export function QuestionMot(props: {
               })}
             </div>
             {tache.fini ? (
-              <p class="back">
+              <p class="back" id={idMot}>
                 <b>{tache.mot.mot}</b> = {tache.mot.sens}
               </p>
             ) : (
@@ -185,8 +198,13 @@ export function QuestionMot(props: {
               </p>
             )}
           </div>
+          <Annonce id={idAnnonce} etape={tache.resultats.length} texte={verdictDeLaPartie()} />
           {tache.fini ? (
-            <NaechstesWort libelle={libelleSuivante} onClick={onSuivante} />
+            <NaechstesWort
+              libelle={libelleSuivante}
+              decritPar={`${idAnnonce} ${idMot}`}
+              onClick={onSuivante}
+            />
           ) : (
             <Options options={tache.options} choisir={choisirUnePartie} />
           )}
@@ -208,8 +226,9 @@ export function QuestionMot(props: {
               )}
             </div>
             {tache.verifie !== null && (
-              <div class={`verdict ${tache.verifie.juste ? 'ok' : 'ko'}`}>
+              <div id={idMot} class={`verdict ${tache.verifie.juste ? 'ok' : 'ko'}`}>
                 <span>{tache.verifie.juste ? t.verdict_juste : t.mots_nicht_ganz}</span>
+                {!tache.verifie.juste && <Repere de="bonne" />}
                 <b>{tache.mot.segments.map((segment) => segment.texte).join('·')}</b>
                 <span class="muted">
                   {tache.mot.segments
@@ -223,7 +242,7 @@ export function QuestionMot(props: {
             )}
           </div>
           {tache.verifie !== null ? (
-            <NaechstesWort libelle={libelleSuivante} onClick={onSuivante} />
+            <NaechstesWort libelle={libelleSuivante} decritPar={idMot} onClick={onSuivante} />
           ) : (
             <>
               <div class="tiles">
@@ -276,15 +295,24 @@ export function QuestionMot(props: {
           </div>
         </>
       )}
+      {(tache.mode === 'zerlegen' ? tache.fini : tache.verifie !== null) && (
+        <Signaler element={tache.mot.id} />
+      )}
       <p class="kbd">{t.mots_touches}</p>
     </>
   );
 }
 
 /** Le bouton de la suite (« Nächstes Wort » dans l'onglet), qui a le focus dès qu'il paraît (H:1884). */
-function NaechstesWort(props: { libelle: string; onClick(): void }) {
+function NaechstesWort(props: { libelle: string; decritPar: string; onClick(): void }) {
   return (
-    <button type="button" class="primary" ref={focaliser} onClick={props.onClick}>
+    <button
+      type="button"
+      class="primary"
+      aria-describedby={props.decritPar}
+      ref={focaliser}
+      onClick={props.onClick}
+    >
       {props.libelle}
     </button>
   );

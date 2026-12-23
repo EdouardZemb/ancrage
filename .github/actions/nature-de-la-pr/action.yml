@@ -1,0 +1,27 @@
+name: Nature de la PR
+description: >-
+  Dit si la PR ne change que de la documentation (2b-D1). Demande un checkout d'au moins deux commits
+  (`fetch-depth`) et Node 24. Hors d'une PR, ou au moindre échec : `false`, tout tourne.
+
+outputs:
+  docs_seules:
+    description: "`true` pour une PR de documentation pure, sinon `false`"
+    value: ${{ steps.nature.outputs.docs_seules }}
+
+runs:
+  using: composite
+  steps:
+    # La règle est `src/outillage/documentation-seule.ts` (testée). Les renommages comptent par
+    # leurs deux noms (`--no-renames`).
+    - id: nature
+      shell: bash
+      env:
+        EVENEMENT: ${{ github.event_name }}
+      run: |
+        set -o pipefail
+        resultat=false
+        if [ "$EVENEMENT" = "pull_request" ]; then
+          resultat="$(git diff --name-only --no-renames HEAD^1 HEAD | node src/outillage/documentation-seule.ts)" || resultat=false
+        fi
+        [ "$resultat" = "true" ] || resultat=false
+        echo "docs_seules=$resultat" >> "$GITHUB_OUTPUT"

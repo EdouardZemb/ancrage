@@ -7,6 +7,7 @@
  * brut d'une erreur n'est jamais montré, un texte traduit le remplace (`erreurs.ts`).
  */
 import type { Evenement } from '../domaine/journal/evenement.js';
+import type { Signalement } from '../domaine/signalements.js';
 import type { Langue } from './textes.js';
 
 /** Les codes d'erreur que le serveur connaît : un autre code d'un corps de réponse devient `inconnue`. */
@@ -17,6 +18,7 @@ export const CODES_DU_SERVEUR = [
   'trop_de_requetes',
   'derniere_passkey',
   'nom_deja_pris',
+  'signalements_changes',
   'cours_a_verifier_sans_derogation',
   'introuvable',
   'non_connecte',
@@ -429,6 +431,25 @@ export async function envoyerJournal(
     throw new ErreurApi(200, 'inconnue');
   }
   return { acceptes: reponse.acceptes };
+}
+
+/**
+ * Envoie un signalement (`POST /api/cours/:id/signalements`, ADR-0016) de `personne`. Le serveur le
+ * refuse (409 `autre_personne`) si la session n'est pas la sienne, et n'écrit pas de qui il vient.
+ */
+export function envoyerSignalement(
+  cours: string,
+  signalement: Signalement,
+  personne: string,
+  recuperer: typeof fetch = fetch,
+): Promise<void> {
+  return appeler(
+    'POST',
+    `/api/cours/${encodeURIComponent(cours)}/signalements`,
+    signalement,
+    recuperer,
+    { [ENTETE_PERSONNE]: personne },
+  );
 }
 
 /**

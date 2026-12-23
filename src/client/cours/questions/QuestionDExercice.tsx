@@ -5,6 +5,7 @@
  * graphie exacte (`egalStrict`). L'onglet « Grammatik » et la séance « Heute » la posent de la même
  * façon.
  */
+import { useId } from 'preact/hooks';
 import type { Exercice, FamilleExercices } from '../../../domaine/contenu/modele.js';
 import { egalStrict } from '../../../domaine/correction.js';
 import type { ModeDeReponse } from '../../../domaine/journal/evenement.js';
@@ -12,6 +13,8 @@ import { useTouches } from '../clavier.js';
 import { classeDeLaQuestion, focaliser, Options, SaisieDeLaReponse } from '../composants-cours.js';
 import { useCours } from '../contexte-cours.js';
 import { MarqueDeRebelle } from './AideEtMarque.js';
+import { Signaler } from './Signaler.js';
+import { Repere } from './Verdict.js';
 
 /** L'invite d'un article commence ainsi : la bonne réponse vient la compléter (H:2181). */
 const TROU_D_ARTICLE = /^___\s*/;
@@ -44,6 +47,8 @@ export function QuestionDExercice(props: {
 }) {
   const { famille, exercice, reponse, onReponse, onSuivante, rebelle } = props;
   const { t } = useCours();
+  const idVerdict = useId();
+  const idRegle = useId();
   const options = exercice.options;
 
   const repondre = (donnee: string) => {
@@ -71,12 +76,22 @@ export function QuestionDExercice(props: {
         {options === undefined && reponse === null && <SaisieDeLaReponse onVerifier={repondre} />}
         {reponse !== null && (
           <>
-            <div class={`verdict ${reponse.juste ? 'ok' : 'ko'}`}>
+            <div id={idVerdict} class={`verdict ${reponse.juste ? 'ok' : 'ko'}`}>
               <span>{reponse.juste ? t.verdict_juste : t.verdict_fausse}</span>
-              {!reponse.juste && reponse.donnee !== '' && <s>{reponse.donnee}</s>}
+              {!reponse.juste && reponse.donnee.trim() !== '' && (
+                <>
+                  <Repere de="donnee" />
+                  <s>{reponse.donnee}</s>
+                </>
+              )}
+              {!reponse.juste && <Repere de="bonne" />}
               <b>{reponseMontree(exercice)}</b>
             </div>
-            {exercice.regle ? <p class="rule">{exercice.regle}</p> : null}
+            {exercice.regle ? (
+              <p class="rule" id={idRegle}>
+                {exercice.regle}
+              </p>
+            ) : null}
           </>
         )}
       </div>
@@ -84,10 +99,17 @@ export function QuestionDExercice(props: {
         <Options options={options} choisir={(i) => repondre(options[i])} />
       )}
       {reponse !== null && (
-        <button type="button" class="primary" ref={focaliser} onClick={onSuivante}>
+        <button
+          type="button"
+          class="primary"
+          aria-describedby={exercice.regle ? `${idVerdict} ${idRegle}` : idVerdict}
+          ref={focaliser}
+          onClick={onSuivante}
+        >
           {t.suivante}
         </button>
       )}
+      {reponse !== null && <Signaler element={exercice.id} />}
       <p class="kbd">{t.exercices_hinweis}</p>
     </>
   );

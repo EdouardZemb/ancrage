@@ -9,7 +9,7 @@
  */
 import { type CoursServi, coursServiUtilisable } from '../../domaine/cours/servi.js';
 import type { CoursResume } from '../api.js';
-import type { BaseLocale } from './base-locale.js';
+import { type BaseLocale, cleDesSignalements } from './base-locale.js';
 
 /** Range un cours, avec l'empreinte que le serveur a donnée à ce contenu, s'il en a donné une. */
 export async function enregistrerCours(
@@ -74,11 +74,11 @@ export async function listeLocale(
 /**
  * Oublie un cours : son contenu, ses événements, son curseur (et sa note des envois, rangée avec
  * lui), et son entrée dans la liste locale (le titre d'un cours dont la personne n'a plus le droit
- * ne reste pas affiché). **Pas sa file d'envoi** : les réponses en attente survivent et partent
+ * ne reste pas affiché), et ses signalements en attente. **Pas sa file d'envoi** : les réponses en attente survivent et partent
  * quand le droit revient.
  */
 export async function oublierCours(base: BaseLocale, personne: string, id: string): Promise<void> {
-  const tx = base.transaction(['cours', 'evenements', 'curseurs', 'listes'], 'readwrite');
+  const tx = base.transaction(['cours', 'evenements', 'curseurs', 'listes', 'etat'], 'readwrite');
   const evenements = tx.objectStore('evenements');
   const listes = tx.objectStore('listes');
 
@@ -96,6 +96,7 @@ export async function oublierCours(base: BaseLocale, personne: string, id: strin
   await Promise.all([
     tx.objectStore('cours').delete([personne, id]),
     tx.objectStore('curseurs').delete([personne, id]),
+    tx.objectStore('etat').delete(cleDesSignalements(personne, id)),
     effacerLesEvenements(),
     retirerDeLaListe(),
     tx.done,

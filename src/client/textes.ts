@@ -327,6 +327,7 @@ export const textesAdmin = {
   deconnecter_appareils: 'Déconnecter ses appareils',
   passkeys_titre: 'Passkeys',
   aucune_passkey: 'Aucune passkey',
+  retirer_passkey: 'Retirer la passkey',
   supprimer_compte: 'Supprimer le compte',
   supprimer_compte_confirmer: 'Confirmer : tout son compte est effacé',
 
@@ -361,6 +362,21 @@ export const textesAdmin = {
   sujet_inconnu: 'inconnu',
   sujet_personne: 'personne',
   sujet_groupe: 'groupe',
+
+  signalements_titre: 'Erreurs signalées',
+  signalements_aide:
+    'Le nombre de signalements par élément, sans dire de qui ils viennent. « Traité » les efface.',
+  signalements_aucun: 'Aucune erreur signalée.',
+  signalement_traite: 'Traité',
+  erreur_signalements_changes:
+    'D’autres signalements sont arrivés entre-temps. La liste est à jour : relis-la, puis recommence.',
+  signalement_retire: 'Élément retiré du cours',
+  signalement_cours_absent: 'Cours absent',
+  signalement_reponse_fausse: 'La réponse est fausse',
+  signalement_reponse_refusee: 'Ma réponse devrait aussi être juste',
+  signalement_question_confuse: 'La question n’est pas claire',
+  signalement_faute_de_frappe: 'Une faute de frappe',
+  signalement_autre: 'Autre chose',
 } as const;
 
 export type CleTexteAdmin = keyof typeof textesAdmin;

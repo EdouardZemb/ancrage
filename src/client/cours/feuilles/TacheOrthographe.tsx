@@ -11,6 +11,8 @@
 import type { MotACorriger } from '../../../domaine/contenu/modele.js';
 import { egalOrthographe } from '../../../domaine/feuilles/correction.js';
 import { SaisieDeLaReponse } from '../composants-cours.js';
+import { Signaler } from '../questions/Signaler.js';
+import { idDuVerdict, Repere, VerdictCache } from '../questions/Verdict.js';
 import { type PropsDeTache, useEtatDesElements } from './tache.js';
 
 export function TacheOrthographe(props: PropsDeTache<'orthographe'>) {
@@ -35,18 +37,29 @@ export function TacheOrthographe(props: PropsDeTache<'orthographe'>) {
         return (
           <div key={mot.id} class="element">
             <p class="enonce">{mot.fautif}</p>
-            {saisie === null ? (
+            {saisie === null && (
               <SaisieDeLaReponse
                 etiquette={mot.fautif}
                 sansFocus
                 onVerifier={(tapee) => verifier(mot, tapee)}
               />
-            ) : (
-              <div class={juste ? 'verdict ok' : 'verdict ko'}>
-                {!juste && <s>{saisie}</s>}
-                <b>{mot.reponse}</b>
-              </div>
             )}
+            <div id={idDuVerdict(mot.id)} role="status">
+              {saisie !== null && (
+                <div class={juste ? 'verdict ok' : 'verdict ko'}>
+                  <VerdictCache juste={juste} />
+                  {!juste && (
+                    <>
+                      <Repere de="donnee" />
+                      <s>{saisie}</s>
+                      <Repere de="bonne" />
+                    </>
+                  )}
+                  <b>{mot.reponse}</b>
+                </div>
+              )}
+            </div>
+            {saisie !== null && <Signaler element={mot.id} quoi={mot.fautif} />}
           </div>
         );
       })}

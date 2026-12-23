@@ -1283,7 +1283,11 @@ lance la commande depuis le clone de ce dépôt, avec le dépôt de données à 
 - `corepack pnpm contenus:verifier [--base <réf>]` contrôle tout le dossier de contenu ; avec
   `--base`, il compare aussi son `ids.lock` à celui de `<réf>`, lu au même chemin, par `git -C <dossier du contenu>` : la base se lit donc dans le
   dépôt du contenu, même si on lance la commande depuis un autre dépôt. Il écrit aussi des
-  avertissements (« Les notions »), sans changer son code de sortie.
+  avertissements, sans changer son code de sortie, et seulement sur un contenu valide : ceux des
+  notions (« Les notions »), et chaque question à choix qui montre moins de trois options (deux dans
+  un chapitre de deux cartes, une liste de deux mots), car elle se devine. Un vrai/faux n'est pas
+  compté, ni un classement, ni un appariement, ni une fiche à venir. `verifier-contenu`, avant une
+  mise en ligne, n'en dit rien.
 - `corepack pnpm contenus:notions` écrit le graphe des liens `emploie` de chaque cours : les dix cartes
   les plus employées, la plus longue chaîne et les cartes sans lien. Il cite les rectos.
 - `corepack pnpm contenus:reference --references <dossier>` régénère l'instantané

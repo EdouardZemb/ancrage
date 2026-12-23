@@ -14,6 +14,7 @@ import {
   lireVerrou,
 } from '../../domaine/contenu/verrou.js';
 import type { ValeursDeNotice } from '../../domaine/notice.js';
+import { avertissementsDeChoix } from '../../domaine/seances/choix-pauvres.js';
 import { htmlAVerifier, listeAVerifier, nombreDElements } from './a-verifier.js';
 import {
   chargerContenus,
@@ -179,8 +180,11 @@ function commandeVerifier(base: string | undefined, dossier: string, sortie: Sor
     }
   }
   if (erreurs.length > 0) return afficherErreurs(sortie, erreurs);
-  // Des avertissements ne sont pas des erreurs : le contenu reste conforme (N1-D6).
-  const avertissements = resultat.cours.flatMap(avertissementsDeNotions);
+  // Des avertissements ne sont pas des erreurs : le contenu reste conforme (N1-D6, Q1-D2).
+  const avertissements = resultat.cours.flatMap((cours) => [
+    ...avertissementsDeNotions(cours),
+    ...avertissementsDeChoix(cours),
+  ]);
   for (const avertissement of avertissements) {
     sortie.out(`avertissement : ${formaterErreur(avertissement)}`);
   }

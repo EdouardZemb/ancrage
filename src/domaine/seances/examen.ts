@@ -112,7 +112,9 @@ export function modulesDeLExamen(cours: CoursPrepare): GroupeDeModule[] {
     ],
     [
       'feuilles',
-      feuillesTirees(cours) && elementsTirables(cours.feuilles, GENRES_TIRABLES).length > 0,
+      // Le contenu mis en cache par une version ancienne n'a pas `tirage.feuille` : aucune fiche (F1-D6).
+      seuilDesFeuilles(tirage) > tirage.exercice &&
+        elementsTirables(cours.feuilles, GENRES_TIRABLES).length > 0,
     ],
   ];
   return possibles.filter(([, possible]) => possible).map(([groupe]) => groupe);
@@ -130,15 +132,6 @@ export function examenAvecMotsPossible(cours: CoursPrepare): boolean {
     (cours.examen?.tirage.mot ?? 0) > 0 &&
     cours.chapitres.some(({ id }) => morphologie.chapitres.includes(id))
   );
-}
-
-/**
- * Le tirage laisse une part aux feuilles : `tirage.feuille` dépasse `tirage.exercice`. Le contenu
- * mis en cache par la version précédente n'a pas `tirage.feuille` : aucune fiche (F1-D6).
- */
-function feuillesTirees(cours: CoursPrepare): boolean {
-  const tirage = cours.examen?.tirage;
-  return tirage !== undefined && seuilDesFeuilles(tirage) > tirage.exercice;
 }
 
 /** Le seuil des feuilles, qui vaut celui des exercices s'il est absent (F1-D6). */
@@ -233,6 +226,7 @@ function uniteDeQuestion(question: QuestionExamen): string | undefined {
       return question.exercice.id;
     case 'feuille':
       return idDeLElement(question.element);
+    // Stryker disable next-line ConditionalExpression,BlockStatement: inatteignable, `pnpm types` refuse un genre sans cas
     default: {
       // Un nouveau genre doit dire ici qui reçoit sa réponse : `undefined` serait un oubli muet.
       const _exhaustif: never = question;
@@ -300,6 +294,7 @@ function questionDExercice(
   if (exercices === undefined || exercices.familles.every((f) => f.exercices.length === 0)) {
     return undefined;
   }
+  // Stryker disable next-line StringLiteral: équivalent, un code que le module n'a pas mélange les familles, et aucune n'a un code vide
   const { famille, exercice } = choisirExercice(exercices, etats, 'mix', hasard);
   return {
     cle: `exercice:${exercice.id}`,
@@ -344,7 +339,7 @@ function questionDeFeuille(
  * Le sens des autres propositions d'une question de mot : trois autres sens au plus, jamais celui
  * du mot, sans répéter un sens.
  */
-function optionsDeMot(mot: Mot, mots: readonly Mot[], hasard: Hasard): string[] {
+export function optionsDeMot(mot: Mot, mots: readonly Mot[], hasard: Hasard): string[] {
   const autres = uniquesPar(
     melanger(
       mots.filter((x) => x.sens !== mot.sens),
@@ -474,6 +469,7 @@ function estJuste(cours: CoursPrepare, question: QuestionExamen, reponse: Repons
     case 'jeton':
       // Toujours à choix : une saisie n'y répond pas.
       return false;
+    // Stryker disable next-line ConditionalExpression,BlockStatement: inatteignable, `pnpm types` refuse un genre sans cas
     default: {
       // Un nouveau genre doit dire ici comment se juge une saisie : `false` serait un oubli muet.
       const _exhaustif: never = question;

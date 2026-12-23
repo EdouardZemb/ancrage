@@ -131,16 +131,21 @@ describe('executer verifier, avertissements', () => {
 
     expect(err).toEqual([]);
     expect(code).toBe(0);
+    // Le cours d'essai, tout petit, a aussi des questions pauvres en choix : elles viennent après.
+    const pauvres = out.filter((ligne) => ligne.includes('Question trop pauvre en choix'));
+    expect(pauvres).not.toEqual([]);
     expect(out).toEqual([
       expect.stringMatching(/^avertissement : .*01-grundbegriffe\.yaml.*cartes\[1\]\.emploie\[0\]/),
       expect.stringMatching(/^avertissement : .*02-vorsilben\.yaml : 1\.$/),
-      '2 avertissement(s).',
+      ...pauvres,
+      `${2 + pauvres.length} avertissement(s).`,
       expect.stringMatching(/^contenus valides/),
     ]);
   });
 
   it('verifier_sans_avertissement_n_en_dit_rien', async () => {
-    const { out } = await lancer(creerDepotTemporaire(exempleDeCours()), 'verifier');
+    // Le cours d'exemple n'a ni notion à relier, ni question pauvre en choix.
+    const { out } = await lancer(RACINE_DU_CODE, 'verifier');
     expect(out).toEqual([expect.stringMatching(/^contenus valides/)]);
   });
 
@@ -260,8 +265,34 @@ describe('executer verifier', () => {
     const { code, out, err } = await lancer(racine, 'verifier');
 
     expect(err).toEqual([]);
-    expect(out).toHaveLength(1);
+    expect(out.at(-1)).toContain('contenus valides');
     expect(code).toBe(0);
+  });
+
+  it('verifier_avertit_d_une_question_pauvre_sans_echouer', async () => {
+    // Le chapitre 2 du cours d'essai n'a que deux cartes.
+    const { code, out, err } = await lancer(creerDepotTemporaire(exempleDeCours()), 'verifier');
+
+    expect(err).toEqual([]);
+    expect(code).toBe(0);
+    expect(out).toContain(
+      'avertissement : essai/cartes/02-vorsilben.yaml cartes[1] : Question trop pauvre en choix (sens direct) : options montrées, 2 ; attendu au moins 3.',
+    );
+    const avertissements = out.filter((ligne) => ligne.startsWith('avertissement : '));
+    expect(out.slice(avertissements.length)).toEqual([
+      `${avertissements.length} avertissement(s).`,
+      expect.stringContaining('contenus valides'),
+    ]);
+  });
+
+  it('verifier_n_avertit_pas_sur_un_contenu_refuse', async () => {
+    const fichiers = exempleDeCours();
+    sansCarte(fichiers, GRUNDBEGRIFFE, '586my7a4');
+
+    const { code, out } = await lancer(creerDepotTemporaire(fichiers), 'verifier');
+
+    expect(code).toBe(1);
+    expect(out).toEqual([]);
   });
 
   it('sonde_negative_verifier_code_1_si_identifiant_disparu', async () => {

@@ -86,7 +86,7 @@ it('exercice_sans_exercice_leve_une_erreur_claire', () => {
 
   expect(() => choisirExercice(vide, new Map(), 'mix', hasardDeterministe(1))).toThrow(RangeError);
   expect(() => choisirExercice(vide, new Map(), 'artikel', hasardDeterministe(1))).toThrow(
-    RangeError,
+    new RangeError('Aucun exercice dans la famille.'),
   );
   expect(() =>
     choisirExercice({ ...exercices, familles: [] }, new Map(), 'mix', hasardDeterministe(1)),

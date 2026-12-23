@@ -49,9 +49,9 @@ function Passkeys(props: {
                 </span>
               </span>
               <BoutonConfirme
-                libelle={textes.fr.supprimer}
+                libelle={T.retirer_passkey}
                 confirmer={textes.fr.confirmer}
-                description={`${textes.fr.supprimer} : ${T.passkeys_titre}, ${personne.nomAffiche}, ${nomAppareil(passkey.appareil, textes.fr.appareil_autre)}, ${formaterDate(passkey.creeLe, 'fr')}`}
+                description={`${T.retirer_passkey} : ${personne.nomAffiche}, ${nomAppareil(passkey.appareil, textes.fr.appareil_autre)}, ${formaterDate(passkey.creeLe, 'fr')}`}
                 disabled={occupe}
                 onConfirme={() => supprimer(passkey)}
               />

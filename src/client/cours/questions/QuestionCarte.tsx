@@ -6,6 +6,7 @@
  * préférences, ni le tirage de l'appelant.
  */
 
+import { useId } from 'preact/hooks';
 import { canonique } from '../../../domaine/cartes/reponses.js';
 import { jugerLaCarte, plier } from '../../../domaine/cartes/saisie.js';
 import { aideDeLUnite, type UniteDeCarte } from '../../../domaine/cartes/unites.js';
@@ -18,6 +19,7 @@ import { formater } from '../textes-cours.js';
 import { AideDeLElement, MarqueDeRebelle } from './AideEtMarque.js';
 import { montrerLAide } from './montrer-l-aide.js';
 import { Signaler } from './Signaler.js';
+import { Annonce, Repere } from './Verdict.js';
 
 /** L'état d'une carte posée : retournée ou non, et le jugement de la saisie, avec ce qui fut tapé. */
 export interface EtatDeCarte {
@@ -51,6 +53,8 @@ export function QuestionCarte(props: {
 }) {
   const { unite, saisie, etat, onEtat, onReponse, rebelle } = props;
   const { cours, t, etats } = useCours();
+  const idQuestion = useId();
+  const idVerdict = useId();
   // La saisie ne vaut que pour une inverse (H:1767).
   const saisieAttendue = unite.sens === 'inverse' && saisie;
 
@@ -86,6 +90,17 @@ export function QuestionCarte(props: {
   const aide = aideDeLUnite(unite, cours.unites);
 
   if (saisieAttendue) {
+    const { verdict } = etat;
+    // La saisie se montre quand elle diffère du terme : barrée si elle est fausse ou porte une faute
+    // de frappe, telle quelle si elle est une autre réponse admise.
+    const barree =
+      verdict !== null &&
+      verdict.donnee.trim() !== '' &&
+      (!verdict.juste || verdict.frappe === true);
+    const autrement =
+      verdict?.juste === true &&
+      !verdict.frappe &&
+      plier(canonique(verdict.donnee)) !== plier(canonique(unite.reponse));
     return (
       <>
         {marque}
@@ -98,24 +113,23 @@ export function QuestionCarte(props: {
               <div
                 class={`verdict ${etat.verdict.juste ? 'ok' : etat.verdict.presque ? 'near' : 'ko'}`}
               >
-                <span>
-                  {etat.verdict.frappe
-                    ? t.cartes_frappe
-                    : etat.verdict.juste
-                      ? t.cartes_juste
-                      : etat.verdict.presque
-                        ? t.cartes_presque
-                        : t.cartes_fausse}
-                </span>
-                {etat.verdict.donnee !== '' && (!etat.verdict.juste || etat.verdict.frappe) && (
-                  <s>{etat.verdict.donnee}</s>
-                )}
-                {etat.verdict.juste &&
-                  !etat.verdict.frappe &&
-                  plier(canonique(etat.verdict.donnee)) !== plier(canonique(unite.reponse)) && (
-                    <span>{etat.verdict.donnee}</span>
-                  )}
-                <b>{unite.reponse}</b>
+                {/* Le bouton qui déclare la saisie juste reste hors de ce que lit la suite (L1-D5). */}
+                <div class="enveloppe" id={idVerdict}>
+                  <span>
+                    {etat.verdict.frappe
+                      ? t.cartes_frappe
+                      : etat.verdict.juste
+                        ? t.cartes_juste
+                        : etat.verdict.presque
+                          ? t.cartes_presque
+                          : t.cartes_fausse}
+                  </span>
+                  {(barree || autrement) && <Repere de="donnee" />}
+                  {barree && <s>{etat.verdict.donnee}</s>}
+                  {autrement && <span>{etat.verdict.donnee}</span>}
+                  {(!etat.verdict.juste || barree) && <Repere de="bonne" />}
+                  <b>{unite.reponse}</b>
+                </div>
                 {!etat.verdict.juste && (
                   <button type="button" class="linkbtn" onClick={() => onReponse(true, 'corrigee')}>
                     {t.cartes_aussi_juste}
@@ -126,6 +140,7 @@ export function QuestionCarte(props: {
               <button
                 type="button"
                 class="primary"
+                aria-describedby={idVerdict}
                 ref={focaliser}
                 onClick={() => onReponse(etat.verdict?.juste ?? false, 'saisie')}
               >
@@ -151,9 +166,12 @@ export function QuestionCarte(props: {
         role="button"
         tabIndex={0}
         aria-label={t.cartes_retourner}
+        aria-describedby={idQuestion}
         onClick={retourner}
       >
-        <Enonce unite={unite} avecChapitre />
+        <div class="enveloppe" id={idQuestion}>
+          <Enonce unite={unite} avecChapitre />
+        </div>
         {etat.retournee ? (
           <span class="back">{unite.reponse}</span>
         ) : (
@@ -161,6 +179,10 @@ export function QuestionCarte(props: {
         )}
         {meta}
       </div>
+      {/* Hors de la carte : un lecteur d'écran ne lit pas les enfants d'un bouton (L1-D7). */}
+      <Annonce
+        texte={etat.retournee ? `${t.verdict_richtige_antwort} ${unite.reponse}` : undefined}
+      />
       {etat.retournee && <AideDeLElement aide={aide} />}
       {etat.retournee && (
         <div class="answer">

@@ -4,6 +4,7 @@
  * « Schemata » et la séance « Heute » la posent de la même façon : le composant ne connaît ni la
  * série ni le tirage de l'appelant.
  */
+import { useId } from 'preact/hooks';
 import type { ModuleServiDe } from '../../../domaine/cours/prepare.js';
 import type { ModeDeReponse } from '../../../domaine/journal/evenement.js';
 import { useTouches } from '../clavier.js';
@@ -14,6 +15,7 @@ import { formater } from '../textes-cours.js';
 import { AideDeLElement, MarqueDeRebelle } from './AideEtMarque.js';
 import { montrerLAide } from './montrer-l-aide.js';
 import { Signaler } from './Signaler.js';
+import { Repere } from './Verdict.js';
 
 /** Les touches 1 à 4 choisissent le premier à le quatrième nom (H:2248). */
 const NUMEROS_D_OPTIONS = ['1', '2', '3', '4'];
@@ -43,6 +45,7 @@ export function QuestionDeSchema(props: {
 }) {
   const { schema, mode, tache, repondre, suivante, rebelle, aide } = props;
   const { t } = useCours();
+  const idVerdict = useId();
   const point = schema.points[tache.cible];
   const repondue = tache.choisi !== null;
   const juste = tache.choisi === tache.cible;
@@ -66,8 +69,13 @@ export function QuestionDeSchema(props: {
 
   const verdict = repondue && (
     <>
-      <div class={`verdict ${juste ? 'ok' : 'ko'}`} style={{ justifySelf: 'center' }}>
+      <div
+        id={idVerdict}
+        class={`verdict ${juste ? 'ok' : 'ko'}`}
+        style={{ justifySelf: 'center' }}
+      >
         <span>{juste ? t.verdict_juste : t.verdict_fausse}</span>
+        {!juste && <Repere de="bonne" />}
         <b>
           {tache.cible + 1} = {point.terme}
         </b>
@@ -76,7 +84,13 @@ export function QuestionDeSchema(props: {
       {aide !== undefined && montrerLAide(rebelle === true, juste) && (
         <AideDeLElement aide={{ texte: aide }} />
       )}
-      <button type="button" class="primary" ref={focaliser} onClick={suivante}>
+      <button
+        type="button"
+        class="primary"
+        aria-describedby={idVerdict}
+        ref={focaliser}
+        onClick={suivante}
+      >
         {t.suivante}
       </button>
       <Signaler element={point.id} />

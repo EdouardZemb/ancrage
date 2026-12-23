@@ -24,6 +24,7 @@ import { useCours } from '../contexte-cours.js';
 import { Explication } from '../questions/Explication.js';
 import { montrerLAide } from '../questions/montrer-l-aide.js';
 import { Signaler } from '../questions/Signaler.js';
+import { VerdictCache } from '../questions/Verdict.js';
 import { formater, phraseLue } from '../textes-cours.js';
 import {
   CLE_FEUILLES,
@@ -193,6 +194,7 @@ function PhraseAvecTrous(props: {
           {rang < phrase.reponses.length && trou(rang)}
         </Fragment>
       ))}
+      {jugee && <VerdictCache juste={juste} avecBonne />}
       {jugee && !juste && <p class="correction">{phrase.reponses.join(' · ')}</p>}
       {jugee && montrerLAide(rebelle, juste) && <Explication reponse={explicationDe(phrase)} />}
       {jugee && <Signaler element={phrase.id} quoi={phraseLue(phrase.texte, t)} />}

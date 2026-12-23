@@ -59,7 +59,8 @@ export function TacheOuverte(props: PropsDeTache<'ouverte'>) {
                 {t.feuilles_zeigen}
               </button>
             )}
-            {montree && <p class="correction">{question.reponse}</p>}
+            {/* Présente avant le geste : la réponse modèle s'annonce en paraissant (L1-D8). */}
+            <div role="status">{montree && <p class="correction">{question.reponse}</p>}</div>
             {montree && juste === null && (
               <div class="boutons-jugement">
                 <button type="button" class="ghost" onClick={() => juger(question, false)}>

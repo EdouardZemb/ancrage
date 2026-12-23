@@ -171,6 +171,9 @@ const de = {
   serie_resultat: '{justes} / {faites} richtig',
   verdict_juste: 'Richtig!',
   verdict_fausse: 'Leider falsch',
+  // Dits aux seuls lecteurs d'écran (L1-D5) : l'écran le montre par une couleur ou un mot barré.
+  verdict_deine_antwort: 'Deine Antwort:',
+  verdict_richtige_antwort: 'Richtige Antwort:',
   suivante: 'Weiter',
   pruefen: 'Prüfen',
   // Le prototype n'a pas cet état : un tirage sans élément y faisait planter l'onglet.
@@ -488,6 +491,8 @@ const fr: Record<CleTexteCours, string> = {
   serie_resultat: 'Justes : {justes} / {faites}',
   verdict_juste: 'Juste !',
   verdict_fausse: 'Malheureusement faux',
+  verdict_deine_antwort: 'Ta réponse :',
+  verdict_richtige_antwort: 'La bonne réponse :',
   suivante: 'Suivant',
   pruefen: 'Vérifier',
   onglet_vide: 'Aucun exercice dans cette sélection',

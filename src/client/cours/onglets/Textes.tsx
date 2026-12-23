@@ -16,7 +16,7 @@
  * et ne plante pas.
  */
 import { Fragment } from 'preact';
-import { useMemo } from 'preact/hooks';
+import { useId, useMemo } from 'preact/hooks';
 import type { Jeton, TexteAnnote } from '../../../domaine/contenu/modele.js';
 import type { ModuleServiDe } from '../../../domaine/cours/prepare.js';
 import { etatDe } from '../../../domaine/progression/etat.js';
@@ -32,8 +32,9 @@ import { useTouches } from '../clavier.js';
 import { enGras, focaliser, Options } from '../composants-cours.js';
 import { useCours } from '../contexte-cours.js';
 import { Signaler } from '../questions/Signaler.js';
+import { Annonce, verdictAvecSens } from '../questions/Verdict.js';
 import { texteEnCours } from '../seances-en-cours.js';
-import { formater } from '../textes-cours.js';
+import { type CleTexteCours, formater } from '../textes-cours.js';
 
 /** Les touches 1 à 4 choisissent la première à la quatrième option (H:2251). */
 const NUMEROS_D_OPTIONS = ['1', '2', '3', '4'];
@@ -64,6 +65,7 @@ function TextesDuModule(props: { module: ModuleServiDe<'texte-annote'> }) {
   const { module } = props;
   const { t, etats, enregistrer, preferences, changerPreferences, hasard, useEtatDOnglet } =
     useCours();
+  const idAnnonce = useId();
   const total = module.textes.length;
   // Un indice gardé au-delà du dernier texte (le contenu a rétréci) prend le dernier.
   const indice = Math.min(preferences.textes.indice, total - 1);
@@ -196,9 +198,15 @@ function TextesDuModule(props: { module: ModuleServiDe<'texte-annote'> }) {
           <h2>{lecture.texte.titre}</h2>
           <div class="report">{texteMarque(lecture)}</div>
           <Suite lecture={lecture} repondre={repondre} />
+          <Annonce
+            id={idAnnonce}
+            etape={lecture.resultats.length}
+            texte={verdictDuTerme(lecture, t)}
+          />
           {lecture.phase === 'bilan' && (
             <Bilan
               lecture={lecture}
+              idAnnonce={idAnnonce}
               suivant={suivant}
               recommencer={() => setCourante(commencer(indice))}
             />
@@ -270,18 +278,37 @@ function Suite(props: { lecture: Lecture; repondre(i: number): void }) {
   return null;
 }
 
+/**
+ * Le verdict du dernier terme traduit, avec son sens (L1-D4) : la lecture passe aussitôt au suivant.
+ * Il se tait dès la première question, dont le verdict attend le bilan, à l'écran aussi.
+ */
+function verdictDuTerme(lecture: Lecture, t: Record<CleTexteCours, string>): string | undefined {
+  const { resultats, reponses, jetons } = lecture;
+  if (resultats.length === 0 || reponses.length > 0) return undefined;
+  const { forme, sens } = jetons[resultats.length - 1];
+  return verdictAvecSens(t, resultats[resultats.length - 1], `${forme} = ${sens}`);
+}
+
 /** Le bilan : les chiffres, chaque question avec sa réponse, puis la suite (H:2153-2159). */
-function Bilan(props: { lecture: Lecture; suivant(): void; recommencer(): void }) {
-  const { lecture, suivant, recommencer } = props;
+function Bilan(props: {
+  lecture: Lecture;
+  /** Le verdict du dernier terme : le focus passe au bilan avant qu'il soit dit. */
+  idAnnonce: string;
+  suivant(): void;
+  recommencer(): void;
+}) {
+  const { lecture, idAnnonce, suivant, recommencer } = props;
   const { t } = useCours();
+  const idTitre = useId();
+  const idChiffres = useId();
   const termesJustes = lecture.resultats.filter(Boolean).length;
   const questionsJustes = lecture.reponses.filter(Boolean).length;
   const toutJuste =
     termesJustes + questionsJustes === lecture.resultats.length + lecture.reponses.length;
   return (
     <div class="done">
-      <h2>{toutJuste ? t.textes_alles_richtig : t.textes_abgeschlossen}</h2>
-      <p>
+      <h2 id={idTitre}>{toutJuste ? t.textes_alles_richtig : t.textes_abgeschlossen}</h2>
+      <p id={idChiffres}>
         {formater(t.textes_bilan, {
           termes_justes: termesJustes,
           termes: lecture.resultats.length,
@@ -298,7 +325,13 @@ function Bilan(props: { lecture: Lecture; suivant(): void; recommencer(): void }
         </div>
       ))}
       <div class="controls">
-        <button type="button" class="primary" ref={focaliser} onClick={suivant}>
+        <button
+          type="button"
+          class="primary"
+          aria-describedby={`${idAnnonce} ${idTitre} ${idChiffres}`}
+          ref={focaliser}
+          onClick={suivant}
+        >
           {t.textes_naechster}
         </button>
         <button type="button" class="ghost" onClick={recommencer}>

@@ -215,6 +215,8 @@ export function Options(props: {
   choisir(i: number): void;
   repondu?: { choisie: number; reponse: string };
   sansFaute?: boolean;
+  /** L'`id` donné à la bonne option, une fois répondu : le pré-test décrit sa suite par elle. */
+  idDeLaBonne?: string;
 }) {
   const { repondu } = props;
   const { t } = useCours();
@@ -230,6 +232,7 @@ export function Options(props: {
         <button
           key={`${i}|${option}`}
           type="button"
+          id={classe(option, i) === 'right' ? props.idDeLaBonne : undefined}
           class={classe(option, i)}
           disabled={repondu !== undefined}
           // Sans faute, la bonne option n'est dite que par sa couleur : le lecteur d'écran la nomme.

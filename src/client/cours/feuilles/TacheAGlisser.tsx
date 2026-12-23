@@ -28,6 +28,7 @@ import { explicationDe } from '../../../domaine/feuilles/explications.js';
 import { useCours } from '../contexte-cours.js';
 import { Explication } from '../questions/Explication.js';
 import { montrerLAide } from '../questions/montrer-l-aide.js';
+import { VerdictCache } from '../questions/Verdict.js';
 import { type Placements, placer, retirer } from './glisser.js';
 import {
   CLE_FEUILLES,
@@ -232,6 +233,9 @@ export function TacheAGlisser(props: PropsDeTache<'appariement' | 'classement'>)
                 {cible.libelle}
               </button>
               {poses.length > 0 && <div class="poses">{poses.map(bouton)}</div>}
+              {verdict !== null && (
+                <VerdictCache juste={verdict === 'ok'} avecBonne={bons.length > 0} />
+              )}
               {verdict === 'ko' && bons.length > 0 && (
                 <p class="correction">{bons.map(({ terme }) => terme).join(' · ')}</p>
               )}

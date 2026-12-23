@@ -21,6 +21,7 @@ import { MarqueDeRebelle } from '../questions/AideEtMarque.js';
 import { Explication } from '../questions/Explication.js';
 import { montrerLAide } from '../questions/montrer-l-aide.js';
 import { Signaler } from '../questions/Signaler.js';
+import { Annonce, HorsEcran, idDuVerdict, phraseDuVerdict } from '../questions/Verdict.js';
 import { type PropsDeTache, useEtatDesElements } from './tache.js';
 
 interface Choix {
@@ -37,7 +38,7 @@ interface Choix {
 
 export function TacheAChoix(props: PropsDeTache<'qcm'>) {
   const { tache, onRepondu } = props;
-  const { hasard, rebelles } = useCours();
+  const { t, hasard, rebelles } = useCours();
   const [choix, changer] = useEtatDesElements<QuestionAChoix, Choix>(
     tache,
     tache.questions,
@@ -63,6 +64,14 @@ export function TacheAChoix(props: PropsDeTache<'qcm'>) {
               options={options}
               choisir={(i) => choisir(question, i)}
               repondu={choisie === null ? undefined : { choisie, reponse: question.reponse }}
+            />
+            <Annonce
+              id={idDuVerdict(question.id)}
+              texte={
+                choisie === null
+                  ? undefined
+                  : phraseDuVerdict(t, options[choisie] === question.reponse, question.reponse)
+              }
             />
             {choisie !== null && (
               <Explication
@@ -115,6 +124,7 @@ export function TacheVraiFaux(props: PropsDeTache<'vrai-faux'>) {
     <>
       {tache.affirmations.map((affirmation) => {
         const code = choix[affirmation.id];
+        const reponse = libelles[affirmation.vrai ? 0 : 1];
         return (
           <fieldset key={affirmation.id} class="element">
             <legend>{affirmation.affirmation}</legend>
@@ -122,15 +132,20 @@ export function TacheVraiFaux(props: PropsDeTache<'vrai-faux'>) {
             <Options
               options={libelles}
               choisir={(i) => choisir(affirmation, i)}
-              repondu={
-                code === null
-                  ? undefined
-                  : { choisie: CODES.indexOf(code), reponse: libelles[affirmation.vrai ? 0 : 1] }
-              }
+              repondu={code === null ? undefined : { choisie: CODES.indexOf(code), reponse }}
             />
-            {code !== null && affirmation.correction !== undefined && (
-              <p class="correction">{affirmation.correction}</p>
-            )}
+            <div id={idDuVerdict(affirmation.id)} role="status">
+              {code !== null && (
+                <>
+                  <HorsEcran>
+                    {phraseDuVerdict(t, (code === VRAI) === affirmation.vrai, reponse)}{' '}
+                  </HorsEcran>
+                  {affirmation.correction !== undefined && (
+                    <p class="correction">{affirmation.correction}</p>
+                  )}
+                </>
+              )}
+            </div>
             {code !== null && <Signaler element={affirmation.id} quoi={affirmation.affirmation} />}
           </fieldset>
         );

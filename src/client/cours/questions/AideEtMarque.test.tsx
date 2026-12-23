@@ -93,8 +93,9 @@ describe('QuestionCarte, la marque et l_aide d_un rebelle', () => {
     const carte = screen.getByRole('button', { name: t.cartes_retourner });
     const aide = screen.getByText('Herz pumpt.').closest('.aide');
     expect(carte.contains(aide)).toBe(false);
-    // Après la carte, avant la zone de réponse.
-    expect(carte.nextElementSibling).toBe(aide);
+    // Après la carte et la zone qui annonce sa réponse, avant les boutons.
+    expect(carte.nextElementSibling?.getAttribute('role')).toBe('status');
+    expect(carte.nextElementSibling?.nextElementSibling).toBe(aide);
     expect(aide?.nextElementSibling?.className).toBe('answer');
   });
 });

@@ -19,6 +19,7 @@ export function noteSuisse(points: number, questions: number, seuilNote4?: unkno
   if (questions <= 0) return 1;
   const seuil = seuilLisible(seuilNote4);
   const part = points / questions;
+  // Stryker disable next-line EqualityOperator: seul `<=` est équivalent, au seuil les deux droites donnent 4. `>=` est tué par `deux_droites_de_part_et_d_autre_du_seuil`
   const note = part < seuil ? 1 + (3 * part) / seuil : 4 + (2 * (part - seuil)) / (1 - seuil);
   return Math.max(1, Math.min(6, Math.round(note * 2 + MARGE) / 2));
 }

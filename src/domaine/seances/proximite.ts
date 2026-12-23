@@ -40,6 +40,7 @@ const TRAITS = new WeakMap<UniteDeCarte, Traits>();
 
 function traitsDe(unite: UniteDeCarte): Traits {
   const connus = TRAITS.get(unite);
+  // Stryker disable next-line ConditionalExpression: seul `false` est équivalent, les traits se recalculent à l'identique, plus lentement. `true` est tué par tout tirage
   if (connus !== undefined) return connus;
   // Le terme est la question d'une directe, la réponse d'une inverse.
   const [terme, definition] =
@@ -53,6 +54,7 @@ function traitsDe(unite: UniteDeCarte): Traits {
     termeNu: new Set(termes.flatMap((x) => [...glosesDe(x)])),
     definition: glosesDe(definition),
   };
+  // Stryker disable next-line CallExpression: équivalent, sans la garde les traits se recalculent à l'identique, plus lentement
   TRAITS.set(unite, traits);
   return traits;
 }

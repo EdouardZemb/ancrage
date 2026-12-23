@@ -95,6 +95,7 @@ export function optionsQcm(
   ];
   const retenues = () => uniquesPar(fausses, (x) => x).slice(0, MAUVAISES_REPONSES);
   // Les autres types ne se comparent que s'il en manque : un examen tire dans tout un cours.
+  // Stryker disable next-line ConditionalExpression,EqualityOperator: seuls `true` et `<=` sont équivalents, ce qu'on ajoute aux trois premières n'est pas retenu. `false` et `>=` sont tués par `options_qcm_complete_avec_les_autres_types_quand_le_type_manque`
   if (retenues().length < MAUVAISES_REPONSES) {
     const autresTypes = candidates.filter((x) => !memeType(x));
     fausses.push(...reponsesProches(unite, autresTypes, hasard));

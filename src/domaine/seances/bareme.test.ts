@@ -28,6 +28,8 @@ it('deux_droites_de_part_et_d_autre_du_seuil', () => {
   // Sous le seuil : 1 + 3 × (0,275 / 0,55) = 2,5. Au-dessus : 4 + 2 × (0,225 / 0,45) = 5.
   expect(noteSuisse(11, 40, 0.55)).toBe(2.5);
   expect(noteSuisse(31, 40, 0.55)).toBe(5);
+  // La droite du bas, prolongée, donnerait 5,5.
+  expect(noteSuisse(32, 40, 0.55)).toBe(5);
 });
 
 it('un_demi_point_exact_s_arrondit_vers_le_haut', () => {
@@ -45,7 +47,7 @@ it('la_note_reste_entre_1_et_6', () => {
   expect(noteSuisse(3, 0)).toBe(1);
 });
 
-it.each([0, 1, -0.5, 1.5, Number.NaN, '0.55', null])(
+it.each([0, 1, -0.5, 1.5, Number.NaN, '0.55', '0.9', null])(
   'un_seuil_illisible_vaut_60_pour_cent : %s',
   (seuil) => {
     expect(noteSuisse(12, 20, seuil)).toBe(4);

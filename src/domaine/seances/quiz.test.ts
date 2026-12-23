@@ -216,6 +216,24 @@ it('options_qcm_revient_a_l_ancienne_regle_quand_tout_se_recouvre', () => {
   expect([...options].sort()).toEqual(['Obst, gelb', 'Obst, rot']);
 });
 
+it('options_qcm_revenu_a_l_ancienne_regle_n_ecarte_que_ce_que_la_question_accepte', () => {
+  const inverses = [
+    unite('a1:inverse', 'inverse', 'b', 'Kuchenbasis', 'Hefeteig ruhend'),
+    unite('a2:inverse', 'inverse', 'b', 'Kuchenbasis', 'Hefeteig'),
+    unite('a3:inverse', 'inverse', 'b', 'Kuchenbasis, süss', 'Mürbeteig'),
+  ];
+  const index = indexerReponses(inverses);
+  expect([...optionsQcm(inverses[0], inverses, index, hasardDeterministe(1))].sort()).toEqual([
+    'Hefeteig ruhend',
+    'Mürbeteig',
+  ]);
+
+  // Une directe n'écarte que le texte identique.
+  const directes = [direct('a1', 'b', 'Obst, rot'), direct('a2', 'b', 'Obst')];
+  const options = optionsQcm(directes[0], directes, new Map(), hasardDeterministe(1));
+  expect([...options].sort()).toEqual(['Obst', 'Obst, rot']);
+});
+
 /** Des définitions sans rien de commun avec la question, puis de moins en moins de lettres communes. */
 const PROCHES = [
   'Kuchenform',
@@ -246,6 +264,24 @@ it('options_qcm_tire_parmi_les_six_plus_proches', () => {
   }
 
   expect([...vues].sort()).toEqual(['Kuchenplatte', ...PROCHES].sort());
+});
+
+it('options_qcm_complete_parmi_les_six_plus_proches_des_autres_types', () => {
+  const question = direct('q', 'b', 'Kuchenplatte');
+  const pool = [
+    ...['Kuchenplatten', 'Kuchenplatt'].map((x, i) => direct(`b${i}`, 'b', x)),
+    ...PROCHES.map((x, i) => direct(`a${i}`, 'p', x)),
+  ].map((x) => ({ ...x, question: '…' }));
+  const vues = new Set<string>();
+
+  for (let graine = 1; graine <= 60; graine++) {
+    const options = optionsQcm(question, pool, new Map(), hasardDeterministe(graine));
+    expect(options).toHaveLength(4);
+    for (const x of options) if (PROCHES.includes(x)) vues.add(x);
+  }
+
+  // Les deux cartes du même type ne prennent aucune des six places.
+  expect([...vues].sort()).toEqual([...PROCHES].sort());
 });
 
 it('options_qcm_varie_a_ressemblance_egale', () => {
@@ -371,6 +407,18 @@ it('options_qcm_ecarte_un_distracteur_ecrit_qui_serait_juste', () => {
     'Zitrus, gelb',
     'gelb, Zitrone',
   ]);
+});
+
+it('options_qcm_inverse_juge_un_distracteur_ecrit_sur_ce_que_la_question_accepte', () => {
+  const question = {
+    ...unite('q:inverse', 'inverse', 'b', 'Sahne', 'Rahm, fett', ['Obers']),
+    // Une autre réponse de la carte, deux textes vides, et une partie du terme, qu'elle n'accepte pas.
+    distracteurs: ['Obers', '', ' ', 'Rahm'],
+  };
+
+  const options = optionsQcm(question, [], indexerReponses([question]), hasardDeterministe(1));
+
+  expect([...options].sort()).toEqual(['Rahm', 'Rahm, fett']);
 });
 
 it.each([

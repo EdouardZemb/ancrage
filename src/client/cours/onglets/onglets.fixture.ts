@@ -20,9 +20,11 @@ export function texteDe(bouton: HTMLButtonElement): string {
 
 /** Les boutons d'options du groupe que nomme `groupe` (la question d'une tâche de feuille). */
 export function optionsDe(groupe: string): HTMLButtonElement[] {
-  return within(screen.getByRole('group', { name: groupe })).getAllByRole(
+  const boutons = within(screen.getByRole('group', { name: groupe })).getAllByRole(
     'button',
   ) as HTMLButtonElement[];
+  // « Fehler melden » est dans le groupe de sa question, une fois répondue : ce n'est pas une option.
+  return boutons.filter((bouton) => bouton.closest('.signaler') === null);
 }
 
 /** Choisit l'option `option` dans le groupe que nomme `groupe`. */

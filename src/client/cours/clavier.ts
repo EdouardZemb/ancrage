@@ -38,6 +38,8 @@ export function useTouches(touches: Record<string, () => void>, actif: boolean):
       const cible = e.target;
       if (cible instanceof Element) {
         if (CIBLES_DE_SAISIE.has(cible.tagName)) return;
+        // Le menu des motifs est ouvert : un chiffre n'y juge pas la carte.
+        if (cible.closest('fieldset.signaler') !== null) return;
         if (TOUCHES_D_ACTIVATION.has(e.key) && CIBLES_D_ACTIVATION.has(cible.tagName)) return;
       }
       if (!Object.hasOwn(courantes.current, e.key)) return;

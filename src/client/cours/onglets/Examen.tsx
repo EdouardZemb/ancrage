@@ -30,6 +30,7 @@ import type { SeanceCartes } from '../../../domaine/seances/cartes.js';
 import {
   corrigerExamen,
   type Examen as ExamenComposee,
+  elementDeQuestion,
   type ReponseExamen,
   reponseAttendue,
 } from '../../../domaine/seances/examen.js';
@@ -37,6 +38,7 @@ import { useTouches } from '../clavier.js';
 import { classeDeLaQuestion, focaliser } from '../composants-cours.js';
 import { CLE_SEANCE_IMPOSEE, useCours } from '../contexte-cours.js';
 import { DessinSchema } from '../DessinSchema.js';
+import { Signaler } from '../questions/Signaler.js';
 import { examenEnCours } from '../seances-en-cours.js';
 import { formater, formatsDuCours } from '../textes-cours.js';
 import { Minuteur } from './ExamenMinuteur.js';
@@ -298,6 +300,7 @@ function Resultat(props: { module: ModuleServiDe<'examen'>; remis: Remis; recomm
                 <b>{enonceDe(question, t)}</b>
                 <span>{libelleDe(question, reponseAttendue(question), t)}</span>
                 <em>{donnee === undefined ? SANS_REPONSE : libelleDe(question, donnee, t)}</em>
+                <Signaler element={elementDeQuestion(question)} quoi={enonceDe(question, t)} />
               </div>
             ))}
           </div>

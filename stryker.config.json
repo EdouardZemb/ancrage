@@ -36,6 +36,7 @@
     "src/domaine/cours/manuels.ts",
     "src/domaine/cartes/saisie.ts",
     "src/domaine/notice.ts",
+    "src/domaine/signalements.ts",
     "src/serveur/comptes/export.ts",
     "src/serveur/comptes/purge.ts",
     "src/serveur/comptes/suppression.ts"

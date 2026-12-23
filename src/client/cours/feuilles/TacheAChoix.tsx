@@ -20,6 +20,7 @@ import { useCours } from '../contexte-cours.js';
 import { MarqueDeRebelle } from '../questions/AideEtMarque.js';
 import { Explication } from '../questions/Explication.js';
 import { montrerLAide } from '../questions/montrer-l-aide.js';
+import { Signaler } from '../questions/Signaler.js';
 import { type PropsDeTache, useEtatDesElements } from './tache.js';
 
 interface Choix {
@@ -76,6 +77,7 @@ export function TacheAChoix(props: PropsDeTache<'qcm'>) {
                 )}
               />
             )}
+            {choisie !== null && <Signaler element={question.id} quoi={question.question} />}
           </fieldset>
         );
       })}
@@ -129,6 +131,7 @@ export function TacheVraiFaux(props: PropsDeTache<'vrai-faux'>) {
             {code !== null && affirmation.correction !== undefined && (
               <p class="correction">{affirmation.correction}</p>
             )}
+            {code !== null && <Signaler element={affirmation.id} quoi={affirmation.affirmation} />}
           </fieldset>
         );
       })}

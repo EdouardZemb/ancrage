@@ -12,6 +12,7 @@ import { contexteAppDeTest, rendreDansLApp } from '../contexte.fixture.js';
 import { json } from '../reponse.fixture.js';
 import { textes, textesAdmin } from '../textes.js';
 import { Admin } from './Admin.js';
+import type { ElementSignale } from './admin-commun.js';
 
 const PROPRIETAIRE = 'p-proprietaire';
 const LERNENDE = 'p-lernende';
@@ -41,6 +42,8 @@ interface PersonneServie {
 /** Le faux serveur : les personnes qu'il connaît, et ce qu'il a reçu. */
 interface FauxServeur {
   personnes: PersonneServie[];
+  /** Les éléments signalés ; `undefined` pour un serveur d'avant, qui n'a pas la route. */
+  signalements: ElementSignale[] | undefined;
   /** Les écritures reçues, dans l'ordre. */
   appels: string[];
   /** La suppression d'un compte répond 409 `proprietaire`, quelle que soit la personne. */
@@ -65,6 +68,17 @@ function repondre(url: string, methode: string): Response {
   if (api !== 'api' || admin !== 'admin') return json({ erreur: 'introuvable' }, 404);
   if (ressource === 'groupes') return json([{ id: GROUPE, nom: 'Groupe Test' }]);
   if (ressource === 'autorisations') return json([]);
+  if (ressource === 'signalements' && serveur.signalements !== undefined) {
+    if (methode === 'GET') return json(serveur.signalements);
+    const echec = recevoir(`DELETE signalements ${id} ${sous}`);
+    if (echec !== undefined) return echec;
+    const vus = Number(new URL(url, 'https://ancrage.test').searchParams.get('vus'));
+    if (serveur.signalements.find(({ element }) => element === sous)?.total !== vus) {
+      return json({ erreur: 'signalements_changes' }, 409);
+    }
+    serveur.signalements = serveur.signalements.filter(({ element }) => element !== sous);
+    return new Response(null, { status: 204 });
+  }
   if (ressource !== 'personnes') return json({ erreur: 'introuvable' }, 404);
 
   if (id === undefined) return json(serveur.personnes);
@@ -154,6 +168,7 @@ beforeEach(() => {
         passkeys: [{ ...PASSKEY_TELEPHONE }, { ...PASSKEY_AUTRE }],
       },
     ],
+    signalements: [],
     appels: [],
     refuseLesComptes: false,
     echecs: new Set(),
@@ -424,5 +439,87 @@ describe('suppression d’un compte', () => {
     expect((await screen.findByRole('alert')).textContent).toBe(t.erreur_proprietaire);
     expect(serveur.appels).toEqual([`DELETE compte ${LERNENDE}`]);
     expect(await fiche('Lernende Test')).toBeTruthy();
+  });
+});
+
+describe('les erreurs signalées', () => {
+  const SIGNALE: ElementSignale = {
+    cours: COURS,
+    coursTitre: 'Cours Test',
+    element: 'c1000001',
+    fichier: 'essai/cartes.yaml',
+    texte: 'Herz',
+    total: 3,
+    motifs: { autre: 1, reponse_fausse: 2 },
+  };
+  const DISPARU: ElementSignale = {
+    cours: 'disparu',
+    coursTitre: null,
+    element: 'zzzzzzz1',
+    fichier: null,
+    texte: null,
+    total: 1,
+    motifs: { faute_de_frappe: 1 },
+  };
+  const liste = () => screen.findByTestId('liste-signalements');
+
+  it('admin_liste_les_elements_signales_avec_le_nombre_de_chaque_motif', async () => {
+    serveur.signalements = [SIGNALE, DISPARU];
+    afficher();
+
+    const [premier, second] = Array.from((await liste()).children);
+    expect(premier.textContent).toContain('Herz');
+    expect(premier.textContent).toContain('Cours Test · essai/cartes.yaml · c1000001');
+    // Dans l'ordre des motifs.
+    expect(Array.from(premier.querySelectorAll('ul li')).map((li) => li.textContent)).toEqual([
+      `${T.signalement_reponse_fausse} : 2`,
+      `${T.signalement_autre} : 1`,
+    ]);
+    expect(second.textContent).toContain(T.signalement_retire);
+    expect(second.textContent).toContain(`${T.signalement_cours_absent} · zzzzzzz1`);
+  });
+
+  it('admin_traite_efface_l_element_et_relit_la_liste', async () => {
+    serveur.signalements = [SIGNALE, DISPARU];
+    afficher();
+    const traite = { name: `${T.signalement_traite} : Herz (c1000001)` };
+
+    fireEvent.click(within(await liste()).getByRole('button', traite));
+
+    await waitFor(() => expect(screen.queryByRole('button', traite)).toBeNull());
+    expect(serveur.appels).toEqual([`DELETE signalements ${COURS} c1000001`]);
+    expect((await liste()).children).toHaveLength(1);
+  });
+
+  it('admin_dit_l_echec_de_traite_et_garde_l_element', async () => {
+    serveur.signalements = [SIGNALE];
+    serveur.echecs.add(`DELETE signalements ${COURS} c1000001`);
+    afficher();
+
+    fireEvent.click(within(await liste()).getByRole('button'));
+
+    expect((await screen.findByRole('alert')).textContent).toBe(t.erreur_interne);
+    expect((await liste()).children).toHaveLength(1);
+  });
+
+  it('admin_montre_les_signalements_arrives_depuis_au_lieu_de_les_effacer', async () => {
+    serveur.signalements = [SIGNALE];
+    afficher();
+    const bouton = within(await liste()).getByRole('button');
+    serveur.signalements = [{ ...SIGNALE, total: 4, motifs: { autre: 1, reponse_fausse: 3 } }];
+
+    fireEvent.click(bouton);
+
+    expect((await screen.findByRole('alert')).textContent).toBe(T.erreur_signalements_changes);
+    expect((await liste()).textContent).toContain(`${T.signalement_reponse_fausse} : 3`);
+  });
+
+  it('admin_devant_un_serveur_d_avant_s_affiche_sans_erreur_signalee', async () => {
+    serveur.signalements = undefined;
+    afficher();
+
+    expect(await screen.findByText(T.signalements_aucun)).toBeTruthy();
+    expect(await fiche('Lernende Test')).toBeTruthy();
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 });

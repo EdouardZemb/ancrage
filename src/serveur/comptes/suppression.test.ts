@@ -6,6 +6,8 @@ import { espionnerLesTransactions, fichierContient, retenirLeWal } from '../base
 import { installerEnvironnement } from '../environnement.fixture.js';
 import { creerDepotJournal } from '../journal/depot-journal.js';
 import { reponseDeTest } from '../journal/evenements.fixture.js';
+import { creerDepotSignalements } from '../signalements/depot-signalements.js';
+import { signalementDeTest } from '../signalements/signalements.fixture.js';
 import type { Depot, PersonneEnregistree } from './depot.js';
 import { DUREE_REGISTRE_MS, purger } from './purge.js';
 import {
@@ -167,6 +169,8 @@ it('suppression_ne_laisse_rien_de_la_personne', () => {
   const { proprietaire, groupe } = installer();
   const zoe = creerCompte(NOM, 'zoe', proprietaire, groupe);
   const autre = creerCompte('Témoin-Max-2c9d', 'max', proprietaire, groupe);
+  // Un signalement ne dit pas de qui il vient : la suppression n'y touche pas (ADR-0016).
+  creerDepotSignalements(base).ajouter(COURS, signalementDeTest(1), SUPPRIME_LE);
   const avant = lignesSansRegistre();
   // Le compte à supprimer est bien dans chacune des tables qui peuvent le citer.
   const citees = Object.entries(lignesCitant(avant, zoe.id))
@@ -194,6 +198,7 @@ it('suppression_ne_laisse_rien_de_la_personne', () => {
   }
   // Tout le reste est intact : les lignes de la seconde personne, du propriétaire et du groupe.
   expect(apres).toStrictEqual(sansLignesCitant(avant, zoe.id));
+  expect(apres.signalement).toHaveLength(1);
   expect(lignesCitant(apres, autre.id)).toStrictEqual(lignesCitant(avant, autre.id));
   expect(registre()).toStrictEqual([{ personne: zoe.id, supprime_le: SUPPRIME_LE.toISOString() }]);
 });

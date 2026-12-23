@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import fastifyCookie from '@fastify/cookie';
@@ -19,6 +20,8 @@ import { routesAdmin } from './routes-admin.js';
 import { routesCompte } from './routes-compte.js';
 import { routesCours } from './routes-cours.js';
 import { routesJournal } from './routes-journal.js';
+import { routesSignalements } from './routes-signalements.js';
+import { creerDepotSignalements } from './signalements/depot-signalements.js';
 
 export interface EtatBase {
   schema: number;
@@ -163,6 +166,10 @@ function statutDe(erreur: unknown): number | undefined {
 export function creerApp(deps: DependancesApp): FastifyInstance {
   const app = Fastify({
     routerOptions: { maxParamLength: LONGUEUR_MAX_PARAMETRE },
+    // Tiré au hasard : un compteur montrerait, par un numéro sauté, l'heure d'une requête sans ligne
+    // au journal, celle d'un signalement (ADR-0016). Pas un
+    // UUID : au journal, rien n'a la forme d'un identifiant de personne (ADR-0009).
+    genReqId: () => randomBytes(8).toString('hex'),
     logger: {
       stream: deps.journal,
       serializers: {
@@ -218,6 +225,11 @@ export function creerApp(deps: DependancesApp): FastifyInstance {
   });
   app.register(routesCours);
   app.register(routesJournal, { depot: creerDepotJournal(deps.base), horloge });
+  app.register(routesSignalements, {
+    depot: creerDepotSignalements(deps.base),
+    cours: deps.cours,
+    horloge,
+  });
 
   app.get('/api/sante', { config: { acces: 'public' } }, async (requete, reponse) => {
     reponse.header('cache-control', 'no-store');

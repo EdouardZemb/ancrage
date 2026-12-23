@@ -12,6 +12,7 @@
  */
 import type { QuestionOuverte } from '../../../domaine/contenu/modele.js';
 import { useCours } from '../contexte-cours.js';
+import { Signaler } from '../questions/Signaler.js';
 import { saisieGardee } from '../useSaisies.js';
 import { type PropsDeTache, useEtatDesElements } from './tache.js';
 
@@ -69,6 +70,7 @@ export function TacheOuverte(props: PropsDeTache<'ouverte'>) {
                 </button>
               </div>
             )}
+            {montree && <Signaler element={question.id} quoi={question.question} />}
           </div>
         );
       })}

@@ -9,6 +9,7 @@ import { fermerLesBasesDeTest, ouvrirBaseDeTest } from './base-locale.fixture.js
 import {
   type BaseLocale,
   cleDesSaisies,
+  cleDesSignalements,
   ouvrirBaseLocale,
   reserverA,
   viderSaufLesFiles,
@@ -209,6 +210,30 @@ describe('base locale', () => {
     expect((await base.getAllKeys('etat')).sort()).toEqual(
       ['moi', cleDesSaisies(BERTHE, COURS_DE_TEST, 'q2avnr01')].sort(),
     );
+  });
+
+  it('reserver_a_efface_les_signalements_d_une_autre_personne', async () => {
+    const base = await ouvrirBaseDeTest();
+    for (const personne of [ALICE, BERTHE, `${BERTHE}x`]) {
+      await base.put('etat', { cle: cleDesSignalements(personne, COURS_DE_TEST), valeur: [] });
+    }
+
+    await reserverA(base, BERTHE);
+
+    expect(await base.getAllKeys('etat')).toEqual([cleDesSignalements(BERTHE, COURS_DE_TEST)]);
+  });
+
+  it('la_deconnexion_efface_les_signalements_en_attente', async () => {
+    const base = await ouvrirBaseDeTest();
+    await base.put('etat', { cle: cleDesSignalements(ALICE, COURS_DE_TEST), valeur: [] });
+
+    await viderSaufLesFiles(base);
+
+    expect(await base.getAllKeys('etat')).toEqual([]);
+  });
+
+  it('la_cle_des_signalements_nomme_la_personne_et_le_cours', () => {
+    expect(cleDesSignalements('p1', 'c2')).toBe('signalements/p1/c2');
   });
 
   it('la_cle_des_saisies_nomme_la_personne_le_cours_et_la_fiche', () => {

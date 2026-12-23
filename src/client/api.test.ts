@@ -70,6 +70,7 @@ describe('appeler', () => {
       [429, 'trop_de_requetes'],
       [409, 'derniere_passkey'],
       [409, 'nom_deja_pris'],
+      [409, 'signalements_changes'],
       [409, 'cours_a_verifier_sans_derogation'],
       [404, 'introuvable'],
       [401, 'non_connecte'],

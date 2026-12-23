@@ -10,6 +10,19 @@ Les entrées d'avant le lot S3 racontent des lots passés dans le dépôt d'orig
 données : leurs renvois `ancrage-donnees#NNN` désignent ses issues, qui y restent, et leurs chemins
 `instance/…` sont ceux d'alors.
 
+## Lot du garde-fou de l'envoi — 2026-12-23
+
+Le lot a mis dans git le contrôle qui précède un envoi (ancrage#134) : un lot de code peut désormais
+se mener dans une session cloud, où les hooks Claude du dépôt ne se chargent pas.
+- le hook `pre-push` du modèle (`v0.17.1`, ancrage#138) lance `scripts/avant-envoi.sh`
+  (ancrage#135), qui refuse un texte du cours dans tout commit publié, même retiré ensuite, et un
+  envoi sans dépôt de données ou sans dépendances ; dans le cloud, il refuse aussi une étiquette, et
+  un envoi sans la liste privée des noms ;
+- le script `prepare` pose `core.hooksPath` à l'installation des dépendances ;
+- l'envoi fautif, vers un dépôt local, a été refusé dans un clone neuf du conteneur.
+
+Il ne garde ni `--no-verify`, ni une écriture par l'API de GitHub, ni la fusion.
+
 ## Lot F4 — 2026-12-23
 
 Le lot F4 a permis de remplir dans l'application la fiche de la semaine suivante avant sa correction

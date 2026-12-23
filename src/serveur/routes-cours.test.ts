@@ -828,9 +828,10 @@ describe('matrice par l API', () => {
 
 /*
  * La relecture sans retéléchargement : l'application envoie l'empreinte de sa copie
- * (`if-none-match`), et le serveur répond 304, sans corps, si le contenu n'a pas changé.
+ * (`x-ancrage-empreinte`), et le serveur répond 204, sans corps, si le contenu n'a pas changé.
  */
-describe('contenu inchangé (if-none-match)', () => {
+describe('contenu inchangé (en-tête x-ancrage-empreinte)', () => {
+  const ENTETE_EMPREINTE = 'x-ancrage-empreinte';
   const URL_SOURCE = `/api/cours/${ID_SOURCE}`;
 
   function lectrice() {
@@ -844,41 +845,51 @@ describe('contenu inchangé (if-none-match)', () => {
       method: 'GET',
       url: URL_SOURCE,
       headers: {
-        'if-none-match': empreinte,
+        [ENTETE_EMPREINTE]: empreinte,
         ...(personne === undefined ? {} : { [ENTETE_PERSONNE]: personne }),
       },
       cookies: { ancrage_session: jeton },
     });
 
   async function empreinteServie(app: FastifyInstance, jeton: string): Promise<string> {
-    return String((await demander(app, URL_SOURCE, jeton)).headers.etag);
+    return String((await demander(app, URL_SOURCE, jeton)).headers[ENTETE_EMPREINTE]);
   }
 
-  it('meme_empreinte_304_sans_corps', async () => {
+  it('meme_empreinte_204_sans_corps', async () => {
     const app = creerAppDeTest();
     const { personne, jeton } = lectrice();
     const empreinte = await empreinteServie(app, jeton);
-    expect(empreinte).toMatch(/^W\/"[\w-]{43}"$/);
+    expect(empreinte).toMatch(/^[\w-]{43}$/);
 
-    // Faible, forte (un mandataire peut la réécrire), ou parmi d'autres.
-    for (const connue of [empreinte, empreinte.slice(2), `"autre", ${empreinte}`]) {
-      const reponse = await relire(app, jeton, connue, personne);
-      expect(reponse.statusCode, connue).toBe(304);
-      expect(reponse.body).toBe('');
-      expect(reponse.headers.etag).toBe(empreinte);
-      expect(reponse.headers['cache-control']).toBe('no-store');
-    }
+    const reponse = await relire(app, jeton, empreinte, personne);
+    expect(reponse.statusCode).toBe(204);
+    expect(reponse.body).toBe('');
+    expect(reponse.headers['cache-control']).toBe('no-store');
   });
 
   it('autre_empreinte_le_contenu_entier', async () => {
     const app = creerAppDeTest();
     const { jeton } = lectrice();
-    for (const connue of ['W/"autre"', '', '*']) {
+    for (const connue of ['autre', '', '*']) {
       const reponse = await relire(app, jeton, connue);
       expect(reponse.statusCode, connue).toBe(200);
       expect(reponse.headers['content-type']).toBe('application/json; charset=utf-8');
       expect(reponse.json()).toStrictEqual(contenuAttendu(COURS_SOURCE));
     }
+  });
+
+  it('un_en_tete_conditionnel_standard_ne_change_rien', async () => {
+    // Le tunnel le retire : l'application ne doit pas s'y fier, ni recevoir un 304.
+    const app = creerAppDeTest();
+    const { jeton } = lectrice();
+    const reponse = await app.inject({
+      method: 'GET',
+      url: URL_SOURCE,
+      headers: { 'if-none-match': await empreinteServie(app, jeton) },
+      cookies: { ancrage_session: jeton },
+    });
+    expect(reponse.statusCode).toBe(200);
+    expect(reponse.headers.etag).toBeUndefined();
   });
 
   it('l_empreinte_suit_le_contenu', async () => {
@@ -925,6 +936,6 @@ describe('contenu inchangé (if-none-match)', () => {
     const autre = await relire(app, jeton, empreinte, 'personne-inconnue');
     expect(autre.statusCode).toBe(409);
     expect(autre.body).toBe(AUTRE_PERSONNE);
-    expect(autre.headers.etag).toBeUndefined();
+    expect(autre.headers[ENTETE_EMPREINTE]).toBeUndefined();
   });
 });

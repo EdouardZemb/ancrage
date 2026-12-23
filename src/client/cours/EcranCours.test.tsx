@@ -25,7 +25,7 @@ import type { BaseLocale } from '../stockage/base-locale.js';
 import { coursLocal, enregistrerCours } from '../stockage/cours-local.js';
 import { ALICE } from '../stockage/evenements.fixture.js';
 import { ajouterEvenement, evenementsDuCours } from '../stockage/journal-local.js';
-import { ecrireLaSaisie } from '../stockage/saisies-locales.js';
+import { ecrireLaSaisie, fichesAvecSaisies } from '../stockage/saisies-locales.js';
 import { synchroniserCours } from '../synchro.js';
 import { textes } from '../textes.js';
 import { reponseDeTest } from './contexte-cours.fixture.js';
@@ -421,6 +421,31 @@ describe('EcranCours', () => {
 
     expect(await screen.findByRole('button', { name: t.feuilles_weiter_ausfuellen })).toBeTruthy();
     expect(screen.getByText(t.feuilles_vor_der_korrektur)).toBeTruthy();
+  });
+
+  it('le_menage_des_saisies_attend_la_copie_du_reseau', async () => {
+    // Des saisies d'une fiche que la copie de l'appareil ne connaît pas : cette copie peut être
+    // plus ancienne que celle où la fiche était à venir. Seule la copie du réseau fait le ménage.
+    // Le passage se signale par le jugement de la fiche corrigée `fe000001`, qui le précède : les
+    // fiches se parcourent dans l'ordre de leurs clés, et `fe000000` vient avant.
+    const base = page.base as BaseLocale;
+    const saisiA = '2026-10-16T09:00:00.000+02:00';
+    await enregistrerCours(base, ALICE, coursServiDeTest());
+    await ecrireLaSaisie(base, ALICE, ID, 'fe000000', 'fb000008', true, saisiA);
+    await ecrireLaSaisie(base, ALICE, ID, 'fe000001', 'fb000008', true, saisiA);
+    vi.mocked(lireCours).mockRejectedValue(new ErreurApi(0, 'reseau'));
+
+    afficher();
+
+    expect(await screen.findByRole('heading', { name: 'Übungskurs' })).toBeTruthy();
+    await waitFor(async () => expect(await evenementsDuCours(base, ALICE, ID)).toHaveLength(1));
+    expect(await fichesAvecSaisies(base, ALICE, ID)).toEqual(['fe000000']);
+    cleanup();
+
+    vi.mocked(lireCours).mockResolvedValue(coursServiDeTest());
+    afficher();
+
+    await waitFor(async () => expect(await fichesAvecSaisies(base, ALICE, ID)).toEqual([]));
   });
 
   it('onglet_feuilles_absent_sans_feuille', async () => {

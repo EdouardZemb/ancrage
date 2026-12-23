@@ -66,6 +66,12 @@ async function afficher(servi: CoursServi = coursAvecFicheAVenirDeTest()): Promi
   predicats = new Map();
   render(<Cours servi={servi} />);
   await screen.findByText(t.feuilles_vor_der_korrektur);
+  // La fiche ne s'ouvre qu'une fois ses saisies lues de l'appareil.
+  const libelles = [t.feuilles_ausfuellen, t.feuilles_weiter_ausfuellen, t.feuilles_ansehen];
+  await waitFor(() => {
+    const bouton = screen.getByRole('button', { name: new RegExp(`^(${libelles.join('|')})$`) });
+    expect((bouton as HTMLButtonElement).disabled).toBe(false);
+  });
 }
 
 async function saisies() {

@@ -58,6 +58,31 @@ it('lit_les_saisies_de_la_personne_au_montage', async () => {
   });
 });
 
+it('lues_dit_que_les_saisies_de_la_personne_sont_lues', async () => {
+  const base = page.base as BaseLocale;
+  await ecrireLaSaisie(base, ALICE, COURS, FICHE, 'fb000008', true, A);
+  const { rerender } = render(<Sonde personne={ALICE} relecture={0} />);
+  // Avant la lecture, l'écran ne doit rien ouvrir : un champ vide remplacerait la saisie.
+  expect(saisies().lues).toBe(false);
+  await waitFor(() => expect(saisies().lues).toBe(true));
+  expect(saisies().fiches.size).toBe(1);
+
+  // Une relecture du même cours les garde lues ; une autre personne repart de zéro.
+  rerender(<Sonde personne={ALICE} relecture={1} />);
+  expect(saisies().lues).toBe(true);
+  rerender(<Sonde personne={BERTHE} relecture={1} />);
+  expect(saisies().lues).toBe(false);
+  await waitFor(() => expect(saisies().lues).toBe(true));
+  expect(saisies().fiches.size).toBe(0);
+});
+
+it('des_saisies_illisibles_comptent_pour_lues', async () => {
+  page.base = undefined;
+  render(<Sonde personne={ALICE} relecture={0} />);
+  await waitFor(() => expect(saisies().lues).toBe(true));
+  expect(saisies().fiches.size).toBe(0);
+});
+
 it('les_gestes_rangent_et_se_voient_aussitot', async () => {
   const base = page.base as BaseLocale;
   render(<Sonde personne={ALICE} relecture={0} />);

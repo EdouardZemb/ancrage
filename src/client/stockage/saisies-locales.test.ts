@@ -194,6 +194,26 @@ it('juger_et_ranger_efface_la_saisie_gardee_d_une_question_ouverte_deja_repondue
   expect(await base.getAllKeys('etat')).toEqual([]);
 });
 
+it('juger_et_ranger_ne_remplace_jamais_un_evenement_du_journal', async () => {
+  // Le journal ne fait que grandir (invariant 5) : un identifiant déjà rangé n'est pas réécrit,
+  // et rien ne se range ; les saisies restent, le passage suivant tirera d'autres identifiants.
+  const base = await ouvrirBaseDeTest();
+  await ecrireLaSaisie(base, ALICE, COURS, FICHE, 'npcgzqe2', true, A);
+  const present = fabrique({ unite: 'x9wzygy4', juste: true, reponduA: A });
+  await ajouterEvenement(base, ALICE, present);
+  const memeId = (jugee: { unite: string; juste: boolean; reponduA: string }) => ({
+    ...fabrique(jugee),
+    id: present.id,
+  });
+
+  await expect(jugerEtRanger(base, ALICE, COURS, feuille(), memeId)).rejects.toThrow();
+
+  expect(await evenementsDuCours(base, ALICE, COURS)).toStrictEqual([present]);
+  expect(Object.keys((await lireLesSaisies(base, ALICE, COURS, FICHE)).elements)).toEqual([
+    'npcgzqe2',
+  ]);
+});
+
 it('juger_et_ranger_qui_echoue_dans_la_transaction_ne_laisse_rien', async () => {
   const base = await ouvrirBaseDeTest();
   await ecrireLaSaisie(base, ALICE, COURS, FICHE, 'npcgzqe2', true, A);

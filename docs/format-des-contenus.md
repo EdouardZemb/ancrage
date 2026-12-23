@@ -1068,11 +1068,13 @@ Règles des fiches à venir :
 phrase, la `reponse` de chaque mot et de chaque question ouverte), avec le `statut` de la feuille.
 Les `cibles` et les `options` disparaissent.
 
-**La version.** Un cours monté ne reçoit `feuille-a-venir` qu'à partir de la version qui suit celle
-qui la connaît, la première étiquette posée après la `v0.25.0` (invariant 8) : l'image précédente,
-que le retour arrière remet en service, refuserait le type. Le cours d'exemple, qui est dans
-l'image, en porte une (`kueche/feuilles/blatt-02.yaml`). L'application de cette version-là la
-contrôle sans la montrer.
+**La version.** La `v0.26.0` est la première qui connaît le type : elle contrôle la fiche à venir
+sans la montrer. La version qui la suit la montre dans « Arbeitsblätter », la fait remplir et
+rendre, puis juge les saisies quand la fiche arrive corrigée. Un cours monté ne reçoit une fiche à
+venir qu'une fois cette version suivante en service en prod (invariant 8) : l'image qu'un retour
+arrière remet alors en service est la `v0.26.0`, qui la lit ; l'image d'avant la refuserait. Sur
+le staging, qui suit `main`, elle s'essaie plus tôt. Le cours d'exemple, qui est dans l'image, en
+porte une (`kueche/feuilles/blatt-02.yaml`).
 
 ## Module `examen`
 

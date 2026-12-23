@@ -210,6 +210,10 @@ export async function jugerEtRanger(
     }
     const file = tx.objectStore('file');
     for (const evenement of evenements) {
+      // Le journal ne fait que grandir (invariant 5) : un identifiant déjà rangé annule tout.
+      if ((await journal.get([personne, evenement.id])) !== undefined) {
+        throw new Error("Identifiant d'événement déjà au journal : rien n'a été rangé.");
+      }
       const rangee = { personne, id: evenement.id, cours: evenement.cours, evenement };
       await Promise.all([journal.put(rangee), file.put(rangee)]);
     }

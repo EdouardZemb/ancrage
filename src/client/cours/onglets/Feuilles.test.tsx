@@ -2,7 +2,11 @@
 import { cleanup, fireEvent, screen, within } from '@testing-library/preact';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { QuestionAChoix, Tache } from '../../../domaine/contenu/modele.js';
-import { coursServiDeTest, ficheAVenirDeTest } from '../../../domaine/cours/cours.fixture.js';
+import {
+  coursAvecFicheAVenirDeTest,
+  coursServiDeTest,
+  ficheAVenirDeTest,
+} from '../../../domaine/cours/cours.fixture.js';
 import type { ModuleServiDe } from '../../../domaine/cours/prepare.js';
 import type { CoursServi } from '../../../domaine/cours/servi.js';
 import type { SaisiesDeFiche } from '../../../domaine/feuilles/saisies.js';
@@ -24,7 +28,7 @@ import {
   useCours,
 } from '../contexte-cours.js';
 import { TEXTES_COURS } from '../textes-cours.js';
-import { Feuilles } from './Feuilles.js';
+import { CLE_REMPLIR, Feuilles } from './Feuilles.js';
 import { choisirDans as choisir, optionsDe, progression, texteDe } from './onglets.fixture.js';
 
 afterEach(cleanup);
@@ -1020,6 +1024,19 @@ describe('Feuilles', () => {
       expect(unit1.querySelector('.bar')).toBeNull();
       cleanup();
     }
+  });
+  it('la_fiche_a_venir_ne_s_ouvre_qu_une_fois_ses_saisies_lues', () => {
+    // Ouverte avant la lecture, un champ vide remplacerait la saisie gardée à la première frappe.
+    const cours = coursAvecFicheAVenirDeTest();
+    const memoire = new Map<string, unknown>([[CLE_REMPLIR, { fiche: 'fe000001', rang: 0 }]]);
+    rendreDansLeCours(<Feuilles />, contexteDeTest({ cours, memoire, saisiesLues: false }));
+    const bouton = screen.getByRole('button', { name: t.feuilles_ausfuellen }) as HTMLButtonElement;
+    expect(bouton.disabled).toBe(true);
+    expect(screen.queryByText(/Schritt 1 von/)).toBeNull();
+    cleanup();
+
+    rendreDansLeCours(<Feuilles />, contexteDeTest({ cours, memoire }));
+    expect(screen.getByText(/Schritt 1 von/)).toBeTruthy();
   });
   it('la_saisie_gardee_part_une_fois_le_jugement_de_la_question_ouverte_range', async () => {
     // La question ouverte d'une fiche corrigée garde sa saisie d'avant la correction (F4-C3).

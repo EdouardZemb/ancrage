@@ -65,7 +65,8 @@ import { useSaisies } from './useSaisies.js';
 
 type Contenu =
   | { etat: 'chargement' }
-  | { etat: 'pret'; cours: CoursServi }
+  // `duReseau` : la copie vient d'être lue au serveur, et non de l'appareil (ménage des saisies).
+  | { etat: 'pret'; cours: CoursServi; duReseau: boolean }
   | { etat: 'introuvable' }
   | { etat: 'erreur'; message: string };
 
@@ -172,13 +173,18 @@ function OngletCourant(props: { onglet: Onglet }) {
   }
 }
 
-function CoursOuvert(props: { personne: string; servi: CoursServi; onglet: Onglet }) {
+function CoursOuvert(props: {
+  personne: string;
+  servi: CoursServi;
+  duReseau: boolean;
+  onglet: Onglet;
+}) {
   const { personne, servi } = props;
   const app = useApp();
   const cours = useMemo(() => preparerCours(servi), [servi]);
   const id = cours.cours.id;
   const t = textesDuCours(cours.cours.langue);
-  const progression = useProgression(personne, cours);
+  const progression = useProgression(personne, cours, props.duReseau);
   const saisies = useSaisies(personne, id, progression.jugementsDesFiches);
 
   const [preferences, setPreferences] = useState<Preferences>(() =>
@@ -376,7 +382,7 @@ export function EcranCours(props: { cours: string; onglet: Onglet }) {
         const local = await coursLocal(base, personne, id);
         if (actif && coursServiUtilisable(local)) {
           setContenu((avant) =>
-            avant.etat === 'chargement' ? { etat: 'pret', cours: local } : avant,
+            avant.etat === 'chargement' ? { etat: 'pret', cours: local, duReseau: false } : avant,
           );
         }
       } catch {
@@ -422,8 +428,10 @@ export function EcranCours(props: { cours: string; onglet: Onglet }) {
       if (actif) {
         setContenu((avant) =>
           avant.etat === 'pret' && memeContenu(avant.cours, servi)
-            ? avant
-            : { etat: 'pret', cours: servi },
+            ? avant.duReseau
+              ? avant
+              : { ...avant, duReseau: true }
+            : { etat: 'pret', cours: servi, duReseau: true },
         );
       }
     })();
@@ -450,6 +458,13 @@ export function EcranCours(props: { cours: string; onglet: Onglet }) {
         </>
       );
     case 'pret':
-      return <CoursOuvert personne={personne} servi={contenu.cours} onglet={props.onglet} />;
+      return (
+        <CoursOuvert
+          personne={personne}
+          servi={contenu.cours}
+          duReseau={contenu.duReseau}
+          onglet={props.onglet}
+        />
+      );
   }
 }

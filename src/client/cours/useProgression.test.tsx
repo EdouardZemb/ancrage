@@ -101,8 +101,8 @@ const ID = cours.cours.id;
 type Progression = ReturnType<typeof useProgression>;
 let courante: Progression | undefined;
 
-function Sonde(props: { personne: string; cours: CoursPrepare }) {
-  courante = useProgression(props.personne, props.cours);
+function Sonde(props: { personne: string; cours: CoursPrepare; duReseau?: boolean }) {
+  courante = useProgression(props.personne, props.cours, props.duReseau);
   return null;
 }
 
@@ -920,6 +920,22 @@ describe('useProgression', () => {
     await waitFor(async () => expect(await fichesAvecSaisies(base, ALICE, ID)).toEqual([]));
     expect(await fichesAvecSaisies(base, ALICE, 'autre001')).toEqual([FICHE]);
     expect(await evenementsDuCours(base, ALICE, ID)).toEqual([]);
+  });
+
+  it('une_copie_de_l_appareil_ne_fait_pas_le_menage', async () => {
+    // La copie de l'appareil peut être plus ancienne que celle où la fiche était à venir : seule
+    // une copie lue au réseau dit qu'une fiche n'est plus au cours.
+    const base = page.base as BaseLocale;
+    await remplirLaFiche(base);
+    const { rerender } = render(
+      <Sonde personne={ALICE} cours={coursSansFiche()} duReseau={false} />,
+    );
+    await waitFor(() => expect(progression().jugementsDesFiches).toBe(1));
+    expect(await fichesAvecSaisies(base, ALICE, ID)).toEqual([FICHE]);
+
+    rerender(<Sonde personne={ALICE} cours={coursSansFiche()} duReseau={true} />);
+
+    await waitFor(async () => expect(await fichesAvecSaisies(base, ALICE, ID)).toEqual([]));
   });
 
   it('une_saisie_gardee_dont_l_element_est_repondu_est_effacee', async () => {

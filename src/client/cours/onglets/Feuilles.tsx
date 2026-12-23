@@ -150,7 +150,7 @@ function tachesDuDeroule(feuille: Feuille, deroule: Deroule) {
 }
 
 export function Feuilles() {
-  const { cours, evenements, useEtatDOnglet, oublierEtatDOnglet } = useCours();
+  const { cours, evenements, saisies, useEtatDOnglet, oublierEtatDOnglet } = useCours();
   const [deroule, setDeroule] = useEtatDOnglet<Deroule | null>(
     CLE_FEUILLES,
     () => null,
@@ -184,11 +184,11 @@ export function Feuilles() {
   };
 
   // La vue, si sa fiche est encore au contenu ; sinon la fiche à venir qu'on remplit, tant qu'elle
-  // est à venir ; sinon le déroulé ; sinon la liste.
+  // est à venir et ses saisies lues ; sinon le déroulé ; sinon la liste.
   const vue = cours.feuilles.find(({ id }) => id === ergebnis);
   if (vue !== undefined) return <ErgebnisDeFeuille feuille={vue} retour={() => ouvrir(null)} />;
   const aRemplir = cours.fichesAVenir.find(({ id }) => id === remplie?.fiche);
-  if (remplie !== null && aRemplir !== undefined) {
+  if (remplie !== null && aRemplir !== undefined && saisies.lues) {
     return (
       <RemplirFiche
         key={aRemplir.id}
@@ -260,7 +260,13 @@ function LigneAVenir(props: { fiche: FicheAVenir; remplir(fiche: FicheAVenir): v
         <span class="meta">{t.feuilles_vor_der_korrektur}</span>
       </span>
       <span class="boutons-feuille">
-        <button type="button" class="small-btn" onClick={() => remplir(fiche)}>
+        {/* Ses saisies pas encore lues, la fiche ne s'ouvre pas : un champ vide les remplacerait. */}
+        <button
+          type="button"
+          class="small-btn"
+          disabled={!saisies.lues}
+          onClick={() => remplir(fiche)}
+        >
           {libelle}
         </button>
       </span>

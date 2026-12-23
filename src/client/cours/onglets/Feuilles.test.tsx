@@ -936,8 +936,8 @@ describe('Feuilles', () => {
         questions: [
           {
             id: 'fb000036',
-            question: 'Wozu dient die Leber?',
-            reponse: 'Stoffwechsel',
+            question: 'Wozu dient der Bräter?',
+            reponse: 'Zum Schmoren.',
             statut: 'source',
           },
         ],

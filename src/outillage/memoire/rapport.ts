@@ -821,9 +821,6 @@ function tableDeReprises<K extends string>(
 const resteVideOuAdmis = (reste: readonly number[]): boolean =>
   reste.every((n) => n === 0) || caseAdmise(reste);
 
-const lignesDeTable = (table: TableDeReprises | null): readonly LigneDeReprise[] =>
-  table === null ? [] : table.forme === 'reunies' ? table.lignes : [...table.faute, ...table.juste];
-
 /** Une ligne du mode des reprises, avec les moitiés (verdicts d'avant) qu'elle compte. */
 export interface LigneDeModeAvecMoities {
   ligne: LigneDeReprise;
@@ -1400,9 +1397,9 @@ export function construireRapport(donnees: DonneesDuRapport): string {
     tuile(
       nombre(environ(tete.projection.chargeMoyenne)),
       `réponses par jour à tenir${personne ? '' : ', par personne'}`,
-      `${minutes === null ? 'durée inconnue' : `environ ${nombre(Math.round(minutes))} min par jour${personne ? '' : ', au rythme de la personne médiane'}`} · ${echapper(tete.nom)}`,
+      `${minutes === null ? 'minutes par jour inconnues' : `environ ${nombre(Math.round(minutes))} min par jour${personne ? '' : ', au rythme de la personne médiane'}`} · ${echapper(tete.nom)}`,
     );
-    tuile(nombre(joursRestants), 'jours avant l’examen');
+    tuile(nombre(joursRestants), `${joursRestants === 1 ? 'jour' : 'jours'} avant l’examen`);
   }
   tuile(
     nombre(elements),
@@ -1542,6 +1539,16 @@ ${p(`Les barres grises sont les réponses de chaque jour ; les lignes, la moyenn
         'Les éléments du cours par boîte',
       ),
     );
+  } else if (!personne && groupes.length === 1) {
+    // Une seule ligne, à 100 % : elle ne dit rien du cours.
+    sections.push(
+      feuille(
+        p(
+          'Les éléments par boîte sont omis : il ne resterait qu’une seule ligne, à 100 %, qui ne dit rien du cours.',
+        ),
+        'Les éléments du cours par boîte',
+      ),
+    );
   } else {
     const segments: Segment[] = groupes.map((groupe) => ({
       nom: groupe.rangs.map((rang) => NOMS_DE_BOITE[rang] ?? `Boîte ${rang}`).join(' + '),
@@ -1601,14 +1608,23 @@ ${chiffres(
           ['Moment ou mode', 'Réponses justes'],
           lignes.map((l) => [echapper(l.nom), pourcent(l.part)]),
         );
+  // Un tableau sans ligne ne se dessine pas : ni graphique, ni en-tête de colonnes, mais sa raison.
+  const partieDeReussite = (titre: string, classe: 's1' | 's2', lignes: readonly Ligne[]): string =>
+    `<h3>Selon ${titre}</h3>
+${
+  lignes.length === 0
+    ? p(
+        personne
+          ? 'Ce tableau est omis : il n’y a aucune réponse à compter.'
+          : 'Ce tableau est omis : aucune ligne ne passe la règle.',
+      )
+    : `${barresHorizontales(lignes, classe, `La réussite selon ${titre}`, personne)}
+${chiffres(tableauDeLignes(lignes))}`
+}`;
   sections.push(
     feuille(
-      `<h3>Selon le moment où l’élément revient</h3>
-${barresHorizontales(lignesDeDelai, 's1', 'La réussite selon le moment où l’élément revient', personne)}
-${chiffres(tableauDeLignes(lignesDeDelai))}
-<h3>Selon le mode de la réponse</h3>
-${barresHorizontales(lignesDeMode, 's2', 'La réussite selon le mode de la réponse', personne)}
-${chiffres(tableauDeLignes(lignesDeMode))}
+      `${partieDeReussite('le moment où l’élément revient', 's1', lignesDeDelai)}
+${partieDeReussite('le mode de la réponse', 's2', lignesDeMode)}
 ${p(`${personne ? 'Le nombre de réponses de chaque ligne suit son pourcentage. ' : 'Seules les lignes qui passent la règle sont affichées, en pourcentages entiers : le rapport d’ensemble ne donne ni nombre de réponses, ni total. '}Les réponses données avant que le journal note le mode n’en portent pas : elles sont comptées à part, « sans mode ». Les réponses de pré-test, données avant d’avoir appris l’élément, et les réponses anticipées, données sur une fiche avant sa correction, sont écartées : elles ne sont dans aucune ligne.`)}`,
       constat,
     ),
@@ -1641,8 +1657,8 @@ ${li('<strong>Une réponse</strong> est un élément répondu une fois : une car
 ${li(laFenetre)}`
 }
 ${li(`<strong>La projection</strong> part de l’état du jour et simule jour après jour jusqu’à l’examen : les éléments dus sont répondus, puis les nouveautés sont découvertes dans l’ordre du cours. Le verdict de chaque réponse se tire au hasard, d’une graine fixe, et le résultat est la moyenne de ${nombre(TIRAGES)} tirages : la même graine rend la même projection. Avec Leitner, la réussite est celle observée dans le journal pour la boîte d’avant (0,5 sans donnée affichée) et pour les premières réponses. Une faute se redonne une fois le même jour. La projection ne modélise pas les éléments rebelles, qui ne sont pas redonnés le jour même, et surestime d’autant la charge.`)}
-${li(`<strong>La ligne FSRS est une hypothèse.</strong> Elle suppose que chaque révision réussit à la rétention visée du cours (${pourcent(memoire?.retention ?? 0.9)}), ce qu’aucune mesure ne vérifie. À côté, la réussite réellement observée à l’échéance, sur les lignes affichées, est de ${observeeALEcheance.reponses === 0 ? 'inconnue (aucune révision à l’échéance affichée)' : `${pourcent(partDeJustes(observeeALEcheance) ?? 0)}${personne ? ` sur ${nombre(observeeALEcheance.reponses)} réponses` : ''}`}.`)}
-${li(`<strong>Les limites.</strong> ${jourDuJournal === null ? 'Aucun jour n’est détaillé. ' : `Les jours détaillés couvrent ${nombre(jourDuJournal)} jours : une courte durée dit peu de l’oubli à long terme. `}Les taux mêlent les modes d’avant, dont les réponses sans mode. Le cours grandira : la projection ne compte que les éléments d’aujourd’hui (${nombre(elements)}).`)}
+${li(`<strong>La ligne FSRS est une hypothèse.</strong> Elle suppose que chaque révision réussit à la rétention visée du cours (${pourcent(memoire?.retention ?? 0.9)}), ce qu’aucune mesure ne vérifie. À côté, la réussite réellement observée à l’échéance, sur les lignes affichées, est ${observeeALEcheance.reponses === 0 ? 'inconnue (aucune révision à l’échéance affichée)' : `de ${pourcent(partDeJustes(observeeALEcheance) ?? 0)}${personne ? ` sur ${nombre(observeeALEcheance.reponses)} réponses` : ''}`}.`)}
+${li(`<strong>Les limites.</strong> ${jourDuJournal === null ? 'Aucun jour n’est détaillé. ' : `${jourDuJournal === 1 ? 'Un seul jour est détaillé' : `Les jours détaillés couvrent ${nombre(jourDuJournal)} jours`} : une courte durée dit peu de l’oubli à long terme. `}Les taux mêlent les modes d’avant, dont les réponses sans mode. Le cours grandira : la projection ne compte que les éléments d’aujourd’hui (${nombre(elements)}).`)}
 ${li(`<strong>Les minutes</strong> viennent de l’écart médian entre deux réponses qui se suivent à moins de deux minutes${personne ? '' : ', celui de la personne médiane (la valeur de l’une des personnes actives, sans dire laquelle) ; les minutes par jour sont la charge moyenne multipliée par cet écart'}${ecartMedian === null ? ' (non communiqué : durée inconnue)' : ` (${nombre(ecartMedian)} secondes)`}.`)}
 ${li(
   personne

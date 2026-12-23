@@ -466,6 +466,33 @@ test('un_rapport_d_ensemble_n_imprime_aucun_nombre_de_reponses_par_ligne', () =>
   expect(seul).toContain(' de justes sur ');
 });
 
+test('des_boites_reunies_en_une_seule_ligne_sont_omises_d_un_rapport_d_ensemble', () => {
+  // Chacun a répondu une fois, juste, à tous les éléments : ils sont tous dans la même boîte.
+  const unSeulJour = () =>
+    idsDesPosables(cours)
+      .slice(0, 80)
+      .map((unite, i) => reponseAu('2026-03-01', i, unite, true));
+  const journaux = [unSeulJour(), unSeulJour(), unSeulJour()];
+  const html = rapport(journaux);
+  expect(html).toContain('il ne resterait qu’une seule ligne, à 100 %');
+  expect(html).not.toContain('aria-label="Les éléments du cours par boîte"');
+  // Le rapport d'une personne garde la sienne : elle dit où en est cette personne.
+  const seul = rapport(journaux.slice(0, 1), { accord: '25/02/2026' });
+  expect(seul).toContain('aria-label="Les éléments du cours par boîte"');
+});
+
+test('un_seul_jour_se_dit_au_singulier', () => {
+  const unJour = idsDesPosables(cours)
+    .slice(0, 30)
+    .map((unite, i) => reponseAu(AUJOURDHUI, i, unite, true));
+  const html = rapport([unJour], { accord: '25/02/2026', jusquau: '2026-03-03' });
+  expect(html).toContain('Un seul jour est détaillé : une courte durée');
+  expect(html).toContain('>1</div><div class="texte">jour avant l’examen<');
+  const plusieurs = rapport([actif(1)], { accord: '25/02/2026' });
+  expect(plusieurs).toMatch(/Les jours détaillés couvrent \d+ jours : /);
+  expect(plusieurs).toContain('jours avant l’examen');
+});
+
 test('la_mediane_se_dit_sur_la_page', () => {
   const html = rapport(troisActives());
   expect(html).toContain('Tout le cours est vu le (personne médiane)');
@@ -483,7 +510,7 @@ test('l_ecart_median_demande_la_regle_comme_toute_case', () => {
       reponseAu('2026-02-20', 5 * i, idsDesPosables(cours)[i] ?? 'xyv4pn7g', true),
     );
   const html = rapport([actif(1), lente(), lente()]);
-  expect(html).toContain('durée inconnue');
+  expect(html).toContain('minutes par jour inconnues · Leitner');
   expect(html).toContain('non communiqué');
   // Avec trois personnes qui répondent vite, la durée est donnée.
   expect(rapport(troisActives())).toContain('min par jour');

@@ -32,13 +32,29 @@ it('une_virgule_entre_parentheses_ou_dans_un_nombre_ne_separe_rien', () => {
 
 it('dire_la_meme_chose_c_est_n_avoir_que_des_gloses_vraies', () => {
   expect(ditLaMemeChose('fett, Sahne', 'Sahne, fett', false)).toBe(true);
-  expect(ditLaMemeChose('Sahne (süss)', 'Sahne, fett', false)).toBe(true);
+  expect(ditLaMemeChose('Sahne', 'Sahne (süss), fett', false)).toBe(true);
+  expect(ditLaMemeChose('Sahne (süss)', 'Sahne (süss), fett', false)).toBe(true);
   expect(ditLaMemeChose('Sahne, mager', 'Sahne, fett', false)).toBe(false);
   expect(ditLaMemeChose('Sahne, fett', 'Sahne', false)).toBe(false);
+});
+
+it('une_parenthese_peut_faire_toute_la_faute', () => {
+  expect(ditLaMemeChose('Topf (Plural)', 'Topf (Singular)', false)).toBe(false);
+  expect(ditLaMemeChose('(Plural)', 'Topf (Singular)', false)).toBe(false);
+});
+
+it('un_tiret_entre_parentheses_ne_coupe_rien', () => {
+  expect(teteDe('Topf (rund – gross), Pfanne – z. B. (neu)')).toBe('Topf (rund – gross), Pfanne');
+  expect(ditLaMemeChose('Topf (rund – gross)', 'Topf (rund – klein)', false)).toBe(false);
+  expect([...glosesDe('Topf (rund – gross), Pfanne – z. B. aus Eisen')]).toEqual([
+    'topf',
+    'pfanne',
+  ]);
 });
 
 it('a_une_question_une_liste_incomplete_ne_dit_pas_la_meme_chose', () => {
   expect(ditLaMemeChose('Mehl, Ei', 'Mehl, Ei, Milch', true)).toBe(false);
   expect(ditLaMemeChose('Milch, Mehl, Ei', 'Mehl, Ei, Milch', true)).toBe(true);
   expect(ditLaMemeChose('Mehl, Ei, Salz', 'Mehl, Ei, Milch', true)).toBe(false);
+  expect(ditLaMemeChose('Ei, Mehl', 'Mehl (weiss), Ei', true)).toBe(true);
 });

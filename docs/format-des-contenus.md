@@ -776,7 +776,7 @@ Règles des cartes :
   recto. On l'écrit là où un piège existe : un pluriel, un genre, une orthographe, un préfixe proche.
   - Sont refusés, sans que le message cite le texte : deux distracteurs de même forme canonique ; un
     faux terme que la carte accepte comme réponse ; une fausse définition qui ne dit rien d'autre que
-    le verso (sur une carte `q` ou `g`, une liste incomplète est bien fausse, et admise) ; un faux terme sur une carte sans sens inverse, où il ne servirait jamais.
+    le verso, sa parenthèse comprise (sur une carte `q` ou `g`, une liste incomplète est bien fausse, et admise) ; un faux terme sur une carte sans sens inverse, où il ne servirait jamais.
   - Ce sont des textes du cours, sous le statut de leur carte : ils sont dans la liste à relire, dans
     les textes que `contenus:client` cherche et dans l'instantané de référence.
 - Une question à choix (Quiz, Prüfung, pré-test) propose, dans l'ordre et jusqu'à trois : les
@@ -1146,7 +1146,7 @@ Toutes les clés sont obligatoires, sauf `seuil_note_4`, et toute autre clé est
 | `minutes_minimum` | Un entier positif : la durée minimale d'un examen chronométré. |
 | `note_suffisante` | Un nombre de 1 à 6 : la note à partir de laquelle l'examen est réussi. |
 | `seuil_chapitre` | Un nombre de 0 (exclu) à 1 (inclus) : la part de réponses justes à partir de laquelle un chapitre est réussi. |
-| `seuil_note_4` | Facultatif (lot F2). Un nombre entre 0 et 1, exclus : la part de réponses justes qui donne la note 4. La note suit deux droites, 0 % → 1, ce seuil → 4, 100 % → 6, arrondie au demi-point. Absent, il vaut 0.6. Changer le seuil ne change pas les notes passées : le journal garde chaque note. |
+| `seuil_note_4` | Facultatif (lot F2). Un nombre entre 0 et 1, exclus : la part de réponses justes qui donne la note 4. La note suit deux droites, 0 % → 1, ce seuil → 4, 100 % → 6, arrondie ensuite au demi-point : 3,75 donne donc déjà 4, un peu sous le seuil. Absent, il vaut 0.6. Changer le seuil ne change pas les notes passées : le journal garde chaque note. |
 | `tirage` | Les sept seuils ci-dessous. |
 
 Les seuils du `tirage` sont ceux du prototype, sauf `feuille`, venu avec les feuilles (F1-D6). Ils

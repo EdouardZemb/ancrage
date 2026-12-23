@@ -5,8 +5,8 @@ import { canonique } from './reponses.js';
  * morceau en commun ne peuvent pas servir de mauvaise réponse l'une à l'autre.
  */
 
-/** Ce qui suit ce séparateur est un exemple ou une remarque. */
-const SEPARATEUR = ' – ';
+/** Ce qui suit ce tiret est un exemple ou une remarque ; entre parenthèses, il ne coupe rien. */
+const SEPARATEUR = / – (?![^(]*\))/;
 
 /** La tête d'un texte : ce qui précède « – ». */
 export function teteDe(texte: string): string {
@@ -32,12 +32,14 @@ export function formesDuTerme(terme: string): ReadonlySet<string> {
 }
 
 /**
- * Toutes les gloses de `texte` sont dans `definition` : il ne dit rien de faux. À une question qui
- * attend une liste (`enEntier`), une liste incomplète est fausse : il les faut toutes.
+ * Toutes les parties de `texte` sont dans `definition` : il ne dit rien de faux. Sa parenthèse
+ * compte, qui peut faire toute la faute (« Topf (Plural) »). À une question qui attend une liste
+ * (`enEntier`), une liste incomplète est fausse : il les faut toutes.
  */
 export function ditLaMemeChose(texte: string, definition: string, enEntier: boolean): boolean {
-  const vraies = glosesDe(definition);
-  const dites = glosesDe(texte);
-  if (enEntier && dites.size !== vraies.size) return false;
-  return [...dites].every((glose) => vraies.has(glose));
+  const entieres = formesDuTerme(definition);
+  const nues = glosesDe(definition);
+  const gloses = glosesDe(texte);
+  if (enEntier && ![...nues].every((glose) => gloses.has(glose))) return false;
+  return [...formesDuTerme(texte)].every((partie) => entieres.has(partie) || nues.has(partie));
 }

@@ -196,8 +196,8 @@ export function enGras(
 }
 
 /**
- * Ce que montre une option du Quiz ou de la Prüfung : les codes du vrai/faux (`VRAI`, `FAUX`,
- * F1-D7) deviennent « Richtig » et « Falsch », toute autre option reste telle quelle.
+ * Ce que montre une option d'un vrai/faux : ses codes (`VRAI`, `FAUX`, F1-D7) deviennent « Richtig »
+ * et « Falsch ». À n'appeler que pour un vrai/faux : l'option d'un QCM peut s'écrire comme un code.
  */
 export function libelleDOption(option: string, t: Record<CleTexteCours, string>): string {
   return option === VRAI ? t.feuille_richtig : option === FAUX ? t.feuille_falsch : option;

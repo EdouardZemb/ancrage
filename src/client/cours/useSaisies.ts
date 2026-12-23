@@ -20,6 +20,11 @@ export interface SaisiesDuCours {
   /** Les saisies de chaque fiche qui en a ; vide tant qu'elles ne sont pas lues. */
   fiches: ReadonlyMap<string, SaisiesDeFiche>;
   /**
+   * Les saisies de la personne et du cours sont lues (ou illisibles) : avant, l'écran n'ouvre aucune
+   * fiche, car un champ ouvert vide remplacerait la saisie gardée à la première frappe.
+   */
+  lues: boolean;
+  /**
    * Range la saisie d'un élément, à l'heure de l'appareil ; une valeur vide la retire. `false` si
    * l'appareil n'a pas pu la ranger : l'écran le dit.
    */
@@ -66,6 +71,7 @@ function avec(
  */
 export function useSaisies(personne: string, cours: string, relecture: number): SaisiesDuCours {
   const [fiches, setFiches] = useState<ReadonlyMap<string, SaisiesDeFiche>>(AUCUNE);
+  const [lues, setLues] = useState(false);
   // Compte les gestes : une lecture lancée avant un geste ne l'écrase pas.
   const gestes = useRef(0);
   const generation = useRef(0);
@@ -79,23 +85,26 @@ export function useSaisies(personne: string, cours: string, relecture: number): 
     if (tenues.current !== cle) {
       tenues.current = cle;
       setFiches(AUCUNE);
+      setLues(false);
     }
     void (async () => {
       try {
         const base = await baseDeLaPage();
         for (;;) {
           const avant = gestes.current;
-          const lues = new Map<string, SaisiesDeFiche>();
+          const lu = new Map<string, SaisiesDeFiche>();
           for (const fiche of await fichesAvecSaisies(base, personne, cours)) {
-            lues.set(fiche, await lireLesSaisies(base, personne, cours, fiche));
+            lu.set(fiche, await lireLesSaisies(base, personne, cours, fiche));
           }
           if (lancee !== generation.current) return;
           if (avant !== gestes.current) continue;
-          setFiches(lues);
+          setFiches(lu);
+          setLues(true);
           return;
         }
       } catch {
         // Illisibles : la liste les montre vides, les gestes diront s'ils passent.
+        if (lancee === generation.current) setLues(true);
       }
     })();
   }, [personne, cours, relecture]);
@@ -132,5 +141,8 @@ export function useSaisies(personne: string, cours: string, relecture: number): 
     [geste, personne, cours],
   );
 
-  return useMemo(() => ({ fiches, ecrire, retirer, rendre }), [fiches, ecrire, retirer, rendre]);
+  return useMemo(
+    () => ({ fiches, lues, ecrire, retirer, rendre }),
+    [fiches, lues, ecrire, retirer, rendre],
+  );
 }

@@ -146,13 +146,15 @@ function reponseAnticipee(cours: string, { unite, juste, reponduA }: Jugee): Eve
 
 /**
  * Juge les fiches corrigées du cours qui ont des saisies, et fait le ménage des autres (F4-E5,
- * F4-E6) : celles d'une fiche qui n'est plus au cours, ni à venir ni corrigée, sont effacées. Rend
- * les réponses rangées. Une fiche dont le jugement échoue garde ses saisies : il se refera.
+ * F4-E6) : celles d'une fiche qui n'est plus au cours, ni à venir ni corrigée, sont effacées, si
+ * `menage` le permet. Rend les réponses rangées. Une fiche dont le jugement échoue garde ses
+ * saisies : il se refera.
  */
 async function jugerLesFiches(
   base: BaseLocale,
   personne: string,
   cours: CoursPrepare,
+  menage: boolean,
 ): Promise<Evenement[]> {
   const id = cours.cours.id;
   const corrigees = new Map(cours.feuilles.map((feuille) => [feuille.id, feuille]));
@@ -165,7 +167,7 @@ async function jugerLesFiches(
         rangees.push(
           ...(await jugerEtRanger(base, personne, id, feuille, (j) => reponseAnticipee(id, j))),
         );
-      } else if (!aVenir.has(fiche)) {
+      } else if (menage && !aVenir.has(fiche)) {
         await effacerLesSaisies(base, personne, id, fiche);
       }
     } catch (erreur) {
@@ -214,7 +216,16 @@ function recalculer(recalcul: () => void): void {
   }
 }
 
-export function useProgression(personne: string, cours: CoursPrepare): Progression {
+/**
+ * La progression de `personne` dans `cours`. `duReseau` dit que le cours vient d'être lu au
+ * serveur : seule une telle copie fait le ménage des saisies, car la copie de l'appareil peut être
+ * plus ancienne que celle où leur fiche était à venir.
+ */
+export function useProgression(
+  personne: string,
+  cours: CoursPrepare,
+  duReseau = true,
+): Progression {
   const id = cours.cours.id;
   // `cours` (le cours préparé) est stable tant que le cours servi l'est : le rejeu et les posables ne
   // se refont pas à chaque affichage. Un autre cours préparé est un autre rejeu (M11-C2).
@@ -330,7 +341,7 @@ export function useProgression(personne: string, cours: CoursPrepare): Progressi
     void (async () => {
       try {
         const base = await baseDeLaPage();
-        const jugees = await jugerLesFiches(base, personne, cours);
+        const jugees = await jugerLesFiches(base, personne, cours, duReseau);
         if (jugees.length > 0) {
           const file = await fileDuCours(base, personne, cours.cours.id);
           // L'écran a changé de cours ou de personne pendant le passage : les réponses rangées
@@ -348,7 +359,7 @@ export function useProgression(personne: string, cours: CoursPrepare): Progressi
       }
       if (lancee === generation.current) setJugementsDesFiches((n) => n + 1);
     })();
-  }, [personne, cours, ajouter, synchroniser]);
+  }, [personne, cours, duReseau, ajouter, synchroniser]);
 
   // Le retour du réseau, le passage en arrière-plan : tant que l'écran est là.
   useEffect(() => installerDeclencheurs(synchroniser), [synchroniser]);

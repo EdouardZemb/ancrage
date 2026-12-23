@@ -41,6 +41,8 @@ export function contexteDeTest(
     memoire?: Map<string, unknown>;
     /** Les saisies des fiches remplies avant leur correction, par fiche. */
     saisies?: ReadonlyMap<string, SaisiesDeFiche>;
+    /** Les saisies sont lues de l'appareil ; vrai par défaut. */
+    saisiesLues?: boolean;
   } = {},
 ): ContexteCours {
   const cours = preparerCours(options.cours ?? coursServiDeTest());
@@ -66,6 +68,7 @@ export function contexteDeTest(
     aller: vi.fn(),
     saisies: {
       fiches: options.saisies ?? new Map(),
+      lues: options.saisiesLues ?? true,
       ecrire: vi.fn(async () => true),
       retirer: vi.fn(async () => true),
       rendre: vi.fn(async () => true),

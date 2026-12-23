@@ -251,6 +251,21 @@ export async function positionDuCours(
   return { curseur: lue?.curseur ?? 0, dernier: lue?.dernier };
 }
 
+/**
+ * Le serveur a rendu ce journal, et rien de ce que l'appareil lui a envoyé n'attend d'être relu
+ * (P1-D2). Avec un journal local vide, c'est la preuve qu'il l'est aussi chez le serveur : la
+ * première page d'un journal qui a des événements en range. Un curseur seul ne le dit pas, car
+ * `confirmerLEnvoi` en crée un avant toute lecture : la note des envois n'est alors pas vide.
+ */
+export async function journalLuAuServeur(
+  base: BaseLocale,
+  personne: string,
+  cours: string,
+): Promise<boolean> {
+  const lue = await base.get('curseurs', [personne, cours]);
+  return lue !== undefined && noteDe(lue).length === 0;
+}
+
 /** Le dernier numéro du journal d'un cours que le serveur a rendu ; 0 si l'on n'a rien lu. */
 export async function curseurDuCours(
   base: BaseLocale,

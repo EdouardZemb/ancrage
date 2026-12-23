@@ -17,7 +17,7 @@ fait en français.
 Ce dépôt porte le code d'ancrage depuis la scission (lot S3, ancrage-donnees#186) : il est né le
 07/11/2026 d'un seul commit, d'après `modele-projet`, de nature `code` (M-0006). L'instance (le
 cours, les valeurs, l'hôte, les secrets chiffrés) vit au dépôt de données, `ancrage-donnees`. Ce que
-chaque lot a livré, du lot 1a au lot F4, est dans le journal, [`CHANGELOG.md`](CHANGELOG.md) ; ses
+chaque lot a livré, du lot 1a au lot N1, est dans le journal, [`CHANGELOG.md`](CHANGELOG.md) ; ses
 décisions numérotées, dans `docs/conception/lot-<n>.md`.
 
 **Ce qui est en service.**
@@ -32,12 +32,16 @@ décisions numérotées, dans `docs/conception/lot-<n>.md`.
 l'enseignante est donné, et le cours s'ouvre sans relecture préalable, par la dérogation écrite dans
 son manifeste (invariant 9). Reste l'ouverture, par les gestes d'ancrage-donnees#9.
 
-**La dernière chose faite** est le lot G1 (ancrage#113) : la CI refuse un survivant de Stryker sans
-raison écrite. Avant lui, le lot F4 (EdouardZemb/ancrage-donnees#176) : l'apprenante remplit
-la fiche de la semaine suivante avant sa correction, ses saisies restent sur le téléphone, et
-l'application les juge quand la fiche corrigée arrive. La `v0.26.0`, en prod, accepte le type et le
-mode ; la version qui les montre est sur le staging. Avant son étiquette : l'essai de l'arrivée d'une
-correction, puis la classe prévenue du changement de notice (`docs/conception/lot-f4.md`).
+**La dernière chose faite** est le lot N1 (ancrage#150) : un cours relie ses cartes par `emploie`,
+et `contenus:verifier` contrôle ces liens. Un cours monté ne les écrit qu'à partir de la version qui
+suit celle qui les connaît. La suite de sa piste est le lot « ordre et aide »
+(`docs/conception/piste-comprendre.md`). Avant lui, le lot G1 (ancrage#113) : la CI refuse un
+survivant de Stryker sans raison écrite. Avant encore, le lot F4 (EdouardZemb/ancrage-donnees#176) :
+l'apprenante remplit la fiche de la semaine suivante avant sa correction, ses saisies restent sur le
+téléphone, et l'application les juge quand la fiche corrigée arrive. La `v0.26.0`, en prod, accepte
+le type et le mode ; la version qui les montre est sur le staging. Avant son étiquette : l'essai de
+l'arrivée d'une correction, puis la classe prévenue du changement de notice
+(`docs/conception/lot-f4.md`).
 
 **La prochaine** est à choisir dans la milestone « Les fiches de la semaine » : le quiz calibré (F2,
 ancrage-donnees#91), le bouton « signaler » (ancrage-donnees#92), les Units 7 à 22

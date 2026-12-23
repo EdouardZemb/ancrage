@@ -17,7 +17,8 @@ feuille de route. On n'y ajoute que ce qui n'a pas encore d'issue.
 - **Comprendre une notion, pas seulement la retenir** : une règle de fermeture à l'écriture d'un
   cours (tout terme technique d'une définition est une carte liée, une carte d'appui, un acquis
   déclaré du public, ou reformulé), un lien orienté « emploie » entre cartes, et quatre paliers par
-  notion (retenir, discerner, expliquer, transférer). Sans IA dans l'application. Détail :
+  notion (retenir, discerner, expliquer, transférer). Sans IA dans l'application. Le lien et ses
+  contrôles sont faits (lot N1) ; restent l'ordre, l'aide et les paliers. Détail :
   [`docs/conception/piste-comprendre.md`](conception/piste-comprendre.md) ; essais sur un cours
   réel : ancrage-donnees#240 et ancrage-donnees#241.
 - **Sources d'inspiration** :

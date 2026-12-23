@@ -953,6 +953,30 @@ p.rebelle {
   margin: 0;
 }
 
+/* « Fehler melden » (ADR-0016) : discret sous la question, puis les motifs à toucher. */
+.signaler {
+  margin: 4px 0 0;
+  font-size: 0.9rem;
+}
+
+fieldset.signaler > button {
+  min-height: 2.75rem;
+}
+
+p.signaler > .linkbtn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  color: var(--muted);
+}
+
+fieldset.signaler {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
 /* Le lien de pose de « Heute » : toute la ligne se touche. */
 p.muted > .linkbtn {
   display: inline-flex;

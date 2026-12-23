@@ -647,7 +647,9 @@ describe('Examen', () => {
       // Les fautes disent « Richtig » et « Falsch », pas les codes.
       expect(
         lignes('Fehler (2)').map((ligne) =>
-          Array.from(ligne.children).map((cellule) => cellule.textContent),
+          Array.from(ligne.children)
+            .filter((cellule) => !cellule.classList.contains('signaler'))
+            .map((cellule) => cellule.textContent),
         ),
       ).toEqual(
         affirmations.map((q) => [
@@ -899,6 +901,30 @@ describe('Examen', () => {
 
       expect(screen.getByText(t.examen_jetzt_abgeben)).toBeTruthy();
       expect(contexte.enregistrerExamen).not.toHaveBeenCalled();
+    });
+
+    it('une_faute_se_signale_sous_l_identifiant_de_sa_carte', async () => {
+      const contexte = contexteDe();
+      const attendue = composee(contexte);
+      const ratee = attendue.questions.find(
+        (q) => q.genre === 'carte' && q.unite.id !== q.unite.carte,
+      );
+      if (ratee?.genre !== 'carte') throw new Error('pas de carte inverse dans le tirage');
+      rendreDansUnCoursVivant(<Examen />, contexte);
+      demarrer();
+      passer(attendue, (question) => (question === ratee ? 'fausse' : 'juste'));
+      expect(document.querySelector('.signaler')).toBeNull();
+      cliquer(t.examen_abgeben);
+
+      const boutonsDeSignalement = document.querySelectorAll('.signaler button');
+      expect(boutonsDeSignalement).toHaveLength(1);
+      fireEvent.click(boutonsDeSignalement[0]);
+      await act(async () => cliquer(t.signaler_autre));
+
+      expect(contexte.signalements.signaler).toHaveBeenCalledExactlyOnceWith(
+        ratee.unite.carte,
+        'autre',
+      );
     });
 
     it('remise_journalise_les_reponses_puis_l_examen', async () => {

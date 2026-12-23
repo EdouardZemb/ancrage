@@ -4,8 +4,16 @@ import { instantane, peuplerLesComptes, tablesDe } from '../base/schema.fixture.
 import * as schema from '../base/schema.js';
 import { espionnerLesTransactions, fichierContient, retenirLeWal } from '../base/wal.fixture.js';
 import { installerEnvironnement } from '../environnement.fixture.js';
+import { creerDepotSignalements } from '../signalements/depot-signalements.js';
+import { signalementDeTest } from '../signalements/signalements.fixture.js';
 import type { Depot } from './depot.js';
-import { DUREE_REGISTRE_MS, INTERVALLE_PURGE_MS, planifierPurge, purger } from './purge.js';
+import {
+  DUREE_REGISTRE_MS,
+  DUREE_SIGNALEMENT_MS,
+  INTERVALLE_PURGE_MS,
+  planifierPurge,
+  purger,
+} from './purge.js';
 import { POINT_DE_CONTROLE_INCOMPLET, supprimerPersonne } from './suppression.js';
 
 /*
@@ -100,7 +108,7 @@ it('purge_sessions_expirees_garde_les_valides', () => {
 
   const bilan = purger(base, T0, vi.fn());
 
-  expect(bilan).toEqual({ sessions: 2, liens: 0, suppressions: 0 });
+  expect(bilan).toEqual({ sessions: 2, liens: 0, suppressions: 0, signalements: 0 });
   expect(sessions()).toEqual(['expire-dans-1-ms', 'valide-180-jours']);
 });
 
@@ -146,7 +154,7 @@ it('purge_liens_utilises_ou_expires_garde_les_actifs', () => {
 
   const bilan = purger(base, T0, vi.fn());
 
-  expect(bilan).toEqual({ sessions: 0, liens: 4, suppressions: 0 });
+  expect(bilan).toEqual({ sessions: 0, liens: 4, suppressions: 0, signalements: 0 });
   expect(liens()).toEqual(['connexion-active', 'invitation-active']);
 });
 
@@ -161,13 +169,30 @@ it('purge_registre_apres_100_jours', () => {
 
   const bilan = purger(base, T0, vi.fn());
 
-  expect(bilan).toEqual({ sessions: 0, liens: 0, suppressions: 3 });
+  expect(bilan).toEqual({ sessions: 0, liens: 0, suppressions: 3, signalements: 0 });
   expect(registre()).toEqual(['personne-100-jours-moins-1-ms', 'personne-99-jours']);
+});
+
+it('purge_signalements_apres_180_jours', () => {
+  expect(DUREE_SIGNALEMENT_MS).toBe(180 * JOUR_MS);
+  const signalements = creerDepotSignalements(base);
+  // `T0` moins 179, 180 et 181 jours. Le dépôt ne garde que le jour : au 180e, il part (`<=`),
+  // quelle que soit l'heure.
+  for (const jours of [179, 180, 181]) {
+    signalements.ajouter(COURS, signalementDeTest(jours), new Date(T0.getTime() - jours * JOUR_MS));
+  }
+
+  const bilan = purger(base, T0, vi.fn());
+
+  expect(bilan).toEqual({ sessions: 0, liens: 0, suppressions: 0, signalements: 2 });
+  expect(base.sqlite.prepare('select id from signalement').all()).toEqual([
+    { id: signalementDeTest(179).id },
+  ]);
 });
 
 it('purge_ne_touche_pas_aux_autres_tables', () => {
   peuplerLesComptes(base, COURS);
-  const purgees = ['session', 'lien', 'suppression'];
+  const purgees = ['session', 'lien', 'suppression', 'signalement'];
   const garde = {
     tables: tablesDe(base.sqlite).filter((table) => !purgees.includes(table)),
     migrations: 0,
@@ -178,13 +203,18 @@ it('purge_ne_touche_pas_aux_autres_tables', () => {
   // seul le lien a expiré.
   const bilan = purger(base, T0, vi.fn());
 
-  expect(bilan).toEqual({ sessions: 0, liens: 1, suppressions: 0 });
+  expect(bilan).toEqual({ sessions: 0, liens: 1, suppressions: 0, signalements: 0 });
   expect(instantane(base.sqlite, garde)).toEqual(avant);
   expect(sessions()).toEqual(['empreinte-de-test']);
 });
 
 it('purge_sans_rien_a_purger', () => {
-  expect(purger(base, T0, vi.fn())).toEqual({ sessions: 0, liens: 0, suppressions: 0 });
+  expect(purger(base, T0, vi.fn())).toEqual({
+    sessions: 0,
+    liens: 0,
+    suppressions: 0,
+    signalements: 0,
+  });
 });
 
 it('purge_vide_le_wal_qu_une_suppression_n_a_pas_pu_vider', () => {
@@ -203,7 +233,12 @@ it('purge_vide_le_wal_qu_une_suppression_n_a_pas_pu_vider', () => {
   const avertir = vi.fn();
 
   // Rien à purger : le WAL est vidé quand même.
-  expect(purger(base, T0, avertir)).toEqual({ sessions: 0, liens: 0, suppressions: 0 });
+  expect(purger(base, T0, avertir)).toEqual({
+    sessions: 0,
+    liens: 0,
+    suppressions: 0,
+    signalements: 0,
+  });
 
   expect(fichierContient(wal, octets)).toBe(false);
   expect(fichierContient(chemin, octets)).toBe(false);
@@ -217,7 +252,12 @@ it('purge_avertit_sans_identifiant_si_le_point_de_controle_est_incomplet', () =>
   // contrôle.
   const liberer = retenirLeWal(base);
   try {
-    expect(purger(base, T0, avertir)).toEqual({ sessions: 0, liens: 0, suppressions: 1 });
+    expect(purger(base, T0, avertir)).toEqual({
+      sessions: 0,
+      liens: 0,
+      suppressions: 1,
+      signalements: 0,
+    });
   } finally {
     liberer();
   }
@@ -263,7 +303,7 @@ it('planifier_purge_au_demarrage_puis_toutes_les_6_heures', () => {
   // Tout de suite, sans attendre la première échéance.
   expect(journal.info).toHaveBeenCalledTimes(1);
   expect(journal.info).toHaveBeenLastCalledWith(
-    { sessions: 1, liens: 0, suppressions: 0 },
+    { sessions: 1, liens: 0, suppressions: 0, signalements: 0 },
     'purge',
   );
   expect(sessions()).toEqual(['expire-dans-1-h', 'expire-dans-7-h']);
@@ -274,7 +314,7 @@ it('planifier_purge_au_demarrage_puis_toutes_les_6_heures', () => {
   vi.advanceTimersByTime(1);
   expect(journal.info).toHaveBeenCalledTimes(2);
   expect(journal.info).toHaveBeenLastCalledWith(
-    { sessions: 1, liens: 0, suppressions: 0 },
+    { sessions: 1, liens: 0, suppressions: 0, signalements: 0 },
     'purge',
   );
   expect(sessions()).toEqual(['expire-dans-7-h']);
@@ -282,7 +322,7 @@ it('planifier_purge_au_demarrage_puis_toutes_les_6_heures', () => {
   vi.advanceTimersByTime(INTERVALLE_PURGE_MS);
   expect(journal.info).toHaveBeenCalledTimes(3);
   expect(journal.info).toHaveBeenLastCalledWith(
-    { sessions: 1, liens: 0, suppressions: 0 },
+    { sessions: 1, liens: 0, suppressions: 0, signalements: 0 },
     'purge',
   );
   expect(sessions()).toEqual([]);
@@ -320,7 +360,7 @@ it('planifier_purge_ne_journalise_que_des_nombres', () => {
     ...journal.warn.mock.calls,
     ...journal.error.mock.calls,
   ]);
-  expect(appels).toBe('[[{"sessions":1,"liens":1,"suppressions":1},"purge"]]');
+  expect(appels).toBe('[[{"sessions":1,"liens":1,"suppressions":1,"signalements":0},"purge"]]');
   expect(appels).not.toContain('secret');
   expect(appels).not.toContain(alice.id);
 });
@@ -341,7 +381,9 @@ it('planifier_purge_avertit_si_le_point_de_controle_est_incomplet', () => {
   arreter();
 
   // La purge est faite et journalisée ; l'avertissement, au niveau `warn`, ne cite personne.
-  expect(journal.info.mock.calls).toEqual([[{ sessions: 0, liens: 0, suppressions: 1 }, 'purge']]);
+  expect(journal.info.mock.calls).toEqual([
+    [{ sessions: 0, liens: 0, suppressions: 1, signalements: 0 }, 'purge'],
+  ]);
   expect(journal.warn.mock.calls).toEqual([[POINT_DE_CONTROLE_INCOMPLET]]);
   expect(journal.error).not.toHaveBeenCalled();
 });

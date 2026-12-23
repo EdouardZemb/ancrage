@@ -2,6 +2,8 @@
  * Ce que les sections de l'administration partagent : leurs libellés, la forme des données que
  * l'écran lit d'un coup, et ce qu'il donne à chaque section.
  */
+
+import type { Motif } from '../../domaine/signalements.js';
 import type { CoursResume, PasskeyEnregistree } from '../api.js';
 import { textes, textesAdmin } from '../textes.js';
 
@@ -40,11 +42,25 @@ export interface Droit {
   sujet: { type: TypeSujet; id: string };
 }
 
+/** Un élément signalé (ADR-0016) : le nombre de chaque motif, et rien de qui a signalé. */
+export interface ElementSignale {
+  cours: string;
+  /** Nul si le cours n'est plus chargé. */
+  coursTitre: string | null;
+  element: string;
+  /** Nuls si l'élément n'est plus au cours. */
+  fichier: string | null;
+  texte: string | null;
+  total: number;
+  motifs: Partial<Record<Motif, number>>;
+}
+
 export interface Donnees {
   personnes: Personne[];
   groupes: Groupe[];
   droits: Droit[];
   cours: CoursResume[];
+  signalements: ElementSignale[];
 }
 
 export interface PropsSection {

@@ -43,6 +43,8 @@ export function contexteDeTest(
     saisies?: ReadonlyMap<string, SaisiesDeFiche>;
     /** Les saisies sont lues de l'appareil ; vrai par défaut. */
     saisiesLues?: boolean;
+    /** Les éléments déjà signalés. */
+    signales?: readonly string[];
   } = {},
 ): ContexteCours {
   const cours = preparerCours(options.cours ?? coursServiDeTest());
@@ -72,6 +74,10 @@ export function contexteDeTest(
       ecrire: vi.fn(async () => true),
       retirer: vi.fn(async () => true),
       rendre: vi.fn(async () => true),
+    },
+    signalements: {
+      faits: new Set(options.signales),
+      signaler: vi.fn(async () => true),
     },
     useEtatDOnglet: etatDOngletSur(memoire),
     oublierEtatDOnglet: vi.fn(oublier),

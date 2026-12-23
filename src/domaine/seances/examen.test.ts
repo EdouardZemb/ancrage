@@ -14,6 +14,7 @@ import {
   composerExamen,
   corrigerExamen,
   type Examen,
+  elementDeQuestion,
   examenAvecMotsPossible,
   groupeDeQuestion,
   modulesDeLExamen,
@@ -1581,4 +1582,18 @@ it('examen_complet_de_la_fixture_toutes_justes', () => {
     expect(correction.fautes).toEqual([]);
     expect(correction.reponses.every((r) => r.juste)).toBe(true);
   }
+});
+
+it('element_de_question_nomme_l_element_du_cours_pour_chaque_genre', () => {
+  const inverse = cours.unites.find((x) => x.id !== x.carte);
+  if (inverse === undefined) throw new Error('la fixture a une unité inverse');
+  const [question] = tache('fa000003', 'qcm').questions;
+
+  expect(elementDeQuestion(carte('c1000001'))).toBe('c1000001');
+  expect(elementDeQuestion(carte(inverse.id))).toBe(inverse.carte);
+  expect(elementDeQuestion(motQuestion('w0000002'))).toBe('w0000002');
+  expect(elementDeQuestion(schemaQuestion(1))).toBe('q0000002');
+  expect(elementDeQuestion(jetonQuestion(0, 1))).toBe('j1000002');
+  expect(elementDeQuestion(exercice('e2000001'))).toBe('e2000001');
+  expect(elementDeQuestion(fiche({ genre: 'qcm', question }))).toBe('fb000007');
 });

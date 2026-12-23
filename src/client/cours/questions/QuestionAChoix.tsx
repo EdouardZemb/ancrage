@@ -26,6 +26,7 @@ import { useCours } from '../contexte-cours.js';
 import { AideDeLElement, MarqueDeRebelle } from './AideEtMarque.js';
 import { Explication } from './Explication.js';
 import { montrerLAide } from './montrer-l-aide.js';
+import { Signaler } from './Signaler.js';
 
 /** Les touches 1 à 4 choisissent la première à la quatrième option (H:2245). */
 const NUMEROS_D_OPTIONS = ['1', '2', '3', '4'];
@@ -143,9 +144,14 @@ export function QuestionAChoix(props: {
       {question.choisie === null ? (
         <p class="kbd">{t.quiz_touches}</p>
       ) : (
-        <button type="button" class="primary" ref={focaliser} onClick={onSuivante}>
-          {libelleSuivante}
-        </button>
+        <>
+          <button type="button" class="primary" ref={focaliser} onClick={onSuivante}>
+            {libelleSuivante}
+          </button>
+          <Signaler
+            element={'unite' in question.enonce ? question.enonce.unite.carte : question.id}
+          />
+        </>
       )}
     </>
   );

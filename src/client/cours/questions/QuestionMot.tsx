@@ -19,6 +19,7 @@ import { enGras, focaliser, Options } from '../composants-cours.js';
 import { useCours } from '../contexte-cours.js';
 import { formater } from '../textes-cours.js';
 import { MarqueDeRebelle } from './AideEtMarque.js';
+import { Signaler } from './Signaler.js';
 
 /** Les touches 1 à 4 choisissent la première à la quatrième option (H:2247). */
 const NUMEROS_D_OPTIONS = ['1', '2', '3', '4'];
@@ -275,6 +276,9 @@ export function QuestionMot(props: {
             </span>
           </div>
         </>
+      )}
+      {(tache.mode === 'zerlegen' ? tache.fini : tache.verifie !== null) && (
+        <Signaler element={tache.mot.id} />
       )}
       <p class="kbd">{t.mots_touches}</p>
     </>

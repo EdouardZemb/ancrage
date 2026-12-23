@@ -57,6 +57,7 @@ const INVENTAIRE_ATTENDU = [
   'POST /api/cours/:id/journal cours',
   'GET /api/cours/:id/journal cours',
   'HEAD /api/cours/:id/journal cours',
+  'POST /api/cours/:id/signalements cours',
   'GET /api/moi connecte',
   'HEAD /api/moi connecte',
   'PATCH /api/moi connecte',
@@ -85,6 +86,9 @@ const INVENTAIRE_ATTENDU = [
   'HEAD /api/admin/autorisations proprietaire',
   'POST /api/admin/autorisations proprietaire',
   'DELETE /api/admin/autorisations/:id proprietaire',
+  'GET /api/admin/signalements proprietaire',
+  'HEAD /api/admin/signalements proprietaire',
+  'DELETE /api/admin/signalements/:cours/:element proprietaire',
 ];
 
 let depot: Depot;

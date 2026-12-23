@@ -15,6 +15,9 @@ function Sonde(props: { touches: Record<string, () => void>; actif?: boolean }) 
       </select>
       <textarea aria-label="texte" />
       <button type="button">bouton</button>
+      <fieldset class="signaler">
+        <button type="button">motif</button>
+      </fieldset>
     </div>
   );
 }
@@ -52,8 +55,17 @@ describe('useTouches', () => {
     expect(gestionnaire).not.toHaveBeenCalled();
 
     // Un bouton n'est pas une saisie : la touche vaut aussi quand il a le focus.
-    fireEvent.keyDown(getByRole('button'), { key: '1' });
+    fireEvent.keyDown(getByRole('button', { name: 'bouton' }), { key: '1' });
     expect(gestionnaire).toHaveBeenCalledTimes(1);
+  });
+
+  it('ignore_les_touches_du_menu_d_un_signalement', () => {
+    const gestionnaire = vi.fn();
+    const { getByRole } = render(<Sonde touches={{ '1': gestionnaire }} />);
+
+    expect(fireEvent.keyDown(getByRole('button', { name: 'motif' }), { key: '1' })).toBe(true);
+
+    expect(gestionnaire).not.toHaveBeenCalled();
   });
 
   it('ignore_les_combinaisons', () => {

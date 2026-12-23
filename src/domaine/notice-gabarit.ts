@@ -19,7 +19,7 @@
 import { composerNotice, dateAffichee, type Notice, type ValeursDeNotice } from './notice.js';
 
 /** La version du gabarit : la date de fusion de la PR qui l'a changé, `AAAA-MM-JJ`. */
-export const NOTICE_VERSION = '2026-12-05';
+export const NOTICE_VERSION = '2026-12-23';
 
 /** Les langues de la notice, celles de l'interface. */
 export type LangueDeNotice = keyof ValeursDeNotice['valeurs'];
@@ -42,7 +42,7 @@ const fr: Notice = {
     {
       titre: 'Pourquoi ?',
       paragraphes: [
-        'Pour te faire réviser tes cours : te reconnaître quand tu te connectes, n’ouvrir que les cours auxquels tu as droit, et garder ta progression sur tous tes appareils. Rien d’autre : ni publicité, ni mesure d’audience, ni revente. La base légale est l’exécution du service que tu demandes en créant ton compte (art. 6, par. 1, let. b du RGPD).',
+        'Pour te faire réviser tes cours : te reconnaître quand tu te connectes, n’ouvrir que les cours auxquels tu as droit, garder ta progression sur tous tes appareils, et corriger les erreurs que tu signales dans un cours. Rien d’autre : ni publicité, ni mesure d’audience, ni revente. La base légale est l’exécution du service que tu demandes en créant ton compte (art. 6, par. 1, let. b du RGPD).',
         'Tes réponses servent aussi à des statistiques d’ensemble, pour régler l’application (par exemple le moment où une carte revient). Si tu es d’accord, le responsable suit aussi ta progression ; sans ton accord, il n’en voit que les chiffres d’ensemble.',
       ],
     },
@@ -58,6 +58,7 @@ const fr: Notice = {
       paragraphes: [
         'Jamais : ton adresse e-mail, ton numéro de téléphone, ton vrai nom, la signature de ton navigateur (User-Agent), dont seul le type d’appareil est tiré, ni le texte que tu tapes. Ton adresse IP n’est jamais enregistrée : le serveur la garde seulement en mémoire, pour limiter les tentatives de connexion, et l’oublie au plus tard une minute après ta dernière tentative.',
         'Les données de la liste ci-dessus sont nécessaires au service : sans nom affiché ni passkey, aucun compte ne peut être créé ; sans tes réponses, aucune progression ne peut être gardée.',
+        'Tu peux aussi signaler une erreur dans un cours (« Fehler melden » ou « Signaler une erreur », selon la langue du cours) ; rien ne t’y oblige. Le serveur garde alors l’élément du cours, le motif que tu as choisi dans une liste, le jour, et un code tiré au hasard pour ce seul signalement : ni ton nom, ni ton identifiant, ni aucun texte. Seul le responsable lit les signalements ; dans une petite classe, il peut toutefois deviner de qui l’un d’eux vient.',
       ],
     },
     {
@@ -76,6 +77,7 @@ const fr: Notice = {
         'ton compte, ta progression et tes passkeys : jusqu’à ce que tu supprimes ton compte, ou que le responsable le supprime ;',
         'une session : 180 jours après sa dernière utilisation, puis elle est effacée ;',
         'un lien d’invitation ou de connexion : effacé peu après avoir servi ou expiré (une invitation expire après 7 jours, un lien de connexion après 24 heures) ;',
+        'un signalement d’erreur : jusqu’à ce que le responsable l’ait traité, 180 jours au plus ;',
         'les sauvegardes : 30 jours sur le serveur, 90 jours {sauvegarde_distante}, tant que la sauvegarde de chaque nuit réussit (si elle échoue, les plus anciennes ne sont effacées qu’à la suivante qui réussit). Un compte supprimé y reste donc 90 jours environ. Si une sauvegarde devait être restaurée, les comptes supprimés depuis seraient effacés de nouveau : pour cela, l’identifiant aléatoire d’un compte supprimé et la date de sa suppression sont gardés 100 jours ; ils servent aussi à faire vider tes autres appareils (voir « Sur ton téléphone »). Seule exception : si la base du serveur elle-même était perdue ou illisible, cette liste le serait aussi, et le responsable effacerait de nouveau à la main les comptes qu’il sait supprimés ;',
         'les journaux techniques : celui de l’application ne contient aucune donnée personnelle ; celui de la liaison avec {tunnel} peut garder l’adresse d’une page demandée qui n’a pas atteint l’application (pendant un redémarrage, par exemple), mais, à notre connaissance, pas ton adresse IP. Les deux sont plafonnés en taille, pas en durée : les lignes les plus anciennes s’effacent quand le plafond est atteint. {tunnel} garde ses propres journaux, selon ses règles.',
       ],
@@ -85,6 +87,7 @@ const fr: Notice = {
       paragraphes: [
         'Pour fonctionner hors ligne, l’application garde dans ton navigateur une copie de tes cours, de ta progression et des réponses pas encore envoyées. Tout est effacé à la déconnexion, sauf les réponses qui n’ont pas pu partir et le code tiré au hasard sur ton appareil, qui ne dit rien de toi.',
         'Ce que tu remplis sur une fiche avant sa correction reste sur ce téléphone seul : le serveur ne le reçoit jamais. Quand la correction arrive, l’application en tire, pour chaque élément, une réponse juste ou fausse, qui entre dans ton journal, et efface ce que tu avais rempli ; seule la réponse à une question ouverte reste, jusqu’à ce que tu l’aies jugée toi-même. La déconnexion l’efface aussi.',
+        'Une erreur que tu signales sans réseau attend sur ce téléphone et part dès que ce cours est ouvert avec du réseau ; si tu te déconnectes avant, elle est effacée.',
         'Quand tu supprimes ton compte, cet appareil est vidé lui aussi, réponses en attente comprises : seul ce code reste. Tes autres appareils se vident de même la prochaine fois qu’ils joignent le serveur, s’ils le font dans les 100 jours ; au-delà, ils gardent leur copie jusqu’à ce que tu t’y déconnectes. Il en va de même quand c’est le responsable qui supprime ton compte.',
         'Ta passkey est gardée par ton téléphone (par exemple dans le gestionnaire de mots de passe de Google), avec ton nom affiché. Quand ton compte est supprimé, l’application demande au navigateur de la retirer, sur chaque appareil qu’elle vide, mais tous les navigateurs ne le font pas : si elle y est encore, supprime-la toi-même dans ce gestionnaire.',
       ],
@@ -92,9 +95,9 @@ const fr: Notice = {
     {
       titre: 'Tes droits',
       liste: [
-        'voir et emporter tes données : « Compte » (en haut de l’écran), puis « Télécharger mes données » (un fichier JSON). Deux choses n’y sont pas : l’empreinte du jeton de chaque session, qui ne sert qu’à la sécurité, et la progression d’un cours qui ne t’est plus ouvert. Celle-ci reste gardée : écris au responsable pour l’obtenir ;',
+        'voir et emporter tes données : « Compte » (en haut de l’écran), puis « Télécharger mes données » (un fichier JSON). Trois choses n’y sont pas : l’empreinte du jeton de chaque session, qui ne sert qu’à la sécurité, les erreurs que tu as signalées, gardées sans ton nom ni ton identifiant, et la progression d’un cours qui ne t’est plus ouvert. Celle-ci reste gardée : écris au responsable pour l’obtenir ;',
         'corriger ton nom affiché : « Compte » ;',
-        'effacer ton compte : « Compte », puis « Supprimer mon compte ». L’effacement est immédiat et définitif ; tes autres appareils se vident à leur prochain contact avec le serveur (voir « Sur ton téléphone ») ;',
+        'effacer ton compte : « Compte », puis « Supprimer mon compte ». L’effacement est immédiat et définitif ; les erreurs que tu as signalées restent jusqu’à leur terme, car elles sont gardées sans ton nom ni ton identifiant ; tes autres appareils se vident à leur prochain contact avec le serveur (voir « Sur ton téléphone ») ;',
         'pour toute autre demande (une question, une limitation, une opposition), écris au responsable : il répond dans les {delai_reponse}.',
       ],
       paragraphes: [
@@ -116,7 +119,7 @@ const de: Notice = {
     {
       titre: 'Wozu?',
       paragraphes: [
-        'Damit du deine Kurse wiederholen kannst: um dich bei der Anmeldung zu erkennen, dir nur die Kurse zu öffnen, für die du berechtigt bist, und deinen Lernfortschritt auf allen deinen Geräten zu behalten. Für nichts anderes: keine Werbung, keine Reichweitenmessung, kein Weiterverkauf. Die Rechtsgrundlage ist die Erbringung des Dienstes, den du mit der Erstellung deines Kontos verlangst (Art. 6 Abs. 1 lit. b DSGVO).',
+        'Damit du deine Kurse wiederholen kannst: um dich bei der Anmeldung zu erkennen, dir nur die Kurse zu öffnen, für die du berechtigt bist, deinen Lernfortschritt auf allen deinen Geräten zu behalten und die Fehler zu korrigieren, die du in einem Kurs meldest. Für nichts anderes: keine Werbung, keine Reichweitenmessung, kein Weiterverkauf. Die Rechtsgrundlage ist die Erbringung des Dienstes, den du mit der Erstellung deines Kontos verlangst (Art. 6 Abs. 1 lit. b DSGVO).',
         'Deine Antworten dienen auch Gesamtstatistiken, um die Anwendung einzustellen (zum Beispiel, wann eine Karte wiederkommt). Wenn du einverstanden bist, verfolgt der Verantwortliche auch deinen Lernfortschritt; ohne dein Einverständnis sieht er nur die Gesamtzahlen.',
       ],
     },
@@ -132,6 +135,7 @@ const de: Notice = {
       paragraphes: [
         'Niemals: deine E-Mail-Adresse, deine Telefonnummer, dein echter Name, die Signatur deines Browsers (User-Agent), aus der nur der Gerätetyp abgeleitet wird, oder der Text, den du eintippst. Deine IP-Adresse wird nirgends aufgezeichnet: Der Server hält sie nur im Arbeitsspeicher, um Anmeldeversuche zu begrenzen, und vergisst sie spätestens eine Minute nach deinem letzten Anmeldeversuch.',
         'Die Daten der Liste oben sind für den Dienst nötig: Ohne Anzeigenamen und Passkey kann kein Konto erstellt werden; ohne deine Antworten kann kein Lernfortschritt gespeichert werden.',
+        'Du kannst auch einen Fehler in einem Kurs melden («Fehler melden» oder «Signaler une erreur», je nach Sprache des Kurses); du musst es nicht. Der Server speichert dann das Element des Kurses, den Grund, den du aus einer Liste gewählt hast, den Tag und einen zufällig erzeugten Code nur für diese Meldung: weder deinen Namen noch deine Kennung noch irgendeinen Text. Nur der Verantwortliche liest die Meldungen; in einer kleinen Klasse kann er allerdings erraten, von wem eine stammt.',
       ],
     },
     {
@@ -150,6 +154,7 @@ const de: Notice = {
         'dein Konto, dein Lernfortschritt und deine Passkeys: bis du dein Konto löschst oder der Verantwortliche es löscht;',
         'eine Sitzung: 180 Tage nach ihrer letzten Nutzung, dann wird sie gelöscht;',
         'ein Einladungs- oder Anmeldelink: kurz nach seiner Verwendung oder seinem Ablauf gelöscht (eine Einladung läuft nach 7 Tagen ab, ein Anmeldelink nach 24 Stunden);',
+        'die Meldung eines Fehlers: bis der Verantwortliche sie erledigt hat, höchstens 180 Tage;',
         'die Sicherungskopien: 30 Tage auf dem Server, 90 Tage {sauvegarde_distante}, solange die nächtliche Sicherung gelingt (schlägt sie fehl, werden die ältesten erst bei der nächsten gelungenen gelöscht). Ein gelöschtes Konto bleibt darin also etwa 90 Tage. Müsste eine Sicherungskopie wiederhergestellt werden, würden die seither gelöschten Konten wieder gelöscht: Dafür werden die zufällige Kennung eines gelöschten Kontos und das Datum seiner Löschung 100 Tage aufbewahrt; sie dienen auch dazu, deine anderen Geräte leeren zu lassen (siehe «Auf deinem Handy»). Einzige Ausnahme: Wäre die Datenbank des Servers selbst verloren oder unlesbar, wäre auch diese Liste verloren, und der Verantwortliche würde die Konten, von denen er weiss, dass sie gelöscht wurden, von Hand wieder löschen;',
         'die technischen Protokolle: Das Protokoll der App enthält keine Personendaten; das Protokoll der Verbindung mit {tunnel} kann die Adresse einer aufgerufenen Seite speichern, die nicht bis zur App gelangt ist (zum Beispiel während eines Neustarts), aber unseres Wissens nicht deine IP-Adresse. Beide sind in der Grösse begrenzt, nicht in der Dauer: Die ältesten Einträge werden gelöscht, wenn die Grenze erreicht ist. {tunnel} bewahrt seine eigenen Protokolle nach seinen eigenen Regeln auf.',
       ],
@@ -159,6 +164,7 @@ const de: Notice = {
       paragraphes: [
         'Damit die App auch offline funktioniert, speichert sie in deinem Browser eine Kopie deiner Kurse, deines Lernfortschritts und der noch nicht gesendeten Antworten. Beim Abmelden wird alles gelöscht, ausser den Antworten, die nicht gesendet werden konnten, und dem zufällig erzeugten Code deines Geräts, der nichts über dich verrät.',
         'Was du auf einem Arbeitsblatt vor der Korrektur ausfüllst, bleibt nur auf diesem Handy: Der Server erhält es nie. Sobald die Korrektur da ist, macht die App daraus für jedes Element eine richtige oder falsche Antwort, die in dein Protokoll kommt, und löscht, was du ausgefüllt hattest; nur die Antwort auf eine offene Frage bleibt, bis du sie selbst bewertet hast. Auch das Abmelden löscht es.',
+        'Ein Fehler, den du ohne Netz meldest, wartet auf diesem Handy und wird gesendet, sobald dieser Kurs mit Netz geöffnet ist; meldest du dich vorher ab, wird die Meldung gelöscht.',
         'Wenn du dein Konto löschst, wird auch dieses Gerät geleert, samt den wartenden Antworten: Nur dieser Code bleibt. Deine anderen Geräte leeren sich ebenso, sobald sie das nächste Mal den Server erreichen, sofern das innert 100 Tagen geschieht. Erreichen sie ihn erst später, behalten sie ihre Kopie, bis du dich dort abmeldest. Dasselbe gilt, wenn der Verantwortliche dein Konto löscht.',
         'Dein Passkey wird von deinem Handy aufbewahrt (zum Beispiel im Passwortmanager von Google), zusammen mit deinem Anzeigenamen. Wenn dein Konto gelöscht wird, bittet die App den Browser auf jedem Gerät, das sie leert, den Passkey zu entfernen, aber nicht jeder Browser tut das: Ist er noch da, lösche ihn selbst in diesem Passwortmanager.',
       ],
@@ -166,9 +172,9 @@ const de: Notice = {
     {
       titre: 'Deine Rechte',
       liste: [
-        'deine Daten einsehen und mitnehmen: «Konto» (oben auf dem Bildschirm), dann «Meine Daten herunterladen» (eine JSON-Datei). Zwei Dinge sind nicht darin: der Fingerabdruck des Tokens jeder Sitzung, der nur der Sicherheit dient, und der Lernfortschritt eines Kurses, der für dich nicht mehr freigegeben ist. Dieser bleibt aber gespeichert: Schreib dem Verantwortlichen, um ihn zu erhalten;',
+        'deine Daten einsehen und mitnehmen: «Konto» (oben auf dem Bildschirm), dann «Meine Daten herunterladen» (eine JSON-Datei). Drei Dinge sind nicht darin: der Fingerabdruck des Tokens jeder Sitzung, der nur der Sicherheit dient, die Fehler, die du gemeldet hast und die ohne deinen Namen und deine Kennung gespeichert sind, und der Lernfortschritt eines Kurses, der für dich nicht mehr freigegeben ist. Dieser bleibt aber gespeichert: Schreib dem Verantwortlichen, um ihn zu erhalten;',
         'deinen Anzeigenamen berichtigen: «Konto»;',
-        'dein Konto löschen: «Konto», dann «Mein Konto löschen». Die Löschung erfolgt sofort und endgültig; deine anderen Geräte leeren sich, sobald sie das nächste Mal den Server erreichen (siehe «Auf deinem Handy»);',
+        'dein Konto löschen: «Konto», dann «Mein Konto löschen». Die Löschung erfolgt sofort und endgültig; die Fehler, die du gemeldet hast, bleiben bis zum Ablauf ihrer Frist, weil sie ohne deinen Namen und deine Kennung gespeichert sind; deine anderen Geräte leeren sich, sobald sie das nächste Mal den Server erreichen (siehe «Auf deinem Handy»);',
         'für jedes andere Anliegen (eine Frage, eine Einschränkung, ein Widerspruch) schreib dem Verantwortlichen: Er antwortet innert {delai_reponse}.',
       ],
       paragraphes: [

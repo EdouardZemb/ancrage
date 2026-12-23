@@ -8,6 +8,7 @@ import {
   text,
   uniqueIndex,
 } from 'drizzle-orm/sqlite-core';
+import { MOTIFS } from '../../domaine/signalements.js';
 
 // Les dates sont en ISO 8601 UTC, au format `text`. Les identifiants sont des UUID en `text`.
 
@@ -161,4 +162,16 @@ export const evenement = sqliteTable(
 export const suppression = sqliteTable('suppression', {
   personne: text('personne').primaryKey(),
   supprime_le: text('supprime_le').notNull(),
+});
+
+// Un signalement d'erreur de contenu (ADR-0016). Aucune personne ni aucun appareil : rien ne dit
+// qui l'a envoyé. `id` est tiré au hasard par le téléphone pour ce seul signalement ; `recu_le` est
+// le jour UTC, `AAAA-MM-JJ`, sans l'heure, qui se rapprocherait de celle du journal. La migration
+// crée la table `WITHOUT ROWID` : l'ordre d'arrivée ne se lit pas non plus.
+export const signalement = sqliteTable('signalement', {
+  id: text('id').primaryKey(),
+  cours: text('cours').notNull(),
+  element: text('element').notNull(),
+  motif: text('motif', { enum: MOTIFS }).notNull(),
+  recu_le: text('recu_le').notNull(),
 });

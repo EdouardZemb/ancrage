@@ -1,23 +1,26 @@
 /*
  * L'administration, en français seulement (décision 2) : les personnes, les invitations, les
- * groupes et les droits sur les cours. Réservée au propriétaire : pour une autre personne, les
+ * groupes, les droits sur les cours et les erreurs signalées. Réservée au propriétaire : pour une autre personne, les
  * routes de l'API n'existent pas (404). Chaque section a son propre état d'échec (pour les
  * personnes, chaque fiche), affiché près de ses boutons ; après chaque changement, toutes les
  * données sont relues. La section des personnes est dans `AdminPersonnes.tsx` ; ce que les
  * sections partagent est dans `admin-commun.ts` et `composants-admin.tsx`. Les groupes et les droits
- * sont dans `AdminGroupes.tsx` et `AdminDroits.tsx`.
+ * sont dans `AdminGroupes.tsx` et `AdminDroits.tsx`, les erreurs signalées dans
+ * `AdminSignalements.tsx`.
  */
 import { useState } from 'preact/hooks';
-import { appeler, type CoursResume } from '../api.js';
+import { appeler, type CoursResume, ErreurApi } from '../api.js';
 import { LienAPartager, LienInterne, MessageErreur } from '../composants.js';
 import { useAction, useChargement } from '../contexte.js';
 import { textes } from '../textes.js';
 import { SectionDroits } from './AdminDroits.js';
 import { SectionGroupes } from './AdminGroupes.js';
 import { SectionPersonnes } from './AdminPersonnes.js';
+import { SectionSignalements } from './AdminSignalements.js';
 import {
   type Donnees,
   type Droit,
+  type ElementSignale,
   type Groupe,
   LIBELLES,
   type Personne,
@@ -26,16 +29,28 @@ import {
 } from './admin-commun.js';
 import { basculer, Case } from './composants-admin.js';
 
+/** Les erreurs signalées ; aucune devant un serveur d'avant, qui n'a pas la route (ADR-0008, §3). */
+async function lireSignalements(): Promise<ElementSignale[]> {
+  try {
+    return await appeler<ElementSignale[]>('GET', '/api/admin/signalements');
+  } catch (erreur) {
+    if (erreur instanceof ErreurApi && erreur.statut === 404) return [];
+    throw erreur;
+  }
+}
+
 async function charger(): Promise<Donnees> {
-  const [personnes, groupes, droits, cours] = await Promise.all([
+  const [personnes, groupes, droits, cours, signalements] = await Promise.all([
     appeler<Personne[]>('GET', '/api/admin/personnes'),
     appeler<Groupe[]>('GET', '/api/admin/groupes'),
     appeler<Droit[]>('GET', '/api/admin/autorisations'),
     // Pour le propriétaire, la liste des cours est celle de tous les cours chargés.
     appeler<CoursResume[]>('GET', '/api/cours'),
+    lireSignalements(),
   ]);
-  return { personnes, groupes, droits, cours };
+  return { personnes, groupes, droits, cours, signalements };
 }
+
 // --- Invitation ---
 
 function SectionInvitation({ donnees }: Pick<PropsSection, 'donnees'>) {
@@ -120,6 +135,7 @@ export function Admin() {
           <SectionInvitation donnees={donnees} />
           <SectionGroupes donnees={donnees} recharger={recharger} />
           <SectionDroits donnees={donnees} recharger={recharger} />
+          <SectionSignalements donnees={donnees} recharger={recharger} />
         </>
       )}
     </>

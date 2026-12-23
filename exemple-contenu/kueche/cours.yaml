@@ -39,6 +39,7 @@ manuels:
 derogation_diffusion:
   motif: "Cours d'exemple, inventé pour le poste et la CI : il n'a rien à relire."
   date: "2026-11-04"
+public: "Wer in der Schweiz kochen lernt"
 modules:
   - "cartes/01-geraete.yaml"
   - "cartes/02-zutaten.yaml"

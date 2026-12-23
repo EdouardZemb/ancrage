@@ -510,6 +510,20 @@ describe('textesDuCours, les_distracteurs_d_une_carte', () => {
   });
 });
 
+describe('textesDuCours, le graphe des notions', () => {
+  it('le_public_est_un_texte_du_cours_et_un_acquis_non', () => {
+    const cles = 'public: "Wer gerne lange übt"\nacquis: ["ein bekanntes Wort"]\nmodules:\n';
+    const fichiers = modifier(exempleDeCours(), 'essai/cours.yaml', 'modules:\n', cles);
+    const resultat = analyserContenus(fichiers);
+    expect(resultat.erreurs).toEqual([]);
+
+    const textes = textesDuCours(resultat.cours[0]);
+
+    expect(textes).toContain('Wer gerne lange übt');
+    expect(textes).not.toContain('ein bekanntes Wort');
+  });
+});
+
 describe('textesDuCours, explications', () => {
   it('textes_du_cours_comprennent_les_explications', () => {
     const resultat = analyserContenus(exempleAvecExplications());

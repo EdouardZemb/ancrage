@@ -1,9 +1,15 @@
 import { expect, test } from 'vitest';
 import type { Evenement } from '../../domaine/journal/evenement.js';
+import { ajouterJours } from '../../domaine/journal/temps.js';
 import { coursDExemple } from './cours-exemple.fixture.js';
 import { reponseInventee } from './ecrire-journal.fixture.js';
 import type { ReussiteObservee } from './mesures.js';
-import { moyenneDeProjections, type OptionsDeProjection, projeter } from './projection.js';
+import {
+  calendrier,
+  moyenneDeProjections,
+  type OptionsDeProjection,
+  projeter,
+} from './projection.js';
 
 const leitner = coursDExemple();
 const ID_DU_COURS = leitner.cours.id;
@@ -183,4 +189,18 @@ test('le_jour_ou_tout_est_vu_est_celui_de_la_personne_mediane', () => {
   expect(moyenneDeProjections([jamais, vite, moyen]).jourToutVu).toBe('2026-03-08');
   // Si plus de la moitié ne le voient jamais, la date est inconnue.
   expect(moyenneDeProjections([vite, jamais, jamais]).jourToutVu).toBeNull();
+});
+
+test('le_calendrier_ne_calcule_chaque_jour_qu_une_fois', () => {
+  const calculs: string[] = [];
+  const plusTard = calendrier((jour, n) => {
+    calculs.push(`${jour}+${n}`);
+    return ajouterJours(jour, n);
+  });
+  for (let tour = 0; tour < 2; tour++) {
+    expect(plusTard('2026-02-27', 2)).toBe('2026-03-01');
+    expect(plusTard('2026-02-27', 0)).toBe('2026-02-27');
+    expect(plusTard('2026-12-31', 2)).toBe('2027-01-02');
+  }
+  expect(calculs).toEqual(['2026-02-27+2', '2026-02-27+0', '2026-12-31+2']);
 });

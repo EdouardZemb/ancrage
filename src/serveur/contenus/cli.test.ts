@@ -109,6 +109,118 @@ function depotGit(fichiers: Map<string, string>): string {
   return racine;
 }
 
+/** L'exemple, dont la deuxième carte du second module emploie la première. */
+function exempleAvecLien(): Map<string, string> {
+  return modifier(
+    exempleDeCours(),
+    'essai/cartes/02-vorsilben.yaml',
+    'verso: "gegen"',
+    'verso: "gegen"\n    emploie: ["4g84caqa"]',
+  );
+}
+
+describe('executer verifier, avertissements', () => {
+  it('verifier_ecrit_les_avertissements_et_rend_0', async () => {
+    const fichiers = modifier(
+      exempleAvecLien(),
+      GRUNDBEGRIFFE,
+      'verso: "Teil des Musterorgans"',
+      'verso: "Teil des Musterorgans"\n    emploie: ["586my7a4", "rzbyrqna"]',
+    );
+    const { code, out, err } = await lancer(creerDepotTemporaire(fichiers), 'verifier');
+
+    expect(err).toEqual([]);
+    expect(code).toBe(0);
+    // Le cours d'essai, tout petit, a aussi des questions pauvres en choix : elles viennent après.
+    const pauvres = out.filter((ligne) => ligne.includes('Question trop pauvre en choix'));
+    expect(pauvres).not.toEqual([]);
+    expect(out).toEqual([
+      expect.stringMatching(/^avertissement : .*01-grundbegriffe\.yaml.*cartes\[1\]\.emploie\[0\]/),
+      expect.stringMatching(/^avertissement : .*02-vorsilben\.yaml : 1\.$/),
+      ...pauvres,
+      `${2 + pauvres.length} avertissement(s).`,
+      expect.stringMatching(/^contenus valides/),
+    ]);
+  });
+
+  it('verifier_sans_avertissement_n_en_dit_rien', async () => {
+    // Le cours d'exemple n'a ni notion à relier, ni question pauvre en choix.
+    const { out } = await lancer(RACINE_DU_CODE, 'verifier');
+    expect(out).toEqual([expect.stringMatching(/^contenus valides/)]);
+  });
+
+  it('verifier_ne_dit_que_les_erreurs_d_un_contenu_en_defaut', async () => {
+    const fichiers = modifier(exempleAvecLien(), GRUNDBEGRIFFE, 'numero: 1', 'numero: 2');
+    const { code, out, err } = await lancer(creerDepotTemporaire(fichiers), 'verifier');
+    expect(code).toBe(1);
+    expect(out).toEqual([]);
+    expect(err).toHaveLength(1);
+  });
+});
+
+describe('executer notions', () => {
+  it('notions_ecrit_le_graphe_du_cours', async () => {
+    const racine = creerDepotTemporaire(exempleAvecLien());
+    const { code, out, err } = await lancer(racine, 'notions');
+    expect(err).toEqual([]);
+    expect(code).toBe(0);
+    expect(out).toEqual([
+      'essai : 5 cartes, 1 liens « emploie ».',
+      '  les plus employées :',
+      '    1 × proto-',
+      '  la plus longue chaîne (2 cartes) :',
+      '    kontra- → proto-',
+      '  sans lien (3 cartes) :',
+      '    Musterorgan',
+      '    Probelappen',
+      '    warm – kalt',
+    ]);
+  });
+
+  it('notions_cite_les_dix_plus_employees', async () => {
+    // Une carte en emploie onze autres : la onzième n'est pas citée.
+    const id = (i: number) => `aaaaaa${String(i).padStart(2, '0')}`;
+    const rangs = Array.from({ length: 11 }, (_, i) => i);
+    const cartes = rangs.map(
+      (i) => `  - id: "${id(i)}"\n    type: "b"\n    recto: "Karte ${i}"\n    verso: "x"\n`,
+    );
+    const fichiers = modifier(
+      exempleAvecLien(),
+      GRUNDBEGRIFFE,
+      'cartes:\n',
+      `cartes:\n${cartes.join('')}`,
+    );
+    modifier(
+      fichiers,
+      'essai/cartes/02-vorsilben.yaml',
+      '["4g84caqa"]',
+      JSON.stringify(rangs.map(id)),
+    );
+    fichiers.set(
+      'ids.lock',
+      `${fichiers.get('ids.lock')}${rangs.map((i) => `${id(i)}\n`).join('')}`,
+    );
+    const { out, err } = await lancer(creerDepotTemporaire(fichiers), 'notions');
+    expect(err).toEqual([]);
+    expect(out.filter((ligne) => ligne.includes(' × '))).toEqual(
+      rangs.slice(0, 10).map((i) => `    1 × Karte ${i}`),
+    );
+  });
+
+  it('notions_d_un_cours_sans_lien_tient_en_une_ligne', async () => {
+    const { out } = await lancer(creerDepotTemporaire(exempleDeCours()), 'notions');
+    expect(out).toEqual(['essai : 5 cartes, 0 liens « emploie ».']);
+  });
+
+  it('notions_refuse_un_contenu_en_defaut_et_un_argument_de_trop', async () => {
+    const fichiers = modifier(exempleDeCours(), GRUNDBEGRIFFE, 'numero: 1', 'numero: 2');
+    const enDefaut = await lancer(creerDepotTemporaire(fichiers), 'notions');
+    expect(enDefaut).toMatchObject({ code: 1, out: [] });
+    const deTrop = await lancer(creerDepotTemporaire(exempleDeCours()), 'notions', 'essai');
+    expect(deTrop).toMatchObject({ code: 64, out: [] });
+  });
+});
+
 describe('executer verifier', () => {
   it('verifier_lit_l_exemple_par_defaut', async () => {
     // Depuis la racine du code, le défaut est `exemple-contenu`, que le dépôt porte (S3-D4).
@@ -153,8 +265,34 @@ describe('executer verifier', () => {
     const { code, out, err } = await lancer(racine, 'verifier');
 
     expect(err).toEqual([]);
-    expect(out).toHaveLength(1);
+    expect(out.at(-1)).toContain('contenus valides');
     expect(code).toBe(0);
+  });
+
+  it('verifier_avertit_d_une_question_pauvre_sans_echouer', async () => {
+    // Le chapitre 2 du cours d'essai n'a que deux cartes.
+    const { code, out, err } = await lancer(creerDepotTemporaire(exempleDeCours()), 'verifier');
+
+    expect(err).toEqual([]);
+    expect(code).toBe(0);
+    expect(out).toContain(
+      'avertissement : essai/cartes/02-vorsilben.yaml cartes[1] : Question trop pauvre en choix (sens direct) : options montrées, 2 ; attendu au moins 3.',
+    );
+    const avertissements = out.filter((ligne) => ligne.startsWith('avertissement : '));
+    expect(out.slice(avertissements.length)).toEqual([
+      `${avertissements.length} avertissement(s).`,
+      expect.stringContaining('contenus valides'),
+    ]);
+  });
+
+  it('verifier_n_avertit_pas_sur_un_contenu_refuse', async () => {
+    const fichiers = exempleDeCours();
+    sansCarte(fichiers, GRUNDBEGRIFFE, '586my7a4');
+
+    const { code, out } = await lancer(creerDepotTemporaire(fichiers), 'verifier');
+
+    expect(code).toBe(1);
+    expect(out).toEqual([]);
   });
 
   it('sonde_negative_verifier_code_1_si_identifiant_disparu', async () => {

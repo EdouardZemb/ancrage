@@ -4,9 +4,10 @@
  * sont dans la langue du cours (décision 3), le reste de l'application dans celle de la personne.
  *
  * Le contenu est d'abord lu dans IndexedDB, pour s'afficher sans attendre le réseau, puis toujours
- * relu sur le réseau et rangé : un contenu qui change, ou un cours dont le droit revient, est ainsi
- * à jour. Si le serveur dit le cours introuvable, l'écran ne montre que cela, même s'il en a une
- * copie : effacer la copie est le travail de la synchronisation (`synchroniserCours`).
+ * demandé au serveur, qui ne le renvoie que s'il a changé (`lireCours`), et rangé : un contenu qui
+ * change, ou un cours dont le droit revient, est ainsi à jour. Si le serveur dit le cours
+ * introuvable, l'écran ne montre que cela, même s'il en a une copie : effacer la copie est le
+ * travail de la synchronisation (`synchroniserCours`).
  *
  * Un contenu qui n'a pas la forme que cet écran sait afficher (`coursServiUtilisable`) n'est ni
  * rangé ni affiché : c'est celui d'un serveur d'une autre version, après un retour arrière vers la
@@ -25,7 +26,7 @@ import {
 } from '../../domaine/cours/prepare.js';
 import { type CoursServi, coursServiUtilisable } from '../../domaine/cours/servi.js';
 import type { SeanceCartes } from '../../domaine/seances/cartes.js';
-import { ErreurApi, lireCours } from '../api.js';
+import { ErreurApi, type LectureDuCours, lireCours } from '../api.js';
 import { LienInterne, MessageErreur, Rattrapage } from '../composants.js';
 import { useApp } from '../contexte.js';
 import { messageDErreur, sessionPerdue } from '../erreurs.js';
@@ -33,7 +34,12 @@ import { cheminDuCours, naviguer } from '../routeur.js';
 import { declarerSeance } from '../seance.js';
 import { baseDeLaPage } from '../stockage/base-de-la-page.js';
 import type { BaseLocale } from '../stockage/base-locale.js';
-import { coursLocal, enregistrerCours, listeLocale } from '../stockage/cours-local.js';
+import {
+  type CopieDuCours,
+  copieDuCours,
+  enregistrerCours,
+  listeLocale,
+} from '../stockage/cours-local.js';
 import { defilementPourVoir, placeDansLaBarre } from './barre-d-onglets.js';
 import {
   CLE_SEANCE_IMPOSEE,
@@ -65,14 +71,14 @@ import { useSaisies } from './useSaisies.js';
 
 type Contenu =
   | { etat: 'chargement' }
-  // `duReseau` : la copie vient d'être lue au serveur, et non de l'appareil (ménage des saisies).
+  // `duReseau` : le serveur vient de rendre ce contenu, ou de le dire inchangé (ménage des saisies).
   | { etat: 'pret'; cours: CoursServi; duReseau: boolean }
   | { etat: 'introuvable' }
   | { etat: 'erreur'; message: string };
 
 /** Deux contenus identiques : le second ne remplace pas le premier, les onglets ne bougent pas. */
 function memeContenu(a: CoursServi, b: CoursServi): boolean {
-  return JSON.stringify(a) === JSON.stringify(b);
+  return a === b || JSON.stringify(a) === JSON.stringify(b);
 }
 
 /**
@@ -415,10 +421,12 @@ function ContenuDuCours(props: { personne: string; cours: string; onglet: Onglet
     setContenu({ etat: 'chargement' });
     void (async () => {
       let base: BaseLocale | undefined;
+      let copie: CopieDuCours | undefined;
       try {
         base = await baseDeLaPage();
-        const local = await coursLocal(base, personne, id);
-        if (actif && coursServiUtilisable(local)) {
+        copie = await copieDuCours(base, personne, id);
+        const local = copie?.contenu;
+        if (actif && local !== undefined) {
           setContenu((avant) =>
             avant.etat === 'chargement' ? { etat: 'pret', cours: local, duReseau: false } : avant,
           );
@@ -427,10 +435,10 @@ function ContenuDuCours(props: { personne: string; cours: string; onglet: Onglet
         // Pas de base locale (stockage refusé) : le réseau seul.
       }
 
-      let lu: unknown;
+      let lu: LectureDuCours;
       try {
         // La personne nommée : sous la session d'une autre, le serveur ne rend rien (R36).
-        lu = await lireCours(id, personne);
+        lu = await lireCours(id, personne, copie?.empreinte);
       } catch (echec) {
         if (!actif) return;
         if (echec instanceof ErreurApi && echec.code === 'introuvable') {
@@ -448,7 +456,10 @@ function ContenuDuCours(props: { personne: string; cours: string; onglet: Onglet
       }
       // L'écran quitté (une autre personne s'est connectée, par exemple), plus rien ne s'écrit.
       if (!actif || !monte.current) return;
-      if (!coursServiUtilisable(lu)) {
+      // Inchangé : la copie lue plus haut est celle du serveur. Elle ne se range pas de nouveau : si
+      // une déconnexion l'a effacée entre-temps, elle doit le rester.
+      const servi = lu === 'inchange' ? copie?.contenu : lu.contenu;
+      if (!coursServiUtilisable(servi)) {
         // Un serveur d'une autre version : la copie de l'appareil reste, rien n'est rangé.
         setContenu((avant) =>
           avant.etat === 'pret'
@@ -457,11 +468,10 @@ function ContenuDuCours(props: { personne: string; cours: string; onglet: Onglet
         );
         return;
       }
-      const servi = lu;
-      if (base !== undefined) {
+      if (base !== undefined && lu !== 'inchange') {
         // Ranger la copie ne doit pas empêcher d'afficher le cours : un échec ici la laisse
         // seulement plus ancienne.
-        await enregistrerCours(base, personne, servi).catch(() => {});
+        await enregistrerCours(base, personne, servi, lu.empreinte).catch(() => {});
       }
       if (actif) {
         setContenu((avant) =>

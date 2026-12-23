@@ -334,6 +334,7 @@ export function placerDansLeJournal(
     let haut = journal.length;
     let egal = false;
     while (bas < haut) {
+      // Stryker disable next-line BitwiseOperator: équivalent, `>>` ne diffère de `>>>` qu'à partir de 2^31, et la somme de deux indices d'un journal n'y arrive jamais
       const milieu = (bas + haut) >>> 1;
       const ordre = comparerPositions(positionDe(journal[milieu]), nouveau);
       if (ordre === 0) egal = true;

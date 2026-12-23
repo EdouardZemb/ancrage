@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 import type { ReglagesLeitner } from '../contenu/modele.js';
+import { entier, hasardDeterministe, melanger } from '../hasard.js';
 import { type Evenement, estPretest } from '../journal/evenement.js';
 import { jourDe } from '../journal/temps.js';
 import { journalDesRevisions, journalSansDoublon } from './etat.js';
@@ -47,6 +48,18 @@ function reponsesParUnite(evenements: readonly Evenement[]): Map<string, Eveneme
     parUnite.set(e.unite, [...(parUnite.get(e.unite) ?? []), e]);
   }
   return parUnite;
+}
+
+/**
+ * Un second modèle d'arrivée (ancrage#11) : les mêmes événements, doublons compris, dans un ordre tiré
+ * au hasard, en lots de un à cinq. Les deux appareils s'y mêlent du début à la fin.
+ */
+function journalMelange(graine: number): Evenement[][] {
+  const hasard = hasardDeterministe(graine);
+  const reste = melanger(journalTire(graine).flat(), hasard);
+  const lots: Evenement[][] = [];
+  while (reste.length > 0) lots.push(reste.splice(0, 1 + entier(5, hasard)));
+  return lots;
 }
 
 /** La copie égale le rejeu complet de `arrives`, clés comprises ; `message` dit où. */
@@ -137,12 +150,15 @@ it('les_journaux_tires_portent_chaque_cas', () => {
   expect(journalTire(1)).not.toEqual(journalTire(2));
 });
 
-it('la_copie_egale_le_rejeu_complet_sur_des_journaux_tires', () => {
+it.each([
+  ['journaux_tires', journalTire],
+  ['journaux_melanges', journalMelange],
+])('la_copie_egale_le_rejeu_complet_sur_des_%s', (_modele, lotsDe) => {
   for (const graine of GRAINES) {
     for (const [nom, rejeu] of REJEUX) {
       let tenu = etatTenu([], rejeu);
       const arrives: Evenement[] = [];
-      for (const [i, lot] of journalTire(graine).entries()) {
+      for (const [i, lot] of lotsDe(graine).entries()) {
         const message = `graine ${graine}, ${nom}, lot ${i}`;
         const dejaVus = new Set(arrives.map((e) => e.id));
         const attendues = new Set(

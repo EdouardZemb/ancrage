@@ -34,9 +34,9 @@ jobs:
     name: verifier
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    # Vrai pour une PR de documentation pure (2b-D1) : `deploiement` et `image` sautent alors leurs
-    # étapes coûteuses (par des `if:` d'étape, jamais de job : un job sauté n'est pas « vert » pour le
-    # garde de fusion).
+    # Vrai pour une PR de documentation pure (2b-D1) : `image` saute alors ses étapes coûteuses, comme
+    # `deploiement`, qui le calcule lui-même (par des `if:` d'étape, jamais de job : un job sauté n'est
+    # pas « vert » pour le garde de fusion).
     outputs:
       docs_seules: ${{ steps.nature.outputs.docs_seules }}
     steps:
@@ -48,24 +48,13 @@ jobs:
           persist-credentials: false
       # corepack doit être actif avant setup-node : le cache pnpm appelle `pnpm store path`.
       - run: corepack enable
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: pnpm
-      # La règle est `src/outillage/documentation-seule.ts` (testée). Les renommages comptent par
-      # leurs deux noms (`--no-renames`). Hors d'une PR, ou au moindre échec : `false`, tout tourne.
       - name: Reconnaître une PR de documentation pure
         id: nature
-        env:
-          EVENEMENT: ${{ github.event_name }}
-        run: |
-          set -o pipefail
-          resultat=false
-          if [ "$EVENEMENT" = "pull_request" ]; then
-            resultat="$(git diff --name-only --no-renames HEAD^1 HEAD | node src/outillage/documentation-seule.ts)" || resultat=false
-          fi
-          [ "$resultat" = "true" ] || resultat=false
-          echo "docs_seules=$resultat" >> "$GITHUB_OUTPUT"
+        uses: ./.github/actions/nature-de-la-pr
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
       # Aucune copie de 10 lignes ou plus, tests compris (1f-D4) : `.jscpd.json` règle la porte.
@@ -115,10 +104,10 @@ jobs:
 
   # Les tests bats des scripts de déploiement, dans leur image (tests/deploiement/Dockerfile : age
   # et sops aux versions du serveur) : la même commande qu'en local, rien à installer sur le runner.
-  # Le banc est celui du modèle (modele-projet, cible `serveur`).
+  # Le banc est celui du modèle (modele-projet, cible `serveur`). Il part avec `verifier`, sans
+  # l'attendre : `image`, qui les attend tous les deux, commence ainsi plus tôt.
   deploiement:
     name: deploiement
-    needs: verifier
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -126,9 +115,17 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          # Le commit de fusion de la PR et ses parents, pour lire ce que la PR change.
+          fetch-depth: 2
           persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - name: Reconnaître une PR de documentation pure
+        id: nature
+        uses: ./.github/actions/nature-de-la-pr
       - name: Banc des scripts de déploiement
-        if: needs.verifier.outputs.docs_seules != 'true'
+        if: steps.nature.outputs.docs_seules != 'true'
         run: sh tests/deploiement/lancer.sh
 
   # Construit l'image du Dockerfile, la lance comme en production et la vérifie (action
@@ -156,7 +153,7 @@ jobs:
           persist-credentials: false
       # corepack doit être actif avant setup-node : le cache pnpm appelle `pnpm store path`.
       - run: corepack enable
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: pnpm

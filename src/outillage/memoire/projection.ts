@@ -94,7 +94,35 @@ interface Algorithme {
   sur: (suivi: Suivi) => boolean;
 }
 
-function algorithmeLeitner(cours: CoursPrepare, options: OptionsDeProjection): Algorithme {
+type Calendrier = typeof ajouterJours;
+
+/**
+ * `ajouterJours`, chaque jour calculé une seule fois : les tirages d'une projection redemandent les
+ * mêmes quelques centaines de jours des dizaines de milliers de fois. La mémoire vit le temps d'une
+ * projection.
+ */
+export function calendrier(calculer: Calendrier = ajouterJours): Calendrier {
+  const connus = new Map<string, Map<number, string>>();
+  return (jour, n) => {
+    let depuis = connus.get(jour);
+    if (depuis === undefined) {
+      depuis = new Map();
+      connus.set(jour, depuis);
+    }
+    let trouve = depuis.get(n);
+    if (trouve === undefined) {
+      trouve = calculer(jour, n);
+      depuis.set(n, trouve);
+    }
+    return trouve;
+  };
+}
+
+function algorithmeLeitner(
+  cours: CoursPrepare,
+  options: OptionsDeProjection,
+  plusTard: Calendrier,
+): Algorithme {
   const { intervalles } = cours.cours.leitner;
   return {
     depart: (journal, ids) =>
@@ -116,7 +144,7 @@ function algorithmeLeitner(cours: CoursPrepare, options: OptionsDeProjection): A
       if (!juste) return { echeance: jour, boite: 1, juste: false };
       const boite = Math.min(BOITE_MAXIMALE, (suivi?.boite ?? 0) + 1);
       return {
-        echeance: ajouterJours(jour, intervalles[boite] ?? 1),
+        echeance: plusTard(jour, intervalles[boite] ?? 1),
         boite,
         juste: true,
       };
@@ -126,7 +154,7 @@ function algorithmeLeitner(cours: CoursPrepare, options: OptionsDeProjection): A
   };
 }
 
-function algorithmeFsrs(cours: CoursPrepare): Algorithme {
+function algorithmeFsrs(cours: CoursPrepare, plusTard: Calendrier): Algorithme {
   const memoire = memoireDuCours(cours.cours);
   const retention = memoire?.retention ?? RETENTION_PAR_DEFAUT;
   const examen = memoire?.examen;
@@ -134,7 +162,7 @@ function algorithmeFsrs(cours: CoursPrepare): Algorithme {
   const reviser = (suivi: Suivi | undefined, jour: string, juste: boolean): Suivi => {
     const { carte, intervalle } = reviserFsrs(planificateur, suivi?.carte, jour, juste, examen);
     return {
-      echeance: juste ? ajouterJours(jour, intervalle) : jour,
+      echeance: juste ? plusTard(jour, intervalle) : jour,
       boite: 0,
       juste,
       carte,
@@ -167,6 +195,7 @@ function simuler(
   options: OptionsDeProjection,
   jours: number,
   hasard: Hasard,
+  plusTard: Calendrier,
 ): Tirage {
   const suivis = new Map(depart);
   const jamaisVus = ids.filter((id) => !suivis.has(id));
@@ -182,12 +211,12 @@ function simuler(
     const reprise = hasard() < options.reussite.memeJour;
     const suivi = algorithme.repondre(suivis.get(id), jour, reprise);
     // Une seconde faute remet l'élément au lendemain : il ne se redonne pas indéfiniment.
-    suivis.set(id, reprise ? suivi : { ...suivi, echeance: ajouterJours(jour, 1) });
+    suivis.set(id, reprise ? suivi : { ...suivi, echeance: plusTard(jour, 1) });
     return 2;
   };
 
   for (let rang = 0; rang < jours; rang++) {
-    const jour = ajouterJours(options.aujourdhui, rang);
+    const jour = plusTard(options.aujourdhui, rang);
     let reponses = 0;
     for (const id of ids) {
       const suivi = suivis.get(id);
@@ -219,12 +248,23 @@ export function projeter(
   const ids = posablesDuCours(cours).map((posable) => posable.id);
   const connus = new Set(ids);
   const jours = Math.max(0, joursEntre(options.aujourdhui, options.jusquau));
+  const plusTard = calendrier();
   const algorithme =
-    options.algorithme === 'fsrs' ? algorithmeFsrs(cours) : algorithmeLeitner(cours, options);
+    options.algorithme === 'fsrs'
+      ? algorithmeFsrs(cours, plusTard)
+      : algorithmeLeitner(cours, options, plusTard);
   const depart = algorithme.depart(journal, connus);
 
   const tirages = Array.from({ length: TIRAGES }, (_, rang) =>
-    simuler(depart, ids, algorithme, options, jours, hasardDeterministe(options.graine + rang)),
+    simuler(
+      depart,
+      ids,
+      algorithme,
+      options,
+      jours,
+      hasardDeterministe(options.graine + rang),
+      plusTard,
+    ),
   );
   const chargeParJour = Array.from(
     { length: jours },

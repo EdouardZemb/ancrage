@@ -825,3 +825,106 @@ describe('matrice par l API', () => {
     expect([...lignes].sort()).toEqual([...attendues].sort());
   });
 });
+
+/*
+ * La relecture sans retéléchargement : l'application envoie l'empreinte de sa copie
+ * (`if-none-match`), et le serveur répond 304, sans corps, si le contenu n'a pas changé.
+ */
+describe('contenu inchangé (if-none-match)', () => {
+  const URL_SOURCE = `/api/cours/${ID_SOURCE}`;
+
+  function lectrice() {
+    const personne = creerPersonne('Lernende Test');
+    depot.autoriser({ cours: ID_SOURCE, sujet: { type: 'personne', id: personne } });
+    return { personne, jeton: connecter(personne) };
+  }
+
+  const relire = (app: FastifyInstance, jeton: string, empreinte: string, personne?: string) =>
+    app.inject({
+      method: 'GET',
+      url: URL_SOURCE,
+      headers: {
+        'if-none-match': empreinte,
+        ...(personne === undefined ? {} : { [ENTETE_PERSONNE]: personne }),
+      },
+      cookies: { ancrage_session: jeton },
+    });
+
+  async function empreinteServie(app: FastifyInstance, jeton: string): Promise<string> {
+    return String((await demander(app, URL_SOURCE, jeton)).headers.etag);
+  }
+
+  it('meme_empreinte_304_sans_corps', async () => {
+    const app = creerAppDeTest();
+    const { personne, jeton } = lectrice();
+    const empreinte = await empreinteServie(app, jeton);
+    expect(empreinte).toMatch(/^W\/"[\w-]{43}"$/);
+
+    // Faible, forte (un mandataire peut la réécrire), ou parmi d'autres.
+    for (const connue of [empreinte, empreinte.slice(2), `"autre", ${empreinte}`]) {
+      const reponse = await relire(app, jeton, connue, personne);
+      expect(reponse.statusCode, connue).toBe(304);
+      expect(reponse.body).toBe('');
+      expect(reponse.headers.etag).toBe(empreinte);
+      expect(reponse.headers['cache-control']).toBe('no-store');
+    }
+  });
+
+  it('autre_empreinte_le_contenu_entier', async () => {
+    const app = creerAppDeTest();
+    const { jeton } = lectrice();
+    for (const connue of ['W/"autre"', '', '*']) {
+      const reponse = await relire(app, jeton, connue);
+      expect(reponse.statusCode, connue).toBe(200);
+      expect(reponse.headers['content-type']).toBe('application/json; charset=utf-8');
+      expect(reponse.json()).toStrictEqual(contenuAttendu(COURS_SOURCE));
+    }
+  });
+
+  it('l_empreinte_suit_le_contenu', async () => {
+    const { jeton } = lectrice();
+    const avant = await empreinteServie(creerAppDeTest(), jeton);
+    // Un redémarrage sur le même contenu ne fait rien retélécharger.
+    expect(await empreinteServie(creerAppDeTest(), jeton)).toBe(avant);
+
+    const change = { ...COURS_SOURCE, titre: 'Quellenkurs, neu' };
+    expect(await empreinteServie(creerAppDeTest([change]), jeton)).not.toBe(avant);
+  });
+
+  it('le_contenu_se_prepare_une_seule_fois', async () => {
+    let lectures = 0;
+    const observe: Cours = {
+      ...COURS_SOURCE,
+      get leitner() {
+        lectures += 1;
+        return COURS_SOURCE.leitner;
+      },
+    };
+    const app = creerAppDeTest([observe]);
+    const { jeton } = lectrice();
+    const empreinte = await empreinteServie(app, jeton);
+    const apresLaPremiere = lectures;
+    expect(apresLaPremiere).toBeGreaterThan(0);
+
+    await demander(app, URL_SOURCE, jeton);
+    await relire(app, jeton, empreinte);
+    expect(lectures).toBe(apresLaPremiere);
+  });
+
+  it('sans_droit_ou_pour_une_autre_personne_l_empreinte_ne_dit_rien', async () => {
+    const app = creerAppDeTest();
+    const { jeton } = lectrice();
+    const empreinte = await empreinteServie(app, jeton);
+    const jetonSansDroit = connecter(creerPersonne('Ohne Recht Test'));
+
+    const refus = await relire(app, jetonSansDroit, empreinte);
+    const inexistant = await demander(app, `/api/cours/${ID_INEXISTANT}`, jetonSansDroit);
+    expect(refus.statusCode).toBe(404);
+    expect(empreinteReponse(refus)).toStrictEqual(empreinteReponse(inexistant));
+
+    const autre = await relire(app, jeton, empreinte, 'personne-inconnue');
+    expect(autre.statusCode).toBe(409);
+    expect(autre.body).toBe(AUTRE_PERSONNE);
+    expect(autre.headers.etag).toBeUndefined();
+  });
+});

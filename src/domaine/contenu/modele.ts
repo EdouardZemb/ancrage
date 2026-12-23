@@ -26,6 +26,8 @@ export interface Carte extends Etat {
   confonduAvec?: string;
   /** Les mauvaises réponses écrites : au moins l'une des deux listes (F2-D3). */
   distracteurs?: DistracteursDeCarte;
+  /** Les cartes du cours qu'il faut comprendre avant celle-ci (N1-D1). Jamais servies. */
+  emploie?: string[];
 }
 
 /** `recto` : de faux termes, pour le sens inverse. `verso` : de fausses définitions. */
@@ -470,6 +472,10 @@ export interface Cours {
    * vérifier » (invariant 9). Absente : le cours n'en a pas.
    */
   derogationDiffusion?: { motif: string; date: string };
+  /** À qui le cours s'adresse (N1-D3). Présent : le cours suit la règle de fermeture. */
+  public?: string;
+  /** Les termes que ce public connaît déjà : ils n'ont pas de carte (N1-D3). */
+  acquis?: string[];
   /** Dans l'ordre de `cours.yaml`. */
   modules: Module[];
 }

@@ -615,6 +615,34 @@ describe('calculerReference, distracteurs et seuil de la note 4', () => {
   });
 });
 
+describe('calculerReference, le graphe des notions', () => {
+  const avecCles = (cles: string, emploie: string) => {
+    const fichiers = exempleDeCours();
+    remplacer(fichiers, 'essai/cours.yaml', 'modules:\n', `${cles}modules:\n`);
+    remplacer(fichiers, 'essai/cartes/02-vorsilben.yaml', 'verso: "gegen"', emploie);
+    return calculerReference(coursDe(fichiers));
+  };
+  const LIEN = 'verso: "gegen"\n    emploie: ["ed3d8me1", "4g84caqa"]';
+  const liens = [{ carte: 'rzbyrqna', emploie: ['ed3d8me1', '4g84caqa'] }];
+
+  it('la_section_notions_porte_les_trois_cles_et_rien_d_autre_ne_change', () => {
+    const { notions, ...reste } = avecCles('public: "Wer übt"\nacquis: ["Organ"]\n', LIEN);
+    expect(notions).toEqual({ public: 'Wer übt', acquis: ['Organ'], liens });
+    // Sans ces clés, l'instantané est celui d'avant, à l'octet près (N1-D9).
+    const sans = calculerReference(coursDe(exempleDeCours()));
+    expect(sans).not.toHaveProperty('notions');
+    expect(JSON.stringify(reste)).toBe(JSON.stringify(sans));
+  });
+
+  it('la_section_notions_n_ecrit_que_les_cles_du_cours', () => {
+    expect(avecCles('', LIEN).notions).toStrictEqual({ liens });
+    expect(avecCles('public: "Wer übt"\n', 'verso: "gegen"').notions).toStrictEqual({
+      public: 'Wer übt',
+      liens: [],
+    });
+  });
+});
+
 describe('calculerReference, explications', () => {
   it('reference_contient_les_explications', () => {
     const reference = calculerReference(coursDe(exempleAvecExplications()));

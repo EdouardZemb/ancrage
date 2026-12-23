@@ -17,7 +17,7 @@ import { afterEach, beforeEach, expect, it } from 'vitest';
 // comme le fait celui du modèle, et un dépôt nu local pour distant. Aucun envoi ne sort du poste.
 const RACINE = fileURLToPath(new URL('..', import.meta.url)).replaceAll('\\', '/');
 // Un texte du cours d'exemple, jamais du vrai cours.
-const TEXTE_DU_COURS = 'Gerät zum Schlagen von Rahm und Eiweiss';
+const TEXTE_DU_COURS = 'Gerät zum Schlagen von Eiweiss und Sahne';
 const LISTE = '.config/modele-projet/motifs-interdits.txt';
 const REFUS = 'avant-envoi : envoi refusé';
 

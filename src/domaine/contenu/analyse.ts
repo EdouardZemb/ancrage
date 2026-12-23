@@ -29,6 +29,7 @@ import {
 } from './analyse-commun.js';
 import { resoudreFeuille, resoudreFeuilleAVenir } from './analyse-feuilles.js';
 import { controlerManuels, noterManuels } from './analyse-manuels.js';
+import { controlerNotions } from './analyse-notions.js';
 import { defautsDuDessin, lireDessin } from './dessin.js';
 import type { ErreurContenu } from './erreurs.js';
 import { estIdentifiant } from './identifiants.js';
@@ -327,6 +328,8 @@ function analyserCours(
   const identifiantsLus = new Set<string>();
   /** Faux si un module n'a pas pu être lu : ce qu'il cite, et son identifiant, sont inconnus. */
   let toutLu = true;
+  /** Vrai si un module cité n'existe pas. */
+  let introuvable = false;
 
   ecrit.modules.forEach((chemin, rang) => {
     const fichier = `${dossier}/${chemin}`;
@@ -339,6 +342,7 @@ function analyserCours(
     references.add(fichier);
     if (!analyse.fichiers.has(fichier)) {
       signaler(analyse, fichierCours, lieu, `Module introuvable : ${fichier}.`);
+      introuvable = true;
       analyse.complet = false;
       return;
     }
@@ -358,6 +362,8 @@ function analyserCours(
   if (toutLu) {
     controlerChapitres(analyse, modules);
     controlerConfusions(analyse, modules);
+    // Un module introuvable est déjà signalé : ses cartes manqueraient aux liens des autres.
+    if (!introuvable) controlerNotions(analyse, fichierCours, ecrit, modules);
     controlerChapitresDeMemoire(analyse, fichierCours, ecrit.memoire?.chapitres, modules);
     controlerModulesDuPlanning(analyse, fichierCours, ecrit.planning, identifiantsLus);
     for (const chemin of chemins) {
@@ -423,6 +429,8 @@ function analyserCours(
             date: ecrit.derogation_diffusion.date,
           },
         }),
+    ...(ecrit.public === undefined ? {} : { public: ecrit.public }),
+    ...(ecrit.acquis === undefined ? {} : { acquis: ecrit.acquis }),
     modules,
   };
 }
@@ -491,6 +499,7 @@ function resoudreCartes(
       ...(carte.aide === undefined ? {} : { aide: carte.aide }),
       ...(carte.confondu_avec === undefined ? {} : { confonduAvec: carte.confondu_avec }),
       ...(carte.distracteurs === undefined ? {} : { distracteurs: carte.distracteurs }),
+      ...(carte.emploie === undefined ? {} : { emploie: carte.emploie }),
       ...etatHerite(carte, parent),
     };
   });

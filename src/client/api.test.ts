@@ -389,12 +389,42 @@ describe('cours et journal', () => {
   it('lire_cours_demande_le_cours_par_son_identifiant', async () => {
     const { appels, recuperer } = faux(() => json({ id: 'cs000001' }));
 
-    await lireCours('cs000001', 'p-alice', recuperer);
+    await lireCours('cs000001', 'p-alice', undefined, recuperer);
 
     expect(appels[0]?.url).toBe('/api/cours/cs000001');
     expect(appels[0]?.init?.method).toBe('GET');
     // R36 : la personne sous laquelle le contenu sera rangé.
     expect(appels[0]?.init?.headers).toEqual({ 'x-ancrage-personne': 'p-alice' });
+  });
+
+  it('lire_cours_rend_le_contenu_et_son_empreinte', async () => {
+    const avec = faux(
+      () => new Response('{"id":"cs000001"}', { status: 200, headers: { etag: 'W/"b"' } }),
+    );
+    expect(await lireCours('cs000001', 'p-alice', 'W/"a"', avec.recuperer)).toEqual({
+      contenu: { id: 'cs000001' },
+      empreinte: 'W/"b"',
+    });
+    expect(avec.appels[0]?.init?.headers).toEqual({
+      'x-ancrage-personne': 'p-alice',
+      'if-none-match': 'W/"a"',
+    });
+
+    // Un serveur de la version précédente ne donne pas d'empreinte.
+    const sans = faux(() => json({ id: 'cs000001' }));
+    expect(await lireCours('cs000001', 'p-alice', 'W/"a"', sans.recuperer)).toEqual({
+      contenu: { id: 'cs000001' },
+      empreinte: undefined,
+    });
+  });
+
+  it('lire_cours_304_inchange_seulement_si_une_empreinte_est_partie', async () => {
+    const { recuperer } = faux(() => new Response(null, { status: 304 }));
+
+    expect(await lireCours('cs000001', 'p-alice', 'W/"a"', recuperer)).toBe('inchange');
+    expect(
+      await lireCours('cs000001', 'p-alice', undefined, recuperer).catch((e) => e),
+    ).toMatchObject({ statut: 304, code: 'inconnue' });
   });
 
   it('liste_et_contenu_d_une_autre_personne_409', async () => {
@@ -404,7 +434,9 @@ describe('cours et journal', () => {
       statut: 409,
       code: 'autre_personne',
     });
-    expect(await lireCours('cs000001', 'p-alice', autre.recuperer).catch((e) => e)).toMatchObject({
+    expect(
+      await lireCours('cs000001', 'p-alice', undefined, autre.recuperer).catch((e) => e),
+    ).toMatchObject({
       statut: 409,
       code: 'autre_personne',
     });

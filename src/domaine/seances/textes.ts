@@ -41,6 +41,7 @@ export function optionsDeJeton(jeton: Jeton, tous: readonly Jeton[], hasard: Has
     hasard,
   );
   const autreNature = melanger(
+    // Stryker disable next-line MethodExpression,ConditionalExpression: sans filtre ou à `true`, équivalent, `uniquesPar` retire les jetons de même nature, déjà devant ; à `false`, tué par `options_de_jeton_complete_avec_l_autre_nature`
     autres.filter((x) => estAbreviation(x.forme) !== abreviation),
     hasard,
   );
@@ -60,5 +61,6 @@ export function optionsDeQuestion(question: Question, hasard: Hasard): string[] 
  * résultats réunissent ceux des jetons et ceux des questions. Sans réponse, il n'est pas réussi.
  */
 export function texteReussi(resultats: readonly boolean[], reussite: number): boolean {
-  return resultats.length > 0 && resultats.filter(Boolean).length / resultats.length >= reussite;
+  // Sans résultat, 0 / 0 donne NaN, qui n'atteint aucun seuil.
+  return resultats.filter(Boolean).length / resultats.length >= reussite;
 }

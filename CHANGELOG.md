@@ -10,6 +10,19 @@ Les entrées d'avant le lot S3 racontent des lots passés dans le dépôt d'orig
 données : leurs renvois `ancrage-donnees#NNN` désignent ses issues, qui y restent, et leurs chemins
 `instance/…` sont ceux d'alors.
 
+## Lot N1 — 2026-12-23
+
+Le lot N1 relie les notions d'un cours (ancrage#150), première étape de la piste « comprendre une
+notion ». Ses décisions sont dans `docs/conception/lot-n1.md` :
+- une carte nomme les cartes qu'elle emploie (`emploie`), et `cours.yaml` dit à qui le cours
+  s'adresse (`public`) et ce que ce public sait déjà (`acquis`) ; un lien faux et un cycle sont
+  refusés ;
+- `contenus:verifier` avertit, sans échouer, d'une carte posée avant celle qu'elle emploie et, si le
+  cours déclare son `public`, d'une définition qui cite une autre carte sans lien ;
+- `contenus:notions` écrit le graphe : les notions les plus employées, la plus longue chaîne, les
+  cartes sans lien ;
+- l'application ne reçoit rien de neuf, et un cours sans ces clés ne change pas.
+
 ## Lot G1 — 2026-12-23
 
 Le lot G1 a posé la porte des survivants (ancrage#113), au 3e constat du motif « valeur gardée sans

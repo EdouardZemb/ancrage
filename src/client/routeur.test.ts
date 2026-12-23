@@ -114,10 +114,10 @@ describe('route', () => {
     expect(route(cheminDuCours('abc12345', 'feuilles'))).toEqual(feuilles);
   });
 
-  it('accueil_mene_au_cours_unique_sinon_au_compte', () => {
+  it('accueil_mene_au_cours_unique_au_compte_sans_cours_et_reste_avec_plusieurs', () => {
     expect(destinationDeLAccueil([{ id: 'abc12345' }])).toBe('/cours/abc12345/heute');
     expect(destinationDeLAccueil([])).toBe('/compte');
-    expect(destinationDeLAccueil([{ id: 'abc12345' }, { id: 'def67890' }])).toBe('/compte');
+    expect(destinationDeLAccueil([{ id: 'abc12345' }, { id: 'def67890' }])).toBeUndefined();
   });
 
   it('routeur_renvoie_a_l_accueil_pour_tout_autre_chemin', () => {

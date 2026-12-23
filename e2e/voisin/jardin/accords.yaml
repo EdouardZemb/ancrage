@@ -1,0 +1,24 @@
+type: "exercices"
+id: "hcn01rc6"
+titre: "Accords"
+statut: "source"
+description: "Le genre et le pluriel des mots du jardin"
+familles:
+  - code: "article"
+    libelle: "Article"
+    options:
+      - "un"
+      - "une"
+    exercices:
+      - id: "han4111j"
+        invite: "___ binette"
+        reponse: "une"
+      - id: "pr5wy8kf"
+        invite: "___ sécateur"
+        reponse: "un"
+  - code: "pluriel"
+    libelle: "Pluriel"
+    exercices:
+      - id: "4ygsttdk"
+        invite: "un tuyau, deux ___"
+        reponse: "tuyaux"

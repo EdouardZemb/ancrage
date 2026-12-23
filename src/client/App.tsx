@@ -1,10 +1,11 @@
 import type { ComponentChildren } from 'preact';
 import { useCallback, useEffect, useMemo, useState } from 'preact/hooks';
 import type { ReponseSante } from '../domaine/sante.js';
-import { lireMoi, listerCours, type Moi } from './api.js';
-import { LienInterne, MessageErreur, Rattrapage } from './composants.js';
-import { ContexteApp, useApp, useChargement } from './contexte.js';
+import { lireMoi, type Moi } from './api.js';
+import { LienInterne, Rattrapage } from './composants.js';
+import { ContexteApp, useApp } from './contexte.js';
 import { EcranCours } from './cours/EcranCours.js';
+import { Accueil } from './ecrans/Accueil.js';
 import { Admin } from './ecrans/Admin.js';
 import { Appareils } from './ecrans/Appareils.js';
 import { Compte } from './ecrans/Compte.js';
@@ -13,12 +14,10 @@ import { adresseApresSuppression, Connexion } from './ecrans/Connexion.js';
 import { Invitation } from './ecrans/Invitation.js';
 import { Lien } from './ecrans/Lien.js';
 import { Mesure } from './ecrans/Mesure.js';
-import { sessionPerdue } from './erreurs.js';
 import { chargerNotice } from './notice-locale.js';
 import { signalerNom } from './passkeys-signal.js';
 import { demanderLaPersistance } from './persistance.js';
 import {
-  destinationDeLAccueil,
   naviguer,
   type Route,
   rechargerSur,
@@ -37,7 +36,6 @@ import {
 } from './session-locale.js';
 import { baseDeLaPage } from './stockage/base-de-la-page.js';
 import type { BaseLocale } from './stockage/base-locale.js';
-import { enregistrerListe, listeLocale } from './stockage/cours-local.js';
 import { langueDuNavigateur, textes } from './textes.js';
 import { REVISION_CLIENT, texteDeVersion } from './version.js';
 
@@ -174,57 +172,6 @@ function MiseEnPage(props: {
 }
 
 /**
- * L'accueil (`/`) de `personne` : il lit la liste des cours, la range pour le hors-ligne, puis mène
- * au cours s'il n'y en a qu'un, au compte sinon (`destinationDeLAccueil`). Sans réseau, ou la
- * session expirée ou d'une autre personne, il prend la liste gardée sur l'appareil (R23) : on
- * révise hors ligne. C'est une redirection : l'adresse est remplacée, le bouton « retour » ne la
- * retrouve pas.
- *
- * La lecture nomme la personne sous laquelle la liste sera rangée (R36) : si la session est celle
- * d'une autre, le serveur ne rend rien, rien n'est rangé, et l'application passe en reconnexion.
- */
-function Accueil(props: { personne: string }) {
-  const { personne } = props;
-  const { t, definirMoi } = useApp();
-  const liste = useChargement(async () => {
-    const base = await baseSiPossible();
-    try {
-      const lue = await listerCours(personne);
-      if (base !== undefined) {
-        // La liste rangée sert hors ligne ; ne pas pouvoir la ranger n'empêche pas d'avancer.
-        await enregistrerListe(base, personne, lue).catch(() => {});
-      }
-      return lue;
-    } catch (echec) {
-      const locale =
-        base === undefined ? undefined : await listeLocale(base, personne).catch(() => undefined);
-      if (locale === undefined) throw echec;
-      if (sessionPerdue(echec)) definirMoi(undefined);
-      return locale;
-    }
-  });
-
-  const cible = liste.donnees === undefined ? undefined : destinationDeLAccueil(liste.donnees);
-  useEffect(() => {
-    if (cible !== undefined) {
-      naviguer(cible, { remplacer: true });
-    }
-  }, [cible]);
-
-  if (liste.erreur !== undefined) {
-    return (
-      <>
-        <MessageErreur message={liste.erreur} />
-        <button type="button" class="secondaire" onClick={() => liste.recharger()}>
-          {t.reessayer}
-        </button>
-      </>
-    );
-  }
-  return <p>{t.chargement}</p>;
-}
-
-/**
  * La clé du filet de l'écran (1e-D13) : elle change avec l'écran, pas d'un onglet du cours à
  * l'autre. L'onglet a son propre filet (`CoursOuvert`) ; remettre à neuf tout l'écran du cours à
  * chaque onglet le ferait relire et perdrait la mémoire de ses onglets.
@@ -255,7 +202,8 @@ function Ecran(props: { ecran: Route }) {
   switch (ecran.ecran) {
     case 'accueil':
       // Un écran qui demande une session ne s'affiche qu'à une personne connue (`redirection`).
-      return moi === undefined ? null : <Accueil personne={moi.id} />;
+      // La personne est sa clé, comme pour un cours : la liste d'une autre ne reste pas à l'écran.
+      return moi === undefined ? null : <Accueil key={moi.id} personne={moi.id} />;
     case 'compte':
       return <Compte />;
     case 'cours':

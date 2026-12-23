@@ -1,7 +1,9 @@
 /*
  * Les moments de la synchronisation (décision 15), côté page :
  * - au démarrage d'un écran de cours et en fin de séance : `useProgression` s'en charge ;
- * - au retour du réseau (`online`) et au passage en arrière-plan (`visibilitychange` vers
+ * - à l'accueil, quand il liste plusieurs cours : à son ouverture, au retour du réseau et au retour
+ *   un autre jour, cours par cours (`Accueil`) ;
+ * - dans un cours, au retour du réseau (`online`) et au passage en arrière-plan (`visibilitychange` vers
  *   `hidden`) : `installerDeclencheurs` ;
  * - 3 s après la dernière réponse : `planifierApresReponse` ; l'écran quitté avant, la
  *   synchronisation part aussitôt (`retirerSynchroProgrammee`).

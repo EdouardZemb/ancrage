@@ -129,8 +129,8 @@ describe('Textes', () => {
     expect(document.querySelector('section > p.muted')?.textContent).toBe(
       `Rezepte zum Lesen – frei erfunden. ${t.textes_anleitung}`,
     );
-    expect(progression()).toBe('0 von 2 Berichten geschafft');
-    const choix = screen.getByLabelText(t.textes_choix) as HTMLSelectElement;
+    expect(progression()).toBe('Berichte: 0 von 2 geschafft');
+    const choix = screen.getByLabelText('Berichte') as HTMLSelectElement;
     expect(Array.from(choix.options).map((x) => [x.value, x.textContent])).toEqual([
       ['0', 'Bericht 1'],
       ['1', 'Bericht 2'],
@@ -194,7 +194,7 @@ describe('Textes', () => {
     expect(contexte.enregistrer).toHaveBeenCalledTimes(1);
     // 2 réponses justes sur 3, soit moins de 80 % : le texte n'est pas réussi.
     expect(contexte.enregistrer).toHaveBeenCalledWith(BERICHT_1, false, 'lecture');
-    expect(progression()).toBe('0 von 2 Berichten geschafft');
+    expect(progression()).toBe('Berichte: 0 von 2 geschafft');
     expect(document.activeElement).toBe(screen.getByRole('button', { name: t.textes_naechster }));
     expect(screen.getByRole('button', { name: t.textes_nochmals })).toBeTruthy();
   });
@@ -213,12 +213,12 @@ describe('Textes', () => {
     );
     expect(contexte.enregistrer).toHaveBeenCalledWith(BERICHT_1, true, 'lecture');
     // Le sélecteur marque d'un ✓ les textes réussis, et le compte les suit.
-    const choix = screen.getByLabelText(t.textes_choix) as HTMLSelectElement;
+    const choix = screen.getByLabelText('Berichte') as HTMLSelectElement;
     expect(Array.from(choix.options).map((x) => x.textContent)).toEqual([
       '✓ Bericht 1',
       'Bericht 2',
     ]);
-    expect(progression()).toBe('1 von 2 Berichten geschafft');
+    expect(progression()).toBe('Berichte: 1 von 2 geschafft');
   });
 
   it('bilan_montre_une_question_ratee_avec_sa_bonne_reponse', () => {
@@ -298,7 +298,7 @@ describe('Textes', () => {
     expect(document.querySelector('.report')?.textContent).toBe('Pfanne mit EL und Rösti.');
     expect(contexte.enregistrer).toHaveBeenCalledTimes(1);
     // Un texte déjà réussi garde sa coche.
-    expect((screen.getByLabelText(t.textes_choix) as HTMLSelectElement).value).toBe('0');
+    expect((screen.getByLabelText('Berichte') as HTMLSelectElement).value).toBe('0');
 
     traduire(contexte, true);
     traduire(contexte, false);
@@ -306,14 +306,14 @@ describe('Textes', () => {
     expect(contexte.enregistrer).toHaveBeenCalledTimes(2);
     expect(contexte.enregistrer).toHaveBeenLastCalledWith(BERICHT_1, false, 'lecture');
 
-    // « Nächster Bericht » : le texte suivant, retenu dans les préférences.
+    // « Nächster Text » : le texte suivant, retenu dans les préférences.
     fireEvent.click(screen.getByRole('button', { name: t.textes_naechster }));
     expect(contexte.changerPreferences).toHaveBeenLastCalledWith({
       ...contexte.preferences,
       textes: { indice: 1 },
     });
     expect(titre()).toBe('Bericht 2');
-    expect((screen.getByLabelText(t.textes_choix) as HTMLSelectElement).value).toBe('1');
+    expect((screen.getByLabelText('Berichte') as HTMLSelectElement).value).toBe('1');
     expect(document.querySelector('.report')?.textContent).toBe('TL, Wähe.');
     expect(invite()).toBe('Begriff 1 von 2: Was bedeutet «TL»?');
 
@@ -408,7 +408,7 @@ describe('Textes', () => {
     rendreDansUnCoursVivant(<Textes />, contexte);
 
     expect(screen.getByText(t.onglet_vide)).toBeTruthy();
-    expect(progression()).toBe('0 von 0 Berichten geschafft');
+    expect(progression()).toBe('Berichte: 0 von 0 geschafft');
     expect(document.querySelector('.report')).toBeNull();
     touche('1');
     expect(contexte.enregistrer).not.toHaveBeenCalled();
@@ -428,7 +428,7 @@ describe('Textes', () => {
     rendreDansUnCoursVivant(<Textes />, contexte);
     traduire(contexte, true);
 
-    fireEvent.change(screen.getByLabelText(t.textes_choix), { target: { value: '1' } });
+    fireEvent.change(screen.getByLabelText('Berichte'), { target: { value: '1' } });
 
     expect(contexte.changerPreferences).toHaveBeenLastCalledWith({
       ...contexte.preferences,
@@ -444,7 +444,7 @@ describe('Textes', () => {
     rendreDansUnCoursVivant(<Textes />, contexte);
 
     expect(titre()).toBe('Bericht 2');
-    expect((screen.getByLabelText(t.textes_choix) as HTMLSelectElement).value).toBe('1');
+    expect((screen.getByLabelText('Berichte') as HTMLSelectElement).value).toBe('1');
   });
 
   it('touches_1_a_4_pour_les_termes_et_les_questions_pas_pour_le_bilan', () => {

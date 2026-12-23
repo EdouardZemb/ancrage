@@ -48,6 +48,12 @@ const t = TEXTES_COURS.de;
 const MODULES_ANNEXES = ['morphologie', 'schema', 'texte-annote', 'exercices', 'feuille'];
 /** Ce que la case « avec modules » mêle aux questions : pas les mots, qui viennent avec leurs chapitres. */
 const MODULES_MELES = ['schema', 'texte-annote', 'exercices', 'feuille'];
+const LIBELLES_MELES: Record<string, string> = {
+  schema: 'Schemata',
+  'texte-annote': 'Berichte',
+  exercices: 'Grammatik',
+  feuille: 'Arbeitsblätter',
+};
 
 /** Le contexte d'un examen de 20 questions (la taille par défaut du contenu est 30). */
 function contexteDe(
@@ -260,7 +266,7 @@ describe('Examen', () => {
       const chrono = screen.getByRole('checkbox', { name: 'mit Zeitlimit (45 s pro Frage)' });
       expect((chrono as HTMLInputElement).checked).toBe(true);
       const modules = screen.getByRole('checkbox', {
-        name: 'mit Schemata, Berichten, Grammatik und Arbeitsblättern',
+        name: 'auch Fragen aus: Schemata, Berichte, Grammatik, Arbeitsblätter',
       });
       expect((modules as HTMLInputElement).checked).toBe(true);
       const depart = screen.getByRole('button', { name: t.examen_starten }) as HTMLButtonElement;
@@ -397,7 +403,7 @@ describe('Examen', () => {
         <Examen />,
         contexteDeTest({ cours: coursSans(...MODULES_ANNEXES) }),
       );
-      expect(screen.queryByRole('checkbox', { name: t.examen_avec_modules })).toBeNull();
+      expect(screen.queryByRole('checkbox', { name: /^auch Fragen aus: / })).toBeNull();
       // Les autres choix y sont.
       expect(screen.getByRole('checkbox', { name: /Zeitlimit/ })).toBeTruthy();
       sans.unmount();
@@ -408,7 +414,7 @@ describe('Examen', () => {
         <Examen />,
         contexteDeTest({ cours: coursSans(...MODULES_MELES) }),
       );
-      expect(screen.queryByRole('checkbox', { name: t.examen_avec_modules })).toBeNull();
+      expect(screen.queryByRole('checkbox', { name: /^auch Fragen aus: / })).toBeNull();
       motsSeuls.unmount();
 
       // Un seul schéma, texte annoté, module d'exercices ou feuille suffit.
@@ -418,9 +424,34 @@ describe('Examen', () => {
           <Examen />,
           contexteDeTest({ cours: coursSans(...autres) }),
         );
-        expect(screen.getByRole('checkbox', { name: t.examen_avec_modules }), garde).toBeTruthy();
+        // La case ne nomme que ce module.
+        expect(
+          screen.getByRole('checkbox', { name: `auch Fragen aus: ${LIBELLES_MELES[garde]}` }),
+          garde,
+        ).toBeTruthy();
         rendu.unmount();
       }
+    });
+
+    it('la_consigne_ne_parle_de_mots_que_si_le_cours_en_a', () => {
+      const avec = rendreDansLeCours(<Examen />, contexteDeTest());
+      expect(screen.getByText(/Fachbegriffe eintippen und Wörter zerlegen\./)).toBeTruthy();
+      avec.unmount();
+
+      rendreDansLeCours(<Examen />, contexteDeTest({ cours: coursSans('morphologie') }));
+      expect(
+        screen.getByText(/in beide Richtungen und Fachbegriffe eintippen\. .* ab 4 bestanden\./),
+      ).toBeTruthy();
+      expect(screen.queryByText(/zerlegen/)).toBeNull();
+    });
+
+    it('cours_en_francais_case_et_consigne_en_francais', () => {
+      const cours = { ...coursSans('morphologie', 'texte-annote', 'feuille'), langue: 'fr' };
+      rendreDansLeCours(<Examen />, contexteDeTest({ cours }));
+      expect(
+        screen.getByRole('checkbox', { name: 'aussi des questions de : Schémas, Grammatik' }),
+      ).toBeTruthy();
+      expect(screen.getByText(/dans les deux sens et notions à écrire\./)).toBeTruthy();
     });
 
     it('sans_module_a_meler_le_choix_garde_de_les_meler_ne_change_pas_le_tirage', () => {
@@ -532,7 +563,7 @@ describe('Examen', () => {
             );
             break;
           case 'jeton':
-            expect(etiquette()).toBe(`Bericht · ${question.texte.titre}`);
+            expect(etiquette()).toBe(`Berichte · ${question.texte.titre}`);
             break;
           case 'exercice':
             expect(etiquette()).toBe(question.famille.libelle);
@@ -580,10 +611,9 @@ describe('Examen', () => {
       const attendue = composee(contexte);
       expect(attendue.questions.map((q) => q.genre)).toEqual(Array(5).fill('feuille'));
       rendreDansUnCoursVivant(<Examen />, contexte);
+      // Les parts des autres modules sont nulles : la case ne les nomme pas.
       expect(
-        screen.getByRole('checkbox', {
-          name: 'mit Schemata, Berichten, Grammatik und Arbeitsblättern',
-        }),
+        screen.getByRole('checkbox', { name: 'auch Fragen aus: Arbeitsblätter' }),
       ).toBeTruthy();
       demarrer();
 

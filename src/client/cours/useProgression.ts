@@ -182,7 +182,7 @@ async function jugerLesFiches(
 }
 
 /** Le jour local de l'appareil, maintenant. */
-function aujourdhuiLocal(): string {
+export function aujourdhuiLocal(): string {
   const maintenant = Date.now();
   return jourDe(horodatageLocal(maintenant));
 }

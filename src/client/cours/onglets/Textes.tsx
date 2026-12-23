@@ -157,7 +157,7 @@ function TextesDuModule(props: { module: ModuleServiDe<'texte-annote'> }) {
     <section>
       <div class="controls">
         <select
-          aria-label={t.textes_choix}
+          aria-label={module.titre}
           value={cle}
           onChange={(e) =>
             changerPreferences({
@@ -175,6 +175,7 @@ function TextesDuModule(props: { module: ModuleServiDe<'texte-annote'> }) {
         </select>
         <span class="progressline">
           {formater(t.textes_geschafft, {
+            module: module.titre,
             n: reussis(
               module.textes.map(({ id }) => id),
               etats,

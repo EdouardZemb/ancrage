@@ -38,8 +38,10 @@ export function controlerManuels(
   const connus = new Set(manuels?.map((manuel) => manuel.id));
   const chapitres = new Map<string, string>();
   for (const module of modules) {
+    // Seuls un chapitre de cartes et un schéma ont cette clé : ailleurs, rien à contrôler.
+    const { manuel }: { type: string; manuel?: string } = module;
     if (module.type === 'cartes') {
-      const ecrites = { manuel: module.manuel, chapitre: module.chapitre, unit: module.unit };
+      const ecrites = { manuel, chapitre: module.chapitre, unit: module.unit };
       for (const [cle, valeur] of Object.entries(ecrites)) {
         if (manuels === undefined && valeur !== undefined) {
           signaler(analyse, module.fichier, cle, MESSAGE_DE_TROP);
@@ -47,15 +49,11 @@ export function controlerManuels(
           signaler(analyse, module.fichier, cle, MESSAGE_ABSENTE);
         }
       }
-    } else if (module.type === 'schema') {
-      if (manuels === undefined && module.manuel !== undefined) {
-        signaler(analyse, module.fichier, 'manuel', MESSAGE_DE_TROP);
-      }
-    } else {
-      continue;
+    } else if (manuels === undefined && manuel !== undefined) {
+      signaler(analyse, module.fichier, 'manuel', MESSAGE_DE_TROP);
     }
-    if (manuels === undefined || module.manuel === undefined) continue;
-    if (!connus.has(module.manuel)) {
+    if (manuels === undefined || manuel === undefined) continue;
+    if (!connus.has(manuel)) {
       signaler(analyse, module.fichier, 'manuel', MESSAGE_INCONNU);
     } else {
       // Stryker disable next-line ConditionalExpression: seul `false` est équivalent, un
@@ -63,7 +61,7 @@ export function controlerManuels(
       // par le test du message « Chapitre 2 de ce manuel en double ».
       if (module.type !== 'cartes') continue;
       if (module.chapitre === undefined) continue;
-      const cle = `${module.manuel} ${module.chapitre}`;
+      const cle = `${manuel} ${module.chapitre}`;
       const premier = chapitres.get(cle);
       if (premier === undefined) {
         chapitres.set(cle, module.fichier);

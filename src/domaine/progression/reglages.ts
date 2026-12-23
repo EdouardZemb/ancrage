@@ -20,13 +20,12 @@ export const SEMAINE_MAX = 520;
 
 /** Une date qui existe, `AAAA-MM-JJ`. */
 export function estDateIso(texte: string): boolean {
-  const morceaux = /^(\d{4})-(\d{2})-(\d{2})$/.exec(texte);
+  const morceaux = /(\d{4})-(\d{2})-(\d{2})/.exec(texte);
   if (!morceaux) return false;
   const [annee, mois, jour] = morceaux.slice(1).map(Number);
-  const date = new Date(Date.UTC(annee, mois - 1, jour));
-  return (
-    date.getUTCFullYear() === annee && date.getUTCMonth() === mois - 1 && date.getUTCDate() === jour
-  );
+  // Un jour qui n'existe pas, comme le 30 février, se décale : la date ne se réécrit plus de même.
+  // Un texte qui déborde de la date non plus, d'où l'expression sans `^` ni `$`.
+  return new Date(Date.UTC(annee, mois - 1, jour)).toISOString().slice(0, 10) === texte;
 }
 
 /**

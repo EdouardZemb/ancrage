@@ -456,7 +456,8 @@ function ContenuDuCours(props: { personne: string; cours: string; onglet: Onglet
       }
       // L'écran quitté (une autre personne s'est connectée, par exemple), plus rien ne s'écrit.
       if (!actif || !monte.current) return;
-      // Inchangé : la copie de l'appareil est celle du serveur, déjà rangée.
+      // Inchangé : la copie lue plus haut est celle du serveur. Elle ne se range pas de nouveau : si
+      // une déconnexion l'a effacée entre-temps, elle doit le rester.
       const servi = lu === 'inchange' ? copie?.contenu : lu.contenu;
       if (!coursServiUtilisable(servi)) {
         // Un serveur d'une autre version : la copie de l'appareil reste, rien n'est rangé.

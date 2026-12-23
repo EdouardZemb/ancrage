@@ -887,6 +887,26 @@ describe('contenu inchangé (if-none-match)', () => {
     expect(await empreinteServie(creerAppDeTest([change]), jeton)).not.toBe(avant);
   });
 
+  it('le_contenu_se_prepare_une_seule_fois', async () => {
+    let lectures = 0;
+    const observe: Cours = {
+      ...COURS_SOURCE,
+      get leitner() {
+        lectures += 1;
+        return COURS_SOURCE.leitner;
+      },
+    };
+    const app = creerAppDeTest([observe]);
+    const { jeton } = lectrice();
+    const empreinte = await empreinteServie(app, jeton);
+    const apresLaPremiere = lectures;
+    expect(apresLaPremiere).toBeGreaterThan(0);
+
+    await demander(app, URL_SOURCE, jeton);
+    await relire(app, jeton, empreinte);
+    expect(lectures).toBe(apresLaPremiere);
+  });
+
   it('sans_droit_ou_pour_une_autre_personne_l_empreinte_ne_dit_rien', async () => {
     const app = creerAppDeTest();
     const { jeton } = lectrice();

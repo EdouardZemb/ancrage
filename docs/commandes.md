@@ -100,3 +100,30 @@ du cours » seulement quand la CLI en a trouvé un ; sinon, la recherche n'a pas
 lui, le hook bloque aussi s'il ne peut pas démarrer ou s'il plante (sans `node` 24 sur le PATH, par
 exemple), et alors toute commande Bash ou PowerShell : le remède passe par `!`, ou par
 l'installation de Node 24.
+
+## Le contrôle avant l'envoi : `scripts/avant-envoi.sh`
+
+Le hook git `pre-push`, géré par le modèle, lance `scripts/avant-envoi.sh` avec le distant et les
+références que git lui donne. Il ne dépend pas de l'endroit où la session Claude est ouverte, là où le
+hook ci-dessus ne joue que dans une session ouverte dans le clone (ancrage#134). Les deux se
+complètent : sur le poste, un envoi fait par une session est cherché deux fois, et le hook Claude voit
+aussi un envoi qui saute les hooks git.
+
+**Ce qu'il fait chercher.** Les commits que les branches de suivi du distant n'ont pas, par
+`node scripts/cours-absent.ts --envoi <distant> <sha>…`. Pour un distant donné par son adresse, il lit
+celles d'`origin`. Une suppression, ou une référence dont le distant a déjà tous les commits (une
+étiquette posée sur un commit de `main`), passe sans recherche. Le message d'un commit ou d'une
+étiquette n'est pas cherché.
+
+**Ce qu'il refuse.** Un texte du cours dans un des commits, même retiré par un commit suivant ; une
+recherche qui n'a pas tourné (dépôt de données, dépendances ou Node 24 absents) ; une référence qui
+n'est pas un commit ; une référence locale écrite avec une espace (`HEAD@{1 day ago}`), à nommer
+autrement. Dans une session cloud (`CLAUDE_CODE_REMOTE` à `true`), il refuse aussi une étiquette, qui
+est à Edouard, et un envoi sans la liste privée (`MOTIFS_INTERDITS`, ou
+`~/.config/modele-projet/motifs-interdits.txt`).
+
+**La pose des hooks.** Le script `prepare` de `package.json`, que lance `corepack pnpm install`, règle
+`core.hooksPath` sur `.githooks` dans le clone, worktrees compris. Il ne fait rien hors de la racine
+d'un clone (la construction de l'image), et n'échoue jamais. Un clone où rien n'est installé n'a aucun
+hook : installer avant le premier envoi. Un `--no-verify`, et une écriture par l'API de GitHub,
+échappent à ce contrôle.

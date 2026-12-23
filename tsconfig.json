@@ -18,6 +18,7 @@
     "vite.config.ts",
     "vitest.config.ts",
     "vitest.mutation.config.ts",
+    "scripts/avant-envoi.test.ts",
     "scripts/cours-absent.ts",
     "scripts/cours-absent.test.ts",
     "playwright.config.ts",

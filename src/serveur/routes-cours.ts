@@ -8,9 +8,14 @@
  * (409 `autre_personne`), après le contrôle des droits. Sans en-tête, aucun contrôle : un client
  * précaché d'une version précédente ne l'envoie pas.
  *
- * Le contenu d'un cours part avec son empreinte (`etag`). Le téléphone la garde avec sa copie et la
- * renvoie (`if-none-match`) : si le contenu n'a pas changé, la réponse est un 304 sans corps. Elle
- * vient après les deux contrôles : une empreinte n'ouvre rien, et ne dit rien d'un cours sans droit.
+ * Le contenu d'un cours part avec son empreinte, dans l'en-tête `x-ancrage-empreinte`. Le téléphone
+ * la garde avec sa copie et la renvoie dans le même en-tête : si le contenu n'a pas changé, la
+ * réponse est un 204, sans corps. Elle vient après les deux contrôles : une empreinte n'ouvre rien,
+ * et ne dit rien d'un cours sans droit.
+ *
+ * Ni `etag`, ni `if-none-match`, ni 304 : entre le téléphone et le serveur, le tunnel retire les
+ * en-têtes conditionnels d'une réponse qu'il ne met pas en cache (constaté au staging le
+ * 23/12/2026), et le contenu entier repartait à chaque ouverture.
  */
 import { createHash } from 'node:crypto';
 import type { FastifyPluginAsync } from 'fastify';
@@ -21,6 +26,9 @@ import { AUTRE_PERSONNE, autrePersonneNommee } from './entete-personne.js';
 
 // Ce qui est servi dépend des droits, relus à chaque requête : aucun cache ne doit le garder.
 const SANS_CACHE = 'no-store';
+
+/** L'empreinte d'un contenu : celle de la copie dans la requête, celle du serveur dans la réponse. */
+const ENTETE_EMPREINTE = 'x-ancrage-empreinte';
 
 /** Ce que la liste dit d'un cours. */
 function resume(cours: Cours) {
@@ -35,18 +43,11 @@ interface Servi {
 
 /**
  * L'empreinte est celle du corps servi : elle change avec le contenu, et avec une version du
- * serveur qui le sert sous une autre forme. Faible (`W/`), car un mandataire qui compresse la
- * réponse change ses octets : il affaiblit ou retire une empreinte forte.
+ * serveur qui le sert sous une autre forme.
  */
 function servir(cours: Cours): Servi {
   const corps = JSON.stringify(versCoursServi(cours));
-  return { corps, empreinte: `W/"${createHash('sha256').update(corps).digest('base64url')}"` };
-}
-
-/** L'en-tête `if-none-match` nomme-t-il `empreinte` ? Comparaison faible (RFC 9110, § 13.1.2). */
-function connue(entete: string | undefined, empreinte: string): boolean {
-  const sansFaiblesse = (valeur: string) => valeur.trim().replace(/^W\//, '');
-  return (entete ?? '').split(',').some((v) => sansFaiblesse(v) === sansFaiblesse(empreinte));
+  return { corps, empreinte: createHash('sha256').update(corps).digest('base64url') };
 }
 
 export const routesCours: FastifyPluginAsync = async (routes) => {
@@ -69,8 +70,8 @@ export const routesCours: FastifyPluginAsync = async (routes) => {
     const cours = coursAutorise(requete);
     if (autrePersonneNommee(requete)) return reponse.code(409).send(AUTRE_PERSONNE);
     const { corps, empreinte } = serviDe(cours);
-    reponse.header('etag', empreinte);
-    if (connue(requete.headers['if-none-match'], empreinte)) return reponse.code(304).send();
+    if (requete.headers[ENTETE_EMPREINTE] === empreinte) return reponse.code(204).send();
+    reponse.header(ENTETE_EMPREINTE, empreinte);
     return reponse.type('application/json; charset=utf-8').send(corps);
   });
 };

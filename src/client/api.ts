@@ -356,6 +356,9 @@ export async function listerCours(
   return liste;
 }
 
+/** L'empreinte d'un contenu : voir `src/serveur/routes-cours.ts`. */
+const ENTETE_EMPREINTE = 'x-ancrage-empreinte';
+
 /**
  * Ce que rend la lecture d'un cours : son contenu, avec l'empreinte que le serveur lui donne (aucune
  * pour un serveur de la version précédente), ou `inchange` : la copie dont on a envoyé l'empreinte
@@ -371,8 +374,8 @@ export type LectureDuCours = { contenu: unknown; empreinte: string | undefined }
  * de l'afficher.
  *
  * `connue` est l'empreinte de la copie de l'appareil : si le contenu n'a pas changé, le serveur le
- * dit sans le renvoyer (304). À ne passer que pour une copie qu'on sait afficher. Avec cet en-tête,
- * le navigateur laisse son propre cache de côté et rend le 304 tel quel.
+ * dit sans le renvoyer (204). À ne passer que pour une copie qu'on sait afficher. L'en-tête est à
+ * l'application, et non `if-none-match`, que le tunnel retire (`src/serveur/routes-cours.ts`).
  */
 export async function lireCours(
   id: string,
@@ -387,12 +390,15 @@ export async function lireCours(
     recuperer,
     {
       [ENTETE_PERSONNE]: personne,
-      ...(connue === undefined ? {} : { 'if-none-match': connue }),
+      ...(connue === undefined ? {} : { [ENTETE_EMPREINTE]: connue }),
     },
   );
-  if (connue !== undefined && reponse.status === 304) return 'inchange';
+  if (reponse.status === 204) {
+    if (connue === undefined) throw new ErreurApi(204, 'inconnue');
+    return 'inchange';
+  }
   const contenu = await lireLaReponse<unknown>(reponse);
-  return { contenu, empreinte: reponse.headers.get('etag') ?? undefined };
+  return { contenu, empreinte: reponse.headers.get(ENTETE_EMPREINTE) ?? undefined };
 }
 
 /** Une page du journal de la personne dans un cours (`GET /api/cours/:id/journal`). */

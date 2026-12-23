@@ -61,10 +61,10 @@ describe('cours local', () => {
     const cours = coursServiDeTest();
     expect(await copieDuCours(base, ALICE, cours.id)).toBeUndefined();
 
-    await enregistrerCours(base, ALICE, cours, 'W/"a"');
+    await enregistrerCours(base, ALICE, cours, 'a');
     expect(await copieDuCours(base, ALICE, cours.id)).toEqual({
       contenu: cours,
-      empreinte: 'W/"a"',
+      empreinte: 'a',
     });
     expect(await copieDuCours(base, BERTHE, cours.id)).toBeUndefined();
 
@@ -76,7 +76,7 @@ describe('cours local', () => {
 
     // Une copie que cette version ne sait pas afficher n'en est pas une.
     const ancienne = { ...coursServiParLaV030(), id: cours.id } as unknown as CoursServi;
-    await enregistrerCours(base, ALICE, ancienne, 'W/"a"');
+    await enregistrerCours(base, ALICE, ancienne, 'a');
     expect(await copieDuCours(base, ALICE, cours.id)).toBeUndefined();
   });
 

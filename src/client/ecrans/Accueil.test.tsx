@@ -132,24 +132,24 @@ describe('Accueil', () => {
   });
 
   it('un_contenu_inchange_garde_la_copie_et_se_compte', async () => {
-    await enregistrerCours(base, ALICE, servi(UN), 'W/"a"');
+    await enregistrerCours(base, ALICE, servi(UN), 'a');
     await ajouterEvenement(base, ALICE, due(UN));
     vi.mocked(lireCours).mockImplementation(async (id) =>
-      id === UN ? 'inchange' : lu(servi(id), 'W/"b"'),
+      id === UN ? 'inchange' : lu(servi(id), 'b'),
     );
     afficher();
     await attendre([`Kurs ${UN}Heute 1 fällig`, `Kurs ${DEUX}Noch nicht begonnen`]);
     expect(vi.mocked(lireCours).mock.calls).toEqual([
-      [UN, ALICE, 'W/"a"'],
+      [UN, ALICE, 'a'],
       [DEUX, ALICE, undefined],
     ]);
     expect(await copieDuCours(base, ALICE, UN)).toEqual({
       contenu: servi(UN),
-      empreinte: 'W/"a"',
+      empreinte: 'a',
     });
     expect(await copieDuCours(base, ALICE, DEUX)).toEqual({
       contenu: servi(DEUX),
-      empreinte: 'W/"b"',
+      empreinte: 'b',
     });
   });
 

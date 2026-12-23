@@ -227,7 +227,7 @@ describe('EcranCours', () => {
 
   it('contenu_inchange_la_copie_vaut_celle_du_serveur', async () => {
     const base = page.base as BaseLocale;
-    await enregistrerCours(base, ALICE, coursServiDeTest(), 'W/"a"');
+    await enregistrerCours(base, ALICE, coursServiDeTest(), 'a');
     // Une fiche corrigée depuis : sa saisie ne s'efface que d'après un contenu lu au serveur.
     await ecrireLaSaisie(
       base,
@@ -243,25 +243,25 @@ describe('EcranCours', () => {
     afficher();
 
     expect(await screen.findByRole('heading', { name: 'Übungskurs' })).toBeTruthy();
-    expect(lireCours).toHaveBeenCalledWith(ID, ALICE, 'W/"a"');
+    expect(lireCours).toHaveBeenCalledWith(ID, ALICE, 'a');
     await waitFor(async () => expect(await fichesAvecSaisies(base, ALICE, ID)).toEqual([]));
     expect(await copieDuCours(base, ALICE, ID)).toEqual({
       contenu: coursServiDeTest(),
-      empreinte: 'W/"a"',
+      empreinte: 'a',
     });
   });
 
   it('contenu_change_range_avec_son_empreinte', async () => {
     const base = page.base as BaseLocale;
-    await enregistrerCours(base, ALICE, { ...coursServiDeTest(), titre: 'Alt' }, 'W/"a"');
-    vi.mocked(lireCours).mockResolvedValue(lu(coursServiDeTest(), 'W/"b"'));
+    await enregistrerCours(base, ALICE, { ...coursServiDeTest(), titre: 'Alt' }, 'a');
+    vi.mocked(lireCours).mockResolvedValue(lu(coursServiDeTest(), 'b'));
 
     afficher();
 
     expect(await screen.findByRole('heading', { name: 'Übungskurs' })).toBeTruthy();
     expect(await copieDuCours(base, ALICE, ID)).toEqual({
       contenu: coursServiDeTest(),
-      empreinte: 'W/"b"',
+      empreinte: 'b',
     });
   });
 
@@ -339,7 +339,7 @@ describe('EcranCours', () => {
       personne: ALICE,
       id: ID,
       contenu: coursServiParLaV030() as unknown as CoursServi,
-      empreinte: 'W/"a"',
+      empreinte: 'a',
     });
     const reseau = enAttente<LectureDuCours>();
     vi.mocked(lireCours).mockReturnValue(reseau.promesse);

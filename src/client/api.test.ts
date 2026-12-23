@@ -400,32 +400,33 @@ describe('cours et journal', () => {
 
   it('lire_cours_rend_le_contenu_et_son_empreinte', async () => {
     const avec = faux(
-      () => new Response('{"id":"cs000001"}', { status: 200, headers: { etag: 'W/"b"' } }),
+      () =>
+        new Response('{"id":"cs000001"}', { status: 200, headers: { 'x-ancrage-empreinte': 'b' } }),
     );
-    expect(await lireCours('cs000001', 'p-alice', 'W/"a"', avec.recuperer)).toEqual({
+    expect(await lireCours('cs000001', 'p-alice', 'a', avec.recuperer)).toEqual({
       contenu: { id: 'cs000001' },
-      empreinte: 'W/"b"',
+      empreinte: 'b',
     });
     expect(avec.appels[0]?.init?.headers).toEqual({
       'x-ancrage-personne': 'p-alice',
-      'if-none-match': 'W/"a"',
+      'x-ancrage-empreinte': 'a',
     });
 
     // Un serveur de la version précédente ne donne pas d'empreinte.
     const sans = faux(() => json({ id: 'cs000001' }));
-    expect(await lireCours('cs000001', 'p-alice', 'W/"a"', sans.recuperer)).toEqual({
+    expect(await lireCours('cs000001', 'p-alice', 'a', sans.recuperer)).toEqual({
       contenu: { id: 'cs000001' },
       empreinte: undefined,
     });
   });
 
-  it('lire_cours_304_inchange_seulement_si_une_empreinte_est_partie', async () => {
-    const { recuperer } = faux(() => new Response(null, { status: 304 }));
+  it('lire_cours_204_inchange_seulement_si_une_empreinte_est_partie', async () => {
+    const { recuperer } = faux(() => new Response(null, { status: 204 }));
 
-    expect(await lireCours('cs000001', 'p-alice', 'W/"a"', recuperer)).toBe('inchange');
+    expect(await lireCours('cs000001', 'p-alice', 'a', recuperer)).toBe('inchange');
     expect(
       await lireCours('cs000001', 'p-alice', undefined, recuperer).catch((e) => e),
-    ).toMatchObject({ statut: 304, code: 'inconnue' });
+    ).toMatchObject({ statut: 204, code: 'inconnue' });
   });
 
   it('liste_et_contenu_d_une_autre_personne_409', async () => {

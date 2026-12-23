@@ -800,7 +800,7 @@ parcours('invitation_passkey_reconnexion_et_lien_de_secours', async ({ telephone
         /^\/api\/cours\/[^/]+$/.test(new URL(reponse.url()).pathname),
       );
       await pageControlee(page);
-      expect((await relecture).status(), 'statut de la relecture du cours').toBe(304);
+      expect((await relecture).status(), 'statut de la relecture du cours').toBe(204);
       await surLeCours(page, origine);
       await ouvrirOnglet(page, 'apercu');
       await expect.poll(() => reponsesDuJour(page), { message: 'réponses du jour' }).toBe(3);

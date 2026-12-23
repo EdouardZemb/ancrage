@@ -36,7 +36,7 @@ on:
       - 'src/serveur/journal/depot-journal.ts'
       - 'src/serveur/journal/evenements.fixture.ts'
       - 'stryker.config.json'
-      - 'vitest.config.ts'
+      - 'vitest.commun.config.ts'
       - 'vitest.mutation.config.ts'
       - 'scripts/mutation-groupe.mjs'
       - 'scripts/survivants.ts'

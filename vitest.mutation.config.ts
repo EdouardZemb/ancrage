@@ -1,5 +1,5 @@
 import { configDefaults, defineConfig, mergeConfig } from 'vitest/config';
-import base from './vitest.config.js';
+import commun from './vitest.commun.config.js';
 
 // La configuration que lit Stryker (`stryker.config.json`). Elle retire les tests des outils du
 // poste (`src/outillage/memoire/`) : ils rejouent des journaux entiers à travers les fichiers mutés
@@ -13,9 +13,10 @@ import base from './vitest.config.js';
 // rejeux, dix recalculs par algorithme), si bien que chaque mutant de `seances/`, de `progression/`
 // et de `journal/` les relancerait, et presque aucun n'y meurt. Ils restent dans `pnpm test` et en CI.
 export default mergeConfig(
-  base,
+  commun,
   defineConfig({
     test: {
+      include: ['src/**/*.test.{ts,tsx}', 'scripts/*.test.ts'],
       exclude: [
         ...configDefaults.exclude,
         'src/outillage/memoire/**',

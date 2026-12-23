@@ -359,6 +359,13 @@ async function renommerPendantQueBertheSeConnecte(): Promise<void> {
   fireEvent.click(screen.getByRole('button', { name: de.enregistrer }));
 }
 
+// Un appel encore en vol quand un test finit part après le retrait du faux serveur
+// (`vi.unstubAllGlobals`) : il retrouve ce `fetch`, sans réseau, et non le vrai, qui chercherait un
+// serveur sur le port 3000 et écrirait `ECONNREFUSED` dans la sortie des tests.
+globalThis.fetch = async () => {
+  throw new TypeError('Failed to fetch');
+};
+
 beforeEach(async () => {
   page.base = await ouvrirBaseDeTest();
   serveur = {

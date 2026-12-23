@@ -37,8 +37,8 @@ trop pauvre en choix, et la Prüfung passe par la mutation. Avant lui, le lot P1
 l'accueil liste les cours d'une personne qui en a plusieurs, avec ce qui est dû dans chacun ; son
 essai au téléphone, sur le staging, reste à faire. Avant encore, le lot N1 (ancrage#150) : un cours
 relie ses cartes par `emploie`, et `contenus:verifier` contrôle ces liens. Un cours monté ne les
-écrit qu'à partir de la version qui suit celle qui les connaît. La suite de sa piste est le lot «
-ordre et aide » (`docs/conception/piste-comprendre.md`). Et avant, le lot F4
+écrit qu'à partir de la version qui suit celle qui les connaît. La suite de sa piste est le lot
+« ordre et aide » (`docs/conception/piste-comprendre.md`). Et avant, le lot F4
 (EdouardZemb/ancrage-donnees#176) : l'apprenante remplit la fiche de la semaine suivante avant sa
 correction, ses saisies restent sur le téléphone, et l'application les juge quand la fiche corrigée
 arrive. La `v0.26.0`, en prod, accepte le type et le mode ; la version qui les montre est sur le

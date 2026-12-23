@@ -90,7 +90,7 @@ export type GroupeDeModule = 'schemas' | 'textes' | 'exercices' | 'feuilles';
 
 /**
  * Les modules que l'examen de ce cours peut mêler aux cartes, dans l'ordre du résultat : le module
- * est là, et sa part du tirage n'est pas nulle. Vide, le choix `avecModules` ne change rien au
+ * a de quoi poser une question, et sa part du tirage n'est pas nulle. Vide, le choix `avecModules` ne change rien au
  * tirage. Les mots de la morphologie n'en sont pas : ils viennent avec leurs chapitres, que les
  * modules soient demandés ou non. L'écran ne propose le choix que si la liste n'est pas vide, et y
  * nomme ces modules (P1-D5).
@@ -99,9 +99,17 @@ export function modulesDeLExamen(cours: CoursPrepare): GroupeDeModule[] {
   const tirage = cours.examen?.tirage;
   if (tirage === undefined) return [];
   const possibles: [GroupeDeModule, boolean][] = [
-    ['schemas', cours.schemas.length > 0 && tirage.schema > 0],
-    ['textes', cours.textes !== undefined && tirage.texte > tirage.schema],
-    ['exercices', cours.exercices !== undefined && tirage.exercice > tirage.texte],
+    ['schemas', cours.schemas.some((s) => s.points.length > 0) && tirage.schema > 0],
+    [
+      'textes',
+      (cours.textes?.textes.some((texte) => jetonsDuTexte(texte).length > 0) ?? false) &&
+        tirage.texte > tirage.schema,
+    ],
+    [
+      'exercices',
+      (cours.exercices?.familles.some((f) => f.exercices.length > 0) ?? false) &&
+        tirage.exercice > tirage.texte,
+    ],
     [
       'feuilles',
       feuillesTirees(cours) && elementsTirables(cours.feuilles, GENRES_TIRABLES).length > 0,

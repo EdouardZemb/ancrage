@@ -20,6 +20,8 @@ import { EXEMPLE, poserLeVoisin, VOISIN } from '../voisin/poser.js';
 import type { VersionServie } from './aide-versions.js';
 import { compteNeufSurHeute } from './compte-neuf.js';
 
+test.use({ locale: 'de-DE' });
+
 const de = textes.de;
 const fr = TEXTES_COURS.fr;
 
@@ -38,7 +40,6 @@ async function repondreDans(
   await ligne(page, cours).click();
   await expect(page).toHaveURL(new RegExp(`/cours/${cours.id}/heute$`));
   await expect(page.getByRole('heading', { name: cours.titre })).toBeVisible();
-  await sansDefilementHorizontal(page);
   await repondreGewusst(page, n, t);
 }
 
@@ -51,7 +52,11 @@ async function revenirAuxCours(page: Page): Promise<void> {
 /** Le nombre de réponses que le serveur a dans le journal d'un cours, et les cours qu'elles nomment. */
 function journalDuServeur(page: Page, cours: string): Promise<{ n: number; cours: string[] }> {
   return page.evaluate(async (id) => {
-    const reponse = await fetch(`/api/cours/${id}/journal?depuis=0`);
+    const moi = (await (await fetch('/api/moi')).json()) as { id: string };
+    const reponse = await fetch(`/api/cours/${id}/journal?depuis=0`, {
+      headers: { 'x-ancrage-personne': moi.id },
+    });
+    if (!reponse.ok) throw new Error(`journal : ${reponse.status}`);
     const { evenements } = (await reponse.json()) as { evenements: { cours: string }[] };
     return { n: evenements.length, cours: [...new Set(evenements.map((e) => e.cours))] };
   }, cours);
@@ -80,8 +85,11 @@ test('deux_cours_en_ligne_puis_hors_ligne_chacun_son_journal', async ({ page }) 
 
   await test.step('2. une réponse dans le premier, puis le retour à la liste', async () => {
     await repondreDans(page, EXEMPLE, 1, TEXTES_COURS.de);
+    // En ligne seulement : la mesure attend la version du serveur, au pied de page.
+    await sansDefilementHorizontal(page);
     await revenirAuxCours(page);
-    await expect(ligne(page, EXEMPLE)).toContainText('Heute');
+    // Une carte sue ne revient pas le jour même.
+    await expect(ligne(page, EXEMPLE)).toContainText(de.accueil_rien);
     await expect(ligne(page, VOISIN)).toContainText(de.accueil_pas_commence);
     await expect
       .poll(() => journalDuServeur(page, EXEMPLE.id))
@@ -109,11 +117,13 @@ test('deux_cours_en_ligne_puis_hors_ligne_chacun_son_journal', async ({ page }) 
 
   await test.step('5. toujours hors ligne, une réponse de plus dans le premier', async () => {
     await revenirAuxCours(page);
-    await expect(ligne(page, VOISIN)).toContainText('Heute');
+    await expect(ligne(page, VOISIN)).toContainText(de.accueil_rien);
     await repondreDans(page, EXEMPLE, 1, TEXTES_COURS.de);
     await revenirAuxCours(page);
   });
 
+  // Par l'accueil ou par la synchronisation d'arrière-plan, qu'un navigateur peut lancer d'abord :
+  // l'écoute `online` de l'accueil est gardée par `Accueil.test.tsx`.
   await test.step('6. le réseau revient : chaque journal reçoit ses réponses', async () => {
     await retourDuReseau(page);
     await expect

@@ -831,6 +831,23 @@ it('avec_modules_possible_si_une_feuille_a_un_element_tirable', () => {
   expect(premiere(sansTirable, { avecModules: true }, [0.5, 0.3]).genre).toBe('carte');
 });
 
+it('un_module_vide_n_est_pas_de_l_examen', () => {
+  // Le format accepte un module sans rien à poser : la case de l'examen ne le nomme pas.
+  const servi = coursServiDeTest();
+  const vides = preparerCours({
+    ...servi,
+    modules: servi.modules.map((m) => {
+      if (m.type === 'schema') return { ...m, points: [] };
+      if (m.type === 'texte-annote') return { ...m, textes: [] };
+      if (m.type === 'exercices') {
+        return { ...m, familles: m.familles.map((f) => ({ ...f, exercices: [] })) };
+      }
+      return m;
+    }),
+  });
+  expect(modulesDeLExamen(vides)).toEqual(['feuilles']);
+});
+
 it('modules_de_l_examen_dans_l_ordre_du_cours', () => {
   // Les noms sont ceux des groupes du résultat : l'écran en tire les mêmes libellés.
   expect(modulesDeLExamen(cours)).toEqual(['schemas', 'textes', 'exercices', 'feuilles']);

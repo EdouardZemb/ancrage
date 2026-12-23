@@ -108,9 +108,29 @@ describe('Accueil', () => {
       `/cours/${UN}/heute`,
       `/cours/${DEUX}/heute`,
     ]);
-    // Le contenu qui manquait est rangé pour le hors-ligne ; l'autre n'est pas relu.
-    expect(vi.mocked(lireCours).mock.calls).toEqual([[DEUX, ALICE]]);
+    // Le contenu qui manquait est rangé pour le hors-ligne.
     expect(await coursLocal(base, ALICE, DEUX)).toEqual(servi(DEUX));
+  });
+
+  it('le_contenu_publie_depuis_est_compte', async () => {
+    // La copie de l'appareil n'a aucun module : la réponse, venue d'ailleurs, n'y a pas d'élément.
+    await enregistrerCours(base, ALICE, { ...servi(UN), modules: [] });
+    await ajouterEvenement(base, ALICE, due(UN));
+    afficher();
+    await attendre([`Kurs ${UN}Heute 1 fällig`, `Kurs ${DEUX}Noch nicht begonnen`]);
+    expect(await coursLocal(base, ALICE, UN)).toEqual(servi(UN));
+  });
+
+  it('une_panne_sur_un_cours_ne_prive_pas_les_autres_de_leur_compte', async () => {
+    const journal = vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.mocked(synchroniserCours).mockImplementation(async (b, personne, cours) => {
+      if (cours === UN) throw new Error('panne inventée');
+      await recevoirEvenements(b, personne, cours, [], 0);
+      return { etat: 'a_jour', enAttente: 0 };
+    });
+    afficher();
+    await attendre([`Kurs ${UN}Noch nicht auf diesem Gerät`, `Kurs ${DEUX}Noch nicht begonnen`]);
+    expect(journal).toHaveBeenCalledTimes(1);
   });
 
   it('la_synchronisation_fait_recompter', async () => {

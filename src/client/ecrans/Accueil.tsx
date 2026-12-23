@@ -10,8 +10,10 @@
  * rangée (R36) : si la session est celle d'une autre, le serveur ne rend rien, rien n'est rangé, et
  * l'application passe en reconnexion.
  *
- * Un tour dit d'abord ce que l'appareil sait. Puis, la liste venue du réseau, il prend cours par
- * cours le contenu qui manque, synchronise le journal, et recompte. Un tour neuf (le retour du
+ * Un tour dit d'abord ce que l'appareil sait. Puis, la liste venue du réseau, il relit cours par
+ * cours le contenu, comme l'écran d'un cours à son ouverture (sans quoi une carte publiée depuis ne
+ * serait pas comptée), synchronise le journal, et recompte. Une panne sur un cours ne prive pas les
+ * autres de leur compte. Un tour neuf (le retour du
  * réseau, un autre jour) périme le précédent, et l'écran quitté le périme aussi : il n'écrit alors
  * plus rien, ni liste, ni contenu, et ne passe pas au cours suivant. L'écran est propre à une
  * personne : sa clé la contient (`App.tsx`), comme celle d'un cours.
@@ -29,12 +31,7 @@ import { surRetourUnAutreJour } from '../retour-du-jour.js';
 import { cheminDOuverture, destinationDeLAccueil, naviguer } from '../routeur.js';
 import { baseDeLaPage } from '../stockage/base-de-la-page.js';
 import type { BaseLocale } from '../stockage/base-locale.js';
-import {
-  coursLocal,
-  enregistrerCours,
-  enregistrerListe,
-  listeLocale,
-} from '../stockage/cours-local.js';
+import { enregistrerCours, enregistrerListe, listeLocale } from '../stockage/cours-local.js';
 import { synchroniserCours } from '../synchro.js';
 import type { CleTexte } from '../textes.js';
 
@@ -63,15 +60,13 @@ interface Tour {
   perdreLaSession(): void;
 }
 
-/** Range le contenu du cours, si l'appareil n'en a pas de copie lisible. */
+/** Range le contenu du cours tel que le serveur le sert aujourd'hui. */
 async function prendreLeContenu(
   base: BaseLocale,
   personne: string,
   id: string,
   tour: Tour,
 ): Promise<void> {
-  if (coursServiUtilisable(await coursLocal(base, personne, id))) return;
-  if (!tour.actif()) return;
   const lu: unknown = await lireCours(id, personne);
   if (tour.actif() && coursServiUtilisable(lu)) await enregistrerCours(base, personne, lu);
 }
@@ -137,17 +132,26 @@ async function faireLeTour(personne: string, tour: Tour): Promise<void> {
     for (const { id } of cours) tour.dire(id, { etat: 'absent' });
     return;
   }
-  try {
-    for (const { id } of cours) {
+  for (const { id } of cours) {
+    await sansArreterLeTour(async () => {
       tour.dire(id, await etatSurLAppareil(base, personne, id, aujourdhuiLocal()));
-    }
-    if (!duReseau) return;
-    for (const { id } of cours) {
-      if (!tour.actif() || !(await mettreAJour(base, personne, id, tour))) return;
-    }
+      return true;
+    });
+  }
+  if (!duReseau) return;
+  for (const { id } of cours) {
+    if (!tour.actif()) return;
+    if (!(await sansArreterLeTour(() => mettreAJour(base, personne, id, tour)))) return;
+  }
+}
+
+/** Une panne du stockage ou d'un calcul sur un cours : son lien reste, et le tour continue. */
+async function sansArreterLeTour(faire: () => Promise<boolean>): Promise<boolean> {
+  try {
+    return await faire();
   } catch (erreur) {
-    // Une panne du stockage ou d'un calcul : la liste reste, ses liens mènent aux cours.
     console.error('ancrage : l’accueil n’a pas pu compter ce qui est dû', erreur);
+    return true;
   }
 }
 
@@ -230,11 +234,11 @@ export function Accueil(props: { personne: string }) {
       <h2>{t.cours_titre}</h2>
       {cours.length === 0 && <p>{t.cours_aucun}</p>}
       <nav class="menu" aria-label={t.cours_titre} data-testid="accueil-cours">
-        {cours.map(({ id, titre }) => {
+        {cours.map(({ id, titre, langue }) => {
           const etat = etats.get(id);
           return (
             <LienInterne key={id} vers={cheminDOuverture(id)}>
-              {titre}
+              <span lang={langue}>{titre}</span>
               <span class="detail">{etat === undefined ? '…' : texteDeLEtat(t, etat)}</span>
             </LienInterne>
           );

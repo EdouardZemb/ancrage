@@ -7,8 +7,7 @@ import commun from './vitest.commun.config.js';
 //   processus (`isolate: false`), et un module déjà chargé ne se recharge pas. Le ménage entre deux
 //   fichiers est dans `src/outillage/menage.fixture.ts`.
 // - `isole` : un processus par fichier. Le client (un DOM et des faux globaux par fichier), les
-//   scripts, et les fichiers de `REMPLACENT_UN_MODULE`. Un test du client n'y atteint aucun serveur
-//   (`src/client/sans-reseau.fixture.ts`).
+//   scripts, et les fichiers de `REMPLACENT_UN_MODULE`.
 
 // `vi.mock` vaut pour tout le processus : un module déjà chargé par un autre fichier lui échappe.
 const REMPLACENT_UN_MODULE = [
@@ -41,7 +40,6 @@ export default mergeConfig(
               'scripts/*.test.ts',
               ...REMPLACENT_UN_MODULE,
             ],
-            setupFiles: ['src/client/sans-reseau.fixture.ts'],
           },
         },
       ],

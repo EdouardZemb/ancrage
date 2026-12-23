@@ -33,7 +33,9 @@ const SENS = { direct: 'sens direct', inverse: 'sens inverse' } as const;
 
 /**
  * Les questions à choix d'un module. Le vrai/faux n'en est pas (deux options y sont voulues), ni le
- * QCM d'une feuille ou la question sur un texte, dont le schéma fixe déjà les distracteurs.
+ * QCM d'une feuille ou la question sur un texte, dont le schéma fixe déjà les distracteurs. Un
+ * classement et un appariement non plus : ils se jugent sur toute la tâche, et leurs catégories et
+ * leurs paires sont celles du papier.
  */
 function questionsAuChoix(module: Module, cours: CoursPrepare): QuestionAuChoix[] {
   switch (module.type) {
@@ -47,17 +49,27 @@ function questionsAuChoix(module: Module, cours: CoursPrepare): QuestionAuChoix[
         precision: SENS[unite.sens],
       }));
     }
-    case 'morphologie':
+    case 'morphologie': {
+      // Un morphème ne se demande que dans un mot qui l'emploie, et un mot entier que dans la Prüfung.
+      const employes = new Set(module.mots.flatMap((mot) => mot.segments.map((s) => s.morpheme)));
+      const mots = module.mots.filter(() => cours.examen !== undefined);
       return [
-        ...module.morphemes.map((morpheme, rang) => ({
-          lieu: `morphemes[${rang}]`,
-          options: optionsDeSens(morpheme, module.morphemes, HASARD),
-        })),
-        ...module.mots.map((mot, rang) => ({
+        ...module.morphemes.flatMap((morpheme, rang) =>
+          employes.has(morpheme.id)
+            ? [
+                {
+                  lieu: `morphemes[${rang}]`,
+                  options: optionsDeSens(morpheme, module.morphemes, HASARD),
+                },
+              ]
+            : [],
+        ),
+        ...mots.map((mot, rang) => ({
           lieu: `mots[${rang}]`,
           options: optionsDeMot(mot, module.mots, HASARD),
         })),
       ];
+    }
     case 'schema':
       return module.points.map((_, rang) => ({
         lieu: `points[${rang}]`,
@@ -73,15 +85,20 @@ function questionsAuChoix(module: Module, cours: CoursPrepare): QuestionAuChoix[
       );
     }
     case 'exercices':
-      return module.familles.flatMap((famille, rang) =>
-        famille.exercices.flatMap(({ options }, n) =>
-          options === undefined ? [] : [{ lieu: `familles[${rang}].exercices[${n}]`, options }],
-        ),
-      );
+      return module.familles.flatMap(({ exercices }, rang) => {
+        // Des options que toute la famille partage se disent une fois.
+        const listes = new Set(exercices.map(({ options }) => JSON.stringify(options)));
+        const commune = exercices.length > 1 && listes.size === 1;
+        return (commune ? exercices.slice(0, 1) : exercices).flatMap(({ options }, n) =>
+          options === undefined
+            ? []
+            : [{ lieu: `familles[${rang}]${commune ? '' : `.exercices[${n}]`}`, options }],
+        );
+      });
     case 'feuille':
       return module.parties.flatMap((partie, rang) =>
         partie.taches.flatMap((tache, n) =>
-          // Stryker disable next-line ConditionalExpression: le genre seul est équivalent, aucune autre tâche n'a de liste ; la condition entière est tenue par `liste_de_deux_mots_signalee_une_fois_pour_sa_tache`
+          // Stryker disable next-line ConditionalExpression: le genre seul est équivalent, aucune autre tâche n'a de liste ; la condition entière et la présence de la liste sont tenues par `liste_de_deux_mots_signalee_une_fois_pour_sa_tache`
           tache.genre === 'trous' && tache.liste !== undefined
             ? [{ lieu: `parties[${rang}].taches[${n}].liste`, options: tache.liste }]
             : [],

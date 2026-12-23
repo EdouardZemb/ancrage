@@ -51,7 +51,7 @@ it('deux_cartes_de_meme_reponse_ne_font_qu_une_option', () => {
   // Trois cartes, mais deux définitions : c'est le compte des options montrées qui juge. En sens
   // inverse, les deux termes de la même définition sont justes l'un pour l'autre.
   const fichiers = exempleDeCours();
-  fichiers.set(CARTES_2, `${fichiers.get(CARTES_2)}${carte('q0q0q0q1', 'anti-', 'gegen')}`);
+  fichiers.set(CARTES_2, `${fichiers.get(CARTES_2)}${carte('q0q0q0q1', 'zimbo-', 'gegen')}`);
 
   expect(
     avertissements(fichiers)
@@ -97,6 +97,21 @@ it('morpheme_et_mot_pauvres_signales', () => {
   expect(dits[3].message).toContain('options montrées, 2 ;');
 });
 
+it('morpheme_sans_mot_et_mot_sans_examen_jamais_demandes', () => {
+  const morphologie = 'essai/morphologie.yaml';
+  const libre = modifier(
+    exempleDeCours(),
+    morphologie,
+    'mots:\n',
+    '  - id: "q0q0q0q3"\n    categorie: "p"\n    forme: "zimbo-"\n    sens: "seitlich"\nmots:\n',
+  );
+  expect(lieux(libre, morphologie)).not.toContain('morphemes[3]');
+
+  const sansExamen = modifier(exempleDeCours(), 'essai/cours.yaml', '  - "examen.yaml"\n', '');
+  sansExamen.delete('essai/examen.yaml');
+  expect(lieux(sansExamen, morphologie)).toEqual(['morphemes[0]', 'morphemes[1]', 'morphemes[2]']);
+});
+
 it('schema_de_deux_points_signale_de_trois_non', () => {
   const schema = 'essai/schemas/muster.yaml';
   expect(lieux(exempleDeCours(), schema)).toEqual([]);
@@ -137,6 +152,34 @@ it('exercice_a_deux_options_signale_celui_a_taper_jamais', () => {
     '        reponse: "Musteri"\n        options: ["Musteri", "Musterus"]\n',
   );
   expect(lieux(deux, exercices)).toEqual(['familles[1].exercices[0]']);
+});
+
+it('options_de_famille_signalees_une_fois', () => {
+  const exercices = 'essai/exercices.yaml';
+  const deux = () =>
+    modifier(exempleDeCours(), exercices, '["der", "die", "das"]', '["der", "die"]');
+  expect(lieux(deux(), exercices)).toEqual(['familles[0]']);
+
+  // Une liste propre à un exercice : chacun se dit à son lieu.
+  const propre = modifier(
+    deux(),
+    exercices,
+    '        reponse: "die"\n',
+    '        reponse: "die"\n        options: ["die", "das"]\n',
+  );
+  expect(lieux(propre, exercices)).toEqual([
+    'familles[0].exercices[0]',
+    'familles[0].exercices[1]',
+  ]);
+
+  // Un seul exercice : son lieu est plus précis que celui de sa famille.
+  const seul = modifier(
+    deux(),
+    exercices,
+    '      - id: "301zktwp"\n        invite: "___ Probela"\n        reponse: "die"\n        regle: "Endung -a: Artikel die"\n',
+    '',
+  );
+  expect(lieux(seul, exercices)).toEqual(['familles[0].exercices[0]']);
 });
 
 it('liste_de_deux_mots_signalee_une_fois_pour_sa_tache', () => {

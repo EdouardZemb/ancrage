@@ -294,7 +294,7 @@ function questionDExercice(
   if (exercices === undefined || exercices.familles.every((f) => f.exercices.length === 0)) {
     return undefined;
   }
-  // Stryker disable next-line StringLiteral: équivalent, un code que le module n'a pas mélange les familles
+  // Stryker disable next-line StringLiteral: équivalent, un code que le module n'a pas mélange les familles, et aucune n'a un code vide
   const { famille, exercice } = choisirExercice(exercices, etats, 'mix', hasard);
   return {
     cle: `exercice:${exercice.id}`,

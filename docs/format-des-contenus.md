@@ -1240,7 +1240,7 @@ lance la commande depuis le clone de ce dépôt, avec le dépôt de données à 
   dépôt du contenu, même si on lance la commande depuis un autre dépôt.
   Sur un contenu valide, il avertit, sans échouer, de chaque question à choix qui montre moins de
   trois options (deux dans un chapitre de deux cartes, une liste de deux mots) : elle se devine. Un
-  vrai/faux n'est pas compté, ni une fiche à venir. L'avertissement dit le fichier et le lieu ;
+  vrai/faux n'est pas compté, ni un classement, ni un appariement, ni une fiche à venir. L'avertissement dit le fichier et le lieu ;
   `verifier-contenu`, avant une mise en ligne, n'en dit rien.
 - `corepack pnpm contenus:reference --references <dossier>` régénère l'instantané
   `<cours>.reference.json`, et celui de la notice composée, `notice.json`, dans `<dossier>` ; leur

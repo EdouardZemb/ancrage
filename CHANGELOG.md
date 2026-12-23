@@ -10,6 +10,22 @@ Les entrées d'avant le lot S3 racontent des lots passés dans le dépôt d'orig
 données : leurs renvois `ancrage-donnees#NNN` désignent ses issues, qui y restent, et leurs chemins
 `instance/…` sont ceux d'alors.
 
+## Lot L1 — 2026-12-23
+
+Le lot L1 rend les couleurs lisibles et fait annoncer les réponses (ancrage#11). Ses décisions sont
+dans `docs/conception/lot-l1.md` :
+- cinq couleurs du mode clair foncent : liens, pastilles, verdicts et texte discret passent au
+  contraste de 4,5:1 ; un test lit `styles.css` et refuse une couleur trop pâle, dans les deux modes
+  (L1-D1 à L1-D3) ;
+- après une réponse, un lecteur d'écran dit si elle est juste et donne la bonne, dans les cartes, le
+  quiz, les exercices, les mots, les schémas, les textes et les fiches ; une carte à retourner dit sa
+  question, puis sa réponse, et le pré-test reste neutre (L1-D4 à L1-D8).
+
+À l'écran, rien ne change hors des couleurs. Le passage « Avant encore, le lot N1 (ancrage#150) : un
+cours relie ses cartes par `emploie`, et `contenus:verifier` contrôle ces liens. Un cours monté ne les
+écrit qu'à partir de la version qui suit celle qui les connaît. La suite de sa piste est le lot
+« ordre et aide » (`docs/conception/piste-comprendre.md`). » sort de l'« État ».
+
 ## Lot Q1 — 2026-12-23
 
 Le lot Q1 signale une question trop pauvre en choix, et garde la composition de la Prüfung

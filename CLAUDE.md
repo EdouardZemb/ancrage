@@ -17,14 +17,14 @@ fait en français.
 Ce dépôt porte le code d'ancrage depuis la scission (lot S3, ancrage-donnees#186) : il est né le
 07/11/2026 d'un seul commit, d'après `modele-projet`, de nature `code` (M-0006). L'instance (le
 cours, les valeurs, l'hôte, les secrets chiffrés) vit au dépôt de données, `ancrage-donnees`. Ce que
-chaque lot a livré, du lot 1a au lot M12, est dans le journal, [`CHANGELOG.md`](CHANGELOG.md) ; ses
+chaque lot a livré, du lot 1a au lot F4, est dans le journal, [`CHANGELOG.md`](CHANGELOG.md) ; ses
 décisions numérotées, dans `docs/conception/lot-<n>.md`.
 
 **Ce qui est en service.**
 - La prod suit la plus haute étiquette `vX.Y.Z` d'ici et la plus haute `donnees-AAAA.MM.JJ.n` des
   données, sur `https://ancrage.<domaine>` ; la version en ligne se lit sur `/api/sante`.
-- Le staging suit `main` d'ici et la branche des données que nomme son env, sur
-  `https://ancrage-staging.<domaine>`.
+- Le staging suit `main` d'ici et `main` des données, sur `https://ancrage-staging.<domaine>` : il
+  est l'aperçu de la prochaine étiquette.
 - Le cours de l'instance est monté depuis le dépôt de données ; l'image ne porte que le cours
   d'exemple (ADR-0011).
 
@@ -32,23 +32,25 @@ décisions numérotées, dans `docs/conception/lot-<n>.md`.
 l'enseignante est donné, et le cours s'ouvre sans relecture préalable, par la dérogation écrite dans
 son manifeste (invariant 9). Reste l'ouverture, par les gestes d'ancrage-donnees#9.
 
-**La dernière chose faite** est le lot M12 (ancrage#110) : dans « Heute », un lien arrête la séance
-du jour sans répondre au reste, qui revient à la séance suivante. Il est porté par la première
-`vX.Y.Z` posée après ancrage#118.
+**La dernière chose faite** est le lot F4 (EdouardZemb/ancrage-donnees#176) : l'apprenante remplit
+la fiche de la semaine suivante avant sa correction, ses saisies restent sur le téléphone, et
+l'application les juge quand la fiche corrigée arrive. La `v0.26.0`, en prod, accepte le type et le
+mode ; la version qui les montre est sur le staging. Avant son étiquette : l'essai de l'arrivée d'une
+correction, puis la classe prévenue du changement de notice (`docs/conception/lot-f4.md`).
 
-**La prochaine** est la fiche faite avant sa correction (F4, ancrage-donnees#176, milestone « Les
-fiches de la semaine »). À côté :
+**La prochaine** est à choisir dans la milestone « Les fiches de la semaine » : le quiz calibré (F2,
+ancrage-donnees#91), le bouton « signaler » (ancrage-donnees#92), les Units 7 à 22
+(ancrage-donnees#93). À côté :
+- la compétence `/feuille` en deux temps, au dépôt de données (F4-S11) ;
 - la porte qui refuse un survivant de Stryker sans raison écrite (ancrage#113) ;
 - la mesure de l'aide dès la faute (lot M9, la `v0.21.0`) : `memoire:rapport --depuis` le jour de
-  sa mise en ligne, deux semaines après elle ;
-- le reste de la milestone « Les fiches de la semaine » : le quiz calibré (F2,
-  ancrage-donnees#91), le bouton « signaler » (ancrage-donnees#92), les Units 7 à 22
-  (ancrage-donnees#93).
+  sa mise en ligne, deux semaines après elle.
 
 **Des règles des lots passés tiennent encore**, chacune écrite là où elle joue :
 - une clé nouvelle du format n'entre dans un cours monté qu'à partir de la version qui suit celle
   qui la connaît (invariant 8) : `docs/format-des-contenus.md` donne la version de chaque clé ;
-- le retour arrière ne redescend plus sous la `v0.17.0` (ADR-0014, `docs/exploitation.md`) ;
+- le retour arrière ne redescend plus sous la `v0.17.0` (ADR-0014), puis, une fois en ligne la
+  version qui suit la `v0.26.0`, sous la `v0.26.0` (ADR-0015, `docs/exploitation.md`) ;
 - Stryker reste en 10.0.x (2c-D4, `.github/dependabot.yml`).
 
 La suite est dans les issues GitHub.

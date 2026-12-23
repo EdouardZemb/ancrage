@@ -10,6 +10,26 @@ Les entrées d'avant le lot S3 racontent des lots passés dans le dépôt d'orig
 données : leurs renvois `ancrage-donnees#NNN` désignent ses issues, qui y restent, et leurs chemins
 `instance/…` sont ceux d'alors.
 
+## Lot F4 — 2026-12-23
+
+Le lot F4 a permis de remplir dans l'application la fiche de la semaine suivante avant sa correction
+en classe (EdouardZemb/ancrage-donnees#176), sans qu'aucune réponse soit servie avant cette
+correction. Ses décisions sont dans `docs/conception/lot-f4.md`, et l'ADR-0015 :
+- un module `feuille-a-venir`, sans aucune réponse, servi sous un type à lui, que la version
+  précédente ignore (F4-S1, F4-S2) ; un mode `anticipee`, qu'aucune dérivation ne compte, sauf la
+  fiche (F4-S8) ; c'est la `v0.26.0`, en prod depuis le 05/12/2026 ;
+- dans « Arbeitsblätter », la fiche à venir se remplit sans rien juger, chaque saisie rangée sur le
+  téléphone (`etat`, sans changer la version de la base), puis « Abgeben » la fige (F4-S5, F4-S6) ;
+- à l'arrivée de la fiche corrigée, `jugerLesSaisies` (muté) juge les saisies, qui entrent au
+  journal et quittent le téléphone d'une seule transaction ; la question ouverte garde la sienne
+  jusqu'à l'auto-jugement (F4-S7, F4-C3) ;
+- la notice dit ce qui reste sur le téléphone ; le retour arrière ne redescendra plus sous la
+  `v0.26.0` ; un parcours Pixel 7, `fiche-avant-la-correction.spec.ts`.
+
+La phrase « La dernière chose faite est le lot M12 (ancrage#110) : dans « Heute », un lien arrête la
+séance du jour sans répondre au reste, qui revient à la séance suivante. Il est porté par la première
+`vX.Y.Z` posée après ancrage#118. » sort de l'« État ».
+
 ## Lot M12 — 2026-12-04
 
 Le lot M12 a permis d'arrêter la séance du jour sans répondre aux éléments restants (ancrage#110),

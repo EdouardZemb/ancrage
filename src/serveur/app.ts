@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { randomBytes } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import fastifyCookie from '@fastify/cookie';
@@ -167,8 +167,9 @@ export function creerApp(deps: DependancesApp): FastifyInstance {
   const app = Fastify({
     routerOptions: { maxParamLength: LONGUEUR_MAX_PARAMETRE },
     // Tiré au hasard : un compteur montrerait, par un numéro sauté, l'heure d'une requête sans ligne
-    // au journal, celle d'un signalement (ADR-0016).
-    genReqId: () => randomUUID(),
+    // au journal, celle d'un signalement (ADR-0016). Pas un
+    // UUID : au journal, rien n'a la forme d'un identifiant de personne (ADR-0009).
+    genReqId: () => randomBytes(8).toString('hex'),
     logger: {
       stream: deps.journal,
       serializers: {

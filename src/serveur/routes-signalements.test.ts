@@ -121,7 +121,7 @@ describe('POST /api/cours/:id/signalements', () => {
     const reqIds = new Set(journalServeur.lignes.map((ligne) => JSON.parse(ligne).reqId));
     expect(reqIds.size).toBe(2);
     for (const reqId of reqIds) {
-      expect(reqId).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-/);
+      expect(reqId).toMatch(/^[0-9a-f]{16}$/);
     }
   });
 

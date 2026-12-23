@@ -86,19 +86,23 @@ export function chiffresDeLApercu(page: Page): Promise<string> {
  * Répond « Gewusst » à `n` cartes de la série de Karteikarten : chaque carte est retournée, puis
  * jugée sue. La saisie (« Begriffe eintippen ») est décochée d'abord : une carte inverse se
  * retourne alors aussi, et la réponse ne dépend pas de la carte tirée. Chaque réponse est comptée
- * par la série avant la suivante.
+ * par la série avant la suivante. `t` : les textes du cours, dans sa langue.
  */
-export async function repondreGewusst(page: Page, n: number): Promise<void> {
+export async function repondreGewusst(
+  page: Page,
+  n: number,
+  t: (typeof TEXTES_COURS)['de' | 'fr'] = de,
+): Promise<void> {
   await ouvrirOnglet(page, 'cartes');
-  await page.getByRole('checkbox', { name: de.cartes_saisie }).uncheck();
+  await page.getByRole('checkbox', { name: t.cartes_saisie }).uncheck();
   const progression = page.locator('.cours .progressline');
   const faites = async () =>
-    lireNombre((await progression.textContent()) ?? '', de.cartes_progression, 'faites');
+    lireNombre((await progression.textContent()) ?? '', t.cartes_progression, 'faites');
   const avant = (await faites()) ?? 0;
   for (let i = 1; i <= n; i++) {
-    await page.getByRole('button', { name: de.cartes_retourner }).click();
+    await page.getByRole('button', { name: t.cartes_retourner }).click();
     // `exact` : « Nicht gewusst » contient aussi « gewusst ».
-    await page.getByRole('button', { name: de.cartes_su, exact: true }).click();
+    await page.getByRole('button', { name: t.cartes_su, exact: true }).click();
     await expect.poll(faites, { message: 'cartes répondues dans la série' }).toBe(avant + i);
   }
 }

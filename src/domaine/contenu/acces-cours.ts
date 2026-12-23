@@ -12,9 +12,10 @@ import type { Cours, Etat, Module, Statut } from './modele.js';
  * Les éléments qui portent un statut dans un module. Les points d'un schéma, les jetons et les
  * questions d'un texte n'en ont pas : ils prennent celui de leur parent, que le schéma ou le texte
  * porte déjà. Le schéma est son propre élément : son statut vaut pour tout le dessin. Les tâches
- * d'une feuille n'ont pas de statut : chacun de leurs éléments a le sien (F1-D2).
+ * d'une feuille n'ont pas de statut : chacun de leurs éléments a le sien (F1-D2). `undefined` pour un
+ * module sans statut.
  */
-function elementsDuModule(module: Module): readonly Etat[] {
+function elementsDuModule(module: Module): readonly Etat[] | undefined {
   switch (module.type) {
     case 'cartes':
       return module.cartes;
@@ -32,7 +33,7 @@ function elementsDuModule(module: Module): readonly Etat[] {
     case 'examen':
       // Des réglages, ou une fiche sans réponse (F4-S1) : rien à relire, aucun statut, donc jamais
       // « à vérifier ».
-      return [];
+      return undefined;
     default: {
       // Un nouveau type de module doit dire ici où sont ses statuts : `pnpm types` échoue tant que
       // ce n'est pas fait.
@@ -60,9 +61,10 @@ const CLE_DU_STATUT: Readonly<Record<Statut, keyof CompteDesStatuts>> = {
  * à venir n'ont pas de statut : `undefined`.
  */
 export function statutsDuModule(module: Module): CompteDesStatuts | undefined {
-  if (module.type === 'examen' || module.type === 'feuille-a-venir') return undefined;
+  const elements = elementsDuModule(module);
+  if (elements === undefined) return undefined;
   const compte: CompteDesStatuts = { source: 0, aVerifier: 0, verifie: 0 };
-  for (const { statut } of elementsDuModule(module)) compte[CLE_DU_STATUT[statut]]++;
+  for (const { statut } of elements) compte[CLE_DU_STATUT[statut]]++;
   return compte;
 }
 

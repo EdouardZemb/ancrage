@@ -288,6 +288,8 @@ it('repondu_a_sans_decalage_refuse', () => {
     ['jour seul', reponse({ repondu_a: '2026-10-17' })],
     ['année sur deux chiffres', reponse({ repondu_a: '26-10-17T08:15:30.250+02:00' })],
     ['année sur cinq chiffres', reponse({ repondu_a: '12026-10-17T08:15:30.250+02:00' })],
+    // Sans le `^` du format, ce texte passerait, et `horodatage` lèverait au bord du calendrier.
+    ['année étendue', reponse({ repondu_a: '+275760-09-13T01:00:00.000+01:00' })],
     ['mois sur un chiffre', reponse({ repondu_a: '2026-1-17T08:15:30.250+02:00' })],
     ['jour sur un chiffre', reponse({ repondu_a: '2026-10-7T08:15:30.250+02:00' })],
     ['heure sur un chiffre', reponse({ repondu_a: '2026-10-17T8:15:30.250+02:00' })],

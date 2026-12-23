@@ -135,6 +135,7 @@ export function resultatsDeFeuille(
   feuille: { parties: readonly PartieDeFeuille[] },
   dernieres: ReadonlyMap<string, DerniereReponse>,
 ): ResultatDeTache[] {
+  // Le mode « tout » ne lit pas les réponses : une table vide suffit (F3-R4).
   return tachesADerouler(feuille, 'tout', new Map()).map(({ partie, tache }) => ({
     partie,
     tache,

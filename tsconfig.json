@@ -20,6 +20,8 @@
     "vitest.mutation.config.ts",
     "scripts/cours-absent.ts",
     "scripts/cours-absent.test.ts",
+    "scripts/survivants.ts",
+    "scripts/survivants.test.ts",
     "playwright.config.ts",
     "playwright.mise-a-jour.config.ts"
   ],

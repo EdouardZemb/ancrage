@@ -164,6 +164,10 @@ en tête de ce fichier, dit quelle section lire à quelle étape. Ce qui suit es
   case, et la coche si elle la règle.
 - **`main` est protégée par une règle de GitHub** (dépôt public), et le garde de Claude refuse toujours
   de pousser sur `main`. Ne fusionner qu'après avoir vérifié que `gh pr checks` est entièrement vert.
+- **Un survivant de Stryker** se tue ou s'annote avec sa raison, jugée contre la promesse écrite,
+  jamais contre le seul résultat (`scripts/survivants.ts`, `docs/commandes.md`). Une promesse « ne
+  fait que… » ou de coût se garde par un test qui observe le travail (un piège, un espion) : le plan
+  nomme ce test, la revue finale le cherche.
 - **Fini**, pour `ancrage`, comprend en plus : vérifié sur un téléphone Android.
 - **Les rôles** : un texte de ce dépôt, public, ne nomme ni l'apprenante, ni la classe, ni l'école,
   ni l'enseignante, ni l'hôte, ni le domaine (S2-D6). Il les appelle par leur rôle ; les noms vivent

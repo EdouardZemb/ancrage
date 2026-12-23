@@ -16,6 +16,8 @@ it('les_gloses_sont_les_parties_de_la_tete_hors_parentheses', () => {
     'obers',
   ]);
   expect(glosesDe('…, (nichts)').size).toBe(0);
+  // Une parenthèse collée ne soude pas les mots qui l'entourent.
+  expect([...glosesDe('Topf(rund)gross')]).toEqual(['topf gross']);
 });
 
 it('les_formes_d_un_terme_gardent_les_parentheses', () => {

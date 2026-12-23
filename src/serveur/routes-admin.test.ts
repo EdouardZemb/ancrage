@@ -140,7 +140,7 @@ function routesAdmin(cibles: {
     ],
     ['DELETE', `/api/admin/autorisations/${cibles.autorisation}`, undefined],
     ['GET', '/api/admin/signalements', undefined],
-    ['DELETE', `/api/admin/signalements/${ID_SOURCE}/zzzzzzz1`, undefined],
+    ['DELETE', `/api/admin/signalements/${ID_SOURCE}/zzzzzzz1?vus=1`, undefined],
     // En dernier : la suppression emporte les droits et les appartenances de la personne.
     ['DELETE', `/api/admin/personnes/${cibles.personne}`, undefined],
   ] as const satisfies readonly (readonly [Methode, string, unknown])[];

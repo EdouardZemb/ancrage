@@ -8,7 +8,9 @@ import * as z from 'zod';
 import { FORMAT_IDENTIFIANT } from './contenu/identifiants.js';
 import type { ElementDeFeuille, Module, Tache } from './contenu/modele.js';
 
-/** Les motifs, dans l'ordre où l'écran les propose. On en ajoute, on n'en renomme pas. */
+/** Les motifs, dans l'ordre où l'écran les propose. On en ajoute, on n'en renomme pas. Un motif
+ * ajouté entre au serveur une version avant l'écran : un serveur qui l'ignore répond 400, et le
+ * téléphone oublie alors le signalement. */
 export const MOTIFS = [
   'reponse_fausse',
   'reponse_refusee',

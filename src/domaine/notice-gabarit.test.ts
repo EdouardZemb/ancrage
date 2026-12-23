@@ -184,17 +184,19 @@ describe('notice', () => {
         'ni ton nom, ni ton identifiant, ni aucun texte',
         'il peut toutefois deviner',
         'un signalement d’erreur : jusqu’à ce que le responsable l’ait traité, 180 jours au plus',
+        'part dès que ce cours est ouvert avec du réseau',
         'si tu te déconnectes avant, elle est effacée',
-        'les erreurs que tu as signalées, que rien ne relie à toi',
+        'les erreurs que tu as signalées, gardées sans ton nom ni ton identifiant',
       ],
       de: [
         'die Fehler zu korrigieren, die du in einem Kurs meldest',
         `«${TEXTES_COURS.de.signaler}» oder «${TEXTES_COURS.fr.signaler}»`,
         'weder deinen Namen noch deine Kennung noch irgendeinen Text',
         'kann er allerdings erraten',
-        'eine Fehlermeldung: bis der Verantwortliche sie erledigt hat, höchstens 180 Tage',
+        'die Meldung eines Fehlers: bis der Verantwortliche sie erledigt hat, höchstens 180 Tage',
+        'wird gesendet, sobald dieser Kurs mit Netz geöffnet ist',
         'meldest du dich vorher ab, wird die Meldung gelöscht',
-        'die Fehler, die du gemeldet hast und die nichts mit dir verbindet',
+        'die Fehler, die du gemeldet hast und die ohne deinen Namen und deine Kennung gespeichert sind',
       ],
     };
     for (const langue of LANGUES) {

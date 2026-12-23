@@ -18,6 +18,7 @@ export const CODES_DU_SERVEUR = [
   'trop_de_requetes',
   'derniere_passkey',
   'nom_deja_pris',
+  'signalements_changes',
   'cours_a_verifier_sans_derogation',
   'introuvable',
   'non_connecte',

@@ -72,6 +72,10 @@ function repondre(url: string, methode: string): Response {
     if (methode === 'GET') return json(serveur.signalements);
     const echec = recevoir(`DELETE signalements ${id} ${sous}`);
     if (echec !== undefined) return echec;
+    const vus = Number(new URL(url, 'https://ancrage.test').searchParams.get('vus'));
+    if (serveur.signalements.find(({ element }) => element === sous)?.total !== vus) {
+      return json({ erreur: 'signalements_changes' }, 409);
+    }
     serveur.signalements = serveur.signalements.filter(({ element }) => element !== sous);
     return new Response(null, { status: 204 });
   }
@@ -496,6 +500,18 @@ describe('les erreurs signalées', () => {
 
     expect((await screen.findByRole('alert')).textContent).toBe(t.erreur_interne);
     expect((await liste()).children).toHaveLength(1);
+  });
+
+  it('admin_montre_les_signalements_arrives_depuis_au_lieu_de_les_effacer', async () => {
+    serveur.signalements = [SIGNALE];
+    afficher();
+    const bouton = within(await liste()).getByRole('button');
+    serveur.signalements = [{ ...SIGNALE, total: 4, motifs: { autre: 1, reponse_fausse: 3 } }];
+
+    fireEvent.click(bouton);
+
+    expect((await screen.findByRole('alert')).textContent).toBe(T.erreur_signalements_changes);
+    expect((await liste()).textContent).toContain(`${T.signalement_reponse_fausse} : 3`);
   });
 
   it('admin_devant_un_serveur_d_avant_s_affiche_sans_erreur_signalee', async () => {

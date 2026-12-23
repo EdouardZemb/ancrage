@@ -4,7 +4,7 @@
  * contenu. Elle ne dit pas qui a signalé : le serveur ne le sait pas.
  */
 import { MOTIFS } from '../../domaine/signalements.js';
-import { appeler } from '../api.js';
+import { appeler, ErreurApi } from '../api.js';
 import { MessageErreur } from '../composants.js';
 import { useAgir } from '../contexte.js';
 import { LIBELLES, type PropsSection, T } from './admin-commun.js';
@@ -13,6 +13,17 @@ export function SectionSignalements({ donnees, recharger }: PropsSection) {
   const { agir, occupe, erreur } = useAgir(recharger, LIBELLES);
   const { signalements } = donnees;
 
+  // Des signalements arrivés depuis l'affichage ne s'effacent pas sans avoir été lus : la liste se
+  // relit, et le refus se dit.
+  const traiter = async (chemin: string, vus: number) => {
+    try {
+      await appeler('DELETE', `/api/admin/signalements/${chemin}?vus=${vus}`);
+    } catch (echec) {
+      if (echec instanceof ErreurApi && echec.statut === 409) await recharger();
+      throw echec;
+    }
+  };
+
   return (
     <section aria-labelledby="titre-signalements">
       <h3 id="titre-signalements">{T.signalements_titre}</h3>
@@ -20,7 +31,7 @@ export function SectionSignalements({ donnees, recharger }: PropsSection) {
       {signalements.length === 0 && <p>{T.signalements_aucun}</p>}
       {signalements.length > 0 && (
         <ul class="liste" data-testid="liste-signalements">
-          {signalements.map(({ cours, coursTitre, element, fichier, texte, motifs }) => {
+          {signalements.map(({ cours, coursTitre, element, fichier, texte, total, motifs }) => {
             const nom = texte ?? T.signalement_retire;
             const chemin = `${encodeURIComponent(cours)}/${encodeURIComponent(element)}`;
             return (
@@ -45,7 +56,7 @@ export function SectionSignalements({ donnees, recharger }: PropsSection) {
                   class="secondaire"
                   disabled={occupe}
                   aria-label={`${T.signalement_traite} : ${nom} (${element})`}
-                  onClick={() => agir(() => appeler('DELETE', `/api/admin/signalements/${chemin}`))}
+                  onClick={() => agir(() => traiter(chemin, total))}
                 >
                   {T.signalement_traite}
                 </button>

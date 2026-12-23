@@ -356,6 +356,8 @@ export const textesAdmin = {
     'Le nombre de signalements par élément, sans dire de qui ils viennent. « Traité » les efface.',
   signalements_aucun: 'Aucune erreur signalée.',
   signalement_traite: 'Traité',
+  erreur_signalements_changes:
+    'D’autres signalements sont arrivés entre-temps. La liste est à jour : relis-la, puis recommence.',
   signalement_retire: 'Élément retiré du cours',
   signalement_cours_absent: 'Cours absent',
   signalement_reponse_fausse: 'La réponse est fausse',

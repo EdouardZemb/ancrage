@@ -26,8 +26,11 @@ export interface DepotSignalements {
   ajouter(cours: string, signalement: Signalement, instant: Date): void;
   /** Les comptes par cours, élément et motif. */
   compter(): CompteDeMotif[];
-  /** Efface les signalements d'un élément, et rend leur nombre. */
-  effacer(cours: string, element: string): number;
+  /**
+   * Efface les signalements d'un élément s'il en a toujours `vus`, et rend le nombre trouvé : un
+   * signalement arrivé depuis la lecture de la liste ne s'efface pas sans avoir été lu.
+   */
+  effacer(cours: string, element: string, vus: number): number;
 }
 
 export function creerDepotSignalements({ db }: Base): DepotSignalements {
@@ -50,11 +53,17 @@ export function creerDepotSignalements({ db }: Base): DepotSignalements {
         .all();
     },
 
-    effacer(cours, element) {
-      return db
-        .delete(signalement)
-        .where(and(eq(signalement.cours, cours), eq(signalement.element, element)))
-        .run().changes;
+    effacer(cours, element, vus) {
+      const deLElement = and(eq(signalement.cours, cours), eq(signalement.element, element));
+      return db.transaction(
+        (tx) => {
+          const lu = tx.select({ nombre: count() }).from(signalement).where(deLElement).get();
+          const nombre = lu?.nombre ?? 0;
+          if (nombre === vus) tx.delete(signalement).where(deLElement).run();
+          return nombre;
+        },
+        { behavior: 'immediate' },
+      );
     },
   };
 }

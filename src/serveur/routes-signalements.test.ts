@@ -106,6 +106,25 @@ describe('POST /api/cours/:id/signalements', () => {
     expect(journalServeur.lignes).toEqual([]);
   });
 
+  it('le_journal_technique_ne_montre_aucun_numero_saute', async () => {
+    const app = creerApp();
+    const compte = creerCompte({ cours: [ID_SOURCE] });
+    await app.ready();
+    journalServeur.lignes = [];
+
+    for (const _ of [1, 2]) {
+      await app.inject('/api/sante');
+      await envoyer(app, ID_SOURCE, deLaCarte(1), compte);
+    }
+
+    // Un compteur dirait, par un trou entre deux lignes datées, l'heure du signalement.
+    const reqIds = new Set(journalServeur.lignes.map((ligne) => JSON.parse(ligne).reqId));
+    expect(reqIds.size).toBe(2);
+    for (const reqId of reqIds) {
+      expect(reqId).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-/);
+    }
+  });
+
   it('un_second_envoi_ne_compte_pas_deux_fois', async () => {
     const app = creerApp();
     const compte = creerCompte({ cours: [ID_SOURCE] });
@@ -228,7 +247,7 @@ describe('/api/admin/signalements', () => {
     signalements.ajouter(ID_SOURCE, deLaCarte(2, 'autre') as never, T0);
     signalements.ajouter(ID_SOURCE, deLaCarte(3, 'autre', AUTRE_CARTE.id) as never, T0);
     signalements.ajouter(ID_A_VERIFIER, deLaCarte(4) as never, T0);
-    const chemin = `/${ID_SOURCE}/${CARTE.id}`;
+    const chemin = `/${ID_SOURCE}/${CARTE.id}?vus=2`;
 
     expect((await administrer(app, 'DELETE', proprietaire, chemin)).statusCode).toBe(204);
 
@@ -239,6 +258,25 @@ describe('/api/admin/signalements', () => {
     expect((await administrer(app, 'DELETE', proprietaire, chemin)).statusCode).toBe(404);
   });
 
+  it('traite_n_efface_pas_un_signalement_que_la_liste_ne_montrait_pas', async () => {
+    const app = creerApp();
+    const proprietaire = creerCompte({ proprietaire: true });
+    const signalements = creerDepotSignalements(base);
+    signalements.ajouter(ID_SOURCE, deLaCarte(1) as never, T0);
+    signalements.ajouter(ID_SOURCE, deLaCarte(2, 'autre') as never, T0);
+    const chemin = `/${ID_SOURCE}/${CARTE.id}`;
+
+    const perime = await administrer(app, 'DELETE', proprietaire, `${chemin}?vus=1`);
+    expect(perime.statusCode).toBe(409);
+    expect(perime.body).toBe('{"erreur":"signalements_changes"}');
+    for (const suite of ['', '?vus=0', '?vus=deux', '?vus=1.5']) {
+      const refus = await administrer(app, 'DELETE', proprietaire, `${chemin}${suite}`);
+      expect(refus.statusCode, suite).toBe(400);
+    }
+
+    expect(lignes()).toHaveLength(2);
+  });
+
   it('n_existe_que_pour_le_proprietaire', async () => {
     const app = creerApp();
     const compte = creerCompte({ cours: [ID_SOURCE] });
@@ -246,7 +284,7 @@ describe('/api/admin/signalements', () => {
 
     for (const [methode, suite] of [
       ['GET', ''],
-      ['DELETE', `/${ID_SOURCE}/${CARTE.id}`],
+      ['DELETE', `/${ID_SOURCE}/${CARTE.id}?vus=1`],
     ] as const) {
       const reponse = await administrer(app, methode, compte, suite);
       expect(reponse.statusCode).toBe(404);

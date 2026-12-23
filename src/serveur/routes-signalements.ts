@@ -12,6 +12,7 @@
  * ranger : le téléphone l'oublie.
  */
 import type { FastifyPluginAsync } from 'fastify';
+import * as z from 'zod';
 import type { Cours } from '../domaine/contenu/modele.js';
 import {
   type ElementSignalable,
@@ -47,6 +48,7 @@ const SANS_CACHE = 'no-store';
 const ENVOI = { config: { acces: 'cours' }, logLevel: 'warn' } as const;
 const CLASSEE_PROPRIETAIRE = { config: { acces: 'proprietaire' } } as const;
 const REQUETE = { erreur: 'requete' };
+const schemaVus = z.object({ vus: z.coerce.number().int().positive() });
 
 export const routesSignalements: FastifyPluginAsync<OptionsRoutesSignalements> = async (
   routes,
@@ -101,15 +103,24 @@ export const routesSignalements: FastifyPluginAsync<OptionsRoutesSignalements> =
     return [...signales.values()].sort((a, b) => b.total - a.total);
   });
 
-  // « Traité » : les signalements de l'élément s'effacent.
+  // « Traité » : les signalements de l'élément s'effacent, si leur nombre est celui que l'écran
+  // montrait (`vus`).
   routes.delete(
     '/api/admin/signalements/:cours/:element',
     CLASSEE_PROPRIETAIRE,
     async (requete, reponse) => {
       const { cours: id, element } = requete.params as { cours: string; element: string };
-      return depot.effacer(id, element) === 0
-        ? reponse.code(404).send(INTROUVABLE)
-        : reponse.code(204).send();
+      const vus = schemaVus.safeParse(requete.query);
+      if (!vus.success) {
+        return reponse.code(400).send(REQUETE);
+      }
+      const nombre = depot.effacer(id, element, vus.data.vus);
+      if (nombre === 0) {
+        return reponse.code(404).send(INTROUVABLE);
+      }
+      return nombre === vus.data.vus
+        ? reponse.code(204).send()
+        : reponse.code(409).send({ erreur: 'signalements_changes' });
     },
   );
 };

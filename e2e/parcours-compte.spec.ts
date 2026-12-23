@@ -318,7 +318,7 @@ async function ongletDansLaMarge(page: Page, nom: string): Promise<void> {
 
 /**
  * Chaque faute du résultat de l'examen se lit sur toute la largeur : la question, la réponse
- * attendue et la réponse donnée, l'une sous l'autre. Une réponse longue ne serre pas les deux
+ * attendue, la réponse donnée et « Fehler melden », l'une sous l'autre. Une réponse longue ne serre pas les
  * autres, et ne déborde pas.
  */
 async function fautesSurTouteLaLargeur(page: Page, fautes: number): Promise<void> {
@@ -336,7 +336,9 @@ async function fautesSurTouteLaLargeur(page: Page, fautes: number): Promise<void
   );
   expect(largeurs).toHaveLength(fautes);
   for (const { ligne, cellules } of largeurs) {
-    expect(cellules, 'question, réponse attendue, réponse donnée').toEqual([ligne, ligne, ligne]);
+    expect(cellules, 'question, réponse attendue, réponse donnée, signaler').toEqual(
+      Array(4).fill(ligne),
+    );
   }
 }
 

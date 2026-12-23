@@ -1,6 +1,6 @@
 /*
  * Le signalement d'une erreur de contenu (lot « signaler », ADR-0016), de bout en bout, au Pixel 7 et
- * en allemand : une carte retournée dans « Heute » se signale en deux appuis, sans réseau ; le
+ * en allemand : une carte retournée dans « Karteikarten » se signale en deux appuis, sans réseau ; le
  * signalement part au retour du réseau ; l'administration le liste, puis « Traité » l'efface.
  *
  * Il tourne avec les tests des deux versions (`pnpm e2e:mise-a-jour`), sur son compte et sa base.
@@ -8,6 +8,7 @@
 import { expect } from '@playwright/test';
 import { TEXTES_COURS } from '../../src/client/cours/textes-cours.js';
 import { textesAdmin } from '../../src/client/textes.js';
+import { ouvrirOnglet } from '../aide-cours.js';
 import { test } from '../aide-csp.js';
 import { sansDefilementHorizontal } from '../aide-mise-en-page.js';
 import type { VersionServie } from './aide-versions.js';
@@ -30,6 +31,8 @@ test('une_erreur_signalee_hors_ligne_arrive_a_l_administration', async ({ page, 
   const signaler = page.getByRole('button', { name: de.signaler, exact: true });
   const retourner = page.getByRole('button', { name: de.cartes_retourner });
 
+  await ouvrirOnglet(page, 'cartes');
+  await page.getByRole('checkbox', { name: de.cartes_saisie }).uncheck();
   // Avant la réponse, rien à signaler.
   await expect(retourner).toBeVisible();
   await expect(signaler).toHaveCount(0);

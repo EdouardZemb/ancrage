@@ -10,6 +10,21 @@ Les entrées d'avant le lot S3 racontent des lots passés dans le dépôt d'orig
 données : leurs renvois `ancrage-donnees#NNN` désignent ses issues, qui y restent, et leurs chemins
 `instance/…` sont ceux d'alors.
 
+## Lot G1 — 2026-12-23
+
+Le lot G1 a posé la porte des survivants (ancrage#113), au 3e constat du motif « valeur gardée sans
+test ni mutant ». Ses décisions sont dans `docs/conception/lot-g1.md` :
+- `scripts/survivants.ts` lit le rapport JSON de Stryker après chaque groupe de `mutation.yml` et
+  refuse tout mutant qui survit, ou qu'aucun test n'atteint, sans raison écrite sur sa ligne ; une
+  annotation trop large et un rapport illisible refusent aussi ;
+- les 34 mutants que laissait `main` sont tués, rendus impossibles par un code plus simple, ou
+  annotés, sans qu'aucun résultat de l'application change ;
+- une promesse « ne fait que… » ou de coût se garde par un test qui observe le travail (`CLAUDE.md`,
+  « Méthode »).
+
+La ligne « la porte qui refuse un survivant de Stryker sans raison écrite (ancrage#113) » est sortie
+des suites de l'« État ».
+
 ## Lot du garde-fou de l'envoi — 2026-12-23
 
 Le lot a mis dans git le contrôle qui précède un envoi (ancrage#134) : un lot de code peut désormais

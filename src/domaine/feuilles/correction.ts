@@ -24,12 +24,18 @@ export function egalOrthographe(saisie: string, attendue: string): boolean {
   return formeOrthographe(saisie) === formeOrthographe(attendue);
 }
 
+/** La forme comparée d'un trou tapé : `canonique`, où « 4 bis 6 », « 4 – 6 » et « 4-6 » se valent. */
+function formeDuTrou(s: string): string {
+  return canonique(s).replace(/(\d) ?(?:bis|[-–]) ?(?=\d)/g, '$1-');
+}
+
 /**
- * Un trou (F1-D4). Sans liste, la saisie est tapée et se compare comme une carte (`canonique`) ;
- * avec une liste, elle est choisie et doit être l'option exacte.
+ * Un trou (F1-D4). Sans liste, la saisie est tapée et se compare comme une carte (`canonique`), à
+ * l'écriture d'un intervalle de nombres près ; avec une liste, elle est choisie et doit être
+ * l'option exacte.
  */
 export function trouJuste(saisie: string, attendue: string, avecListe: boolean): boolean {
-  return avecListe ? saisie === attendue : canonique(saisie) === canonique(attendue);
+  return avecListe ? saisie === attendue : formeDuTrou(saisie) === formeDuTrou(attendue);
 }
 
 /** Une phrase est juste si tous ses trous le sont (F1-D5) ; un nombre de saisies différent du nombre de trous la rend fausse. */

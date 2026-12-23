@@ -16,5 +16,7 @@ export default defineConfig({
     environment: 'node',
     // Au premier passage, à froid, des tests WebAuthn dépassent les 5 s par défaut.
     testTimeout: 15000,
+    // Un test du client n'atteint aucun serveur, ici comme sous Stryker.
+    setupFiles: ['src/client/sans-reseau.fixture.ts'],
   },
 });

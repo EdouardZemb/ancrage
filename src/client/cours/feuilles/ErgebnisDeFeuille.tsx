@@ -4,9 +4,12 @@
  * elle a été donnée, dans l'ordre du papier. Il se dérive du journal à chaque rendu : une réponse
  * donnée ailleurs (le Quiz, la Prüfung) y paraît aussitôt. Il n'écrit rien (ADR-0004, ADR-0007).
  * Le verdict se dit en texte ; la couleur de la pastille ne fait que le doubler.
+ * Un trou garde ses « ___ » à l'œil, et se dit « Lücke n » au lecteur d'écran, comme dans le déroulé.
  * Il montre toujours l'explication de la bonne réponse, répondue ou non (lot M10).
  */
+import { Fragment } from 'preact';
 import { useMemo } from 'preact/hooks';
+import { MARQUE_DE_TROU, morceauxDePhrase } from '../../../domaine/contenu/feuille.js';
 import type { Tache } from '../../../domaine/contenu/modele.js';
 import type { ModuleServiDe } from '../../../domaine/cours/prepare.js';
 import {
@@ -23,7 +26,7 @@ import { focaliser } from '../composants-cours.js';
 import { useCours } from '../contexte-cours.js';
 import { Explication } from '../questions/Explication.js';
 import { Signaler } from '../questions/Signaler.js';
-import { type CleTexteCours, formater, formatsDuCours } from '../textes-cours.js';
+import { type CleTexteCours, formater, formatsDuCours, phraseLue } from '../textes-cours.js';
 
 interface Ligne {
   id: string;
@@ -74,6 +77,25 @@ function lignesDeTache(tache: Tache, t: Record<CleTexteCours, string>): Ligne[] 
   }
 }
 
+/** L'énoncé d'une ligne : chaque trou y porte un nom. Un énoncé sans trou est un seul morceau. */
+function Enonce({ texte }: { texte: string }) {
+  const { t } = useCours();
+  return (
+    <p class="enonce">
+      {morceauxDePhrase(texte).map((morceau, rang) => (
+        <Fragment key={rang}>
+          {rang > 0 && (
+            <span role="img" aria-label={formater(t.feuilles_luecke, { n: rang })}>
+              {MARQUE_DE_TROU}
+            </span>
+          )}
+          {morceau}
+        </Fragment>
+      ))}
+    </p>
+  );
+}
+
 export function ErgebnisDeFeuille(props: { feuille: ModuleServiDe<'feuille'>; retour(): void }) {
   const { feuille, retour } = props;
   const { cours, evenements, t } = useCours();
@@ -119,7 +141,7 @@ export function ErgebnisDeFeuille(props: { feuille: ModuleServiDe<'feuille'>; re
                     : formatsDuCours(cours.cours.langue).jourDuJournal(jourDe(reponse.reponduA));
                 return (
                   <li key={ligne.id} class="element">
-                    <p class="enonce">{ligne.enonce}</p>
+                    <Enonce texte={ligne.enonce} />
                     <p class="loesung">
                       {formater(t.feuilles_ergebnis_loesung, { loesung: ligne.loesung })}
                     </p>
@@ -136,7 +158,7 @@ export function ErgebnisDeFeuille(props: { feuille: ModuleServiDe<'feuille'>; re
                     ) : (
                       <span class="pill ko">{formater(t.feuilles_ergebnis_falsch, { datum })}</span>
                     )}
-                    <Signaler element={ligne.id} quoi={ligne.enonce} />
+                    <Signaler element={ligne.id} quoi={phraseLue(ligne.enonce, t)} />
                   </li>
                 );
               })}

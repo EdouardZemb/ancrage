@@ -64,7 +64,6 @@ parties:
             reponse: "Bei 100 °C"
             distracteurs:
               - "Bei 60 °C"
-              - "Bei 80 °C"
               - "Bei 140 °C"
             explication: "Auf Meereshöhe kocht Wasser bei 100 °C, in den Bergen schon etwas früher."
             explications_distracteurs:

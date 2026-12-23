@@ -44,7 +44,7 @@ export function phraseJuste(
   );
 }
 
-/** Les options d'un QCM : la réponse et les 3 distracteurs, mélangés. */
+/** Les options d'un QCM : la réponse et ses distracteurs, mélangés. */
 export function optionsDeQcm(question: QuestionAChoix, hasard: Hasard): string[] {
   return melanger([question.reponse, ...question.distracteurs], hasard);
 }

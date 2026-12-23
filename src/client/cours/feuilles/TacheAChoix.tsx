@@ -1,6 +1,6 @@
 /*
  * Une tâche à choix multiple (`qcm`) : ses questions l'une sous l'autre, chacune avec la réponse et
- * ses trois distracteurs mélangés. Un choix répond aussitôt : la question se colore comme dans le
+ * ses distracteurs mélangés. Un choix répond aussitôt : la question se colore comme dans le
  * Quiz, ne répond plus, et son résultat est rendu à l'onglet sans attendre les autres (R17).
  *
  * Les options tirées et le choix de chaque question vivent dans la mémoire de l'onglet, rangés par

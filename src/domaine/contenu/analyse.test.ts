@@ -1905,10 +1905,21 @@ modules: ["${CHAPITRE_2}"]`),
     expect(erreursApres(FEUILLE, '"sehr viele davon"', '"halb so gross"')).toEqual([
       erreur(FEUILLE, 'parties[1].taches[0].questions[0].distracteurs', /double/),
     ]);
-    // Exactement 3, comme les questions des comptes rendus.
-    expect(erreursApres(FEUILLE, ', "sehr viele davon"', '')).toEqual([
-      erreur(FEUILLE, 'parties[1].taches[0].questions[0].distracteurs', /exactement 3/),
-    ]);
+  });
+
+  it('feuille_distracteurs_deux_ou_trois', () => {
+    // Une question d'une feuille a trois ou quatre choix (ancrage#133).
+    const ecrits = '"gegen etwas gerichtet", "halb so gross", "sehr viele davon"';
+    expect(erreursApres(FEUILLE, ecrits, '"halb so gross", "sehr viele davon"')).toEqual([]);
+    for (const autres of ['', '"halb so gross"', '"a", "b", "c", "d"']) {
+      expect(erreursApres(FEUILLE, ecrits, autres), autres).toEqual([
+        erreur(
+          FEUILLE,
+          'parties[1].taches[0].questions[0].distracteurs',
+          /^Attendu 2 ou 3 distracteurs\.$/,
+        ),
+      ]);
+    }
   });
 
   // --- Les explications d'une fiche (M10) ---

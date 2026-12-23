@@ -254,6 +254,12 @@ const paireAppariee = z
   })
   .superRefine(controlerStatut);
 
+/** Une question d'une feuille a trois ou quatre choix, comme sur le papier (ancrage#133). */
+const DEUX_OU_TROIS = { error: 'Attendu 2 ou 3 distracteurs.' };
+const distracteursDeFeuille = z.array(z.string()).min(2, DEUX_OU_TROIS).max(3, DEUX_OU_TROIS);
+const TROIS_OU_QUATRE = { error: 'Attendu 3 ou 4 options.' };
+const optionsAVenir = z.array(z.string()).min(3, TROIS_OU_QUATRE).max(4, TROIS_OU_QUATRE);
+
 const elementAClasser = z
   .strictObject({ id: identifiant, terme: z.string(), categorie: z.string(), ...etatFacultatif })
   .superRefine(controlerStatut);
@@ -263,7 +269,7 @@ const questionAChoix = z
     id: identifiant,
     question: z.string(),
     reponse: z.string(),
-    distracteurs,
+    distracteurs: distracteursDeFeuille,
     explication: explication.optional(),
     // Les valeurs se contrôlent dans l'analyse : l'erreur d'une valeur porterait la clé (un texte
     // du cours) dans son chemin, donc dans son lieu (M10-D1).
@@ -411,7 +417,7 @@ const tacheAVenir = z.discriminatedUnion(
           id: identifiant,
           question: z.string(),
           // `enFrancais` ne traduit pas les erreurs de taille : le message est écrit ici.
-          options: z.array(z.string()).length(4, { error: 'Attendu exactement 4 options.' }),
+          options: optionsAVenir,
         }),
       ),
     }),

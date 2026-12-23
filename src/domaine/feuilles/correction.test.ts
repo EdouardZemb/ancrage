@@ -93,6 +93,9 @@ it('options_de_qcm_contiennent_reponse_et_distracteurs', () => {
   const options = optionsDeQcm(QCM, hasardScripte([], 0.3));
 
   expect([...options].sort()).toEqual(['a', 'b', 'c', 'd']);
+  // Une question à trois choix n'en gagne pas un quatrième (ancrage#133).
+  const aTroisChoix = { ...QCM, distracteurs: ['b', 'c'] };
+  expect([...optionsDeQcm(aTroisChoix, hasardScripte([], 0.3))].sort()).toEqual(['a', 'b', 'c']);
 });
 
 it('options_de_qcm_sont_melangees_par_le_hasard', () => {

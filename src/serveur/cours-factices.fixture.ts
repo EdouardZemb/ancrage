@@ -83,16 +83,23 @@ const RELUS: readonly { chemin: string; avant: string; apres: string }[] = [
     avant: '        reponse: "der"\n',
     apres: '        reponse: "der"\n        statut: "vérifié"\n        verifie_le: "2026-10-05"\n',
   },
+  // Pas une relecture : la clé facultative de l'examen est servie elle aussi (F2).
+  {
+    chemin: 'essai/examen.yaml',
+    avant: 'seuil_chapitre: 0.6\n',
+    apres: 'seuil_chapitre: 0.6\nseuil_note_4: 0.55\n',
+  },
 ];
 /**
- * Une aide et un terme confondu sur la première carte du second module de cartes : les clés `aide` et
- * `confonduAvec` d'une carte sont servies (M6). Ce n'est pas une relecture : `RELUS` ne fait passer
+ * Une aide, un terme confondu et des distracteurs sur la première carte du second module de cartes :
+ * les clés `aide`, `confonduAvec` et `distracteurs` d'une carte sont servies (M6, F2). Ce n'est pas une relecture : `RELUS` ne fait passer
  * un élément qu'à `vérifié`.
  */
 const AIDE_DE_CARTE = {
   chemin: 'essai/cartes/02-vorsilben.yaml',
   avant: '    reponses: ["proto"]\n',
-  apres: '    reponses: ["proto"]\n    aide: "Kleiner Merksatz"\n    confondu_avec: "rzbyrqna"\n',
+  apres:
+    '    reponses: ["proto"]\n    aide: "Kleiner Merksatz"\n    confondu_avec: "rzbyrqna"\n    distracteurs: { recto: ["meta-"], verso: ["zuletzt"] }\n',
 };
 /** Un planning inventé : une étape de cours, puis une de révision (le premier module de cartes). */
 const PLANNING = `planning:

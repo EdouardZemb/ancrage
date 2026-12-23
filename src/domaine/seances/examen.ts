@@ -12,6 +12,7 @@ import type { CoursPrepare, ModuleServiDe } from '../cours/prepare.js';
 import { entier, type Hasard, melanger, tirerPondere, uniquesPar } from '../hasard.js';
 import type { ModeDeReponse } from '../journal/evenement.js';
 import { type EtatUnite, etatDe } from '../progression/etat.js';
+import { noteSuisse } from './bareme.js';
 import { choisirExercice } from './exercices.js';
 import {
   type ElementTirable,
@@ -29,8 +30,8 @@ import { tacheDeSchema } from './schemas.js';
 import { jetonsDuModule, jetonsDuTexte, optionsDeJeton } from './textes.js';
 
 /*
- * L'examen blanc (« Probeprüfung »), repris du prototype (H:1932-1991, H:1694) sans changer son
- * comportement. Ses réglages, que le prototype écrivait dans le code, viennent du module `examen`
+ * L'examen blanc (« Probeprüfung »), repris du prototype (H:1932-1991, H:1694). Le lot F2
+ * en change les mauvaises réponses (`quiz.ts`) et rend son barème réglable (`bareme.ts`). Ses réglages, que le prototype écrivait dans le code, viennent du module `examen`
  * du cours : tailles, durée, seuils du tirage. La composition tire des questions sans doublon dans
  * les chapitres choisis ; la correction compte les points, la note suisse, les groupes et les
  * réponses à journaliser (décision 8).
@@ -139,13 +140,6 @@ export interface CorrectionExamen {
    * questions sur les jetons n'en produisent aucune, et une question sans réponse est fausse.
    */
   reponses: { unite: string; juste: boolean; mode: ModeDeReponse }[];
-}
-
-/** `swissGrade` (H:1694) : de 1 à 6 par demi-points ; 6 pour toutes les réponses justes. */
-export function noteSuisse(points: number, questions: number): number {
-  // Le prototype donnait NaN sans question : la note la plus basse, rien n'ayant été réussi.
-  if (questions <= 0) return 1;
-  return Math.max(1, Math.min(6, Math.round(((5 * points) / questions + 1) * 2) / 2));
 }
 
 /** La réponse juste à une question : le texte de l'option juste, ou la saisie attendue. */
@@ -508,7 +502,7 @@ export function corrigerExamen(
   return {
     points,
     questions: examen.questions.length,
-    note: noteSuisse(points, examen.questions.length),
+    note: noteSuisse(points, examen.questions.length, cours.examen?.seuilNote4),
     chapitres: examen.chapitres.length,
     parGroupe,
     fautes,

@@ -51,7 +51,7 @@ describe('PretestDeHeute', () => {
       attendues.map(({ unite, options }) => ({
         id: unite.id,
         reponse: unite.reponse,
-        enonce: { unite },
+        enonce: { type: 'carte', unite },
         options,
         choisie: null,
       })),

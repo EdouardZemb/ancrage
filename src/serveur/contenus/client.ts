@@ -46,6 +46,8 @@ export function textesDuCours(cours: Cours): string[] {
           ajouter(carte.verso);
           carte.reponses?.forEach(ajouter);
           if (carte.aide !== undefined) ajouter(carte.aide);
+          carte.distracteurs?.recto?.forEach(ajouter);
+          carte.distracteurs?.verso?.forEach(ajouter);
         }
         break;
       case 'morphologie':

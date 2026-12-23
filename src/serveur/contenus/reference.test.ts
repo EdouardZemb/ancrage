@@ -590,6 +590,31 @@ describe('calculerReference, aide et confondu_avec', () => {
   });
 });
 
+describe('calculerReference, distracteurs et seuil de la note 4', () => {
+  it('chaque_sens_porte_ses_distracteurs_et_l_examen_son_seuil', () => {
+    const fichiers = exempleDeCours();
+    remplacer(
+      fichiers,
+      'essai/cartes/02-vorsilben.yaml',
+      'reponses: ["proto"]',
+      'reponses: ["proto"]\n    distracteurs: { recto: ["meta-"], verso: ["zuletzt"] }',
+    );
+    remplacer(
+      fichiers,
+      'essai/examen.yaml',
+      'seuil_chapitre: 0.6',
+      'seuil_chapitre: 0.6\nseuil_note_4: 0.55',
+    );
+    const reference = calculerReference(coursDe(fichiers));
+
+    const unite = (id: string) => reference.unites.find((u) => u.id === id);
+    expect(unite('4g84caqa')?.distracteurs).toEqual(['zuletzt']);
+    expect(unite('4g84caqa:inverse')?.distracteurs).toEqual(['meta-']);
+    expect(unite('rzbyrqna')).not.toHaveProperty('distracteurs');
+    expect(reference.reglages.examen?.seuilNote4).toBe(0.55);
+  });
+});
+
 describe('calculerReference, explications', () => {
   it('reference_contient_les_explications', () => {
     const reference = calculerReference(coursDe(exempleAvecExplications()));

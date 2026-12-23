@@ -39,7 +39,7 @@ export function demarrerPretest(
     ({ unite, options }): QuestionDeChoix => ({
       id: unite.id,
       reponse: unite.reponse,
-      enonce: { unite },
+      enonce: { type: 'carte', unite },
       options,
       choisie: null,
     }),

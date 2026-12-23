@@ -2,6 +2,7 @@ import { z } from 'zod';
 import type {
   Carte,
   Cours,
+  DistracteursDeCarte,
   Etat,
   Exercice,
   GenreDeTache,
@@ -56,6 +57,13 @@ function descriptionServie({ description }: { description?: string }): { descrip
   return description === undefined ? {} : { description };
 }
 
+function distracteursServis({ recto, verso }: DistracteursDeCarte): DistracteursDeCarte {
+  return {
+    ...(recto === undefined ? {} : { recto: [...recto] }),
+    ...(verso === undefined ? {} : { verso: [...verso] }),
+  };
+}
+
 function carteServie(carte: Carte): Carte {
   return {
     id: carte.id,
@@ -65,6 +73,9 @@ function carteServie(carte: Carte): Carte {
     ...(carte.reponses === undefined ? {} : { reponses: [...carte.reponses] }),
     ...(carte.aide === undefined ? {} : { aide: carte.aide }),
     ...(carte.confonduAvec === undefined ? {} : { confonduAvec: carte.confonduAvec }),
+    ...(carte.distracteurs === undefined
+      ? {}
+      : { distracteurs: distracteursServis(carte.distracteurs) }),
     ...etatServi(carte),
   };
 }
@@ -389,6 +400,7 @@ export function moduleServi(module: Module): ModuleServi {
         minutesMinimum: module.minutesMinimum,
         noteSuffisante: module.noteSuffisante,
         seuilChapitre: module.seuilChapitre,
+        ...(module.seuilNote4 === undefined ? {} : { seuilNote4: module.seuilNote4 }),
         tirage: {
           schema: module.tirage.schema,
           texte: module.tirage.texte,

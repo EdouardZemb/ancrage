@@ -145,6 +145,12 @@ function elementsAVerifier(
           ...(c.confonduAvec === undefined
             ? []
             : [champ('Nicht verwechseln mit', rectos.get(c.confonduAvec) ?? c.confonduAvec)]),
+          ...(c.distracteurs?.recto === undefined
+            ? []
+            : [champ('Falsche Vorderseiten', c.distracteurs.recto)]),
+          ...(c.distracteurs?.verso === undefined
+            ? []
+            : [champ('Falsche Rückseiten', c.distracteurs.verso)]),
         ],
       }));
     case 'morphologie':

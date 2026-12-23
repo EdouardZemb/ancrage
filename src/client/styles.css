@@ -689,6 +689,11 @@ header.top {
   max-width: 100%;
 }
 
+.cours select:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
 .cours label {
   margin: 0;
   font-weight: inherit;

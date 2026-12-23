@@ -207,6 +207,13 @@ it('le_seuil_du_cours_regle_la_note_de_l_examen', () => {
   expect(noteAvec({ seuilNote4: 0.5 })).toBe(4);
 });
 
+it('un_examen_se_corrige_encore_si_le_cours_a_perdu_ses_reglages', () => {
+  const examen = composerExamen(cours, AUCUN, choix(), hasardDeterministe(4));
+  const justes = examen.questions.map(bonne);
+
+  expect(corrigerExamen(coursSans('examen'), examen, justes).note).toBe(6);
+});
+
 // ---------- La composition ----------
 
 it('examen_sans_module_examen_leve_une_erreur', () => {

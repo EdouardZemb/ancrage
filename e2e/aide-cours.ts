@@ -63,7 +63,6 @@ function lireNombre(texte: string, modele: string, nom: string): number | undefi
  * être ouvert ; à lire par `expect.poll`, qui attend que le journal soit à jour.
  */
 export async function reponsesDuJour(page: Page): Promise<number | undefined> {
-  // biome-ignore lint/performance/useDomNodeTextContent: `innerText` respecte la mise en page, que `lireNombre` lit.
   return lireNombre(await ongletCourant(page).innerText(), de.apercu_serie, 'aujourdhui');
 }
 
@@ -72,13 +71,11 @@ export async function reponsesDuJour(page: Page): Promise<number | undefined> {
  * ouvert ; à lire par `expect.poll`.
  */
 export async function reponsesAuTotal(page: Page): Promise<number | undefined> {
-  // biome-ignore lint/performance/useDomNodeTextContent: `innerText` respecte la mise en page, que `lireNombre` lit.
   return lireNombre(await ongletCourant(page).innerText(), de.progression_antworten, 'n');
 }
 
 /** Tout ce que dit « Übersicht » : ses chiffres, sa série, ses chapitres. L'onglet est ouvert. */
 export function chiffresDeLApercu(page: Page): Promise<string> {
-  // biome-ignore lint/performance/useDomNodeTextContent: `innerText` respecte la mise en page, que `lireNombre` lit.
   return ongletCourant(page).innerText();
 }
 
@@ -114,7 +111,6 @@ export async function compteDeHeute(page: Page): Promise<{
   faites: number;
   restantes: number;
 }> {
-  // biome-ignore lint/performance/useDomNodeTextContent: `innerText` respecte la mise en page, que `lireNombre` lit.
   const texte = await ongletCourant(page).innerText();
   const lire = (modele: string, nom: string) => lireNombre(texte, modele, nom) ?? Number.NaN;
   return {
@@ -129,7 +125,6 @@ export async function compteDeHeute(page: Page): Promise<{
 export async function resultatDeHeute(
   page: Page,
 ): Promise<{ justes: number; faites: number } | undefined> {
-  // biome-ignore lint/performance/useDomNodeTextContent: `innerText` respecte la mise en page, que `lireNombre` lit.
   const texte = await ongletCourant(page).innerText();
   const justes = lireNombre(texte, de.heute_resultat, 'justes');
   const faites = lireNombre(texte, de.heute_resultat, 'faites');

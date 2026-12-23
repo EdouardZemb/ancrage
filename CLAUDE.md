@@ -49,8 +49,7 @@ venir puis corrigées. À côté, la mesure de l'aide dès la faute (lot M9, la 
 - une clé nouvelle du format n'entre dans un cours monté qu'à partir de la version qui suit celle
   qui la connaît (invariant 8) : `docs/format-des-contenus.md` donne la version de chaque clé ;
 - le retour arrière ne redescend plus sous la `v0.17.0` (ADR-0014), puis, une fois en ligne la
-  version qui suit la `v0.26.0`, sous la `v0.26.0` (ADR-0015, `docs/exploitation.md`) ;
-- Stryker reste en 10.0.x (2c-D4, `.github/dependabot.yml`).
+  version qui suit la `v0.26.0`, sous la `v0.26.0` (ADR-0015, `docs/exploitation.md`).
 
 La suite est dans les issues GitHub.
 

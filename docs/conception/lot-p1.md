@@ -19,7 +19,8 @@ Le plan est ancrage#140 ; l'implémentation, avec les corrections de la revue fi
   begonnen », « Noch nicht abgeglichen », ou « Noch nicht auf diesem Gerät » sans copie lisible, dans
   la langue de la personne. « Pas commencé » ne se dit que d'un journal vide lu au serveur
   (`journalLuAuServeur`) : sinon, sur un téléphone neuf, un cours commencé passerait pour neuf. « Noch
-  nicht abgeglichen » sert aussi quand le compte échoue et que l'écran ne disait encore rien. Le
+  nicht abgeglichen » sert aussi quand le compte échoue et que l'écran ne disait encore rien ; s'il
+  disait déjà un compte, il le garde, fût-il de la veille (limite acceptée : une panne rare). Le
   compte est celui de « Heute », sans les rebelles déjà répondus aujourd'hui (`duesDuCours`). Les
   cartes neuves n'y sont pas : l'issue demande ce qui est dû.
 - **P1-D3. D'où vient le compte.** De l'appareil d'abord, donc sans réseau. Puis, cours par cours,
@@ -28,7 +29,8 @@ Le plan est ancrage#140 ; l'implémentation, avec les corrections de la revue fi
   publiée depuis. Le coût est une lecture par cours à chaque ouverture de l'accueil. Un droit retiré
   ôte le cours de la liste ; le réseau qui manque arrête le tour ; une panne sur un cours ne prive pas
   les autres de leur compte. Le retour du réseau et un autre jour relisent la liste. Un tour périmé,
-  ou un écran quitté, n'écrit plus rien, sauf une synchronisation déjà lancée, qui va au bout ; et l'écran est propre à une personne (invariant 1).
+  ou un écran quitté, n'écrit plus rien, sauf une synchronisation déjà lancée, qui va au bout ; et
+  l'écran est propre à une personne (invariant 1).
 - **P1-D4. Le retour.** Au-dessus d'un cours, « ← Meine Kurse » mène à `/`, seulement si la liste
   gardée sur l'appareil a plus d'un cours. Il est hors du cours, dans la langue de la personne, et
   tient aussi quand le cours est introuvable, illisible ou retiré.

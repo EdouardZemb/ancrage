@@ -152,14 +152,25 @@ describe('Accueil', () => {
     await ajouterEvenement(base, ALICE, due(UN));
     await ajouterEvenement(base, ALICE, due(DEUX, 2));
     vi.mocked(listerCours).mockRejectedValue(new ErreurApi(0, 'reseau'));
+    let panne = true;
     const reel = base.get.bind(base);
     vi.spyOn(base, 'get').mockImplementation(((magasin: 'curseurs', cle: [string, string]) => {
-      if (magasin === 'curseurs' && cle[1] === UN) throw new Error('panne inventée');
+      if (panne && magasin === 'curseurs' && cle[1] === UN) throw new Error('panne inventée');
       return reel(magasin, cle);
     }) as typeof base.get);
     afficher();
     await attendre([`Kurs ${UN}Noch nicht abgeglichen`, `Kurs ${DEUX}Heute 1 fällig`]);
     expect(journal).toHaveBeenCalledTimes(1);
+
+    // Un compte déjà affiché reste, si le tour suivant ne peut pas le refaire.
+    panne = false;
+    act(() => void window.dispatchEvent(new Event('online')));
+    await attendre([`Kurs ${UN}Heute 1 fällig`, `Kurs ${DEUX}Heute 1 fällig`]);
+    panne = true;
+    act(() => void window.dispatchEvent(new Event('online')));
+    await waitFor(() => expect(journal).toHaveBeenCalledTimes(2));
+    await unTemps();
+    expect(lignes()).toEqual([`Kurs ${UN}Heute 1 fällig`, `Kurs ${DEUX}Heute 1 fällig`]);
   });
 
   it('la_synchronisation_fait_recompter', async () => {

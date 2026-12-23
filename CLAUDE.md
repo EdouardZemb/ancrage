@@ -33,7 +33,7 @@ l'enseignante est donné, et le cours s'ouvre sans relecture préalable, par la 
 son manifeste (invariant 9). Reste l'ouverture, par les gestes d'ancrage-donnees#9.
 
 **La dernière chose faite** est le lot P1 (ancrage#35) : l'accueil liste les cours d'une personne qui
-en a plusieurs, avec ce qui est dû dans chacun ; il est sur le staging, son essai au téléphone reste à
+en a plusieurs, avec ce qui est dû dans chacun ; son essai au téléphone, sur le staging, reste à
 faire. Avant lui, le lot F4 (EdouardZemb/ancrage-donnees#176) : l'apprenante remplit
 la fiche de la semaine suivante avant sa correction, ses saisies restent sur le téléphone, et
 l'application les juge quand la fiche corrigée arrive. La `v0.26.0`, en prod, accepte le type et le

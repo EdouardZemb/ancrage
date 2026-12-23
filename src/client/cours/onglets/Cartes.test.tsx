@@ -501,6 +501,7 @@ describe('Cartes', () => {
       ['direct', 'Begriff → Bedeutung'],
       ['inverse', 'Bedeutung → Begriff'],
     ]);
+    expect(sens.disabled).toBe(false);
     fireEvent.change(sens, { target: { value: 'inverse' } });
 
     expect(contexte.changerPreferences).toHaveBeenLastCalledWith({

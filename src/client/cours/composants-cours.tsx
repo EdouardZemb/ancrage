@@ -56,6 +56,8 @@ export function ChoixDeCartes(props: {
   sens: SensChoisi;
   /** Ajoute le choix « Arbeitsblätter » (les questions fermées des feuilles, dans le Quiz). */
   avecFeuilles?: boolean;
+  /** Le sens ne joue pas dans le choix courant : sa liste est désactivée. */
+  sansSens?: boolean;
   /** Reçoit le seul choix qui change : le chapitre, ou le sens. */
   choisir(suite: { chapitre?: string; sens?: SensChoisi }): void;
 }) {
@@ -93,6 +95,7 @@ export function ChoixDeCartes(props: {
       <select
         aria-label={t.choix_sens}
         value={props.sens}
+        disabled={props.sansSens === true}
         onChange={(e) => props.choisir({ sens: e.currentTarget.value as SensChoisi })}
       >
         {SENS.map((sens) => (

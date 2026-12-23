@@ -71,12 +71,13 @@ function contexteDe(
 function composee(
   contexte: ContexteCours,
   surcharge: Partial<Preferences['examen']> = {},
+  graine = 1,
 ): ExamenComposee {
   return composerExamen(
     contexte.cours,
     contexte.etats,
     { ...contexte.preferences.examen, ...surcharge },
-    hasardDeterministe(1),
+    hasardDeterministe(graine),
   );
 }
 
@@ -791,11 +792,18 @@ describe('Examen', () => {
 
     it('le_champ_d_une_autre_question_ne_reprend_pas_la_saisie_precedente', () => {
       const contexte = contexteDe({ examen: { taille: 30 } });
-      const attendue = composee(contexte);
-      // Deux questions à taper qui se suivent dans ce tirage.
-      const rang = attendue.questions.findIndex(
-        (q, i) => q.options === undefined && attendue.questions[i + 1]?.options === undefined,
-      );
+      // Le premier tirage où deux questions à taper se suivent.
+      const rangDesDeux = ({ questions }: ExamenComposee) =>
+        questions.findIndex(
+          (q, i) =>
+            i + 1 < questions.length &&
+            q.options === undefined &&
+            questions[i + 1].options === undefined,
+        );
+      let graine = 1;
+      while (graine < 50 && rangDesDeux(composee(contexte, {}, graine)) === -1) graine++;
+      contexte.hasard = hasardDeterministe(graine);
+      const rang = rangDesDeux(composee(contexte, {}, graine));
       expect(rang).toBeGreaterThanOrEqual(0);
       rendreDansUnCoursVivant(<Examen />, contexte);
       demarrer();
@@ -1298,12 +1306,12 @@ describe('Examen', () => {
     });
 
     it('groupes_colores_selon_le_seuil_du_chapitre', () => {
-      // Chapitre 1 : 4 sur 4. Chapitre 2 : 3 sur 4. Baukasten : 0 sur 1. Schemata : 3 sur 5.
-      // Berichte : 0 sur 3. Grammatik : 0 sur 2. Arbeitsblätter : 1 sur 1.
+      // Chapitre 1 : 3 sur 4. Chapitre 2 : 3 sur 4. Baukasten : 0 sur 2. Schemata : 2 sur 3.
+      // Berichte : 0 sur 3. Grammatik : 0 sur 2. Arbeitsblätter : 1 sur 2.
       const reussites = new Map([
-        [CHAPITRE_1, 4],
+        [CHAPITRE_1, 3],
         [CHAPITRE_2, 3],
-        ['schemas', 3],
+        ['schemas', 2],
         ['feuilles', 1],
       ]);
       const vues = new Map<string, number>();
@@ -1326,20 +1334,20 @@ describe('Examen', () => {
         pourcent: ligne.querySelector('em')?.textContent,
         couleur: (ligne.querySelector('em') as HTMLElement).style.color,
       }));
-      // Les chapitres dans l'ordre du cours, puis les modules ; seuil du chapitre : 60 %, atteint
-      // par les schémas. Les fiches viennent en dernier, sous le nom de leur onglet.
+      // Les chapitres dans l'ordre du cours, puis les modules ; seuil du chapitre : 60 %.
+      // Les fiches viennent en dernier, sous le nom de leur onglet.
       expect(resume).toEqual([
-        { groupe: 'Kapitel 1', compte: '4 / 4 richtig', pourcent: '100 %', couleur: 'var(--good)' },
+        { groupe: 'Kapitel 1', compte: '3 / 4 richtig', pourcent: '75 %', couleur: 'var(--good)' },
         { groupe: 'Kapitel 2', compte: '3 / 4 richtig', pourcent: '75 %', couleur: 'var(--good)' },
-        { groupe: 'Baukasten', compte: '0 / 1 richtig', pourcent: '0 %', couleur: 'var(--bad)' },
-        { groupe: 'Schemata', compte: '3 / 5 richtig', pourcent: '60 %', couleur: 'var(--good)' },
+        { groupe: 'Baukasten', compte: '0 / 2 richtig', pourcent: '0 %', couleur: 'var(--bad)' },
+        { groupe: 'Schemata', compte: '2 / 3 richtig', pourcent: '67 %', couleur: 'var(--good)' },
         { groupe: 'Berichte', compte: '0 / 3 richtig', pourcent: '0 %', couleur: 'var(--bad)' },
         { groupe: 'Grammatik', compte: '0 / 2 richtig', pourcent: '0 %', couleur: 'var(--bad)' },
         {
           groupe: 'Arbeitsblätter',
-          compte: '1 / 1 richtig',
-          pourcent: '100 %',
-          couleur: 'var(--good)',
+          compte: '1 / 2 richtig',
+          pourcent: '50 %',
+          couleur: 'var(--bad)',
         },
       ]);
     });
@@ -1347,11 +1355,11 @@ describe('Examen', () => {
     it('le_seuil_du_chapitre_vient_du_contenu', () => {
       const couleurs: string[] = [];
 
-      // 3 justes sur 4 au chapitre 2 : 75 %, rien de juste ailleurs.
+      // 3 justes sur 4 au chapitre 1 : 75 %, rien de juste ailleurs.
       for (const seuilChapitre of [0.75, 0.76, 0.5]) {
         let justes = 0;
         const plan: Plan = (question) => {
-          if (question.genre !== 'carte' || question.chapitre !== CHAPITRE_2) return 'fausse';
+          if (question.genre !== 'carte' || question.chapitre !== CHAPITRE_1) return 'fausse';
           return ++justes <= 3 ? 'juste' : 'fausse';
         };
         const contexte = contexteDe({ cours: coursAvecReglages({ seuilChapitre }) });
@@ -1360,7 +1368,7 @@ describe('Examen', () => {
         passer(composee(contexte), plan);
         cliquer(t.examen_abgeben);
         const ligne = lignes(t.examen_nach_kapitel).find(
-          (chacune) => chacune.querySelector('b')?.textContent === 'Kapitel 2',
+          (chacune) => chacune.querySelector('b')?.textContent === 'Kapitel 1',
         );
         expect(ligne?.querySelector('span')?.textContent).toBe('3 / 4 richtig');
         couleurs.push((ligne?.querySelector('em') as HTMLElement | undefined)?.style.color ?? '');

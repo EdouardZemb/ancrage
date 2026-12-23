@@ -17,6 +17,13 @@ cartes:
     type: "k"
     recto: "Wallholz"
     verso: "Holzrolle zum Auswallen von Teig"
+    distracteurs:
+      recto:
+        - "Waldholz"
+        - "Wallbrett"
+      verso:
+        - "Holzbrett zum Auswallen von Teig"
+        - "Holzrolle zum Klopfen von Fleisch"
   - id: "b16b3tva"
     type: "k"
     recto: "Sparschäler"

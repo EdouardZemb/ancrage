@@ -81,6 +81,21 @@ function selon(unite: UniteDeCarte) {
 }
 
 describe('Quiz', () => {
+  it('les_options_viennent_du_chapitre_choisi', () => {
+    const contexte = contexteDeTest({ cours: coursServiDeTest() });
+    contexte.preferences = {
+      ...contexte.preferences,
+      quiz: { chapitre: CHAPITRE_2, sens: 'direct' },
+    };
+    rendreDansLeCours(<Quiz />, contexte);
+
+    const duChapitre = contexte.cours.unites
+      .filter((x) => x.module === uniteAffichee(contexte).module)
+      .map((x) => x.reponse);
+    expect(boutons().length).toBeGreaterThan(1);
+    expect(boutons().every((x) => duChapitre.includes(texteDe(x)))).toBe(true);
+  });
+
   it('quatre_options_choix_journalise_et_colore', () => {
     const contexte = contexteDe(CINQ);
     rendreDansLeCours(<Quiz />, contexte);
@@ -349,6 +364,25 @@ describe('Quiz', () => {
 
     expect(contexte.enregistrer).toHaveBeenCalledWith('fb000008', true, 'choix');
     expect(progression()).toBe('1 / 1 richtig');
+  });
+
+  it('le_choix_du_sens_est_desactive_sur_les_feuilles_et_ne_relance_pas_la_serie', () => {
+    const contexte = contexteDe(CINQ, { chapitre: 'feuilles' });
+    contexte.hasard = hasardScripte([0.5]);
+    rendreDansUnCoursVivant(<Quiz />, contexte);
+    const sens = () => screen.getByLabelText(t.choix_sens) as HTMLSelectElement;
+    expect(sens().disabled).toBe(true);
+    fireEvent.click(boutons()[0]);
+    expect(progression()).toBe('1 / 1 richtig');
+
+    // Même si le sens changeait, la série des feuilles resterait.
+    fireEvent.change(sens(), { target: { value: 'inverse' } });
+    expect(contexte.changerPreferences).toHaveBeenCalledTimes(1);
+    expect(progression()).toBe('1 / 1 richtig');
+    cleanup();
+
+    rendreDansLeCours(<Quiz />, contexteDe(CINQ));
+    expect(sens().disabled).toBe(false);
   });
 
   it('le_quiz_ne_montre_aucune_aide_apres_une_faute', () => {

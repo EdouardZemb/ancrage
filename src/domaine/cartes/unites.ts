@@ -23,6 +23,8 @@ export interface UniteDeCarte {
   reponse: string;
   /** Présentes sur l'inverse seulement, quand la carte en a. */
   reponses?: string[];
+  /** Les autres écritures du terme, sur la directe seulement : le tirage d'un quiz les compare. */
+  autresTermes?: string[];
   /**
    * L'aide de la carte, sur les deux sens (M6, T2-D8 ; M9) : au verso d'une carte retournée, et
    * après une faute ou à un rebelle sur une carte saisie.
@@ -30,12 +32,19 @@ export interface UniteDeCarte {
   aide?: string;
   /** L'identifiant de la carte avec laquelle celle-ci se confond, sur les deux sens (M6). */
   confonduAvec?: string;
+  /** Les mauvaises réponses écrites pour ce sens (F2-D3). */
+  distracteurs?: string[];
 }
 
 /** Pour chaque question inverse canonisée, toutes les réponses acceptées, tous modules confondus. */
 export type IndexDesReponses = ReadonlyMap<string, ReadonlySet<string>>;
 
 const SEPARATEUR = ' – ';
+
+/** Les cartes qui posent une question, et non un terme : elles ne se demandent que dans un sens. */
+export function estUneQuestion(type: string): boolean {
+  return type === 'q' || type === 'g';
+}
 
 /** Les modules servis n'ont pas de `fichier` : seuls l'identifiant, le numéro et les cartes servent. */
 export function unitesDeCartes(
@@ -52,16 +61,19 @@ export function unitesDeCartes(
         ...(carte.aide === undefined ? {} : { aide: carte.aide }),
         ...(carte.confonduAvec === undefined ? {} : { confonduAvec: carte.confonduAvec }),
       };
+      // `null` comme absent : le client lit la clé sans rigueur (F2-D5).
+      const distracteurs = carte.distracteurs ?? undefined;
       unites.push({
         id: carte.id,
         ...origine,
         sens: 'direct',
         question: carte.recto,
         reponse: carte.verso,
+        ...(carte.reponses === undefined ? {} : { autresTermes: carte.reponses }),
+        ...(distracteurs?.verso === undefined ? {} : { distracteurs: distracteurs.verso }),
       });
       if (
-        carte.type === 'q' ||
-        carte.type === 'g' ||
+        estUneQuestion(carte.type) ||
         carte.recto.includes(SEPARATEUR) ||
         carte.recto.endsWith('?')
       ) {
@@ -77,6 +89,7 @@ export function unitesDeCartes(
         question: invite,
         reponse: carte.recto,
         ...(carte.reponses === undefined ? {} : { reponses: carte.reponses }),
+        ...(distracteurs?.recto === undefined ? {} : { distracteurs: distracteurs.recto }),
       });
     }
   }

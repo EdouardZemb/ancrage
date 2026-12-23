@@ -1,10 +1,18 @@
+import { ditLaMemeChose } from '../cartes/gloses.js';
 import { canonique } from '../cartes/reponses.js';
-import { type IndexDesReponses, reponsesAcceptees, type UniteDeCarte } from '../cartes/unites.js';
+import {
+  estUneQuestion,
+  type IndexDesReponses,
+  reponsesAcceptees,
+  type UniteDeCarte,
+} from '../cartes/unites.js';
 import { type Hasard, melanger, tirerPondere, uniquesPar } from '../hasard.js';
 import { type EtatUnite, etatDe } from '../progression/etat.js';
+import { formeDeLaReponse, proximite, seRecouvrent } from './proximite.js';
 
 /*
- * Le quiz à choix multiple, repris du prototype (H:1821-1859) sans changer son comportement.
+ * Le quiz à choix multiple, repris du prototype (H:1821-1859). Le lot F2 en change le tirage des
+ * mauvaises réponses, que la Prüfung et le pré-test partagent.
  */
 
 /** La boîte à partir de laquelle une unité est sue : elle sort moins souvent. */
@@ -15,13 +23,46 @@ export function poidsDeQuiz(etat: EtatUnite): number {
   return etat.boite >= BOITE_SUE ? 1 : 3;
 }
 
+/** Une question a trois mauvaises réponses au plus. */
+const MAUVAISES_REPONSES = 3;
+
 /**
- * `mcOptions` : la bonne réponse et jusqu'à trois autres, mélangées.
+ * Les mauvaises réponses se tirent parmi autant d'unités proches (F2-D4) : le double de ce qu'il en
+ * faut, pour que la même question ne montre pas toujours les mêmes.
+ */
+const PROCHES = 6;
+
+/** Les distracteurs écrits d'une unité, lus sans rigueur (F2-D5) : une valeur illisible n'en est pas. */
+function distracteursEcrits(unite: UniteDeCarte): string[] {
+  const ecrits: unknown = unite.distracteurs;
+  if (!Array.isArray(ecrits)) return [];
+  return ecrits.filter((x): x is string => typeof x === 'string' && x.trim() !== '');
+}
+
+/** Les réponses des unités les plus proches de `unite`, dans un ordre tiré au hasard. */
+function reponsesProches(
+  unite: UniteDeCarte,
+  candidates: readonly UniteDeCarte[],
+  hasard: Hasard,
+): string[] {
+  // Le tri est stable : à ressemblance égale, le mélange décide.
+  const rangees = melanger(candidates, hasard)
+    .map((x) => ({ reponse: x.reponse, proximite: proximite(unite, x) }))
+    .sort((a, b) => b.proximite - a.proximite);
+  const proches = uniquesPar(rangees, (x) => x.reponse).slice(0, PROCHES);
+  return melanger(proches, hasard).map((x) => x.reponse);
+}
+
+/**
+ * `mcOptions` : la bonne réponse et jusqu'à trois autres, mélangées. Le prototype tirait les autres
+ * au hasard ; elles ressemblent maintenant à la question ou à la bonne réponse (lot F2).
  *
- * Les autres réponses viennent d'unités du même sens, de préférence du même type de carte, sans
- * répéter un texte. Pour une unité inverse, on écarte aussi toute réponse que sa question accepte
- * (deux cartes peuvent avoir la même question) : elle serait juste. Avec trop peu d'unités dans
- * `pool`, il y a moins de quatre options, comme dans le prototype.
+ * Dans l'ordre, sans répéter un texte (F2-D4) : les distracteurs écrits de la carte ; la carte avec
+ * laquelle elle se confond ; des unités du même sens parmi les plus proches, du même type de carte
+ * d'abord. On écarte ce que la question accepte, et toute unité qui partage un terme ou une
+ * définition avec elle, qui serait juste (F2-D2) : quand il en reste trop peu dans `pool`, il y a
+ * moins de quatre options. S'il ne restait que la bonne réponse, la règle du prototype revient, qui
+ * n'écarte que ce que la question accepte.
  */
 export function optionsQcm(
   unite: UniteDeCarte,
@@ -32,21 +73,33 @@ export function optionsQcm(
   // Seule une inverse écarte les réponses que sa question accepte (`acc` du prototype).
   const acceptees: ReadonlySet<string> =
     unite.sens === 'inverse' ? reponsesAcceptees(unite, index) : new Set();
-  const ecartee = (x: UniteDeCarte): boolean =>
-    x.reponse === unite.reponse || acceptees.has(canonique(x.reponse));
-  const memeSens = pool.filter((x) => x.sens === unite.sens && !ecartee(x));
-  const memeType = melanger(
-    memeSens.filter((x) => x.type === unite.type),
-    hasard,
+  const possibles = pool.filter(
+    (x) =>
+      x.sens === unite.sens && x.reponse !== unite.reponse && !acceptees.has(formeDeLaReponse(x)),
   );
-  const autres = melanger(
-    memeSens.filter((x) => x.type !== unite.type),
-    hasard,
-  );
-  const fausses = uniquesPar([...memeType, ...autres], (x) => x.reponse)
-    .slice(0, 3)
-    .map((x) => x.reponse);
-  return melanger([unite.reponse, ...fausses], hasard);
+  const distinctes = possibles.filter((x) => !seRecouvrent(unite, x));
+  const fausseEcrite = (x: string): boolean =>
+    unite.sens === 'inverse'
+      ? !acceptees.has(canonique(x))
+      : !ditLaMemeChose(x, unite.reponse, estUneQuestion(unite.type));
+  const ecrites = distracteursEcrits(unite).filter(fausseEcrite);
+  // Tout écarter laisserait la seule bonne réponse : on garde alors la règle du prototype.
+  const candidates = distinctes.length + ecrites.length > 0 ? distinctes : possibles;
+  const confondue = (x: UniteDeCarte): boolean =>
+    x.carte === unite.confonduAvec || x.confonduAvec === unite.carte;
+  const memeType = (x: UniteDeCarte): boolean => x.type === unite.type;
+  const fausses = [
+    ...melanger(ecrites, hasard),
+    ...candidates.filter(confondue).map((x) => x.reponse),
+    ...reponsesProches(unite, candidates.filter(memeType), hasard),
+  ];
+  const retenues = () => uniquesPar(fausses, (x) => x).slice(0, MAUVAISES_REPONSES);
+  // Les autres types ne se comparent que s'il en manque : un examen tire dans tout un cours.
+  if (retenues().length < MAUVAISES_REPONSES) {
+    const autresTypes = candidates.filter((x) => !memeType(x));
+    fausses.push(...reponsesProches(unite, autresTypes, hasard));
+  }
+  return melanger([unite.reponse, ...retenues()], hasard);
 }
 
 /**

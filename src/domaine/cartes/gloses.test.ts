@@ -1,0 +1,44 @@
+import { expect, it } from 'vitest';
+import { ditLaMemeChose, formesDuTerme, glosesDe, teteDe } from './gloses.js';
+
+/* Données factices, écrites à la main (invariant 7). Ce fichier est muté : pas de `describe`. */
+
+it('la_tete_s_arrete_au_tiret_entoure_d_espaces', () => {
+  expect(teteDe('Löffel – z. B. aus Holz – gross')).toBe('Löffel');
+  expect(teteDe('Ess–Löffel')).toBe('Ess–Löffel');
+});
+
+it('les_gloses_sont_les_parties_de_la_tete_hors_parentheses', () => {
+  expect([...glosesDe('Sahne (süss), fett; dick/Obers (kalt) – z. B. Rahm')]).toEqual([
+    'sahne',
+    'fett',
+    'dikk',
+    'obers',
+  ]);
+  expect(glosesDe('…, (nichts)').size).toBe(0);
+});
+
+it('les_formes_d_un_terme_gardent_les_parentheses', () => {
+  expect([...formesDuTerme('Topf (gross), Pfanne – rund')]).toEqual(['topf (gross)', 'pfanne']);
+});
+
+it('une_virgule_entre_parentheses_ou_dans_un_nombre_ne_separe_rien', () => {
+  expect([...formesDuTerme('Topf (gross, rund), Pfanne (klein/rot; neu)')]).toEqual([
+    'topf (gross, rund)',
+    'pfanne (klein/rot; neu)',
+  ]);
+  expect([...glosesDe('3,5 g, 4 dl')]).toEqual(['3,5 g', '4 dl']);
+});
+
+it('dire_la_meme_chose_c_est_n_avoir_que_des_gloses_vraies', () => {
+  expect(ditLaMemeChose('fett, Sahne', 'Sahne, fett', false)).toBe(true);
+  expect(ditLaMemeChose('Sahne (süss)', 'Sahne, fett', false)).toBe(true);
+  expect(ditLaMemeChose('Sahne, mager', 'Sahne, fett', false)).toBe(false);
+  expect(ditLaMemeChose('Sahne, fett', 'Sahne', false)).toBe(false);
+});
+
+it('a_une_question_une_liste_incomplete_ne_dit_pas_la_meme_chose', () => {
+  expect(ditLaMemeChose('Mehl, Ei', 'Mehl, Ei, Milch', true)).toBe(false);
+  expect(ditLaMemeChose('Milch, Mehl, Ei', 'Mehl, Ei, Milch', true)).toBe(true);
+  expect(ditLaMemeChose('Mehl, Ei, Salz', 'Mehl, Ei, Milch', true)).toBe(false);
+});

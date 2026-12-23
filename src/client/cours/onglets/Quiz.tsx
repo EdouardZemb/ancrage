@@ -1,13 +1,14 @@
 /*
  * « Quiz », le choix multiple (`renderQuiz`, H:1836-1859, et les touches de H:2244-2246) : une
- * carte du chapitre et du sens choisis, quatre options au plus. La réponse entre au journal et
- * colore les options, puis « Nächste Frage » tire une autre carte. Une carte pas encore sue (boîte
- * inférieure à 4) sort trois fois plus souvent que les autres.
+ * carte du chapitre et du sens choisis, quatre options au plus, qui se ressemblent (lot F2). La
+ * réponse entre au journal et colore les options, puis « Nächste Frage » tire une autre carte. Une
+ * carte pas encore sue (boîte inférieure à 4) sort trois fois plus souvent que les autres.
  *
  * Le choix « Arbeitsblätter » tire plutôt une question fermée des feuilles (`qcm` ou `vrai-faux`,
- * F1-D7) ; la réponse entre au journal sous l'identifiant de l'élément, et le sens ne joue pas.
+ * F1-D7) ; la réponse entre au journal sous l'identifiant de l'élément, et le choix du sens est
+ * désactivé.
  *
- * La série (le score) recommence à chaque changement de chapitre ou de sens. Elle vit dans l'écran
+ * La série (le score) recommence à chaque changement de chapitre, ou de sens pour des cartes. Elle vit dans l'écran
  * du cours (`useEtatDOnglet`) : un détour par un autre onglet retrouve la même question. Un choix
  * sans carte n'a pas de question : l'onglet le dit, et ne plante pas.
  */
@@ -16,15 +17,17 @@ import { unitesDuChoix } from '../../../domaine/seances/cartes.js';
 import {
   elementsTirables,
   GENRES_FERMES,
-  idDeLElement,
   questionFermee,
-  reponseDeLElement,
 } from '../../../domaine/seances/feuilles.js';
 import { questionDeQuiz } from '../../../domaine/seances/quiz.js';
 import { ChoixDeCartes } from '../composants-cours.js';
 import { useCours } from '../contexte-cours.js';
 import type { Preferences } from '../preferences.js';
-import { QuestionAChoix, type QuestionDeChoix } from '../questions/QuestionAChoix.js';
+import {
+  QuestionAChoix,
+  type QuestionDeChoix,
+  questionPosee,
+} from '../questions/QuestionAChoix.js';
 import { serieCommencee } from '../seances-en-cours.js';
 import { formater } from '../textes-cours.js';
 
@@ -40,24 +43,18 @@ export function Quiz() {
   const { cours, t, etats, enregistrer, preferences, changerPreferences, hasard, useEtatDOnglet } =
     useCours();
   const { chapitre, sens } = preferences.quiz;
-  const cle = `${chapitre}|${sens}`;
+  // Le sens ne joue pas sur une feuille : le changer ne relance pas la série (F2-D7).
+  const surFeuilles = chapitre === 'feuilles';
+  const cle = surFeuilles ? chapitre : `${chapitre}|${sens}`;
 
   const tirerFeuille = (): QuestionDeChoix | null => {
     const elements = elementsTirables(cours.feuilles, GENRES_FERMES);
     if (elements.length === 0) return null;
     const { element, options } = questionFermee(elements, etats, hasard);
-    const texte =
-      element.genre === 'qcm' ? element.question.question : element.affirmation.affirmation;
-    return {
-      id: idDeLElement(element),
-      reponse: reponseDeLElement(element),
-      enonce: { texte },
-      options,
-      choisie: null,
-    };
+    return questionPosee(element, options);
   };
   const tirer = (): QuestionDeChoix | null => {
-    if (chapitre === 'feuilles') return tirerFeuille();
+    if (surFeuilles) return tirerFeuille();
     const pool = unitesDuChoix(cours, chapitre, sens);
     if (pool.length === 0) return null;
     // Les mauvaises réponses viennent du chapitre, dans les deux sens (H:1833).
@@ -68,7 +65,13 @@ export function Quiz() {
       unitesDuChoix(cours, chapitre, 'mix'),
       hasard,
     );
-    return { id: unite.id, reponse: unite.reponse, enonce: { unite }, options, choisie: null };
+    return {
+      id: unite.id,
+      reponse: unite.reponse,
+      enonce: { type: 'carte', unite },
+      options,
+      choisie: null,
+    };
   };
   const demarrer = (): Serie => ({ cle, faites: 0, justes: 0, question: tirer() });
   const [courante, setCourante] = useEtatDOnglet<Serie>('quiz', demarrer, serieCommencee);
@@ -100,6 +103,7 @@ export function Quiz() {
           chapitre={chapitre}
           sens={sens}
           avecFeuilles={elementsTirables(cours.feuilles, GENRES_FERMES).length > 0}
+          sansSens={surFeuilles}
           choisir={choisir}
         />
         <span class="progressline">

@@ -8,6 +8,7 @@ import { FAUX, VRAI } from '../feuilles/correction.js';
 import { hasardScripte } from '../hasard.fixture.js';
 import { hasardDeterministe } from '../hasard.js';
 import type { EtatUnite } from '../progression/etat.js';
+import { noteSuisse } from './bareme.js';
 import {
   type ChoixExamen,
   composerExamen,
@@ -16,7 +17,6 @@ import {
   examenAvecMotsPossible,
   groupeDeQuestion,
   modulesDeLExamen,
-  noteSuisse,
   type QuestionExamen,
   type ReponseExamen,
   reponseAttendue,
@@ -189,31 +189,21 @@ function bonne(question: QuestionExamen): ReponseExamen {
 
 // ---------- Le barème ----------
 
-it('bareme_suisse', () => {
-  expect(noteSuisse(30, 50)).toBe(4);
-  expect(noteSuisse(50, 50)).toBe(6);
-  expect(noteSuisse(0, 20)).toBe(1);
-  expect(noteSuisse(25, 50)).toBe(3.5);
-});
+it('le_seuil_du_cours_regle_la_note_de_l_examen', () => {
+  const noteAvec = (reglages: Parameters<typeof coursAvecReglages>[0]) => {
+    const c = coursAvecReglages(reglages);
+    const examen = composerExamen(
+      c,
+      AUCUN,
+      { chapitres: [CHAPITRE_1, CHAPITRE_2], taille: 2, avecModules: false, chrono: false },
+      hasardDeterministe(4),
+    );
+    expect(examen.questions).toHaveLength(2);
+    return corrigerExamen(c, examen, [bonne(examen.questions[0]), undefined]).note;
+  };
 
-it('bareme_suisse_arrondit_au_demi_point_le_plus_proche', () => {
-  // 5 × points / questions + 1, arrondi au demi-point (H:1694) ; la moitié monte.
-  expect(noteSuisse(31, 50)).toBe(4); // 4,1
-  expect(noteSuisse(32, 50)).toBe(4); // 4,2
-  expect(noteSuisse(33, 50)).toBe(4.5); // 4,3
-  expect(noteSuisse(13, 20)).toBe(4.5); // 4,25 exactement
-  expect(noteSuisse(15, 20)).toBe(5); // 4,75 exactement
-  expect(noteSuisse(45, 50)).toBe(5.5);
-  expect(noteSuisse(1, 50)).toBe(1); // 1,1
-  expect(noteSuisse(2, 50)).toBe(1); // 1,2
-  expect(noteSuisse(3, 50)).toBe(1.5); // 1,3
-});
-
-it('bareme_suisse_reste_entre_1_et_6', () => {
-  expect(noteSuisse(60, 50)).toBe(6);
-  expect(noteSuisse(-5, 50)).toBe(1);
-  // Pas de question : rien à noter, la note la plus basse (le prototype donnait NaN).
-  expect(noteSuisse(0, 0)).toBe(1);
+  expect(noteAvec({})).toBe(3.5);
+  expect(noteAvec({ seuilNote4: 0.5 })).toBe(4);
 });
 
 // ---------- La composition ----------

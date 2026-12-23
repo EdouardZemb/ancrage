@@ -1,7 +1,8 @@
 # Piste : comprendre une notion, par ses prérequis et par paliers
 
-Une piste, pas un lot : rien n'est engagé. Elle devient une issue « Lot » le jour où l'on décide de
-la travailler.
+Une piste, travaillée par étapes. La première est faite, le lot N1 ([`lot-n1.md`](lot-n1.md)) :
+`emploie`, `public`, `acquis` et leurs contrôles. Le reste n'est pas engagé : chaque étape devient une
+issue « Lot » le jour où l'on décide de la travailler.
 
 ## Le constat
 

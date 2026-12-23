@@ -5,11 +5,15 @@
 import { useState } from 'preact/hooks';
 import { divisionsDuCours, numeroAffiche } from '../../../domaine/cours/manuels.js';
 import type { Chapitre, ModuleServiDe } from '../../../domaine/cours/prepare.js';
-import { composerExamen, examenAvecModulesPossible } from '../../../domaine/seances/examen.js';
+import {
+  composerExamen,
+  examenAvecMotsPossible,
+  modulesDeLExamen,
+} from '../../../domaine/seances/examen.js';
 import { titreDeDivision } from '../composants-cours.js';
 import { useCours } from '../contexte-cours.js';
 import { formater } from '../textes-cours.js';
-import type { Passage } from './examen-libelles.js';
+import { libelleDuGroupe, type Passage } from './examen-libelles.js';
 
 export const MS_PAR_MINUTE = 60_000;
 
@@ -42,7 +46,11 @@ export function Reglages(props: {
   const { chapitres, taille, chrono, avecModules } = preferences.examen;
   // Sans schéma, texte annoté, exercices ni élément de feuille à poser, la case ne mêle rien à
   // l'examen : les mots de la morphologie viennent avec leurs chapitres.
-  const aDesModules = examenAvecModulesPossible(cours);
+  const modules = modulesDeLExamen(cours);
+  const aDesModules = modules.length > 0;
+  const anleitung = examenAvecMotsPossible(cours)
+    ? t.examen_anleitung
+    : t.examen_anleitung_ohne_woerter;
   const [sansQuestion, setSansQuestion] = useState(false);
 
   const choisir = (suite: Partial<typeof preferences.examen>) => {
@@ -87,7 +95,7 @@ export function Reglages(props: {
   return (
     <section>
       <h2>{t.examen_titre}</h2>
-      <p class="muted">{formater(t.examen_anleitung, { note: module.noteSuffisante })}</p>
+      <p class="muted">{formater(anleitung, { note: module.noteSuffisante })}</p>
       {divisions === undefined ? (
         <div class="checks">
           <CasesDeChapitres chapitres={cours.chapitres} choisis={chapitres} basculer={basculer} />
@@ -137,7 +145,9 @@ export function Reglages(props: {
               checked={avecModules}
               onChange={(e) => choisir({ avecModules: e.currentTarget.checked })}
             />{' '}
-            {t.examen_avec_modules}
+            {formater(t.examen_avec_modules, {
+              modules: modules.map((groupe) => libelleDuGroupe(groupe, cours, t)).join(', '),
+            })}
           </label>
         )}
         <button

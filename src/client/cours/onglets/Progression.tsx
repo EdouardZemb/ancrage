@@ -53,29 +53,25 @@ export function Progression() {
     formater(t.progression_antworten, { n: reponses }),
     formater(t.progression_serie, { n: serie(parJour, aujourdhui) }),
   ];
-  const modules: [ids: string[] | undefined, libelle: string][] = [
-    [morphologie?.mots.map(({ id }) => id), t.progression_mots],
+  const modules: [ids: string[] | undefined, libelle: string, module?: string][] = [
+    [morphologie?.mots.map(({ id }) => id), t.progression_mots, morphologie?.titre],
     [
       schemas.length > 0
         ? schemas.flatMap((schema) => schema.points.map(({ id }) => id))
         : undefined,
       t.progression_schemas,
     ],
-    [textes?.textes.map(({ id }) => id), t.progression_textes],
+    [textes?.textes.map(({ id }) => id), t.progression_textes, textes?.titre],
     [
       exercices?.familles.flatMap((famille) => famille.exercices.map(({ id }) => id)),
       t.progression_exercices,
+      exercices?.titre,
     ],
   ];
-  for (const [ids, libelle] of modules) {
+  for (const [ids, libelle, module = ''] of modules) {
     if (ids !== undefined) {
-      // Seule la phrase des mots cite le titre de son module (celui du contenu).
-      const valeurs = {
-        module: morphologie?.titre ?? '',
-        n: reussis(ids, etats),
-        total: ids.length,
-      };
-      totaux.push(formater(libelle, valeurs));
+      // Chaque phrase cite le titre de son propre module, celui du contenu (P1-D5).
+      totaux.push(formater(libelle, { module, n: reussis(ids, etats), total: ids.length }));
     }
   }
 

@@ -450,7 +450,7 @@ async function exercicesAnnexesDansLaMarge(page: Page): Promise<void> {
   await ongletDansLaMarge(page, 'Schemata (verdict de Zeigen)');
 
   await ouvrirUnOnglet(page, 'textes');
-  const nombreDeBerichts = await page.getByLabel(de.textes_choix).locator('option').count();
+  const nombreDeBerichts = await page.locator('.cours .controls select').locator('option').count();
   expect(nombreDeBerichts, 'berichte du cours').toBeGreaterThan(1);
   await ongletDansLaMarge(page, 'Berichte (premier terme)');
   // Un bericht jusqu'à son bilan, ses termes traduits avec leur sens en dessous.

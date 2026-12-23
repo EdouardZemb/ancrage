@@ -1,7 +1,11 @@
 // @vitest-environment happy-dom
 import { cleanup, fireEvent, screen } from '@testing-library/preact';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { coursAvecExplications, coursServiDeTest } from '../../../domaine/cours/cours.fixture.js';
+import {
+  coursAvecExplications,
+  coursSans,
+  coursServiDeTest,
+} from '../../../domaine/cours/cours.fixture.js';
 import type { ModuleServiDe } from '../../../domaine/cours/prepare.js';
 import { contexteDeTest, rendreDansLeCours, reponseDeTest } from '../contexte-cours.fixture.js';
 import { TEXTES_COURS } from '../textes-cours.js';
@@ -117,6 +121,16 @@ describe('ErgebnisDeFeuille', () => {
   it('ergebnis_dit_que_quiz_et_pruefung_comptent', () => {
     afficher();
     expect(screen.getByText(t.feuilles_ergebnis_hinweis)).toBeTruthy();
+  });
+
+  it('ergebnis_ne_cite_que_les_ecrans_du_cours', () => {
+    afficher(REPONSES, coursSans('examen'));
+    expect(
+      screen.getByText('Es zählt jeweils deine letzte Antwort, auch die aus dem Quiz.'),
+    ).toBeTruthy();
+    cleanup();
+    afficher(REPONSES, coursSans('examen', 'cartes'));
+    expect(screen.getByText('Es zählt jeweils deine letzte Antwort.')).toBeTruthy();
   });
 
   it('ergebnis_question_ouverte_auto_evaluee', () => {

@@ -85,19 +85,42 @@ export interface Examen {
   chrono: boolean;
 }
 
+/** Un module que le choix `avecModules` peut mêler aux cartes, nommé comme son groupe au résultat. */
+export type GroupeDeModule = 'schemas' | 'textes' | 'exercices' | 'feuilles';
+
 /**
- * Le choix « avec modules » (`ChoixExamen.avecModules`) a un effet : le cours a au moins un schéma,
- * un texte annoté, un module d'exercices ou un élément de feuille à poser, les seules questions que
- * ce choix mêle aux cartes. Les mots de la morphologie, eux, viennent avec leurs chapitres, que les
- * modules soient demandés ou non : un cours qui n'a que la morphologie n'a rien à mêler. L'écran ne
- * propose le choix que dans ce cas, pour que la case et le tirage ne divergent pas.
+ * Les modules que l'examen de ce cours peut mêler aux cartes, dans l'ordre du résultat : le module
+ * est là, et sa part du tirage n'est pas nulle. Vide, le choix `avecModules` ne change rien au
+ * tirage. Les mots de la morphologie n'en sont pas : ils viennent avec leurs chapitres, que les
+ * modules soient demandés ou non. L'écran ne propose le choix que si la liste n'est pas vide, et y
+ * nomme ces modules (P1-D5).
  */
-export function examenAvecModulesPossible(cours: CoursPrepare): boolean {
+export function modulesDeLExamen(cours: CoursPrepare): GroupeDeModule[] {
+  const tirage = cours.examen?.tirage;
+  if (tirage === undefined) return [];
+  const possibles: [GroupeDeModule, boolean][] = [
+    ['schemas', cours.schemas.length > 0 && tirage.schema > 0],
+    ['textes', cours.textes !== undefined && tirage.texte > tirage.schema],
+    ['exercices', cours.exercices !== undefined && tirage.exercice > tirage.texte],
+    [
+      'feuilles',
+      feuillesTirees(cours) && elementsTirables(cours.feuilles, GENRES_TIRABLES).length > 0,
+    ],
+  ];
+  return possibles.filter(([, possible]) => possible).map(([groupe]) => groupe);
+}
+
+/**
+ * L'examen peut poser des mots à décomposer : la morphologie en a, un de ses chapitres est au cours,
+ * et leur part du tirage n'est pas nulle.
+ */
+export function examenAvecMotsPossible(cours: CoursPrepare): boolean {
+  const { morphologie } = cours;
   return (
-    cours.schemas.length > 0 ||
-    cours.textes !== undefined ||
-    cours.exercices !== undefined ||
-    (feuillesTirees(cours) && elementsTirables(cours.feuilles, GENRES_TIRABLES).length > 0)
+    morphologie !== undefined &&
+    morphologie.mots.length > 0 &&
+    (cours.examen?.tirage.mot ?? 0) > 0 &&
+    cours.chapitres.some(({ id }) => morphologie.chapitres.includes(id))
   );
 }
 

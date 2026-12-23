@@ -17,6 +17,8 @@ import {
 } from './cours-factices.fixture.js';
 import { installerEnvironnement, profilsDeTest, T0 } from './environnement.fixture.js';
 import { empreinteReponse } from './reponses.fixture.js';
+import { creerDepotSignalements } from './signalements/depot-signalements.js';
+import { signalementDeTest } from './signalements/signalements.fixture.js';
 
 const UNE_MINUTE = 60 * 1000;
 const UN_JOUR = 24 * 60 * UNE_MINUTE;
@@ -137,6 +139,8 @@ function routesAdmin(cibles: {
       { cours: ID_SOURCE, sujet: { type: 'groupe', id: cibles.groupe } },
     ],
     ['DELETE', `/api/admin/autorisations/${cibles.autorisation}`, undefined],
+    ['GET', '/api/admin/signalements', undefined],
+    ['DELETE', `/api/admin/signalements/${ID_SOURCE}/zzzzzzz1`, undefined],
     // En dernier : la suppression emporte les droits et les appartenances de la personne.
     ['DELETE', `/api/admin/personnes/${cibles.personne}`, undefined],
   ] as const satisfies readonly (readonly [Methode, string, unknown])[];
@@ -155,6 +159,7 @@ function installerCibles() {
     cours: ID_SOURCE,
     sujet: { type: 'personne', id: victime.id },
   });
+  creerDepotSignalements(base).ajouter(ID_SOURCE, signalementDeTest(1), T0);
   const sessionVictime = connecter(victime);
   return { victime, passkey, groupe, autorisation, sessionVictime };
 }
@@ -289,7 +294,7 @@ describe("protection de l'administration", () => {
     );
 
     expect(reponses.map((r) => r.statusCode)).toEqual([
-      200, 200, 200, 204, 204, 200, 201, 204, 204, 200, 200, 204, 204, 400, 404, 409, 404,
+      200, 200, 200, 204, 204, 200, 201, 204, 204, 200, 200, 204, 200, 204, 204, 400, 404, 409, 404,
     ]);
     for (const reponse of reponses) {
       expect(reponse.headers['cache-control']).toBe('no-store');

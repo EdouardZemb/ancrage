@@ -12,6 +12,7 @@ import { useTouches } from '../clavier.js';
 import { classeDeLaQuestion, focaliser, Options, SaisieDeLaReponse } from '../composants-cours.js';
 import { useCours } from '../contexte-cours.js';
 import { MarqueDeRebelle } from './AideEtMarque.js';
+import { Signaler } from './Signaler.js';
 
 /** L'invite d'un article commence ainsi : la bonne réponse vient la compléter (H:2181). */
 const TROU_D_ARTICLE = /^___\s*/;
@@ -88,6 +89,7 @@ export function QuestionDExercice(props: {
           {t.suivante}
         </button>
       )}
+      {reponse !== null && <Signaler element={exercice.id} />}
       <p class="kbd">{t.exercices_hinweis}</p>
     </>
   );

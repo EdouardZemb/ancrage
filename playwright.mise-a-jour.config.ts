@@ -15,6 +15,8 @@ import { ORIGINE } from './e2e/mise-a-jour/aide-versions.js';
 // compte.
 // Celui de la fiche remplie avant sa correction (`fiche-avant-la-correction.spec.ts`, lot F4) y est
 // aussi : son serveur sert une copie du cours d'exemple, qu'il réécrit puis relance sur la même base.
+// Celui du signalement d'une erreur (`signaler-une-erreur.spec.ts`, ADR-0016) y est aussi, sur son
+// compte.
 export default defineConfig({
   testDir: './e2e/mise-a-jour',
   workers: 1,

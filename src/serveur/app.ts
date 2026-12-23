@@ -19,6 +19,8 @@ import { routesAdmin } from './routes-admin.js';
 import { routesCompte } from './routes-compte.js';
 import { routesCours } from './routes-cours.js';
 import { routesJournal } from './routes-journal.js';
+import { routesSignalements } from './routes-signalements.js';
+import { creerDepotSignalements } from './signalements/depot-signalements.js';
 
 export interface EtatBase {
   schema: number;
@@ -218,6 +220,11 @@ export function creerApp(deps: DependancesApp): FastifyInstance {
   });
   app.register(routesCours);
   app.register(routesJournal, { depot: creerDepotJournal(deps.base), horloge });
+  app.register(routesSignalements, {
+    depot: creerDepotSignalements(deps.base),
+    cours: deps.cours,
+    horloge,
+  });
 
   app.get('/api/sante', { config: { acces: 'public' } }, async (requete, reponse) => {
     reponse.header('cache-control', 'no-store');

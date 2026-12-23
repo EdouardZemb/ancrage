@@ -210,6 +210,27 @@ function uniteDeQuestion(question: QuestionExamen): string | undefined {
   }
 }
 
+/**
+ * L'élément du cours sur lequel la question porte, qu'un signalement nomme (ADR-0016) : à la
+ * différence de `uniteDeQuestion`, un jeton en est un, et une carte inverse est sa carte.
+ */
+export function elementDeQuestion(question: QuestionExamen): string {
+  switch (question.genre) {
+    case 'carte':
+      return question.unite.carte;
+    case 'mot':
+      return question.mot.id;
+    case 'schema':
+      return question.schema.points[question.point].id;
+    case 'jeton':
+      return question.jeton.id;
+    case 'exercice':
+      return question.exercice.id;
+    case 'feuille':
+      return idDeLElement(question.element);
+  }
+}
+
 interface QuestionTiree {
   /** Deux questions de même clé sont un doublon (`used` du prototype). */
   cle: string;

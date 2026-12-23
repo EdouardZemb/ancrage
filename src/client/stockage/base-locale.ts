@@ -73,14 +73,16 @@ export interface SchemaBaseLocale extends DBSchema {
    * Ce que l'application sait de la personne connectée, pour démarrer hors ligne, et la dernière
    * copie de la notice de l'instance, pour la lire hors ligne (`notice-locale.ts`, S1-D8). Les
    * saisies d'une fiche à venir y sont aussi, sous `cleDesSaisies` (ADR-0015, F4-S5,
-   * `saisies-locales.ts`).
+   * `saisies-locales.ts`), et les signalements pas encore partis, sous `cleDesSignalements`
+   * (ADR-0016, `signalements-locaux.ts`).
    */
   etat: {
     key: string;
     value:
       | { cle: 'moi'; valeur: Moi }
       | { cle: 'notice'; valeur: ValeursDeNotice }
-      | { cle: CleDesSaisies; valeur: unknown };
+      | { cle: CleDesSaisies; valeur: unknown }
+      | { cle: CleDesSignalements; valeur: unknown };
   };
 }
 
@@ -90,12 +92,21 @@ const PREFIXE_DES_SAISIES = 'saisies/';
 
 type CleDesSaisies = `${typeof PREFIXE_DES_SAISIES}${string}`;
 
+const PREFIXE_DES_SIGNALEMENTS = 'signalements/';
+
+type CleDesSignalements = `${typeof PREFIXE_DES_SIGNALEMENTS}${string}`;
+
 /**
  * La clé, dans `etat`, des saisies de `personne` sur la fiche à venir `feuille` du cours `cours`
  * (ADR-0015, F4-S5). La personne vient d'abord : `reserverA` efface celles d'une autre.
  */
 export function cleDesSaisies(personne: string, cours: string, feuille: string): CleDesSaisies {
   return `${PREFIXE_DES_SAISIES}${personne}/${cours}/${feuille}`;
+}
+
+/** La clé, dans `etat`, des signalements de `personne` dans `cours` pas encore partis (ADR-0016). */
+export function cleDesSignalements(personne: string, cours: string): CleDesSignalements {
+  return `${PREFIXE_DES_SIGNALEMENTS}${personne}/${cours}`;
 }
 
 export async function ouvrirBaseLocale(nom: string = NOM_BASE): Promise<BaseLocale> {
@@ -154,8 +165,8 @@ export async function viderSaufLesFiles(base: BaseLocale): Promise<void> {
 
 /**
  * Réserve l'appareil à `personne` : efface tout ce qui est à une autre personne (cours, contenu,
- * événements, curseurs et leur note des envois, ce que l'on sait d'elle, ses saisies), **sauf les files
- * d'envoi**. Une file reste attachée à sa personne et n'est envoyée que sous sa session
+ * événements, curseurs et leur note des envois, ce que l'on sait d'elle, ses saisies, ses signalements),
+ * **sauf les files d'envoi**. Une file reste attachée à sa personne et n'est envoyée que sous sa session
  * (ADR-0004) : elle ne se perd pas parce qu'une autre personne s'est connectée entre-temps
  * (décision 12).
  */
@@ -180,14 +191,18 @@ export async function reserverA(base: BaseLocale, personne: string): Promise<voi
     const moi = await magasin.get('moi');
     if (moi?.cle === 'moi' && moi.valeur.id !== personne) await magasin.delete('moi');
   };
-  // Les saisies d'une fiche à venir (ADR-0015) : celles d'une autre personne s'effacent.
+  // Les saisies d'une fiche à venir (ADR-0015) et les signalements (ADR-0016) : ceux d'une autre
+  // personne s'effacent.
   const effacerLesSaisiesDesAutres = async () => {
     const magasin = tx.objectStore('etat');
-    const siennes = `${PREFIXE_DES_SAISIES}${personne}/`;
     const cles = await magasin.getAllKeys();
     await Promise.all(
       cles
-        .filter((cle) => cle.startsWith(PREFIXE_DES_SAISIES) && !cle.startsWith(siennes))
+        .filter((cle) =>
+          [PREFIXE_DES_SAISIES, PREFIXE_DES_SIGNALEMENTS].some(
+            (prefixe) => cle.startsWith(prefixe) && !cle.startsWith(`${prefixe}${personne}/`),
+          ),
+        )
         .map((cle) => magasin.delete(cle)),
     );
   };

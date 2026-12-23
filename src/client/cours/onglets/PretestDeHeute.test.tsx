@@ -107,6 +107,8 @@ describe('PretestDeHeute', () => {
     expect(classes).not.toContain('wrong');
     expect(screen.getByText(t.heute_pretest_danach)).toBeTruthy();
     // Aucun verdict ni compte : seul le rang de la question se dit.
+    // « Fehler melden » parle du contenu, pas de la réponse.
+    document.querySelector('.signaler')?.remove();
     expect(document.body.textContent).not.toMatch(/richtig|falsch|fehler/i);
   });
 

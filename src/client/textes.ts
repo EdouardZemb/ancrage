@@ -350,6 +350,19 @@ export const textesAdmin = {
   sujet_inconnu: 'inconnu',
   sujet_personne: 'personne',
   sujet_groupe: 'groupe',
+
+  signalements_titre: 'Erreurs signalées',
+  signalements_aide:
+    'Le nombre de signalements par élément, sans dire de qui ils viennent. « Traité » les efface.',
+  signalements_aucun: 'Aucune erreur signalée.',
+  signalement_traite: 'Traité',
+  signalement_retire: 'Élément retiré du cours',
+  signalement_cours_absent: 'Cours absent',
+  signalement_reponse_fausse: 'La réponse est fausse',
+  signalement_reponse_refusee: 'Ma réponse devrait aussi être juste',
+  signalement_question_confuse: 'La question n’est pas claire',
+  signalement_faute_de_frappe: 'Une faute de frappe',
+  signalement_autre: 'Autre chose',
 } as const;
 
 export type CleTexteAdmin = keyof typeof textesAdmin;

@@ -4,6 +4,7 @@
  * tenues par l'instantané `notice.json` (S1-D10), pas ici.
  */
 import { describe, expect, it } from 'vitest';
+import { TEXTES_COURS } from '../client/cours/textes-cours.js';
 import { LANGUES, type Langue, textes } from '../client/textes.js';
 import { valeursDeNoticeDExemple } from './contenu/exemple.fixture.js';
 import { CLES_DE_NOTICE, type Notice } from './notice.js';
@@ -170,9 +171,37 @@ describe('notice', () => {
 
   it('notice_porte_la_version_de_son_dernier_changement', () => {
     // Le texte change avec ADR-0013 (le suivi avec accord), puis d'un geste oublié, l'association :
-    // le pré-test (ADR-0014), puis la fiche remplie avant sa correction (ADR-0015) : la version est
-    // celle de ce dernier changement.
-    expect(NOTICE_VERSION).toBe('2026-12-05');
+    // le pré-test (ADR-0014), la fiche remplie avant sa correction (ADR-0015), puis le signalement
+    // d'une erreur (ADR-0016) : la version est celle de ce dernier changement.
+    expect(NOTICE_VERSION).toBe('2026-12-23');
+  });
+
+  it('notice_dit_le_signalement_sans_auteur_et_ses_limites', () => {
+    const attendus: Record<Langue, string[]> = {
+      fr: [
+        'corriger les erreurs que tu signales',
+        `« ${TEXTES_COURS.de.signaler} » ou « ${TEXTES_COURS.fr.signaler} »`,
+        'ni ton nom, ni ton identifiant, ni aucun texte',
+        'il peut toutefois deviner',
+        'un signalement d’erreur : jusqu’à ce que le responsable l’ait traité, 180 jours au plus',
+        'si tu te déconnectes avant, elle est effacée',
+        'les erreurs que tu as signalées, que rien ne relie à toi',
+      ],
+      de: [
+        'die Fehler zu korrigieren, die du in einem Kurs meldest',
+        `«${TEXTES_COURS.de.signaler}» oder «${TEXTES_COURS.fr.signaler}»`,
+        'weder deinen Namen noch deine Kennung noch irgendeinen Text',
+        'kann er allerdings erraten',
+        'eine Fehlermeldung: bis der Verantwortliche sie erledigt hat, höchstens 180 Tage',
+        'meldest du dich vorher ab, wird die Meldung gelöscht',
+        'die Fehler, die du gemeldet hast und die nichts mit dir verbindet',
+      ],
+    };
+    for (const langue of LANGUES) {
+      for (const attendu of attendus[langue]) {
+        expect(texteEntier(langue), langue).toContain(attendu);
+      }
+    }
   });
 
   it('notice_dit_les_limites_de_ce_qu_elle_promet', () => {
@@ -195,7 +224,7 @@ describe('notice', () => {
         'seul ce code reste',
         'sur chaque appareil qu’elle vide',
         'Un compte supprimé y reste donc 90 jours environ',
-        'Deux choses n’y sont pas : l’empreinte du jeton de chaque session',
+        'Trois choses n’y sont pas : l’empreinte du jeton de chaque session',
       ],
       de: [
         'Deine IP-Adresse wird nirgends aufgezeichnet',
@@ -208,7 +237,7 @@ describe('notice', () => {
         'Nur dieser Code bleibt',
         'auf jedem Gerät, das sie leert',
         'Ein gelöschtes Konto bleibt darin also etwa 90 Tage',
-        'Zwei Dinge sind nicht darin: der Fingerabdruck des Tokens jeder Sitzung',
+        'Drei Dinge sind nicht darin: der Fingerabdruck des Tokens jeder Sitzung',
       ],
     };
     for (const langue of LANGUES) {

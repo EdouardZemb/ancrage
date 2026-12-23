@@ -31,6 +31,7 @@ import {
 import { useTouches } from '../clavier.js';
 import { enGras, focaliser, Options } from '../composants-cours.js';
 import { useCours } from '../contexte-cours.js';
+import { Signaler } from '../questions/Signaler.js';
 import { texteEnCours } from '../seances-en-cours.js';
 import { formater } from '../textes-cours.js';
 
@@ -288,9 +289,12 @@ function Bilan(props: { lecture: Lecture; suivant(): void; recommencer(): void }
         })}
       </p>
       {lecture.texte.questions.map((question, i) => (
-        <p key={question.id} class="muted">
-          {lecture.reponses[i] ? '✓' : '✗'} {question.question} → <b>{question.reponse}</b>
-        </p>
+        <div key={question.id}>
+          <p class="muted">
+            {lecture.reponses[i] ? '✓' : '✗'} {question.question} → <b>{question.reponse}</b>
+          </p>
+          <Signaler element={question.id} quoi={question.question} />
+        </div>
       ))}
       <div class="controls">
         <button type="button" class="primary" ref={focaliser} onClick={suivant}>
@@ -300,6 +304,20 @@ function Bilan(props: { lecture: Lecture; suivant(): void; recommencer(): void }
           {t.textes_nochmals}
         </button>
       </div>
+      <Signaler element={lecture.texte.id} quoi={lecture.texte.titre} />
+      {lecture.jetons.length > 0 && (
+        <details>
+          <summary>{t.signaler_termes}</summary>
+          <ul>
+            {lecture.jetons.map(({ id, forme, sens }) => (
+              <li key={id}>
+                {forme} = {sens}
+                <Signaler element={id} quoi={forme} />
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
     </div>
   );
 }

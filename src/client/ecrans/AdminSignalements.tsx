@@ -1,0 +1,60 @@
+/*
+ * La section « Erreurs signalées » de l'administration (ADR-0016) : les éléments signalés, du plus
+ * signalé au moins signalé, avec le nombre de chaque motif et de quoi retrouver l'élément dans le
+ * contenu. Elle ne dit pas qui a signalé : le serveur ne le sait pas.
+ */
+import { MOTIFS } from '../../domaine/signalements.js';
+import { appeler } from '../api.js';
+import { MessageErreur } from '../composants.js';
+import { useAgir } from '../contexte.js';
+import { LIBELLES, type PropsSection, T } from './admin-commun.js';
+
+export function SectionSignalements({ donnees, recharger }: PropsSection) {
+  const { agir, occupe, erreur } = useAgir(recharger, LIBELLES);
+  const { signalements } = donnees;
+
+  return (
+    <section aria-labelledby="titre-signalements">
+      <h3 id="titre-signalements">{T.signalements_titre}</h3>
+      <p class="detail">{T.signalements_aide}</p>
+      {signalements.length === 0 && <p>{T.signalements_aucun}</p>}
+      {signalements.length > 0 && (
+        <ul class="liste" data-testid="liste-signalements">
+          {signalements.map(({ cours, coursTitre, element, fichier, texte, motifs }) => {
+            const nom = texte ?? T.signalement_retire;
+            const chemin = `${encodeURIComponent(cours)}/${encodeURIComponent(element)}`;
+            return (
+              <li key={chemin}>
+                <p class="nom">
+                  <strong>{nom}</strong>
+                </p>
+                <p class="detail">
+                  {[coursTitre ?? T.signalement_cours_absent, fichier, element]
+                    .filter((morceau) => morceau !== null)
+                    .join(' · ')}
+                </p>
+                <ul class="sous-liste">
+                  {MOTIFS.filter((motif) => motifs[motif] !== undefined).map((motif) => (
+                    <li key={motif}>
+                      {T[`signalement_${motif}`]} : {motifs[motif]}
+                    </li>
+                  ))}
+                </ul>
+                <button
+                  type="button"
+                  class="secondaire"
+                  disabled={occupe}
+                  aria-label={`${T.signalement_traite} : ${nom} (${element})`}
+                  onClick={() => agir(() => appeler('DELETE', `/api/admin/signalements/${chemin}`))}
+                >
+                  {T.signalement_traite}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <MessageErreur message={erreur} />
+    </section>
+  );
+}

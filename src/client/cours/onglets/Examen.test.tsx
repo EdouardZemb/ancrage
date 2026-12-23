@@ -616,7 +616,9 @@ describe('Examen', () => {
       // Les fautes disent « Richtig » et « Falsch », pas les codes.
       expect(
         lignes('Fehler (2)').map((ligne) =>
-          Array.from(ligne.children).map((cellule) => cellule.textContent),
+          Array.from(ligne.children)
+            .filter((cellule) => !cellule.classList.contains('signaler'))
+            .map((cellule) => cellule.textContent),
         ),
       ).toEqual(
         affirmations.map((q) => [

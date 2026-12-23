@@ -11,6 +11,8 @@
  *   date d'avant sa suppression, donc elle a plus de 100 jours quand l'entrée part, et les
  *   sauvegardes ne se gardent que 90 jours. Passé le délai, l'entrée n'est plus qu'un identifiant
  *   de trop.
+ * - Les signalements de plus de 180 jours (ADR-0016) : leur jour s'écrit `AAAA-MM-JJ`, et se
+ *   compare à un jour.
  *
  * Les dates sont des chaînes ISO 8601 UTC de même longueur : elles se comparent comme du texte.
  *
@@ -26,10 +28,14 @@
 import { isNotNull, lte, or } from 'drizzle-orm';
 import type { Base } from '../base/base.js';
 import * as schema from '../base/schema.js';
+import { jourDuServeur } from '../signalements/depot-signalements.js';
 import { type Avertir, viderLeWal } from './suppression.js';
 
 /** Une entrée du registre se garde 100 jours, soit plus que les 90 jours des sauvegardes. */
 export const DUREE_REGISTRE_MS = 100 * 24 * 60 * 60 * 1000;
+
+/** Un signalement que personne n'a traité se garde 180 jours (ADR-0016). */
+export const DUREE_SIGNALEMENT_MS = 180 * 24 * 60 * 60 * 1000;
 
 /** Le temps entre deux purges. */
 export const INTERVALLE_PURGE_MS = 6 * 60 * 60 * 1000;
@@ -39,13 +45,15 @@ export interface BilanPurge {
   sessions: number;
   liens: number;
   suppressions: number;
+  signalements: number;
 }
 
 /**
  * Supprime, dans une même transaction :
  * - les sessions dont `expire_le <= instant` ;
  * - les liens utilisés (`utilise_le` non nul) ou dont `expire_le <= instant` ;
- * - les entrées du registre dont `supprime_le <= instant - DUREE_REGISTRE_MS`.
+ * - les entrées du registre dont `supprime_le <= instant - DUREE_REGISTRE_MS` ;
+ * - les signalements dont le jour est celui de `instant - DUREE_SIGNALEMENT_MS`, ou un jour d'avant.
  *
  * `immediate` prend le verrou d'écriture d'emblée, comme les autres écritures du serveur. Puis le
  * journal WAL est vidé ; si le point de contrôle n'aboutit pas, `avertir` en est prévenu.
@@ -53,6 +61,7 @@ export interface BilanPurge {
 export function purger(base: Base, instant: Date, avertir: Avertir): BilanPurge {
   const maintenant = instant.toISOString();
   const limiteRegistre = new Date(instant.getTime() - DUREE_REGISTRE_MS).toISOString();
+  const limiteSignalements = jourDuServeur(new Date(instant.getTime() - DUREE_SIGNALEMENT_MS));
   const supprimer = base.sqlite.transaction((): BilanPurge => {
     const sessions = base.db
       .delete(schema.session)
@@ -66,7 +75,11 @@ export function purger(base: Base, instant: Date, avertir: Avertir): BilanPurge 
       .delete(schema.suppression)
       .where(lte(schema.suppression.supprime_le, limiteRegistre))
       .run().changes;
-    return { sessions, liens, suppressions };
+    const signalements = base.db
+      .delete(schema.signalement)
+      .where(lte(schema.signalement.recu_le, limiteSignalements))
+      .run().changes;
+    return { sessions, liens, suppressions, signalements };
   });
   const bilan = supprimer.immediate();
   viderLeWal(base, avertir);

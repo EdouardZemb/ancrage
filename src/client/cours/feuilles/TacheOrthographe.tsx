@@ -11,6 +11,7 @@
 import type { MotACorriger } from '../../../domaine/contenu/modele.js';
 import { egalOrthographe } from '../../../domaine/feuilles/correction.js';
 import { SaisieDeLaReponse } from '../composants-cours.js';
+import { Signaler } from '../questions/Signaler.js';
 import { type PropsDeTache, useEtatDesElements } from './tache.js';
 
 export function TacheOrthographe(props: PropsDeTache<'orthographe'>) {
@@ -47,6 +48,7 @@ export function TacheOrthographe(props: PropsDeTache<'orthographe'>) {
                 <b>{mot.reponse}</b>
               </div>
             )}
+            {saisie !== null && <Signaler element={mot.id} quoi={mot.fautif} />}
           </div>
         );
       })}

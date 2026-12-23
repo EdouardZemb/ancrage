@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { coursServiDeTest } from '../../domaine/cours/cours.fixture.js';
 import { fermerLesBasesDeTest, ouvrirBaseDeTest } from './base-locale.fixture.js';
+import { cleDesSignalements } from './base-locale.js';
 import {
   coursLocal,
   enregistrerCours,
@@ -118,6 +119,21 @@ describe('cours local', () => {
 
     expect(await listeLocale(base, ALICE)).toEqual([LISTE[1]]);
     expect(await listeLocale(base, BERTHE)).toEqual(LISTE);
+  });
+
+  it('oublier_un_cours_efface_ses_signalements_en_attente_et_eux_seuls', async () => {
+    const base = await ouvrirBaseDeTest();
+    const gardees = [
+      cleDesSignalements(ALICE, AUTRE_COURS_DE_TEST),
+      cleDesSignalements(BERTHE, COURS_DE_TEST),
+    ];
+    for (const cle of [cleDesSignalements(ALICE, COURS_DE_TEST), ...gardees]) {
+      await base.put('etat', { cle, valeur: [] });
+    }
+
+    await oublierCours(base, ALICE, COURS_DE_TEST);
+
+    expect((await base.getAllKeys('etat')).sort()).toEqual([...gardees].sort());
   });
 
   it('oublier_un_cours_sans_liste_locale_n_en_cree_pas', async () => {

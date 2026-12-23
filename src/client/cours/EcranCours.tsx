@@ -62,6 +62,7 @@ import { ecrirePreferences, lirePreferences, type Preferences } from './preferen
 import { type CleTexteCours, formater, textesDuCours } from './textes-cours.js';
 import { type Progression, useProgression } from './useProgression.js';
 import { useSaisies } from './useSaisies.js';
+import { useSignalements } from './useSignalements.js';
 
 type Contenu =
   | { etat: 'chargement' }
@@ -186,6 +187,7 @@ function CoursOuvert(props: {
   const t = textesDuCours(cours.cours.langue);
   const progression = useProgression(personne, cours, props.duReseau);
   const saisies = useSaisies(personne, id, progression.jugementsDesFiches);
+  const signalements = useSignalements(personne, id);
 
   const [preferences, setPreferences] = useState<Preferences>(() =>
     lirePreferences(personne, cours),
@@ -277,6 +279,7 @@ function CoursOuvert(props: {
       hasard: Math.random,
       aller,
       saisies,
+      signalements,
       useEtatDOnglet,
       oublierEtatDOnglet,
     }),
@@ -296,6 +299,7 @@ function CoursOuvert(props: {
       changerPreferences,
       aller,
       saisies,
+      signalements,
       useEtatDOnglet,
       oublierEtatDOnglet,
     ],

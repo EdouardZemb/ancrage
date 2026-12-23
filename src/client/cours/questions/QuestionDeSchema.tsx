@@ -13,6 +13,7 @@ import { DessinSchema } from '../DessinSchema.js';
 import { formater } from '../textes-cours.js';
 import { AideDeLElement, MarqueDeRebelle } from './AideEtMarque.js';
 import { montrerLAide } from './montrer-l-aide.js';
+import { Signaler } from './Signaler.js';
 
 /** Les touches 1 à 4 choisissent le premier à le quatrième nom (H:2248). */
 const NUMEROS_D_OPTIONS = ['1', '2', '3', '4'];
@@ -78,6 +79,7 @@ export function QuestionDeSchema(props: {
       <button type="button" class="primary" ref={focaliser} onClick={suivante}>
         {t.suivante}
       </button>
+      <Signaler element={point.id} />
     </>
   );
 

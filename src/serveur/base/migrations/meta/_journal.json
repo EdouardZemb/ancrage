@@ -29,6 +29,13 @@
       "when": 1792308446118,
       "tag": "0003_suppressions",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1798045380985,
+      "tag": "0004_signalements",
+      "breakpoints": true
     }
   ]
 }

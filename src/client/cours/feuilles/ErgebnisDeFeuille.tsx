@@ -21,6 +21,7 @@ import { jourDe } from '../../../domaine/journal/temps.js';
 import { focaliser } from '../composants-cours.js';
 import { useCours } from '../contexte-cours.js';
 import { Explication } from '../questions/Explication.js';
+import { Signaler } from '../questions/Signaler.js';
 import { type CleTexteCours, formater, formatsDuCours } from '../textes-cours.js';
 
 interface Ligne {
@@ -128,6 +129,7 @@ export function ErgebnisDeFeuille(props: { feuille: ModuleServiDe<'feuille'>; re
                     ) : (
                       <span class="pill ko">{formater(t.feuilles_ergebnis_falsch, { datum })}</span>
                     )}
+                    <Signaler element={ligne.id} quoi={ligne.enonce} />
                   </li>
                 );
               })}

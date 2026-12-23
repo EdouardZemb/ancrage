@@ -15,6 +15,7 @@ import type { Seance } from '../seance.js';
 import type { Preferences } from './preferences.js';
 import type { CleTexteCours } from './textes-cours.js';
 import type { SaisiesDuCours } from './useSaisies.js';
+import type { SignalementsDuCours } from './useSignalements.js';
 
 export interface ContexteCours {
   cours: CoursPrepare;
@@ -54,6 +55,8 @@ export interface ContexteCours {
   aller(onglet: Onglet): void;
   /** Les saisies des fiches remplies avant leur correction, et leurs gestes (F4-E8). */
   saisies: SaisiesDuCours;
+  /** Les erreurs de contenu que la personne signale (ADR-0016). */
+  signalements: SignalementsDuCours;
   /**
    * L'état d'un onglet (sa série, sa question, son examen en cours), qui survit au changement
    * d'onglet comme les variables du prototype (`session`, `quiz`, H:1699) : la valeur de `cle`

@@ -17,6 +17,7 @@ import { useCours } from '../contexte-cours.js';
 import { formater } from '../textes-cours.js';
 import { AideDeLElement, MarqueDeRebelle } from './AideEtMarque.js';
 import { montrerLAide } from './montrer-l-aide.js';
+import { Signaler } from './Signaler.js';
 
 /** L'état d'une carte posée : retournée ou non, et le jugement de la saisie, avec ce qui fut tapé. */
 export interface EtatDeCarte {
@@ -134,6 +135,7 @@ export function QuestionCarte(props: {
           )}
           {meta}
         </div>
+        {etat.verdict !== null && <Signaler element={unite.carte} />}
         <p class="kbd">{t.cartes_touches_saisie}</p>
       </>
     );
@@ -170,6 +172,7 @@ export function QuestionCarte(props: {
           </button>
         </div>
       )}
+      {etat.retournee && <Signaler element={unite.carte} />}
       <p class="kbd">{t.cartes_touches}</p>
     </>
   );

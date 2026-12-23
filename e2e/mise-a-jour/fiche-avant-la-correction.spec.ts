@@ -17,6 +17,7 @@ import { TEXTES_COURS } from '../../src/client/cours/textes-cours.js';
 import { ouvrirOnglet } from '../aide-cours.js';
 import { test } from '../aide-csp.js';
 import { pageControlee, retourDuReseau } from '../aide-hors-ligne.js';
+import { champsSousLeursLibelles, sansDefilementHorizontal } from '../aide-mise-en-page.js';
 import { DOSSIER_DU_DEPOT, servirVersion, type VersionServie } from './aide-versions.js';
 import { compteNeufSurHeute } from './compte-neuf.js';
 
@@ -124,6 +125,13 @@ async function saisieRangee(page: Page, texte: string): Promise<void> {
   await expect.poll(etat, { message: 'la saisie rangée' }).toContain(JSON.stringify(texte));
 }
 
+/** Les champs de la tâche affichée, listes ou textes, se lisent et se touchent sur le téléphone. */
+async function champsLisibles(page: Page, libelles: string, champs: string): Promise<void> {
+  const element = page.locator('.tache .element');
+  await champsSousLeursLibelles(element, element.locator(libelles), element.locator(champs));
+  await sansDefilementHorizontal(page);
+}
+
 async function weiter(page: Page): Promise<void> {
   await page.getByRole('button', { name: t.suivante, exact: true }).click();
 }
@@ -151,6 +159,7 @@ test('une_fiche_remplie_hors_ligne_avant_sa_correction_est_jugee_a_son_arrivee',
 
   await test.step('2. elle la remplit, sans correction ni réponse', async () => {
     await ligne(page).getByRole('button', { name: t.feuilles_ausfuellen }).click();
+    await champsLisibles(page, 'label > span', 'select');
     await page.getByRole('combobox', { name: 'Bratpfanne' }).selectOption('Ein Spiegelei braten');
     await weiter(page);
     await page.getByRole('combobox', { name: 'Muskatnuss' }).selectOption('Gewürz');
@@ -164,8 +173,10 @@ test('une_fiche_remplie_hors_ligne_avant_sa_correction_est_jugee_a_son_arrivee',
       .getByRole('button', { name: /Deckel/ })
       .click();
     await weiter(page);
+    await champsLisibles(page, '.enonce', 'input');
     await page.getByRole('textbox').fill('Pfannenstiel');
     await weiter(page);
+    await champsLisibles(page, '.enonce', 'textarea');
     await page.getByRole('textbox').fill('Damit ihn niemand umstösst.');
     await saisieRangee(page, 'Damit ihn niemand umstösst.');
     await expect(page.getByRole('button', { name: /Prüfen/ })).toHaveCount(0);

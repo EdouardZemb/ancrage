@@ -57,3 +57,35 @@ export async function blocEtBoutonDansLEcran(
     hauteur,
   );
 }
+
+/**
+ * Des champs de saisie dont le libellé est au-dessus (une fiche à venir) : chacun prend toute la
+ * largeur de `bloc`, est assez haut pour le doigt (44 px), et reste à distance de son libellé comme
+ * du champ d'avant. `libelles` et `champs` vont par paires, dans l'ordre de l'écran.
+ */
+export async function champsSousLeursLibelles(
+  bloc: Locator,
+  libelles: Locator,
+  champs: Locator,
+): Promise<void> {
+  const cadre = await bloc.boundingBox();
+  if (cadre === null) throw new Error('le bloc des champs ne se voit pas');
+  const nombre = await champs.count();
+  expect(nombre, 'des champs à mesurer').toBeGreaterThan(0);
+  expect(await libelles.count(), 'un libellé par champ').toBe(nombre);
+  let basDAvant = Number.NEGATIVE_INFINITY;
+  for (let i = 0; i < nombre; i += 1) {
+    const libelle = await libelles.nth(i).boundingBox();
+    const champ = await champs.nth(i).boundingBox();
+    if (libelle === null || champ === null) throw new Error(`le champ ${i + 1} ne se voit pas`);
+    expect(champ.x, `bord gauche du champ ${i + 1}`).toBeCloseTo(cadre.x, 0);
+    expect(champ.width, `largeur du champ ${i + 1}`).toBeCloseTo(cadre.width, 0);
+    expect(champ.height, `hauteur du champ ${i + 1}`).toBeGreaterThanOrEqual(44);
+    const sousLeLibelle = champ.y - (libelle.y + libelle.height);
+    expect(sousLeLibelle, `du libellé au champ ${i + 1}`).toBeGreaterThanOrEqual(4);
+    expect(libelle.y - basDAvant, `du champ d'avant au libellé ${i + 1}`).toBeGreaterThanOrEqual(
+      12,
+    );
+    basDAvant = champ.y + champ.height;
+  }
+}

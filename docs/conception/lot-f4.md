@@ -125,8 +125,8 @@ telles quelles : les feuilles écrites d'après le manuel ont été retirées
   `NOTICE_VERSION` change ; la classe est prévenue avant l'étiquette (ADR-0007).
 - **F4-S11. La compétence `/feuille` en deux temps**, au dépôt de données : avant le cours, la feuille
   de la classe seule, en fiche à venir ; après la correction publiée, le même fichier, de type
-  `feuille`, les réponses et les statuts ajoutés, sans toucher aux identifiants. Elle n'est pas
-  encore écrite (« Les suites »).
+  `feuille`, les réponses et les statuts ajoutés, sans toucher aux identifiants. Écrite après la
+  clôture (ancrage-donnees#255).
 
 ### La version N, qui accepte (tranche 1, la `v0.26.0`)
 
@@ -249,7 +249,8 @@ relire.
 
 ## Les suites
 
-- La compétence `/feuille` en deux temps (F4-S11), au dépôt de données.
+- La compétence `/feuille` en deux temps (F4-S11), au dépôt de données : faite
+  (ancrage-donnees#255).
 - La correction de la fiche à venir de la Unit suivante, une fois publiée ; son essai sur le staging.
 - Prévenir la classe du changement de notice, puis l'étiquette `vX.Y.Z` de N+1, puis celle des
   données : des gestes 👤 d'Edouard.

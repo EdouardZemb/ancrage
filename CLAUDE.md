@@ -41,10 +41,9 @@ correction, puis la classe prévenue du changement de notice (`docs/conception/l
 
 **La prochaine** est à choisir dans la milestone « Les fiches de la semaine » : le quiz calibré (F2,
 ancrage-donnees#91), le bouton « signaler » (ancrage-donnees#92), les Units 7 à 22
-(ancrage-donnees#93). À côté :
-- la compétence `/feuille` en deux temps, au dépôt de données (F4-S11) ;
-- la mesure de l'aide dès la faute (lot M9, la `v0.21.0`) : `memoire:rapport --depuis` le jour de
-  sa mise en ligne, deux semaines après elle.
+(ancrage-donnees#93), que la compétence `/feuille` du dépôt de données transcrit en deux temps, à
+venir puis corrigées. À côté, la mesure de l'aide dès la faute (lot M9, la `v0.21.0`) :
+`memoire:rapport --depuis` le jour de sa mise en ligne, deux semaines après elle.
 
 **Des règles des lots passés tiennent encore**, chacune écrite là où elle joue :
 - une clé nouvelle du format n'entre dans un cours monté qu'à partir de la version qui suit celle

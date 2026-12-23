@@ -61,6 +61,8 @@ interface Tour {
   /** Montre la liste ; rend faux si l'écran part ailleurs, et n'a donc rien à compter. */
   lister(cours: CoursResume[]): boolean;
   dire(cours: string, etat: EtatDuCours): void;
+  /** Faute d'avoir pu compter : garde ce que l'écran disait déjà, sinon « pas synchronisé ». */
+  direFaute(cours: string): void;
   retirer(cours: string): void;
   perdreLaSession(): void;
 }
@@ -153,7 +155,7 @@ async function faireLeTour(personne: string, tour: Tour): Promise<void> {
       tour.dire(id, await etatSurLAppareil(base, personne, id, aujourdhuiLocal()));
     } catch (erreur) {
       signaler(erreur);
-      tour.dire(id, { etat: 'non_synchronise' });
+      tour.direFaute(id);
     }
   }
   if (!duReseau) return;
@@ -200,6 +202,12 @@ export function Accueil(props: { personne: string }) {
         return courant && affichee.current;
       },
       dire: (id, etat) => siCourant(() => setEtats((avant) => new Map(avant).set(id, etat))),
+      direFaute: (id) =>
+        siCourant(() =>
+          setEtats((avant) =>
+            avant.has(id) ? avant : new Map(avant).set(id, { etat: 'non_synchronise' }),
+          ),
+        ),
       retirer: (id) => siCourant(() => setCours((avant) => avant.filter((c) => c.id !== id))),
       perdreLaSession: () => siCourant(() => appCourante.current.definirMoi(undefined)),
     };

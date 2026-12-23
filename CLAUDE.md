@@ -32,7 +32,8 @@ décisions numérotées, dans `docs/conception/lot-<n>.md`.
 l'enseignante est donné, et le cours s'ouvre sans relecture préalable, par la dérogation écrite dans
 son manifeste (invariant 9). Reste l'ouverture, par les gestes d'ancrage-donnees#9.
 
-**La dernière chose faite** est le lot F4 (EdouardZemb/ancrage-donnees#176) : l'apprenante remplit
+**La dernière chose faite** est le lot G1 (ancrage#113) : la CI refuse un survivant de Stryker sans
+raison écrite. Avant lui, le lot F4 (EdouardZemb/ancrage-donnees#176) : l'apprenante remplit
 la fiche de la semaine suivante avant sa correction, ses saisies restent sur le téléphone, et
 l'application les juge quand la fiche corrigée arrive. La `v0.26.0`, en prod, accepte le type et le
 mode ; la version qui les montre est sur le staging. Avant son étiquette : l'essai de l'arrivée d'une
@@ -40,11 +41,9 @@ correction, puis la classe prévenue du changement de notice (`docs/conception/l
 
 **La prochaine** est à choisir dans la milestone « Les fiches de la semaine » : le quiz calibré (F2,
 ancrage-donnees#91), le bouton « signaler » (ancrage-donnees#92), les Units 7 à 22
-(ancrage-donnees#93). À côté :
-- la compétence `/feuille` en deux temps, au dépôt de données (F4-S11) ;
-- la porte qui refuse un survivant de Stryker sans raison écrite (ancrage#113) ;
-- la mesure de l'aide dès la faute (lot M9, la `v0.21.0`) : `memoire:rapport --depuis` le jour de
-  sa mise en ligne, deux semaines après elle.
+(ancrage-donnees#93), que la compétence `/feuille` du dépôt de données transcrit en deux temps, à
+venir puis corrigées. À côté, la mesure de l'aide dès la faute (lot M9, la `v0.21.0`) :
+`memoire:rapport --depuis` le jour de sa mise en ligne, deux semaines après elle.
 
 **Des règles des lots passés tiennent encore**, chacune écrite là où elle joue :
 - une clé nouvelle du format n'entre dans un cours monté qu'à partir de la version qui suit celle

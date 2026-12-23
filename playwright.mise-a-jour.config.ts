@@ -17,6 +17,8 @@ import { ORIGINE } from './e2e/mise-a-jour/aide-versions.js';
 // aussi : son serveur sert une copie du cours d'exemple, qu'il réécrit puis relance sur la même base.
 // Celui du signalement d'une erreur (`signaler-une-erreur.spec.ts`, ADR-0016) y est aussi, sur son
 // compte.
+// Celui de deux cours (`plusieurs-cours.spec.ts`, lot P1) y est aussi : son serveur sert le cours
+// d'exemple et son voisin inventé (`e2e/voisin/`).
 export default defineConfig({
   testDir: './e2e/mise-a-jour',
   workers: 1,

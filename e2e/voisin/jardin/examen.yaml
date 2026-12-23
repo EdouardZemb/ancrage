@@ -1,0 +1,17 @@
+type: "examen"
+id: "gnbaf29k"
+titre: "Examen"
+tailles: [5, 10]
+taille_par_defaut: 5
+secondes_par_question: 45
+minutes_minimum: 5
+note_suffisante: 4
+seuil_chapitre: 0.6
+tirage:
+  schema: 0
+  texte: 0
+  exercice: 0.25
+  feuille: 0.25
+  mot: 0
+  direct: 0.5
+  a_taper: 0.75

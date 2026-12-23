@@ -26,14 +26,14 @@ import {
 import { type CoursServi, coursServiUtilisable } from '../../domaine/cours/servi.js';
 import type { SeanceCartes } from '../../domaine/seances/cartes.js';
 import { ErreurApi, lireCours } from '../api.js';
-import { MessageErreur, Rattrapage } from '../composants.js';
+import { LienInterne, MessageErreur, Rattrapage } from '../composants.js';
 import { useApp } from '../contexte.js';
 import { messageDErreur, sessionPerdue } from '../erreurs.js';
 import { cheminDuCours, naviguer } from '../routeur.js';
 import { declarerSeance } from '../seance.js';
 import { baseDeLaPage } from '../stockage/base-de-la-page.js';
 import type { BaseLocale } from '../stockage/base-locale.js';
-import { coursLocal, enregistrerCours } from '../stockage/cours-local.js';
+import { coursLocal, enregistrerCours, listeLocale } from '../stockage/cours-local.js';
 import { defilementPourVoir, placeDansLaBarre } from './barre-d-onglets.js';
 import {
   CLE_SEANCE_IMPOSEE,
@@ -354,14 +354,53 @@ function CoursOuvert(props: {
   );
 }
 
+/**
+ * Le retour à la liste des cours (P1-D4), si celle que garde l'appareil en a plusieurs. Il est hors
+ * du cours : dans la langue de la personne, et là aussi quand le cours ne s'ouvre pas.
+ */
+function RetourAuxCours(props: { personne: string }) {
+  const { personne } = props;
+  const { t } = useApp();
+  const [plusieurs, setPlusieurs] = useState(false);
+  useEffect(() => {
+    let actif = true;
+    void baseDeLaPage()
+      .then((base) => listeLocale(base, personne))
+      .then((liste) => {
+        if (actif) setPlusieurs((liste?.length ?? 0) > 1);
+      })
+      // Sans stockage, pas de liste : l'en-tête mène au compte, qui les liste aussi.
+      .catch(() => {});
+    return () => {
+      actif = false;
+    };
+  }, [personne]);
+  if (!plusieurs) return null;
+  return (
+    <LienInterne vers="/" class="retour-cours">
+      ← {t.cours_titre}
+    </LienInterne>
+  );
+}
+
 export function EcranCours(props: { cours: string; onglet: Onglet }) {
+  const personne = useApp().moi?.id;
+  if (personne === undefined) return null;
+  return (
+    <>
+      <RetourAuxCours personne={personne} />
+      <ContenuDuCours {...props} personne={personne} />
+    </>
+  );
+}
+
+function ContenuDuCours(props: { personne: string; cours: string; onglet: Onglet }) {
   const app = useApp();
   // Les libellés et `definirMoi` du moment, sans relancer la lecture quand ils changent.
   const appCourante = useRef(app);
   appCourante.current = app;
   const { t } = app;
-  const personne = app.moi?.id;
-  const id = props.cours;
+  const { personne, cours: id } = props;
   const [contenu, setContenu] = useState<Contenu>({ etat: 'chargement' });
   const [essai, setEssai] = useState(0);
   // Faux dès le démontage. Preact ne passe la fin d'un `useEffect` démonté qu'après l'affichage
@@ -375,7 +414,6 @@ export function EcranCours(props: { cours: string; onglet: Onglet }) {
   }, []);
 
   useEffect(() => {
-    if (personne === undefined) return;
     let actif = true;
     // Rien de ce qui a été lu pour une autre personne, ou un autre cours, ne reste affiché.
     setContenu({ etat: 'chargement' });
@@ -444,9 +482,6 @@ export function EcranCours(props: { cours: string; onglet: Onglet }) {
     };
   }, [personne, id, essai]);
 
-  if (personne === undefined) {
-    return null;
-  }
   switch (contenu.etat) {
     case 'chargement':
       return <p>{t.chargement}</p>;

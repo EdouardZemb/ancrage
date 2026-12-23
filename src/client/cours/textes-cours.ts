@@ -202,17 +202,16 @@ const de = {
   schemas_wie_heisst: 'Wie heisst {nummer}?',
   schemas_tippe_auf: 'Tippe auf: {terme}',
 
-  // Berichte (H:2113-2170).
-  textes_choix: 'Bericht',
-  textes_geschafft: '{n} von {total} Berichten geschafft',
+  // Les textes annotés (H:2113-2170) : le nom du module vient du contenu (P1-D5).
+  textes_geschafft: '{module}: {n} von {total} geschafft',
   textes_anleitung: 'Erst die markierten Begriffe übersetzen, dann Fragen zum Inhalt beantworten.',
   textes_begriff: 'Begriff {n} von {total}: Was bedeutet {forme}?',
   textes_frage: 'Frage {n} von {total}: {frage}',
   textes_alles_richtig: 'Alles richtig!',
-  textes_abgeschlossen: 'Bericht abgeschlossen',
+  textes_abgeschlossen: 'Text abgeschlossen',
   textes_bilan:
     '{termes_justes} von {termes} Begriffen richtig übersetzt · {questions_justes} von {questions} Inhaltsfragen richtig.',
-  textes_naechster: 'Nächster Bericht',
+  textes_naechster: 'Nächster Text',
   textes_nochmals: 'Nochmals',
 
   // Grammatik (H:2173-2197).
@@ -247,6 +246,9 @@ const de = {
   feuilles_ergebnis: 'Ergebnis',
   feuilles_ergebnis_hinweis:
     'Es zählt jeweils deine letzte Antwort, auch die aus dem Quiz und der Prüfung.',
+  // Un cours dont l'examen ne pose aucune fiche, puis un cours sans chapitre, donc sans Quiz (P1-D5).
+  feuilles_ergebnis_hinweis_quiz: 'Es zählt jeweils deine letzte Antwort, auch die aus dem Quiz.',
+  feuilles_ergebnis_hinweis_allein: 'Es zählt jeweils deine letzte Antwort.',
   feuilles_ergebnis_selbst: 'Hier hast du selbst eingeschätzt, ob du die Antwort wusstest.',
   feuilles_ergebnis_loesung: 'Lösung: {loesung}',
   feuilles_ergebnis_richtig: 'Richtig · {datum}',
@@ -272,9 +274,12 @@ const de = {
   examen_titre: 'Probeprüfung',
   examen_anleitung:
     'Gemischte Fragen aus den gewählten Kapiteln: Multiple Choice in beide Richtungen, Fachbegriffe eintippen und Wörter zerlegen. Die Lösungen siehst du erst am Ende. Note nach Schweizer Skala: 6 = beste Note, ab {note} bestanden.',
+  // La même, pour un cours qui n'a pas de mot à décomposer (P1-D5).
+  examen_anleitung_ohne_woerter:
+    'Gemischte Fragen aus den gewählten Kapiteln: Multiple Choice in beide Richtungen und Fachbegriffe eintippen. Die Lösungen siehst du erst am Ende. Note nach Schweizer Skala: 6 = beste Note, ab {note} bestanden.',
   examen_fragen: 'Fragen',
   examen_chrono: 'mit Zeitlimit ({secondes} s pro Frage)',
-  examen_avec_modules: 'mit Schemata, Berichten, Grammatik und Arbeitsblättern',
+  examen_avec_modules: 'auch Fragen aus: {modules}',
   examen_alle: 'Alle',
   examen_keine: 'Keine',
   examen_starten: 'Prüfung starten',
@@ -289,7 +294,6 @@ const de = {
   examen_eintippen: 'eintippen',
   examen_wort_zerlegen: 'Wort zerlegen',
   examen_schema: 'Schema',
-  examen_bericht: 'Bericht · {titre}',
   examen_was_bedeutet: 'Was bedeutet «{forme}»?',
   examen_resultat: 'Resultat',
   examen_bestanden: 'bestanden',
@@ -319,16 +323,16 @@ const de = {
   signaler_termes: 'Fehler bei einem Begriff melden',
 
   // Fortschritt (H:2200-2216), sans « Neu anfangen » (décision 2). Les totaux d'un module que le
-  // cours n'a pas manquent, ils ne valent pas zéro. Le prototype écrit le titre du module des mots
-  // dans sa phrase (« im Wortbaukasten ») : ce titre est un texte du cours, il vient de l'API.
+  // cours n'a pas manquent, ils ne valent pas zéro. Le titre d'un module est un texte du
+  // cours : il vient de l'API, et la phrase le cite sans l'accorder (P1-D5).
   progression_jours: 'Letzte 14 Tage',
   progression_jour: '{jour}: {n} Antworten',
   progression_antworten: '{n} Antworten insgesamt',
   progression_serie: '{n} Tage in Folge',
-  progression_mots: '{n} von {total} Wörtern im {module}',
+  progression_mots: '{n} von {total} Wörtern in «{module}»',
   progression_schemas: '{n} von {total} Strukturen in den Schemata',
-  progression_textes: '{n} von {total} Berichten',
-  progression_exercices: '{n} von {total} Grammatik-Aufgaben',
+  progression_textes: '{module}: {n} von {total}',
+  progression_exercices: '{module}: {n} von {total} Aufgaben',
   progression_examens: 'Probeprüfungen',
   progression_examen: '{points} / {questions} Punkte · {chapitres} Kapitel · {minutes} Min.',
   progression_note: 'Note {note}',
@@ -512,8 +516,7 @@ const fr: Record<CleTexteCours, string> = {
   schemas_wie_heisst: 'Comment s’appelle le {nummer} ?',
   schemas_tippe_auf: 'Touche : {terme}',
 
-  textes_choix: 'Texte',
-  textes_geschafft: 'Textes réussis : {n} sur {total}',
+  textes_geschafft: '{module} – réussis : {n} sur {total}',
   textes_anleitung:
     'Traduis d’abord les notions en surbrillance, puis réponds aux questions sur le contenu.',
   textes_begriff: 'Notion {n} sur {total} : que signifie {forme} ?',
@@ -549,6 +552,8 @@ const fr: Record<CleTexteCours, string> = {
   feuilles_ergebnis: 'Résultat',
   feuilles_ergebnis_hinweis:
     'C’est ta dernière réponse qui compte, y compris celles du quiz et de l’examen.',
+  feuilles_ergebnis_hinweis_quiz: 'C’est ta dernière réponse qui compte, y compris celles du quiz.',
+  feuilles_ergebnis_hinweis_allein: 'C’est ta dernière réponse qui compte.',
   feuilles_ergebnis_selbst: 'Ici, tu as estimé toi-même si tu savais la réponse.',
   feuilles_ergebnis_loesung: 'Solution : {loesung}',
   feuilles_ergebnis_richtig: 'Juste · {datum}',
@@ -571,9 +576,11 @@ const fr: Record<CleTexteCours, string> = {
   examen_titre: 'Examen d’entraînement',
   examen_anleitung:
     'Des questions mélangées des chapitres choisis : choix multiples dans les deux sens, notions à écrire et mots à décomposer. Tu ne vois les solutions qu’à la fin. Note sur l’échelle suisse : 6 = meilleure note, réussi dès {note}.',
+  examen_anleitung_ohne_woerter:
+    'Des questions mélangées des chapitres choisis : choix multiples dans les deux sens et notions à écrire. Tu ne vois les solutions qu’à la fin. Note sur l’échelle suisse : 6 = meilleure note, réussi dès {note}.',
   examen_fragen: 'Questions',
   examen_chrono: 'avec limite de temps ({secondes} s par question)',
-  examen_avec_modules: 'avec schémas, textes, grammaire et fiches',
+  examen_avec_modules: 'aussi des questions de : {modules}',
   examen_alle: 'Tous',
   examen_keine: 'Aucun',
   examen_starten: 'Commencer l’examen',
@@ -588,7 +595,6 @@ const fr: Record<CleTexteCours, string> = {
   examen_eintippen: 'écrire',
   examen_wort_zerlegen: 'Décomposer le mot',
   examen_schema: 'Schéma',
-  examen_bericht: 'Texte · {titre}',
   examen_was_bedeutet: 'Que signifie « {forme} » ?',
   examen_resultat: 'Résultat',
   examen_bestanden: 'réussi',
@@ -623,8 +629,8 @@ const fr: Record<CleTexteCours, string> = {
   progression_serie: 'Jours d’affilée : {n}',
   progression_mots: 'Mots dans « {module} » : {n} sur {total}',
   progression_schemas: 'Structures des schémas : {n} sur {total}',
-  progression_textes: 'Textes : {n} sur {total}',
-  progression_exercices: 'Exercices de grammaire : {n} sur {total}',
+  progression_textes: '{module} : {n} sur {total}',
+  progression_exercices: '{module} – exercices : {n} sur {total}',
   progression_examens: 'Examens d’entraînement',
   progression_examen: 'Points : {points} / {questions} · chapitres : {chapitres} · {minutes} min',
   progression_note: 'Note {note}',

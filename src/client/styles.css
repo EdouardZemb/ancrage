@@ -466,6 +466,18 @@ footer p {
   padding: 12px 0;
 }
 
+/* L'accueil à plusieurs cours : sous le titre de chacun, ce qui y est dû. */
+.menu a > .detail {
+  display: block;
+  font-weight: 400;
+}
+
+/* Le retour à la liste des cours : une cible tactile de 44 px. */
+.retour-cours {
+  display: inline-block;
+  padding: 12px 0;
+}
+
 /* --- L'écran d'un cours : le prototype -------------------------------------------------------- */
 
 /* La colonne du cours (le `.wrap` du prototype, dont `main` porte la largeur). */

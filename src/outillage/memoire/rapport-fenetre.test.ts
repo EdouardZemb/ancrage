@@ -60,7 +60,7 @@ const pageDesReprises = (): string =>
 
 const pageLimitee = (): string => page([journalDe(1), journalDe(2)]);
 
-const lesTroisPages = (): string[] => [
+const lesQuatrePages = (): string[] => [
   pageEnsemble(),
   pagePersonne(),
   pageDesReprises(),
@@ -71,13 +71,14 @@ const empreinte = (texte: string): string => createHash('sha256').update(texte).
 
 // Les empreintes suivent le texte des pages : le lot F4 y nomme les réponses anticipées, écartées
 // comme les pré-tests ; le rapport limité n'a pas ces phrases.
+// Celle des reprises suit aussi l'omission des tableaux sans ligne et des boîtes d'une seule ligne.
 const EMPREINTE_ENSEMBLE = 'a38c49386c93fc2b6d64513ce16f2fa445ae18ae50dffedbca464a9a19f3696c';
 const EMPREINTE_PERSONNE = '7112b3aee279e5795d5360971e4c94a3b4d5dfcabcd91fa7a0b0b111157d87b5';
 const EMPREINTE_LIMITE = 'f03f458a6733f7376df44e9a3c6a2266a4a527def6ec37f475c8c5ca96bbc52f';
-const EMPREINTE_REPRISES = '4fb9a98944abe0b3f8bf27c58c0ae384923199840691758075a49eaa666c4966';
+const EMPREINTE_REPRISES = '57c854b9113dafc1c09b8499a823d3007d911fc947c1c45d042d506dff1351b0';
 
 test('sans_depuis_la_page_est_celle_d_avant_le_lot', () => {
-  const pages = lesTroisPages();
+  const pages = lesQuatrePages();
   // Le séparateur des milliers de `Intl` suit la version d'ICU : l'empreinte n'en dépendrait pas
   // sur un poste à l'autre si la page n'en portait aucun.
   for (const texte of pages) {
@@ -98,7 +99,7 @@ const SUITE_D_ENSEMBLE = `Les personnes actives ne dépendent pas de la fenêtre
 const LIGNE_DU_RAPPORT_LIMITE = `<p class="meta">Fenêtre : depuis le 15/02/2026 ; ce rapport n’a aucun tableau qu’elle borne.</p>`;
 
 test('sans_depuis_la_page_ne_parle_d_aucune_fenetre', () => {
-  for (const texte of lesTroisPages()) {
+  for (const texte of lesQuatrePages()) {
     expect(texte).not.toContain('Fenêtre : ');
     expect(texte).not.toContain('<strong>La fenêtre.</strong>');
     expect(texte).not.toContain('dans la fenêtre');
@@ -252,6 +253,27 @@ test('une_fenetre_sans_reponse_s_ecrit_et_le_dit', () => {
   for (const texte of ['dont aucune', 'Aucune reprise', 'Aucun jour de faute']) {
     expect(ensemble).not.toContain(texte);
   }
+});
+
+test('un_tableau_de_reussite_sans_ligne_est_omis_avec_sa_raison', () => {
+  const vide = '2026-03-01';
+  for (const [html, raison] of [
+    [pageEnsemble({ depuis: vide }), 'aucune ligne ne passe la règle'],
+    [pagePersonne({ depuis: vide }), 'il n’y a aucune réponse à compter'],
+  ] as const) {
+    const section = morceaux(html).find((m) => m.includes('Selon le mode de la réponse')) ?? '';
+    expect(section).toContain('Selon le moment où l’élément revient');
+    expect(section.split(`Ce tableau est omis : ${raison}.`)).toHaveLength(3);
+    expect(section).not.toContain('<svg');
+    expect(section).not.toContain('<table');
+    // La réussite à l'échéance manque aussi : la phrase reste bien formée.
+    expect(html).toContain('est inconnue (aucune révision à l’échéance affichée)');
+    expect(html).not.toContain('est de inconnue');
+  }
+  // Avec des lignes, les deux tableaux restent.
+  const pleine = morceaux(pageEnsemble()).find((m) => m.includes('Selon le mode de la réponse'));
+  expect(pleine?.split('<table')).toHaveLength(3);
+  expect(pleine).not.toContain('Ce tableau est omis');
 });
 
 test('le_rapport_limite_dit_sa_fenetre_et_rien_d_autre', () => {

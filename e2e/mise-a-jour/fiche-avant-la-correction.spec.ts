@@ -98,6 +98,32 @@ function ligne(page: Page) {
   return page.locator('li.chap', { hasText: TITRE });
 }
 
+/**
+ * Attend que `texte` soit rangé sur l'appareil. Rien ne le montre à l'écran : une page rechargée
+ * dans les millisecondes qui suivent la frappe annule l'écriture, comme le ferait le navigateur
+ * tué au même instant.
+ */
+async function saisieRangee(page: Page, texte: string): Promise<void> {
+  const etat = () =>
+    page.evaluate(
+      () =>
+        new Promise<string>((rendre, refuser) => {
+          const ouverture = indexedDB.open('ancrage');
+          ouverture.onerror = () => refuser(ouverture.error);
+          ouverture.onsuccess = () => {
+            const base = ouverture.result;
+            const lecture = base.transaction('etat').objectStore('etat').getAll();
+            lecture.onerror = () => refuser(lecture.error);
+            lecture.onsuccess = () => {
+              base.close();
+              rendre(JSON.stringify(lecture.result));
+            };
+          };
+        }),
+    );
+  await expect.poll(etat, { message: 'la saisie rangée' }).toContain(JSON.stringify(texte));
+}
+
 async function weiter(page: Page): Promise<void> {
   await page.getByRole('button', { name: t.suivante, exact: true }).click();
 }
@@ -141,6 +167,7 @@ test('une_fiche_remplie_hors_ligne_avant_sa_correction_est_jugee_a_son_arrivee',
     await page.getByRole('textbox').fill('Pfannenstiel');
     await weiter(page);
     await page.getByRole('textbox').fill('Damit ihn niemand umstösst.');
+    await saisieRangee(page, 'Damit ihn niemand umstösst.');
     await expect(page.getByRole('button', { name: /Prüfen/ })).toHaveCount(0);
   });
 
@@ -152,7 +179,7 @@ test('une_fiche_remplie_hors_ligne_avant_sa_correction_est_jugee_a_son_arrivee',
       'Ein Spiegelei braten',
     );
     for (let i = 0; i < 6; i += 1) await weiter(page);
-    // La dernière saisie, tapée juste avant le rechargement, est rangée elle aussi.
+    // La dernière saisie, sans « Weiter » avant le rechargement, est rangée elle aussi.
     await expect(page.getByRole('textbox')).toHaveValue('Damit ihn niemand umstösst.');
     await weiter(page);
     await page.getByRole('button', { name: t.feuilles_abgeben, exact: true }).click();

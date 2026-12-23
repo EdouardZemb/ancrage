@@ -22,7 +22,7 @@ import { naviguer, surNavigation, useChemin } from '../routeur.js';
 import { type Seance, seanceEnCours } from '../seance.js';
 import { fermerLesBasesDeTest, ouvrirBaseDeTest } from '../stockage/base-locale.fixture.js';
 import type { BaseLocale } from '../stockage/base-locale.js';
-import { coursLocal, enregistrerCours } from '../stockage/cours-local.js';
+import { coursLocal, enregistrerCours, enregistrerListe } from '../stockage/cours-local.js';
 import { ALICE } from '../stockage/evenements.fixture.js';
 import { ajouterEvenement, evenementsDuCours } from '../stockage/journal-local.js';
 import { ecrireLaSaisie, fichesAvecSaisies } from '../stockage/saisies-locales.js';
@@ -899,6 +899,40 @@ describe('EcranCours', () => {
     // L'application passe en « session expirée » ; l'écran du cours reste ouvert.
     await waitFor(() => expect(definirMoi).toHaveBeenCalledWith(undefined));
     expect(screen.getByRole('tablist')).toBeTruthy();
+  });
+
+  it('retour_aux_cours_seulement_avec_plusieurs_cours', async () => {
+    const base = page.base as BaseLocale;
+    const resume = { id: ID, titre: servi.titre, langue: 'de' };
+    await enregistrerListe(base, ALICE, [resume]);
+    afficher();
+    expect(await screen.findByRole('tablist')).toBeTruthy();
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    expect(screen.queryByRole('link', { name: '← Mes cours' })).toBeNull();
+    cleanup();
+
+    await enregistrerListe(base, ALICE, [resume, { ...resume, id: 'cs000002' }]);
+    afficher();
+    const lien = await screen.findByRole('link', { name: '← Mes cours' });
+    expect(lien.getAttribute('href')).toBe('/');
+    // Dans la langue de la personne : hors du cours, qui est en allemand.
+    expect(lien.closest('[lang]')?.classList.contains('cours') ?? false).toBe(false);
+  });
+
+  it('retour_aux_cours_aussi_quand_le_cours_ne_s_ouvre_pas', async () => {
+    const resume = { id: ID, titre: servi.titre, langue: 'de' };
+    await enregistrerListe(page.base as BaseLocale, ALICE, [resume, { ...resume, id: 'cs000002' }]);
+    for (const echec of [new ErreurApi(0, 'reseau'), new ErreurApi(404, 'introuvable')]) {
+      vi.mocked(lireCours).mockRejectedValueOnce(echec);
+      afficher();
+      expect(await screen.findByRole('link', { name: '← Mes cours' })).toBeTruthy();
+      expect(screen.queryByRole('tablist')).toBeNull();
+      cleanup();
+    }
+    vi.mocked(synchroniserCours).mockResolvedValue({ etat: 'indisponible', enAttente: 0 });
+    afficher();
+    expect(await screen.findByText(textes.fr.cours_introuvable)).toBeTruthy();
+    expect(await screen.findByRole('link', { name: '← Mes cours' })).toBeTruthy();
   });
 
   it('droit_retire_a_la_synchronisation_cours_introuvable', async () => {

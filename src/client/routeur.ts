@@ -96,10 +96,14 @@ export function cheminDOuverture(cours: string): string {
   return cheminDuCours(cours, 'heute');
 }
 
-/** Où mène l'accueil (`/`) : à l'ouverture du cours s'il n'y en a qu'un, au compte sinon (décisions 4 et 20). */
-export function destinationDeLAccueil(cours: readonly { id: string }[]): string {
-  const [seul] = cours;
-  return cours.length === 1 && seul !== undefined ? cheminDOuverture(seul.id) : '/compte';
+/**
+ * Où mène l'accueil (`/`) : à l'ouverture du cours s'il n'y en a qu'un, au compte s'il n'y en a
+ * aucun ; avec plusieurs, nulle part, il les liste (décisions 4 et 20, P1-D1).
+ */
+export function destinationDeLAccueil(cours: readonly { id: string }[]): string | undefined {
+  const [premier, second] = cours;
+  if (premier === undefined) return '/compte';
+  return second === undefined ? cheminDOuverture(premier.id) : undefined;
 }
 
 /** Ce que l'on sait du visiteur : `inconnu` tant que `GET /api/moi` n'a pas répondu. */

@@ -1,0 +1,18 @@
+format: 1
+id: "a385zade"
+titre: "Mots du jardin (cours voisin)"
+langue: "fr"
+types_de_carte:
+  o: "Outil"
+  g: "Geste"
+leitner:
+  intervalles: [0, 1, 2, 4, 8, 16]
+  nouvelles_par_seance: 5
+derogation_diffusion:
+  motif: "Cours voisin, inventé pour les tests : il n'a rien à relire."
+  date: "2026-12-23"
+modules:
+  - "cartes/01-outils.yaml"
+  - "cartes/02-gestes.yaml"
+  - "accords.yaml"
+  - "examen.yaml"

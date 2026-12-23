@@ -129,6 +129,8 @@ interface FauxServeur {
    * signaux que le téléphone a reçus entre elles.
    */
   appels: string[];
+  /** Les cours que rend `GET /api/cours` : un seul, sauf si le test en ajoute. */
+  cours: CoursResume[];
   /** Les comptes supprimés (`DELETE /api/moi`). */
   suppressions: number;
   /**
@@ -286,7 +288,7 @@ function repondre(url: string, init: RequestInit | undefined): Response {
       serveur.refus.push(chemin);
       return json({ erreur: 'autre_personne' }, 409);
     }
-    return json(chemin === '/api/cours' ? [RESUME] : servi);
+    return json(chemin === '/api/cours' ? serveur.cours : servi);
   }
   if (chemin === `/api/cours/${ID}/journal` && methode === 'GET') {
     // R32 : la lecture aussi nomme la personne dont elle range le journal.
@@ -357,6 +359,13 @@ async function renommerPendantQueBertheSeConnecte(): Promise<void> {
   fireEvent.click(screen.getByRole('button', { name: de.enregistrer }));
 }
 
+// Un appel encore en vol quand un test finit part après le retrait du faux serveur
+// (`vi.unstubAllGlobals`) : il retrouve ce `fetch`, sans réseau, et non le vrai, qui chercherait un
+// serveur sur le port 3000 et écrirait `ECONNREFUSED` dans la sortie des tests.
+globalThis.fetch = async () => {
+  throw new TypeError('Failed to fetch');
+};
+
 beforeEach(async () => {
   page.base = await ouvrirBaseDeTest();
   serveur = {
@@ -368,6 +377,7 @@ beforeEach(async () => {
     deconnexions: 0,
     deconnexionEnPanne: false,
     appels: [],
+    cours: [RESUME],
     suppressions: 0,
     comptesSupprimes: [],
     suppressionEnPanne: false,
@@ -1650,6 +1660,58 @@ describe('écran en erreur (1e-D13)', () => {
 
     expect(await screen.findByText(tc.quiz_touches)).toBeTruthy();
     expect(screen.getByRole('heading', { name: servi.titre })).toBe(titre);
+  });
+});
+
+describe('plusieurs cours (P1-D1)', () => {
+  const SECOND: CoursResume = { id: 'cs000002', titre: 'Zweiter Kurs', langue: 'de' };
+
+  it('plusieurs_cours_l_accueil_les_liste_et_y_ramene', async () => {
+    await appareilDAlice();
+    serveur.session = ALICE_DE;
+    serveur.cours = [RESUME, SECOND];
+
+    render(<App />);
+
+    const lien = await screen.findByRole('link', { name: new RegExp(`^${servi.titre}`) });
+    expect(screen.getByRole('link', { name: /^Zweiter Kurs/ })).toBeTruthy();
+    expect(location.pathname).toBe('/');
+
+    // Un cours, puis « ← Meine Kurse » : la liste de nouveau.
+    fireEvent.click(lien);
+    expect(await screen.findByRole('heading', { name: servi.titre })).toBeTruthy();
+    expect(location.pathname).toBe(`/cours/${ID}/heute`);
+    fireEvent.click(await screen.findByRole('link', { name: '← Meine Kurse' }));
+    expect(await screen.findByRole('link', { name: /^Zweiter Kurs/ })).toBeTruthy();
+    expect(location.pathname).toBe('/');
+  });
+
+  it('changement_de_personne_ne_laisse_rien_de_la_liste_precedente', async () => {
+    // Hors ligne sur sa liste, Alice laisse le téléphone ; Berthe se connecte dans un autre onglet,
+    // puis le réseau revient : Berthe ne voit pas le cours d'Alice (invariant 1).
+    const base = await appareilDAlice();
+    await enregistrerListe(base, ALICE, [RESUME, SECOND]);
+    serveur.enLigne = false;
+    render(<App />);
+    expect(await screen.findByRole('link', { name: /^Zweiter Kurs/ })).toBeTruthy();
+    // Preact pose les écoutes après l'affichage : les deux, l'application et l'accueil, y sont.
+    await act(() => new Promise<void>((resolve) => setTimeout(resolve, 150)));
+
+    serveur.enLigne = true;
+    serveur.session = BERTHE_FR;
+    // La liste de Berthe tarde : ce que l'écran montre d'ici là ne doit rien à Alice.
+    const reelle = fetch;
+    vi.stubGlobal('fetch', async (entree: string | URL | Request, init?: RequestInit) => {
+      const personne = new Headers(init?.headers).get('x-ancrage-personne');
+      if (String(entree) === '/api/cours' && personne === BERTHE) return new Promise(() => {});
+      return reelle(entree, init);
+    });
+    await act(async () => {
+      window.dispatchEvent(new Event('online'));
+    });
+
+    expect(await screen.findByText(textes.fr.chargement)).toBeTruthy();
+    expect(screen.queryByRole('link', { name: /^Zweiter Kurs/ })).toBeNull();
   });
 });
 

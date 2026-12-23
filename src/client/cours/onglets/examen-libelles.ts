@@ -88,7 +88,7 @@ export function etiquetteDe(question: QuestionExamen, cours: CoursPrepare, t: Te
     case 'schema':
       return t.examen_schema;
     case 'jeton':
-      return formater(t.examen_bericht, { titre: question.texte.titre });
+      return [cours.textes?.titre, question.texte.titre].filter(Boolean).join(' · ');
     case 'exercice':
       return question.famille.libelle;
     case 'feuille':

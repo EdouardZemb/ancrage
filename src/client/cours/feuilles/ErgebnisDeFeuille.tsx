@@ -18,6 +18,7 @@ import {
   explicationsDErgebnis,
 } from '../../../domaine/feuilles/explications.js';
 import { jourDe } from '../../../domaine/journal/temps.js';
+import { modulesDeLExamen } from '../../../domaine/seances/examen.js';
 import { focaliser } from '../composants-cours.js';
 import { useCours } from '../contexte-cours.js';
 import { Explication } from '../questions/Explication.js';
@@ -81,6 +82,12 @@ export function ErgebnisDeFeuille(props: { feuille: ModuleServiDe<'feuille'>; re
     [feuille, evenements],
   );
   const elements = resultats.flatMap((resultat) => resultat.elements);
+  const hinweis =
+    cours.chapitres.length === 0
+      ? 'feuilles_ergebnis_hinweis_allein'
+      : modulesDeLExamen(cours).includes('feuilles')
+        ? 'feuilles_ergebnis_hinweis'
+        : 'feuilles_ergebnis_hinweis_quiz';
   const justes = elements.filter(({ derniere }) => derniere?.juste === true).length;
 
   return (
@@ -92,7 +99,7 @@ export function ErgebnisDeFeuille(props: { feuille: ModuleServiDe<'feuille'>; re
       </div>
       <h2>{feuille.titre}</h2>
       <p class="meta">{formater(t.feuilles_score, { justes, total: elements.length })}</p>
-      <p class="meta">{t.feuilles_ergebnis_hinweis}</p>
+      <p class="meta">{t[hinweis]}</p>
       {resultats.map(({ partie, tache, elements: dernieres }) => {
         const idConsigne = `ergebnis-${tache.id}`;
         const derniere = new Map(dernieres.map((e) => [e.id, e.derniere]));

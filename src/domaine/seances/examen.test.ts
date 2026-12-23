@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import type { UniteDeCarte } from '../cartes/unites.js';
-import type { Exercice, GenreDeTache, Tache } from '../contenu/modele.js';
+import type { Exercice, GenreDeTache, Tache, TirageExamen } from '../contenu/modele.js';
 import { CHAPITRE_1, CHAPITRE_2, coursServiDeTest } from '../cours/cours.fixture.js';
 import { type CoursPrepare, type ModuleServiDe, preparerCours } from '../cours/prepare.js';
 import type { ModuleServi } from '../cours/servi.js';
@@ -14,8 +14,9 @@ import {
   corrigerExamen,
   type Examen,
   elementDeQuestion,
-  examenAvecModulesPossible,
+  examenAvecMotsPossible,
   groupeDeQuestion,
+  modulesDeLExamen,
   noteSuisse,
   type QuestionExamen,
   type ReponseExamen,
@@ -438,7 +439,7 @@ it('sans_tirage_feuille_aucune_question_de_fiche', () => {
     ).not.toContain('feuille');
   }
   // La case « avec modules » ne compte pas sur une feuille que le tirage ne pose jamais.
-  expect(examenAvecModulesPossible(enCache(['schema', 'texte-annote', 'exercices']))).toBe(false);
+  expect(modulesDeLExamen(enCache(['schema', 'texte-annote', 'exercices']))).toEqual([]);
 });
 
 it('phrase_a_deux_trous_jamais_tiree', () => {
@@ -791,16 +792,16 @@ it('modules_seulement_si_demandes', () => {
 const MODULES_MELES: ModuleServi['type'][] = ['schema', 'texte-annote', 'exercices', 'feuille'];
 
 it('avec_modules_possible_si_schema_texte_exercices_ou_feuille', () => {
-  expect(examenAvecModulesPossible(cours)).toBe(true);
+  expect(modulesDeLExamen(cours)).not.toEqual([]);
   // Un seul de ces quatre modules suffit.
   for (const garde of MODULES_MELES) {
     const autres = MODULES_MELES.filter((type) => type !== garde);
-    expect(examenAvecModulesPossible(coursSans(...autres)), garde).toBe(true);
+    expect(modulesDeLExamen(coursSans(...autres)), garde).not.toEqual([]);
   }
   // Sans aucun des quatre, le tirage ne mêle rien de plus. La morphologie n'y change rien : ses
   // mots viennent avec leurs chapitres, que les modules soient demandés ou non.
-  expect(examenAvecModulesPossible(coursSans(...MODULES_MELES))).toBe(false);
-  expect(examenAvecModulesPossible(coursSans('morphologie', ...MODULES_MELES))).toBe(false);
+  expect(modulesDeLExamen(coursSans(...MODULES_MELES))).toEqual([]);
+  expect(modulesDeLExamen(coursSans('morphologie', ...MODULES_MELES))).toEqual([]);
 });
 
 it('avec_modules_possible_si_une_feuille_a_un_element_tirable', () => {
@@ -826,9 +827,112 @@ it('avec_modules_possible_si_une_feuille_a_un_element_tirable', () => {
   });
 
   expect(sansTirable.feuilles).toHaveLength(1);
-  expect(examenAvecModulesPossible(sansTirable)).toBe(false);
+  expect(modulesDeLExamen(sansTirable)).toEqual([]);
   // Et le tirage n'en pose pas : `r2` dans la part des feuilles retombe sur les cartes.
   expect(premiere(sansTirable, { avecModules: true }, [0.5, 0.3]).genre).toBe('carte');
+});
+
+it('un_module_vide_n_est_pas_de_l_examen', () => {
+  // Le format accepte un module sans rien à poser : la case de l'examen ne le nomme pas.
+  const servi = coursServiDeTest();
+  const vides = preparerCours({
+    ...servi,
+    modules: servi.modules.map((m) => {
+      if (m.type === 'schema') return { ...m, points: [] };
+      if (m.type === 'texte-annote') return { ...m, textes: [] };
+      if (m.type === 'exercices') {
+        return { ...m, familles: m.familles.map((f) => ({ ...f, exercices: [] })) };
+      }
+      return m;
+    }),
+  });
+  expect(modulesDeLExamen(vides)).toEqual(['feuilles']);
+
+  // Un vide à côté d'un plein n'ôte rien : le tirage saute le vide, la case nomme le module.
+  const melanges = preparerCours({
+    ...servi,
+    modules: servi.modules.flatMap((m): ModuleServi[] => {
+      if (m.type === 'schema') return [{ ...m, id: 'sch00099', points: [] }, m];
+      if (m.type === 'exercices') {
+        const [famille] = m.familles;
+        if (famille === undefined) throw new Error('famille attendue');
+        return [{ ...m, familles: [{ ...famille, code: 'vide', exercices: [] }, ...m.familles] }];
+      }
+      return [m];
+    }),
+  });
+  expect(modulesDeLExamen(melanges)).toEqual(['schemas', 'textes', 'exercices', 'feuilles']);
+
+  // Un texte sans mot à traduire est là, mais ne donne aucune question à l'examen.
+  const sansJeton = preparerCours({
+    ...servi,
+    modules: servi.modules.map((m) =>
+      m.type === 'texte-annote'
+        ? { ...m, textes: m.textes.map((texte) => ({ ...texte, segments: [] })) }
+        : m,
+    ),
+  });
+  expect(modulesDeLExamen(sansJeton)).toEqual(['schemas', 'exercices', 'feuilles']);
+});
+
+it('modules_de_l_examen_dans_l_ordre_du_cours', () => {
+  // Les noms sont ceux des groupes du résultat : l'écran en tire les mêmes libellés.
+  expect(modulesDeLExamen(cours)).toEqual(['schemas', 'textes', 'exercices', 'feuilles']);
+  expect(modulesDeLExamen(coursSans('schema', 'exercices'))).toEqual(['textes', 'feuilles']);
+  expect(modulesDeLExamen(coursSans('texte-annote', 'feuille'))).toEqual(['schemas', 'exercices']);
+  expect(modulesDeLExamen(coursSans(...MODULES_MELES))).toEqual([]);
+});
+
+it('une_part_nulle_du_tirage_ne_se_nomme_pas', () => {
+  const avecTirage = (parts: Partial<TirageExamen>) => {
+    const servi = coursServiDeTest();
+    return preparerCours({
+      ...servi,
+      modules: servi.modules.map((m) =>
+        m.type === 'examen' ? { ...m, tirage: { ...m.tirage, ...parts } } : m,
+      ),
+    });
+  };
+  const seuils = { schema: 0.1, texte: 0.2, exercice: 0.3, feuille: 0.4 };
+
+  expect(modulesDeLExamen(avecTirage(seuils))).toEqual([
+    'schemas',
+    'textes',
+    'exercices',
+    'feuilles',
+  ]);
+  // Les seuils se cumulent : une part est nulle quand son seuil est celui d'avant.
+  for (const [parts, absent] of [
+    [{ schema: 0 }, 'schemas'],
+    [{ texte: 0.1 }, 'textes'],
+    [{ exercice: 0.2 }, 'exercices'],
+    [{ feuille: 0.3 }, 'feuilles'],
+  ] as const) {
+    const attendus = ['schemas', 'textes', 'exercices', 'feuilles'].filter((g) => g !== absent);
+    expect(modulesDeLExamen(avecTirage({ ...seuils, ...parts })), absent).toEqual(attendus);
+  }
+  expect(examenAvecMotsPossible(avecTirage({ mot: 0 }))).toBe(false);
+  // Sans examen, rien à poser.
+  expect(modulesDeLExamen(coursSans('examen'))).toEqual([]);
+  expect(examenAvecMotsPossible(coursSans('examen'))).toBe(false);
+});
+
+it('avec_mots_possible_si_un_chapitre_du_cours_a_des_mots', () => {
+  const servi = coursServiDeTest();
+  const avecMorphologie = (suite: Partial<ModuleServiDe<'morphologie'>>) =>
+    preparerCours({
+      ...servi,
+      modules: servi.modules.map((m) => (m.type === 'morphologie' ? { ...m, ...suite } : m)),
+    });
+
+  expect(examenAvecMotsPossible(cours)).toBe(true);
+  expect(examenAvecMotsPossible(coursSans('morphologie'))).toBe(false);
+  // Des mots sans chapitre du cours, ou un chapitre sans mot : le tirage n'en pose aucun.
+  expect(examenAvecMotsPossible(avecMorphologie({ chapitres: ['zz000000'] }))).toBe(false);
+  expect(examenAvecMotsPossible(avecMorphologie({ mots: [] }))).toBe(false);
+  expect(examenAvecMotsPossible(avecMorphologie({ chapitres: ['zz000000', CHAPITRE_2] }))).toBe(
+    true,
+  );
 });
 
 it('avec_modules_possible_dit_si_le_choix_change_le_tirage', () => {
@@ -850,9 +954,9 @@ it('avec_modules_possible_dit_si_le_choix_change_le_tirage', () => {
   // Le choix ne change que les modules annexes : mots et cartes sortent dans les deux cas.
   expect(genres(seulementMots, true)).toEqual(['carte', 'mot']);
   expect(genres(seulementMots, false)).toEqual(['carte', 'mot']);
-  expect(examenAvecModulesPossible(seulementMots)).toBe(false);
+  expect(modulesDeLExamen(seulementMots)).toEqual([]);
   expect(genres(cours, true)).not.toEqual(genres(cours, false));
-  expect(examenAvecModulesPossible(cours)).toBe(true);
+  expect(modulesDeLExamen(cours)).not.toEqual([]);
 });
 
 it('module_absent_retombe_sur_les_cartes', () => {

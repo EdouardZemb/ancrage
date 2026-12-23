@@ -190,7 +190,7 @@ questions :
 - **Les « ___ » d'un texte à trous** gardent leur forme dans la vue, que TalkBack lit mal. Le
   déroulé, lui, nomme chaque trou « Lücke n ».
 - **Au retour à la liste**, le focus ne revient pas sur le bouton « Ergebnis ». Le déroulé fait de
-  même.
+  même. Réglé pour la vue le 23/12/2026 : la liste rend le focus au bouton de la fiche quittée.
 
 ## Les suites
 

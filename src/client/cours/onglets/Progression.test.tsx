@@ -148,8 +148,8 @@ describe('Progression', () => {
     // 17 réponses en tout (dont cinq avant la fenêtre), la série du 16 au 17, et les réussites
     // de chaque module.
     expect(total()).toBe(
-      '17 Antworten insgesamt · 2 Tage in Folge · 1 von 3 Wörtern im Baukasten · ' +
-        '2 von 5 Strukturen in den Schemata · 1 von 2 Berichten · 2 von 5 Grammatik-Aufgaben',
+      '17 Antworten insgesamt · 2 Tage in Folge · 1 von 3 Wörtern in «Baukasten» · ' +
+        '2 von 5 Strukturen in den Schemata · Berichte: 1 von 2 · Grammatik: 2 von 5 Aufgaben',
     );
   });
 
@@ -176,8 +176,8 @@ describe('Progression', () => {
     expect(barres().every((barre) => barre.className === 'zero')).toBe(true);
     expect(barres().every((barre) => Number.parseFloat(barre.style.height) === 2)).toBe(true);
     expect(total()).toBe(
-      '0 Antworten insgesamt · 0 Tage in Folge · 0 von 3 Wörtern im Baukasten · ' +
-        '0 von 5 Strukturen in den Schemata · 0 von 2 Berichten · 0 von 5 Grammatik-Aufgaben',
+      '0 Antworten insgesamt · 0 Tage in Folge · 0 von 3 Wörtern in «Baukasten» · ' +
+        '0 von 5 Strukturen in den Schemata · Berichte: 0 von 2 · Grammatik: 0 von 5 Aufgaben',
     );
   });
 
@@ -185,8 +185,8 @@ describe('Progression', () => {
     for (const [sans, absent] of [
       ['morphologie', 'Wörtern'],
       ['schema', 'Schemata'],
-      ['texte-annote', 'Berichten'],
-      ['exercices', 'Grammatik-Aufgaben'],
+      ['texte-annote', 'Berichte'],
+      ['exercices', 'Grammatik'],
     ]) {
       const rendu = rendreDansLeCours(
         <Progression />,
@@ -219,7 +219,7 @@ describe('Progression', () => {
     rendreDansLeCours(<Progression />, contexteDeTest({ cours }));
 
     expect(total()).toContain(
-      '0 von 3 Wörtern im Wortbaukasten · 0 von 5 Strukturen in den Schemata',
+      '0 von 3 Wörtern in «Wortbaukasten» · 0 von 5 Strukturen in den Schemata',
     );
   });
 

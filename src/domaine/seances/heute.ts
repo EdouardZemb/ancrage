@@ -119,6 +119,8 @@ export interface SeanceDuJour {
   file: Posable[];
   /** Les identifiants des éléments manqués, remis en fin de file une fois (M2-P3). */
   revenus: readonly string[];
+  /** Les identifiants des éléments manqués au moins une fois, dans l'ordre des premières fautes (M16). */
+  manques: readonly string[];
   faites: number;
   justes: number;
 }
@@ -158,7 +160,7 @@ export function composerSeance(
   const gardees = melanger(dues.slice(0, TAILLE_DE_SEANCE), hasard);
   const places = Math.max(0, Math.min(neuves.quota, TAILLE_DE_SEANCE - gardees.length));
   const tirees = melanger(cartesNeuves(neuves.candidates, etats), hasard).slice(0, places);
-  return { file: [...gardees, ...tirees], revenus: [], faites: 0, justes: 0 };
+  return { file: [...gardees, ...tirees], revenus: [], manques: [], faites: 0, justes: 0 };
 }
 
 /** Les posables sans les identifiants écartés pour aujourd'hui (T2-D3), dans leur ordre. */
@@ -184,24 +186,25 @@ export function apresReponseDuJour(
   if (tete === undefined) return seance;
   const faites = seance.faites + 1;
   const justes = seance.justes + (juste ? 1 : 0);
+  const manques =
+    juste || seance.manques.includes(tete.id) ? seance.manques : [...seance.manques, tete.id];
   if (juste || sansRetour || seance.revenus.includes(tete.id)) {
-    return { ...seance, file: reste, faites, justes };
+    return { ...seance, file: reste, manques, faites, justes };
   }
-  return { file: [...reste, tete], revenus: [...seance.revenus, tete.id], faites, justes };
+  return { file: [...reste, tete], revenus: [...seance.revenus, tete.id], manques, faites, justes };
 }
 
 /**
  * La séance arrêtée avant sa fin (M12-D1) : la file se vide, rien n'est jugé. Un élément manqué,
  * remis en fin de file et pas repris, sort des `revenus` : il n'a reçu qu'une réponse, et
- * `bilanDuJour` le compte une fois. `faites` et `justes` ne changent pas.
+ * `bilanDuJour` le compte une fois. Le reste ne change pas : l'écran d'arrêt liste aussi ses fautes.
  */
 export function arreterLaSeance(seance: SeanceDuJour): SeanceDuJour {
   const laisses = new Set(seance.file.map(({ id }) => id));
   return {
+    ...seance,
     file: [],
     revenus: seance.revenus.filter((id) => !laisses.has(id)),
-    faites: seance.faites,
-    justes: seance.justes,
   };
 }
 

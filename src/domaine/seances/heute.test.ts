@@ -76,7 +76,7 @@ function ids(liste: readonly Posable[]): string[] {
 }
 
 function seance(file: Posable[], reste: Partial<SeanceDuJour> = {}): SeanceDuJour {
-  return { file, revenus: [], faites: 0, justes: 0, ...reste };
+  return { file, revenus: [], manques: [], faites: 0, justes: 0, ...reste };
 }
 
 it('posables_du_cours_liste_chaque_genre_avec_l_id_de_son_unite', () => {
@@ -346,7 +346,7 @@ it('compose_seance_sans_rien_de_du_ni_de_neuf_rend_une_file_vide', () => {
     hasardDeterministe(1),
   );
 
-  expect(vide).toEqual({ file: [], revenus: [], faites: 0, justes: 0 });
+  expect(vide).toEqual({ file: [], revenus: [], manques: [], faites: 0, justes: 0 });
 });
 
 it('compose_seance_les_nouveautes_ne_sont_que_des_cartes', () => {
@@ -395,7 +395,7 @@ it('apres_reponse_du_jour_juste_retire_la_tete', () => {
 
   const suite = apresReponseDuJour(seance([a, b, c]), true);
 
-  expect(suite).toEqual({ file: [b, c], revenus: [], faites: 1, justes: 1 });
+  expect(suite).toEqual({ file: [b, c], revenus: [], manques: [], faites: 1, justes: 1 });
 });
 
 it('apres_reponse_du_jour_fausse_remet_la_tete_en_fin_et_la_note', () => {
@@ -403,26 +403,35 @@ it('apres_reponse_du_jour_fausse_remet_la_tete_en_fin_et_la_note', () => {
 
   const suite = apresReponseDuJour(seance([a, b, c]), false);
 
-  expect(suite).toEqual({ file: [b, c, a], revenus: [a.id], faites: 1, justes: 0 });
+  expect(suite).toEqual({
+    file: [b, c, a],
+    revenus: [a.id],
+    manques: [a.id],
+    faites: 1,
+    justes: 0,
+  });
 });
 
 it('apres_reponse_du_jour_une_seconde_faute_sur_le_meme_element_le_retire', () => {
   const [a, b] = lesPosables();
 
   const suite = apresReponseDuJour(
-    seance([a, b], { revenus: [a.id], faites: 2, justes: 1 }),
+    seance([a, b], { revenus: [a.id], manques: [a.id], faites: 2, justes: 1 }),
     false,
   );
 
-  expect(suite).toEqual({ file: [b], revenus: [a.id], faites: 3, justes: 1 });
+  expect(suite).toEqual({ file: [b], revenus: [a.id], manques: [a.id], faites: 3, justes: 1 });
 });
 
 it('apres_reponse_du_jour_juste_apres_un_retour_retire_aussi_la_tete', () => {
   const [a, b] = lesPosables();
 
-  const suite = apresReponseDuJour(seance([a, b], { revenus: [a.id], faites: 1 }), true);
+  const suite = apresReponseDuJour(
+    seance([a, b], { revenus: [a.id], manques: [a.id], faites: 1 }),
+    true,
+  );
 
-  expect(suite).toEqual({ file: [b], revenus: [a.id], faites: 2, justes: 1 });
+  expect(suite).toEqual({ file: [b], revenus: [a.id], manques: [a.id], faites: 2, justes: 1 });
 });
 
 it('apres_reponse_du_jour_une_faute_sur_un_autre_element_revient_aussi_une_fois', () => {
@@ -447,7 +456,7 @@ it('apres_reponse_du_jour_ne_change_pas_la_seance_d_entree', () => {
 
   apresReponseDuJour(avant, false);
 
-  expect(avant).toEqual({ file: [a, b], revenus: [], faites: 0, justes: 0 });
+  expect(avant).toEqual({ file: [a, b], revenus: [], manques: [], faites: 0, justes: 0 });
 });
 
 it('bilan_du_jour_compte_les_elements_et_non_les_reponses', () => {
@@ -471,6 +480,20 @@ it('bilan_du_jour_sans_retour_les_elements_sont_les_reponses', () => {
   expect(bilanDuJour(seance([], { faites: 5, justes: 4 }))).toEqual({ elements: 5, justes: 4 });
 });
 
+/* Les éléments manqués, que l'écran de fin liste (M16). */
+
+it('les_manques_suivent_l_ordre_des_premieres_fautes_sans_doublon', () => {
+  const [a, b, c] = lesPosables();
+  // `a` et `b` manqués, `c` juste, puis `a` manqué encore et `b` enfin juste.
+  const suite = [false, false, true, false, true].reduce(
+    (s, juste) => apresReponseDuJour(s, juste),
+    seance([a, b, c]),
+  );
+
+  expect(suite.file).toEqual([]);
+  expect(suite.manques).toEqual([a.id, b.id]);
+});
+
 /* L'arrêt d'une séance avant sa fin (M12-D1). */
 
 it('arreter_vide_la_file_sans_rien_juger', () => {
@@ -478,7 +501,7 @@ it('arreter_vide_la_file_sans_rien_juger', () => {
 
   const arretee = arreterLaSeance(seance([b, c], { revenus: [a.id], faites: 3, justes: 1 }));
 
-  expect(arretee).toEqual({ file: [], revenus: [a.id], faites: 3, justes: 1 });
+  expect(arretee).toEqual({ file: [], revenus: [a.id], manques: [], faites: 3, justes: 1 });
 });
 
 it('arreter_retire_un_revenu_pas_repris', () => {
@@ -488,7 +511,7 @@ it('arreter_retire_un_revenu_pas_repris', () => {
 
   const arretee = arreterLaSeance(apres);
 
-  expect(arretee).toEqual({ file: [], revenus: [], faites: 1, justes: 0 });
+  expect(arretee).toEqual({ file: [], revenus: [], manques: [a.id], faites: 1, justes: 0 });
   expect(bilanDuJour(arretee)).toEqual({ elements: 1, justes: 0 });
 });
 
@@ -514,7 +537,7 @@ it('arreter_ne_change_pas_la_seance_d_entree', () => {
 
   arreterLaSeance(avant);
 
-  expect(avant).toEqual({ file: [b, a], revenus: [a.id], faites: 1, justes: 0 });
+  expect(avant).toEqual({ file: [b, a], revenus: [a.id], manques: [], faites: 1, justes: 0 });
 });
 
 it('cartes_neuves_ne_garde_que_les_cartes_de_la_boite_zero', () => {
@@ -715,8 +738,8 @@ it('apres_reponse_du_jour_sans_retour_un_manque_sort_sans_revenir', () => {
 
   const suite = apresReponseDuJour(seance([a, b, c]), false, true);
 
-  expect(suite).toEqual({ file: [b, c], revenus: [], faites: 1, justes: 0 });
-  // Le bilan compte l'élément passé, faux.
+  expect(suite).toEqual({ file: [b, c], revenus: [], manques: [a.id], faites: 1, justes: 0 });
+  // Le bilan compte l'élément passé, faux ; il n'est pas revenu, mais il est manqué.
   expect(bilanDuJour(suite)).toEqual({ elements: 1, justes: 0 });
 });
 
@@ -726,6 +749,7 @@ it('apres_reponse_du_jour_sans_retour_un_juste_sort_et_sans_le_parametre_comme_a
   expect(apresReponseDuJour(seance([a, b]), true, true)).toEqual({
     file: [b],
     revenus: [],
+    manques: [],
     faites: 1,
     justes: 1,
   });

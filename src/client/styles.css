@@ -722,6 +722,15 @@ header.top {
   border-bottom: 1px solid var(--line);
 }
 
+/* Une fiche n'a pas de numéro à l'écran (M17-D6). */
+.fiches .chap {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.fiches .chap .bar {
+  grid-column: 1 / -1;
+}
+
 .chap .num {
   font: 800 1.3rem var(--f-display);
   color: var(--accent);
@@ -925,10 +934,18 @@ header.top {
   cursor: default;
 }
 
-.kbd {
+.kbd,
+.consigne-exacte {
   font: 500 0.75rem var(--f-mono);
   color: var(--muted);
   text-align: center;
+}
+
+/* Sous un doigt, sans souris, il n'y a pas de clavier à expliquer (M17-D1). */
+@media (hover: none) and (pointer: coarse) {
+  .kbd {
+    display: none;
+  }
 }
 
 .done {
@@ -1313,6 +1330,15 @@ ol.chapters .meta .morceau {
 .fautes > div {
   grid-template-columns: minmax(0, 1fr);
   gap: 2px;
+}
+
+/* Les groupes d'un résultat (M17-D4) : le nom du chapitre prend la place, ses comptes en ont peu. */
+.groupes > div {
+  grid-template-columns: minmax(0, 1fr) auto 3rem;
+}
+
+.groupes em {
+  text-align: right;
 }
 
 .fautes span {

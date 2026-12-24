@@ -89,16 +89,20 @@ function memeContenu(a: CoursServi, b: CoursServi): boolean {
 /**
  * Le texte de l'état de la synchronisation, en tête du cours. Il dit ce qui compte pour la
  * personne : ses réponses sont-elles chez le serveur ? La file vide, elles le sont toutes, même si
- * la dernière synchronisation n'a pas pu lire celles des autres appareils. Sans stockage sur
- * l'appareil, rien n'est gardé : il le dit, et jamais « Gespeichert ».
+ * la dernière synchronisation n'a pas pu lire celles des autres appareils. Une réponse pas encore
+ * partie n'attend la connexion que si le serveur ne répond pas ou si la session est à rouvrir ; sinon
+ * elle s'enregistre (M17-D2). Sans stockage sur l'appareil, rien n'est gardé : il le dit, et jamais « Gespeichert ».
  */
 export function texteDeSynchro(
   t: Record<CleTexteCours, string>,
-  progression: Pick<Progression, 'enAttente' | 'enCours' | 'stockageIndisponible'>,
+  progression: Pick<Progression, 'enAttente' | 'enCours' | 'stockageIndisponible' | 'synchro'>,
 ): string {
   if (progression.stockageIndisponible) return t.synchro_stockage_indisponible;
   if (progression.enCours) return t.synchro_en_cours;
   if (progression.enAttente === 0) return t.synchro_a_jour;
+  if (progression.synchro !== 'hors_ligne' && progression.synchro !== 'reconnexion') {
+    return t.synchro_en_cours;
+  }
   if (progression.enAttente === 1) return t.synchro_une_en_attente;
   return formater(t.synchro_en_attente, { n: progression.enAttente });
 }

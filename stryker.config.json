@@ -19,6 +19,7 @@
     "src/domaine/feuilles/explications.ts",
     "src/domaine/feuilles/contexte.ts",
     "src/domaine/feuilles/correction.ts",
+    "src/domaine/feuilles/ordre.ts",
     "src/domaine/feuilles/saisies.ts",
     "src/domaine/seances/bareme.ts",
     "src/domaine/seances/choix-pauvres.ts",

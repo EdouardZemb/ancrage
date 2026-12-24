@@ -91,9 +91,12 @@ test('l_explication_d_une_faute_se_voit_dans_les_fiches', async ({ page }) => {
   const weiter = page.getByRole('button', { name: deCours.suivante, exact: true });
 
   await ouvrirOnglet(page, 'feuilles');
-  const unit1 = cours
-    .locator('.chap')
-    .filter({ has: page.locator('.num').getByText('1', { exact: true }) });
+  const unit1 = cours.locator('.chap').filter({ hasText: 'Arbeitsblatt 1 – ' });
+  await expect(unit1).toHaveCount(1);
+  // « retour » ferme la fiche et rend la liste, sans quitter l'onglet (M17-D3).
+  await unit1.getByRole('button', { name: deCours.feuilles_bearbeiten, exact: true }).click();
+  await expect(tache).toBeVisible();
+  await page.goBack();
   await expect(unit1).toHaveCount(1);
   await unit1.getByRole('button', { name: deCours.feuilles_bearbeiten, exact: true }).click();
 

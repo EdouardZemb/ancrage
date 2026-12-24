@@ -1522,8 +1522,18 @@ describe('Examen', () => {
       // Les chapitres dans l'ordre du cours, puis les modules ; seuil du chapitre : 60 %.
       // Les fiches viennent en dernier, sous le nom de leur onglet.
       expect(resume).toEqual([
-        { groupe: 'Kapitel 1', compte: '3 / 4 richtig', pourcent: '75 %', couleur: 'var(--good)' },
-        { groupe: 'Kapitel 2', compte: '3 / 4 richtig', pourcent: '75 %', couleur: 'var(--good)' },
+        {
+          groupe: '1 · Anfangskapitel',
+          compte: '3 / 4 richtig',
+          pourcent: '75 %',
+          couleur: 'var(--good)',
+        },
+        {
+          groupe: '2 · Vorsilben',
+          compte: '3 / 4 richtig',
+          pourcent: '75 %',
+          couleur: 'var(--good)',
+        },
         { groupe: 'Baukasten', compte: '0 / 2 richtig', pourcent: '0 %', couleur: 'var(--bad)' },
         { groupe: 'Schemata', compte: '2 / 3 richtig', pourcent: '67 %', couleur: 'var(--good)' },
         { groupe: 'Berichte', compte: '0 / 3 richtig', pourcent: '0 %', couleur: 'var(--bad)' },
@@ -1553,7 +1563,7 @@ describe('Examen', () => {
         passer(composee(contexte), plan);
         cliquer(t.examen_abgeben);
         const ligne = lignes(t.examen_nach_kapitel).find(
-          (chacune) => chacune.querySelector('b')?.textContent === 'Kapitel 1',
+          (chacune) => chacune.querySelector('b')?.textContent === '1 · Anfangskapitel',
         );
         expect(ligne?.querySelector('span')?.textContent).toBe('3 / 4 richtig');
         couleurs.push((ligne?.querySelector('em') as HTMLElement | undefined)?.style.color ?? '');
@@ -1810,6 +1820,9 @@ describe('Examen par manuel', () => {
     const groupes = lignes(t.examen_nach_kapitel).map(
       (ligne) => ligne.querySelector('b')?.textContent,
     );
-    expect(groupes.slice(0, 2)).toEqual(['Kapitel 2 · Lehrbuch Beta', 'Kapitel 1 · Lehrbuch Beta']);
+    expect(groupes.slice(0, 2)).toEqual([
+      '2 · Anfangskapitel · Lehrbuch Beta',
+      '1 · Vorsilben · Lehrbuch Beta',
+    ]);
   });
 });

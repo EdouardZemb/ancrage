@@ -283,7 +283,7 @@ function Resultat(props: { module: ModuleServiDe<'examen'>; remis: Remis; recomm
       </div>
 
       <h2>{t.examen_nach_kapitel}</h2>
-      <div class="table">
+      <div class="table groupes">
         {[...correction.parGroupe].map(([groupe, { justes, total }]) => (
           <div key={groupe}>
             <b>{libelleDuGroupe(groupe, cours, t)}</b>

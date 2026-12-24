@@ -13,9 +13,11 @@ import {
 import {
   divisionsDuCours,
   lireManuels,
+  nomDuChapitre,
   numeroAffiche,
   numeroDeLUnite,
   rangementDuChapitre,
+  titreNumerote,
 } from './manuels.js';
 import { preparerCours } from './prepare.js';
 
@@ -85,6 +87,17 @@ it('rangementDuChapitre_garde_une_unit_sans_manuel', () => {
 it('numeroAffiche_rend_le_chapitre_sinon_le_numero', () => {
   expect(numeroAffiche({ numero: 5, chapitre: 2 })).toBe(2);
   expect(numeroAffiche({ numero: 5 })).toBe(5);
+});
+
+it('nomDuChapitre_joint_le_numero_et_le_titre', () => {
+  expect(nomDuChapitre({ numero: 5, titre: 'Haut' })).toBe('5 · Haut');
+  expect(nomDuChapitre({ numero: 5, chapitre: 2, titre: 'Haut 1' })).toBe('2 · Haut 1');
+});
+
+it('nomDuChapitre_un_titre_deja_numerote_n_en_recoit_pas_un_second', () => {
+  expect(nomDuChapitre({ numero: 5, titre: '1.2 Haut' })).toBe('1.2 Haut');
+  expect(titreNumerote({ titre: '1.2 Haut' })).toBe(true);
+  expect(titreNumerote({ titre: 'Haut 1' })).toBe(false);
 });
 
 it('numeroDeLUnite_rend_le_numero_affiche_du_chapitre_de_l_unite', () => {

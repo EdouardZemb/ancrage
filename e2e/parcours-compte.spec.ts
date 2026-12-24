@@ -489,9 +489,7 @@ async function feuillesDansLaMarge(page: Page): Promise<void> {
   const de = TEXTES_COURS.de;
 
   await ouvrirOnglet(page, 'feuilles');
-  const unit1 = page
-    .locator('.cours .chap')
-    .filter({ has: page.locator('.num').getByText('1', { exact: true }) });
+  const unit1 = page.locator('.cours .chap').filter({ hasText: 'Arbeitsblatt 1 – ' });
   await expect(unit1).toHaveCount(1);
   await ongletDansLaMarge(page, 'Arbeitsblätter (liste)');
   await unit1

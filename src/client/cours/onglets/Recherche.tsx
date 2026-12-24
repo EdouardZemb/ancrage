@@ -10,7 +10,7 @@ import {
   rechercher,
 } from '../../../domaine/cartes/recherche.js';
 import { aideDeLUnite, type UniteDeCarte } from '../../../domaine/cartes/unites.js';
-import { numeroAffiche } from '../../../domaine/cours/manuels.js';
+import { nomDuChapitre } from '../../../domaine/cours/manuels.js';
 import type { CoursPrepare } from '../../../domaine/cours/prepare.js';
 import { planningDuCours } from '../../../domaine/seances/planning.js';
 import { useCours } from '../contexte-cours.js';
@@ -26,7 +26,7 @@ function lieuxDesModules(cours: CoursPrepare): ReadonlyMap<string, string> {
   return new Map(
     cours.chapitres.map((chapitre) => {
       const etape = etapes.find(({ modules }) => modules.includes(chapitre.id));
-      const nom = `${numeroAffiche(chapitre)} · ${chapitre.titre}`;
+      const nom = nomDuChapitre(chapitre);
       return [chapitre.id, etape === undefined ? nom : `${nom} · ${etape.titre}`];
     }),
   );

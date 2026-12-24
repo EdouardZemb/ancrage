@@ -49,9 +49,10 @@ export function Progression() {
 
   // Le total de chaque module que le cours a, dans l'ordre du prototype (H:2209).
   const { morphologie, schemas, textes, exercices, examen } = cours;
+  const enChaine = serie(parJour, aujourdhui);
   const totaux = [
     formater(t.progression_antworten, { n: reponses }),
-    formater(t.progression_serie, { n: serie(parJour, aujourdhui) }),
+    enChaine === 1 ? t.progression_serie_1 : formater(t.progression_serie, { n: enChaine }),
   ];
   const modules: [ids: string[] | undefined, libelle: string, module?: string][] = [
     [morphologie?.mots.map(({ id }) => id), t.progression_mots, morphologie?.titre],
@@ -82,7 +83,7 @@ export function Progression() {
         <div class="days">
           {jours.map((jour) => {
             const n = parJour.get(jour) ?? 0;
-            const titre = formater(t.progression_jour, { jour: f.jourDuJournal(jour), n });
+            const titre = formater(t.progression_jour, { jour: f.date(jour), n });
             return (
               <div
                 key={jour}
@@ -112,7 +113,7 @@ export function Progression() {
             <div class="table">
               {examens.map(({ jour, resultat }, i) => (
                 <div key={`${i}|${jour}`}>
-                  <b>{f.jourDuJournal(jour)}</b>
+                  <b>{f.date(jour)}</b>
                   <span>
                     {formater(t.progression_examen, {
                       points: resultat.points,

@@ -115,6 +115,9 @@ async function fauteSurUneCarte(page: Page): Promise<void> {
   // Retournée sans saisie, quel que soit le sens de la carte tirée.
   await page.getByRole('checkbox', { name: deCours.cartes_saisie }).uncheck();
   await page.getByRole('button', { name: deCours.cartes_retourner }).click();
+  // L'aide du clavier est là, cachée sous un doigt (M17-D1).
+  await expect(page.locator('.kbd')).toHaveCount(1);
+  await expect(page.locator('.kbd')).toBeHidden();
   await page.getByRole('button', { name: deCours.cartes_pas_su, exact: true }).click();
 }
 

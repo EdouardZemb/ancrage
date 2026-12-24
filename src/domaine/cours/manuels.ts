@@ -49,6 +49,21 @@ export function numeroAffiche(chapitre: Pick<Chapitre, 'numero' | 'chapitre'>): 
   return chapitre.chapitre ?? chapitre.numero;
 }
 
+/**
+ * Le nom d'un chapitre là où il est seul sur sa ligne : « {n} · {titre} », ou son titre s'il commence
+ * déjà par un chiffre (M17-D4).
+ */
+export function nomDuChapitre(chapitre: Pick<Chapitre, 'numero' | 'chapitre' | 'titre'>): string {
+  return titreNumerote(chapitre)
+    ? chapitre.titre
+    : `${numeroAffiche(chapitre)} · ${chapitre.titre}`;
+}
+
+/** Le titre du chapitre commence par un chiffre : l'écran n'y ajoute pas de numéro. */
+export function titreNumerote(chapitre: Pick<Chapitre, 'titre'>): boolean {
+  return /^\d/.test(chapitre.titre);
+}
+
 /** Le numéro du chapitre d'une unité ; son `numero` si son module n'est pas un chapitre lu. */
 export function numeroDeLUnite(
   cours: Pick<CoursPrepare, 'chapitres'>,

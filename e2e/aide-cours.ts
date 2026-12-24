@@ -126,7 +126,7 @@ export async function compteDeHeute(page: Page): Promise<{
   };
 }
 
-/** Le résultat que dit l'écran de fin de « Heute » (« 5 von 7 richtig. »), ou `undefined` sans lui. */
+/** Le résultat que dit l'écran de fin de « Heute » (« 5 von 7 auf Anhieb richtig. »), ou `undefined` sans lui. */
 export async function resultatDeHeute(
   page: Page,
 ): Promise<{ justes: number; faites: number } | undefined> {

@@ -462,22 +462,28 @@ it('apres_reponse_du_jour_ne_change_pas_la_seance_d_entree', () => {
 it('bilan_du_jour_compte_les_elements_et_non_les_reponses', () => {
   const [a] = lesPosables();
 
-  // Un élément manqué puis réussi au retour : deux réponses, un élément, un juste.
-  const bilan = bilanDuJour(seance([], { revenus: [a.id], faites: 2, justes: 1 }));
+  // Un élément manqué puis réussi au retour : deux réponses, un élément, repris et non su d'emblée.
+  const bilan = bilanDuJour(seance([], { revenus: [a.id], manques: [a.id], faites: 2, justes: 1 }));
 
-  expect(bilan).toEqual({ elements: 1, justes: 1 });
+  expect(bilan).toEqual({ elements: 1, premiers: 0, repris: 1 });
 });
 
 it('bilan_du_jour_un_element_manque_deux_fois_compte_une_fois_et_aucun_juste', () => {
   const [a] = lesPosables();
 
-  const bilan = bilanDuJour(seance([], { revenus: [a.id], faites: 3, justes: 1 }));
+  const bilan = bilanDuJour(seance([], { revenus: [a.id], manques: [a.id], faites: 3, justes: 1 }));
 
-  expect(bilan).toEqual({ elements: 2, justes: 1 });
+  expect(bilan).toEqual({ elements: 2, premiers: 1, repris: 0 });
 });
 
 it('bilan_du_jour_sans_retour_les_elements_sont_les_reponses', () => {
-  expect(bilanDuJour(seance([], { faites: 5, justes: 4 }))).toEqual({ elements: 5, justes: 4 });
+  const [a] = lesPosables();
+
+  expect(bilanDuJour(seance([], { manques: [a.id], faites: 5, justes: 4 }))).toEqual({
+    elements: 5,
+    premiers: 4,
+    repris: 0,
+  });
 });
 
 /* Les éléments manqués, que l'écran de fin liste (M16). */
@@ -512,16 +518,18 @@ it('arreter_retire_un_revenu_pas_repris', () => {
   const arretee = arreterLaSeance(apres);
 
   expect(arretee).toEqual({ file: [], revenus: [], manques: [a.id], faites: 1, justes: 0 });
-  expect(bilanDuJour(arretee)).toEqual({ elements: 1, justes: 0 });
+  expect(bilanDuJour(arretee)).toEqual({ elements: 1, premiers: 0, repris: 0 });
 });
 
 it('arreter_garde_un_revenu_repris', () => {
   const [a, b, c] = lesPosables();
   // `a` manqué deux fois, sorti ; `b` manqué une fois, encore dans la file.
-  const arretee = arreterLaSeance(seance([c, b], { revenus: [a.id, b.id], faites: 3, justes: 0 }));
+  const arretee = arreterLaSeance(
+    seance([c, b], { revenus: [a.id, b.id], manques: [a.id, b.id], faites: 3, justes: 0 }),
+  );
 
   expect(arretee.revenus).toEqual([a.id]);
-  expect(bilanDuJour(arretee)).toEqual({ elements: 2, justes: 0 });
+  expect(bilanDuJour(arretee)).toEqual({ elements: 2, premiers: 0, repris: 0 });
 });
 
 it('arreter_une_file_vide_rend_une_seance_egale', () => {
@@ -740,7 +748,7 @@ it('apres_reponse_du_jour_sans_retour_un_manque_sort_sans_revenir', () => {
 
   expect(suite).toEqual({ file: [b, c], revenus: [], manques: [a.id], faites: 1, justes: 0 });
   // Le bilan compte l'élément passé, faux ; il n'est pas revenu, mais il est manqué.
-  expect(bilanDuJour(suite)).toEqual({ elements: 1, justes: 0 });
+  expect(bilanDuJour(suite)).toEqual({ elements: 1, premiers: 0, repris: 0 });
 });
 
 it('apres_reponse_du_jour_sans_retour_un_juste_sort_et_sans_le_parametre_comme_avant', () => {
@@ -788,5 +796,5 @@ it('bilan_du_jour_un_rebelle_manque_est_un_element_passe_faux', () => {
   const [a, b] = lesPosables();
   const apres = apresReponseDuJour(apresReponseDuJour(seance([a, b]), false, true), true);
 
-  expect(bilanDuJour(apres)).toEqual({ elements: 2, justes: 1 });
+  expect(bilanDuJour(apres)).toEqual({ elements: 2, premiers: 1, repris: 0 });
 });

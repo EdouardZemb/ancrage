@@ -42,6 +42,10 @@
  * pendant la séance sort au lieu de revenir en fin de file ; son verdict « rebelle » se lit au geste
  * qui juge, avant que le journal ne range la réponse, et se garde jusqu'au passage à la suite.
  *
+ * L'écran de fin, ou d'arrêt, liste sous ses boutons ce que la séance a vu manqué (M16), avec la
+ * réponse et l'aide. La séance le retient en mémoire : rien n'est écrit, et une ronde neuve repart
+ * de rien.
+ *
  * La pose des cartes (M5-D7) : sous une carte à saisir, un lien passe la séance en cartes
  * retournées, et un autre y rend la saisie. Ce choix est un état d'onglet à part, `heute/pose`,
  * sans prédicat de séance (il ne retient pas la mise à jour) : il tient d'une série à la suivante,
@@ -78,6 +82,7 @@ import {
   type RebellesRepondus,
 } from '../ecartes-du-jour.js';
 import { usePlanningDuCours } from '../planning-du-cours.js';
+import { LigneDElement } from '../questions/LigneDElement.js';
 import {
   QuestionAChoix,
   type QuestionDeChoix,
@@ -451,6 +456,8 @@ export function Heute() {
 
   if (tete === undefined || question === null) {
     const { elements, justes } = bilanDuJour(seance);
+    // `tous`, et non `posables` : un rebelle manqué est déjà écarté pour aujourd'hui.
+    const manques = seance.manques.flatMap((id) => tous.filter((p) => p.id === id));
     return (
       <section>
         {offre}
@@ -510,6 +517,16 @@ export function Heute() {
             </div>
             {lienDesRebelles}
           </div>
+        )}
+        {manques.length > 0 && (
+          <>
+            <h3>{t.heute_manques}</h3>
+            <ul class="rebelles">
+              {manques.map((posable) => (
+                <LigneDElement key={posable.id} posable={posable} />
+              ))}
+            </ul>
+          </>
         )}
       </section>
     );

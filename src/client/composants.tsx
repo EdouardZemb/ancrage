@@ -264,9 +264,20 @@ export function LienAPartager(props: {
   t: LibellesPartage;
   /** Une phrase au-dessus du lien : à qui il sert, combien de temps. */
   consigne?: string;
+  /** La consigne dit que le geste a réussi : elle s'annonce et reçoit le focus (AD2-D6). */
+  annoncer?: boolean;
 }) {
+  const consigne = useRef<HTMLParagraphElement>(null);
   const [message, setMessage] = useState<string | undefined>();
   const peutPartager = typeof navigator.share === 'function';
+  const { annoncer = false } = props;
+
+  // Au montage seulement : l'appelant donne une `key` neuve à chaque lien.
+  useEffect(() => {
+    if (annoncer) {
+      consigne.current?.focus();
+    }
+  }, [annoncer]);
 
   const partager = async () => {
     setMessage(undefined);
@@ -291,7 +302,14 @@ export function LienAPartager(props: {
 
   return (
     <div class="partage">
-      {props.consigne !== undefined && <p>{props.consigne}</p>}
+      {props.consigne !== undefined &&
+        (annoncer ? (
+          <p role="status" tabIndex={-1} ref={consigne}>
+            {props.consigne}
+          </p>
+        ) : (
+          <p>{props.consigne}</p>
+        ))}
       <code class="lien-genere" data-testid="lien-genere">
         {props.lien}
       </code>

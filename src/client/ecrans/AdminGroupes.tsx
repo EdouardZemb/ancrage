@@ -6,7 +6,6 @@ import { useState } from 'preact/hooks';
 import { coursPerdusEnQuittant } from '../../domaine/cours-perdus.js';
 import { appeler } from '../api.js';
 import { ActionProtegee, MessageErreur } from '../composants.js';
-import { useAgir } from '../contexte.js';
 import { formater } from '../cours/textes-cours.js';
 import {
   type Donnees,
@@ -16,6 +15,7 @@ import {
   type PropsSection,
   T,
 } from './admin-commun.js';
+import { MessageFait, useGeste } from './gestes-admin.js';
 
 /** Les cours que cette personne n'aura plus hors du groupe, et sa progression (AD1-D4). */
 function consequencesDuDepart(membre: Personne, groupe: Groupe, donnees: Donnees): string[] {
@@ -34,9 +34,9 @@ function LigneGroupe(props: {
   membres: Personne[];
   candidates: Personne[];
   occupe: boolean;
-  agir: ReturnType<typeof useAgir>['agir'];
+  faire: ReturnType<typeof useGeste>['faire'];
 }) {
-  const { groupe, donnees, membres, candidates, occupe, agir } = props;
+  const { groupe, donnees, membres, candidates, occupe, faire } = props;
   const [choix, setChoix] = useState('');
   const chemin = `/api/admin/groupes/${encodeURIComponent(groupe.id)}/membres`;
 
@@ -63,7 +63,13 @@ function LigneGroupe(props: {
                 annuler={LIBELLES.annuler}
                 disabled={occupe}
                 onConfirme={() =>
-                  agir(() => appeler('DELETE', `${chemin}/${encodeURIComponent(membre.id)}`))
+                  faire(
+                    () => appeler('DELETE', `${chemin}/${encodeURIComponent(membre.id)}`),
+                    formater(T.fait_membre_retire, {
+                      nom: membre.nomAffiche,
+                      groupe: groupe.nom,
+                    }),
+                  )
                 }
               />
             </li>
@@ -90,10 +96,16 @@ function LigneGroupe(props: {
             disabled={occupe || choix === ''}
             aria-label={`${T.membre_ajouter} : ${groupe.nom}`}
             onClick={() =>
-              agir(async () => {
-                await appeler('POST', chemin, { personne: choix });
-                setChoix('');
-              })
+              faire(
+                async () => {
+                  await appeler('POST', chemin, { personne: choix });
+                  setChoix('');
+                },
+                formater(T.fait_membre_ajoute, {
+                  nom: candidates.find(({ id }) => id === choix)?.nomAffiche ?? choix,
+                  groupe: groupe.nom,
+                }),
+              )
             }
           >
             {T.membre_ajouter}
@@ -105,8 +117,8 @@ function LigneGroupe(props: {
 }
 
 export function SectionGroupes({ donnees, recharger }: PropsSection) {
-  const action = useAgir(recharger, LIBELLES);
-  const { agir } = action;
+  const action = useGeste(recharger);
+  const { faire } = action;
   const [nom, setNom] = useState('');
 
   const creer = (evenement: Event) => {
@@ -115,10 +127,13 @@ export function SectionGroupes({ donnees, recharger }: PropsSection) {
     if (nomGroupe === '') {
       return;
     }
-    void agir(async () => {
-      await appeler('POST', '/api/admin/groupes', { nom: nomGroupe });
-      setNom('');
-    });
+    void faire(
+      async () => {
+        await appeler('POST', '/api/admin/groupes', { nom: nomGroupe });
+        setNom('');
+      },
+      formater(T.fait_groupe, { groupe: nomGroupe }),
+    );
   };
 
   return (
@@ -137,7 +152,7 @@ export function SectionGroupes({ donnees, recharger }: PropsSection) {
                 (personne) => !personne.groupes.includes(groupe.id),
               )}
               occupe={action.occupe}
-              agir={agir}
+              faire={faire}
             />
           ))}
         </ul>
@@ -156,6 +171,7 @@ export function SectionGroupes({ donnees, recharger }: PropsSection) {
         </button>
       </form>
       <MessageErreur message={action.erreur} />
+      <MessageFait fait={action.fait} />
     </section>
   );
 }

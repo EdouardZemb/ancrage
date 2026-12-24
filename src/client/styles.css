@@ -381,6 +381,32 @@ section > button.principal,
   margin: 0;
 }
 
+/* La fiche d'une personne dans l'administration : une ligne qui s'ouvre au toucher (AD2-D1). */
+.fiche > summary {
+  min-height: 2.75rem;
+  cursor: pointer;
+}
+
+.fiche > summary > .detail {
+  display: block;
+}
+
+/* Le sommaire de l'administration : de grandes cibles, sur autant de lignes qu'il en faut. */
+.sommaire {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.sommaire > a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
 /* Le panneau d'un geste grave (`ActionProtegee`), sous le bouton qui l'ouvre, sur toute la largeur. */
 .panneau-grave {
   flex: 1 0 100%;

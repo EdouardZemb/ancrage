@@ -40,6 +40,8 @@ export interface ElementSignale {
   /** Nuls si l'élément n'est plus au cours : il reste visible, et on peut l'effacer. */
   fichier: string | null;
   texte: string | null;
+  /** La réponse attendue ; nulle aussi si l'élément n'en a pas (un texte annoté entier). */
+  reponse: string | null;
   total: number;
   motifs: Partial<Record<Motif, number>>;
 }
@@ -93,6 +95,7 @@ export const routesSignalements: FastifyPluginAsync<OptionsRoutesSignalements> =
         element: compte.element,
         fichier: connu?.elements.get(compte.element)?.fichier ?? null,
         texte: connu?.elements.get(compte.element)?.texte ?? null,
+        reponse: connu?.elements.get(compte.element)?.reponse ?? null,
         total: 0,
         motifs: {},
       };

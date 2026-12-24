@@ -118,6 +118,14 @@ function fiche(page: Page, nom: string): Locator {
   return page.getByTestId('liste-personnes').getByRole('listitem').filter({ hasText: nom });
 }
 
+/** Ouvre la fiche d'une personne : fermée, elle ne montre que sa ligne (AD2-D1). */
+async function ouvrirLaFiche(laFiche: Locator): Promise<void> {
+  const boutons = laFiche.getByRole('button');
+  await expect(boutons).toHaveCount(0);
+  await laFiche.locator('summary').click();
+  await expect(boutons.first()).toBeVisible();
+}
+
 /** Les passkeys que l'administration montre dans la fiche d'une personne. */
 function passkeysDeLaFiche(laFiche: Locator): Locator {
   return laFiche.getByRole('list', { name: textesAdmin.passkeys_titre }).getByRole('listitem');
@@ -710,15 +718,13 @@ parcours('invitation_passkey_reconnexion_et_lien_de_secours', async ({ telephone
   await parcours.step('5. le propriétaire crée un lien de secours pour elle', async () => {
     // L'administration a été chargée avant que l'invitée ait un compte.
     await proprietaire.reload();
-    const fiche = proprietaire
-      .getByTestId('liste-personnes')
-      .getByRole('listitem')
-      .filter({ hasText: LERNENDE });
+    const sienne = fiche(proprietaire, LERNENDE);
+    await ouvrirLaFiche(sienne);
     // L'invitation lui a ouvert le cours, à elle nommément.
-    await expect(fiche).toContainText(`${textesAdmin.cours_de} : ${COURS}`);
+    await expect(sienne).toContainText(`${textesAdmin.cours_de} : ${COURS}`);
 
-    await fiche.getByRole('button', { name: `${textesAdmin.lien_secours} : ${LERNENDE}` }).click();
-    secours = await lienAffiche(fiche, `${origine}/lien/`);
+    await sienne.getByRole('button', { name: `${textesAdmin.lien_secours} : ${LERNENDE}` }).click();
+    secours = await lienAffiche(sienne, `${origine}/lien/`);
     await sansDefilementHorizontal(proprietaire);
   });
 
@@ -1028,6 +1034,7 @@ parcours('invitation_passkey_reconnexion_et_lien_de_secours', async ({ telephone
       await proprietaire.reload();
       const sienne = fiche(proprietaire, RENOMMEE);
       await expect(sienne).toContainText(`${textesAdmin.appareils_connectes} : 2`);
+      await ouvrirLaFiche(sienne);
       await expect(passkeysDeLaFiche(sienne)).toHaveCount(1);
       // Le nom accessible du bouton garde sa description au second temps (« Confirmer ? … »).
       const deconnecter = sienne.getByRole('button', {
@@ -1037,6 +1044,9 @@ parcours('invitation_passkey_reconnexion_et_lien_de_secours', async ({ telephone
       await expect(deconnecter).toHaveText(fr.confirmer);
       await deconnecter.click();
       await expect(sienne).toContainText(`${textesAdmin.appareils_connectes} : 0`);
+      // Le geste réussi se dit, et la phrase a le focus (AD2-D6).
+      const fait = formater(textesAdmin.fait_appareils, { nom: RENOMMEE });
+      await expect(sienne.getByText(fait)).toBeFocused();
 
       // Le réseau revient : la synchronisation est refusée (401), la session est dite expirée.
       await retourDuReseau(page);
@@ -1123,6 +1133,7 @@ parcours('invitation_passkey_reconnexion_et_lien_de_secours', async ({ telephone
 
   await parcours.step('18. l’administration montre les passkeys du propriétaire', async () => {
     const sienne = fiche(proprietaire, PROPRIETAIRE);
+    await ouvrirLaFiche(sienne);
     await expect(sienne.getByText(textesAdmin.passkeys_titre, { exact: true })).toBeVisible();
     // Celle qu'il a créée à l'étape 1.
     await expect(passkeysDeLaFiche(sienne)).toHaveCount(1);

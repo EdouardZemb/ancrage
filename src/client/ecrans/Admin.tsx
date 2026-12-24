@@ -1,6 +1,6 @@
 /*
- * L'administration, en français seulement (décision 2) : les personnes, les invitations, les
- * groupes, les droits sur les cours et les erreurs signalées. Réservée au propriétaire : pour une autre personne, les
+ * L'administration, en français seulement (décision 2) : un sommaire, les personnes, les invitations,
+ * les groupes, les droits sur les cours et les erreurs signalées, en tête s'il y en a (AD2-D4). Réservée au propriétaire : pour une autre personne, les
  * routes de l'API n'existent pas (404). Chaque section a son propre état d'échec (pour les
  * personnes, chaque fiche), affiché près de ses boutons ; après chaque changement, toutes les
  * données sont relues. La section des personnes est dans `AdminPersonnes.tsx` ; ce que les
@@ -8,8 +8,9 @@
  * sont dans `AdminGroupes.tsx` et `AdminDroits.tsx`, les erreurs signalées dans
  * `AdminSignalements.tsx`.
  */
-import { useState } from 'preact/hooks';
-import { appeler, type CoursResume, ErreurApi } from '../api.js';
+import { type ComponentChildren, Fragment } from 'preact';
+import { useRef, useState } from 'preact/hooks';
+import { appeler, type CoursResume } from '../api.js';
 import { LienAPartager, LienInterne, MessageErreur } from '../composants.js';
 import { useAction, useChargement } from '../contexte.js';
 import { textes } from '../textes.js';
@@ -20,24 +21,14 @@ import { SectionSignalements } from './AdminSignalements.js';
 import {
   type Donnees,
   type Droit,
-  type ElementSignale,
   type Groupe,
   LIBELLES,
+  lireSignalements,
   type Personne,
   type PropsSection,
   T,
 } from './admin-commun.js';
 import { basculer, Case } from './composants-admin.js';
-
-/** Les erreurs signalées ; aucune devant un serveur d'avant, qui n'a pas la route (ADR-0008, §3). */
-async function lireSignalements(): Promise<ElementSignale[]> {
-  try {
-    return await appeler<ElementSignale[]>('GET', '/api/admin/signalements');
-  } catch (erreur) {
-    if (erreur instanceof ErreurApi && erreur.statut === 404) return [];
-    throw erreur;
-  }
-}
 
 async function charger(): Promise<Donnees> {
   const [personnes, groupes, droits, cours, signalements] = await Promise.all([
@@ -107,14 +98,85 @@ function SectionInvitation({ donnees }: Pick<PropsSection, 'donnees'>) {
       </form>
       <MessageErreur message={action.erreur} />
       {lien !== undefined && (
-        <LienAPartager key={lien} lien={lien} t={LIBELLES} consigne={T.inviter_prete} />
+        <LienAPartager key={lien} lien={lien} t={LIBELLES} consigne={T.inviter_prete} annoncer />
       )}
     </section>
   );
 }
 
+/** Une section, telle que le sommaire la nomme : `id` est celui de son titre. */
+interface SectionAdmin {
+  id: string;
+  titre: string;
+  nombre?: number;
+  contenu: ComponentChildren;
+}
+
+/**
+ * Le sommaire (AD2-D2). Il amène la section et donne le focus à son titre, sans toucher à l'adresse :
+ * le « retour » du téléphone quitte l'écran, et ne remonte pas de section en section.
+ */
+function Sommaire({ sections }: { sections: readonly SectionAdmin[] }) {
+  const aller = (evenement: Event, id: string) => {
+    const titre = document.getElementById(id);
+    if (titre === null) {
+      return;
+    }
+    evenement.preventDefault();
+    titre.tabIndex = -1;
+    titre.scrollIntoView();
+    titre.focus({ preventScroll: true });
+  };
+  return (
+    <nav class="sommaire" aria-label={T.admin_sommaire}>
+      {sections.map(({ id, titre, nombre }) => (
+        <a key={id} href={`#${id}`} onClick={(evenement) => aller(evenement, id)}>
+          {titre}
+          {nombre !== undefined && ` (${nombre})`}
+        </a>
+      ))}
+    </nav>
+  );
+}
+
+function sectionsDe(props: PropsSection, signalementsEnTete: boolean): SectionAdmin[] {
+  const { donnees } = props;
+  const signalements: SectionAdmin = {
+    id: 'titre-signalements',
+    titre: T.signalements_titre,
+    nombre: donnees.signalements.length,
+    contenu: <SectionSignalements {...props} />,
+  };
+  const autres: SectionAdmin[] = [
+    {
+      id: 'titre-personnes',
+      titre: T.personnes_titre,
+      nombre: donnees.personnes.length,
+      contenu: <SectionPersonnes {...props} />,
+    },
+    {
+      id: 'titre-inviter',
+      titre: T.inviter_titre,
+      contenu: <SectionInvitation donnees={donnees} />,
+    },
+    {
+      id: 'titre-groupes',
+      titre: T.groupes_titre,
+      nombre: donnees.groupes.length,
+      contenu: <SectionGroupes {...props} />,
+    },
+    { id: 'titre-droits', titre: T.droits_titre, contenu: <SectionDroits {...props} /> },
+  ];
+  return signalementsEnTete ? [signalements, ...autres] : [...autres, signalements];
+}
+
 export function Admin() {
   const { donnees, erreur, recharger } = useChargement(charger, LIBELLES);
+  // Une fois en tête, la section y reste jusqu'à la sortie de l'écran : traiter le dernier
+  // signalement ne la fait pas partir sous le doigt.
+  const enTete = useRef(false);
+  enTete.current ||= (donnees?.signalements.length ?? 0) > 0;
+  const sections = donnees === undefined ? [] : sectionsDe({ donnees, recharger }, enTete.current);
 
   return (
     <>
@@ -131,11 +193,10 @@ export function Admin() {
       {donnees === undefined && erreur === undefined && <p>{textes.fr.chargement}</p>}
       {donnees !== undefined && (
         <>
-          <SectionPersonnes donnees={donnees} recharger={recharger} />
-          <SectionInvitation donnees={donnees} />
-          <SectionGroupes donnees={donnees} recharger={recharger} />
-          <SectionDroits donnees={donnees} recharger={recharger} />
-          <SectionSignalements donnees={donnees} recharger={recharger} />
+          <Sommaire sections={sections} />
+          {sections.map(({ id, contenu }) => (
+            <Fragment key={id}>{contenu}</Fragment>
+          ))}
         </>
       )}
     </>

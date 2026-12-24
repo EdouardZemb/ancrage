@@ -4,7 +4,7 @@
  */
 
 import type { Motif } from '../../domaine/signalements.js';
-import type { CoursResume, PasskeyEnregistree } from '../api.js';
+import { appeler, type CoursResume, ErreurApi, type PasskeyEnregistree } from '../api.js';
 import { textes, textesAdmin } from '../textes.js';
 
 export const T = textesAdmin;
@@ -61,8 +61,20 @@ export interface ElementSignale {
   /** Nuls si l'élément n'est plus au cours. */
   fichier: string | null;
   texte: string | null;
+  /** La réponse attendue, s'il y en a une. Absente de la réponse d'un serveur d'avant. */
+  reponse?: string | null;
   total: number;
   motifs: Partial<Record<Motif, number>>;
+}
+
+/** Les erreurs signalées ; aucune devant un serveur d'avant, qui n'a pas la route (ADR-0008, §3). */
+export async function lireSignalements(): Promise<ElementSignale[]> {
+  try {
+    return await appeler<ElementSignale[]>('GET', '/api/admin/signalements');
+  } catch (erreur) {
+    if (erreur instanceof ErreurApi && erreur.statut === 404) return [];
+    throw erreur;
+  }
 }
 
 export interface Donnees {

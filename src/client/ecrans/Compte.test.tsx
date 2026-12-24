@@ -6,7 +6,7 @@
  */
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/preact';
 import { afterEach, expect, it, vi } from 'vitest';
-import type { Moi } from '../api.js';
+import { appeler, ErreurApi, type Moi } from '../api.js';
 import { contexteAppDeTest, rendreDansLApp } from '../contexte.fixture.js';
 import { seanceEnCours } from '../seance.js';
 import { deconnecter, supprimerLeCompte } from '../session-locale.js';
@@ -18,6 +18,7 @@ import { Compte } from './Compte.js';
 vi.mock('../api.js', async (original) => ({
   ...(await original<typeof import('../api.js')>()),
   listerCours: vi.fn(async () => []),
+  appeler: vi.fn(),
 }));
 vi.mock('../session-locale.js', async (original) => ({
   ...(await original<typeof import('../session-locale.js')>()),
@@ -89,4 +90,40 @@ it('compte_apparence_choisie_tout_de_suite', () => {
 
   fireEvent.click(bouton(t.apparence_telephone));
   expect(document.documentElement.dataset.theme).toBeUndefined();
+});
+
+it('compte_dit_au_proprietaire_combien_d_erreurs_sont_signalees', async () => {
+  const signales = (n: number) => Array.from({ length: n }, () => ({}));
+  const lien = () => screen.getByRole('link', { name: new RegExp(`^${t.admin_lien}`) }).textContent;
+  const proprietaire = contexteAppDeTest({ moi: { ...MOI, proprietaire: true } });
+
+  vi.mocked(appeler).mockResolvedValueOnce(signales(3));
+  rendreDansLApp(<Compte />, proprietaire);
+  await waitFor(() => expect(lien()).toBe('Administration 3 erreurs signalées'));
+  expect(appeler).toHaveBeenCalledWith('GET', '/api/admin/signalements');
+  cleanup();
+
+  vi.mocked(appeler).mockResolvedValueOnce(signales(1));
+  rendreDansLApp(<Compte />, proprietaire);
+  await waitFor(() => expect(lien()).toBe('Administration 1 erreur signalée'));
+  cleanup();
+
+  // Aucune, ou un serveur qui ne répond pas : le lien seul, sans message d'échec.
+  for (const reponse of [Promise.resolve([]), Promise.reject(new ErreurApi(500, 'interne'))]) {
+    vi.mocked(appeler).mockReturnValueOnce(reponse);
+    rendreDansLApp(<Compte />, proprietaire);
+    await reponse.catch(() => {});
+    await waitFor(() => expect(lien()).toBe(t.admin_lien));
+    expect(screen.queryByRole('alert')).toBeNull();
+    cleanup();
+  }
+});
+
+it('compte_d_une_autre_personne_ne_demande_pas_les_signalements', async () => {
+  vi.mocked(appeler).mockClear();
+  rendreDansLApp(<Compte />, contexteAppDeTest({ moi: MOI }));
+
+  expect(await screen.findByText(t.cours_aucun)).toBeTruthy();
+  expect(appeler).not.toHaveBeenCalled();
+  expect(screen.queryByRole('link', { name: new RegExp(t.admin_lien) })).toBeNull();
 });

@@ -1,6 +1,7 @@
 /*
- * La section « Personnes » de l'administration (ancrage-donnees#39 : elle quitte `Admin.tsx`). Pour chaque
- * personne : ses groupes, ses cours, ses appareils, sa dernière activité, le lien de secours, la déconnexion de ses
+ * La section « Personnes » de l'administration (ancrage-donnees#39 : elle quitte `Admin.tsx`). Une
+ * ligne par personne (AD2-D1) : son nom, sa dernière activité et ses appareils. La toucher ouvre sa
+ * fiche : ses groupes, ses cours, le lien de secours, la déconnexion de ses
  * appareils, ses passkeys (que le propriétaire supprime, même la dernière : un téléphone perdu,
  * 1e-D8 ; sauf la sienne, AD1-D5) et la suppression de son compte, sauf pour le propriétaire (1e-D4). Chaque fiche a son
  * propre état d'échec, affiché dans la fiche (1f-D10).
@@ -14,11 +15,11 @@ import {
   LienAPartager,
   MessageErreur,
 } from '../composants.js';
-import { useAgir } from '../contexte.js';
 import { formater } from '../cours/textes-cours.js';
 import { textes } from '../textes.js';
 import { LIBELLES, type Personne, type PropsSection, T } from './admin-commun.js';
 import { DetailPasskey, nomAppareil } from './detail-appareil.js';
+import { type Fait, MessageFait, useGeste } from './gestes-admin.js';
 
 /** Les noms d'après les identifiants ; l'identifiant lui-même si le nom n'est pas connu. */
 function noms(ids: readonly string[], parId: ReadonlyMap<string, string>): string {
@@ -34,6 +35,18 @@ function nomsDesCours(personne: Personne, titres: ReadonlyMap<string, string>): 
         `${titres.get(cours) ?? cours} (${suspendu ? T.par_un_groupe_suspendu : T.par_un_groupe})`,
     );
   return [...personne.droits.map((id) => titres.get(id) ?? id), ...parGroupe].join(', ') || T.aucun;
+}
+
+/** Sa dernière activité et ses appareils, en une ligne ; sans la première devant un serveur d'avant. */
+function resumeDActivite({ derniereActivite, nbAppareils: n }: Personne): string {
+  // L'activité inconnue dit déjà qu'aucun appareil n'est connecté.
+  if (derniereActivite === null) {
+    return `${textes.fr.derniere_activite} : ${T.activite_inconnue}`;
+  }
+  const appareils = n === 1 ? T.un_appareil : formater(T.n_appareils, { n });
+  return derniereActivite === undefined
+    ? appareils
+    : `${textes.fr.derniere_activite} : ${formaterDate(derniereActivite, 'fr')} · ${appareils}`;
 }
 
 /** Ce que le retrait d'une passkey ne ferme pas, et ce qu'il faudra ensuite (AD1-D6). */
@@ -114,103 +127,120 @@ function LignePersonne(props: {
   /** Le lien de secours montré dans cette fiche, s'il y en a un. */
   lien: string | undefined;
   montrerLien: (url: string) => void;
+  /** Dit la suppression de ce compte, dont la fiche disparaît. */
+  direSupprime: (fait: Fait) => void;
 }) {
   const { personne, nomsGroupes, titresCours, recharger, lien, montrerLien } = props;
-  const action = useAgir(recharger, LIBELLES);
-  const { agir } = action;
+  const action = useGeste(recharger);
+  const { faire } = action;
+  const nom = personne.nomAffiche;
   const identifiant = encodeURIComponent(personne.id);
 
-  const lienDeSecours = () =>
-    action.lancer(async () => {
+  const lienDeSecours = () => {
+    action.setFait(undefined);
+    return action.lancer(async () => {
       const { lien: url } = await appeler<{ lien: string }>(
         'POST',
         `/api/admin/personnes/${identifiant}/lien`,
       );
       montrerLien(url);
     });
+  };
 
   const deconnecterAppareils = () =>
-    agir(() => appeler('DELETE', `/api/admin/personnes/${identifiant}/sessions`));
+    faire(
+      () => appeler('DELETE', `/api/admin/personnes/${identifiant}/sessions`),
+      formater(T.fait_appareils, { nom }),
+    );
 
   // L'identifiant de la passkey (du base64url) est encodé comme tout identifiant d'une adresse.
   const supprimerPasskey = (passkey: PasskeyEnregistree) =>
-    agir(() =>
-      appeler(
-        'DELETE',
-        `/api/admin/personnes/${identifiant}/passkeys/${encodeURIComponent(passkey.id)}`,
-      ),
+    faire(
+      () =>
+        appeler(
+          'DELETE',
+          `/api/admin/personnes/${identifiant}/passkeys/${encodeURIComponent(passkey.id)}`,
+        ),
+      formater(T.fait_passkey, { nom }),
     );
 
   const supprimerCompte = () =>
-    agir(() => appeler('DELETE', `/api/admin/personnes/${identifiant}`));
+    faire(
+      () => appeler('DELETE', `/api/admin/personnes/${identifiant}`),
+      formater(T.fait_compte, { nom }),
+      props.direSupprime,
+    );
 
   return (
     <li>
-      <p class="nom">
-        <strong>{personne.nomAffiche}</strong>
-        {personne.proprietaire && <span class="badge">{T.proprietaire}</span>}
-      </p>
-      <p class="detail">
-        {T.groupes_de} : {noms(personne.groupes, nomsGroupes)}
-        <br />
-        {T.cours_de} : {nomsDesCours(personne, titresCours)}
-        <br />
-        {T.appareils_connectes} : {personne.nbAppareils}
-        {personne.derniereActivite !== undefined && (
-          <>
-            <br />
-            {textes.fr.derniere_activite} :{' '}
-            {personne.derniereActivite === null
-              ? T.activite_inconnue
-              : formaterDate(personne.derniereActivite, 'fr')}
-          </>
-        )}
-      </p>
-      {personne.passkeys !== undefined && (
-        <Passkeys
-          personne={personne}
-          passkeys={personne.passkeys}
-          occupe={action.occupe}
-          supprimer={supprimerPasskey}
-        />
-      )}
-      <div class="actions">
-        <button
-          type="button"
-          class="secondaire"
-          disabled={action.occupe}
-          aria-label={`${T.lien_secours} : ${personne.nomAffiche}`}
-          onClick={lienDeSecours}
-        >
-          {T.lien_secours}
-        </button>
-        <BoutonConfirme
-          libelle={T.deconnecter_appareils}
-          confirmer={textes.fr.confirmer}
-          description={`${T.deconnecter_appareils} : ${personne.nomAffiche}`}
-          disabled={action.occupe}
-          onConfirme={deconnecterAppareils}
-        />
-        {/* Les passkeys sont le signe d'un serveur du lot 1e ou plus récent : d'avant, la route de
-            suppression n'existe pas (après un retour arrière, l'application précachée la
-            proposerait pour rien, 1f-D10). */}
-        {!personne.proprietaire && personne.passkeys !== undefined && (
-          <ActionProtegee
-            libelle={T.supprimer_compte}
-            description={`${T.supprimer_compte} : ${personne.nomAffiche}`}
-            question={formater(T.supprimer_compte_question, { nom: personne.nomAffiche })}
-            consequences={[T.supprimer_compte_perte]}
-            confirmer={T.supprimer_compte_confirmer}
-            annuler={LIBELLES.annuler}
-            disabled={action.occupe}
-            onConfirme={supprimerCompte}
+      <details class="fiche">
+        <summary>
+          <span class="nom">
+            <strong>{nom}</strong>
+            {personne.proprietaire && <span class="badge">{T.proprietaire}</span>}
+          </span>
+          <span class="detail">{resumeDActivite(personne)}</span>
+        </summary>
+        <p class="detail">
+          {T.groupes_de} : {noms(personne.groupes, nomsGroupes)}
+          <br />
+          {T.cours_de} : {nomsDesCours(personne, titresCours)}
+          <br />
+          {T.appareils_connectes} : {personne.nbAppareils}
+        </p>
+        {personne.passkeys !== undefined && (
+          <Passkeys
+            personne={personne}
+            passkeys={personne.passkeys}
+            occupe={action.occupe}
+            supprimer={supprimerPasskey}
           />
         )}
-      </div>
-      <MessageErreur message={action.erreur} />
-      {lien !== undefined && (
-        <LienAPartager key={lien} lien={lien} t={LIBELLES} consigne={T.lien_secours_pret} />
-      )}
+        <div class="actions">
+          <button
+            type="button"
+            class="secondaire"
+            disabled={action.occupe}
+            aria-label={`${T.lien_secours} : ${personne.nomAffiche}`}
+            onClick={lienDeSecours}
+          >
+            {T.lien_secours}
+          </button>
+          <BoutonConfirme
+            libelle={T.deconnecter_appareils}
+            confirmer={textes.fr.confirmer}
+            description={`${T.deconnecter_appareils} : ${personne.nomAffiche}`}
+            disabled={action.occupe}
+            onConfirme={deconnecterAppareils}
+          />
+          {/* Les passkeys sont le signe d'un serveur du lot 1e ou plus récent : d'avant, la route de
+            suppression n'existe pas (après un retour arrière, l'application précachée la
+            proposerait pour rien, 1f-D10). */}
+          {!personne.proprietaire && personne.passkeys !== undefined && (
+            <ActionProtegee
+              libelle={T.supprimer_compte}
+              description={`${T.supprimer_compte} : ${personne.nomAffiche}`}
+              question={formater(T.supprimer_compte_question, { nom: personne.nomAffiche })}
+              consequences={[T.supprimer_compte_perte]}
+              confirmer={T.supprimer_compte_confirmer}
+              annuler={LIBELLES.annuler}
+              disabled={action.occupe}
+              onConfirme={supprimerCompte}
+            />
+          )}
+        </div>
+        <MessageErreur message={action.erreur} />
+        <MessageFait fait={action.fait} />
+        {lien !== undefined && (
+          <LienAPartager
+            key={lien}
+            lien={lien}
+            t={LIBELLES}
+            consigne={T.lien_secours_pret}
+            annoncer
+          />
+        )}
+      </details>
     </li>
   );
 }
@@ -218,6 +248,7 @@ function LignePersonne(props: {
 export function SectionPersonnes({ donnees, recharger }: PropsSection) {
   // Un seul lien de secours est montré à la fois : celui qu'on vient de créer, dans sa fiche.
   const [lien, setLien] = useState<{ pour: string; url: string } | undefined>();
+  const [supprime, setSupprime] = useState<Fait | undefined>();
   const nomsGroupes = new Map(donnees.groupes.map((groupe) => [groupe.id, groupe.nom]));
   const titresCours = new Map(donnees.cours.map((cours) => [cours.id, cours.titre]));
 
@@ -234,9 +265,11 @@ export function SectionPersonnes({ donnees, recharger }: PropsSection) {
             recharger={recharger}
             lien={lien?.pour === personne.id ? lien.url : undefined}
             montrerLien={(url) => setLien({ pour: personne.id, url })}
+            direSupprime={setSupprime}
           />
         ))}
       </ul>
+      <MessageFait fait={supprime} />
     </section>
   );
 }

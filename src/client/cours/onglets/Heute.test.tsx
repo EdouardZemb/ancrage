@@ -131,7 +131,7 @@ function cleDe(contexte: ContexteCours): string {
 /** La mémoire de l'onglet, amorcée avec une file écrite à la main : le premier élément est posé. */
 function amorcer(contexte: ContexteCours, memoire: Map<string, unknown>, ids: string[]): void {
   const file = ids.map((id) => posable(contexte, id));
-  const seance: SeanceDuJour = { file, revenus: [], faites: 0, justes: 0 };
+  const seance: SeanceDuJour = { file, revenus: [], manques: [], faites: 0, justes: 0 };
   const etat: EtatDeHeute = {
     cle: cleDe(contexte),
     seance,
@@ -1809,7 +1809,13 @@ describe('les_revisions', () => {
     const m = memoire();
     const contexte = contexteDe({ memoire: m, cours: leCours(), evenements: vues([HERZ]) });
     const revision = posable(contexte, HERZ);
-    const seance: SeanceDuJour = { file: [revision], revenus: [], faites: 0, justes: 0 };
+    const seance: SeanceDuJour = {
+      file: [revision],
+      revenus: [],
+      manques: [],
+      faites: 0,
+      justes: 0,
+    };
     m.set('heute', {
       cle: cleDe(contexte),
       seance,

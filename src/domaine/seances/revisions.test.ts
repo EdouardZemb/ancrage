@@ -286,7 +286,7 @@ function seanceDe(ids: string[], revenus: string[] = []) {
     if (p === undefined) throw new Error(`posable inconnu : ${id}`);
     return p;
   });
-  return { file, revenus, faites: 4, justes: 3 };
+  return { file, revenus, manques: [], faites: 4, justes: 3 };
 }
 
 /** L'état du cours de test après ce journal. */

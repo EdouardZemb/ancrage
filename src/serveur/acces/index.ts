@@ -248,19 +248,26 @@ export function coursVisiblesPour(requete: FastifyRequest): Cours[] {
 }
 
 /**
- * Les cours que ses groupes ouvrent à cette personne, dans l'ordre des cours chargés, pour que
- * l'administration le dise. Les droits nommés n'y comptent pas, ni un droit de groupe suspendu
- * (invariant 9) : la règle est celle de la lecture, `coursVisibles`.
+ * Les droits que cette personne tient de ses groupes, dans l'ordre des cours chargés, pour que
+ * l'administration les dise. `suspendu` : le groupe a le droit, mais le cours est « à vérifier »
+ * sans dérogation, et ne s'ouvre pas à lui (invariant 9) ; la règle est celle de la lecture,
+ * `peut`. Les droits nommés n'y comptent pas.
  */
-export function coursOuvertsParGroupes(
+export function droitsDeGroupe(
   requete: FastifyRequest,
-  personne: Pick<Personne, 'id' | 'groupes'>,
-): Cours[] {
-  const { catalogue } = contexte(requete.server);
-  const deGroupe = autorisationsCourantes(requete).filter(({ sujet }) => sujet.type === 'groupe');
-  return coursVisibles({ ...personne, proprietaire: false }, catalogue, deGroupe).map(
-    (entree) => entree.cours,
+  { id, groupes }: Pick<Personne, 'id' | 'groupes'>,
+): { cours: string; suspendu: boolean }[] {
+  // Un identifiant de groupe et un identifiant de personne sont des UUID : ils ne se croisent pas.
+  const deSesGroupes = autorisationsCourantes(requete).filter(({ sujet }) =>
+    groupes.includes(sujet.id),
   );
+  const membre: Personne = { id, groupes, proprietaire: false };
+  return contexte(requete.server)
+    .catalogue.filter((cours) => deSesGroupes.some((droit) => droit.cours === cours.id))
+    .map((cours) => ({
+      cours: cours.id,
+      suspendu: !peut(membre, 'lire', cours, deSesGroupes),
+    }));
 }
 
 /**

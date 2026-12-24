@@ -12,6 +12,7 @@ import type { CoursPrepare } from '../../domaine/cours/prepare.js';
 import { poseDuCours } from '../../domaine/cours/servi.js';
 import type { SensChoisi } from '../../domaine/seances/cartes.js';
 import { elementsTirables, GENRES_FERMES } from '../../domaine/seances/feuilles.js';
+import { effacerClesDe } from '../stockage/cles-locales.js';
 
 export interface Preferences {
   cartes: {
@@ -176,17 +177,5 @@ export function ecrirePreferences(personne: string, cours: string, p: Preference
  * 3).
  */
 export function effacerPreferences(garder?: string): void {
-  const gardees = garder === undefined ? undefined : `${PREFIXE}${garder}.`;
-  try {
-    const cles: string[] = [];
-    for (let i = 0; i < localStorage.length; i++) {
-      const nom = localStorage.key(i);
-      if (nom?.startsWith(PREFIXE) && (gardees === undefined || !nom.startsWith(gardees))) {
-        cles.push(nom);
-      }
-    }
-    for (const nom of cles) localStorage.removeItem(nom);
-  } catch {
-    // Pas de stockage : il n'y a rien à effacer.
-  }
+  effacerClesDe(PREFIXE, (nom) => garder !== undefined && nom.startsWith(`${PREFIXE}${garder}.`));
 }

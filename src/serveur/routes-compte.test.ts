@@ -251,12 +251,14 @@ describe('GET /api/moi', () => {
       nomAffiche: 'Lernende Test',
       langue: 'fr',
       proprietaire: false,
+      creeLe: personne.creeLe,
     });
     expect(reponseProprietaire.json()).toStrictEqual({
       id: proprietaire.id,
       nomAffiche: 'Prüfer Test',
       langue: 'de',
       proprietaire: true,
+      creeLe: proprietaire.creeLe,
     });
   });
 });
@@ -280,6 +282,7 @@ describe('PATCH /api/moi', () => {
       nomAffiche: 'Neue Lernende',
       langue: 'fr',
       proprietaire: false,
+      creeLe: personne.creeLe,
     };
     expect(reponse.json()).toStrictEqual(attendu);
     expect(depot.personne(personne.id)).toMatchObject({

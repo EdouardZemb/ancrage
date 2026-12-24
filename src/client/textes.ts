@@ -19,6 +19,12 @@ const fr = {
   reessayer: 'Réessayer',
   retour_accueil: '← Accueil',
 
+  // Les nouveautés après une mise à jour (lot A1)
+  nouveautes_titre: 'Quoi de neuf',
+  nouveautes_notice: 'La page « Confidentialité » a changé elle aussi.',
+  nouveautes_lire_la_notice: 'La lire',
+  nouveautes_compris: 'Compris',
+
   // L'écran dont l'affichage a échoué, sous le filet de `MiseEnPage` (1e-D13)
   ecran_en_erreur: 'Cet écran n’a pas pu s’afficher.',
   recharger: 'Recharger',
@@ -183,6 +189,11 @@ const de: Record<CleTexte, string> = {
   version_appareil: 'Gerät: {revision}',
   reessayer: 'Erneut versuchen',
   retour_accueil: '← Startseite',
+
+  nouveautes_titre: 'Was ist neu',
+  nouveautes_notice: 'Auch die Seite «Datenschutz» hat sich geändert.',
+  nouveautes_lire_la_notice: 'Jetzt lesen',
+  nouveautes_compris: 'Verstanden',
 
   ecran_en_erreur: 'Diese Seite konnte nicht angezeigt werden.',
   recharger: 'Neu laden',

@@ -72,8 +72,8 @@ export const routesCompte: FastifyPluginAsync<OptionsRoutesCompte> = async (rout
   });
 
   routes.get('/api/moi', CLASSEE_CONNECTE, async (requete) => {
-    const { id, nomAffiche, langue, proprietaire } = personneConnectee(requete);
-    return { id, nomAffiche, langue, proprietaire };
+    const { id, nomAffiche, langue, proprietaire, creeLe } = personneConnectee(requete);
+    return { id, nomAffiche, langue, proprietaire, creeLe };
   });
 
   routes.patch('/api/moi', CLASSEE_CONNECTE, async (requete, reponse) => {
@@ -98,6 +98,7 @@ export const routesCompte: FastifyPluginAsync<OptionsRoutesCompte> = async (rout
       nomAffiche: personne.nomAffiche,
       langue: personne.langue,
       proprietaire: personne.proprietaire,
+      creeLe: personne.creeLe,
     };
   });
 

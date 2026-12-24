@@ -26,6 +26,7 @@ import { useApp } from '../contexte.js';
 import { type EtatDuCours, etatSurLAppareil } from '../cours/dues-du-cours.js';
 import { formater } from '../cours/textes-cours.js';
 import { aujourdhuiLocal } from '../cours/useProgression.js';
+import { EncartNouveautes } from '../EncartNouveautes.js';
 import { messageDErreur, sessionPerdue } from '../erreurs.js';
 import { surRetourUnAutreJour } from '../retour-du-jour.js';
 import { cheminDOuverture, destinationDeLAccueil, naviguer } from '../routeur.js';
@@ -251,6 +252,7 @@ export function Accueil(props: { personne: string }) {
   if (premiere === undefined || cible !== undefined) return <p>{t.chargement}</p>;
   return (
     <>
+      <EncartNouveautes langue={app.langue} />
       <h2>{t.cours_titre}</h2>
       {cours.length === 0 && <p>{t.cours_aucun}</p>}
       <nav class="menu" aria-label={t.cours_titre} data-testid="accueil-cours">

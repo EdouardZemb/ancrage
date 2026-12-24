@@ -1,0 +1,73 @@
+// @vitest-environment happy-dom
+import { afterEach, expect, it, vi } from 'vitest';
+import { NOTICE_VERSION } from '../domaine/notice-gabarit.js';
+import { TEXTES_COURS } from './cours/textes-cours.js';
+import {
+  effacerLesNouveautesVues,
+  marquerLesNouveautesVues,
+  NOUVEAUTES,
+  nouveauteVue,
+} from './nouveautes.js';
+
+const DERNIERE = NOUVEAUTES.at(-1)?.numero;
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  localStorage.clear();
+});
+
+it('la_derniere_version_de_la_notice_est_annoncee', () => {
+  // La porte (A1-D8) : changer le texte de la notice oblige à le dire dans une nouveauté.
+  expect(NOUVEAUTES.findLast(({ notice }) => notice !== undefined)?.notice).toBe(NOTICE_VERSION);
+});
+
+it('chaque_nouveaute_a_son_numero_et_une_a_trois_lignes_dans_les_deux_langues', () => {
+  expect(NOUVEAUTES.map(({ numero }) => numero)).toEqual(NOUVEAUTES.map((_, rang) => rang + 1));
+  for (const { numero, comptesAvant, lignes } of NOUVEAUTES) {
+    expect(comptesAvant, `${numero}`).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(lignes.de.length, `${numero}`).toBeGreaterThanOrEqual(1);
+    expect(lignes.de.length, `${numero}`).toBeLessThanOrEqual(3);
+    expect(lignes.fr, `${numero}`).toHaveLength(lignes.de.length);
+    // L'orthographe suisse, comme la notice et l'interface.
+    expect(lignes.de.join(' '), `${numero}`).not.toContain('ß');
+  }
+});
+
+it('la_premiere_nouveaute_cite_le_libelle_reel_du_bouton', () => {
+  const [premiere] = NOUVEAUTES;
+  for (const langue of ['de', 'fr'] as const) {
+    expect(premiere.lignes[langue].join(' ')).toContain(TEXTES_COURS[langue].signaler);
+  }
+});
+
+it('la_marque_est_par_personne_et_s_efface_sauf_celle_qu_on_garde', () => {
+  expect(nouveauteVue('p-alice')).toBe(0);
+  marquerLesNouveautesVues('p-alice');
+  expect(nouveauteVue('p-alice')).toBe(DERNIERE);
+  expect(nouveauteVue('p-berthe')).toBe(0);
+
+  marquerLesNouveautesVues('p-berthe');
+  localStorage.setItem('autre', 'reste');
+  effacerLesNouveautesVues('p-berthe');
+  expect(nouveauteVue('p-alice')).toBe(0);
+  expect(nouveauteVue('p-berthe')).toBe(DERNIERE);
+  effacerLesNouveautesVues();
+  expect(nouveauteVue('p-berthe')).toBe(0);
+  expect(localStorage.getItem('autre')).toBe('reste');
+});
+
+it('une_marque_illisible_vaut_aucune_marque', () => {
+  localStorage.setItem('ancrage.nouveautes.p-alice', 'abc');
+  expect(nouveauteVue('p-alice')).toBe(0);
+});
+
+it('un_stockage_bloque_ne_fait_rien_echouer', () => {
+  const bloque = () => {
+    throw new Error('données bloquées');
+  };
+  vi.stubGlobal('localStorage', { getItem: bloque, setItem: bloque, key: bloque, length: 1 });
+  expect(nouveauteVue('p-alice')).toBe(0);
+  expect(() => marquerLesNouveautesVues('p-alice')).not.toThrow();
+  expect(() => effacerLesNouveautesVues()).not.toThrow();
+  vi.unstubAllGlobals();
+});

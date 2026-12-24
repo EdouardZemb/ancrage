@@ -23,7 +23,7 @@ import * as z from 'zod';
 import type { Autorisation } from '../domaine/acces.js';
 import type { Cours } from '../domaine/contenu/modele.js';
 import {
-  coursOuvertsParGroupes,
+  droitsDeGroupe,
   INTROUVABLE,
   ouvertureAutoriseePour,
   personneConnectee,
@@ -136,9 +136,7 @@ export const routesAdmin: FastifyPluginAsync<OptionsRoutesAdmin> = async (routes
         droits: autorisations
           .filter(({ sujet }) => sujet.type === 'personne' && sujet.id === personne.id)
           .map(({ cours }) => cours),
-        coursParGroupe: coursOuvertsParGroupes(requete, { id: personne.id, groupes }).map(
-          ({ id }) => id,
-        ),
+        droitsDeGroupe: droitsDeGroupe(requete, { id: personne.id, groupes }),
         nbAppareils: sessions.filter((s) => sessionValide(s, instant)).length,
         derniereActivite: derniereActivite(sessions),
         // De quoi choisir la clé à retirer : jamais la clé publique ni le compteur (1e-D8).

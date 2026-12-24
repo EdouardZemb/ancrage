@@ -20,9 +20,12 @@ function noms(ids: readonly string[], parId: ReadonlyMap<string, string>): strin
 
 /** Les cours qu'elle a en son nom, puis ceux qu'elle ne tient que d'un groupe, qui le disent. */
 function nomsDesCours(personne: Personne, titres: ReadonlyMap<string, string>): string {
-  const parGroupe = (personne.coursParGroupe ?? [])
-    .filter((id) => !personne.droits.includes(id))
-    .map((id) => `${titres.get(id) ?? id} (${T.par_un_groupe})`);
+  const parGroupe = (personne.droitsDeGroupe ?? [])
+    .filter(({ cours }) => !personne.droits.includes(cours))
+    .map(
+      ({ cours, suspendu }) =>
+        `${titres.get(cours) ?? cours} (${suspendu ? T.par_un_groupe_suspendu : T.par_un_groupe})`,
+    );
   return [...personne.droits.map((id) => titres.get(id) ?? id), ...parGroupe].join(', ') || T.aucun;
 }
 

@@ -37,7 +37,7 @@ interface PersonneServie {
   droits: string[];
   nbAppareils: number;
   /** Manquent d'un serveur d'avant. */
-  coursParGroupe?: string[];
+  droitsDeGroupe?: { cours: string; suspendu: boolean }[];
   derniereActivite?: string | null;
   passkeys?: PasskeyEnregistree[];
 }
@@ -207,9 +207,9 @@ describe('personnes', () => {
   it('admin_montre_les_cours_recus_par_un_groupe', async () => {
     const [chef, lernende] = serveur.personnes;
     if (chef === undefined || lernende === undefined) throw new Error('personnes de test');
-    chef.coursParGroupe = [COURS];
+    chef.droitsDeGroupe = [{ cours: COURS, suspendu: false }];
     // Le même cours par les deux voies ne se lit qu'une fois, en son nom.
-    lernende.coursParGroupe = [COURS];
+    lernende.droitsDeGroupe = [{ cours: COURS, suspendu: false }];
     afficher();
 
     expect((await fiche('Propriétaire Test')).textContent).toContain(
@@ -217,6 +217,17 @@ describe('personnes', () => {
     );
     expect((await fiche('Lernende Test')).textContent).toContain(
       `${T.cours_de} : Cours Test${T.appareils_connectes}`,
+    );
+  });
+
+  it('admin_dit_qu_un_droit_de_groupe_est_suspendu', async () => {
+    const [chef] = serveur.personnes;
+    if (chef === undefined) throw new Error('personnes de test');
+    chef.droitsDeGroupe = [{ cours: COURS, suspendu: true }];
+    afficher();
+
+    expect((await fiche('Propriétaire Test')).textContent).toContain(
+      `${T.cours_de} : Cours Test (par un groupe, suspendu)${T.appareils_connectes}`,
     );
   });
 

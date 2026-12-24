@@ -48,7 +48,9 @@ export type Onglet =
   | 'exercices'
   | 'feuilles'
   | 'examen'
-  | 'progression';
+  | 'progression'
+  // Chercher un terme (M14-D1) : un écran avec son chemin, que la barre n'a pas (`ongletsDuCours`).
+  | 'recherche';
 
 export type ModuleServiDe<T extends ModuleServi['type']> = Extract<ModuleServi, { type: T }>;
 

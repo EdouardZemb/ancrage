@@ -24,6 +24,16 @@ const de = {
   onglet_feuilles: 'Arbeitsblätter',
   onglet_progression: 'Fortschritt',
 
+  // Chercher un terme (M14), depuis l'en-tête du cours.
+  recherche_ouvrir: 'Suchen',
+  recherche_titre: 'Begriff suchen',
+  recherche_champ: 'Begriff oder Bedeutung',
+  recherche_consigne: 'Gib mindestens {n} Buchstaben ein. Gesucht wird in allen Karteikarten.',
+  recherche_aucun: 'Keine Karte gefunden.',
+  recherche_une: '1 Karte gefunden.',
+  recherche_n: '{n} Karten gefunden.',
+  recherche_reste: 'Noch {n} weitere. Tippe mehr Buchstaben, um die Suche einzugrenzen.',
+
   // La séance du jour (M2) : ce qui est dû aujourd'hui, de tous les types, puis des cartes neuves.
   // L'accueil, tant que la personne n'a encore rien répondu dans ce cours (M13-D6).
   heute_willkommen:
@@ -369,6 +379,15 @@ const fr: Record<CleTexteCours, string> = {
   onglet_schemas: 'Schémas',
   onglet_feuilles: 'Fiches',
   onglet_progression: 'Progrès',
+
+  recherche_ouvrir: 'Chercher',
+  recherche_titre: 'Chercher un terme',
+  recherche_champ: 'Terme ou définition',
+  recherche_consigne: 'Tape au moins {n} lettres. La recherche porte sur toutes les cartes.',
+  recherche_aucun: 'Aucune carte trouvée.',
+  recherche_une: '1 carte trouvée.',
+  recherche_n: '{n} cartes trouvées.',
+  recherche_reste: 'Encore {n}. Tape plus de lettres pour préciser.',
 
   heute_willkommen:
     'Bienvenue ! Une courte séance t’attend ici chaque jour : d’abord ce que tu dois revoir, puis quelques nouvelles cartes.',

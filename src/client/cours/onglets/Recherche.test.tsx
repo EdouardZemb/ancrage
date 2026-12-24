@@ -1,0 +1,148 @@
+// @vitest-environment happy-dom
+import { cleanup, fireEvent, screen } from '@testing-library/preact';
+import { afterEach, expect, it } from 'vitest';
+import { CHAPITRE_1, coursServiDeTest } from '../../../domaine/cours/cours.fixture.js';
+import type { CoursServi } from '../../../domaine/cours/servi.js';
+import { contexteDeTest, rendreDansLeCours } from '../contexte-cours.fixture.js';
+import { formater, TEXTES_COURS } from '../textes-cours.js';
+import { Recherche } from './Recherche.js';
+
+afterEach(cleanup);
+
+const t = TEXTES_COURS.de;
+
+/* Un cours d'un seul chapitre, inventé (invariant 7). */
+interface CarteDeTest {
+  id: string;
+  type: string;
+  recto: string;
+  verso: string;
+  aide?: string;
+  confonduAvec?: string;
+  reponses?: string[];
+}
+const carte = (id: string, recto: string, verso: string, plus: Partial<CarteDeTest> = {}) => ({
+  id,
+  type: 'w',
+  recto,
+  verso,
+  ...plus,
+});
+
+function coursDe(cartes: CarteDeTest[], planning?: unknown): CoursServi {
+  const servi = coursServiDeTest();
+  const chapitre = servi.modules.find((module) => module.id === CHAPITRE_1);
+  return {
+    ...servi,
+    planning,
+    modules: [{ ...chapitre, titre: 'Küche', numero: 7, cartes }],
+  } as unknown as CoursServi;
+}
+
+const CARTES = [
+  carte('aaaaaaa1', 'Kelle', 'zum Schöpfen', {
+    aide: 'reimt sich auf Welle',
+    confonduAvec: 'aaaaaaa2',
+    reponses: ['Kelle', 'Schöpflöffel'],
+  }),
+  carte('aaaaaaa2', 'Sieb', 'zum Trennen'),
+];
+
+function rendre(cours: CoursServi = coursDe(CARTES), memoire = new Map<string, unknown>()) {
+  const contexte = contexteDeTest({ cours, memoire });
+  rendreDansLeCours(<Recherche />, contexte);
+  return contexte;
+}
+
+const champ = () => screen.getByLabelText(t.recherche_champ) as HTMLInputElement;
+const taper = (value: string) => fireEvent.input(champ(), { target: { value } });
+const resultats = () => screen.queryAllByRole('listitem');
+
+it('dit_quoi_faire_avant_deux_lettres_puis_cherche_au_fil_de_la_frappe', () => {
+  rendre();
+  const consigne = formater(t.recherche_consigne, { n: 2 });
+  expect(document.activeElement).toBe(champ());
+  expect(screen.getByText(consigne)).toBeTruthy();
+
+  taper('k');
+  expect(screen.getByText(consigne)).toBeTruthy();
+  expect(resultats()).toHaveLength(0);
+
+  taper('ke');
+  expect(resultats()).toHaveLength(1);
+  expect(screen.getByText(t.recherche_une)).toBeTruthy();
+
+  taper('zum');
+  expect(resultats()).toHaveLength(2);
+  expect(screen.getByText(formater(t.recherche_n, { n: 2 }))).toBeTruthy();
+
+  taper('zumz');
+  expect(resultats()).toHaveLength(0);
+  expect(screen.getByText(t.recherche_aucun)).toBeTruthy();
+});
+
+it('un_resultat_montre_le_terme_la_definition_l_aide_le_chapitre_et_l_etape', () => {
+  const etape = (titre: string, semaine: number) => ({ titre, semaine, modules: [CHAPITRE_1] });
+  rendre(coursDe(CARTES, { etapes: [etape('Woche 1', 1), etape('Woche 2', 2)] }));
+
+  taper('schöpflöffel');
+
+  expect([...resultats()[0].children].map((ligne) => ligne.textContent)).toEqual([
+    'Kellezum Schöpfen',
+    // Le recto, repris parmi les réponses, ne se redit pas.
+    'Schöpflöffel',
+    `${t.aide_titre}reimt sich auf Welle${t.aide_confusion} Sieb – zum Trennen`,
+    // La première étape qui nomme le chapitre.
+    '7 · Küche · Woche 1',
+  ]);
+});
+
+it('sans_planning_le_chapitre_seul_et_sans_aide_rien', () => {
+  rendre();
+
+  taper('sieb');
+
+  expect([...resultats()[0].children].map((ligne) => ligne.textContent)).toEqual([
+    'Siebzum Trennen',
+    '7 · Küche',
+  ]);
+});
+
+it('au_dela_de_trente_dit_combien_il_en_reste', () => {
+  const cartes = Array.from({ length: 34 }, (_, n) =>
+    carte(`aaaaaa${10 + n}`, `Topf ${10 + n}`, 'x'),
+  );
+  rendre(coursDe(cartes));
+
+  taper('topf');
+
+  expect(resultats()).toHaveLength(30);
+  expect(screen.getByText(formater(t.recherche_n, { n: 34 }))).toBeTruthy();
+  expect(screen.getByText(formater(t.recherche_reste, { n: 4 }))).toBeTruthy();
+});
+
+it('la_saisie_est_gardee_et_le_clavier_ne_cache_pas_ses_resultats_au_retour', () => {
+  const memoire = new Map<string, unknown>();
+  rendre(undefined, memoire);
+  taper('sieb');
+  cleanup();
+
+  rendre(undefined, memoire);
+
+  expect(champ().value).toBe('sieb');
+  expect(resultats()).toHaveLength(1);
+  expect(document.activeElement).not.toBe(champ());
+});
+
+it('entree_ferme_le_clavier_et_rien_ne_s_enregistre', () => {
+  const contexte = rendre();
+  taper('sieb');
+
+  const envoi = fireEvent.submit(champ().form as HTMLFormElement);
+
+  // Sans `preventDefault`, le navigateur rechargerait la page avec la saisie.
+  expect(envoi).toBe(false);
+  expect(document.activeElement).not.toBe(champ());
+  expect(resultats()).toHaveLength(1);
+  expect(contexte.enregistrer).not.toHaveBeenCalled();
+});

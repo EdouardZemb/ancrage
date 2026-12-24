@@ -36,7 +36,7 @@ import {
 } from '../../../domaine/seances/examen.js';
 import { useTouches } from '../clavier.js';
 import { classeDeLaQuestion, focaliser } from '../composants-cours.js';
-import { CLE_SEANCE_IMPOSEE, useCours } from '../contexte-cours.js';
+import { CLE_EXAMEN, CLE_SEANCE_IMPOSEE, useCours } from '../contexte-cours.js';
 import { DessinSchema } from '../DessinSchema.js';
 import { Signaler } from '../questions/Signaler.js';
 import { examenEnCours } from '../seances-en-cours.js';
@@ -66,7 +66,7 @@ function ExamenDuModule(props: { module: ModuleServiDe<'examen'> }) {
   const { module } = props;
   const { cours, enregistrerExamen, finDeSeance, useEtatDOnglet } = useCours();
   const [passage, setPassage] = useEtatDOnglet<Passage | null>(
-    'examen',
+    CLE_EXAMEN,
     () => null,
     examenEnCours,
     'retenue',

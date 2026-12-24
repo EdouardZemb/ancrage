@@ -33,10 +33,13 @@ it('chaque_nouveaute_a_son_numero_et_une_a_trois_lignes_dans_les_deux_langues', 
   }
 });
 
-it('la_premiere_nouveaute_cite_le_libelle_reel_du_bouton', () => {
+it('la_premiere_nouveaute_cite_les_libelles_reels', () => {
   const [premiere] = NOUVEAUTES;
   for (const langue of ['de', 'fr'] as const) {
-    expect(premiere.lignes[langue].join(' ')).toContain(TEXTES_COURS[langue].signaler);
+    const { signaler, onglet_heute, onglet_planning, recherche_ouvrir } = TEXTES_COURS[langue];
+    for (const libelle of [signaler, onglet_heute, onglet_planning, recherche_ouvrir]) {
+      expect(premiere.lignes[langue].join(' ')).toContain(libelle);
+    }
   }
 });
 

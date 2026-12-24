@@ -118,20 +118,22 @@ describe('langueDuNavigateur', () => {
     expect(langueDuNavigateur('DE-at')).toBe('de');
     expect(langueDuNavigateur('fr')).toBe('fr');
     expect(langueDuNavigateur('fr-CH')).toBe('fr');
-    // Toute autre langue, ou aucune : le français.
-    expect(langueDuNavigateur('en-US')).toBe('fr');
-    expect(langueDuNavigateur('it')).toBe('fr');
-    expect(langueDuNavigateur('')).toBe('fr');
+    expect(langueDuNavigateur('FR_be')).toBe('fr');
+    // Toute autre langue, ou aucune : l'allemand. « fry » (le frison) n'est pas le français.
+    expect(langueDuNavigateur('en-US')).toBe('de');
+    expect(langueDuNavigateur('it')).toBe('de');
+    expect(langueDuNavigateur('fry')).toBe('de');
+    expect(langueDuNavigateur('')).toBe('de');
   });
 
   it('langue_du_navigateur_lit_navigator_language_par_defaut', () => {
-    vi.stubGlobal('navigator', { language: 'de-CH' });
-    expect(langueDuNavigateur()).toBe('de');
+    vi.stubGlobal('navigator', { language: 'fr-CH' });
+    expect(langueDuNavigateur()).toBe('fr');
 
     vi.stubGlobal('navigator', { language: 'en-GB' });
-    expect(langueDuNavigateur()).toBe('fr');
+    expect(langueDuNavigateur()).toBe('de');
 
     vi.stubGlobal('navigator', undefined);
-    expect(langueDuNavigateur()).toBe('fr');
+    expect(langueDuNavigateur()).toBe('de');
   });
 });

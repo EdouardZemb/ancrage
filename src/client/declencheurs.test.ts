@@ -56,6 +56,29 @@ describe('installerDeclencheurs', () => {
     expect(synchroniser).toHaveBeenCalledTimes(2);
   });
 
+  it('page_quittee_ne_synchronise_qu_a_son_retour', () => {
+    const synchroniser = vi.fn();
+    const { fenetre, document, pour } = cible();
+    const desinstaller = installerDeclencheurs(synchroniser, pour);
+
+    // Le premier affichage n'est pas un retour.
+    fenetre.dispatchEvent(new Event('pageshow'));
+    fenetre.dispatchEvent(new Event('pagehide'));
+    passerA(document, 'hidden');
+    expect(synchroniser).not.toHaveBeenCalled();
+
+    fenetre.dispatchEvent(new Event('pageshow'));
+    expect(synchroniser).toHaveBeenCalledTimes(1);
+    // Revenue, elle synchronise de nouveau au passage en arrière-plan.
+    passerA(document, 'hidden');
+    expect(synchroniser).toHaveBeenCalledTimes(2);
+
+    fenetre.dispatchEvent(new Event('pagehide'));
+    desinstaller();
+    fenetre.dispatchEvent(new Event('pageshow'));
+    expect(synchroniser).toHaveBeenCalledTimes(2);
+  });
+
   it('deux_ecrans_ont_chacun_leurs_declencheurs', () => {
     const premier = vi.fn();
     const second = vi.fn();

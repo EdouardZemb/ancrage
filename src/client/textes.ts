@@ -56,7 +56,9 @@ const fr = {
   connexion_bouton: 'Se connecter avec une passkey',
   connexion_en_cours: 'Connexion…',
   connexion_sans_passkey:
-    'Pas encore de passkey sur cet appareil ? Ouvre le lien d’invitation ou de secours que tu as reçu.',
+    'Pas encore de passkey sur cet appareil ? Ouvre le lien d’invitation que tu as reçu. S’il a déjà servi, demande un lien de secours à la personne qui t’a invité.',
+  connexion_sans_reponse:
+    'Aucune passkey n’a été utilisée. Réessaie, ou suis l’indication ci-dessous si cet appareil n’en a pas.',
   // Affiché sur l'écran de connexion après la suppression du compte (`/connexion?compte=supprime`).
   compte_supprime: 'Ton compte a été supprimé.',
   // Le compte a été supprimé depuis un autre appareil, et celui-ci s'est vidé (2d-D6).
@@ -70,6 +72,18 @@ const fr = {
   invitation_titre: 'Bienvenue',
   invitation_intro:
     'Choisis le nom affiché dans ancrage, puis crée ta passkey : elle remplace le mot de passe et se déverrouille avec ton téléphone.',
+  invitation_deja_un_compte: 'Le compte de « {nom} » est déjà sur cet appareil.',
+  invitation_mes_cours: 'Aller à mes cours',
+  invitation_autre_compte_aide:
+    'Un autre compte repart de zéro : la progression de celui-ci n’y est pas reprise.',
+  invitation_autre_compte: 'Créer un autre compte',
+  // Avant la fenêtre du téléphone, sur l'invitation comme sur un lien (M18-D3).
+  passkey_explication:
+    'L’appareil va te demander ton empreinte, ton visage ou ton code. Ils ne le quittent pas : ancrage ne les reçoit jamais.',
+  // Le lien ne peut pas servir (`lien-recu.tsx`).
+  lien_deja_un_compte: 'Tu as déjà créé ton compte ? Connecte-toi avec ta passkey.',
+  lien_sans_passkey:
+    'Ce navigateur ne sait pas créer de passkey. Ouvre ce lien dans Safari ou Chrome.',
   lien_titre: 'Nouvel appareil',
   lien_intro: 'Crée une passkey sur cet appareil pour retrouver ton compte.',
   nom_affiche: 'Nom affiché',
@@ -238,7 +252,9 @@ const de: Record<CleTexte, string> = {
   connexion_bouton: 'Mit Passkey anmelden',
   connexion_en_cours: 'Anmeldung …',
   connexion_sans_passkey:
-    'Noch kein Passkey auf diesem Gerät? Öffne den Einladungs- oder Notfall-Link, den du bekommen hast.',
+    'Noch kein Passkey auf diesem Gerät? Öffne den Einladungslink, den du bekommen hast. Wurde er schon benutzt, bitte die Person, die dich eingeladen hat, um einen Notfall-Link.',
+  connexion_sans_reponse:
+    'Es wurde kein Passkey benutzt. Versuche es noch einmal. Hat dieses Gerät keinen, folge dem Hinweis unten.',
   compte_supprime: 'Dein Konto wurde gelöscht.',
   compte_supprime_appareil_vide: 'Dein Konto wurde gelöscht. Dieses Gerät wurde geleert.',
   compte_supprime_appareil_non_efface:
@@ -247,6 +263,16 @@ const de: Record<CleTexte, string> = {
   invitation_titre: 'Willkommen',
   invitation_intro:
     'Wähle den Namen, der in ancrage angezeigt wird, und erstelle dann deinen Passkey. Er ersetzt das Passwort und wird mit deinem Handy entsperrt.',
+  invitation_deja_un_compte: 'Das Konto von «{nom}» ist schon auf diesem Gerät.',
+  invitation_mes_cours: 'Zu meinen Kursen',
+  invitation_autre_compte_aide:
+    'Ein anderes Konto beginnt bei null: Der Lernfortschritt von diesem wird nicht übernommen.',
+  invitation_autre_compte: 'Anderes Konto erstellen',
+  passkey_explication:
+    'Das Gerät fragt gleich nach Fingerabdruck, Gesicht oder Code. Sie bleiben auf dem Gerät: ancrage bekommt sie nie.',
+  lien_deja_un_compte: 'Hast du dein Konto schon erstellt? Melde dich mit deinem Passkey an.',
+  lien_sans_passkey:
+    'Dieser Browser kann keinen Passkey erstellen. Öffne diesen Link in Safari oder Chrome.',
   lien_titre: 'Neues Gerät',
   lien_intro: 'Erstelle auf diesem Gerät einen Passkey, um dein Konto wiederzufinden.',
   nom_affiche: 'Anzeigename',
@@ -457,11 +483,11 @@ export const textesAdmin = {
 export type CleTexteAdmin = keyof typeof textesAdmin;
 
 /**
- * La langue d'un téléphone (`navigator.language`) parmi celles de l'interface : l'allemand s'il
- * commence par `de`, le français sinon (décision 2). Sans argument, celle du navigateur courant.
+ * La langue d'un téléphone (`navigator.language`) parmi celles de l'interface : le français s'il
+ * commence par `fr`, l'allemand sinon, la langue de l'école (M18-D5). Sans argument, celle du navigateur courant.
  */
 export function langueDuNavigateur(
   langueDuTelephone: string | undefined = globalThis.navigator?.language,
 ): Langue {
-  return /^de(?:[-_]|$)/i.test(langueDuTelephone ?? '') ? 'de' : 'fr';
+  return /^fr(?:[-_]|$)/i.test(langueDuTelephone ?? '') ? 'fr' : 'de';
 }

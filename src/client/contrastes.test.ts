@@ -76,6 +76,7 @@ const TOUS_LES_TEXTES = ['--ink', '--muted', '--accent'];
 /** Ce qu'une règle qui ne pose que son fond porte comme textes, par héritage ou imbrication. */
 const TEXTES_PORTES: Record<string, string[]> = {
   '.menu a': ['--accent', '--muted'],
+  '.nouveautes': ['--ink', '--accent'],
   '.lien-genere': ['--ink'],
   '.stat': ['--ink', '--muted'],
   '.card': [...TOUS_LES_TEXTES, '--good', '--bad'],

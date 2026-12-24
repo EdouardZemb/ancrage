@@ -136,6 +136,7 @@ describe('session', () => {
       nomAffiche: 'Lernende Test',
       langue: 'de',
       proprietaire: false,
+      creeLe: personne.creeLe,
       groupes: [groupe.id],
       sessionId: session.id,
     });

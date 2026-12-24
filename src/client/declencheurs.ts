@@ -4,7 +4,7 @@
  * - à l'accueil, quand il liste plusieurs cours : à son ouverture, au retour du réseau et au retour
  *   un autre jour, cours par cours (`Accueil`) ;
  * - dans un cours, au retour du réseau (`online`) et au passage en arrière-plan (`visibilitychange` vers
- *   `hidden`) : `installerDeclencheurs` ;
+ *   `hidden`), mais pas quand la page est quittée (M18-D6) : `installerDeclencheurs` ;
  * - 3 s après la dernière réponse : `planifierApresReponse` ; l'écran quitté avant, la
  *   synchronisation part aussitôt (`retirerSynchroProgrammee`).
  *
@@ -25,19 +25,37 @@ const minuteurs = new Map<() => void, ReturnType<typeof setTimeout>>();
 /**
  * Synchronise au retour du réseau et au passage en arrière-plan. Rend la fonction qui retire ces
  * déclencheurs, à appeler quand l'écran disparaît.
+ *
+ * Une page quittée pour une autre adresse (`pagehide`, qui précède `visibilitychange`) ne synchronise
+ * pas (M18-D6) : WebKit la fige pour le bouton « retour » sans fermer la transaction qu'elle vient
+ * d'ouvrir, et la base reste bloquée pour la page suivante, sur « Chargement… ». La file attend sur
+ * l'appareil : la page suivante l'envoie, ou celle-ci si elle revient (`pageshow`).
  */
 export function installerDeclencheurs(
   synchroniser: () => void,
   cible: { fenetre: Window; document: Document } = { fenetre: window, document },
 ): () => void {
   const enLigne = () => synchroniser();
+  let quittee = false;
   const visibilite = () => {
-    if (cible.document.visibilityState === 'hidden') synchroniser();
+    if (cible.document.visibilityState === 'hidden' && !quittee) synchroniser();
+  };
+  const depart = () => {
+    quittee = true;
+  };
+  const retour = () => {
+    if (!quittee) return;
+    quittee = false;
+    synchroniser();
   };
   cible.fenetre.addEventListener('online', enLigne);
+  cible.fenetre.addEventListener('pagehide', depart);
+  cible.fenetre.addEventListener('pageshow', retour);
   cible.document.addEventListener('visibilitychange', visibilite);
   return () => {
     cible.fenetre.removeEventListener('online', enLigne);
+    cible.fenetre.removeEventListener('pagehide', depart);
+    cible.fenetre.removeEventListener('pageshow', retour);
     cible.document.removeEventListener('visibilitychange', visibilite);
   };
 }

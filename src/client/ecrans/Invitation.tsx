@@ -7,12 +7,14 @@ import { nomAfficheValide } from '../../domaine/nom-affiche.js';
 import { appeler, type ReponseOptions } from '../api.js';
 import { MessageErreur } from '../composants.js';
 import { useAction, useApp } from '../contexte.js';
+import { formater } from '../cours/textes-cours.js';
 import { demanderPasskey } from '../erreurs.js';
 import { marquerLesNouveautesVues } from '../nouveautes.js';
 import { naviguer } from '../routeur.js';
 import { avecSynchronisationsSuspendues } from '../session-locale.js';
 import { baseDeLaPage } from '../stockage/base-de-la-page.js';
 import { LANGUES, type Langue, langueDuNavigateur, textes } from '../textes.js';
+import { SiLeLienSert } from './lien-recu.js';
 
 /**
  * L'invitation : le nom affiché et la langue, puis la création de la passkey, qui crée le compte.
@@ -23,8 +25,31 @@ import { LANGUES, type Langue, langueDuNavigateur, textes } from '../textes.js';
  *
  * Le compte créé ouvre une session neuve, à la place de celle qui était peut-être ouverte : les
  * synchronisations sont suspendues jusqu'à ce que l'appareil soit à la nouvelle personne (R19).
+ *
+ * Sur un appareil qui a déjà un compte, l'écran le dit d'abord et mène aux cours : un second compte
+ * ne reprend pas la progression du premier, et demande un geste de plus (M18-D2).
  */
 export function Invitation(props: { jeton: string }) {
+  const { moi, t } = useApp();
+  // Le choix d'un autre compte tient pendant la création, qui change la personne de l'appareil.
+  const [autreCompte, setAutreCompte] = useState(moi === undefined);
+  if (moi === undefined || autreCompte) return <CreationDuCompte jeton={props.jeton} />;
+  return (
+    <section>
+      <h2>{t.invitation_titre}</h2>
+      <p>{formater(t.invitation_deja_un_compte, { nom: moi.nomAffiche })}</p>
+      <button type="button" class="principal" onClick={() => naviguer('/', { remplacer: true })}>
+        {t.invitation_mes_cours}
+      </button>
+      <p class="detail">{t.invitation_autre_compte_aide}</p>
+      <button type="button" class="secondaire" onClick={() => setAutreCompte(true)}>
+        {t.invitation_autre_compte}
+      </button>
+    </section>
+  );
+}
+
+function CreationDuCompte(props: { jeton: string }) {
   const { actualiserMoi } = useApp();
   const [nom, setNom] = useState('');
   const [langue, setLangue] = useState<Langue>(() => langueDuNavigateur());
@@ -66,49 +91,54 @@ export function Invitation(props: { jeton: string }) {
   };
 
   return (
-    <form onSubmit={creer} noValidate>
+    <>
       <h2>{t.invitation_titre}</h2>
-      <p>{t.invitation_intro}</p>
+      <SiLeLienSert chemin="/api/auth/invitation/options" jeton={props.jeton} t={t}>
+        <form onSubmit={creer} noValidate>
+          <p>{t.invitation_intro}</p>
 
-      <label for="nom-affiche">{t.nom_affiche}</label>
-      <input
-        id="nom-affiche"
-        name="nom-affiche"
-        type="text"
-        value={nom}
-        autocomplete="off"
-        autocapitalize="words"
-        enterkeyhint="done"
-        aria-invalid={nomRefuse}
-        aria-describedby={nomRefuse ? 'nom-affiche-erreur' : undefined}
-        onInput={(evenement) => setNom(evenement.currentTarget.value)}
-      />
-      {nomRefuse && (
-        <p class="erreur" id="nom-affiche-erreur" role="alert">
-          {t.nom_requis}
-        </p>
-      )}
+          <label for="nom-affiche">{t.nom_affiche}</label>
+          <input
+            id="nom-affiche"
+            name="nom-affiche"
+            type="text"
+            value={nom}
+            autocomplete="off"
+            autocapitalize="words"
+            enterkeyhint="done"
+            aria-invalid={nomRefuse}
+            aria-describedby={nomRefuse ? 'nom-affiche-erreur' : undefined}
+            onInput={(evenement) => setNom(evenement.currentTarget.value)}
+          />
+          {nomRefuse && (
+            <p class="erreur" id="nom-affiche-erreur" role="alert">
+              {t.nom_requis}
+            </p>
+          )}
 
-      <fieldset class="choix-langue">
-        <legend>{t.langue_choix}</legend>
-        {LANGUES.map((code) => (
-          <label key={code} class="choix">
-            <input
-              type="radio"
-              name="langue"
-              value={code}
-              checked={langue === code}
-              onChange={() => setLangue(code)}
-            />
-            {textes[code][`langue_${code}`]}
-          </label>
-        ))}
-      </fieldset>
+          <fieldset class="choix-langue">
+            <legend>{t.langue_choix}</legend>
+            {LANGUES.map((code) => (
+              <label key={code} class="choix">
+                <input
+                  type="radio"
+                  name="langue"
+                  value={code}
+                  checked={langue === code}
+                  onChange={() => setLangue(code)}
+                />
+                {textes[code][`langue_${code}`]}
+              </label>
+            ))}
+          </fieldset>
 
-      <button type="submit" class="principal" disabled={occupe}>
-        {occupe ? t.creation_en_cours : t.creer_passkey}
-      </button>
-      <MessageErreur message={erreur} />
-    </form>
+          <p>{t.passkey_explication}</p>
+          <button type="submit" class="principal" disabled={occupe}>
+            {occupe ? t.creation_en_cours : t.creer_passkey}
+          </button>
+          <MessageErreur message={erreur} />
+        </form>
+      </SiLeLienSert>
+    </>
   );
 }

@@ -2,8 +2,9 @@
  * La limite de débit des routes de connexion et de lien (décision 11) : 120 requêtes par minute et
  * par client, pour l'ensemble de ces routes. Le plafond, d'abord de 20, est relevé pour la classe
  * (ancrage-donnees#9) : derrière le réseau de l'école, tous ses appareils sortent par la même adresse, donc
- * partagent un seul compteur. Une création de compte ou une connexion coûte deux requêtes ; une
- * dizaine d'élèves qui s'y mettent ensemble, avec une reprise chacune, en font une soixantaine. Un
+ * partagent un seul compteur. Une connexion coûte deux requêtes, une création de compte trois,
+ * puisque l'ouverture du lien le vérifie (M18-D1) ; une dizaine d'élèves qui s'y mettent ensemble,
+ * avec une reprise chacune, en font une soixantaine. Un
  * budget plus large ne coûte presque rien : un jeton de 256 bits ne se devine pas, et une passkey ne
  * s'essaie pas. Les compteurs restent en mémoire ; leur clé, une
  * adresse IP, n'est ni écrite, ni journalisée, ni renvoyée (ADR-0007), et le magasin

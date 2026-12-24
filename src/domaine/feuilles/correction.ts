@@ -24,18 +24,36 @@ export function egalOrthographe(saisie: string, attendue: string): boolean {
   return formeOrthographe(saisie) === formeOrthographe(attendue);
 }
 
-/** La forme comparée d'un trou tapé : `canonique`, où « 4 bis 6 », « 4 – 6 » et « 4-6 » se valent. */
-function formeDuTrou(s: string): string {
-  return canonique(s).replace(/(\d) ?(?:bis|[-–]) ?(?=\d)/g, '$1-');
+/**
+ * La forme comparée d'un trou tapé : `canonique`, où « 4 bis 6 », « 4 – 6 » et « 4-6 » se valent, où
+ * « ß » vaut « ss », et où tout autre tiret vaut une espace (V1-D1), sauf un signe moins (« auf -18 »).
+ */
+export function formeDuTrou(s: string): string {
+  return canonique(s)
+    .replace(/ß/g, 'ss')
+    .replace(/(\d) ?(?:bis|[-–]) ?(?=\d)/g, '$1-')
+    .replace(/([^\d\s])(?:[-–] ?| [-–] )/g, '$1 ')
+    .replace(/ ?[-–] ?(?=[^\d\s])/g, ' ');
 }
 
 /**
  * Un trou (F1-D4). Sans liste, la saisie est tapée et se compare comme une carte (`canonique`), à
- * l'écriture d'un intervalle de nombres près ; avec une liste, elle est choisie et doit être
- * l'option exacte.
+ * l'écriture près d'un intervalle de nombres, d'un « ß » ou d'un tiret (`formeDuTrou`) ; avec une
+ * liste, elle est choisie et doit être l'option exacte.
  */
 export function trouJuste(saisie: string, attendue: string, avecListe: boolean): boolean {
   return avecListe ? saisie === attendue : formeDuTrou(saisie) === formeDuTrou(attendue);
+}
+
+/**
+ * Les réponses admises au trou `rang` d'une phrase qui se tape : la sienne, puis ses variantes
+ * (V1-D2), lues sans rigueur : une valeur illisible n'en est pas une.
+ */
+export function reponsesDuTrou(phrase: PhraseATrous, rang: number): string[] {
+  const listes: unknown = phrase.variantes;
+  const duTrou: unknown = Array.isArray(listes) ? listes[rang] : undefined;
+  const variantes = Array.isArray(duTrou) ? duTrou.filter((x) => typeof x === 'string') : [];
+  return [phrase.reponses[rang], ...variantes];
 }
 
 /** Une phrase est juste si tous ses trous le sont (F1-D5) ; un nombre de saisies différent du nombre de trous la rend fausse. */
@@ -46,7 +64,11 @@ export function phraseJuste(
 ): boolean {
   return (
     saisies.length === phrase.reponses.length &&
-    phrase.reponses.every((attendue, rang) => trouJuste(saisies[rang], attendue, avecListe))
+    phrase.reponses.every((attendue, rang) =>
+      avecListe
+        ? trouJuste(saisies[rang], attendue, true)
+        : reponsesDuTrou(phrase, rang).some((admise) => trouJuste(saisies[rang], admise, false)),
+    )
   );
 }
 

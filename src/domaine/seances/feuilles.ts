@@ -6,7 +6,8 @@ import type {
   Tache,
 } from '../contenu/modele.js';
 import type { ModuleServiDe } from '../cours/prepare.js';
-import { egalOrthographe, FAUX, optionsDeQcm, trouJuste, VRAI } from '../feuilles/correction.js';
+import { phrasesDAvant } from '../feuilles/contexte.js';
+import { egalOrthographe, FAUX, optionsDeQcm, phraseJuste, VRAI } from '../feuilles/correction.js';
 import { type Hasard, tirerPondere } from '../hasard.js';
 import { type EtatUnite, etatDe } from '../progression/etat.js';
 import { poidsDeQuiz } from './quiz.js';
@@ -20,13 +21,19 @@ import { poidsDeQuiz } from './quiz.js';
 
 /**
  * Un élément tirable, marqué par le genre de sa tâche. Une phrase n'y a qu'un trou (F1-D5), et
- * porte la liste de mots de sa tâche, si elle en a une. Les paires, les éléments à classer et les
+ * porte la liste de mots de sa tâche, si elle en a une, et les phrases qu'elle continue
+ * (`phrasesDAvant`), s'il y en a. Les paires, les éléments à classer et les
  * questions ouvertes n'y viennent pas : ils ne se répondent ni d'un choix ni d'un mot.
  */
 export type ElementTirable =
   | { genre: 'qcm'; question: QuestionAChoix }
   | { genre: 'vrai-faux'; affirmation: Affirmation }
-  | { genre: 'trous'; phrase: PhraseATrous; liste?: readonly string[] }
+  | {
+      genre: 'trous';
+      phrase: PhraseATrous;
+      liste?: readonly string[];
+      avant?: readonly PhraseATrous[];
+    }
   | { genre: 'orthographe'; mot: MotACorriger };
 
 export type GenreTirable = ElementTirable['genre'];
@@ -63,9 +70,19 @@ function elementsDeLaTache(tache: Tache): ElementTirable[] {
       return tache.affirmations.map((affirmation) => ({ genre: 'vrai-faux', affirmation }));
     case 'trous': {
       const { liste } = tache;
-      return tache.phrases
-        .filter((phrase) => phrase.reponses.length === 1)
-        .map((phrase) => ({ genre: 'trous', phrase, ...(liste === undefined ? {} : { liste }) }));
+      return tache.phrases.flatMap((phrase, rang) => {
+        // Stryker disable next-line ArrayDeclaration: équivalent, une valeur sans `genre` est écartée par le filtre de genre d'`elementsTirables`
+        if (phrase.reponses.length !== 1) return [];
+        const avant = phrasesDAvant(tache.phrases, rang);
+        return [
+          {
+            genre: 'trous' as const,
+            phrase,
+            ...(liste === undefined ? {} : { liste }),
+            ...(avant.length === 0 ? {} : { avant }),
+          },
+        ];
+      });
     }
     case 'orthographe':
       return tache.mots.map((mot) => ({ genre: 'orthographe', mot }));
@@ -163,14 +180,14 @@ export function optionsDeLElement(element: ElementTirable, hasard: Hasard): stri
 
 /**
  * Une saisie tapée pour un élément (F1-D4) : le trou d'une phrase se juge sans liste comme une
- * réponse de carte dans la Prüfung (`canonique`, sans « ue » ni faute tolérée), à l'identique
- * avec ; un mot à corriger strictement (`egalOrthographe`).
+ * réponse de carte dans la Prüfung (`canonique`, sans « ue » ni faute tolérée), à l'écriture d'un
+ * tiret ou d'un « ß » près, ou par une de ses variantes (V1-D2) ; à l'identique avec ; un mot à corriger strictement (`egalOrthographe`).
  * Une question fermée se répond d'un choix : une saisie n'y répond pas.
  */
 export function saisieJuste(element: ElementTirable, saisie: string): boolean {
   switch (element.genre) {
     case 'trous':
-      return trouJuste(saisie, element.phrase.reponses[0], element.liste !== undefined);
+      return phraseJuste([saisie], element.phrase, element.liste !== undefined);
     case 'orthographe':
       return egalOrthographe(saisie, element.mot.reponse);
     case 'qcm':

@@ -1,0 +1,114 @@
+/*
+ * « Suchen » (M14) : chercher une carte par son terme ou par sa définition, au fil de la frappe. Un
+ * résultat dit le terme, la définition, l'aide de la carte, son chapitre et son étape. En lecture
+ * seule : ni journal, ni réseau (M14-D6). La saisie est gardée tant que l'écran du cours est ouvert.
+ */
+import { useLayoutEffect, useMemo, useRef } from 'preact/hooks';
+import {
+  indexerPourRecherche,
+  LETTRES_MINIMALES,
+  rechercher,
+} from '../../../domaine/cartes/recherche.js';
+import { aideDeLUnite, type UniteDeCarte } from '../../../domaine/cartes/unites.js';
+import { numeroAffiche } from '../../../domaine/cours/manuels.js';
+import type { CoursPrepare } from '../../../domaine/cours/prepare.js';
+import { planningDuCours } from '../../../domaine/seances/planning.js';
+import { useCours } from '../contexte-cours.js';
+import { AideDeLElement } from '../questions/AideEtMarque.js';
+import { formater } from '../textes-cours.js';
+
+/** Le nombre de résultats montrés (M14-D4). */
+const LIMITE = 30;
+
+/** Où se trouve chaque module de cartes : son chapitre, et la première étape qui le nomme. */
+function lieuxDesModules(cours: CoursPrepare): ReadonlyMap<string, string> {
+  const etapes = planningDuCours(cours.cours)?.etapes ?? [];
+  return new Map(
+    cours.chapitres.map((chapitre) => {
+      const etape = etapes.find(({ modules }) => modules.includes(chapitre.id));
+      const nom = `${numeroAffiche(chapitre)} · ${chapitre.titre}`;
+      return [chapitre.id, etape === undefined ? nom : `${nom} · ${etape.titre}`];
+    }),
+  );
+}
+
+/** Les autres écritures du terme ; le recto, souvent repris parmi elles, ne se redit pas. */
+function AutresEcritures(props: { unite: UniteDeCarte }) {
+  const { question, autresTermes = [] } = props.unite;
+  const autres = autresTermes.filter((terme) => terme !== question);
+  return autres.length === 0 ? null : <span class="meta">{autres.join(' · ')}</span>;
+}
+
+export function Recherche() {
+  const { cours, t, useEtatDOnglet } = useCours();
+  const [saisie, setSaisie] = useEtatDOnglet('recherche', () => '');
+  const champ = useRef<HTMLInputElement>(null);
+  // Le clavier s'ouvre avec l'écran, sauf au retour sur des résultats, qu'il cacherait.
+  useLayoutEffect(() => {
+    if (champ.current?.value === '') champ.current.focus();
+  }, []);
+
+  const index = useMemo(() => indexerPourRecherche(cours.unites), [cours]);
+  const lieux = useMemo(() => lieuxDesModules(cours), [cours]);
+  const { assezLongue, unites, reste } = useMemo(
+    () => rechercher(index, saisie, LIMITE),
+    [index, saisie],
+  );
+  const total = unites.length + reste;
+  const bilan = !assezLongue
+    ? formater(t.recherche_consigne, { n: LETTRES_MINIMALES })
+    : total === 0
+      ? t.recherche_aucun
+      : total === 1
+        ? t.recherche_une
+        : formater(t.recherche_n, { n: total });
+
+  return (
+    <div class="recherche">
+      <h2>{t.recherche_titre}</h2>
+      <search>
+        <form
+          class="typed"
+          onSubmit={(evenement) => {
+            // La recherche est déjà faite : « Entrée » ferme le clavier, qui cache les résultats.
+            evenement.preventDefault();
+            champ.current?.blur();
+          }}
+        >
+          <label for="recherche-champ">{t.recherche_champ}</label>
+          <input
+            ref={champ}
+            id="recherche-champ"
+            type="search"
+            enterkeyhint="search"
+            autocomplete="off"
+            autocapitalize="off"
+            autocorrect="off"
+            spellcheck={false}
+            value={saisie}
+            onInput={(evenement) => setSaisie(evenement.currentTarget.value)}
+          />
+        </form>
+      </search>
+      <p class="muted" role="status">
+        {bilan}
+      </p>
+      {unites.length > 0 && (
+        <ul class="rebelles">
+          {unites.map((unite) => (
+            <li key={unite.id}>
+              <div class="ligne">
+                <b>{unite.question}</b>
+                <span>{unite.reponse}</span>
+              </div>
+              <AutresEcritures unite={unite} />
+              <AideDeLElement aide={aideDeLUnite(unite, cours.unites)} />
+              <span class="meta">{lieux.get(unite.module)}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {reste > 0 && <p class="muted">{formater(t.recherche_reste, { n: reste })}</p>}
+    </div>
+  );
+}

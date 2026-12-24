@@ -9,7 +9,14 @@ import { naviguer } from './routeur.js';
 import type { CleTexte, Langue } from './textes.js';
 
 /** Un lien vers un écran du client : la page ne se recharge pas, le clic « ouvrir dans… » marche. */
-export function LienInterne(props: { vers: string; class?: string; children: ComponentChildren }) {
+export function LienInterne(props: {
+  vers: string;
+  class?: string;
+  id?: string;
+  /** Le lien de l'écran affiché : `aria-current`. */
+  courant?: boolean;
+  children: ComponentChildren;
+}) {
   const suivre = (evenement: MouseEvent) => {
     const modifie =
       evenement.metaKey || evenement.ctrlKey || evenement.shiftKey || evenement.altKey;
@@ -20,7 +27,13 @@ export function LienInterne(props: { vers: string; class?: string; children: Com
     naviguer(props.vers);
   };
   return (
-    <a href={props.vers} class={props.class} onClick={suivre}>
+    <a
+      href={props.vers}
+      id={props.id}
+      class={props.class}
+      aria-current={props.courant ? 'page' : undefined}
+      onClick={suivre}
+    >
       {props.children}
     </a>
   );

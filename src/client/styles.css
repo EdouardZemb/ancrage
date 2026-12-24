@@ -579,6 +579,22 @@ header.top {
   color: var(--muted);
 }
 
+.top .outils {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+}
+
+.top .chercher {
+  padding: 8px 0;
+  font-weight: 700;
+}
+
+.top .chercher[aria-current] {
+  color: var(--ink);
+  text-decoration: none;
+}
+
 .save.err {
   color: var(--bad);
 }
@@ -1325,6 +1341,13 @@ ol.chapters .meta .morceau {
   overflow-wrap: anywhere;
 }
 
+/* La phrase d'avant, au-dessus d'une phrase de fiche qui y renvoie. */
+.contexte {
+  margin: 0;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
 /* La liste des rebelles de Fortschritt : une ligne par élément, son aide dessous. */
 .rebelles {
   list-style: none;
@@ -1361,6 +1384,26 @@ ol.chapters .meta .morceau {
 
 .rebelles .aide {
   margin: 0;
+}
+
+/* Chercher un terme (M14) : la même liste, sans la colonne des fautes. */
+.recherche {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+.recherche search {
+  display: block;
+}
+
+.recherche form.typed {
+  display: grid;
+  max-width: none;
+}
+
+.recherche .ligne {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
 }
 
 .fautes span::before {

@@ -6,10 +6,12 @@ import {
   exempleAvecExplications,
   exempleAvecFicheAVenir,
   exempleAvecManuels,
+  exempleAvecVariantes,
   exempleDeCours,
   ID_MANUEL_ALPHA,
   ID_MANUEL_BETA,
   REGLAGES_DE_L_EXAMEN,
+  VARIANTES_D_ESSAI,
 } from '../../domaine/contenu/exemple.fixture.js';
 import type { Cours, Manuel, Planning } from '../../domaine/contenu/modele.js';
 import { versCoursServi } from '../../domaine/cours/servi.js';
@@ -644,6 +646,15 @@ describe('calculerReference, le graphe des notions', () => {
 });
 
 describe('calculerReference, explications', () => {
+  it('reference_contient_les_variantes', () => {
+    const [phrase] = calculerReference(coursDe(exempleAvecVariantes()))
+      .feuilles.flatMap((feuille) => feuille.parties)
+      .flatMap((partie) => partie.taches)
+      .flatMap((tache) => (tache.genre === 'trous' ? tache.phrases : []));
+
+    expect(phrase).toMatchObject({ id: 'ymn0s16n', variantes: VARIANTES_D_ESSAI });
+  });
+
   it('reference_contient_les_explications', () => {
     const reference = calculerReference(coursDe(exempleAvecExplications()));
     const elements = reference.feuilles

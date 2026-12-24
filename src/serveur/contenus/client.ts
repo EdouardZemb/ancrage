@@ -213,6 +213,7 @@ function textesDeTache(tache: Tache): string[] {
         ...tache.phrases.flatMap((p) => [
           p.texte,
           ...p.reponses,
+          ...(p.variantes ?? []).flat(),
           ...(p.explication === undefined ? [] : [p.explication]),
         ]),
       ];

@@ -9,6 +9,8 @@ import type {
 } from '../contenu/modele.js';
 import { egalStrict, juger } from '../correction.js';
 import type { CoursPrepare, ModuleServiDe } from '../cours/prepare.js';
+import { contexteDe } from '../feuilles/contexte.js';
+import { reponsesDuTrou } from '../feuilles/correction.js';
 import { entier, type Hasard, melanger, tirerPondere, uniquesPar } from '../hasard.js';
 import type { ModeDeReponse } from '../journal/evenement.js';
 import { type EtatUnite, etatDe } from '../progression/etat.js';
@@ -63,6 +65,8 @@ export type QuestionExamen =
       feuille: ModuleServiDe<'feuille'>;
       element: ElementTirable;
       options?: string[];
+      /** Ce qu'il faut lire avant une phrase qui renvoie à la précédente (V1-D5). */
+      contexte?: string;
     };
 
 export interface ChoixExamen {
@@ -400,6 +404,29 @@ export function optionsDeMot(mot: Mot, mots: readonly Mot[], hasard: Hasard): st
   return melanger([mot.sens, ...autres], hasard);
 }
 
+/** Les réponses admises d'une phrase à trou ; aucune pour une autre question. */
+function reponsesDePhrase(question: QuestionExamen): string[] {
+  return question.genre === 'feuille' && question.element.genre === 'trous'
+    ? reponsesDuTrou(question.element.phrase, 0)
+    : // Stryker disable next-line ArrayDeclaration: équivalent, une réponse que le contexte n'écrit pas n'y cache rien
+      [];
+}
+
+/**
+ * Les questions, une phrase qui renvoie à la précédente gagnant son contexte (V1-D5). Il ne souffle
+ * la réponse d'aucune phrase à trou de l'examen, et aucun de ses trous celle d'une autre question :
+ * il s'écrit donc une fois toutes les questions tirées.
+ */
+function avecContextes(questions: readonly QuestionExamen[]): QuestionExamen[] {
+  const attendues = questions.map(reponseAttendue);
+  const desTrous = questions.flatMap(reponsesDePhrase);
+  return questions.map((question) =>
+    question.genre === 'feuille' && 'avant' in question.element && question.element.avant
+      ? { ...question, contexte: contexteDe(question.element.avant, attendues, desTrous) }
+      : question,
+  );
+}
+
 /**
  * `buildExam` (H:1932-1972) : `choix.taille` questions sans doublon, tirées dans les chapitres
  * choisis. Le tirage lit deux nombres (H:1940-1943) :
@@ -492,7 +519,7 @@ export function composerExamen(
     reglages.minutesMinimum,
     Math.round((questions.length * reglages.secondesParQuestion) / 60),
   );
-  return { questions, chapitres, minutes, chrono: choix.chrono };
+  return { questions: avecContextes(questions), chapitres, minutes, chrono: choix.chrono };
 }
 
 /**

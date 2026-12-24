@@ -23,10 +23,12 @@ export const NOUVEAUTES: readonly Nouveaute[] = [
       de: [
         'Das Arbeitsblatt der nächsten Woche kannst du schon vor der Korrektur ausfüllen. Ist die Korrektur da, bewertet die App deine Antworten.',
         'Du findest einen Fehler im Kurs? Tippe nach deiner Antwort auf «Fehler melden».',
+        '«Heute» beginnt jetzt mit dem, was deine Klasse gerade lernt, und der «Lernplan» öffnet jede Etappe. Mit «Suchen» findest du jeden Begriff.',
       ],
       fr: [
         'Tu peux remplir la fiche de la semaine suivante avant sa correction. Quand la correction arrive, l’application juge tes réponses.',
         'Tu trouves une erreur dans le cours ? Après ta réponse, touche « Signaler une erreur ».',
+        '« Aujourd’hui » commence par ce que ta classe étudie, et le « Programme » ouvre chaque étape. « Chercher » retrouve n’importe quel terme.',
       ],
     },
   },

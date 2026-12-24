@@ -43,6 +43,7 @@ import {
 } from '../stockage/cours-local.js';
 import { defilementPourVoir, placeDansLaBarre } from './barre-d-onglets.js';
 import {
+  CLE_EXAMEN,
   CLE_SEANCE_IMPOSEE,
   type ContexteCours,
   ContexteDuCours,
@@ -63,9 +64,11 @@ import { Planning } from './onglets/Planning.js';
 // Le type `Progression` de `useProgression` porte déjà ce nom.
 import { Progression as OngletProgression } from './onglets/Progression.js';
 import { Quiz } from './onglets/Quiz.js';
+import { Recherche } from './onglets/Recherche.js';
 import { Schemas } from './onglets/Schemas.js';
 import { Textes } from './onglets/Textes.js';
 import { ecrirePreferences, lirePreferences, type Preferences } from './preferences.js';
+import { examenEnCours } from './seances-en-cours.js';
 import { type CleTexteCours, formater, langueDuCours, textesDuCours } from './textes-cours.js';
 import { type Progression, useProgression } from './useProgression.js';
 import { useSaisies } from './useSaisies.js';
@@ -131,6 +134,8 @@ function libelleDOnglet(
       return cours.examen?.titre ?? '';
     case 'progression':
       return t.onglet_progression;
+    case 'recherche':
+      return t.recherche_ouvrir;
   }
 }
 
@@ -173,6 +178,8 @@ function OngletCourant(props: { onglet: Onglet }) {
       return <Examen />;
     case 'progression':
       return <OngletProgression />;
+    case 'recherche':
+      return <Recherche />;
     default: {
       // Un onglet oublié ici ne s'afficherait pas, sans erreur : `pnpm types` le signale.
       const _exhaustif: never = onglet;
@@ -209,9 +216,30 @@ function CoursOuvert(props: {
     [personne, id],
   );
 
+  // La mémoire des onglets : un autre contenu du cours la remet à zéro, car les unités d'une série
+  // gardée ne seraient plus celles du cours.
+  const memoireDesOnglets = useMemo(() => new Map<string, unknown>(), [cours]);
+  // Les prédicats de séance (2a-D3) vont avec elle : ils sont remis à zéro ensemble.
+  const predicatsDeSeance = useMemo<PredicatsDeSeance>(() => new Map(), [memoireDesOnglets]);
+  // Une Prüfung qui commence ou finit change l'en-tête (M14-D5), hors de l'onglet qui l'écrit.
+  const [, redessiner] = useState(0);
+  const useEtatDOnglet = useMemo(
+    () =>
+      etatDOngletSur(memoireDesOnglets, predicatsDeSeance, (cle) => {
+        if (cle === CLE_EXAMEN) redessiner((n) => n + 1);
+      }),
+    [memoireDesOnglets, predicatsDeSeance],
+  );
   const onglets = useMemo(() => ongletsDuCours(cours), [cours]);
+  // Chercher un terme (M14) : dans les cartes, et pas pendant une Prüfung.
+  const peutChercher =
+    cours.chapitres.length > 0 &&
+    !examenEnCours(
+      (memoireDesOnglets.get(CLE_EXAMEN) ?? null) as Parameters<typeof examenEnCours>[0],
+    );
   // Un onglet que ce cours n'a pas (un module retiré, une adresse ancienne) : l'aperçu.
-  const onglet = onglets.includes(props.onglet) ? props.onglet : 'apercu';
+  const ouvrable = props.onglet === 'recherche' ? peutChercher : onglets.includes(props.onglet);
+  const onglet = ouvrable ? props.onglet : 'apercu';
   // L'onglet choisi, ramené dans la barre qui défile, par son seul défilement (R40) : ni
   // `scrollIntoView` ni `focus()`, le point de départ du clavier ne bouge pas.
   const barre = useRef<HTMLDivElement>(null);
@@ -227,15 +255,6 @@ function CoursOuvert(props: {
   }, [onglet, props.onglet, id]);
   const aller = useCallback((vers: Onglet) => naviguer(cheminDuCours(id, vers)), [id]);
 
-  // La mémoire des onglets : un autre contenu du cours la remet à zéro, car les unités d'une série
-  // gardée ne seraient plus celles du cours.
-  const memoireDesOnglets = useMemo(() => new Map<string, unknown>(), [cours]);
-  // Les prédicats de séance (2a-D3) vont avec elle : ils sont remis à zéro ensemble.
-  const predicatsDeSeance = useMemo<PredicatsDeSeance>(() => new Map(), [memoireDesOnglets]);
-  const useEtatDOnglet = useMemo(
-    () => etatDOngletSur(memoireDesOnglets, predicatsDeSeance),
-    [memoireDesOnglets, predicatsDeSeance],
-  );
   const oublierEtatDOnglet = useMemo(
     () => oubliDOngletSur(memoireDesOnglets, predicatsDeSeance),
     [memoireDesOnglets, predicatsDeSeance],
@@ -322,8 +341,20 @@ function CoursOuvert(props: {
       <EncartNouveautes langue={langueDuCours(cours.cours.langue)} />
       <header class="top">
         <h2 class="titre-cours">{cours.cours.titre}</h2>
-        <span class="save" data-testid="etat-synchro">
-          {texteDeSynchro(t, progression)}
+        <span class="outils">
+          <span class="save" data-testid="etat-synchro">
+            {texteDeSynchro(t, progression)}
+          </span>
+          {peutChercher && (
+            <LienInterne
+              vers={cheminDuCours(id, 'recherche')}
+              class="chercher"
+              id="onglet-recherche"
+              courant={onglet === 'recherche'}
+            >
+              {t.recherche_ouvrir}
+            </LienInterne>
+          )}
         </span>
       </header>
       {progression.erreurEnregistrement && (

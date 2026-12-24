@@ -877,7 +877,10 @@ Règles de la morphologie :
 - `chapitres` désigne des modules `cartes` du même cours ;
 - `segments[].morpheme` désigne un morphème du même module ;
 - `mot` est unique dans le module ;
-- la concaténation des `texte` des segments, en minuscules, est égale à `mot` en minuscules.
+- la concaténation des `texte` des segments, en minuscules, est égale à `mot` en minuscules ;
+- une question sur le sens d'un morphème n'en propose pas un autre qui a une glose en commun avec la
+  réponse (V1), comme pour une carte (« Module `cartes` »). Deux morphèmes de même sens s'écartent donc
+  l'un de l'autre quand leur `sens` partage une partie, écrite de la même façon.
 
 ## Module `schema`
 
@@ -1017,7 +1020,7 @@ Une tâche a un `id`, un `genre` et une `consigne`, puis les champs propres à s
 | `classement` | `categories` (une liste de textes), et `elements` : `id`, `terme`, `categorie` |
 | `qcm` | `questions` : `id`, `question`, `reponse`, `distracteurs` (2 ou 3), `explication` et `explications_distracteurs` facultatifs |
 | `vrai-faux` | `affirmations` : `id`, `affirmation`, `vrai` (`true` ou `false`), `correction` facultative |
-| `trous` | `liste` facultative (la liste de mots), et `phrases` : `id`, `texte` avec ses `___`, `reponses` dans l'ordre des trous, `explication` facultative |
+| `trous` | `liste` facultative (la liste de mots), et `phrases` : `id`, `texte` avec ses `___`, `reponses` dans l'ordre des trous, `variantes` et `explication` facultatives |
 | `orthographe` | `mots` : `id`, `fautif`, `reponse` |
 | `ouverte` | `questions` : `id`, `question`, `reponse` (la réponse modèle) |
 
@@ -1043,6 +1046,26 @@ Règles des feuilles :
   refusée, car elle se lirait comme un trou collé à un tiret bas. Une phrase a au moins une réponse,
   et autant de trous que de `reponses`. Avec une `liste`, chaque mot n'y est écrit qu'une fois, et
   chaque réponse en est un, écrit à l'identique ; sans liste, chaque trou se tape.
+- **Variantes** (V1) : `variantes`, sur une phrase qui se tape, donne les autres réponses admises :
+  une liste par trou, dans l'ordre des trous, vide (`[]`) pour un trou qui n'en a pas. On n'y écrit
+  que ce qui est aussi juste que la réponse, jamais une faute courante.
+
+  ```yaml
+  texte: "Den Teig knetest du in einer grossen ___."
+  reponses:
+    - "Schüssel"
+  variantes:
+    - ["Schale", "Teigschüssel"]
+  ```
+
+  Sont refusés, sans que le message cite le texte : des variantes dans une tâche à `liste`, où le mot
+  se choisit ; un nombre de listes autre que celui des `reponses` ; des listes toutes vides ; un texte
+  vide ou à espaces de bord ; une variante qui, comparée comme une saisie, vaut déjà la réponse ou une
+  autre variante du trou. Après une faute, l'écran montre la réponse, pas ses variantes. Ce sont des
+  textes du cours : la liste à relire et l'instantané de référence les portent, et `contenus:client`
+  les cherche. Le client les lit sans rigueur : une valeur illisible est ignorée. **Un cours monté ne
+  reçoit cette clé qu'à partir de la version qui suit la première étiquette posée après le lot V1** :
+  l'image précédente la refuserait (invariant 8). Le cours d'exemple, qui est dans l'image, l'écrit.
 - **Orthographe** : `fautif` diffère de `reponse`.
 - **Explications** (M10) : `explication` d'une paire d'appariement, d'une question `qcm` ou d'une
   phrase à trous dit pourquoi la bonne réponse est la bonne. Elle suit la règle de l'`aide` d'une
@@ -1080,13 +1103,22 @@ Comment l'application juge une réponse (F1-D4, F1-D5), dans l'onglet comme dans
   faute tolérée). La casse,
   les guillemets, la ponctuation de fin (`. … ! ?`), les tirets de bord, ae/ä et oe/ö ne comptent
   pas ; la virgule, les deux-points et les parenthèses comptent. Entre deux nombres, « bis »,
-  « - » et « – » se valent, avec ou sans espaces : « 4 bis 6 » est juste pour « 4-6 ». Enfin, la lettre c se confond
+  « - » et « – » se valent, avec ou sans espaces : « 4 bis 6 » est juste pour « 4-6 ». Tout autre tiret
+  vaut une espace, sauf un signe moins (« auf -18 ») : « Back Ofen » est juste pour « Back-Ofen »,
+  mais « Backofen » est faux. « ß » vaut
+  « ss ». Une des `variantes` du trou est juste aussi. Enfin, la lettre c se confond
   avec k (avec z devant e, i, y, ä, ö). Ainsi « c » est jugé juste pour un trou dont la réponse
   est « k » : une phrase qui porte sur ces lettres gagne à avoir une `liste`.
 - **Trous avec liste, QCM, vrai/faux** : le choix doit être l'option, à l'identique.
 - **Phrase à plusieurs trous** : c'est un seul élément, juste si chacun de ses trous l'est. Les trous
   se jugent un par un, dans l'ordre : le premier trou contre la première des `reponses`, et ainsi de
   suite. La Prüfung ne pose que les phrases à un trou.
+- **La phrase d'avant** (V1) : dans la Prüfung, une phrase dont la première proposition porte un mot
+  de renvoi (« Dort », « Sie », « Dieses »… ; « il », « cette »… en français ;
+  `src/domaine/feuilles/contexte.ts`) s'affiche avec la phrase qui la précède dans sa tâche, et
+  celle-ci de même avec la sienne. Leurs trous sont remplis, sauf ceux dont la réponse est celle
+  d'une question de l'examen, montrés « … » ; la réponse d'une phrase à trou de l'examen y est cachée
+  de même, où qu'elle soit écrite.
 
 ## Module `feuille-a-venir`
 

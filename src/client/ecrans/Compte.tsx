@@ -8,13 +8,15 @@ import { signalerNom } from '../passkeys-signal.js';
 import { cheminDOuverture } from '../routeur.js';
 import { declarerSeance } from '../seance.js';
 import { LANGUES, type Langue } from '../textes.js';
+import { ChoixApparence } from './CompteApparence.js';
 import { SectionDeconnexion, useDeconnexion } from './CompteDeconnexion.js';
 import { SectionDonnees, useActionDonnees } from './CompteDonnees.js';
 
 /**
  * Le compte d'une personne connectée (`/compte`, l'ancien accueil) : son nom, les cours qu'elle a
  * le droit de voir (leurs titres viennent de l'API ; chacun mène à son cours), le nom affiché
- * qu'elle peut changer, la langue de l'interface, les liens vers ses appareils et l'administration
+ * qu'elle peut changer, la langue de l'interface, le mode clair ou sombre de l'appareil
+ * (`ChoixApparence`), les liens vers ses appareils et l'administration
  * (propriétaire seulement), la déconnexion (`SectionDeconnexion`), et ses données (1e-D4, 1e-D5) :
  * leur export, et la suppression du compte (`SectionDonnees`). L'en-tête de l'application y mène
  * depuis tout écran. Les nouveautés de l'application s'y relisent (A1-D7).
@@ -162,6 +164,8 @@ export function Compte() {
           </button>
         ))}
       </fieldset>
+
+      <ChoixApparence />
 
       <ToutesLesNouveautes />
 

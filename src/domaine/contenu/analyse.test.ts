@@ -8,6 +8,7 @@ import {
   EXPLICATIONS_D_ESSAI,
   exempleAvecExplications,
   exempleAvecManuels,
+  exempleAvecVariantes,
   exempleDeCours,
   modifier,
   REGLAGES_DE_L_EXAMEN,
@@ -2277,6 +2278,46 @@ modules: ["${CHAPITRE_2}"]`),
     expect(
       erreursApres(FEUILLE, liste, 'liste: ["Oberes Ende", "unteres Ende", "seitlicher Rand"]'),
     ).toEqual([erreur(FEUILLE, 'parties[2].taches[0].phrases[0].reponses[0]', /liste de mots/)]);
+  });
+
+  it('feuille_variantes_resolues_et_controlees', () => {
+    const PHRASE = 'parties[2].taches[0].phrases[0]';
+    const erreurs = (variantes: string) =>
+      analyserContenus(exempleAvecVariantes(variantes)).erreurs;
+
+    const admise = exempleAvecVariantes('[["Ende oben"], []]');
+    expect(analyserContenus(admise).erreurs).toEqual([]);
+    const tache = moduleDe(modulesDe(admise), FEUILLE, 'feuille').parties[2].taches[0];
+    if (tache.genre !== 'trous') throw new Error("la feuille d'essai a changé de forme");
+    expect(tache.phrases[0].variantes).toEqual([['Ende oben'], []]);
+
+    const reponses = 'reponses: ["oberes Ende", "unteres Ende"]';
+    const aListe = `${reponses}\n            variantes: [["Ende oben"], []]`;
+    expect(erreursApres(FEUILLE, reponses, aListe)).toEqual([
+      erreur(FEUILLE, `${PHRASE}.variantes`, /tâche à liste/),
+    ]);
+    expect(erreurs('[["Ende oben"]]')).toEqual([
+      erreur(FEUILLE, `${PHRASE}.variantes`, /1 pour 2/),
+    ]);
+    expect(erreurs('[[], []]')).toEqual([
+      erreur(FEUILLE, `${PHRASE}.variantes`, /Aucune variante/),
+    ]);
+    // Un texte vide ou à espaces de bord est refusé par le schéma.
+    for (const texte of ['""', '" oben"']) {
+      expect(erreurs(`[[${texte}], []]`)).toHaveLength(1);
+    }
+    // Dans un trou, à la forme comparée : la réponse, une autre variante, une forme vide.
+    for (const [variantes, lieu] of [
+      ['[["Oberes-Ende"], []]', 'variantes[0][0]'],
+      ['[[], ["unten", "Unten!"]]', 'variantes[1][1]'],
+      ['[["…"], []]', 'variantes[0][0]'],
+    ]) {
+      expect(erreurs(variantes)).toEqual([
+        erreur(FEUILLE, `${PHRASE}.${lieu}`, /Variante inutile/),
+      ]);
+    }
+    // La réponse d'un trou peut varier un autre trou.
+    expect(erreurs('[["unteres Ende"], []]')).toEqual([]);
   });
 
   it('feuille_orthographe_identique_refusee', () => {

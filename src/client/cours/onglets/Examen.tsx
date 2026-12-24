@@ -31,12 +31,13 @@ import {
   corrigerExamen,
   type Examen as ExamenComposee,
   elementDeQuestion,
+  type QuestionExamen,
   type ReponseExamen,
   reponseAttendue,
 } from '../../../domaine/seances/examen.js';
 import { useTouches } from '../clavier.js';
 import { classeDeLaQuestion, focaliser } from '../composants-cours.js';
-import { CLE_SEANCE_IMPOSEE, useCours } from '../contexte-cours.js';
+import { CLE_EXAMEN, CLE_SEANCE_IMPOSEE, useCours } from '../contexte-cours.js';
 import { DessinSchema } from '../DessinSchema.js';
 import { Signaler } from '../questions/Signaler.js';
 import { examenEnCours } from '../seances-en-cours.js';
@@ -66,7 +67,7 @@ function ExamenDuModule(props: { module: ModuleServiDe<'examen'> }) {
   const { module } = props;
   const { cours, enregistrerExamen, finDeSeance, useEtatDOnglet } = useCours();
   const [passage, setPassage] = useEtatDOnglet<Passage | null>(
-    'examen',
+    CLE_EXAMEN,
     () => null,
     examenEnCours,
     'retenue',
@@ -173,6 +174,7 @@ function Epreuve(props: { passage: Passage; changer(passage: Passage): void; rem
 
       <div class="card" style={{ minHeight: '160px' }}>
         <span class="kind">{etiquetteDe(question, cours, t)}</span>
+        <Contexte question={question} />
         <span class={classeDeLaQuestion(enonce)}>{enonce}</span>
         {question.genre === 'schema' && (
           <DessinSchema schema={question.schema} cible={question.point} />
@@ -239,6 +241,12 @@ function Epreuve(props: { passage: Passage; changer(passage: Passage): void; rem
   );
 }
 
+/** La phrase d'avant, pour une phrase de fiche qui y renvoie (V1-D5) ; rien sinon. */
+function Contexte({ question }: { question: QuestionExamen }) {
+  if (question.genre !== 'feuille' || question.contexte === undefined) return null;
+  return <p class="contexte">{question.contexte}</p>;
+}
+
 /** Le résultat d'un examen remis (H:2030-2048). */
 function Resultat(props: { module: ModuleServiDe<'examen'>; remis: Remis; recommencer(): void }) {
   const { module, remis, recommencer } = props;
@@ -297,6 +305,7 @@ function Resultat(props: { module: ModuleServiDe<'examen'>; remis: Remis; recomm
           <div class="table fautes">
             {correction.fautes.map(({ question, donnee }, i) => (
               <div key={`${i}|${enonceDe(question, t)}`}>
+                <Contexte question={question} />
                 <b>{enonceDe(question, t)}</b>
                 <span>{libelleDe(question, reponseAttendue(question), t)}</span>
                 <em>{donnee === undefined ? SANS_REPONSE : libelleDe(question, donnee, t)}</em>

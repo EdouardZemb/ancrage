@@ -1,7 +1,15 @@
 import { expect, it } from 'vitest';
 import type { PhraseATrous, QuestionAChoix } from '../contenu/modele.js';
 import { hasardScripte } from '../hasard.fixture.js';
-import { egalOrthographe, FAUX, optionsDeQcm, phraseJuste, trouJuste, VRAI } from './correction.js';
+import {
+  egalOrthographe,
+  FAUX,
+  optionsDeQcm,
+  phraseJuste,
+  reponsesDuTrou,
+  trouJuste,
+  VRAI,
+} from './correction.js';
 
 /*
  * NE PAS METTRE DE `describe` DANS CE FICHIER : voir le commentaire de `../acces.test.ts` (Stryker
@@ -75,6 +83,32 @@ it('trou_tiret_ou_bis_entre_des_mots_compte', () => {
   expect(trouJuste('4 bis Topf', '4-Topf', false)).toBe(false);
 });
 
+it('trou_eszett_vaut_deux_s', () => {
+  expect(trouJuste('süße Soße', 'süsse Sosse', false)).toBe(true);
+  expect(trouJuste('süsse Sosse', 'süße Soße', false)).toBe(true);
+  expect(trouJuste('süse Sosse', 'süsse Sosse', false)).toBe(false);
+});
+
+it('trou_tiret_entre_deux_mots_vaut_une_espace', () => {
+  for (const saisie of ['Back-Ofen', 'Back Ofen', 'back - ofen', 'Back–Ofen']) {
+    expect(trouJuste(saisie, 'Back-Ofen', false), saisie).toBe(true);
+    expect(trouJuste('Back-Ofen', saisie, false), saisie).toBe(true);
+  }
+  expect(trouJuste('Stufe 6', 'Stufe-6', false)).toBe(true);
+  expect(trouJuste('6 Stufen', '6-Stufen', false)).toBe(true);
+  // Un signe moins compte.
+  expect(trouJuste('auf 18 Grad', 'auf -18 Grad', false)).toBe(false);
+  // Rien ne se colle, et un intervalle reste un intervalle.
+  expect(trouJuste('Backofen', 'Back-Ofen', false)).toBe(false);
+  expect(trouJuste('Ei x Milch', 'Ei Milch', false)).toBe(false);
+  expect(trouJuste('Back Ofen 4 6', 'Back-Ofen 4-6', false)).toBe(false);
+});
+
+it('trou_avec_liste_eszett_et_tiret_exacts', () => {
+  expect(trouJuste('süße', 'süsse', true)).toBe(false);
+  expect(trouJuste('Back Ofen', 'Back-Ofen', true)).toBe(false);
+});
+
 it('trou_avec_liste_intervalle_exact', () => {
   expect(trouJuste('4 bis 6', '4-6', true)).toBe(false);
 });
@@ -106,6 +140,32 @@ it('phrase_fausse_si_un_trou_l_est', () => {
 it('phrase_fausse_si_le_nombre_de_saisies_differe', () => {
   expect(phraseJuste(['Zervix'], PHRASE, false)).toBe(false);
   expect(phraseJuste(['Zervix', 'Uterus', 'Uterus'], PHRASE, false)).toBe(false);
+});
+
+const AVEC_VARIANTES: PhraseATrous = {
+  ...PHRASE,
+  texte: 'Das ___ kommt in den ___.',
+  reponses: ['Blech', 'Ofen'],
+  variantes: [[], ['Back-Ofen', 'Herd']],
+};
+
+it('phrase_juste_par_une_variante_de_son_trou', () => {
+  expect(phraseJuste(['Blech', 'Ofen'], AVEC_VARIANTES, false)).toBe(true);
+  expect(phraseJuste(['Blech', 'back ofen'], AVEC_VARIANTES, false)).toBe(true);
+  expect(phraseJuste(['Blech', 'Herd'], AVEC_VARIANTES, false)).toBe(true);
+  // Une variante ne vaut que pour son trou.
+  expect(phraseJuste(['Herd', 'Ofen'], AVEC_VARIANTES, false)).toBe(false);
+  // Un trou à liste veut l'option exacte.
+  expect(phraseJuste(['Blech', 'Herd'], AVEC_VARIANTES, true)).toBe(false);
+});
+
+it('variantes_illisibles_ignorees', () => {
+  for (const variantes of ['Herd', [null, 'Herd'], [[], [7]], null]) {
+    const phrase = { ...AVEC_VARIANTES, variantes } as unknown as PhraseATrous;
+    expect(phraseJuste(['Blech', 'Ofen'], phrase, false)).toBe(true);
+    expect(phraseJuste(['Blech', 'Herd'], phrase, false)).toBe(false);
+    expect(reponsesDuTrou(phrase, 1)).toEqual(['Ofen']);
+  }
 });
 
 const QCM: QuestionAChoix = {

@@ -1,3 +1,4 @@
+import { ontUneGloseCommune } from '../cartes/gloses.js';
 import type { Morpheme, Mot } from '../contenu/modele.js';
 import { type Hasard, melanger, tirerPondere, uniquesPar } from '../hasard.js';
 import { type EtatUnite, etatDe } from '../progression/etat.js';
@@ -24,17 +25,19 @@ export function choisirMot(
 /**
  * `meaningOptions` : le sens du morphème et jusqu'à trois autres, mélangés. Les autres sens
  * viennent de morphèmes de la même catégorie (préfixe, radical ou suffixe), sans répéter un sens
- * ni reprendre celui de la réponse.
+ * ni reprendre celui de la réponse, pas même en partie : un sens qui a une glose en commun avec elle
+ * serait juste (V1-D6). S'il ne restait qu'elle, ces sens reviennent, comme pour une carte.
  */
 export function optionsDeSens(
   morpheme: Morpheme,
   morphemes: readonly Morpheme[],
   hasard: Hasard,
 ): string[] {
-  const autres = melanger(
-    morphemes.filter((m) => m.categorie === morpheme.categorie && m.sens !== morpheme.sens),
-    hasard,
+  const possibles = morphemes.filter(
+    (m) => m.categorie === morpheme.categorie && m.sens !== morpheme.sens,
   );
+  const distincts = possibles.filter((m) => !ontUneGloseCommune(m.sens, morpheme.sens));
+  const autres = melanger(distincts.length > 0 ? distincts : possibles, hasard);
   const fausses = uniquesPar(autres, (m) => m.sens)
     .slice(0, 3)
     .map((m) => m.sens);

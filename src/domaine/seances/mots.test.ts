@@ -109,6 +109,26 @@ it('options_de_sens_ne_repete_pas_un_sens_et_ecarte_celui_de_la_reponse', () => 
   }
 });
 
+it('options_de_sens_ecarte_un_sens_qui_partage_une_glose', () => {
+  const faits = (id: string, sens: string): Morpheme => ({
+    id,
+    categorie: 'x',
+    forme: id,
+    sens,
+    statut: 'source',
+  });
+  const cible = faits('aaaaaaa1', 'Gericht, Speise');
+  const voisin = faits('aaaaaaa2', 'Speise (warm), Mahlzeit');
+  const autre = faits('aaaaaaa3', 'Werkzeug');
+
+  for (let graine = 1; graine <= 10; graine++) {
+    const options = optionsDeSens(cible, [cible, voisin, autre], hasardDeterministe(graine));
+    expect([...options].sort()).toEqual(['Gericht, Speise', 'Werkzeug']);
+  }
+  // S'il ne restait que la bonne réponse, le voisin revient.
+  expect(optionsDeSens(cible, [cible, voisin], hasardDeterministe(1))).toHaveLength(2);
+});
+
 it('options_de_sens_avec_peu_de_morphemes_rend_moins_de_quatre_options', () => {
   const peu = morphemes.filter((m) => ['p0000001', 'p0000002', 's0000001'].includes(m.id));
 

@@ -467,6 +467,82 @@ it('phrase_a_deux_trous_jamais_tiree', () => {
   }
 });
 
+/** Le cours de test, sa feuille réduite à une partie qui porte ces `taches`. */
+function coursAvecTaches(taches: Tache[]) {
+  const servi = coursServiDeTest();
+  return preparerCours({
+    ...servi,
+    modules: servi.modules.map((m) =>
+      m.type === 'feuille' ? { ...m, parties: [{ titre: 'Teil A', taches }] } : m,
+    ),
+  });
+}
+
+it('phrase_qui_renvoie_a_la_precedente_montre_son_contexte', () => {
+  // Deux phrases dans la tâche qui se tape, la seconde renvoyant à la première.
+  const phrases = [
+    { id: 'fb000021', texte: 'Der Teig liegt in der ___.', reponses: ['Schüssel'] },
+    { id: 'fb000022', texte: 'Dort geht er ___.', reponses: ['auf'] },
+  ].map((phrase) => ({ ...phrase, statut: 'source' as const }));
+  const c = coursAvecTaches([
+    { id: 'fa000021', genre: 'trous', consigne: 'Ergänzen Sie.', phrases },
+  ]);
+  const contextes = (taille: number, graine: number) => {
+    const { questions } = composerExamen(
+      c,
+      AUCUN,
+      choix({ chapitres: [CHAPITRE_1], taille, avecModules: true }),
+      hasardDeterministe(graine),
+    );
+    return new Map(
+      questions.flatMap((q) => (q.genre === 'feuille' ? [[elementDe(q), q.contexte]] : [])),
+    );
+  };
+  // Seule, la seconde montre la première, remplie ; posées toutes deux, la réponse reste cachée.
+  const vus = new Set<string>();
+  for (let graine = 1; graine <= 60; graine++) {
+    const tires = contextes(8, graine);
+    if (tires.has('fb000021')) expect(tires.get('fb000021')).toBeUndefined();
+    if (!tires.has('fb000022')) continue;
+    const deux = tires.has('fb000021');
+    vus.add(deux ? 'deux' : 'seule');
+    expect(tires.get('fb000022'), `graine ${graine}`).toBe(
+      deux ? 'Der Teig liegt in der ….' : 'Der Teig liegt in der Schüssel.',
+    );
+  }
+  expect([...vus].sort()).toEqual(['deux', 'seule']);
+});
+
+it('un_contexte_ne_souffle_ni_une_variante_ni_un_mot_a_corriger', () => {
+  const phrases = [
+    { id: 'fb000021', texte: '___ und ___ liegen in der ___.', reponses: ['Ei', 'Mehl', 'Schale'] },
+    { id: 'fb000022', texte: 'Dort bleiben sie ___.', reponses: ['kalt'] },
+    {
+      id: 'fb000023',
+      texte: 'Teig rührt man in einer ___.',
+      reponses: ['Schüssel'],
+      variantes: [['Schale']],
+    },
+  ].map((phrase) => ({ ...phrase, statut: 'source' as const }));
+  const mots = [{ id: 'fb000024', fautif: 'Mel', reponse: 'Mehl', statut: 'source' as const }];
+  const c = coursAvecTaches([
+    { id: 'fa000021', genre: 'trous', consigne: 'Ergänzen Sie.', phrases },
+    { id: 'fa000022', genre: 'orthographe', consigne: 'Korrigieren Sie.', mots },
+  ]);
+  // Un examen assez long pose les trois éléments tirables.
+  const { questions } = composerExamen(
+    c,
+    AUCUN,
+    choix({ chapitres: [CHAPITRE_1, CHAPITRE_2], taille: 100, avecModules: true }),
+    hasardDeterministe(1),
+  );
+  expect(questions.map(elementDe)).toEqual(
+    expect.arrayContaining(['fb000022', 'fb000023', 'fb000024']),
+  );
+  const renvoie = questions.find((q) => elementDe(q) === 'fb000022');
+  expect(renvoie?.genre === 'feuille' && renvoie.contexte).toBe('Ei und … liegen in der ….');
+});
+
 it('phrase_avec_liste_se_choisit_dans_sa_liste', () => {
   // La tâche à liste de la fixture gagne une phrase à un trou : elle est tirée, à choisir parmi la
   // liste, dans son ordre.

@@ -174,6 +174,9 @@ function tacheServie(tache: Tache): Tache {
           id: phrase.id,
           texte: phrase.texte,
           reponses: [...phrase.reponses],
+          ...(phrase.variantes === undefined
+            ? {}
+            : { variantes: phrase.variantes.map((duTrou) => [...duTrou]) }),
           ...explicationServie(phrase),
           ...etatServi(phrase),
         })),

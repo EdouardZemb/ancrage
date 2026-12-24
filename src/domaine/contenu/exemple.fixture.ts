@@ -641,3 +641,21 @@ ymn0s16n
 mhg83t90
 x4jzxbsn
 `;
+
+/** Les variantes des deux trous de la phrase `ymn0s16n` (V1-D2). */
+export const VARIANTES_D_ESSAI = [['Ende oben', 'oberster Zipfel'], []];
+
+/** L'exemple, dont la tâche à trous de la feuille se tape, sa phrase portant `variantes` (en YAML). */
+export function exempleAvecVariantes(
+  variantes: string = JSON.stringify(VARIANTES_D_ESSAI),
+): Map<string, string> {
+  const chemin = 'essai/feuille.yaml';
+  const liste = '        liste: ["oberes Ende", "unteres Ende", "seitlicher Rand"]\n';
+  const reponses = 'reponses: ["oberes Ende", "unteres Ende"]';
+  return modifier(
+    modifier(exempleDeCours(), chemin, liste, ''),
+    chemin,
+    reponses,
+    `${reponses}\n            variantes: ${variantes}`,
+  );
+}

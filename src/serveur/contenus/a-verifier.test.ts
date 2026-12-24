@@ -480,6 +480,7 @@ describe('a_verifier, explications', () => {
                     id: 'pt',
                     texte: 'Das ___ ist rot.',
                     reponses: ['Blut'],
+                    variantes: [['Rote Flüssigkeit']],
                     explication: 'Blut ist rot.',
                     statut: V,
                   },
@@ -517,8 +518,28 @@ describe('a_verifier, explications', () => {
       { libelle: 'Aufgabe', valeur: 'Zuordnen Sie.' },
       { libelle: 'Text', valeur: 'Das ___ ist rot.' },
       { libelle: 'Antworten', valeur: ['Blut'] },
+      { libelle: 'Auch richtig', valeur: ['Rote Flüssigkeit'] },
       { libelle: 'Erklärung', valeur: 'Blut ist rot.' },
     ]);
+  });
+
+  it('les_variantes_de_plusieurs_trous_disent_leur_trou', () => {
+    const phrase = {
+      id: 'pv',
+      texte: '___, ___ und ___',
+      reponses: ['a', 'b', 'c'],
+      variantes: [['x'], [], ['y', 'z']],
+      statut: V,
+    };
+    const parties = [{ titre: 'T', taches: [tache({ genre: 'trous', phrases: [phrase] })] }];
+    const [feuille] = listeAVerifier(
+      cours([{ type: 'feuille', id: 'mv', fichier: 'f.yaml', numero: 1, titre: 'U', parties }]),
+    );
+
+    expect(feuille.elements[0].champs.at(-1)).toEqual({
+      libelle: 'Auch richtig',
+      valeur: ['Lücke 1: x', 'Lücke 3: y, z'],
+    });
   });
 
   it('la_page_imprime_les_explications_sous_leur_libelle_et_echappe', () => {

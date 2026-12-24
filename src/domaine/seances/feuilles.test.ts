@@ -145,6 +145,13 @@ it('saisie_juste_selon_son_genre', () => {
   expect(saisieJuste(VRAIE, VRAI)).toBe(false);
 });
 
+it('trou_tape_juste_par_une_variante', () => {
+  const phrase = { ...NIERE, variantes: [['Harn-Organ']] };
+  expect(saisieJuste({ genre: 'trous', phrase }, 'harn organ')).toBe(true);
+  expect(saisieJuste({ genre: 'trous', phrase }, 'Leber')).toBe(false);
+  expect(saisieJuste({ genre: 'trous', phrase, liste: LISTE }, 'Harn-Organ')).toBe(false);
+});
+
 it('question_fermee_pondere_les_non_sues', () => {
   const etats = new Map([['fb000007', etat(4)]]);
   const poids = poidsObserves(

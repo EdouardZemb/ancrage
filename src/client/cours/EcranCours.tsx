@@ -239,7 +239,10 @@ function CoursOuvert(props: {
     () =>
       etatDOngletSur(memoireDesOnglets, predicatsDeSeance, (cle) => {
         if (cle !== CLE_EXAMEN) return;
-        ecrirePassage(personne, id, (memoireDesOnglets.get(cle) ?? null) as Passage | null);
+        const passage = (memoireDesOnglets.get(cle) ?? null) as Passage | null;
+        // Remise, elle ne se garde qu'une fois au journal (`enregistrerExamen`, plus bas) : rechargée
+        // avant, la page rend la Prüfung à remettre, et non une correction que le journal n'a pas.
+        if (passage === null || passage.resultat === null) ecrirePassage(personne, id, passage);
         redessiner((n) => n + 1);
       }),
     [memoireDesOnglets, predicatsDeSeance, personne, id],
@@ -296,9 +299,21 @@ function CoursOuvert(props: {
     rebelles,
     ecartes,
     enregistrer,
-    enregistrerExamen,
+    enregistrerExamen: journaliserExamen,
     finDeSeance,
   } = progression;
+  const enregistrerExamen = useCallback<ContexteCours['enregistrerExamen']>(
+    async (resultat, reponses) => {
+      const range = await journaliserExamen(resultat, reponses);
+      // Un passage effacé entre-temps (déconnexion, « Neue Prüfung ») ne revient pas.
+      const passage = (memoireDesOnglets.get(CLE_EXAMEN) ?? null) as Passage | null;
+      if (range && passage !== null && lirePassage(personne, cours) !== null) {
+        ecrirePassage(personne, id, passage);
+      }
+      return range;
+    },
+    [journaliserExamen, memoireDesOnglets, personne, cours, id],
+  );
   const contexte = useMemo<ContexteCours>(
     () => ({
       cours,

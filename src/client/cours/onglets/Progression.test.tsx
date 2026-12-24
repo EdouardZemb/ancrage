@@ -322,6 +322,27 @@ describe('Progression', () => {
     expect(zone?.hidden).toBe(true);
   });
 
+  it('les_fautes_d_une_pruefung_montrent_aussi_les_phrases_a_trou_et_les_mots_a_corriger', () => {
+    const instant = (ms: number) => `2026-10-16T09:00:00.00${ms}+02:00`;
+    const evenements = [
+      ...['fb000011', 'fb000012'].map((unite, i) => ({
+        ...reponseDeTest(i, unite, false, '2026-10-16'),
+        repondu_a: instant(i + 1),
+      })),
+      { ...examen(9, '2026-10-16', { points: 0, questions: 2 }), repondu_a: instant(3) },
+    ];
+    rendreDansLeCours(<Progression />, contexteDeTest({ evenements }));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Fehler ansehen (2)' }));
+
+    const lignes = screen.getAllByRole('listitem').map((ligne) => ligne.textContent);
+    expect(lignes[0]).toContain('Die Vorsilbe ___ bedeutet schnell.');
+    expect(lignes[0]).toContain('tachy-');
+    expect(lignes[1]).toContain('Tachykardi');
+    expect(lignes[1]).toContain('Tachykardie');
+    expect(screen.queryByText(/Ohne Einzelheiten/)).toBeNull();
+  });
+
   it('cours_en_francais_libelles_dates_et_note_en_francais', () => {
     // Le même écran pour un cours en français (lot I1) : ses libellés, ses jours en JJ/MM/AAAA et
     // sa note avec une virgule.

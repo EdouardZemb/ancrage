@@ -3,12 +3,11 @@
  * son aide. En lecture seule : on n'y répond pas. Les enfants viennent en bout de ligne.
  */
 import type { ComponentChildren } from 'preact';
-import type { Posable } from '../../../domaine/seances/heute.js';
 import { useCours } from '../contexte-cours.js';
 import { AideDeLElement } from './AideEtMarque.js';
-import { questionEtReponse } from './question-et-reponse.js';
+import { type Montrable, questionEtReponse } from './question-et-reponse.js';
 
-export function LigneDElement(props: { posable: Posable; children?: ComponentChildren }) {
+export function LigneDElement(props: { posable: Montrable; children?: ComponentChildren }) {
   const { cours, t } = useCours();
   const { question, reponse, indication, aide } = questionEtReponse(props.posable, t, cours.unites);
   return (

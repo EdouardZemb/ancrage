@@ -6,9 +6,11 @@
  */
 import { useId, useMemo, useState } from 'preact/hooks';
 import type { ExamenRelu } from '../../../domaine/progression/fautes-d-examen.js';
+import { elementsTirables, idDeLElement } from '../../../domaine/seances/feuilles.js';
 import { posablesDuCours } from '../../../domaine/seances/heute.js';
 import { useCours } from '../contexte-cours.js';
 import { LigneDElement } from '../questions/LigneDElement.js';
+import type { Montrable } from '../questions/question-et-reponse.js';
 import { formater } from '../textes-cours.js';
 
 export function FautesDExamen(props: { examen: ExamenRelu }) {
@@ -18,7 +20,13 @@ export function FautesDExamen(props: { examen: ExamenRelu }) {
   const id = useId();
   const posables = useMemo(() => {
     if (!ouvert) return [];
-    const parId = new Map(posablesDuCours(cours).map((posable) => [posable.id, posable]));
+    // La Prüfung pose aussi les phrases à trou et les mots à corriger des fiches.
+    const aEcrire = elementsTirables(cours.feuilles, ['trous', 'orthographe']).map(
+      ({ element }): Montrable => ({ genre: 'aEcrire', id: idDeLElement(element), element }),
+    );
+    const parId = new Map(
+      [...posablesDuCours(cours), ...aEcrire].map((posable) => [posable.id, posable]),
+    );
     return manquees.flatMap((unite) => parId.get(unite) ?? []);
   }, [ouvert, cours, manquees]);
   const fautes = resultat.questions - resultat.points;

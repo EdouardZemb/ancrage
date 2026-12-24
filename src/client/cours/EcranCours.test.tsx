@@ -1007,6 +1007,26 @@ describe('EcranCours', () => {
     expect(sessionStorage.length).toBe(0);
   });
 
+  it('remise_mais_pas_encore_au_journal_la_pruefung_rechargee_reste_a_remettre', async () => {
+    history.replaceState(null, '', `/cours/${ID}/examen`);
+    const { unmount } = afficher('examen');
+    fireEvent.click(await screen.findByRole('button', { name: t.examen_starten }));
+    // Le stockage de l'appareil refuse : la remise n'entre pas au journal.
+    const base = page.base;
+    page.base = undefined;
+    fireEvent.click(screen.getByRole('button', { name: t.examen_abgeben }));
+    fireEvent.click(screen.getByRole('button', { name: t.examen_abgeben }));
+    expect(await screen.findByRole('button', { name: t.examen_neue })).toBeTruthy();
+    await screen.findByText(t.erreur_enregistrement);
+    page.base = base;
+
+    unmount();
+    afficher('examen');
+
+    expect(await screen.findByRole('button', { name: t.examen_abgeben })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: t.examen_neue })).toBeNull();
+  });
+
   it('le_droit_retire_efface_la_pruefung_gardee', async () => {
     history.replaceState(null, '', `/cours/${ID}/examen`);
     const { unmount } = afficher('examen');

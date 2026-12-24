@@ -21,6 +21,11 @@ export interface Personne {
   droits: string[];
   nbAppareils: number;
   /**
+   * Sa dernière utilisation de l'application ; nulle si elle n'a plus de session. Absente de la
+   * réponse d'un serveur d'avant (ADR-0008, §3).
+   */
+  derniereActivite?: string | null;
+  /**
    * Ses passkeys (1e-D8). Absent de la réponse d'un serveur d'avant le lot 1e : après un retour
    * arrière, l'application précachée lit cette réponse (ADR-0008, §3).
    */

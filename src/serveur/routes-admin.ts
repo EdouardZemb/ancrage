@@ -24,7 +24,12 @@ import type { Autorisation } from '../domaine/acces.js';
 import type { Cours } from '../domaine/contenu/modele.js';
 import { INTROUVABLE, ouvertureAutoriseePour, personneConnectee } from './acces/index.js';
 import type { Base } from './base/base.js';
-import { type AutorisationEnregistree, type Depot, estViolationUnicite } from './comptes/depot.js';
+import {
+  type AutorisationEnregistree,
+  type Depot,
+  estViolationUnicite,
+  type SessionEnregistree,
+} from './comptes/depot.js';
 import { creerEmetteurDeLiens } from './comptes/liens.js';
 import { nomAffichable } from './comptes/routes-auth.js';
 import { fermerSession, sessionValide } from './comptes/session.js';
@@ -96,27 +101,46 @@ export const routesAdmin: FastifyPluginAsync<OptionsRoutesAdmin> = async (routes
 
   // --- Personnes ---
 
+  /**
+   * La plus récente utilisation de ses sessions, à une heure près (`session.ts` ne l'écrit pas à
+   * chaque requête) ; nulle si elle n'en a plus aucune. Les dates d'une passkey ne le disent pas :
+   * elle ne sert qu'à se connecter, et une session dure 180 jours.
+   */
+  function derniereActivite(sessions: readonly SessionEnregistree[]): string | null {
+    // Des dates ISO en UTC, de même longueur : l'ordre du texte est celui du temps.
+    return (
+      sessions
+        .map((session) => session.utiliseLe)
+        .sort()
+        .at(-1) ?? null
+    );
+  }
+
   routes.get('/api/admin/personnes', CLASSEE_PROPRIETAIRE, async () => {
     const autorisations = depot.autorisationsAvecIdentifiant();
     const instant = horloge();
-    return depot.personnes().map((personne) => ({
-      id: personne.id,
-      nomAffiche: personne.nomAffiche,
-      proprietaire: personne.proprietaire,
-      groupes: depot.groupesDe(personne.id),
-      // Les droits qu'elle a elle-même, pas ceux que ses groupes lui donnent.
-      droits: autorisations
-        .filter(({ sujet }) => sujet.type === 'personne' && sujet.id === personne.id)
-        .map(({ cours }) => cours),
-      nbAppareils: depot.sessionsDe(personne.id).filter((s) => sessionValide(s, instant)).length,
-      // De quoi choisir la clé à retirer : jamais la clé publique ni le compteur (1e-D8).
-      passkeys: depot.passkeysDe(personne.id).map((passkey) => ({
-        id: passkey.id,
-        appareil: passkey.appareil,
-        creeLe: passkey.creeLe,
-        utiliseLe: passkey.utiliseLe,
-      })),
-    }));
+    return depot.personnes().map((personne) => {
+      const sessions = depot.sessionsDe(personne.id);
+      return {
+        id: personne.id,
+        nomAffiche: personne.nomAffiche,
+        proprietaire: personne.proprietaire,
+        groupes: depot.groupesDe(personne.id),
+        // Les droits qu'elle a elle-même, pas ceux que ses groupes lui donnent.
+        droits: autorisations
+          .filter(({ sujet }) => sujet.type === 'personne' && sujet.id === personne.id)
+          .map(({ cours }) => cours),
+        nbAppareils: sessions.filter((s) => sessionValide(s, instant)).length,
+        derniereActivite: derniereActivite(sessions),
+        // De quoi choisir la clé à retirer : jamais la clé publique ni le compteur (1e-D8).
+        passkeys: depot.passkeysDe(personne.id).map((passkey) => ({
+          id: passkey.id,
+          appareil: passkey.appareil,
+          creeLe: passkey.creeLe,
+          utiliseLe: passkey.utiliseLe,
+        })),
+      };
+    });
   });
 
   routes.post('/api/admin/personnes/:id/lien', CLASSEE_PROPRIETAIRE, async (requete, reponse) => {

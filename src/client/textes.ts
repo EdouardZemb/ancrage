@@ -154,7 +154,8 @@ const fr = {
   appareil_autre: 'Autre appareil',
   depuis: 'Depuis le',
   derniere_activite: 'Dernière activité',
-  jamais_utilisee: 'Jamais utilisée',
+  derniere_reconnexion: 'Dernière reconnexion',
+  aucune_reconnexion: 'Aucune reconnexion depuis',
   deconnecter: 'Déconnecter',
   supprimer: 'Supprimer',
   // Le second temps d'une action qui ne se défait pas (`BoutonConfirme`).
@@ -288,7 +289,8 @@ const de: Record<CleTexte, string> = {
   appareil_autre: 'Anderes Gerät',
   depuis: 'Seit dem',
   derniere_activite: 'Zuletzt aktiv',
-  jamais_utilisee: 'Noch nie benutzt',
+  derniere_reconnexion: 'Zuletzt zum Anmelden benutzt',
+  aucune_reconnexion: 'Seither keine neue Anmeldung',
   deconnecter: 'Abmelden',
   supprimer: 'Löschen',
   confirmer: 'Bestätigen?',
@@ -320,6 +322,7 @@ export const textesAdmin = {
   groupes_de: 'Groupes',
   cours_de: 'Cours',
   appareils_connectes: 'Appareils connectés',
+  activite_inconnue: 'inconnue, aucun appareil connecté',
   aucun: 'aucun',
   lien_secours: 'Lien de secours',
   lien_secours_pret:

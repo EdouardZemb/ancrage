@@ -10,7 +10,7 @@ import {
 import { useAgir, useApp, useChargement } from '../contexte.js';
 import { formater } from '../cours/textes-cours.js';
 import { signalerClesAcceptees } from '../passkeys-signal.js';
-import { DetailAppareil, nomAppareil } from './detail-appareil.js';
+import { DetailAppareil, DetailPasskey, nomAppareil } from './detail-appareil.js';
 
 /**
  * Les appareils de la personne : les sessions ouvertes (qu'elle peut fermer), les passkeys
@@ -134,7 +134,7 @@ export function Appareils() {
                     <strong>{nomAppareil(passkey.appareil, t.appareil_autre)}</strong>
                   </p>
                   <p class="detail">
-                    <DetailAppareil
+                    <DetailPasskey
                       creeLe={passkey.creeLe}
                       utiliseLe={passkey.utiliseLe}
                       langue={langue}

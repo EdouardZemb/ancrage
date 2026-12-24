@@ -2,16 +2,20 @@
  * Les réglages de « Prüfung », avant de commencer l'examen : chapitres, taille, chrono et modules
  * (ils quittent `Examen.tsx`, 2b-D6).
  */
-import { useState } from 'preact/hooks';
+import { useMemo, useState } from 'preact/hooks';
 import { divisionsDuCours, numeroAffiche } from '../../../domaine/cours/manuels.js';
 import type { Chapitre, ModuleServiDe } from '../../../domaine/cours/prepare.js';
 import {
+  chapitresDeDepart,
   composerExamen,
+  coursDeLExamen,
   examenAvecMotsPossible,
   modulesDeLExamen,
 } from '../../../domaine/seances/examen.js';
+import { modulesFermes } from '../../../domaine/seances/planning.js';
 import { titreDeDivision } from '../composants-cours.js';
 import { useCours } from '../contexte-cours.js';
+import { usePlanningDuCours } from '../planning-du-cours.js';
 import { formater } from '../textes-cours.js';
 import { libelleDuGroupe, type Passage } from './examen-libelles.js';
 
@@ -42,11 +46,23 @@ export function Reglages(props: {
   commencer(passage: Passage): void;
 }) {
   const { module } = props;
-  const { cours, t, etats, preferences, changerPreferences, hasard } = useCours();
-  const { chapitres, taille, chrono, avecModules } = preferences.examen;
+  const { cours, t, etats, aujourdhui, preferences, changerPreferences, hasard } = useCours();
+  const { chapitresChoisis, taille, chrono, avecModules } = preferences.examen;
+  // Au départ, les chapitres des étapes ouvertes, qui suivent le planning de jour en jour ; un choix
+  // de la personne, lui, reste (M13-D4).
+  const { planning, depart } = usePlanningDuCours();
+  const fermes = useMemo(
+    () =>
+      planning === undefined ? new Set<string>() : modulesFermes(planning, depart, aujourdhui),
+    [planning, depart, aujourdhui],
+  );
+  const auDepart = chapitresDeDepart(cours, fermes);
+  const chapitres = chapitresChoisis ? preferences.examen.chapitres : auDepart;
+  // Le cours sans les modules des étapes à venir, sauf si un chapitre à venir est choisi (M13-D5).
+  const coursTire = coursDeLExamen(cours, chapitres, fermes);
   // Sans schéma, texte annoté, exercices ni élément de feuille à poser, la case ne mêle rien à
   // l'examen : les mots de la morphologie viennent avec leurs chapitres.
-  const modules = modulesDeLExamen(cours);
+  const modules = modulesDeLExamen(coursTire);
   const aDesModules = modules.length > 0;
   const anleitung = examenAvecMotsPossible(cours)
     ? t.examen_anleitung
@@ -58,19 +74,19 @@ export function Reglages(props: {
     changerPreferences({ ...preferences, examen: { ...preferences.examen, ...suite } });
   };
   const tousLesChapitres = cours.chapitres.map(({ id }) => id);
+  const choisirLesChapitres = (choisis: string[]) =>
+    choisir({ chapitres: choisis, chapitresChoisis: true });
   const divisions = divisionsDuCours(cours);
   // Les chapitres gardés restent dans l'ordre du cours, quel que soit le rangement à l'écran.
   const basculer = (id: string, coche: boolean) =>
-    choisir({
-      chapitres: tousLesChapitres.filter((autre) =>
-        autre === id ? coche : chapitres.includes(autre),
-      ),
-    });
+    choisirLesChapitres(
+      tousLesChapitres.filter((autre) => (autre === id ? coche : chapitres.includes(autre))),
+    );
 
   const demarrer = () => {
     if (chapitres.length === 0) return;
     const examen = composerExamen(
-      cours,
+      coursTire,
       etats,
       { chapitres, taille, avecModules: avecModules && aDesModules, chrono },
       hasard,
@@ -150,16 +166,21 @@ export function Reglages(props: {
             })}
           </label>
         )}
-        <button
-          type="button"
-          class="ghost"
-          onClick={() => choisir({ chapitres: tousLesChapitres })}
-        >
+        <button type="button" class="ghost" onClick={() => choisirLesChapitres(tousLesChapitres)}>
           {t.examen_alle}
         </button>
-        <button type="button" class="ghost" onClick={() => choisir({ chapitres: [] })}>
+        <button type="button" class="ghost" onClick={() => choisirLesChapitres([])}>
           {t.examen_keine}
         </button>
+        {auDepart.length < tousLesChapitres.length && (
+          <button
+            type="button"
+            class="ghost"
+            onClick={() => choisir({ chapitres: tousLesChapitres, chapitresChoisis: false })}
+          >
+            {t.examen_bisher}
+          </button>
+        )}
       </div>
       <div>
         <button type="button" class="primary" disabled={chapitres.length === 0} onClick={demarrer}>

@@ -2,7 +2,7 @@ import type { EtapeDePlanning, Planning } from '../contenu/modele.js';
 import type { CoursPrepare } from '../cours/prepare.js';
 import { type EtatUnite, etatDe } from '../progression/etat.js';
 import { statistiquesDeChapitre } from '../progression/statistiques.js';
-import type { SensChoisi } from './cartes.js';
+import { type SensChoisi, unitesDuChoix } from './cartes.js';
 import { elementsTirables, GENRES_FERMES, idDeLElement } from './feuilles.js';
 import type { Posable } from './heute.js';
 import { ouvertureDe } from './planning.js';
@@ -37,6 +37,10 @@ export interface EtapeDuSemestre {
   sures: number;
   /** Ses cartes neuves au sens choisi si elle est dépassée ; 0 sinon (C-D5). */
   retard: number;
+  /**
+   * Déjà dépassée le jour où la personne a commencé : son retard ne se chiffre pas (M13-D3).
+   */
+  avantLArrivee: boolean;
 }
 
 /** Le module de chaque posable : module de cartes, schéma, morphologie, exercices ou feuille. */
@@ -100,12 +104,16 @@ export function etapesDuSemestre(
 ): EtapeDuSemestre[] {
   const { planning, depart } = lu;
   const courante = etapeEnCours(lu, aujourdhui);
-  const passees = planning.etapes
-    .map((etape) => ouvertureDe(etape, depart))
-    .filter((ouverture) => ouverture <= aujourdhui)
-    .sort();
-  // Sans ouverture passée, aucune étape n'est dépassée : `''` précède toute date.
-  const derniere = passees[passees.length - 1] ?? '';
+  // La dernière ouverture au plus tard ce jour-là. Sans ouverture passée, aucune étape n'est
+  // dépassée : `''` précède toute date.
+  const derniereOuverture = (jour: string): string =>
+    planning.etapes
+      .map((etape) => ouvertureDe(etape, depart))
+      .filter((ouverture) => ouverture <= jour)
+      .sort()
+      .at(-1) ?? '';
+  const derniere = derniereOuverture(aujourdhui);
+  const derniereAuDepart = derniereOuverture(depart);
   return planning.etapes.map((etape): EtapeDuSemestre => {
     const ouverture = ouvertureDe(etape, depart);
     const citees = new Set(etape.modules);
@@ -133,8 +141,27 @@ export function etapesDuSemestre(
       boites,
       sures,
       retard,
+      avantLArrivee: ouverture < derniereAuDepart,
     };
   });
+}
+
+/**
+ * Le chapitre que « Lernen » ouvre pour cette étape (M13-D2) : le premier de ses modules de cartes,
+ * dans l'ordre où elle les cite, qui a encore une carte neuve au sens choisi ; sinon le premier.
+ * `undefined` si elle ne cite aucun module de cartes.
+ */
+export function chapitreDeLEtape(
+  cours: CoursPrepare,
+  etape: EtapeDePlanning,
+  etats: ReadonlyMap<string, EtatUnite>,
+  sens: SensChoisi,
+): string | undefined {
+  const connus = new Set(cours.chapitres.map(({ id }) => id));
+  const chapitres = etape.modules.filter((module) => connus.has(module));
+  const aDuNeuf = (chapitre: string): boolean =>
+    unitesDuChoix(cours, chapitre, sens).some(({ id }) => etatDe(etats, id).boite === 0);
+  return chapitres.find(aDuNeuf) ?? chapitres[0];
 }
 
 /** Un jour `AAAA-MM-JJ` en `JJ.MM.AAAA`, comme la notice allemande. */

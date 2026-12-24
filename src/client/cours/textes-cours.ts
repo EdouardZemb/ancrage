@@ -25,6 +25,11 @@ const de = {
   onglet_progression: 'Fortschritt',
 
   // La séance du jour (M2) : ce qui est dû aujourd'hui, de tous les types, puis des cartes neuves.
+  // L'accueil, tant que la personne n'a encore rien répondu dans ce cours (M13-D6).
+  heute_willkommen:
+    'Willkommen! Hier wartet jeden Tag eine kurze Runde: zuerst, was du wiederholen sollst, dann ein paar neue Karten.',
+  heute_willkommen_plan:
+    'Neue Karten kommen zuerst aus der aktuellen Etappe. Den ganzen Plan findest du unter «{plan}».',
   heute_compte: '{dues} fällig · {neues} neu',
   heute_progression: '{faites} beantwortet · {restantes} offen',
   heute_fin: 'Runde geschafft!',
@@ -65,6 +70,8 @@ const de = {
   planning_sicher: '{sures}/{total} sicher',
   planning_retard_1: '1 neue Karte zum Nachholen',
   planning_retard_n: '{n} neue Karten zum Nachholen',
+  planning_avant: 'Vor deinem Start: kommt nach und nach in «{heute}»',
+  planning_lernen: 'Lernen: {etape}',
 
   // Le pré-test d'une étape, de un à trois jours avant son ouverture (M4, B-D15). Une erreur n'y
   // est pas une faute : aucun compte de justes.
@@ -286,6 +293,7 @@ const de = {
   examen_avec_modules: 'auch Fragen aus: {modules}',
   examen_alle: 'Alle',
   examen_keine: 'Keine',
+  examen_bisher: 'Bisher behandelt',
   examen_starten: 'Prüfung starten',
   examen_frage: 'Frage {n} / {total} · {beantwortet} beantwortet',
   examen_abgeben: 'Abgeben',
@@ -362,6 +370,10 @@ const fr: Record<CleTexteCours, string> = {
   onglet_feuilles: 'Fiches',
   onglet_progression: 'Progrès',
 
+  heute_willkommen:
+    'Bienvenue ! Une courte séance t’attend ici chaque jour : d’abord ce que tu dois revoir, puis quelques nouvelles cartes.',
+  heute_willkommen_plan:
+    'Les nouvelles cartes viennent d’abord de l’étape en cours. Tout le programme est sous « {plan} ».',
   heute_compte: '{dues} à revoir · {neues} nouvelles',
   heute_progression: '{faites} répondues · {restantes} restantes',
   heute_fin: 'Séance terminée !',
@@ -401,6 +413,8 @@ const fr: Record<CleTexteCours, string> = {
   planning_sicher: 'acquises : {sures}/{total}',
   planning_retard_1: '1 nouvelle carte à rattraper',
   planning_retard_n: '{n} nouvelles cartes à rattraper',
+  planning_avant: 'Avant ton arrivée : vient peu à peu dans « {heute} »',
+  planning_lernen: 'Apprendre : {etape}',
 
   heute_pretest_angebot:
     '« {etape} » commence bientôt. Un petit test préalable, avant d’apprendre les cartes ?',
@@ -589,6 +603,7 @@ const fr: Record<CleTexteCours, string> = {
   examen_avec_modules: 'aussi des questions de : {modules}',
   examen_alle: 'Tous',
   examen_keine: 'Aucun',
+  examen_bisher: 'Déjà abordés',
   examen_starten: 'Commencer l’examen',
   examen_frage: 'Question {n} / {total} · répondues : {beantwortet}',
   examen_abgeben: 'Rendre',

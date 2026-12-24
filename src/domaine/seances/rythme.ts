@@ -10,19 +10,21 @@ import { modulesFermes, ouvertureDe } from './planning.js';
 
 /*
  * Le rythme des cartes neuves d'un cours qui a un planning (M4, B-D2 à B-D6) : « Heute » les tire
- * des modules ouverts, dans l'ordre du planning, à raison de ce qui est ouvert réparti sur les
- * jours qui restent avant l'horizon. Sans planning, rien ne change (B-D1). Le domaine ne lit ni
- * l'horloge ni le hasard : le jour est un paramètre.
+ * des modules ouverts, l'étape la plus récente d'abord (M13-D1), à raison de ce qui est ouvert
+ * réparti sur les jours qui restent avant l'horizon. Sans planning, rien ne change (B-D1). Le
+ * domaine ne lit ni l'horloge ni le hasard : le jour est un paramètre.
  */
 
 /** L'horizon après la dernière ouverture : le pas d'un planning relatif (B-D4). */
 export const JOURS_APRES_LA_DERNIERE_ETAPE = 7;
 
 /**
- * Les unités des modules ouverts, dans l'ordre où « Heute » tire ses cartes neuves (B-D2) : les
- * modules des étapes ouvertes, étape après étape et dans l'ordre où chacune les cite, puis ceux
- * qu'aucune étape ne nomme, dans l'ordre du cours. Dans un module, les unités directes dans l'ordre
- * du cours, puis ses inverses. Un module que seules des étapes fermées citent n'y est pas.
+ * Les unités des modules ouverts, dans l'ordre où « Heute » tire ses cartes neuves (M13-D1, qui
+ * remplace l'ordre de B-D2) : les modules des étapes ouvertes, de la plus récente à la plus
+ * ancienne et dans l'ordre où chacune les cite, puis ceux qu'aucune étape ne nomme, dans l'ordre du
+ * cours. Ce que la classe étudie passe ainsi avant le retard. Dans un module, les unités directes
+ * dans l'ordre du cours, puis ses inverses. Un module que seules des étapes fermées citent n'y est
+ * pas.
  */
 export function unitesDuPlanning<U extends { module: string; sens: Sens }>(
   planning: Planning,
@@ -32,10 +34,15 @@ export function unitesDuPlanning<U extends { module: string; sens: Sens }>(
 ): U[] {
   const fermes = modulesFermes(planning, depart, aujourdhui);
   const rang = new Map<string, number>();
-  for (const etape of planning.etapes) {
-    const ouverte = ouvertureDe(etape, depart) <= aujourdhui;
-    for (const module of etape.modules) {
-      if (ouverte && !rang.has(module)) rang.set(module, rang.size);
+  // La plus récente d'abord ; le même jour, la dernière du planning, celle qu'`etapeEnCours` rend.
+  const ouvertes = planning.etapes
+    .map((etape) => ({ modules: etape.modules, ouverture: ouvertureDe(etape, depart) }))
+    .filter(({ ouverture }) => ouverture <= aujourdhui)
+    .reverse()
+    .sort((a, b) => joursEntre(a.ouverture, b.ouverture));
+  for (const { modules } of ouvertes) {
+    for (const module of modules) {
+      if (!rang.has(module)) rang.set(module, rang.size);
     }
   }
   for (const { module } of unites) {

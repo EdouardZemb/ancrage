@@ -15,10 +15,10 @@
  * changent (M2-P6) ; après la première réponse, elle ne suit plus le journal, comme une séance de
  * cartes.
  *
- * Avec un planning (M4), les cartes neuves viennent des modules ouverts, dans l'ordre du planning
- * et sans égard au chapitre choisi dans Karteikarten (B-D2), à un rythme calculé : ce qui est
- * ouvert se répartit sur les jours avant l'ouverture suivante, `nouvelles_par_seance` restant un
- * plafond (B-D3, `neuvesDuJour`). Ce qui est dû reste dû (A1-D7). Le compte à rebours avant
+ * Avec un planning (M4), les cartes neuves viennent des modules ouverts, l'étape la plus récente
+ * d'abord (M13-D1), sans égard au chapitre choisi dans Karteikarten (B-D2), à un rythme calculé :
+ * ce qui est ouvert se répartit sur les jours avant l'ouverture suivante, `nouvelles_par_seance`
+ * restant un plafond (B-D3, `neuvesDuJour`). Ce qui est dû reste dû (A1-D7). Le compte à rebours avant
  * l'examen se dit sur les trois écrans de l'onglet, sans lien avec le planning (A1-D8).
  *
  * À une étape de révision (M4, C-D8), la séance mêle aux dues et aux cartes neuves des révisions :
@@ -540,6 +540,14 @@ export function Heute() {
 
   return (
     <section>
+      {/* L'accueil, avant la toute première réponse (M13-D6) : le journal le dit, rien n'est gardé. */}
+      {evenements.length === 0 && avantLePremierGeste && (
+        <p>
+          {t.heute_willkommen}
+          {planning !== undefined &&
+            ` ${formater(t.heute_willkommen_plan, { plan: t.onglet_planning })}`}
+        </p>
+      )}
       {offre}
       <div class="controls">
         <span class="progressline">

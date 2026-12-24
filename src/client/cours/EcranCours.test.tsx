@@ -639,7 +639,13 @@ describe('EcranCours', () => {
       `ancrage.preferences.${ALICE}.${ID}`,
       JSON.stringify({
         cartes: { chapitre: CHAPITRE_1, sens: 'direct', saisie: true, saisieChoisie: false },
-        examen: { chapitres: [CHAPITRE_2], taille: 20, chrono: false, avecModules: false },
+        examen: {
+          chapitres: [CHAPITRE_2],
+          chapitresChoisis: true,
+          taille: 20,
+          chrono: false,
+          avecModules: false,
+        },
       }),
     );
     // Ce que le journal de l'appareil contient à chaque synchronisation.

@@ -62,7 +62,12 @@ function contexteDe(
   const contexte = contexteDeTest({ cours: options.cours });
   contexte.preferences = {
     ...contexte.preferences,
-    examen: { ...contexte.preferences.examen, taille: 20, ...options.examen },
+    examen: {
+      ...contexte.preferences.examen,
+      taille: 20,
+      chapitresChoisis: options.examen?.chapitres !== undefined,
+      ...options.examen,
+    },
   };
   return contexte;
 }
@@ -308,13 +313,19 @@ describe('Examen', () => {
       const derniere = () => vi.mocked(contexte.changerPreferences).mock.lastCall?.[0].examen;
 
       fireEvent.click(screen.getByRole('checkbox', { name: '1 · Anfangskapitel' }));
-      expect(derniere()).toEqual({ ...base, chapitres: [CHAPITRE_2] });
+      expect(derniere()).toEqual({ ...base, chapitres: [CHAPITRE_2], chapitresChoisis: true });
       fireEvent.click(screen.getByRole('checkbox', { name: /Zeitlimit/ }));
-      expect(derniere()).toEqual({ ...base, chapitres: [CHAPITRE_2], chrono: false });
+      expect(derniere()).toEqual({
+        ...base,
+        chapitres: [CHAPITRE_2],
+        chapitresChoisis: true,
+        chrono: false,
+      });
       fireEvent.click(screen.getByRole('checkbox', { name: /Schemata/ }));
       expect(derniere()).toEqual({
         ...base,
         chapitres: [CHAPITRE_2],
+        chapitresChoisis: true,
         chrono: false,
         avecModules: false,
       });
@@ -337,7 +348,7 @@ describe('Examen', () => {
 
       expect(contexte.changerPreferences).toHaveBeenLastCalledWith({
         ...contexte.preferences,
-        examen: { ...contexte.preferences.examen, chapitres: [] },
+        examen: { ...contexte.preferences.examen, chapitres: [], chapitresChoisis: true },
       });
       expect(coches()).toEqual([false, false]);
       expect(depart.disabled).toBe(true);
@@ -349,7 +360,11 @@ describe('Examen', () => {
 
       expect(contexte.changerPreferences).toHaveBeenLastCalledWith({
         ...contexte.preferences,
-        examen: { ...contexte.preferences.examen, chapitres: [CHAPITRE_1, CHAPITRE_2] },
+        examen: {
+          ...contexte.preferences.examen,
+          chapitres: [CHAPITRE_1, CHAPITRE_2],
+          chapitresChoisis: true,
+        },
       });
       expect(coches()).toEqual([true, true]);
       expect(depart.disabled).toBe(false);
@@ -377,6 +392,88 @@ describe('Examen', () => {
       const cartes = etiquettes.filter((vue) => vue.includes('Kap.'));
       expect(cartes.length).toBeGreaterThan(0);
       expect(cartes.every((vue) => vue.endsWith('Kap. 2'))).toBe(true);
+    });
+
+    describe('avec un planning (M13-D4, M13-D5)', () => {
+      const SCHEMA = 'sc000001';
+      // Le 17/10, l'étape du chapitre 1 est ouverte ; celle du chapitre 2 et du schéma, à venir.
+      const coursPlanifie = {
+        ...coursServiDeTest(),
+        planning: {
+          etapes: [
+            { titre: 'Woche 1', seance: '2026-10-10', modules: [CHAPITRE_1] },
+            { titre: 'Woche 2', seance: '2026-10-24', modules: [CHAPITRE_2, SCHEMA] },
+          ],
+        },
+      } as CoursServi;
+      const coches = () =>
+        screen
+          .getAllByRole('checkbox', { name: /^\d · / })
+          .map((c) => (c as HTMLInputElement).checked);
+      const annexes = () => screen.getByRole('checkbox', { name: /^auch Fragen aus: / });
+      const libelleDesAnnexes = () => annexes().closest('label')?.textContent?.trim();
+
+      it('au_depart_les_chapitres_des_etapes_ouvertes_et_bisher_y_revient', () => {
+        const contexte = contexteDeTest({ cours: coursPlanifie });
+        rendreDansUnCoursVivant(<Examen />, contexte);
+        const derniere = () => vi.mocked(contexte.changerPreferences).mock.lastCall?.[0].examen;
+
+        expect(coches()).toEqual([true, false]);
+        expect(libelleDesAnnexes()).toBe('auch Fragen aus: Berichte, Grammatik, Arbeitsblätter');
+        // Un autre réglage ne fait pas du départ un choix.
+        fireEvent.click(screen.getByRole('checkbox', { name: /Zeitlimit/ }));
+        expect(derniere()?.chapitresChoisis).toBe(false);
+
+        // Un chapitre à venir : la personne prend de l'avance, le schéma revient.
+        fireEvent.click(screen.getByRole('checkbox', { name: /^2 · / }));
+        expect(coches()).toEqual([true, true]);
+        expect(derniere()).toMatchObject({
+          chapitres: [CHAPITRE_1, CHAPITRE_2],
+          chapitresChoisis: true,
+        });
+        expect(libelleDesAnnexes()).toContain('Schemata');
+
+        cliquer(t.examen_bisher);
+        expect(coches()).toEqual([true, false]);
+        expect(derniere()?.chapitresChoisis).toBe(false);
+      });
+
+      it('au_depart_ni_carte_ni_schema_d_une_etape_a_venir', () => {
+        rendreDansUnCoursVivant(<Examen />, contexteDeTest({ cours: coursPlanifie }));
+        demarrer();
+        const total = Number(/\/ (\d+)/.exec(progression() ?? '')?.[1]);
+        expect(total).toBeGreaterThan(10);
+        for (let i = 0; i < total; i++) {
+          expect(etiquette()).not.toMatch(/Kap\. 2|Schema/);
+          sauter();
+        }
+      });
+
+      it('le_depart_suit_le_planning_un_choix_reste', () => {
+        const cochesLe = (aujourdhui: string, examen: Partial<Preferences['examen']> = {}) => {
+          const contexte = contexteDeTest({ cours: coursPlanifie, aujourdhui });
+          Object.assign(contexte.preferences.examen, examen);
+          const vue = rendreDansLeCours(<Examen />, contexte);
+          const lues = coches();
+          vue.unmount();
+          return lues;
+        };
+        expect(cochesLe('2026-10-23')).toEqual([true, false]);
+        expect(cochesLe('2026-10-24')).toEqual([true, true]);
+        const choix = { chapitres: [CHAPITRE_1], chapitresChoisis: true };
+        expect(cochesLe('2026-10-24', choix)).toEqual([true, false]);
+      });
+
+      it('bisher_absent_quand_tout_est_ouvert_ou_sans_planning', () => {
+        const bisher = () => screen.queryByRole('button', { name: t.examen_bisher });
+        const contexte = contexteDeTest({ cours: coursPlanifie, aujourdhui: '2026-10-24' });
+        rendreDansLeCours(<Examen />, contexte);
+        expect(bisher()).toBeNull();
+        cleanup();
+        rendreDansLeCours(<Examen />, contexteDeTest());
+        expect(bisher()).toBeNull();
+        expect(coches()).toEqual([true, true]);
+      });
     });
 
     it('modules_decoches_pas_de_question_de_module', () => {
@@ -1597,7 +1694,7 @@ describe('Examen par manuel', () => {
     ]);
     expect(contexte.changerPreferences).toHaveBeenLastCalledWith({
       ...contexte.preferences,
-      examen: { ...contexte.preferences.examen, chapitres: [CHAPITRE_1] },
+      examen: { ...contexte.preferences.examen, chapitres: [CHAPITRE_1], chapitresChoisis: true },
     });
 
     fireEvent.click(screen.getByRole('button', { name: t.examen_keine }));

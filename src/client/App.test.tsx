@@ -633,6 +633,8 @@ describe('démarrage', () => {
 describe('connexion', () => {
   it('connexion_d_une_autre_personne_reserve_la_base', async () => {
     const base = await appareilDAlice();
+    marquerLesNouveautesVues(ALICE);
+    marquerLesNouveautesVues(BERTHE);
     // La session d'Alice a expiré ; Berthe prend le téléphone et se connecte.
     serveur.prochaineSession = BERTHE_FR;
     history.replaceState(null, '', '/connexion');
@@ -658,6 +660,9 @@ describe('connexion', () => {
     expect(await listeLocale(base, ALICE)).toBeUndefined();
     expect(await evenementsDuCours(base, ALICE, ID)).toEqual([]);
     expect(localStorage.getItem(clePreferences(ALICE))).toBeNull();
+    // La marque des nouveautés suit la même règle : celle de Berthe reste (A1-D4).
+    expect(nouveauteVue(ALICE)).toBe(0);
+    expect(nouveauteVue(BERTHE)).toBe(NOUVEAUTES.at(-1)?.numero);
     expect(await fileDuCours(base, ALICE, ID)).toHaveLength(1);
     // Le blocage levé, la synchronisation de Berthe aboutit.
     await waitFor(() =>

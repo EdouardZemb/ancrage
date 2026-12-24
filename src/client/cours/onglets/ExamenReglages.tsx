@@ -12,12 +12,13 @@ import {
   examenAvecMotsPossible,
   modulesDeLExamen,
 } from '../../../domaine/seances/examen.js';
+import type { Passage } from '../../../domaine/seances/examen-garde.js';
 import { modulesFermes } from '../../../domaine/seances/planning.js';
 import { titreDeDivision } from '../composants-cours.js';
 import { useCours } from '../contexte-cours.js';
 import { usePlanningDuCours } from '../planning-du-cours.js';
 import { formater } from '../textes-cours.js';
-import { libelleDuGroupe, type Passage } from './examen-libelles.js';
+import { libelleDuGroupe } from './examen-libelles.js';
 
 export const MS_PAR_MINUTE = 60_000;
 

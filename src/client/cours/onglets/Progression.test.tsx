@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { cleanup, screen } from '@testing-library/preact';
+import { cleanup, fireEvent, screen } from '@testing-library/preact';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   coursAvecChampsDeCarte,
@@ -280,6 +280,67 @@ describe('Progression', () => {
     expect(screen.queryByText('02.10.2026')).toBeNull();
     expect(screen.queryByText('01.10.2026')).toBeNull();
     expect(screen.queryByText(/Noch keine Probeprüfung/)).toBeNull();
+  });
+
+  it('une_pruefung_ouvre_ses_fautes_avec_la_bonne_reponse', () => {
+    // Une remise : trois réponses, une par milliseconde, puis l'examen. Une unité n'est plus au cours.
+    const instant = (ms: number) => `2026-10-16T09:00:00.00${ms}+02:00`;
+    const remise = [
+      ['c1000001', false],
+      ['c1000002', true],
+      ['zz000000', false],
+    ].map(([unite, juste], i) => ({
+      ...reponseDeTest(i, unite as string, juste as boolean, '2026-10-16'),
+      repondu_a: instant(i + 1),
+    }));
+    const evenements = [
+      ...remise,
+      { ...examen(9, '2026-10-16', { points: 1, questions: 4 }), repondu_a: instant(4) },
+      examen(10, '2026-10-15', { points: 20, questions: 20 }),
+    ];
+    rendreDansLeCours(<Progression />, contexteDeTest({ evenements }));
+
+    // Une Prüfung sans faute n'a pas de bouton.
+    const [bouton, ...reste] = screen.getAllByRole('button', { name: /^Fehler ansehen/ });
+    expect(reste).toHaveLength(0);
+    expect(bouton.textContent).toBe('Fehler ansehen (3)');
+    expect(bouton.getAttribute('aria-expanded')).toBe('false');
+    const zone = document.getElementById(bouton.getAttribute('aria-controls') ?? '');
+    expect(zone?.hidden).toBe(true);
+
+    fireEvent.click(bouton);
+
+    expect(bouton.getAttribute('aria-expanded')).toBe('true');
+    expect(zone?.hidden).toBe(false);
+    expect(Array.from(zone?.querySelectorAll('li b') ?? []).map((b) => b.textContent)).toEqual([
+      'Herz',
+    ]);
+    // La question sans réponse au journal et l'unité que le cours n'a plus se comptent.
+    expect(zone?.textContent).toContain('Ohne Einzelheiten: 2');
+
+    fireEvent.click(bouton);
+    expect(zone?.hidden).toBe(true);
+  });
+
+  it('les_fautes_d_une_pruefung_montrent_aussi_les_phrases_a_trou_et_les_mots_a_corriger', () => {
+    const instant = (ms: number) => `2026-10-16T09:00:00.00${ms}+02:00`;
+    const evenements = [
+      ...['fb000011', 'fb000012'].map((unite, i) => ({
+        ...reponseDeTest(i, unite, false, '2026-10-16'),
+        repondu_a: instant(i + 1),
+      })),
+      { ...examen(9, '2026-10-16', { points: 0, questions: 2 }), repondu_a: instant(3) },
+    ];
+    rendreDansLeCours(<Progression />, contexteDeTest({ evenements }));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Fehler ansehen (2)' }));
+
+    const lignes = screen.getAllByRole('listitem').map((ligne) => ligne.textContent);
+    expect(lignes[0]).toContain('Die Vorsilbe ___ bedeutet schnell.');
+    expect(lignes[0]).toContain('tachy-');
+    expect(lignes[1]).toContain('Tachykardi');
+    expect(lignes[1]).toContain('Tachykardie');
+    expect(screen.queryByText(/Ohne Einzelheiten/)).toBeNull();
   });
 
   it('cours_en_francais_libelles_dates_et_note_en_francais', () => {

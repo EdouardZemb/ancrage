@@ -20,6 +20,7 @@
 
 import { appeler, compteSupprime, ErreurApi, type Moi, supprimerSonCompte } from './api.js';
 import { choisirApparence } from './apparence.js';
+import { effacerPassages } from './cours/passage-garde.js';
 import { effacerPreferences } from './cours/preferences.js';
 import { annulerSynchrosProgrammees } from './declencheurs.js';
 import { ErreurReponsesEnAttente, type MotifDeLAttente } from './erreurs.js';
@@ -177,6 +178,7 @@ export async function avecSynchronisationsSuspendues<T>(
  */
 export async function adopterPersonne(base: BaseLocale | undefined, moi: Moi): Promise<boolean> {
   effacerPreferences(moi.id);
+  effacerPassages(moi.id);
   effacerLesNouveautesVues(moi.id);
   if (base === undefined) return true;
   let reservee = true;
@@ -326,6 +328,7 @@ async function effacerLAppareil(
   } finally {
     // Ce qui ne dépend pas du stockage s'efface même s'il refuse : la session est déjà fermée.
     effacerPreferences();
+    effacerPassages();
     choisirApparence('telephone');
     effacerLesNouveautesVues();
     await effacerLApplication(environnement);

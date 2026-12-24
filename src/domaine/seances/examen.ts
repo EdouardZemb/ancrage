@@ -287,6 +287,14 @@ export function elementDeQuestion(question: QuestionExamen): string {
   }
 }
 
+/**
+ * L'identifiant qui retrouve la question dans le cours : l'unité qui reçoit sa réponse, avec le sens
+ * d'une carte, ou l'élément du cours quand elle n'en a pas (un jeton).
+ */
+export function idDeQuestion(question: QuestionExamen): string {
+  return uniteDeQuestion(question) ?? elementDeQuestion(question);
+}
+
 interface QuestionTiree {
   /** Deux questions de même clé sont un doublon (`used` du prototype). */
   cle: string;
@@ -417,7 +425,7 @@ function reponsesDePhrase(question: QuestionExamen): string[] {
  * la réponse d'aucune phrase à trou de l'examen, et aucun de ses trous celle d'une autre question :
  * il s'écrit donc une fois toutes les questions tirées.
  */
-function avecContextes(questions: readonly QuestionExamen[]): QuestionExamen[] {
+export function avecContextes(questions: readonly QuestionExamen[]): QuestionExamen[] {
   const attendues = questions.map(reponseAttendue);
   const desTrous = questions.flatMap(reponsesDePhrase);
   return questions.map((question) =>

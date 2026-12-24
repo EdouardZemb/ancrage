@@ -104,6 +104,40 @@ it('une_etape_deja_la_ne_se_double_pas', () => {
   expect(pile).toHaveLength(2);
 });
 
+it('rechargee_la_page_defait_l_etape_que_plus_rien_n_occupe', () => {
+  pile.push({ chemin: '/cours/c/feuilles', etat: { etape: true } });
+  rang = 2;
+
+  render(<Ecran ouvert={false} fermer={vi.fn()} />);
+
+  expect(rang).toBe(1);
+});
+
+it('avancer_vers_une_etape_fermee_revient_a_l_ecran', () => {
+  const fermer = vi.fn();
+  const { rerender } = render(<Ecran ouvert={true} fermer={fermer} />);
+  aller(1);
+  rerender(<Ecran ouvert={false} fermer={fermer} />);
+
+  aller(2);
+
+  expect(rang).toBe(1);
+  expect(fermer).toHaveBeenCalledTimes(1);
+});
+
+it('fermee_avant_que_le_retour_n_aboutisse_l_etape_ne_se_defait_qu_une_fois', () => {
+  // Dans un navigateur, `back` n'aboutit qu'après le rendu de l'écran fermé.
+  vi.mocked(history.back).mockImplementation(() => {});
+  const fermer = vi.fn();
+  const { rerender } = render(<Ecran ouvert={true} fermer={fermer} />);
+  fireEvent.click(screen.getByRole('button', { name: 'zu' }));
+  rerender(<Ecran ouvert={false} fermer={fermer} />);
+
+  aller(1);
+
+  expect(history.back).toHaveBeenCalledTimes(1);
+});
+
 it('demonte_l_ecran_n_ecoute_plus', () => {
   const fermer = vi.fn();
   const { unmount } = render(<Ecran ouvert={true} fermer={fermer} />);

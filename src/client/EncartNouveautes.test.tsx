@@ -1,0 +1,91 @@
+// @vitest-environment happy-dom
+import { cleanup, fireEvent, screen, within } from '@testing-library/preact';
+import { afterEach, expect, it, vi } from 'vitest';
+import type { Moi } from './api.js';
+import { contexteAppDeTest, dansLApp, rendreDansLApp } from './contexte.fixture.js';
+import { EncartNouveautes, ToutesLesNouveautes } from './EncartNouveautes.js';
+import { textes } from './textes.js';
+
+// Une liste inventée : la vraie change à chaque version.
+vi.mock('./nouveautes.js', async (original) => {
+  const reel = await original<typeof import('./nouveautes.js')>();
+  const entree = (numero: number, notice?: string) => ({
+    numero,
+    comptesAvant: '2027-01-11',
+    ...(notice === undefined ? {} : { notice }),
+    lignes: { de: [`Neuheit ${numero}`], fr: [`Nouveauté ${numero}`] },
+  });
+  return { ...reel, NOUVEAUTES: [entree(1, '2026-12-23'), entree(2)] };
+});
+
+const { de, fr } = textes;
+const MOI: Moi = {
+  id: 'p-lernende',
+  nomAffiche: 'Lernende Test',
+  langue: 'fr',
+  proprietaire: false,
+  creeLe: '2026-10-12T08:00:00.000Z',
+};
+const marquer = (numero: number) =>
+  localStorage.setItem(`ancrage.nouveautes.${MOI.id}`, String(numero));
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  localStorage.clear();
+});
+
+it('l_encart_montre_la_derniere_et_dit_la_notice_manquee', () => {
+  rendreDansLApp(<EncartNouveautes langue="de" />, contexteAppDeTest({ moi: MOI }));
+
+  // Dans la langue demandée, et non celle de la personne.
+  const encart = within(screen.getByRole('region', { name: de.nouveautes_titre }));
+  expect(encart.getAllByRole('listitem').map((ligne) => ligne.textContent)).toEqual(['Neuheit 2']);
+  const lien = encart.getByRole('link', { name: de.nouveautes_lire_la_notice });
+  expect(lien.getAttribute('href')).toBe('/confidentialite');
+});
+
+it('sans_changement_de_la_notice_l_encart_n_en_parle_pas', () => {
+  marquer(1);
+  rendreDansLApp(<EncartNouveautes langue="de" />, contexteAppDeTest({ moi: MOI }));
+
+  expect(screen.getByText('Neuheit 2')).toBeTruthy();
+  expect(screen.queryByRole('link')).toBeNull();
+});
+
+it('il_ne_surgit_pas_apres_le_montage', () => {
+  // La date de création arrive en pleine séance (le réseau revient) : rien ne bouge à l'écran.
+  const sansDate: Moi = { ...MOI, creeLe: undefined };
+  const { rerender } = rendreDansLApp(
+    <EncartNouveautes langue="de" />,
+    contexteAppDeTest({ moi: sansDate }),
+  );
+  rerender(dansLApp(<EncartNouveautes langue="de" />, contexteAppDeTest({ moi: MOI })));
+
+  expect(screen.queryByRole('region')).toBeNull();
+});
+
+it('stockage_bloque_il_s_affiche_et_se_ferme', () => {
+  const bloque = () => {
+    throw new Error('données bloquées');
+  };
+  vi.stubGlobal('localStorage', { getItem: bloque, setItem: bloque });
+  rendreDansLApp(<EncartNouveautes langue="de" />, contexteAppDeTest({ moi: MOI }));
+
+  fireEvent.click(screen.getByRole('button', { name: de.nouveautes_compris }));
+  expect(screen.queryByRole('region')).toBeNull();
+  vi.unstubAllGlobals();
+});
+
+it('le_compte_les_garde_toutes_la_plus_recente_d_abord', () => {
+  marquer(2);
+  rendreDansLApp(<ToutesLesNouveautes />, contexteAppDeTest({ moi: MOI }));
+
+  expect(screen.getByText(fr.nouveautes_titre).tagName).toBe('SUMMARY');
+  expect(screen.getAllByRole('listitem').map((ligne) => ligne.textContent)).toEqual([
+    'Nouveauté 2',
+    'Nouveauté 1',
+  ]);
+  // La notice, sous la seule nouveauté qui l'annonce.
+  expect(screen.getAllByText(fr.nouveautes_notice)).toHaveLength(1);
+});

@@ -29,6 +29,7 @@ import type { SeanceCartes } from '../../domaine/seances/cartes.js';
 import { ErreurApi, type LectureDuCours, lireCours } from '../api.js';
 import { LienInterne, MessageErreur, Rattrapage } from '../composants.js';
 import { useApp } from '../contexte.js';
+import { EncartNouveautes } from '../EncartNouveautes.js';
 import { messageDErreur, sessionPerdue } from '../erreurs.js';
 import { cheminDuCours, naviguer } from '../routeur.js';
 import { declarerSeance } from '../seance.js';
@@ -65,7 +66,7 @@ import { Quiz } from './onglets/Quiz.js';
 import { Schemas } from './onglets/Schemas.js';
 import { Textes } from './onglets/Textes.js';
 import { ecrirePreferences, lirePreferences, type Preferences } from './preferences.js';
-import { type CleTexteCours, formater, textesDuCours } from './textes-cours.js';
+import { type CleTexteCours, formater, langueDuCours, textesDuCours } from './textes-cours.js';
 import { type Progression, useProgression } from './useProgression.js';
 import { useSaisies } from './useSaisies.js';
 import { useSignalements } from './useSignalements.js';
@@ -318,6 +319,7 @@ function CoursOuvert(props: {
 
   return (
     <div class="cours" lang={cours.cours.langue}>
+      <EncartNouveautes langue={langueDuCours(cours.cours.langue)} />
       <header class="top">
         <h2 class="titre-cours">{cours.cours.titre}</h2>
         <span class="save" data-testid="etat-synchro">

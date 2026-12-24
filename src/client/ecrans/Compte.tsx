@@ -3,6 +3,7 @@ import { nomAfficheValide } from '../../domaine/nom-affiche.js';
 import { listerCours, modifierMoi } from '../api.js';
 import { LienInterne, MessageErreur } from '../composants.js';
 import { useAction, useApp, useChargement } from '../contexte.js';
+import { ToutesLesNouveautes } from '../EncartNouveautes.js';
 import { signalerNom } from '../passkeys-signal.js';
 import { cheminDOuverture } from '../routeur.js';
 import { declarerSeance } from '../seance.js';
@@ -16,7 +17,7 @@ import { SectionDonnees, useActionDonnees } from './CompteDonnees.js';
  * qu'elle peut changer, la langue de l'interface, les liens vers ses appareils et l'administration
  * (propriétaire seulement), la déconnexion (`SectionDeconnexion`), et ses données (1e-D4, 1e-D5) :
  * leur export, et la suppression du compte (`SectionDonnees`). L'en-tête de l'application y mène
- * depuis tout écran.
+ * depuis tout écran. Les nouveautés de l'application s'y relisent (A1-D7).
  *
  * Le nom affiché (1e-D6) suit la règle du serveur, appliquée avant la requête (`nomAfficheValide`).
  * Une fois enregistré, il devient celui de l'écran et de l'appareil (`definirMoi`), et le
@@ -161,6 +162,8 @@ export function Compte() {
           </button>
         ))}
       </fieldset>
+
+      <ToutesLesNouveautes />
 
       <SectionDeconnexion moi={moi} etat={deconnexion} occupe={occupe} />
       <SectionDonnees moi={moi} action={donneesAction} occupe={occupe} />

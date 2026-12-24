@@ -8,6 +8,7 @@ import { appeler, type ReponseOptions } from '../api.js';
 import { MessageErreur } from '../composants.js';
 import { useAction, useApp } from '../contexte.js';
 import { demanderPasskey } from '../erreurs.js';
+import { marquerLesNouveautesVues } from '../nouveautes.js';
 import { naviguer } from '../routeur.js';
 import { avecSynchronisationsSuspendues } from '../session-locale.js';
 import { baseDeLaPage } from '../stockage/base-de-la-page.js';
@@ -55,7 +56,9 @@ export function Invitation(props: { jeton: string }) {
           langue,
           reponse,
         });
-        await actualiserMoi();
+        const moi = await actualiserMoi();
+        // Un compte neuf n'a jamais connu l'application sans ses nouveautés (A1-D3).
+        if (moi !== undefined) marquerLesNouveautesVues(moi.id);
         // Remplace l'entrée de l'historique : l'adresse porte le jeton, déjà consommé.
         naviguer('/', { remplacer: true });
       });

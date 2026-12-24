@@ -152,6 +152,11 @@ export interface Moi {
   nomAffiche: string;
   langue: Langue;
   proprietaire: boolean;
+  /**
+   * La date ISO de la création du compte. Absente d'un serveur d'avant le lot A1, et d'une identité que
+   * l'application d'avant a rangée sur l'appareil (A1-D5).
+   */
+  creeLe?: string;
 }
 
 /** Un cours de la liste : le titre vient de l'API, jamais du code du client. */

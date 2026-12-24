@@ -23,6 +23,8 @@ export interface PersonneConnectee {
   nomAffiche: string;
   langue: Langue;
   proprietaire: boolean;
+  /** La date ISO de la création du compte. */
+  creeLe: string;
   /** Les identifiants de ses groupes, relus à chaque requête. */
   groupes: string[];
   sessionId: string;
@@ -126,6 +128,7 @@ export function enregistrerSessions(
       nomAffiche: personne.nomAffiche,
       langue: personne.langue,
       proprietaire: personne.proprietaire,
+      creeLe: personne.creeLe,
       groupes: depot.groupesDe(personne.id),
       sessionId: session.id,
     };

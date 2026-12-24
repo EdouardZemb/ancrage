@@ -21,6 +21,7 @@ import { formater, TEXTES_COURS } from './cours/textes-cours.js';
 import { annulerSynchrosProgrammees } from './declencheurs.js';
 import { Appareils } from './ecrans/Appareils.js';
 import { lireNoticeLocale } from './notice-locale.js';
+import { marquerLesNouveautesVues, NOUVEAUTES, nouveauteVue } from './nouveautes.js';
 import { identifiantUtilisateur } from './passkeys-signal.js';
 import { json } from './reponse.fixture.js';
 import { destinationDeLAccueil, naviguer, rechargerSur } from './routeur.js';
@@ -632,6 +633,8 @@ describe('démarrage', () => {
 describe('connexion', () => {
   it('connexion_d_une_autre_personne_reserve_la_base', async () => {
     const base = await appareilDAlice();
+    marquerLesNouveautesVues(ALICE);
+    marquerLesNouveautesVues(BERTHE);
     // La session d'Alice a expiré ; Berthe prend le téléphone et se connecte.
     serveur.prochaineSession = BERTHE_FR;
     history.replaceState(null, '', '/connexion');
@@ -657,6 +660,9 @@ describe('connexion', () => {
     expect(await listeLocale(base, ALICE)).toBeUndefined();
     expect(await evenementsDuCours(base, ALICE, ID)).toEqual([]);
     expect(localStorage.getItem(clePreferences(ALICE))).toBeNull();
+    // La marque des nouveautés suit la même règle : celle de Berthe reste (A1-D4).
+    expect(nouveauteVue(ALICE)).toBe(0);
+    expect(nouveauteVue(BERTHE)).toBe(NOUVEAUTES.at(-1)?.numero);
     expect(await fileDuCours(base, ALICE, ID)).toHaveLength(1);
     // Le blocage levé, la synchronisation de Berthe aboutit.
     await waitFor(() =>
@@ -820,6 +826,7 @@ describe('connexion', () => {
 describe('déconnexion', () => {
   it('deconnexion_depuis_le_compte_vide_l_appareil', async () => {
     const base = await appareilDAlice();
+    marquerLesNouveautesVues(ALICE);
     serveur.session = ALICE_DE;
     await seDeconnecterDepuisLeCompte();
 
@@ -832,6 +839,7 @@ describe('déconnexion', () => {
     expect(await fileDuCours(base, ALICE, ID)).toEqual([]);
     expect(await coursLocal(base, ALICE, ID)).toBeUndefined();
     expect(localStorage.getItem(clePreferences(ALICE))).toBeNull();
+    expect(nouveauteVue(ALICE)).toBe(0);
     expect(bandeau()).toBeNull();
     // Puis la page se recharge entièrement : le service worker, désinscrit, se réenregistre, et
     // rien de la personne précédente ne reste en mémoire.
@@ -1652,6 +1660,80 @@ describe('écran en erreur (1e-D13)', () => {
 
     expect(await screen.findByText(tc.quiz_touches)).toBeTruthy();
     expect(screen.getByRole('heading', { name: servi.titre })).toBe(titre);
+  });
+});
+
+describe('nouveautés après une mise à jour (lot A1)', () => {
+  /** Un compte d'avant chaque nouveauté, puis un téléphone réglé en français. */
+  const ANCIENNE: Moi = { ...ALICE_DE, langue: 'fr', creeLe: '2026-10-12T08:00:00.000Z' };
+  const encart = (langue: 'de' | 'fr') =>
+    screen.queryByRole('region', { name: textes[langue].nouveautes_titre });
+
+  it('un_compte_ancien_les_voit_une_fois_dans_la_langue_du_cours', async () => {
+    await appareilDAlice();
+    serveur.session = ANCIENNE;
+
+    render(<App />);
+
+    expect(await screen.findByRole('heading', { name: servi.titre })).toBeTruthy();
+    expect(encart('de')).not.toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: de.nouveautes_compris }));
+    expect(encart('de')).toBeNull();
+
+    cleanup();
+    render(<App />);
+    expect(await screen.findByRole('heading', { name: servi.titre })).toBeTruthy();
+    expect(encart('de')).toBeNull();
+  });
+
+  it('hors_ligne_elles_s_affichent_aussi', async () => {
+    const base = await appareilDAlice();
+    await memoriserMoi(base, ANCIENNE);
+    serveur.enLigne = false;
+
+    render(<App />);
+
+    expect(await screen.findByRole('heading', { name: servi.titre })).toBeTruthy();
+    expect(encart('de')).not.toBeNull();
+  });
+
+  it('un_serveur_sans_date_de_creation_n_affiche_rien', async () => {
+    await appareilDAlice();
+    serveur.session = ALICE_DE;
+
+    render(<App />);
+
+    expect(await screen.findByRole('heading', { name: servi.titre })).toBeTruthy();
+    expect(encart('de')).toBeNull();
+  });
+
+  it('avec_plusieurs_cours_la_liste_les_porte_dans_la_langue_de_la_personne', async () => {
+    await appareilDAlice();
+    serveur.session = ANCIENNE;
+    serveur.cours = [RESUME, { id: 'cs000002', titre: 'Zweiter Kurs', langue: 'de' }];
+
+    render(<App />);
+
+    expect(await screen.findByRole('link', { name: /^Zweiter Kurs/ })).toBeTruthy();
+    expect(encart('fr')).not.toBeNull();
+  });
+
+  it('un_compte_neuf_ne_les_voit_pas', async () => {
+    // Créé avant `comptesAvant` : seule la marque posée par l'invitation le distingue (A1-D3).
+    serveur.prochaineSession = { ...ANCIENNE, langue: 'de' };
+    vi.mocked(startRegistration).mockResolvedValue(
+      {} as Awaited<ReturnType<typeof startRegistration>>,
+    );
+    history.replaceState(null, '', '/invitation/jeton-de-test');
+    render(<App />);
+    fireEvent.input(await screen.findByRole('textbox', { name: de.nom_affiche }), {
+      target: { value: 'Lernende Test' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: de.creer_passkey }));
+
+    expect(await screen.findByRole('heading', { name: servi.titre })).toBeTruthy();
+    expect(encart('de')).toBeNull();
+    expect(nouveauteVue(ALICE)).toBe(NOUVEAUTES.at(-1)?.numero);
   });
 });
 

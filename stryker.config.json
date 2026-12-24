@@ -41,6 +41,7 @@
     "src/domaine/cartes/gloses.ts",
     "src/domaine/cartes/saisie.ts",
     "src/domaine/notice.ts",
+    "src/domaine/nouveautes.ts",
     "src/domaine/signalements.ts",
     "src/serveur/comptes/export.ts",
     "src/serveur/comptes/purge.ts",

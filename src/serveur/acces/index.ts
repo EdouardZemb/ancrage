@@ -248,6 +248,22 @@ export function coursVisiblesPour(requete: FastifyRequest): Cours[] {
 }
 
 /**
+ * Les cours que ses groupes ouvrent à cette personne, dans l'ordre des cours chargés, pour que
+ * l'administration le dise. Les droits nommés n'y comptent pas, ni un droit de groupe suspendu
+ * (invariant 9) : la règle est celle de la lecture, `coursVisibles`.
+ */
+export function coursOuvertsParGroupes(
+  requete: FastifyRequest,
+  personne: Pick<Personne, 'id' | 'groupes'>,
+): Cours[] {
+  const { catalogue } = contexte(requete.server);
+  const deGroupe = autorisationsCourantes(requete).filter(({ sujet }) => sujet.type === 'groupe');
+  return coursVisibles({ ...personne, proprietaire: false }, catalogue, deGroupe).map(
+    (entree) => entree.cours,
+  );
+}
+
+/**
  * Le cours d'une route classée `cours`, dont le droit de lecture a été vérifié avant elle. Ailleurs,
  * c'est une erreur de programmation.
  */

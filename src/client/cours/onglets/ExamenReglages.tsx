@@ -3,7 +3,7 @@
  * (ils quittent `Examen.tsx`, 2b-D6).
  */
 import { useMemo, useState } from 'preact/hooks';
-import { divisionsDuCours, numeroAffiche } from '../../../domaine/cours/manuels.js';
+import { divisionsDuCours, nomDuChapitre } from '../../../domaine/cours/manuels.js';
 import type { Chapitre, ModuleServiDe } from '../../../domaine/cours/prepare.js';
 import {
   chapitresDeDepart,
@@ -35,7 +35,7 @@ function CasesDeChapitres(props: {
         checked={props.choisis.includes(chapitre.id)}
         onChange={(e) => props.basculer(chapitre.id, e.currentTarget.checked)}
       />{' '}
-      {numeroAffiche(chapitre)} · {chapitre.titre}
+      {nomDuChapitre(chapitre)}
     </label>
   ));
 }

@@ -10,7 +10,7 @@ import type { UniteDeCarte } from '../../domaine/cartes/unites.js';
 import {
   type Division,
   divisionsDuCours,
-  numeroAffiche,
+  nomDuChapitre,
   numeroDeLUnite,
 } from '../../domaine/cours/manuels.js';
 import type { Chapitre } from '../../domaine/cours/prepare.js';
@@ -36,7 +36,7 @@ export function titreDeDivision(division: Division, t: Record<CleTexteCours, str
 function OptionsDeChapitres(props: { chapitres: readonly Chapitre[] }) {
   return props.chapitres.map((chapitre) => (
     <option key={chapitre.id} value={chapitre.id}>
-      {numeroAffiche(chapitre)} · {chapitre.titre}
+      {nomDuChapitre(chapitre)}
     </option>
   ));
 }

@@ -43,6 +43,9 @@ import {
   scoreDeFeuille,
   tachesADerouler,
 } from '../../../domaine/feuilles/deroulement.js';
+import { rangerLesFiches } from '../../../domaine/feuilles/ordre.js';
+import { planningDuCours } from '../../../domaine/seances/planning.js';
+import { useEtapeDHistorique } from '../../etape-dhistorique.js';
 import { Avancement, focaliser } from '../composants-cours.js';
 import { useCours } from '../contexte-cours.js';
 import { ErgebnisDeFeuille } from '../feuilles/ErgebnisDeFeuille.js';
@@ -188,28 +191,38 @@ export function Feuilles() {
     setErgebnis(choisie.id);
   };
 
+  const vue = cours.feuilles.find(({ id }) => id === ergebnis);
+  const aRemplir =
+    remplie !== null && saisies.lues
+      ? cours.fichesAVenir.find(({ id }) => id === remplie.fiche)
+      : undefined;
+  // Une fiche ouverte est une étape de l'historique (M17-D3) : « retour » la ferme comme « Zurück ».
+  const quitter = useEtapeDHistorique(
+    vue !== undefined || aRemplir !== undefined || (deroule !== null && feuille !== undefined),
+    () => {
+      if (vue === undefined && aRemplir !== undefined) {
+        setVueQuittee(null);
+        setRemplie(null);
+        return;
+      }
+      ouvrir(null);
+      if (vue !== undefined) setVueQuittee(vue.id);
+    },
+  );
+
   // La vue, si sa fiche est encore au contenu ; sinon la fiche à venir qu'on remplit, tant qu'elle
   // est à venir et ses saisies lues ; sinon le déroulé ; sinon la liste.
-  const vue = cours.feuilles.find(({ id }) => id === ergebnis);
   if (vue !== undefined) {
-    const quitter = () => {
-      ouvrir(null);
-      setVueQuittee(vue.id);
-    };
     return <ErgebnisDeFeuille feuille={vue} retour={quitter} />;
   }
-  const aRemplir = cours.fichesAVenir.find(({ id }) => id === remplie?.fiche);
-  if (remplie !== null && aRemplir !== undefined && saisies.lues) {
+  if (remplie !== null && aRemplir !== undefined) {
     return (
       <RemplirFiche
         key={aRemplir.id}
         fiche={aRemplir}
         rang={remplie.rang}
         changerRang={(rang) => setRemplie({ fiche: aRemplir.id, rang })}
-        retour={() => {
-          setVueQuittee(null);
-          setRemplie(null);
-        }}
+        retour={quitter}
       />
     );
   }
@@ -229,7 +242,7 @@ export function Feuilles() {
       feuille={feuille}
       deroule={deroule}
       changer={setDeroule}
-      retour={() => ouvrir(null)}
+      retour={quitter}
       repeter={aDesErreurs(feuille, dernieres) ? () => commencer(feuille, 'erreurs') : undefined}
     />
   );
@@ -268,7 +281,6 @@ function LigneAVenir(props: { fiche: FicheAVenir; remplir(fiche: FicheAVenir): v
   else if (siennes !== undefined) libelle = t.feuilles_weiter_ausfuellen;
   return (
     <li class="chap">
-      <span class="num">{fiche.numero}</span>
       <span class="title">
         {fiche.titre}
         <br />
@@ -298,11 +310,15 @@ function ListeDesFeuilles(props: {
 }) {
   const { dernieres, commencer, voir, remplir, vueQuittee } = props;
   const { cours, t } = useCours();
-  // Les fiches corrigées et les fiches à venir, de la plus récente à la plus ancienne (F4-E9).
-  const fiches = [...cours.feuilles, ...cours.fichesAVenir].sort((a, b) => b.numero - a.numero);
+  // Les fiches corrigées et les fiches à venir, de la plus récente à la plus ancienne (F4-E9,
+  // M17-D6).
+  const fiches = rangerLesFiches(
+    [...cours.feuilles, ...cours.fichesAVenir],
+    planningDuCours(cours.cours),
+  );
   return (
     <section>
-      <ul class="chapters" aria-label={t.onglet_feuilles}>
+      <ul class="chapters fiches" aria-label={t.onglet_feuilles}>
         {fiches.map((feuille) => {
           if (feuille.type === 'feuille-a-venir') {
             return <LigneAVenir key={feuille.id} fiche={feuille} remplir={remplir} />;
@@ -312,7 +328,6 @@ function ListeDesFeuilles(props: {
           const etat = etatAffiche(feuille, dernieres);
           return (
             <li key={feuille.id} class="chap">
-              <span class="num">{feuille.numero}</span>
               <span class="title">
                 {feuille.titre}
                 <br />

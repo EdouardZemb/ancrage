@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { cleanup, fireEvent, screen, within } from '@testing-library/preact';
+import { act, cleanup, fireEvent, screen, within } from '@testing-library/preact';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { QuestionAChoix, Tache } from '../../../domaine/contenu/modele.js';
 import {
@@ -222,10 +222,10 @@ describe('Feuilles', () => {
 
     const [unit2, unit1, ...reste] = lignes();
     expect(reste).toHaveLength(0);
-    expect(unit2.querySelector('.num')?.textContent).toBe('2');
+    // Le numéro range les fiches sans s'afficher (M17-D6).
+    expect(document.querySelector('.num')).toBeNull();
     expect(unit2.textContent).toContain('Unit 2 – Übungsblatt');
     expect(score(unit2)).toBe('1/3 richtig');
-    expect(unit1.querySelector('.num')?.textContent).toBe('1');
     expect(unit1.textContent).toContain('Unit 1 – Übungsblatt');
     expect(score(unit1)).toBe('1/13 richtig');
     // La Unit 2 est entamée, la Unit 1 aussi (une réponse chacune) : les deux se reprennent.
@@ -601,6 +601,22 @@ describe('Feuilles', () => {
     expect(document.activeElement).not.toBe(bouton(lignes()[0], t.feuilles_ergebnis));
   });
 
+  it('retour_du_telephone_ferme_la_fiche_et_rend_la_liste', () => {
+    rendreDansLeCours(<Feuilles />, contexteDe(['fb000021', true]));
+    const [unit2] = lignes();
+    fireEvent.click(bouton(unit2, t.feuilles_ergebnis) as HTMLElement);
+    expect(document.querySelector('.fiches')).toBeNull();
+
+    // « retour » défait l'étape que la fiche a ajoutée : l'entrée d'avant n'en porte pas la marque.
+    history.replaceState(null, '');
+    act(() => {
+      window.dispatchEvent(new Event('popstate'));
+    });
+
+    expect(document.querySelector('.fiches')).toBeTruthy();
+    expect(document.activeElement).toBe(bouton(lignes()[0], t.feuilles_ergebnis));
+  });
+
   it('ergebnis_n_est_pas_une_seance', () => {
     const { contexte, seance } = avecSeance(contexteDe(['fb000021', true]));
     rendreDansUnCoursVivant(<Feuilles />, contexte);
@@ -625,12 +641,12 @@ describe('Feuilles', () => {
       Array.from(document.querySelectorAll('.resultats li')).find((li) =>
         li.textContent?.includes(BRADY),
       )?.textContent ?? '';
-    expect(ligneDeBrady()).toContain('Falsch · 2026-10-16');
+    expect(ligneDeBrady()).toContain('Falsch · 16.10.2026');
 
     fireEvent.click(screen.getByTestId('ailleurs'));
 
     // Sans rouvrir la vue : elle se dérive du journal à chaque rendu.
-    expect(ligneDeBrady()).toContain('Richtig · 2026-10-17');
+    expect(ligneDeBrady()).toContain('Richtig · 17.10.2026');
   });
 
   it('ergebnis_retrouve_apres_un_detour', () => {
@@ -1030,9 +1046,8 @@ describe('Feuilles', () => {
       // La fiche à venir, Unit 5, entre la Unit 9 et la Unit 2, corrigées.
       const [unit9, unit1, unit2, ...reste] = lignes();
       expect(reste).toHaveLength(0);
-      expect(unit9.querySelector('.num')?.textContent).toBe('9');
-      expect(unit1.querySelector('.num')?.textContent).toBe('5');
-      expect(unit2.querySelector('.num')?.textContent).toBe('2');
+      expect(unit9.textContent).toContain('Unit 9 – Übungsblatt');
+      expect(unit2.textContent).toContain('Unit 2 – Übungsblatt');
       expect(unit1.textContent).toContain('Unit 1 – Übungsblatt');
       expect(score(unit1)).toBe(t.feuilles_vor_der_korrektur);
       expect(

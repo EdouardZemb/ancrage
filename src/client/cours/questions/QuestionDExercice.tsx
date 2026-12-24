@@ -110,7 +110,7 @@ export function QuestionDExercice(props: {
         </button>
       )}
       {reponse !== null && <Signaler element={exercice.id} />}
-      <p class="kbd">{t.exercices_hinweis}</p>
+      <p class="consigne-exacte">{t.exercices_hinweis}</p>
     </>
   );
 }

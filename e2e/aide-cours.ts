@@ -63,7 +63,12 @@ function lireNombre(texte: string, modele: string, nom: string): number | undefi
  * être ouvert ; à lire par `expect.poll`, qui attend que le journal soit à jour.
  */
 export async function reponsesDuJour(page: Page): Promise<number | undefined> {
-  return lireNombre(await ongletCourant(page).innerText(), de.apercu_serie, 'aujourdhui');
+  const texte = await ongletCourant(page).innerText();
+  // Un seul jour d'affilée a sa phrase, au singulier (M17-D5).
+  return (
+    lireNombre(texte, de.apercu_serie, 'aujourdhui') ??
+    lireNombre(texte, de.apercu_serie_1, 'aujourdhui')
+  );
 }
 
 /**

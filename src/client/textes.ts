@@ -332,6 +332,8 @@ export const textesAdmin = {
   proprietaire: 'propriétaire',
   groupes_de: 'Groupes',
   cours_de: 'Cours',
+  par_un_groupe: 'par un groupe',
+  par_un_groupe_suspendu: 'par un groupe, suspendu',
   appareils_connectes: 'Appareils connectés',
   activite_inconnue: 'inconnue, aucun appareil connecté',
   aucun: 'aucun',

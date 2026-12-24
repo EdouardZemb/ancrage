@@ -366,6 +366,7 @@ describe('GET /api/admin/personnes', () => {
       Array(4).fill([
         'derniereActivite',
         'droits',
+        'droitsDeGroupe',
         'groupes',
         'id',
         'nbAppareils',
@@ -387,6 +388,37 @@ describe('GET /api/admin/personnes', () => {
     expect(ligneMitglied).toMatchObject({ groupes: [groupeA.id], droits: [], nbAppareils: 1 });
     expect(ligneSansRien).toMatchObject({ groupes: [], droits: [], nbAppareils: 0 });
     expect(personnes[0]).toMatchObject({ groupes: [], droits: [], nbAppareils: 1 });
+  });
+
+  it('droits_de_groupe_avec_ceux_qui_sont_suspendus', async () => {
+    const app = creerAppDeTest();
+    const chef = proprietaire();
+    const membre = creerPersonne('Mitglied Test');
+    const horsGroupe = creerPersonne('Ohne Gruppe Test');
+    const groupe = depot.creerGroupe('Klasse Test');
+    depot.ajouterMembre(groupe.id, membre.id);
+    depot.autoriser({ cours: ID_DEROGE, sujet: { type: 'groupe', id: groupe.id } });
+    // Suspendu : le cours est à vérifier, sans dérogation. Le droit nommé qu'elle y a aussi ne
+    // change rien à celui du groupe.
+    depot.autoriser({ cours: ID_A_VERIFIER, sujet: { type: 'groupe', id: groupe.id } });
+    depot.autoriser({ cours: ID_A_VERIFIER, sujet: { type: 'personne', id: membre.id } });
+    // Ni un droit nommé, ni celui d'un autre groupe ne sont des droits de ses groupes.
+    const autre = depot.creerGroupe('Klasse Zwei');
+    depot.autoriser({ cours: ID_SOURCE, sujet: { type: 'groupe', id: autre.id } });
+    depot.autoriser({ cours: ID_SOURCE, sujet: { type: 'personne', id: membre.id } });
+
+    const reponse = await appeler(app, 'GET', '/api/admin/personnes', { jeton: chef.jeton });
+
+    const personnes = reponse.json() as {
+      id: string;
+      droitsDeGroupe: { cours: string; suspendu: boolean }[];
+    }[];
+    const ligne = (id: string) => personnes.find((p) => p.id === id);
+    const recus = ligne(membre.id)?.droitsDeGroupe;
+    expect(recus).toHaveLength(2);
+    expect(recus).toContainEqual({ cours: ID_DEROGE, suspendu: false });
+    expect(recus).toContainEqual({ cours: ID_A_VERIFIER, suspendu: true });
+    expect(ligne(horsGroupe.id)?.droitsDeGroupe).toEqual([]);
   });
 
   it('derniere_activite_suit_les_sessions_et_non_les_passkeys', async () => {

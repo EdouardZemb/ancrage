@@ -19,6 +19,11 @@ export interface Personne {
   groupes: string[];
   /** Les identifiants des cours qu'elle a nommément. */
   droits: string[];
+  /**
+   * Les droits qu'elle tient de ses groupes ; suspendus, ils n'ouvrent rien. Absents de la réponse
+   * d'un serveur d'avant (ADR-0008, §3).
+   */
+  droitsDeGroupe?: { cours: string; suspendu: boolean }[];
   nbAppareils: number;
   /**
    * Sa dernière utilisation de l'application ; nulle si elle n'a plus de session. Absente de la

@@ -22,7 +22,12 @@ import type { FastifyPluginAsync } from 'fastify';
 import * as z from 'zod';
 import type { Autorisation } from '../domaine/acces.js';
 import type { Cours } from '../domaine/contenu/modele.js';
-import { INTROUVABLE, ouvertureAutoriseePour, personneConnectee } from './acces/index.js';
+import {
+  droitsDeGroupe,
+  INTROUVABLE,
+  ouvertureAutoriseePour,
+  personneConnectee,
+} from './acces/index.js';
 import type { Base } from './base/base.js';
 import {
   type AutorisationEnregistree,
@@ -116,20 +121,22 @@ export const routesAdmin: FastifyPluginAsync<OptionsRoutesAdmin> = async (routes
     );
   }
 
-  routes.get('/api/admin/personnes', CLASSEE_PROPRIETAIRE, async () => {
+  routes.get('/api/admin/personnes', CLASSEE_PROPRIETAIRE, async (requete) => {
     const autorisations = depot.autorisationsAvecIdentifiant();
     const instant = horloge();
     return depot.personnes().map((personne) => {
       const sessions = depot.sessionsDe(personne.id);
+      const groupes = depot.groupesDe(personne.id);
       return {
         id: personne.id,
         nomAffiche: personne.nomAffiche,
         proprietaire: personne.proprietaire,
-        groupes: depot.groupesDe(personne.id),
+        groupes,
         // Les droits qu'elle a elle-même, pas ceux que ses groupes lui donnent.
         droits: autorisations
           .filter(({ sujet }) => sujet.type === 'personne' && sujet.id === personne.id)
           .map(({ cours }) => cours),
+        droitsDeGroupe: droitsDeGroupe(requete, { id: personne.id, groupes }),
         nbAppareils: sessions.filter((s) => sessionValide(s, instant)).length,
         derniereActivite: derniereActivite(sessions),
         // De quoi choisir la clé à retirer : jamais la clé publique ni le compteur (1e-D8).

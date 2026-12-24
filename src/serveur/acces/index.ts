@@ -248,6 +248,29 @@ export function coursVisiblesPour(requete: FastifyRequest): Cours[] {
 }
 
 /**
+ * Les droits que cette personne tient de ses groupes, dans l'ordre des cours chargés, pour que
+ * l'administration les dise. `suspendu` : le groupe a le droit, mais le cours est « à vérifier »
+ * sans dérogation, et ne s'ouvre pas à lui (invariant 9) ; la règle est celle de la lecture,
+ * `peut`. Les droits nommés n'y comptent pas.
+ */
+export function droitsDeGroupe(
+  requete: FastifyRequest,
+  { id, groupes }: Pick<Personne, 'id' | 'groupes'>,
+): { cours: string; suspendu: boolean }[] {
+  // Un identifiant de groupe et un identifiant de personne sont des UUID : ils ne se croisent pas.
+  const deSesGroupes = autorisationsCourantes(requete).filter(({ sujet }) =>
+    groupes.includes(sujet.id),
+  );
+  const membre: Personne = { id, groupes, proprietaire: false };
+  return contexte(requete.server)
+    .catalogue.filter((cours) => deSesGroupes.some((droit) => droit.cours === cours.id))
+    .map((cours) => ({
+      cours: cours.id,
+      suspendu: !peut(membre, 'lire', cours, deSesGroupes),
+    }));
+}
+
+/**
  * Le cours d'une route classée `cours`, dont le droit de lecture a été vérifié avant elle. Ailleurs,
  * c'est une erreur de programmation.
  */

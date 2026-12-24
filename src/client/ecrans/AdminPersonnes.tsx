@@ -18,6 +18,17 @@ function noms(ids: readonly string[], parId: ReadonlyMap<string, string>): strin
   return ids.length === 0 ? T.aucun : ids.map((id) => parId.get(id) ?? id).join(', ');
 }
 
+/** Les cours qu'elle a en son nom, puis ceux qu'elle ne tient que d'un groupe, qui le disent. */
+function nomsDesCours(personne: Personne, titres: ReadonlyMap<string, string>): string {
+  const parGroupe = (personne.droitsDeGroupe ?? [])
+    .filter(({ cours }) => !personne.droits.includes(cours))
+    .map(
+      ({ cours, suspendu }) =>
+        `${titres.get(cours) ?? cours} (${suspendu ? T.par_un_groupe_suspendu : T.par_un_groupe})`,
+    );
+  return [...personne.droits.map((id) => titres.get(id) ?? id), ...parGroupe].join(', ') || T.aucun;
+}
+
 /** Les passkeys d'une personne, en français seulement (décision 2) : `textes.fr`, jamais `t`. */
 function Passkeys(props: {
   personne: Personne;
@@ -115,7 +126,7 @@ function LignePersonne(props: {
       <p class="detail">
         {T.groupes_de} : {noms(personne.groupes, nomsGroupes)}
         <br />
-        {T.cours_de} : {noms(personne.droits, titresCours)}
+        {T.cours_de} : {nomsDesCours(personne, titresCours)}
         <br />
         {T.appareils_connectes} : {personne.nbAppareils}
         {personne.derniereActivite !== undefined && (

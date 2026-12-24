@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { coursServiDeTest } from '../domaine/cours/cours.fixture.js';
 import { preparerCours } from '../domaine/cours/prepare.js';
 import { ErreurApi, type Moi } from './api.js';
+import { apparenceChoisie, choisirApparence } from './apparence.js';
 import { ecrirePreferences, preferencesParDefaut } from './cours/preferences.js';
 import { annulerSynchrosProgrammees, planifierApresReponse } from './declencheurs.js';
 import { ErreurReponsesEnAttente, messageDErreur } from './erreurs.js';
@@ -637,6 +638,7 @@ describe('deconnecter', () => {
   it('deconnexion_sans_stockage_ni_service_worker', async () => {
     const ordre: string[] = [];
     ecrirePreferences(ALICE, servi.id, preferencesParDefaut(preparerCours(servi)));
+    choisirApparence('dark');
 
     await deconnecter(undefined, ALICE, apiDeTest(new ServeurFactice(), ordre), {
       caches: undefined,
@@ -645,6 +647,7 @@ describe('deconnecter', () => {
 
     expect(ordre).toEqual(['deconnexion']);
     expect(localStorage.getItem(cleDesPreferences(ALICE))).toBeNull();
+    expect(apparenceChoisie()).toBe('telephone');
   });
 
   it('deconnexion_attend_une_synchronisation_lente_dix_secondes_au_plus', async () => {

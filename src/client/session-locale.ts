@@ -17,7 +17,9 @@
  *
  * Ce module est celui de la page (`localStorage`, `caches`) : le service worker ne l'importe pas.
  */
+
 import { appeler, compteSupprime, ErreurApi, type Moi, supprimerSonCompte } from './api.js';
+import { choisirApparence } from './apparence.js';
 import { effacerPreferences } from './cours/preferences.js';
 import { annulerSynchrosProgrammees } from './declencheurs.js';
 import { ErreurReponsesEnAttente, type MotifDeLAttente } from './erreurs.js';
@@ -305,7 +307,7 @@ async function effacerLApplication(environnement: EnvironnementDeconnexion): Pro
 /**
  * Efface l'appareil de `personne`, qui s'en va (déconnexion, suppression du compte) : IndexedDB
  * (journal local, contenus, listes, curseurs, identité) sauf les files non vides (R33), les
- * préférences, tous les caches et le service worker. Avec `abandonner`, la file de la personne
+ * préférences, l'apparence choisie, tous les caches et le service worker. Avec `abandonner`, la file de la personne
  * est d'abord abandonnée, cause durable comprise : les files des autres personnes restent.
  * Si le stockage refuse, les préférences, les caches et le service worker s'effacent quand même,
  * puis l'échec remonte.
@@ -324,6 +326,7 @@ async function effacerLAppareil(
   } finally {
     // Ce qui ne dépend pas du stockage s'efface même s'il refuse : la session est déjà fermée.
     effacerPreferences();
+    choisirApparence('telephone');
     effacerLesNouveautesVues();
     await effacerLApplication(environnement);
   }

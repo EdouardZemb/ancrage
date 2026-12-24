@@ -36,6 +36,8 @@ interface PersonneServie {
   groupes: string[];
   droits: string[];
   nbAppareils: number;
+  /** Manque d'un serveur d'avant. */
+  derniereActivite?: string | null;
   passkeys?: PasskeyEnregistree[];
 }
 
@@ -201,6 +203,28 @@ describe('personnes', () => {
     expect(lernende.textContent).toContain(`${T.appareils_connectes} : 2`);
   });
 
+  it('admin_montre_la_derniere_activite_d_une_personne', async () => {
+    const [chef, lernende] = serveur.personnes;
+    if (chef === undefined || lernende === undefined) throw new Error('personnes de test');
+    chef.derniereActivite = null;
+    lernende.derniereActivite = '2026-12-23T19:14:00.000Z';
+    afficher();
+
+    expect((await fiche('Lernende Test')).textContent).toContain(
+      `${t.derniere_activite} : ${formaterDate('2026-12-23T19:14:00.000Z', 'fr')}`,
+    );
+    // Sans session, il n'y a plus de date à lire.
+    expect((await fiche('Propriétaire Test')).textContent).toContain(
+      `${t.derniere_activite} : ${T.activite_inconnue}`,
+    );
+  });
+
+  it('admin_sans_derniere_activite_devant_un_serveur_d_avant', async () => {
+    afficher();
+
+    expect((await fiche('Lernende Test')).textContent).not.toContain(t.derniere_activite);
+  });
+
   it('admin_cree_un_lien_de_secours', async () => {
     afficher();
     const lernende = await fiche('Lernende Test');
@@ -304,11 +328,11 @@ describe('passkeys', () => {
     expect(telephone).toContain('Android');
     expect(telephone).toContain(`${t.depuis} ${formaterDate(PASSKEY_TELEPHONE.creeLe, 'fr')}`);
     expect(telephone).toContain(
-      `${t.derniere_activite} ${formaterDate(PASSKEY_TELEPHONE.utiliseLe ?? '', 'fr')}`,
+      `${t.derniere_reconnexion} ${formaterDate(PASSKEY_TELEPHONE.utiliseLe ?? '', 'fr')}`,
     );
-    // « autre » est un mot à traduire ; une passkey jamais utilisée le dit.
+    // « autre » est un mot à traduire ; une passkey qui n'a pas resservi le dit.
     expect(autre).toContain(t.appareil_autre);
-    expect(autre).toContain(t.jamais_utilisee);
+    expect(autre).toContain(t.aucune_reconnexion);
     for (const ligne of lignes) {
       expect(within(ligne).getByRole('button').textContent).toBe('Retirer la passkey');
     }

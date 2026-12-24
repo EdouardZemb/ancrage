@@ -359,10 +359,12 @@ describe('GET /api/admin/personnes', () => {
       groupes: string[];
       droits: string[];
       nbAppareils: number;
+      derniereActivite: string | null;
     }[];
     // Exactement ces champs, dans l'ordre de création des comptes.
     expect(personnes.map((p) => Object.keys(p).sort())).toEqual(
       Array(4).fill([
+        'derniereActivite',
         'droits',
         'groupes',
         'id',
@@ -385,6 +387,36 @@ describe('GET /api/admin/personnes', () => {
     expect(ligneMitglied).toMatchObject({ groupes: [groupeA.id], droits: [], nbAppareils: 1 });
     expect(ligneSansRien).toMatchObject({ groupes: [], droits: [], nbAppareils: 0 });
     expect(personnes[0]).toMatchObject({ groupes: [], droits: [], nbAppareils: 1 });
+  });
+
+  it('derniere_activite_suit_les_sessions_et_non_les_passkeys', async () => {
+    const app = creerAppDeTest();
+    const chef = proprietaire();
+    const lernende = creerPersonne('Lernende Test');
+    const sansSession = creerPersonne('Ohne Sitzung Test');
+    // La passkey ne ressert jamais : la session ouverte à la création du compte suffit.
+    ajouterPasskeyDeTest(depot, lernende, 'cle-lernende', 'Android');
+    const telephone = connecter(lernende, 'Android');
+    horloge.maintenant = new Date(T0.getTime() + UNE_MINUTE);
+    // Ouverte après, mais jamais reprise : la plus récente des utilisations compte, pas la dernière
+    // session ouverte.
+    connecter(lernende, 'Windows');
+    const utilisation = new Date(T0.getTime() + 5 * 60 * UNE_MINUTE);
+    horloge.maintenant = utilisation;
+    await appeler(app, 'GET', '/api/moi', { jeton: telephone.jeton });
+    horloge.maintenant = new Date(utilisation.getTime() + 10 * UNE_MINUTE);
+
+    const reponse = await appeler(app, 'GET', '/api/admin/personnes', { jeton: chef.jeton });
+
+    const personnes = reponse.json() as {
+      id: string;
+      derniereActivite: string | null;
+      passkeys: { utiliseLe: string | null }[];
+    }[];
+    const ligne = (id: string) => personnes.find((p) => p.id === id);
+    expect(ligne(lernende.id)?.derniereActivite).toBe(utilisation.toISOString());
+    expect(ligne(lernende.id)?.passkeys[0]?.utiliseLe).toBeNull();
+    expect(ligne(sansSession.id)?.derniereActivite).toBeNull();
   });
 
   it('admin_voit_les_passkeys', async () => {

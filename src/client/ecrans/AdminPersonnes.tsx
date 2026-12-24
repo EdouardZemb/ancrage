@@ -1,6 +1,6 @@
 /*
  * La section « Personnes » de l'administration (ancrage-donnees#39 : elle quitte `Admin.tsx`). Pour chaque
- * personne : ses groupes, ses cours, ses appareils, le lien de secours, la déconnexion de ses
+ * personne : ses groupes, ses cours, ses appareils, sa dernière activité, le lien de secours, la déconnexion de ses
  * appareils, ses passkeys (que le propriétaire supprime, même la dernière : un téléphone perdu,
  * 1e-D8) et la suppression de son compte, sauf pour le propriétaire (1e-D4). Chaque fiche a son
  * propre état d'échec, affiché dans la fiche (1f-D10).
@@ -11,7 +11,7 @@ import { BoutonConfirme, formaterDate, LienAPartager, MessageErreur } from '../c
 import { useAgir } from '../contexte.js';
 import { textes } from '../textes.js';
 import { LIBELLES, type Personne, type PropsSection, T } from './admin-commun.js';
-import { DetailAppareil, nomAppareil } from './detail-appareil.js';
+import { DetailPasskey, nomAppareil } from './detail-appareil.js';
 
 /** Les noms d'après les identifiants ; l'identifiant lui-même si le nom n'est pas connu. */
 function noms(ids: readonly string[], parId: ReadonlyMap<string, string>): string {
@@ -40,7 +40,7 @@ function Passkeys(props: {
                 {nomAppareil(passkey.appareil, textes.fr.appareil_autre)}
                 <br />
                 <span class="detail">
-                  <DetailAppareil
+                  <DetailPasskey
                     creeLe={passkey.creeLe}
                     utiliseLe={passkey.utiliseLe}
                     langue="fr"
@@ -118,6 +118,15 @@ function LignePersonne(props: {
         {T.cours_de} : {noms(personne.droits, titresCours)}
         <br />
         {T.appareils_connectes} : {personne.nbAppareils}
+        {personne.derniereActivite !== undefined && (
+          <>
+            <br />
+            {textes.fr.derniere_activite} :{' '}
+            {personne.derniereActivite === null
+              ? T.activite_inconnue
+              : formaterDate(personne.derniereActivite, 'fr')}
+          </>
+        )}
       </p>
       {personne.passkeys !== undefined && (
         <Passkeys

@@ -17,7 +17,7 @@ fait en français.
 Ce dépôt porte le code d'ancrage depuis la scission (lot S3, ancrage-donnees#186) : il est né le
 07/11/2026 d'un seul commit, d'après `modele-projet`, de nature `code` (M-0006). L'instance (le
 cours, les valeurs, l'hôte, les secrets chiffrés) vit au dépôt de données, `ancrage-donnees`. Ce que
-chaque lot a livré, du lot 1a au lot Q1, est dans le journal, [`CHANGELOG.md`](CHANGELOG.md) ; ses
+chaque lot a livré, du lot 1a au lot A1, est dans le journal, [`CHANGELOG.md`](CHANGELOG.md) ; ses
 décisions numérotées, dans `docs/conception/lot-<n>.md`.
 
 **Ce qui est en service.**
@@ -29,21 +29,21 @@ décisions numérotées, dans `docs/conception/lot-<n>.md`.
   d'exemple (ADR-0011).
 
 **L'étape en cours** est la 2, la classe (milestone « Étape 2 — La classe »). L'accord de
-l'enseignante est donné, et le cours s'ouvre sans relecture préalable, par la dérogation écrite dans
-son manifeste (invariant 9). Reste l'ouverture, par les gestes d'ancrage-donnees#9.
+l'enseignante est donné, et le cours est ouvert à la classe sans relecture préalable, par la
+dérogation écrite dans son manifeste (invariant 9). L'application sert sur Android et sur iPhone.
 
-**La dernière chose faite** est le lot Q1 (ancrage#164) : `contenus:verifier` avertit d'une question
-trop pauvre en choix, et la Prüfung passe par la mutation. Avant lui, le lot P1 (ancrage#35) :
-l'accueil liste les cours d'une personne qui en a plusieurs, avec ce qui est dû dans chacun ; son
-essai au téléphone, sur le staging, reste à faire. Avant encore, le lot N1 (ancrage#150) : un cours
-relie ses cartes par `emploie`, et `contenus:verifier` contrôle ces liens. Un cours monté ne les
-écrit qu'à partir de la version qui suit celle qui les connaît. La suite de sa piste est le lot
-« ordre et aide » (`docs/conception/piste-comprendre.md`). Et avant, le lot F4
-(EdouardZemb/ancrage-donnees#176) : l'apprenante remplit la fiche de la semaine suivante avant sa
-correction, ses saisies restent sur le téléphone, et l'application les juge quand la fiche corrigée
-arrive. La `v0.26.0`, en prod, accepte le type et le mode ; la version qui les montre est sur le
-staging. Avant son étiquette : l'essai de l'arrivée d'une correction, puis la classe prévenue du
-changement de notice (`docs/conception/lot-f4.md`).
+**La dernière chose faite** est le lot A1 (ancrage#186) : la première ouverture après une mise à
+jour montre ce qui est nouveau, et dit si la notice a changé. Un lot au changement visible complète
+la dernière entrée de `src/client/nouveautes.ts`. Avant lui, le lot Q1 (ancrage#164) :
+`contenus:verifier` avertit d'une question trop pauvre en choix, et la Prüfung passe par la
+mutation. Puis le lot P1 (ancrage#35) : l'accueil liste les cours d'une personne qui en a plusieurs,
+avec ce qui est dû dans chacun ; son essai au téléphone, sur le staging, reste à faire. Avant
+encore, le lot F4 (EdouardZemb/ancrage-donnees#176) : l'apprenante remplit la fiche de la semaine
+suivante avant sa correction, ses saisies restent sur le téléphone, et l'application les juge quand
+la fiche corrigée arrive. La `v0.26.0`, en prod, accepte le type et le mode ; la version qui les
+montre est sur le staging. Avant son étiquette : l'essai de l'arrivée d'une correction
+(`docs/conception/lot-f4.md`), et la dernière entrée des nouveautés relue. La classe n'a pas à être
+prévenue à part : l'encart le fait.
 
 **La prochaine** est à choisir dans la milestone « Les fiches de la semaine » : le quiz calibré (F2,
 ancrage-donnees#91), le bouton « signaler » (ancrage-donnees#92), les Units 7 à 22

@@ -1,16 +1,17 @@
 /*
  * La section « Erreurs signalées » de l'administration (ADR-0016) : les éléments signalés, du plus
- * signalé au moins signalé, avec le nombre de chaque motif et de quoi retrouver l'élément dans le
+ * signalé au moins signalé, avec la réponse attendue, le nombre de chaque motif et de quoi retrouver l'élément dans le
  * contenu. Elle ne dit pas qui a signalé : le serveur ne le sait pas.
  */
 import { MOTIFS } from '../../domaine/signalements.js';
 import { appeler, ErreurApi } from '../api.js';
 import { MessageErreur } from '../composants.js';
-import { useAgir } from '../contexte.js';
-import { LIBELLES, type PropsSection, T } from './admin-commun.js';
+import { formater } from '../cours/textes-cours.js';
+import { type PropsSection, T } from './admin-commun.js';
+import { MessageFait, useGeste } from './gestes-admin.js';
 
 export function SectionSignalements({ donnees, recharger }: PropsSection) {
-  const { agir, occupe, erreur } = useAgir(recharger, LIBELLES);
+  const { faire, occupe, erreur, fait } = useGeste(recharger);
   const { signalements } = donnees;
 
   // Des signalements arrivés depuis l'affichage ne s'effacent pas sans avoir été lus : la liste se
@@ -31,7 +32,8 @@ export function SectionSignalements({ donnees, recharger }: PropsSection) {
       {signalements.length === 0 && <p>{T.signalements_aucun}</p>}
       {signalements.length > 0 && (
         <ul class="liste" data-testid="liste-signalements">
-          {signalements.map(({ cours, coursTitre, element, fichier, texte, total, motifs }) => {
+          {signalements.map((signale) => {
+            const { cours, coursTitre, element, fichier, texte, reponse, total, motifs } = signale;
             const nom = texte ?? T.signalement_retire;
             const chemin = `${encodeURIComponent(cours)}/${encodeURIComponent(element)}`;
             return (
@@ -39,6 +41,9 @@ export function SectionSignalements({ donnees, recharger }: PropsSection) {
                 <p class="nom">
                   <strong>{nom}</strong>
                 </p>
+                {typeof reponse === 'string' && (
+                  <p>{formater(T.signalement_reponse, { reponse })}</p>
+                )}
                 <p class="detail">
                   {[coursTitre ?? T.signalement_cours_absent, fichier, element]
                     .filter((morceau) => morceau !== null)
@@ -56,7 +61,9 @@ export function SectionSignalements({ donnees, recharger }: PropsSection) {
                   class="secondaire"
                   disabled={occupe}
                   aria-label={`${T.signalement_traite} : ${nom} (${element})`}
-                  onClick={() => agir(() => traiter(chemin, total))}
+                  onClick={() =>
+                    faire(() => traiter(chemin, total), formater(T.fait_signalements, { nom }))
+                  }
                 >
                   {T.signalement_traite}
                 </button>
@@ -66,6 +73,7 @@ export function SectionSignalements({ donnees, recharger }: PropsSection) {
         </ul>
       )}
       <MessageErreur message={erreur} />
+      <MessageFait fait={fait} />
     </section>
   );
 }

@@ -6,7 +6,7 @@
  */
 import * as z from 'zod';
 import { FORMAT_IDENTIFIANT } from './contenu/identifiants.js';
-import type { ElementDeFeuille, Module, Tache } from './contenu/modele.js';
+import type { Module, Tache } from './contenu/modele.js';
 
 /** Les motifs, dans l'ordre où l'écran les propose. On en ajoute, on n'en renomme pas. Un motif
  * ajouté entre au serveur une version avant l'écran : un serveur qui l'ignore répond 400, et le
@@ -30,59 +30,68 @@ export const schemaSignalement = z.strictObject({
 
 export type Signalement = z.infer<typeof schemaSignalement>;
 
-/** De quoi retrouver un élément dans le contenu : son fichier, et ce que sa question demande. */
+/**
+ * De quoi retrouver un élément dans le contenu, et juger le signalement sans l'ouvrir : son fichier,
+ * ce que sa question demande, et la réponse attendue (AD2-D5). Un texte annoté entier n'en a pas.
+ */
 export interface ElementSignalable {
   fichier: string;
   texte: string;
+  reponse?: string;
 }
 
-/** Le texte d'une tâche de fiche, élément par élément, dans l'ordre du papier. */
-function textesDeLaTache(tache: Tache): [string, string][] {
-  const paires = <E extends ElementDeFeuille>(
-    elements: readonly E[],
-    texte: (element: E) => string,
-  ): [string, string][] => elements.map((element) => [element.id, texte(element)]);
+/** Un élément : son identifiant, son texte, sa réponse attendue. */
+type Ligne = [id: string, texte: string, reponse?: string];
+
+/** Chaque élément d'une tâche de fiche, dans l'ordre du papier. */
+function lignesDeLaTache(tache: Tache): Ligne[] {
   switch (tache.genre) {
     case 'appariement':
-      return paires(tache.paires, ({ terme }) => terme);
+      return tache.paires.map(({ id, terme, cible }) => [id, terme, cible]);
     case 'classement':
-      return paires(tache.elements, ({ terme }) => terme);
+      return tache.elements.map(({ id, terme, categorie }) => [id, terme, categorie]);
     case 'qcm':
-      return paires(tache.questions, ({ question }) => question);
-    case 'vrai-faux':
-      return paires(tache.affirmations, ({ affirmation }) => affirmation);
-    case 'trous':
-      return paires(tache.phrases, ({ texte }) => texte);
-    case 'orthographe':
-      return paires(tache.mots, ({ fautif }) => fautif);
     case 'ouverte':
-      return paires(tache.questions, ({ question }) => question);
+      return tache.questions.map(({ id, question, reponse }) => [id, question, reponse]);
+    case 'vrai-faux':
+      // En français, la langue de l'administration, seule à lire ce texte.
+      return tache.affirmations.map(({ id, affirmation, vrai, correction }) => [
+        id,
+        affirmation,
+        [vrai ? 'vrai' : 'faux', correction].filter((x) => x !== undefined).join(' : '),
+      ]);
+    case 'trous':
+      return tache.phrases.map(({ id, texte, reponses }) => [id, texte, reponses.join(' · ')]);
+    case 'orthographe':
+      return tache.mots.map(({ id, fautif, reponse }) => [id, fautif, reponse]);
   }
 }
 
-/** L'identifiant et le texte de chaque élément du module sur lequel une question porte. */
-function textesDuModule(module: Module): [string, string][] {
+/** Chaque élément du module sur lequel une question porte. */
+function lignesDuModule(module: Module): Ligne[] {
   switch (module.type) {
     case 'cartes':
-      return module.cartes.map(({ id, recto }) => [id, recto]);
+      return module.cartes.map(({ id, recto, verso }) => [id, recto, verso]);
     case 'morphologie':
-      return module.mots.map(({ id, mot }) => [id, mot]);
+      return module.mots.map(({ id, mot, sens }) => [id, mot, sens]);
     case 'schema':
-      return module.points.map(({ id, terme }) => [id, `${module.titre}: ${terme}`]);
+      return module.points.map(({ id, terme, sens }) => [id, `${module.titre}: ${terme}`, sens]);
     case 'texte-annote':
-      return module.textes.flatMap(({ id, titre, segments, questions }): [string, string][] => [
+      return module.textes.flatMap(({ id, titre, segments, questions }): Ligne[] => [
         [id, titre],
-        ...segments.flatMap((segment): [string, string][] =>
-          'jeton' in segment ? [[segment.jeton.id, `${titre}: ${segment.jeton.forme}`]] : [],
+        ...segments.flatMap((segment): Ligne[] =>
+          'jeton' in segment
+            ? [[segment.jeton.id, `${titre}: ${segment.jeton.forme}`, segment.jeton.sens]]
+            : [],
         ),
-        ...questions.map(({ id, question }): [string, string] => [id, question]),
+        ...questions.map(({ id, question, reponse }): Ligne => [id, question, reponse]),
       ]);
     case 'exercices':
       return module.familles.flatMap(({ exercices }) =>
-        exercices.map(({ id, invite }): [string, string] => [id, invite]),
+        exercices.map(({ id, invite, reponse }): Ligne => [id, invite, reponse]),
       );
     case 'feuille':
-      return module.parties.flatMap(({ taches }) => taches.flatMap(textesDeLaTache));
+      return module.parties.flatMap(({ taches }) => taches.flatMap(lignesDeLaTache));
     case 'feuille-a-venir':
     case 'examen':
       return [];
@@ -95,9 +104,9 @@ export function elementsSignalables(
 ): ReadonlyMap<string, ElementSignalable> {
   return new Map(
     modules.flatMap((module) =>
-      textesDuModule(module).map(([id, texte]): [string, ElementSignalable] => [
+      lignesDuModule(module).map(([id, texte, reponse]): [string, ElementSignalable] => [
         id,
-        { fichier: module.fichier, texte },
+        { fichier: module.fichier, texte, ...(reponse === undefined ? {} : { reponse }) },
       ]),
     ),
   );

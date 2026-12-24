@@ -108,6 +108,9 @@ const fr = {
   accueil_absent: 'Pas encore sur cet appareil',
   appareils_titre: 'Mes appareils',
   admin_lien: 'Administration',
+  // Le nombre d'éléments signalés, à côté du lien vers l'administration (AD2-D3).
+  admin_signalements: '{n} erreurs signalées',
+  admin_signalements_un: '1 erreur signalée',
   deconnexion: 'Se déconnecter',
   // La déconnexion n'efface rien tant que des réponses n'ont pas pu partir pour une cause
   // passagère ; le message dit laquelle, et quoi faire (R31b).
@@ -274,6 +277,8 @@ const de: Record<CleTexte, string> = {
   accueil_absent: 'Noch nicht auf diesem Gerät',
   appareils_titre: 'Meine Geräte',
   admin_lien: 'Administration',
+  admin_signalements: '{n} gemeldete Fehler',
+  admin_signalements_un: '1 gemeldeter Fehler',
   deconnexion: 'Abmelden',
   deconnexion_attente_reseau:
     'Einige Antworten wurden noch nicht gesendet, es wurde nichts gelöscht. Prüfe deine Verbindung und versuche es erneut.',
@@ -340,6 +345,7 @@ export const textes: Record<Langue, Record<CleTexte, string>> = { de, fr };
 /** Les libellés de l'administration, en français seulement (décision 2). */
 export const textesAdmin = {
   admin_titre: 'Administration',
+  admin_sommaire: 'Sections',
   erreur_nom_deja_pris: 'Un groupe porte déjà ce nom.',
   erreur_cours_a_verifier_sans_derogation:
     'Ce cours contient des éléments « à vérifier » : il ne peut pas être ouvert à un groupe tant que son manifeste ne porte pas de dérogation de diffusion écrite. Il peut être ouvert à des personnes nommément.',
@@ -351,8 +357,20 @@ export const textesAdmin = {
   par_un_groupe: 'par un groupe',
   par_un_groupe_suspendu: 'par un groupe, suspendu',
   appareils_connectes: 'Appareils connectés',
+  un_appareil: '1 appareil',
+  n_appareils: '{n} appareils',
   activite_inconnue: 'inconnue, aucun appareil connecté',
   aucun: 'aucun',
+  // La phrase d'un geste réussi (AD2-D6).
+  fait_appareils: 'Les appareils de {nom} sont déconnectés.',
+  fait_passkey: 'La passkey de {nom} est retirée.',
+  fait_compte: 'Le compte de {nom} est supprimé.',
+  fait_groupe: 'Le groupe « {groupe} » est créé.',
+  fait_membre_ajoute: '{nom} est dans le groupe « {groupe} ».',
+  fait_membre_retire: '{nom} n’est plus dans le groupe « {groupe} ».',
+  fait_droit_ouvert: '« {cours} » est ouvert à « {sujet} ».',
+  fait_droit_retire: 'Le droit de « {sujet} » sur « {cours} » est retiré.',
+  fait_signalements: 'Les signalements de « {nom} » sont effacés.',
   lien_secours: 'Lien de secours',
   lien_secours_pret:
     'Lien de secours pour cette personne : valable 24 heures, une seule utilisation. Il lui ajoute une passkey et ouvre sa session.',
@@ -424,6 +442,7 @@ export const textesAdmin = {
     'Le nombre de signalements par élément, sans dire de qui ils viennent. « Traité » les efface.',
   signalements_aucun: 'Aucune erreur signalée.',
   signalement_traite: 'Traité',
+  signalement_reponse: 'Réponse attendue : {reponse}',
   erreur_signalements_changes:
     'D’autres signalements sont arrivés entre-temps. La liste est à jour : relis-la, puis recommence.',
   signalement_retire: 'Élément retiré du cours',

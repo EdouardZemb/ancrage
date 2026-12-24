@@ -73,11 +73,19 @@ function repondre(url: string, methode: string): Response {
   if (ressource === 'groupes' && methode === 'DELETE') {
     return recevoir(`DELETE membre ${id} ${passkey}`) ?? new Response(null, { status: 204 });
   }
+  if (ressource === 'groupes' && methode === 'POST') {
+    const appel = id === undefined ? 'POST groupe' : `POST membre ${id}`;
+    return recevoir(appel) ?? json({ id: 'g-neuf' }, 201);
+  }
   if (ressource === 'groupes') return json([{ id: GROUPE, nom: 'Groupe Test' }]);
   if (ressource === 'autorisations' && methode === 'DELETE') {
     return recevoir(`DELETE droit ${id}`) ?? new Response(null, { status: 204 });
   }
+  if (ressource === 'autorisations' && methode === 'POST') {
+    return recevoir('POST droit') ?? json({ id: 'd-neuf' }, 201);
+  }
   if (ressource === 'autorisations') return json(serveur.droits);
+  if (ressource === 'invitations') return json({ lien: 'https://ancrage.test/invitation/essai' });
   if (ressource === 'signalements' && serveur.signalements !== undefined) {
     if (methode === 'GET') return json(serveur.signalements);
     const echec = recevoir(`DELETE signalements ${id} ${sous}`);
@@ -156,6 +164,13 @@ async function fiche(nom: string): Promise<HTMLElement> {
   return trouvee;
 }
 
+/** La phrase d'un geste réussi : annoncée, et elle a le focus (AD2-D6). */
+async function attendreLeFait(texte: string): Promise<void> {
+  const phrase = await screen.findByText(texte);
+  expect(phrase.getAttribute('role')).toBe('status');
+  await waitFor(() => expect(document.activeElement).toBe(phrase));
+}
+
 /** Touche le bouton nommé, qui ouvre un panneau, et rend ce panneau. */
 function ouvrirLePanneau(nom: string): HTMLElement {
   const bouton = screen.getByRole('button', { name: nom });
@@ -222,6 +237,27 @@ describe('personnes', () => {
     expect(lernende.textContent).toContain(`${T.appareils_connectes} : 2`);
   });
 
+  it('chaque_personne_tient_en_une_ligne_qui_s_ouvre', async () => {
+    const [, eleve] = serveur.personnes;
+    if (eleve === undefined) throw new Error('personnes de test');
+    eleve.derniereActivite = '2026-12-23T19:14:00.000Z';
+    afficher();
+
+    const lernende = await fiche('Lernende Test');
+    const details = lernende.querySelector('details');
+    expect(details?.open).toBe(false);
+    // La ligne dit le nom, la dernière activité et les appareils ; le reste est dans la fiche.
+    const ligne = details?.querySelector('summary')?.textContent;
+    expect(ligne).toBe(
+      `Lernende Test${t.derniere_activite} : ${formaterDate('2026-12-23T19:14:00.000Z', 'fr')} · 2 appareils`,
+    );
+    // Un serveur d'avant ne donne pas la dernière activité ; un appareil se dit au singulier.
+    const chef = await fiche('Propriétaire Test');
+    expect(chef.querySelector('summary')?.textContent).toBe(
+      `Propriétaire Test${T.proprietaire}1 appareil`,
+    );
+  });
+
   it('admin_montre_les_cours_recus_par_un_groupe', async () => {
     const [chef, lernende] = serveur.personnes;
     if (chef === undefined || lernende === undefined) throw new Error('personnes de test');
@@ -283,6 +319,7 @@ describe('personnes', () => {
       'https://ancrage.test/lien/exemple',
     );
     expect(serveur.appels).toEqual([`POST lien ${LERNENDE}`]);
+    await attendreLeFait(T.lien_secours_pret);
   });
 
   it('deconnecter_ses_appareils_appelle_le_serveur_et_recharge', async () => {
@@ -303,6 +340,16 @@ describe('personnes', () => {
     fireEvent.click(deconnecter);
     await waitFor(() => expect(lernende.textContent).toContain(`${T.appareils_connectes} : 0`));
     expect(serveur.appels).toEqual([`DELETE sessions ${LERNENDE}`]);
+    await attendreLeFait('Les appareils de Lernende Test sont déconnectés.');
+    // Dans sa fiche, là où l'on a touché.
+    expect(within(lernende).getByRole('status')).toBeTruthy();
+
+    // Un geste qui échoue ensuite n'est pas dit réussi.
+    serveur.echecs.add(`DELETE sessions ${LERNENDE}`);
+    fireEvent.click(deconnecter);
+    fireEvent.click(deconnecter);
+    expect(await within(lernende).findByRole('alert')).toBeTruthy();
+    expect(screen.queryByRole('status')).toBeNull();
   });
 
   it('l_erreur_d_une_action_s_affiche_dans_sa_fiche', async () => {
@@ -411,6 +458,7 @@ describe('passkeys', () => {
     fireEvent.click(within(derniere).getByRole('button', { name: T.retirer_passkey_confirmer }));
     expect(await within(lernende).findByText(T.aucune_passkey)).toBeTruthy();
     expect(serveur.appels).toEqual([`DELETE passkey ${LERNENDE} ${PASSKEY_AUTRE.id}`]);
+    await attendreLeFait('La passkey de Lernende Test est retirée.');
   });
 
   it('admin_dit_l_etat_des_appareils_au_retrait_d_une_passkey', async () => {
@@ -479,6 +527,8 @@ describe('suppression d’un compte', () => {
     );
     expect(serveur.appels).toEqual([`DELETE compte ${LERNENDE}`]);
     expect(await fiche('Propriétaire Test')).toBeTruthy();
+    // Sa fiche a disparu : la phrase est sous la liste.
+    await attendreLeFait('Le compte de Lernende Test est supprimé.');
   });
 
   it('admin_pas_de_suppression_pour_le_proprietaire', async () => {
@@ -571,7 +621,8 @@ describe('droits et groupes', () => {
     );
     expect(panneau.textContent).toContain(T.progression_gardee);
     fireEvent.click(within(panneau).getByRole('button', { name: T.retirer_droit_confirmer }));
-    await waitFor(() => expect(serveur.appels).toEqual(['DELETE droit d-groupe']));
+    await attendreLeFait('Le droit de « Groupe Test » sur « Cours Test » est retiré.');
+    expect(serveur.appels).toEqual(['DELETE droit d-groupe']);
   });
 
   it('retirer_un_droit_ne_compte_pas_qui_garde_le_cours', async () => {
@@ -600,7 +651,44 @@ describe('droits et groupes', () => {
     expect(panneau.textContent).toContain('Cette personne perd : Cours Test.');
     expect(panneau.textContent).toContain(T.progression_gardee);
     fireEvent.click(within(panneau).getByRole('button', { name: T.retirer_membre_confirmer }));
-    await waitFor(() => expect(serveur.appels).toEqual([`DELETE membre ${GROUPE} ${LERNENDE}`]));
+    await attendreLeFait('Lernende Test n’est plus dans le groupe « Groupe Test ».');
+    expect(serveur.appels).toEqual([`DELETE membre ${GROUPE} ${LERNENDE}`]);
+  });
+
+  it('ajouter_un_membre_ouvrir_un_droit_et_creer_un_groupe_se_disent', async () => {
+    afficher();
+    await screen.findByTestId('liste-groupes');
+
+    fireEvent.change(screen.getByRole('combobox', { name: `${T.membre_choisir} (Groupe Test)` }), {
+      target: { value: PROPRIETAIRE },
+    });
+    fireEvent.click(screen.getByRole('button', { name: `${T.membre_ajouter} : Groupe Test` }));
+    await attendreLeFait('Propriétaire Test est dans le groupe « Groupe Test ».');
+
+    fireEvent.change(screen.getByRole('combobox', { name: T.droit_cours }), {
+      target: { value: COURS },
+    });
+    fireEvent.change(screen.getByRole('combobox', { name: T.droit_sujet }), {
+      target: { value: `groupe:${GROUPE}` },
+    });
+    fireEvent.click(screen.getByRole('button', { name: T.droit_ouvrir }));
+    await attendreLeFait('« Cours Test » est ouvert à « Groupe Test ».');
+
+    fireEvent.input(screen.getByRole('textbox', { name: T.groupe_nom }), {
+      target: { value: ' Neue Klasse ' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: T.groupe_creer }));
+    await attendreLeFait('Le groupe « Neue Klasse » est créé.');
+
+    expect(serveur.appels).toEqual([`POST membre ${GROUPE}`, 'POST droit', 'POST groupe']);
+  });
+
+  it('creer_une_invitation_se_dit', async () => {
+    afficher();
+
+    fireEvent.click(await screen.findByRole('button', { name: T.inviter_creer }));
+
+    await attendreLeFait(T.inviter_prete);
   });
 
   it('retirer_un_membre_qui_garde_ses_cours_le_dit', async () => {
@@ -622,6 +710,7 @@ describe('les erreurs signalées', () => {
     element: 'c1000001',
     fichier: 'essai/cartes.yaml',
     texte: 'Herz',
+    reponse: 'Organ im Brustkorb',
     total: 3,
     motifs: { autre: 1, reponse_fausse: 2 },
   };
@@ -642,6 +731,8 @@ describe('les erreurs signalées', () => {
 
     const [premier, second] = Array.from((await liste()).children);
     expect(premier.textContent).toContain('Herz');
+    expect(premier.textContent).toContain('Réponse attendue : Organ im Brustkorb');
+    expect(second.textContent).not.toContain('Réponse attendue');
     expect(premier.textContent).toContain('Cours Test · essai/cartes.yaml · c1000001');
     // Dans l'ordre des motifs.
     expect(Array.from(premier.querySelectorAll('ul li')).map((li) => li.textContent)).toEqual([
@@ -662,6 +753,65 @@ describe('les erreurs signalées', () => {
     await waitFor(() => expect(screen.queryByRole('button', traite)).toBeNull());
     expect(serveur.appels).toEqual([`DELETE signalements ${COURS} c1000001`]);
     expect((await liste()).children).toHaveLength(1);
+    await attendreLeFait('Les signalements de « Herz » sont effacés.');
+  });
+
+  /** Les titres des sections, dans l'ordre de l'écran, puis les liens du sommaire. */
+  const titres = () => screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent);
+  const sommaire = () =>
+    within(screen.getByRole('navigation', { name: T.admin_sommaire }))
+      .getAllByRole('link')
+      .map((lien) => lien.textContent);
+
+  it('les_erreurs_signalees_passent_en_tete_et_y_restent_une_fois_traitees', async () => {
+    serveur.signalements = [SIGNALE];
+    afficher();
+    await liste();
+    expect(titres()[0]).toBe(T.signalements_titre);
+    expect(sommaire()[0]).toBe(`${T.signalements_titre} (1)`);
+
+    fireEvent.click(within(await liste()).getByRole('button'));
+
+    expect(await screen.findByText(T.signalements_aucun)).toBeTruthy();
+    // La section ne part pas sous le doigt ; à l'ouverture suivante, elle est revenue en bas.
+    expect(titres()[0]).toBe(T.signalements_titre);
+    cleanup();
+    afficher();
+    await fiche('Lernende Test');
+    expect(titres()[4]).toBe(T.signalements_titre);
+  });
+
+  it('le_sommaire_mene_a_chaque_section', async () => {
+    const amener = vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(() => {});
+    afficher();
+    await fiche('Lernende Test');
+
+    expect(sommaire()).toEqual([
+      `${T.personnes_titre} (2)`,
+      T.inviter_titre,
+      `${T.groupes_titre} (1)`,
+      T.droits_titre,
+      `${T.signalements_titre} (0)`,
+    ]);
+    for (const [rang, lien] of screen
+      .getAllByRole('link')
+      .filter((a) => a.getAttribute('href')?.startsWith('#'))
+      .entries()) {
+      // Le clic est pris par l'écran : l'adresse ne change pas.
+      expect(fireEvent.click(lien)).toBe(false);
+      const titre = screen.getAllByRole('heading', { level: 3 })[rang];
+      expect(document.activeElement).toBe(titre);
+      expect(amener.mock.contexts.at(-1)).toBe(titre);
+    }
+  });
+
+  it('admin_devant_un_serveur_sans_reponse_attendue', async () => {
+    const { reponse: _, ...dAvant } = SIGNALE;
+    serveur.signalements = [dAvant];
+    afficher();
+
+    expect((await liste()).textContent).toContain('Herz');
+    expect((await liste()).textContent).not.toContain('Réponse attendue');
   });
 
   it('admin_dit_l_echec_de_traite_et_garde_l_element', async () => {

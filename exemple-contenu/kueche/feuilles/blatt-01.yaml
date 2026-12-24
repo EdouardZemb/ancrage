@@ -99,6 +99,20 @@ parties:
             texte: "Die Milch bleibt im ___ frisch."
             reponses:
               - "Kühlschrank"
+      - id: "8k7w3t1t"
+        genre: "trous"
+        consigne: "Schreib das passende Wort in die Lücke."
+        phrases:
+          - id: "fkw436aq"
+            texte: "Den Teig knetest du in einer grossen ___."
+            reponses:
+              - "Schüssel"
+            variantes:
+              - ["Schale", "Teigschüssel"]
+          - id: "aqf77j62"
+            texte: "Dort geht er unter einem feuchten ___ auf."
+            reponses:
+              - "Tuch"
       - id: "hgmas953"
         genre: "orthographe"
         consigne: "Schreib das Wort richtig."

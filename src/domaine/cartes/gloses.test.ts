@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { ditLaMemeChose, formesDuTerme, glosesDe, teteDe } from './gloses.js';
+import { ditLaMemeChose, formesDuTerme, glosesDe, ontUneGloseCommune, teteDe } from './gloses.js';
 
 /* Données factices, écrites à la main (invariant 7). Ce fichier est muté : pas de `describe`. */
 
@@ -59,4 +59,11 @@ it('a_une_question_une_liste_incomplete_ne_dit_pas_la_meme_chose', () => {
   expect(ditLaMemeChose('Milch, Mehl, Ei', 'Mehl, Ei, Milch', true)).toBe(true);
   expect(ditLaMemeChose('Mehl, Ei, Salz', 'Mehl, Ei, Milch', true)).toBe(false);
   expect(ditLaMemeChose('Ei, Mehl', 'Mehl (weiss), Ei', true)).toBe(true);
+});
+
+it('deux_definitions_ont_une_glose_commune', () => {
+  expect(ontUneGloseCommune('Topf, Kessel', 'Kessel (gross), Pfanne')).toBe(true);
+  expect(ontUneGloseCommune('Topf, Kessel', 'Pfanne, Kelle')).toBe(false);
+  // Une parenthèse n'est pas une glose.
+  expect(ontUneGloseCommune('Topf (rund)', 'Pfanne (rund)')).toBe(false);
 });

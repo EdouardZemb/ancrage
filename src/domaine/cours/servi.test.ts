@@ -6,11 +6,13 @@ import {
   exempleAvecExplications,
   exempleAvecFicheAVenir,
   exempleAvecManuels,
+  exempleAvecVariantes,
   exempleDeCours,
   FICHE_A_VENIR,
   ID_MANUEL_ALPHA,
   ID_MANUEL_BETA,
   modifier,
+  VARIANTES_D_ESSAI,
 } from '../contenu/exemple.fixture.js';
 import type { Manuel } from '../contenu/modele.js';
 import { planningDuCours } from '../seances/planning.js';
@@ -658,6 +660,22 @@ it('une_explication_qui_n_est_pas_un_texte_ne_bloque_pas_le_client', () => {
   });
   cours = coursAvecChampsDElement(cours, 'fb000010', { explication: { a: 1 } });
   cours = coursAvecChampsDElement(cours, 'fb000001', { explication: [] });
+  expect(coursServiUtilisable(JSON.parse(JSON.stringify(cours)))).toBe(true);
+});
+
+it('variantes_servies_en_copie_pour_la_seule_phrase_qui_les_porte', () => {
+  const { cours, erreurs } = analyserContenus(exempleAvecVariantes());
+  expect(erreurs).toEqual([]);
+  const servi = versCoursServi(cours[0]);
+  expect(elementsDeFeuille(servi).get('ymn0s16n')).toMatchObject({ variantes: VARIANTES_D_ESSAI });
+  expect(
+    elementsDeFeuille(versCoursServi(analyserContenus(exempleDeCours()).cours[0])).get('ymn0s16n'),
+  ).not.toHaveProperty('variantes');
+  expect(coursServiUtilisable(JSON.parse(JSON.stringify(servi)))).toBe(true);
+});
+
+it('variantes_illisibles_ne_bloquent_pas_le_client', () => {
+  const cours = coursAvecChampsDElement(coursServiDeTest(), 'fb000011', { variantes: 42 });
   expect(coursServiUtilisable(JSON.parse(JSON.stringify(cours)))).toBe(true);
 });
 

@@ -206,6 +206,8 @@ export interface PhraseATrous extends Etat {
   texte: string;
   /** Une par trou, dans l'ordre des trous. */
   reponses: string[];
+  /** D'autres réponses admises : une liste par trou, vide s'il n'en a pas (V1-D2). */
+  variantes?: string[][];
   /** Ce qui explique la bonne réponse, après une faute (M10). */
   explication?: string;
 }

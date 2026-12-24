@@ -33,6 +33,17 @@ function champ(libelle: string, valeur: string | string[]): ChampAVerifier {
   return { libelle, valeur };
 }
 
+/** Les variantes d'une phrase à trous (V1-D2), sous le numéro de leur trou s'il y en a plusieurs. */
+function champVariantes(variantes: readonly string[][] | undefined): ChampAVerifier[] {
+  if (variantes === undefined) return [];
+  const [seul, ...autres] = variantes;
+  if (autres.length === 0) return [champ('Auch richtig', seul)];
+  const lignes = variantes.flatMap((duTrou, rang) =>
+    duTrou.length === 0 ? [] : [`Lücke ${rang + 1}: ${duTrou.join(', ')}`],
+  );
+  return [champ('Auch richtig', lignes)];
+}
+
 function aVerifier(element: Etat): boolean {
   return element.statut === A_VERIFIER;
 }
@@ -104,6 +115,7 @@ function elementsDeFeuille(tache: Tache): ElementAVerifier[] {
           faire(p.id, 'Lückentext', [
             champ('Text', p.texte),
             champ('Antworten', p.reponses),
+            ...champVariantes(p.variantes),
             ...champExplication(p.explication),
           ]),
         );

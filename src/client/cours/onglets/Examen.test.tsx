@@ -692,6 +692,68 @@ describe('Examen', () => {
       ]);
     });
 
+    it('phrase_qui_renvoie_a_la_precedente_s_affiche_avec_elle', () => {
+      // Un tirage qui ne pose que des fiches ; la phrase qui se tape en suit une à deux trous, que
+      // la Prüfung ne pose jamais.
+      const servi = coursAvecReglages({
+        tirage: {
+          schema: 0,
+          texte: 0,
+          exercice: 0,
+          feuille: 1,
+          mot: 0,
+          direct: 0.45,
+          aTaper: 0.72,
+        },
+      });
+      const avant = {
+        id: 'fb000031',
+        texte: 'Der ___ liegt in der ___.',
+        reponses: ['Teig', 'Schüssel'],
+        statut: 'source' as const,
+      };
+      const cours: CoursServi = {
+        ...servi,
+        modules: servi.modules.map((m) =>
+          m.type !== 'feuille'
+            ? m
+            : {
+                ...m,
+                parties: m.parties.map((partie) => ({
+                  ...partie,
+                  taches: partie.taches.map((tache) =>
+                    tache.id === 'fa000006' && tache.genre === 'trous'
+                      ? {
+                          ...tache,
+                          phrases: [avant, { ...tache.phrases[0], texte: 'Dort geht er ___.' }],
+                        }
+                      : tache,
+                  ),
+                })),
+              },
+        ),
+      };
+      const contexte = contexteDe({ cours, examen: { avecModules: true, chrono: false } });
+      const attendue = composee(contexte);
+      rendreDansUnCoursVivant(<Examen />, contexte);
+      demarrer();
+
+      const contextes = () =>
+        Array.from(document.querySelectorAll('.contexte'), (p) => p.textContent);
+      const CONTEXTE = 'Der Teig liegt in der Schüssel.';
+      let vues = 0;
+      for (const question of attendue.questions) {
+        const renvoie = enonceAttendu(question) === 'Dort geht er ___.';
+        if (renvoie) vues++;
+        expect(contextes()).toEqual(renvoie ? [CONTEXTE] : []);
+        sauter();
+      }
+      expect(vues).toBe(1);
+      cliquer(t.examen_abgeben);
+      // Sautée, elle est dans la liste des fautes, avec son contexte.
+      expect(contextes()).toEqual([CONTEXTE]);
+    });
+
     it('etiquette_et_vrai_faux_dans_l_epreuve', () => {
       // Un tirage qui ne pose que des fiches : les cinq éléments tirables de la feuille.
       const cours = coursAvecReglages({

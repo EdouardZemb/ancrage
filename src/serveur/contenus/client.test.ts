@@ -7,6 +7,7 @@ import {
   exempleAvecExplications,
   exempleAvecFicheAVenir,
   exempleAvecManuels,
+  exempleAvecVariantes,
   exempleDeCours,
   ID_MANUEL_ALPHA,
   modifier,
@@ -525,6 +526,14 @@ describe('textesDuCours, le graphe des notions', () => {
 });
 
 describe('textesDuCours, explications', () => {
+  it('textes_du_cours_comprennent_les_variantes', () => {
+    const resultat = analyserContenus(exempleAvecVariantes());
+    expect(resultat.erreurs).toEqual([]);
+
+    // « Ende oben » est trop court pour être cherché.
+    expect(textesDuCours(resultat.cours[0])).toContain('oberster Zipfel');
+  });
+
   it('textes_du_cours_comprennent_les_explications', () => {
     const resultat = analyserContenus(exempleAvecExplications());
     expect(resultat.erreurs).toEqual([]);

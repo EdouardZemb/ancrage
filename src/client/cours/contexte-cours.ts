@@ -83,11 +83,12 @@ export interface ContexteCours {
 
 /**
  * Le `useEtatDOnglet` d'une mémoire : une table par écran de cours. Écrire une valeur la range
- * et redessine l'onglet qui l'a écrite.
+ * et redessine l'onglet qui l'a écrite ; `surEcriture` prévient l'écran du cours, qui est autour.
  */
 export function etatDOngletSur(
   memoire: Map<string, unknown>,
   predicats: PredicatsDeSeance = new Map(),
+  surEcriture?: (cle: string) => void,
 ): ContexteCours['useEtatDOnglet'] {
   return function useEtatDOnglet<T>(
     cle: string,
@@ -105,6 +106,7 @@ export function etatDOngletSur(
       (suivant: T) => {
         memoire.set(cle, suivant);
         redessiner((n) => n + 1);
+        surEcriture?.(cle);
       },
       [memoire, cle],
     );
@@ -144,6 +146,9 @@ export function useCours(): ContexteCours {
   }
   return contexte;
 }
+
+/** La clé de la Prüfung : l'en-tête du cours la lit aussi, pour ne pas y proposer « Suchen » (M14-D5). */
+export const CLE_EXAMEN = 'examen';
 
 /**
  * La clé de la séance de cartes imposée par un examen (« Fehler als Karteikarten üben »). C'est une

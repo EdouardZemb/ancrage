@@ -78,7 +78,8 @@ type OngletDeTest =
   | 'exercices'
   | 'feuilles'
   | 'examen'
-  | 'progression';
+  | 'progression'
+  | 'recherche';
 
 const definirMoi = vi.fn();
 
@@ -949,6 +950,89 @@ describe('EcranCours', () => {
 
     expect(screen.getByRole('button', { name: t.examen_ueberspringen })).toBeTruthy();
     expect(seanceEnCours()).toBe('retenue');
+  });
+
+  it('suchen_ouvre_la_recherche_sans_onglet_et_retour_ramene', async () => {
+    history.replaceState(null, '', `/cours/${ID}/cartes`);
+    const { ouvrir } = afficher('cartes');
+    const lien = await screen.findByRole('link', { name: t.recherche_ouvrir });
+    expect(lien.getAttribute('aria-current')).toBeNull();
+    const avant = history.length;
+
+    fireEvent.click(lien);
+    expect(location.pathname).toBe(`/cours/${ID}/recherche`);
+    // Une étape de plus dans l'historique : « retour » la défait.
+    expect(history.length).toBe(avant + 1);
+    ouvrir('recherche');
+
+    expect(await screen.findByLabelText(t.recherche_champ)).toBeTruthy();
+    expect(location.pathname).toBe(`/cours/${ID}/recherche`);
+    expect(
+      screen.getByRole('link', { name: t.recherche_ouvrir }).getAttribute('aria-current'),
+    ).toBe('page');
+    expect(screen.queryByRole('tab', { name: t.recherche_ouvrir })).toBeNull();
+    expect(screen.queryByRole('tab', { selected: true })).toBeNull();
+    // Le panneau garde un nom : celui du lien.
+    expect(screen.getByRole('tabpanel', { name: t.recherche_ouvrir })).toBeTruthy();
+  });
+
+  it('un_cours_sans_carte_n_a_pas_de_recherche', async () => {
+    vi.mocked(lireCours).mockResolvedValue(
+      lu({ ...servi, modules: servi.modules.filter((module) => module.type !== 'cartes') }),
+    );
+    history.replaceState(null, '', `/cours/${ID}/recherche`);
+
+    afficher('recherche');
+
+    await screen.findByRole('tablist');
+    await waitFor(() => expect(location.pathname).toBe(`/cours/${ID}`));
+    expect(screen.queryByRole('link', { name: t.recherche_ouvrir })).toBeNull();
+  });
+
+  it('ni_lien_ni_recherche_pendant_une_pruefung_puis_le_lien_revient', async () => {
+    history.replaceState(null, '', `/cours/${ID}/examen`);
+    const { ouvrir } = afficher('examen');
+    const commencer = await screen.findByRole('button', { name: t.examen_starten });
+    expect(screen.getByRole('link', { name: t.recherche_ouvrir })).toBeTruthy();
+
+    fireEvent.click(commencer);
+    expect(screen.queryByRole('link', { name: t.recherche_ouvrir })).toBeNull();
+
+    // Son adresse, gardée par l'historique, mène à l'aperçu, et le lien n'y est pas non plus.
+    history.replaceState(null, '', `/cours/${ID}/recherche`);
+    ouvrir('recherche');
+    await waitFor(() => expect(location.pathname).toBe(`/cours/${ID}`));
+    expect(screen.queryByLabelText(t.recherche_champ)).toBeNull();
+    expect(screen.queryByRole('link', { name: t.recherche_ouvrir })).toBeNull();
+
+    ouvrir('examen');
+    while (screen.queryByRole('button', { name: t.examen_ueberspringen })) {
+      fireEvent.click(screen.getByRole('button', { name: t.examen_ueberspringen }));
+    }
+    fireEvent.click(screen.getByRole('button', { name: t.examen_zur_abgabe }));
+    expect(screen.queryByRole('link', { name: t.recherche_ouvrir })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: t.examen_abgeben }));
+    expect(await screen.findByRole('link', { name: t.recherche_ouvrir })).toBeTruthy();
+  });
+
+  it('une_seance_de_heute_reprend_apres_une_recherche', async () => {
+    cartesDirectes();
+    history.replaceState(null, '', `/cours/${ID}/heute`);
+    const { ouvrir } = afficher('heute');
+    await screen.findByRole('link', { name: t.recherche_ouvrir });
+    const panneau = () => screen.getByRole('tabpanel').textContent;
+    await waitFor(() => expect(panneau()).not.toBe(''));
+    const avant = panneau();
+
+    ouvrir('recherche');
+    fireEvent.input(await screen.findByLabelText(t.recherche_champ), { target: { value: 'zz' } });
+    expect(screen.getByText(t.recherche_aucun)).toBeTruthy();
+    ouvrir('heute');
+
+    expect(panneau()).toBe(avant);
+    // La saisie, elle, est gardée tant que le cours est ouvert.
+    ouvrir('recherche');
+    expect((screen.getByLabelText(t.recherche_champ) as HTMLInputElement).value).toBe('zz');
   });
 
   it('session_perdue_a_la_synchronisation_le_dit_a_l_application', async () => {

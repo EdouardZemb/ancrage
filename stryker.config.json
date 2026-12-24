@@ -39,6 +39,7 @@
     "src/domaine/contenu/notions.ts",
     "src/domaine/cours/manuels.ts",
     "src/domaine/cartes/gloses.ts",
+    "src/domaine/cartes/recherche.ts",
     "src/domaine/cartes/saisie.ts",
     "src/domaine/notice.ts",
     "src/domaine/nouveautes.ts",

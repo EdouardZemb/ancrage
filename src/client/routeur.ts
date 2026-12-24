@@ -35,6 +35,7 @@ const ONGLETS_A_CHEMIN: ReadonlySet<string> = new Set(
     feuilles: true,
     examen: true,
     progression: true,
+    recherche: true,
   } satisfies Record<Exclude<Onglet, 'apercu'>, true>),
 );
 

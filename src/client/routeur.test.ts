@@ -61,6 +61,7 @@ describe('route', () => {
       'feuilles',
       'examen',
       'progression',
+      'recherche',
     ] as const) {
       expect(route(`/cours/abc12345/${onglet}`), onglet).toEqual({
         ecran: 'cours',

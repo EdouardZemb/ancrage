@@ -4,7 +4,7 @@
  * viennent de l'API à l'exécution (invariant 3). Seule l'administration est en français
  * seulement : ses libellés sont dans `textesAdmin`.
  */
-import { NOM_AFFICHE_MAX } from '../domaine/nom-affiche.js';
+import { NOM_AFFICHE_MAX, NOM_GROUPE_MAX } from '../domaine/nom-affiche.js';
 
 export type Langue = 'de' | 'fr';
 
@@ -346,7 +346,9 @@ export const textes: Record<Langue, Record<CleTexte, string>> = { de, fr };
 export const textesAdmin = {
   admin_titre: 'Administration',
   admin_sommaire: 'Sections',
-  erreur_nom_deja_pris: 'Un groupe porte déjà ce nom.',
+  erreur_nom_deja_pris: 'Un groupe porte déjà ce nom, aux majuscules près.',
+  erreur_groupe_utilise:
+    'Ce groupe a encore un membre ou un droit : retire-les d’abord. La liste n’était pas à jour.',
   erreur_cours_a_verifier_sans_derogation:
     'Ce cours contient des éléments « à vérifier » : il ne peut pas être ouvert à un groupe tant que son manifeste ne porte pas de dérogation de diffusion écrite. Il peut être ouvert à des personnes nommément.',
 
@@ -365,6 +367,9 @@ export const textesAdmin = {
   fait_appareils: 'Les appareils de {nom} sont déconnectés.',
   fait_passkey: 'La passkey de {nom} est retirée.',
   fait_compte: 'Le compte de {nom} est supprimé.',
+  fait_invitation_annulee: 'L’invitation est annulée : son lien ne s’ouvre plus.',
+  fait_groupe_renomme: 'Le groupe s’appelle maintenant « {groupe} ».',
+  fait_groupe_supprime: 'Le groupe « {groupe} » est supprimé.',
   fait_groupe: 'Le groupe « {groupe} » est créé.',
   fait_membre_ajoute: '{nom} est dans le groupe « {groupe} ».',
   fait_membre_retire: '{nom} n’est plus dans le groupe « {groupe} ».',
@@ -372,6 +377,10 @@ export const textesAdmin = {
   fait_droit_retire: 'Le droit de « {sujet} » sur « {cours} » est retiré.',
   fait_signalements: 'Les signalements de « {nom} » sont effacés.',
   lien_secours: 'Lien de secours',
+  lien_secours_aide: 'Un nouveau lien de secours annule le précédent.',
+  // Deux personnes du même nom (AD3-D5) : la date de leur compte les distingue.
+  homonyme: '{nom} (compte du {date})',
+  tous_les_cours: 'tous les cours',
   lien_secours_pret:
     'Lien de secours pour cette personne : valable 24 heures, une seule utilisation. Il lui ajoute une passkey et ouvre sa session.',
   deconnecter_appareils: 'Déconnecter ses appareils',
@@ -403,7 +412,22 @@ export const textesAdmin = {
   inviter_creer: 'Créer une invitation',
   inviter_prete: 'Invitation prête. Le lien n’est affiché qu’une fois : envoie-le maintenant.',
 
+  inviter_sans_cours_question: 'Créer une invitation sans aucun cours ?',
+  inviter_sans_cours_perte:
+    'La personne arriverait sur un compte vide. Coche plutôt un cours, ou un groupe qui en a un.',
+  inviter_sans_cours_confirmer: 'Créer quand même',
+  invitations_titre: 'Invitations en attente',
+  invitations_aide: 'Le lien ne se réaffiche pas : annule l’invitation, puis crées-en une autre.',
+  invitations_aucune: 'Aucune invitation en attente.',
+  invitation_expire: 'Valable jusqu’au {date}',
+  invitation_annuler: 'Annuler l’invitation',
+
   groupes_titre: 'Groupes',
+  groupes_aide: 'Un groupe se supprime quand il n’a plus ni membre ni droit.',
+  groupe_nom_trop_long: `Un nom de groupe a ${NOM_GROUPE_MAX} caractères au plus, et rien d’invisible.`,
+  groupe_renommer: 'Renommer',
+  groupe_nouveau_nom: 'Nouveau nom',
+  groupe_supprimer: 'Supprimer le groupe',
   groupe_nom: 'Nom du groupe',
   groupe_creer: 'Créer le groupe',
   groupe_aucun: 'Aucun groupe.',
@@ -419,7 +443,7 @@ export const textesAdmin = {
 
   droits_titre: 'Droits sur les cours',
   droits_aide:
-    'Un droit ouvre un cours à une personne ou à un groupe. Le propriétaire a accès à tous les cours. Un cours qui contient des éléments « à vérifier » ne s’ouvre qu’à des personnes nommément, pas à un groupe, sauf dérogation écrite dans son cours.yaml. Un droit de groupe déjà donné reste suspendu tant que le cours contient de tels éléments sans dérogation.',
+    'Un droit ouvre un cours à une personne ou à un groupe ; toi, tu les as déjà tous. Un cours aux éléments « à vérifier » ne s’ouvre à un groupe qu’avec la dérogation écrite dans son cours.yaml.',
   droit_cours: 'Cours',
   droit_sujet: 'Ouvrir à',
   droit_choisir: 'Choisir…',

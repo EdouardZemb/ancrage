@@ -35,9 +35,9 @@ function coursSuspendus(personnes: readonly PersonneAvecDroits[]): Set<string> {
   );
 }
 
-/** Les cours que ces droits ouvrent à cette personne, membre de ces groupes. */
+/** Les cours que ces droits ouvrent à cette personne, ou à une personne neuve, membre de ces groupes. */
 function coursOuverts(
-  personne: string,
+  personne: string | undefined,
   groupes: readonly string[],
   droits: readonly DroitAccorde[],
   suspendus: ReadonlySet<string>,
@@ -52,6 +52,15 @@ function coursOuverts(
         : groupes.includes(sujet.id) && !suspendus.has(cours);
     })
     .map(({ cours }) => cours);
+}
+
+/** Les cours qui s'ouvrent à une personne neuve, si elle entre dans ces groupes (AD3-D2). */
+export function coursDesGroupes(
+  groupes: readonly string[],
+  personnes: readonly PersonneAvecDroits[],
+  droits: readonly DroitAccorde[],
+): string[] {
+  return coursOuverts(undefined, groupes, droits, coursSuspendus(personnes));
 }
 
 /** Les personnes qui n'auront plus le cours de ce droit, une fois ce droit retiré. */

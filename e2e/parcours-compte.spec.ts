@@ -667,7 +667,26 @@ parcours('invitation_passkey_reconnexion_et_lien_de_secours', async ({ telephone
     await proprietaire.getByRole('button', { name: textesAdmin.inviter_creer }).click();
     invitation = await lienAffiche(proprietaire, `${origine}/invitation/`);
     await expect(proprietaire.getByTestId('partager')).toBeVisible();
+    const enAttente = proprietaire.getByTestId('liste-invitations').getByRole('listitem');
+    await expect(enAttente).toHaveCount(1);
+    await expect(enAttente).toContainText(COURS);
     await sansDefilementHorizontal(proprietaire);
+  });
+
+  await parcours.step('2 bis. un groupe se crée, se renomme et se supprime', async () => {
+    const bouton = (name: string) => proprietaire.getByRole('button', { name, exact: true });
+    await proprietaire.getByRole('textbox', { name: textesAdmin.groupe_nom }).fill('Groupe Essai');
+    await bouton(textesAdmin.groupe_creer).click();
+    await bouton(`${textesAdmin.groupe_renommer} : Groupe Essai`).click();
+    const nouveauNom = proprietaire.getByRole('textbox', { name: textesAdmin.groupe_nouveau_nom });
+    await nouveauNom.fill('groupe essai deux');
+    await bouton(fr.enregistrer).click();
+
+    const supprimer = `${textesAdmin.groupe_supprimer} : groupe essai deux`;
+    await bouton(supprimer).click();
+    await bouton(`${fr.confirmer} ${supprimer}`).click();
+    await expect(proprietaire.getByText('« groupe essai deux » est supprimé')).toBeFocused();
+    await expect(proprietaire.getByTestId('liste-groupes')).toHaveCount(0);
   });
 
   const lernende = await telephone('de-DE');

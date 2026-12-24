@@ -372,6 +372,10 @@ section > button.principal,
   gap: 0.5rem;
 }
 
+.actions + .actions {
+  margin-top: 0.5rem;
+}
+
 .actions > select {
   flex: 1 1 12rem;
   width: auto;

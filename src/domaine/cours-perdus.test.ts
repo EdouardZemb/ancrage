@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 import {
+  coursDesGroupes,
   coursPerdusEnQuittant,
   type DroitAccorde,
   type PersonneAvecDroits,
@@ -126,4 +127,19 @@ it('quitter_un_groupe_au_cours_suspendu_ne_retire_rien', () => {
   expect(
     coursPerdusEnQuittant(membre, 'g1', [membre, autre], [droit('a', 'groupe', 'g1')]),
   ).toEqual([]);
+});
+
+it('les_cours_d_un_groupe_sont_ceux_qu_il_ouvre_vraiment', () => {
+  const droits = [
+    droit('a', 'groupe', 'g1'),
+    droit('b', 'groupe', 'g1'),
+    droit('c', 'groupe', 'g2'),
+    droit('d', 'groupe', 'g1', null),
+    // Le droit d'une personne n'est pas celui d'une personne neuve.
+    droit('e', 'personne', ''),
+  ];
+  const membre = personne('p1', ['g1'], { droitsDeGroupe: [{ cours: 'b', suspendu: true }] });
+
+  expect(coursDesGroupes(['g1'], [membre], droits)).toEqual(['a']);
+  expect(coursDesGroupes([], [membre], droits)).toEqual([]);
 });

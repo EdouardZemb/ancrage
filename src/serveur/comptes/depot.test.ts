@@ -3,7 +3,7 @@ import type { Autorisation } from '../../domaine/acces.js';
 import { espionnerLesTransactions } from '../base/wal.fixture.js';
 import type { TypeAppareil } from './appareil.js';
 import { installerDepotDeTest, MAINTENANT, nombre, PLUS_TARD } from './depot.fixture.js';
-import { type Depot, estViolationUnicite } from './depot.js';
+import type { Depot } from './depot.js';
 
 const FORMAT_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const PLUS_TOT = '2026-10-15T08:00:00.000Z';
@@ -323,28 +323,15 @@ describe('groupes', () => {
     expect(() => depot.creerGroupe('Klasse A')).toThrow(/UNIQUE/);
   });
 
-  it('violation_d_unicite_reconnue_par_son_code', () => {
+  it('renomme_un_groupe', () => {
     const { depot } = creerDepotDeTest();
-    depot.creerGroupe('Klasse A');
-    let doublon: unknown;
-    try {
-      depot.creerGroupe('Klasse A');
-    } catch (erreur) {
-      doublon = erreur;
-    }
-    let cleEtrangere: unknown;
-    try {
-      depot.ajouterMembre('groupe-inconnu', 'personne-inconnue');
-    } catch (erreur) {
-      cleEtrangere = erreur;
-    }
+    const { id } = depot.creerGroupe('Klasse A');
+    depot.creerGroupe('Klasse B');
 
-    expect(estViolationUnicite(doublon)).toBe(true);
-    // Une autre contrainte, ou un message qui ressemble : non.
-    expect(estViolationUnicite(cleEtrangere)).toBe(false);
-    expect(estViolationUnicite(new Error('UNIQUE constraint failed: groupe.nom'))).toBe(false);
-    expect(estViolationUnicite('SQLITE_CONSTRAINT_UNIQUE')).toBe(false);
-    expect(estViolationUnicite(undefined)).toBe(false);
+    expect(depot.renommerGroupe(id, 'Klasse C')).toMatchObject({ id, nom: 'Klasse C' });
+    expect(depot.renommerGroupe('groupe-inconnu', 'Klasse D')).toBeUndefined();
+    expect(() => depot.renommerGroupe(id, 'Klasse B')).toThrow(/UNIQUE/);
+    expect(depot.groupes().map(({ nom }) => nom)).toEqual(['Klasse B', 'Klasse C']);
   });
 
   it('ajoute_et_retire_des_membres', () => {

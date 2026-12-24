@@ -28,6 +28,7 @@ export interface DroitAccorde {
  */
 function coursSuspendus(personnes: readonly PersonneAvecDroits[]): Set<string> {
   return new Set(
+    // Stryker disable next-line ArrayDeclaration: équivalent, le texte que Stryker met dans la liste vide n'a pas de `suspendu`, et le filtre l'écarte
     personnes.flatMap(({ droitsDeGroupe = [] }) =>
       droitsDeGroupe.filter(({ suspendu }) => suspendu).map(({ cours }) => cours),
     ),

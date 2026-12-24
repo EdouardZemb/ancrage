@@ -3,8 +3,9 @@
  * d'export et la suppression du compte, avec son message d'échec.
  */
 import type { Moi } from '../api.js';
-import { BoutonConfirme, MessageErreur } from '../composants.js';
+import { ActionProtegee, MessageErreur } from '../composants.js';
 import { useAction, useApp } from '../contexte.js';
+import { formater } from '../cours/textes-cours.js';
 import { rechargerSur } from '../routeur.js';
 import { supprimerLeCompte } from '../session-locale.js';
 import { baseDeLaPage } from '../stockage/base-de-la-page.js';
@@ -28,7 +29,7 @@ type ActionDonnees = ReturnType<typeof useActionDonnees>;
 
 /**
  * L'export est un lien du navigateur (`download`) : la pièce jointe du serveur est enregistrée
- * telle quelle. La suppression du compte se confirme (deux touchers) et n'est pas proposée au
+ * telle quelle. La suppression du compte se confirme dans un panneau (AD1-D1) et n'est pas proposée au
  * propriétaire, que le serveur refuserait (409). Elle nomme la personne de l'écran : si la session
  * est devenue celle d'une autre personne (un autre onglet), le serveur refuse et rien n'est
  * supprimé (1e-R13). Elle efface le compte puis l'appareil, file comprise (`supprimerLeCompte`) ;
@@ -68,10 +69,13 @@ export function SectionDonnees(props: { moi: Moi; action: ActionDonnees; occupe:
       {!moi.proprietaire && (
         <>
           <p class="detail">{t.suppression_explication}</p>
-          <BoutonConfirme
+          <ActionProtegee
             libelle={t.suppression_bouton}
-            confirmer={t.suppression_confirmer}
             description={t.suppression_bouton}
+            question={formater(t.suppression_question, { nom: moi.nomAffiche })}
+            consequences={[t.suppression_perte]}
+            confirmer={t.suppression_confirmer}
+            annuler={t.annuler}
             disabled={occupe}
             onConfirme={supprimerMonCompte}
           />

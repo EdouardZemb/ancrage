@@ -1123,6 +1123,14 @@ describe('compte (1e-D4, 1e-D5, 1e-D6)', () => {
     expect(serveur.suppressions).toBe(0);
     expect(rechargerSur).not.toHaveBeenCalled();
     expect(await fileDuCours(base, ALICE, ID)).toHaveLength(1);
+    // Elle est dans un panneau, qui nomme le compte ; le premier bouton, retouché, ne fait rien (AD1).
+    const panneau = screen.getByRole('group', {
+      name: `Dein Konto löschen, ${ALICE_DE.nomAffiche}?`,
+    });
+    expect(panneau.textContent).toContain(de.suppression_perte);
+    expect(panneau.contains(confirmation)).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: de.suppression_bouton }));
+    expect(serveur.suppressions).toBe(0);
 
     // Second clic : le compte est supprimé sur le serveur, puis tout est effacé de l'appareil.
     fireEvent.click(confirmation);

@@ -12,7 +12,7 @@ import { contexteAppDeTest, rendreDansLApp } from '../contexte.fixture.js';
 import { json } from '../reponse.fixture.js';
 import { textes, textesAdmin } from '../textes.js';
 import { Admin } from './Admin.js';
-import type { ElementSignale } from './admin-commun.js';
+import type { Droit, ElementSignale } from './admin-commun.js';
 
 const PROPRIETAIRE = 'p-proprietaire';
 const LERNENDE = 'p-lernende';
@@ -45,6 +45,7 @@ interface PersonneServie {
 /** Le faux serveur : les personnes qu'il connaît, et ce qu'il a reçu. */
 interface FauxServeur {
   personnes: PersonneServie[];
+  droits: Droit[];
   /** Les éléments signalés ; `undefined` pour un serveur d'avant, qui n'a pas la route. */
   signalements: ElementSignale[] | undefined;
   /** Les écritures reçues, dans l'ordre. */
@@ -69,8 +70,14 @@ function repondre(url: string, methode: string): Response {
   const [, api, admin, ressource, id, sous, passkey] = segments;
   if (url === '/api/cours') return json([{ id: COURS, titre: 'Cours Test', langue: 'de' }]);
   if (api !== 'api' || admin !== 'admin') return json({ erreur: 'introuvable' }, 404);
+  if (ressource === 'groupes' && methode === 'DELETE') {
+    return recevoir(`DELETE membre ${id} ${passkey}`) ?? new Response(null, { status: 204 });
+  }
   if (ressource === 'groupes') return json([{ id: GROUPE, nom: 'Groupe Test' }]);
-  if (ressource === 'autorisations') return json([]);
+  if (ressource === 'autorisations' && methode === 'DELETE') {
+    return recevoir(`DELETE droit ${id}`) ?? new Response(null, { status: 204 });
+  }
+  if (ressource === 'autorisations') return json(serveur.droits);
   if (ressource === 'signalements' && serveur.signalements !== undefined) {
     if (methode === 'GET') return json(serveur.signalements);
     const echec = recevoir(`DELETE signalements ${id} ${sous}`);
@@ -149,6 +156,16 @@ async function fiche(nom: string): Promise<HTMLElement> {
   return trouvee;
 }
 
+/** Touche le bouton nommé, qui ouvre un panneau, et rend ce panneau. */
+function ouvrirLePanneau(nom: string): HTMLElement {
+  const bouton = screen.getByRole('button', { name: nom });
+  fireEvent.click(bouton);
+  // Un second toucher au même endroit ne lance rien (AD1-D1).
+  fireEvent.click(bouton);
+  expect(serveur.appels).toEqual([]);
+  return screen.getByRole('group', { name: /\?$/ });
+}
+
 beforeEach(() => {
   serveur = {
     personnes: [
@@ -171,6 +188,7 @@ beforeEach(() => {
         passkeys: [{ ...PASSKEY_TELEPHONE }, { ...PASSKEY_AUTRE }],
       },
     ],
+    droits: [],
     signalements: [],
     appels: [],
     refuseLesComptes: false,
@@ -373,32 +391,58 @@ describe('passkeys', () => {
   it('admin_supprime_une_passkey', async () => {
     afficher();
     const lernende = await fiche('Lernende Test');
-    const supprimer = within(lernende).getByRole('button', {
-      name: nomDeSuppression('Lernende Test', PASSKEY_TELEPHONE),
-    });
+    const telephone = ouvrirLePanneau(nomDeSuppression('Lernende Test', PASSKEY_TELEPHONE));
+    expect(telephone.textContent).toContain('Retirer cette passkey de Lernende Test ?');
+    // Ses appareils connectés le restent (AD1-D6) ; il lui reste une passkey.
+    expect(telephone.textContent).toContain('Ses 2 appareils connectés le restent');
+    expect(telephone.textContent).toContain(T.deconnecter_appareils);
+    expect(telephone.textContent).not.toContain(T.retirer_passkey_derniere);
 
-    // Un seul toucher ne supprime rien : le bouton demande confirmation.
-    fireEvent.click(supprimer);
-    expect(supprimer.textContent).toBe(t.confirmer);
-    expect(serveur.appels).toEqual([]);
-
-    // Le second supprime la passkey, dont l'identifiant est encodé dans l'adresse.
-    fireEvent.click(supprimer);
+    // La passkey part, son identifiant encodé dans l'adresse.
+    fireEvent.click(within(telephone).getByRole('button', { name: T.retirer_passkey_confirmer }));
     await waitFor(() => expect(lignesDePasskeys(lernende)).toHaveLength(1));
     expect(serveur.appels).toEqual([`DELETE passkey ${LERNENDE} ${PASSKEY_TELEPHONE.id}`]);
     expect(lignesDePasskeys(lernende)[0]?.textContent).toContain(t.appareil_autre);
 
     // Même la dernière : le propriétaire retire ainsi la clé d'un téléphone perdu (1e-D8).
-    const derniere = within(lernende).getByRole('button', {
-      name: nomDeSuppression('Lernende Test', PASSKEY_AUTRE),
-    });
-    fireEvent.click(derniere);
-    fireEvent.click(derniere);
+    serveur.appels = [];
+    const derniere = ouvrirLePanneau(nomDeSuppression('Lernende Test', PASSKEY_AUTRE));
+    expect(derniere.textContent).toContain(T.retirer_passkey_derniere);
+    fireEvent.click(within(derniere).getByRole('button', { name: T.retirer_passkey_confirmer }));
     expect(await within(lernende).findByText(T.aucune_passkey)).toBeTruthy();
-    expect(serveur.appels).toEqual([
-      `DELETE passkey ${LERNENDE} ${PASSKEY_TELEPHONE.id}`,
-      `DELETE passkey ${LERNENDE} ${PASSKEY_AUTRE.id}`,
-    ]);
+    expect(serveur.appels).toEqual([`DELETE passkey ${LERNENDE} ${PASSKEY_AUTRE.id}`]);
+  });
+
+  it('admin_dit_l_etat_des_appareils_au_retrait_d_une_passkey', async () => {
+    const [, lernende] = serveur.personnes;
+    if (lernende === undefined) throw new Error('personnes de test');
+    const panneau = async (nbAppareils: number) => {
+      lernende.nbAppareils = nbAppareils;
+      afficher();
+      await fiche('Lernende Test');
+      const { textContent } = ouvrirLePanneau(nomDeSuppression('Lernende Test', PASSKEY_AUTRE));
+      cleanup();
+      return textContent;
+    };
+
+    expect(await panneau(1)).toContain(T.retirer_passkey_un_appareil);
+    expect(await panneau(0)).not.toContain('connecté');
+  });
+
+  it('admin_garde_la_derniere_passkey_du_proprietaire', async () => {
+    afficher();
+
+    // Le bouton manque et l'écran dit pourquoi (AD1-D5) ; de deux, chacune se retire.
+    const chef = await fiche('Propriétaire Test');
+    expect(within(chef).getByText(T.passkey_derniere_proprietaire)).toBeTruthy();
+    expect(within(chef).queryByRole('button', { name: /^Retirer la passkey/ })).toBeNull();
+    cleanup();
+
+    serveur.personnes[0]?.passkeys?.push({ ...PASSKEY_AUTRE });
+    afficher();
+    const aDeux = await fiche('Propriétaire Test');
+    expect(within(aDeux).queryByText(T.passkey_derniere_proprietaire)).toBeNull();
+    expect(within(aDeux).getAllByRole('button', { name: /^Retirer la passkey/ })).toHaveLength(2);
   });
 
   it('admin_supporte_un_serveur_sans_passkeys', async () => {
@@ -421,19 +465,15 @@ describe('passkeys', () => {
 describe('suppression d’un compte', () => {
   it('admin_supprime_un_compte', async () => {
     afficher();
-    const lernende = await fiche('Lernende Test');
-    const supprimer = within(lernende).getByRole('button', {
-      name: `${T.supprimer_compte} : Lernende Test`,
-    });
-    expect(supprimer.textContent).toBe(T.supprimer_compte);
+    await fiche('Lernende Test');
 
-    // Un seul toucher ne supprime rien : le bouton dit ce qui sera effacé.
-    fireEvent.click(supprimer);
-    expect(supprimer.textContent).toBe(T.supprimer_compte_confirmer);
-    expect(serveur.appels).toEqual([]);
+    // Le panneau nomme la personne et dit ce qui est perdu.
+    const panneau = ouvrirLePanneau(`${T.supprimer_compte} : Lernende Test`);
+    expect(panneau.textContent).toContain('Supprimer le compte de Lernende Test ?');
+    expect(panneau.textContent).toContain(T.supprimer_compte_perte);
 
-    // Le second supprime le compte, et la liste est relue.
-    fireEvent.click(supprimer);
+    // Son bouton supprime le compte, et la liste est relue.
+    fireEvent.click(within(panneau).getByRole('button', { name: T.supprimer_compte_confirmer }));
     await waitFor(() =>
       expect(screen.queryByText('Lernende Test', { selector: 'strong' })).toBeNull(),
     );
@@ -481,16 +521,97 @@ describe('suppression d’un compte', () => {
     // La liste date d'avant : le serveur refuse un compte devenu celui du propriétaire.
     serveur.refuseLesComptes = true;
     afficher();
-    const supprimer = within(await fiche('Lernende Test')).getByRole('button', {
-      name: `${T.supprimer_compte} : Lernende Test`,
-    });
+    await fiche('Lernende Test');
+    const panneau = ouvrirLePanneau(`${T.supprimer_compte} : Lernende Test`);
 
-    fireEvent.click(supprimer);
-    fireEvent.click(supprimer);
+    fireEvent.click(within(panneau).getByRole('button', { name: T.supprimer_compte_confirmer }));
 
     expect((await screen.findByRole('alert')).textContent).toBe(t.erreur_proprietaire);
     expect(serveur.appels).toEqual([`DELETE compte ${LERNENDE}`]);
     expect(await fiche('Lernende Test')).toBeTruthy();
+  });
+});
+
+describe('droits et groupes', () => {
+  const DROIT_DU_GROUPE: Droit = {
+    id: 'd-groupe',
+    cours: COURS,
+    coursTitre: 'Cours Test',
+    sujet: { type: 'groupe', id: GROUPE },
+  };
+  const DROIT_DE_LERNENDE: Droit = {
+    ...DROIT_DU_GROUPE,
+    id: 'd-lernende',
+    sujet: { type: 'personne', id: LERNENDE },
+  };
+
+  /** Ajoute au groupe une seconde personne, sans droit à elle. */
+  function ajouterAuGroupe() {
+    serveur.personnes.push({
+      id: 'p-zweite',
+      nomAffiche: 'Zweite Test',
+      proprietaire: false,
+      groupes: [GROUPE],
+      droits: [],
+      nbAppareils: 0,
+    });
+  }
+
+  it('retirer_un_droit_dit_qui_perd_le_cours', async () => {
+    serveur.droits = [DROIT_DU_GROUPE];
+    ajouterAuGroupe();
+    afficher();
+    await screen.findByTestId('liste-droits');
+
+    const panneau = ouvrirLePanneau(`${T.retirer} : Cours Test, Groupe Test`);
+
+    expect(panneau.textContent).toContain('Fermer « Cours Test » à « Groupe Test » ?');
+    expect(panneau.textContent).toContain(
+      '2 personnes perdent ce cours : Lernende Test, Zweite Test.',
+    );
+    expect(panneau.textContent).toContain(T.progression_gardee);
+    fireEvent.click(within(panneau).getByRole('button', { name: T.retirer_droit_confirmer }));
+    await waitFor(() => expect(serveur.appels).toEqual(['DELETE droit d-groupe']));
+  });
+
+  it('retirer_un_droit_ne_compte_pas_qui_garde_le_cours', async () => {
+    serveur.droits = [DROIT_DU_GROUPE, DROIT_DE_LERNENDE];
+    ajouterAuGroupe();
+    afficher();
+    await screen.findByTestId('liste-droits');
+
+    expect(ouvrirLePanneau(`${T.retirer} : Cours Test, Groupe Test`).textContent).toContain(
+      '1 personne perd ce cours : Zweite Test.',
+    );
+    fireEvent.click(screen.getByRole('button', { name: t.annuler }));
+    const sien = ouvrirLePanneau(`${T.retirer} : Cours Test, Lernende Test`).textContent;
+    expect(sien).toContain(T.retirer_droit_sans_perte);
+    expect(sien).not.toContain(T.progression_gardee);
+  });
+
+  it('retirer_un_membre_dit_les_cours_perdus', async () => {
+    serveur.droits = [DROIT_DU_GROUPE];
+    afficher();
+    await screen.findByTestId('liste-groupes');
+
+    const panneau = ouvrirLePanneau(`${T.retirer} : Lernende Test, Groupe Test`);
+
+    expect(panneau.textContent).toContain('Retirer Lernende Test du groupe « Groupe Test » ?');
+    expect(panneau.textContent).toContain('Cette personne perd : Cours Test.');
+    expect(panneau.textContent).toContain(T.progression_gardee);
+    fireEvent.click(within(panneau).getByRole('button', { name: T.retirer_membre_confirmer }));
+    await waitFor(() => expect(serveur.appels).toEqual([`DELETE membre ${GROUPE} ${LERNENDE}`]));
+  });
+
+  it('retirer_un_membre_qui_garde_ses_cours_le_dit', async () => {
+    serveur.droits = [DROIT_DU_GROUPE, DROIT_DE_LERNENDE];
+    afficher();
+    await screen.findByTestId('liste-groupes');
+
+    const { textContent } = ouvrirLePanneau(`${T.retirer} : Lernende Test, Groupe Test`);
+
+    expect(textContent).toContain(T.retirer_membre_sans_perte);
+    expect(textContent).not.toContain(T.progression_gardee);
   });
 });
 

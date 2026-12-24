@@ -2,13 +2,20 @@
  * La section « Personnes » de l'administration (ancrage-donnees#39 : elle quitte `Admin.tsx`). Pour chaque
  * personne : ses groupes, ses cours, ses appareils, sa dernière activité, le lien de secours, la déconnexion de ses
  * appareils, ses passkeys (que le propriétaire supprime, même la dernière : un téléphone perdu,
- * 1e-D8) et la suppression de son compte, sauf pour le propriétaire (1e-D4). Chaque fiche a son
+ * 1e-D8 ; sauf la sienne, AD1-D5) et la suppression de son compte, sauf pour le propriétaire (1e-D4). Chaque fiche a son
  * propre état d'échec, affiché dans la fiche (1f-D10).
  */
 import { useState } from 'preact/hooks';
 import { appeler, type PasskeyEnregistree } from '../api.js';
-import { BoutonConfirme, formaterDate, LienAPartager, MessageErreur } from '../composants.js';
+import {
+  ActionProtegee,
+  BoutonConfirme,
+  formaterDate,
+  LienAPartager,
+  MessageErreur,
+} from '../composants.js';
 import { useAgir } from '../contexte.js';
+import { formater } from '../cours/textes-cours.js';
 import { textes } from '../textes.js';
 import { LIBELLES, type Personne, type PropsSection, T } from './admin-commun.js';
 import { DetailPasskey, nomAppareil } from './detail-appareil.js';
@@ -29,6 +36,17 @@ function nomsDesCours(personne: Personne, titres: ReadonlyMap<string, string>): 
   return [...personne.droits.map((id) => titres.get(id) ?? id), ...parGroupe].join(', ') || T.aucun;
 }
 
+/** Ce que le retrait d'une passkey ne ferme pas, et ce qu'il faudra ensuite (AD1-D6). */
+function consequencesPourLaPasskey(personne: Personne, derniere: boolean): string[] {
+  const { nbAppareils: n } = personne;
+  return [
+    T.retirer_passkey_perte,
+    ...(derniere ? [T.retirer_passkey_derniere] : []),
+    ...(n === 1 ? [T.retirer_passkey_un_appareil] : []),
+    ...(n > 1 ? [formater(T.retirer_passkey_appareils, { n })] : []),
+  ];
+}
+
 /** Les passkeys d'une personne, en français seulement (décision 2) : `textes.fr`, jamais `t`. */
 function Passkeys(props: {
   personne: Personne;
@@ -37,6 +55,9 @@ function Passkeys(props: {
   supprimer: (passkey: PasskeyEnregistree) => void;
 }) {
   const { personne, passkeys, occupe, supprimer } = props;
+  const derniere = passkeys.length === 1;
+  // Personne ne pourrait lui donner un lien de secours : le serveur la refuse aussi (AD1-D5).
+  const aGarder = derniere && personne.proprietaire;
   return (
     <>
       <p class="detail">
@@ -59,17 +80,23 @@ function Passkeys(props: {
                   />
                 </span>
               </span>
-              <BoutonConfirme
-                libelle={T.retirer_passkey}
-                confirmer={textes.fr.confirmer}
-                description={`${T.retirer_passkey} : ${personne.nomAffiche}, ${nomAppareil(passkey.appareil, textes.fr.appareil_autre)}, ${formaterDate(passkey.creeLe, 'fr')}`}
-                disabled={occupe}
-                onConfirme={() => supprimer(passkey)}
-              />
+              {!aGarder && (
+                <ActionProtegee
+                  libelle={T.retirer_passkey}
+                  description={`${T.retirer_passkey} : ${personne.nomAffiche}, ${nomAppareil(passkey.appareil, textes.fr.appareil_autre)}, ${formaterDate(passkey.creeLe, 'fr')}`}
+                  question={formater(T.retirer_passkey_question, { nom: personne.nomAffiche })}
+                  consequences={consequencesPourLaPasskey(personne, derniere)}
+                  confirmer={T.retirer_passkey_confirmer}
+                  annuler={LIBELLES.annuler}
+                  disabled={occupe}
+                  onConfirme={() => supprimer(passkey)}
+                />
+              )}
             </li>
           ))}
         </ul>
       )}
+      {aGarder && <p class="detail">{T.passkey_derniere_proprietaire}</p>}
     </>
   );
 }
@@ -168,10 +195,13 @@ function LignePersonne(props: {
             suppression n'existe pas (après un retour arrière, l'application précachée la
             proposerait pour rien, 1f-D10). */}
         {!personne.proprietaire && personne.passkeys !== undefined && (
-          <BoutonConfirme
+          <ActionProtegee
             libelle={T.supprimer_compte}
-            confirmer={T.supprimer_compte_confirmer}
             description={`${T.supprimer_compte} : ${personne.nomAffiche}`}
+            question={formater(T.supprimer_compte_question, { nom: personne.nomAffiche })}
+            consequences={[T.supprimer_compte_perte]}
+            confirmer={T.supprimer_compte_confirmer}
+            annuler={LIBELLES.annuler}
             disabled={action.occupe}
             onConfirme={supprimerCompte}
           />

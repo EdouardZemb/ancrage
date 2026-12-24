@@ -3,19 +3,40 @@
  * et le retrait d'un membre, et la création d'un groupe (elle quitte `Admin.tsx`, 2b-D6).
  */
 import { useState } from 'preact/hooks';
+import { coursPerdusEnQuittant } from '../../domaine/cours-perdus.js';
 import { appeler } from '../api.js';
-import { MessageErreur } from '../composants.js';
+import { ActionProtegee, MessageErreur } from '../composants.js';
 import { useAgir } from '../contexte.js';
-import { type Groupe, LIBELLES, type Personne, type PropsSection, T } from './admin-commun.js';
+import { formater } from '../cours/textes-cours.js';
+import {
+  type Donnees,
+  type Groupe,
+  LIBELLES,
+  type Personne,
+  type PropsSection,
+  T,
+} from './admin-commun.js';
+
+/** Les cours que cette personne n'aura plus hors du groupe, et sa progression (AD1-D4). */
+function consequencesDuDepart(membre: Personne, groupe: Groupe, donnees: Donnees): string[] {
+  const perdus = coursPerdusEnQuittant(membre, groupe.id, donnees.personnes, donnees.droits);
+  if (perdus.length === 0) {
+    return [T.retirer_membre_sans_perte];
+  }
+  const titres = new Map(donnees.cours.map(({ id, titre }) => [id, titre]));
+  const cours = perdus.map((id) => titres.get(id) ?? id).join(', ');
+  return [formater(T.retirer_membre_perte, { cours }), T.progression_gardee];
+}
 
 function LigneGroupe(props: {
   groupe: Groupe;
+  donnees: Donnees;
   membres: Personne[];
   candidates: Personne[];
   occupe: boolean;
   agir: ReturnType<typeof useAgir>['agir'];
 }) {
-  const { groupe, membres, candidates, occupe, agir } = props;
+  const { groupe, donnees, membres, candidates, occupe, agir } = props;
   const [choix, setChoix] = useState('');
   const chemin = `/api/admin/groupes/${encodeURIComponent(groupe.id)}/membres`;
 
@@ -30,17 +51,21 @@ function LigneGroupe(props: {
           {membres.map((membre) => (
             <li key={membre.id}>
               <span>{membre.nomAffiche}</span>
-              <button
-                type="button"
-                class="secondaire"
+              <ActionProtegee
+                libelle={T.retirer}
+                description={`${T.retirer} : ${membre.nomAffiche}, ${groupe.nom}`}
+                question={formater(T.retirer_membre_question, {
+                  nom: membre.nomAffiche,
+                  groupe: groupe.nom,
+                })}
+                consequences={consequencesDuDepart(membre, groupe, donnees)}
+                confirmer={T.retirer_membre_confirmer}
+                annuler={LIBELLES.annuler}
                 disabled={occupe}
-                aria-label={`${T.retirer} : ${membre.nomAffiche}, ${groupe.nom}`}
-                onClick={() =>
+                onConfirme={() =>
                   agir(() => appeler('DELETE', `${chemin}/${encodeURIComponent(membre.id)}`))
                 }
-              >
-                {T.retirer}
-              </button>
+              />
             </li>
           ))}
         </ul>
@@ -106,6 +131,7 @@ export function SectionGroupes({ donnees, recharger }: PropsSection) {
             <LigneGroupe
               key={groupe.id}
               groupe={groupe}
+              donnees={donnees}
               membres={donnees.personnes.filter((personne) => personne.groupes.includes(groupe.id))}
               candidates={donnees.personnes.filter(
                 (personne) => !personne.groupes.includes(groupe.id),

@@ -22,8 +22,21 @@ export function useEtapeDHistorique(ouvert: boolean, fermer: () => void): () => 
   const courant = useRef(fermer);
   courant.current = fermer;
 
+  // Une page rechargée sur une étape l'a encore, sans rien d'ouvert : « retour » n'y ferait rien voir.
+  // Au montage seulement : à la fermeture par le bouton, l'étape se défait déjà.
   useLayoutEffect(() => {
-    if (!ouvert) return;
+    if (!ouvert && surLEtape()) history.back();
+  }, []);
+
+  useLayoutEffect(() => {
+    if (!ouvert) {
+      // « Avancer » mène à une étape déjà fermée : on en revient.
+      const defaire = () => {
+        if (surLEtape()) history.back();
+      };
+      window.addEventListener('popstate', defaire);
+      return () => window.removeEventListener('popstate', defaire);
+    }
     const chemin = location.pathname;
     // Revenu d'un autre onglet, ce qui est ouvert a déjà son étape, ou en reprend une.
     if (!surLEtape()) history.pushState(ETAPE, '', location.href);

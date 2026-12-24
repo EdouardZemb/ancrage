@@ -25,7 +25,7 @@ const HERZ = 'c1000001';
 const LEBER = 'c1000002';
 
 /** Chaque carte juste, puis fausse `fautes` fois, avant aujourd'hui : elle est due. */
-function contexteDe(cartes: string[], fautes = 1): ContexteCours {
+function contexteDe(cartes: string[], fautes = 1, neuves = 0): ContexteCours {
   let n = 0;
   const evenements: Evenement[] = cartes.flatMap((id) => [
     reponseDeTest(++n, id, true, '2026-10-09'),
@@ -36,14 +36,17 @@ function contexteDe(cartes: string[], fautes = 1): ContexteCours {
     {
       ...servi,
       rebelles: { fautes: 2 },
-      // Aucune carte neuve : la séance ne compte que ce qui est dû.
-      leitner: { ...servi.leitner, nouvellesParSeance: 0 },
+      // Aucune carte neuve par défaut : la séance ne compte que ce qui est dû.
+      leitner: { ...servi.leitner, nouvellesParSeance: neuves },
     },
     HERZ,
     { aide: 'Herz pumpt, Leber filtert.' },
   );
   const contexte = contexteDeTest({ cours, evenements });
   contexte.hasard = () => 0;
+  // Les cartes se retournent, quel que soit leur sens.
+  const { cartes: reglages } = contexte.preferences;
+  contexte.preferences = { ...contexte.preferences, cartes: { ...reglages, saisie: false } };
   return contexte;
 }
 
@@ -135,4 +138,37 @@ it('une_ronde_neuve_repart_sans_les_manques_de_la_precedente', () => {
   repondre(contexte, () => true);
 
   expect(termesManques()).toBeNull();
+});
+
+/* Le bilan : les cartes découvertes, et le premier coup à part du retour (M16-D4, M16-D5). */
+
+it('la_premiere_seance_dit_les_cartes_decouvertes_et_ne_compte_pas_le_retour_comme_su', () => {
+  const contexte = contexteDe([], 0, 2);
+  rendreDansUnCoursVivant(<Heute />, contexte);
+
+  // Aucune des deux n'est sue, puis les deux le sont à leur retour.
+  for (const juste of [false, false, true, true]) repondre(contexte, () => juste);
+
+  expect(screen.getByText('2 neue Karten kennengelernt.')).toBeTruthy();
+  expect(screen.getByText('0 von 2 auf Anhieb richtig. 2 beim zweiten Mal.')).toBeTruthy();
+});
+
+it('une_carte_neuve_manquee_avant_l_arret_compte_celle_pas_vue_non', () => {
+  const contexte = contexteDe([], 0, 3);
+  rendreDansUnCoursVivant(<Heute />, contexte);
+  repondre(contexte, () => false);
+
+  cliquer(t.heute_arreter);
+
+  expect(screen.getByText('1 neue Karte kennengelernt.')).toBeTruthy();
+});
+
+it('sans_carte_neuve_le_bilan_n_en_parle_pas', () => {
+  const contexte = contexteDe([HERZ]);
+  rendreDansUnCoursVivant(<Heute />, contexte);
+
+  repondre(contexte, () => true);
+
+  expect(screen.queryByText(/kennengelernt/)).toBeNull();
+  expect(screen.getByText('1 von 1 auf Anhieb richtig.')).toBeTruthy();
 });

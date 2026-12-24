@@ -37,18 +37,22 @@ const de = {
   // La séance du jour (M2) : ce qui est dû aujourd'hui, de tous les types, puis des cartes neuves.
   // L'accueil, tant que la personne n'a encore rien répondu dans ce cours (M13-D6).
   heute_willkommen:
-    'Willkommen! Hier wartet jeden Tag eine kurze Runde: zuerst, was du wiederholen sollst, dann ein paar neue Karten.',
+    'Willkommen! Hier wartet jeden Tag eine kurze Runde: zuerst, was du wiederholen sollst, dann ein paar neue Karten. Du musst noch nichts wissen: Was du nicht weisst, kommt wieder.',
   heute_willkommen_plan:
     'Neue Karten kommen zuerst aus der aktuellen Etappe. Den ganzen Plan findest du unter «{plan}».',
   heute_compte: '{dues} fällig · {neues} neu',
   heute_progression: '{faites} beantwortet · {restantes} offen',
   heute_fin: 'Runde geschafft!',
-  heute_resultat: '{justes} von {faites} richtig.',
+  // Le premier coup, et non le retour : une carte manquée puis sue n'était pas sue (M16-D4).
+  heute_resultat: '{justes} von {faites} auf Anhieb richtig.',
+  heute_repris: '{n} beim zweiten Mal.',
+  heute_neues_n: '{n} neue Karten kennengelernt.',
+  heute_neues_1: '1 neue Karte kennengelernt.',
   heute_reste: 'Noch {n} fällig.',
   heute_manques: 'Das war noch nicht richtig',
   heute_encore: 'Nächste Runde',
   heute_rien: 'Heute ist nichts fällig.',
-  heute_fertig: 'Für heute ist alles erledigt.',
+  heute_fertig: 'Für heute ist alles erledigt. Bis morgen!',
   heute_rien_suite: 'In den anderen Bereichen kannst du frei üben.',
   heute_vers_apercu: 'Zur Übersicht',
   heute_arreter: 'Für heute aufhören',
@@ -391,18 +395,21 @@ const fr: Record<CleTexteCours, string> = {
   recherche_reste: 'Encore {n}. Tape plus de lettres pour préciser.',
 
   heute_willkommen:
-    'Bienvenue ! Une courte séance t’attend ici chaque jour : d’abord ce que tu dois revoir, puis quelques nouvelles cartes.',
+    'Bienvenue ! Une courte séance t’attend ici chaque jour : d’abord ce que tu dois revoir, puis quelques nouvelles cartes. Tu n’as rien besoin de savoir d’avance : ce que tu ne sais pas revient.',
   heute_willkommen_plan:
     'Les nouvelles cartes viennent d’abord de l’étape en cours. Tout le programme est sous « {plan} ».',
   heute_compte: '{dues} à revoir · {neues} nouvelles',
   heute_progression: '{faites} répondues · {restantes} restantes',
   heute_fin: 'Séance terminée !',
-  heute_resultat: 'Justes : {justes} sur {faites}.',
+  heute_resultat: 'Justes du premier coup : {justes} sur {faites}.',
+  heute_repris: 'Au deuxième essai : {n}.',
+  heute_neues_n: '{n} nouvelles cartes découvertes.',
+  heute_neues_1: '1 nouvelle carte découverte.',
   heute_reste: 'Encore {n} à revoir.',
   heute_manques: 'Ce n’était pas encore juste',
   heute_encore: 'Séance suivante',
   heute_rien: 'Rien à revoir aujourd’hui.',
-  heute_fertig: 'Tout est fait pour aujourd’hui.',
+  heute_fertig: 'Tout est fait pour aujourd’hui. À demain !',
   heute_rien_suite: 'Dans les autres onglets, tu peux t’exercer librement.',
   heute_vers_apercu: 'Vers la vue d’ensemble',
   heute_arreter: 'Arrêter pour aujourd’hui',

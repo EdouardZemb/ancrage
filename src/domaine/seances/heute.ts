@@ -209,11 +209,17 @@ export function arreterLaSeance(seance: SeanceDuJour): SeanceDuJour {
 }
 
 /**
- * Le bilan d'une séance finie, ou arrêtée par `arreterLaSeance` : les éléments passés et ceux qui
- * sont finalement justes. Un élément manqué revient une fois (M2-P3) et reçoit alors deux
- * réponses : on retire de `faites` autant de réponses que d'éléments revenus. Une réponse juste
- * sort l'élément, donc `justes` compte des éléments.
+ * Le bilan d'une séance finie, ou arrêtée par `arreterLaSeance` : les éléments passés, ceux qui ont
+ * été justes du premier coup, et ceux qui ne l'ont été qu'à leur retour (M16-D4). Un élément manqué
+ * revient une fois (M2-P3) et reçoit alors deux réponses : on retire de `faites` autant de réponses
+ * que d'éléments revenus. Une réponse juste sort l'élément, donc `justes` compte des éléments.
  */
-export function bilanDuJour(seance: SeanceDuJour): { elements: number; justes: number } {
-  return { elements: seance.faites - seance.revenus.length, justes: seance.justes };
+export function bilanDuJour(seance: SeanceDuJour): {
+  elements: number;
+  premiers: number;
+  repris: number;
+} {
+  const elements = seance.faites - seance.revenus.length;
+  const premiers = elements - seance.manques.length;
+  return { elements, premiers, repris: seance.justes - premiers };
 }

@@ -74,12 +74,11 @@ describe('textes du cours', () => {
     // L'allemand, tel qu'avant le lot I1.
     const de = formatsDuCours('de');
     expect(de.date('2026-10-07')).toBe('07.10.2026');
-    expect(de.jourDuJournal('2026-10-07')).toBe('2026-10-07');
     expect(de.note(4.5)).toBe('4.5');
     expect(de.note(5)).toBe('5.0');
     const fr = formatsDuCours('fr');
     expect(fr.date('2026-10-07')).toBe('07/10/2026');
-    expect(fr.jourDuJournal('2030-06-30')).toBe('30/06/2030');
+    expect(fr.date('2030-06-30')).toBe('30/06/2030');
     expect(fr.note(4.5)).toBe('4,5');
     expect(fr.note(5)).toBe('5,0');
     expect(formatsDuCours('it')).toBe(de);

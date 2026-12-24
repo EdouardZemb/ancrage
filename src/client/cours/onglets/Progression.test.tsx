@@ -129,7 +129,7 @@ describe('Progression', () => {
     };
     const jours = Array.from({ length: 14 }, (_, i) => `2026-10-${String(4 + i).padStart(2, '0')}`);
     expect(barres().map((barre) => barre.getAttribute('title'))).toEqual(
-      jours.map((jour) => `${jour}: ${attendu[jour] ?? 0} Antworten`),
+      jours.map((jour) => `${jour.slice(8)}.10.2026: ${attendu[jour] ?? 0} Antworten`),
     );
     // La barre la plus haute est celle du jour le plus chargé ; un jour sans réponse est un trait.
     const hauteurs = barres().map((barre) => Number.parseFloat(barre.style.height));
@@ -143,7 +143,7 @@ describe('Progression', () => {
       jours.map((jour) => (attendu[jour] === undefined ? 'zero' : '')),
     );
     // Les barres se lisent aussi sans les voir.
-    expect(screen.getAllByRole('img', { name: '2026-10-14: 6 Antworten' })).toHaveLength(1);
+    expect(screen.getAllByRole('img', { name: '14.10.2026: 6 Antworten' })).toHaveLength(1);
 
     // 17 réponses en tout (dont cinq avant la fenêtre), la série du 16 au 17, et les réussites
     // de chaque module.
@@ -233,6 +233,13 @@ describe('Progression', () => {
     expect(total()).toContain('2 Antworten insgesamt · 2 Tage in Folge');
   });
 
+  it('une_serie_d_un_jour_est_au_singulier', () => {
+    const evenements = reponses(0, '2026-10-17', ['c1000001', true]);
+    rendreDansLeCours(<Progression />, contexteDeTest({ evenements }));
+
+    expect(total()).toContain(' · 1 Tag in Folge · ');
+  });
+
   it('les_jours_suivent_le_jour_local_de_l_appareil', () => {
     // 23 h 30 à +02:00 est le 16 ; en UTC, ce serait déjà le 17 à 21 h 30.
     const tard: Evenement = {
@@ -245,7 +252,7 @@ describe('Progression', () => {
       barres()
         .map((barre) => barre.getAttribute('title'))
         .slice(-2),
-    ).toEqual(['2026-10-16: 1 Antworten', '2026-10-17: 0 Antworten']);
+    ).toEqual(['16.10.2026: 1 Antworten', '17.10.2026: 0 Antworten']);
   });
 
   it('dix_derniers_examens', () => {
@@ -266,12 +273,12 @@ describe('Progression', () => {
     expect(montres).toHaveLength(10);
     // Le plus récent d'abord (le 12), jusqu'au troisième (le 3).
     expect(montres.map(([jour]) => jour)).toEqual(
-      Array.from({ length: 10 }, (_, k) => `2026-10-${String(12 - k).padStart(2, '0')}`),
+      Array.from({ length: 10 }, (_, k) => `${String(12 - k).padStart(2, '0')}.10.2026`),
     );
-    expect(montres[0]).toEqual(['2026-10-12', '16 / 20 Punkte · 4 Kapitel · 21 Min.', 'Note 4.5']);
-    expect(montres[9]).toEqual(['2026-10-03', '7 / 20 Punkte · 3 Kapitel · 12 Min.', 'Note 4.5']);
-    expect(screen.queryByText('2026-10-02')).toBeNull();
-    expect(screen.queryByText('2026-10-01')).toBeNull();
+    expect(montres[0]).toEqual(['12.10.2026', '16 / 20 Punkte · 4 Kapitel · 21 Min.', 'Note 4.5']);
+    expect(montres[9]).toEqual(['03.10.2026', '7 / 20 Punkte · 3 Kapitel · 12 Min.', 'Note 4.5']);
+    expect(screen.queryByText('02.10.2026')).toBeNull();
+    expect(screen.queryByText('01.10.2026')).toBeNull();
     expect(screen.queryByText(/Noch keine Probeprüfung/)).toBeNull();
   });
 
@@ -296,7 +303,7 @@ describe('Progression', () => {
     ]);
     expect(
       screen.getByText(
-        /^Réponses au total : 1 · Jours d’affilée : 1 · Mots dans « Baukasten » : 1 sur 3/,
+        /^Réponses au total : 1 · Jour d’affilée : 1 · Mots dans « Baukasten » : 1 sur 3/,
       ),
     ).toBeTruthy();
   });
@@ -337,7 +344,7 @@ describe('Progression', () => {
     ];
     rendreDansLeCours(<Progression />, contexteDeTest({ evenements }));
 
-    expect(lignes('Probeprüfungen').map(([jour]) => jour)).toEqual(['2026-10-11', '2026-10-10']);
+    expect(lignes('Probeprüfungen').map(([jour]) => jour)).toEqual(['11.10.2026', '10.10.2026']);
   });
 
   it('un_cours_sans_module_examen_montre_les_examens_deja_remis_sans_inviter_a_en_passer', () => {

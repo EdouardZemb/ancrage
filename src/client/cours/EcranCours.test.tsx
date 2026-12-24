@@ -31,7 +31,7 @@ import {
 import { ALICE } from '../stockage/evenements.fixture.js';
 import { ajouterEvenement, evenementsDuCours } from '../stockage/journal-local.js';
 import { ecrireLaSaisie, fichesAvecSaisies } from '../stockage/saisies-locales.js';
-import { synchroniserCours } from '../synchro.js';
+import { type EtatSynchro, synchroniserCours } from '../synchro.js';
 import { textes } from '../textes.js';
 import { reponseDeTest } from './contexte-cours.fixture.js';
 import { EcranCours, texteDeSynchro } from './EcranCours.js';
@@ -204,6 +204,14 @@ afterEach(() => {
   fermerLesBasesDeTest();
   localStorage.clear();
 });
+
+/** La réponse est au journal de l'appareil, et l'en-tête dit qu'elle part (M17-D2). */
+async function uneReponseRangee(): Promise<void> {
+  await waitFor(async () =>
+    expect(await evenementsDuCours(page.base as BaseLocale, ALICE, ID)).toHaveLength(1),
+  );
+  await screen.findByText(t.synchro_en_cours);
+}
 
 describe('EcranCours', () => {
   it('cours_lu_dans_la_base_puis_sur_le_reseau_et_range', async () => {
@@ -614,7 +622,7 @@ describe('EcranCours', () => {
     fireEvent.click(screen.getByRole('button', { name: t.pruefen }));
     expect(document.querySelector('.verdict')?.className).toBe('verdict ok');
     // La réponse est au journal de l'appareil, prête à partir.
-    await screen.findByText(t.synchro_une_en_attente);
+    await uneReponseRangee();
     expect(screen.getByText('1 / 1 richtig', { exact: false })).toBeTruthy();
 
     // Un tour par l'aperçu : l'exercice et son verdict sont retrouvés, sans nouvelle réponse.
@@ -624,7 +632,7 @@ describe('EcranCours', () => {
 
     expect(await screen.findByRole('button', { name: t.suivante })).toBeTruthy();
     expect(document.querySelector('.card .front')?.textContent).toBe(invite);
-    expect(screen.getByText(t.synchro_une_en_attente)).toBeTruthy();
+    expect(screen.getByText(t.synchro_en_cours)).toBeTruthy();
   });
 
   it('onglets_pruefung_et_fortschritt_s_affichent', async () => {
@@ -743,7 +751,7 @@ describe('EcranCours', () => {
     const courante = document.querySelector('.card .front')?.textContent;
     expect(screen.getByText('1 beantwortet · 7 übrig')).toBeTruthy();
     // La réponse est au journal : l'état dérivé est à jour avant qu'on quitte l'onglet.
-    await screen.findByText(t.synchro_une_en_attente);
+    await uneReponseRangee();
 
     // Un tour par l'aperçu : la série est celle d'avant, pas une série neuve de cartes neuves.
     ouvrir('apercu');
@@ -765,7 +773,7 @@ describe('EcranCours', () => {
     expect(await screen.findByText('0 beantwortet · 8 übrig')).toBeTruthy();
     await repondreALaCarte(t.cartes_su);
     expect(screen.getByText('1 beantwortet · 7 übrig')).toBeTruthy();
-    await screen.findByText(t.synchro_une_en_attente);
+    await uneReponseRangee();
 
     // Le serveur rend un contenu qui a changé : les unités de la série ne sont plus celles du cours.
     reseau.regler(lu({ ...coursServiDeTest(), titre: 'Neuer Übungskurs' }));
@@ -805,13 +813,21 @@ describe('EcranCours', () => {
   });
 
   it('texte_de_synchro_selon_la_file', () => {
-    const texte = (enAttente: number, enCours = false, stockageIndisponible = false) =>
-      texteDeSynchro(t, { enAttente, enCours, stockageIndisponible });
+    const texte = (
+      enAttente: number,
+      enCours = false,
+      stockageIndisponible = false,
+      synchro: EtatSynchro = 'hors_ligne',
+    ) => texteDeSynchro(t, { enAttente, enCours, stockageIndisponible, synchro });
 
     // La file vide : tout ce qui a été répondu ici est chez le serveur.
     expect(texte(0)).toBe('Gespeichert in deinem Konto');
     expect(texte(1)).toBe('1 Antwort wartet auf Verbindung');
     expect(texte(3)).toBe('3 Antworten warten auf Verbindung');
+    // La session à rouvrir attend aussi ; une réponse qui n'est que pas encore partie, non.
+    expect(texte(1, false, false, 'reconnexion')).toBe('1 Antwort wartet auf Verbindung');
+    expect(texte(1, false, false, 'a_jour')).toBe('Speichere …');
+    expect(texte(3, false, false, 'en_attente')).toBe('Speichere …');
     // Pendant une synchronisation, quelle que soit la file.
     expect(texte(0, true)).toBe('Speichere …');
     expect(texte(3, true)).toBe('Speichere …');
@@ -909,7 +925,7 @@ describe('EcranCours', () => {
       render(<CoursOuCompte />);
       const [reponse] = await screen.findAllByRole('button', { name: /^\d\s/ });
       fireEvent.click(reponse as HTMLElement);
-      await screen.findByText(t.synchro_une_en_attente);
+      await uneReponseRangee();
       expect(seanceEnCours()).toBe('journalisee');
 
       // La navigation part hors de `act`, qui viderait d'office les fins d'effet en attente :

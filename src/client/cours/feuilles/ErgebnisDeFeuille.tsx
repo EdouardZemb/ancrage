@@ -138,7 +138,7 @@ export function ErgebnisDeFeuille(props: { feuille: ModuleServiDe<'feuille'>; re
                 const datum =
                   reponse === null
                     ? ''
-                    : formatsDuCours(cours.cours.langue).jourDuJournal(jourDe(reponse.reponduA));
+                    : formatsDuCours(cours.cours.langue).date(jourDe(reponse.reponduA));
                 return (
                   <li key={ligne.id} class="element">
                     <Enonce texte={ligne.enonce} />

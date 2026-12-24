@@ -2,7 +2,7 @@
  * Les libellés et les énoncés de « Prüfung » : des fonctions pures, de la question ou du groupe au
  * texte que l'écran montre (elles quittent `Examen.tsx`, 2b-D6).
  */
-import { numeroAffiche, numeroDeLUnite } from '../../../domaine/cours/manuels.js';
+import { nomDuChapitre, numeroDeLUnite } from '../../../domaine/cours/manuels.js';
 import type { CoursPrepare } from '../../../domaine/cours/prepare.js';
 import type {
   CorrectionExamen,
@@ -37,17 +37,15 @@ export interface Passage {
 }
 
 /**
- * Le libellé du groupe d'un résultat : « Kapitel n », ou « Kapitel n · {manuel} » quand le chapitre
- * a un manuel (A2-D7), ou celui de l'onglet du module.
+ * Le libellé du groupe d'un résultat : le nom du chapitre (M17-D4), suivi de son manuel s'il en a un
+ * (A2-D7), ou celui de l'onglet du module.
  */
 export function libelleDuGroupe(groupe: string, cours: CoursPrepare, t: Textes): string {
   const chapitre = cours.chapitres.find(({ id }) => id === groupe);
   if (chapitre !== undefined) {
-    const n = numeroAffiche(chapitre);
+    const nom = nomDuChapitre(chapitre);
     const manuel = cours.manuels.find(({ id }) => id === chapitre.manuel);
-    return manuel === undefined
-      ? formater(t.examen_kapitel, { n })
-      : formater(t.examen_kapitel_manuel, { n, manuel: manuel.titre });
+    return manuel === undefined ? nom : `${nom} · ${manuel.titre}`;
   }
   switch (groupe) {
     case 'mots':

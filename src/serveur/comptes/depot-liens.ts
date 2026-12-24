@@ -4,9 +4,10 @@
  * changer d'import. Seule l'empreinte du jeton est gardée (ADR-0007). Les dates viennent de
  * l'horloge du dépôt, que `creerDepot` passe en `maintenant` (ISO 8601 UTC).
  */
-import { and, desc, eq, gt, isNull } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, isNull } from 'drizzle-orm';
 import type { Base } from '../base/base.js';
 import * as schema from '../base/schema.js';
+import { empreinte } from './jetons.js';
 
 export type TypeLien = 'invitation' | 'connexion';
 
@@ -39,6 +40,14 @@ export interface NouveauLien {
   proprietaire?: boolean;
   octroi?: Octroi;
   creePar?: string;
+  expireLe: string;
+}
+
+/** Une invitation qui attend : de quoi la reconnaître et l'annuler, jamais de quoi l'utiliser. */
+export interface InvitationEnAttente {
+  /** Tiré de l'empreinte, à sens unique : ni le lien ni l'empreinte ne s'en déduisent (AD3-D1). */
+  id: string;
+  octroi: Octroi;
   expireLe: string;
 }
 
@@ -129,6 +138,24 @@ export function creerDepotLiens(base: Base, maintenant: () => string) {
     return changes;
   }
 
+  /** Les invitations encore utilisables, sauf celle d'un propriétaire, qui vient de l'amorçage. */
+  function invitationsUtilisables(): Lien[] {
+    return db
+      .select()
+      .from(schema.lien)
+      .where(
+        and(
+          eq(schema.lien.type, 'invitation'),
+          eq(schema.lien.proprietaire, false),
+          isNull(schema.lien.utilise_le),
+          gt(schema.lien.expire_le, maintenant()),
+        ),
+      )
+      .orderBy(asc(schema.lien.expire_le), asc(schema.lien.empreinte))
+      .all()
+      .map(versLien);
+  }
+
   return {
     /**
      * Écrit le lien tel quel. Pour un lien de connexion, les routes et la ligne de commande passent
@@ -212,6 +239,27 @@ export function creerDepotLiens(base: Base, maintenant: () => string) {
         .returning()
         .get();
       return ligne === undefined ? undefined : versLien(ligne);
+    },
+
+    /** De la première à expirer à la dernière. */
+    invitationsEnAttente(): InvitationEnAttente[] {
+      return invitationsUtilisables().map((lien) => ({
+        id: empreinte(lien.empreinte),
+        octroi: lien.octroi,
+        expireLe: lien.expireLe,
+      }));
+    },
+
+    /** Rend `false` si aucune invitation en attente n'a cet identifiant. */
+    annulerInvitation(id: string): boolean {
+      const lien = invitationsUtilisables().find(
+        (candidat) => empreinte(candidat.empreinte) === id,
+      );
+      if (lien === undefined) {
+        return false;
+      }
+      db.delete(schema.lien).where(eq(schema.lien.empreinte, lien.empreinte)).run();
+      return true;
     },
 
     /** Supprime les invitations du propriétaire encore inutilisées. Rend leur nombre. */

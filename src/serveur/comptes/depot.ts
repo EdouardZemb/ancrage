@@ -54,18 +54,6 @@ export type { AutorisationEnregistree, GroupeEnregistre } from './depot-droits.j
 // Idem pour les liens (1f-D14).
 export type { Lien, NouveauLien, Octroi, TypeLien } from './depot-liens.js';
 
-/**
- * Vrai si l'erreur vient d'une contrainte d'unicité de la base (un nom de groupe pris, par
- * exemple). better-sqlite3 la lève avec le code de SQLite, `SQLITE_CONSTRAINT_UNIQUE` : on ne lit
- * pas son message.
- */
-export function estViolationUnicite(erreur: unknown): boolean {
-  return (
-    erreur instanceof Error &&
-    (erreur as Error & { code?: unknown }).code === 'SQLITE_CONSTRAINT_UNIQUE'
-  );
-}
-
 function versPersonne(ligne: typeof schema.personne.$inferSelect): PersonneEnregistree {
   return {
     id: ligne.id,

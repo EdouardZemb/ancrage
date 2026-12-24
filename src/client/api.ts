@@ -18,6 +18,8 @@ export const CODES_DU_SERVEUR = [
   'trop_de_requetes',
   'derniere_passkey',
   'nom_deja_pris',
+  // Un groupe qui a encore un membre ou un droit ne se supprime pas (AD3-D3).
+  'groupe_utilise',
   'signalements_changes',
   'cours_a_verifier_sans_derogation',
   'introuvable',

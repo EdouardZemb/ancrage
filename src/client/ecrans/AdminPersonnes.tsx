@@ -184,7 +184,8 @@ function LignePersonne(props: {
         <p class="detail">
           {T.groupes_de} : {noms(personne.groupes, nomsGroupes)}
           <br />
-          {T.cours_de} : {nomsDesCours(personne, titresCours)}
+          {T.cours_de} :{' '}
+          {personne.proprietaire ? T.tous_les_cours : nomsDesCours(personne, titresCours)}
           <br />
           {T.appareils_connectes} : {personne.nbAppareils}
         </p>
@@ -196,6 +197,7 @@ function LignePersonne(props: {
             supprimer={supprimerPasskey}
           />
         )}
+        <p class="detail">{T.lien_secours_aide}</p>
         <div class="actions">
           <button
             type="button"

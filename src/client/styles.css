@@ -472,16 +472,21 @@ section > button.principal,
 /* Une cible tactile de 44 px. */
 .nouveautes a,
 details.toutes-les-nouveautes > summary {
-  display: inline-block;
   padding: 12px 0;
   font-weight: 600;
+}
+
+.nouveautes a {
+  display: inline-block;
 }
 
 details.toutes-les-nouveautes {
   margin: 1.5rem 0;
 }
 
+/* `list-item` garde le triangle du navigateur : sans lui, le bloc replié passe pour un titre vide. */
 details.toutes-les-nouveautes > summary {
+  display: list-item;
   cursor: pointer;
 }
 

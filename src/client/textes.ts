@@ -125,6 +125,11 @@ const fr = {
   deconnexion_abandonner_confirmer: 'Confirmer : {n} réponses seront perdues',
   deconnexion_abandonner_confirmer_une: 'Confirmer : 1 réponse sera perdue',
   langue_interface: 'Langue de l’interface',
+  // Le mode clair ou sombre de cet appareil (`apparence.ts`).
+  apparence: 'Apparence',
+  apparence_light: 'Clair',
+  apparence_dark: 'Sombre',
+  apparence_telephone: 'Comme le téléphone',
   nom_titre: 'Ton nom affiché',
   enregistrer: 'Enregistrer',
   // Les données de la personne (1e-D4, 1e-D5) : leur export, et la suppression du compte. La
@@ -277,6 +282,10 @@ const de: Record<CleTexte, string> = {
   deconnexion_abandonner_confirmer: 'Bestätigen: {n} Antworten gehen verloren',
   deconnexion_abandonner_confirmer_une: 'Bestätigen: 1 Antwort geht verloren',
   langue_interface: 'Sprache der Oberfläche',
+  apparence: 'Darstellung',
+  apparence_light: 'Hell',
+  apparence_dark: 'Dunkel',
+  apparence_telephone: 'Wie das Gerät',
   nom_titre: 'Dein Anzeigename',
   enregistrer: 'Speichern',
   donnees_titre: 'Meine Daten',

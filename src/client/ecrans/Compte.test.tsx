@@ -76,3 +76,17 @@ it('compte_occupe_retient_la_version', async () => {
   suppression.reussir('complet');
   await waitFor(() => expect(seanceEnCours()).toBeNull());
 });
+
+it('compte_apparence_choisie_tout_de_suite', () => {
+  rendreDansLApp(<Compte />, contexteAppDeTest({ moi: MOI }));
+  const bouton = (name: string) => screen.getByRole('button', { name });
+  expect(bouton(t.apparence_telephone).getAttribute('aria-pressed')).toBe('true');
+
+  fireEvent.click(bouton(t.apparence_dark));
+  expect(document.documentElement.dataset.theme).toBe('dark');
+  expect(bouton(t.apparence_dark).getAttribute('aria-pressed')).toBe('true');
+  expect(bouton(t.apparence_telephone).getAttribute('aria-pressed')).toBe('false');
+
+  fireEvent.click(bouton(t.apparence_telephone));
+  expect(document.documentElement.dataset.theme).toBeUndefined();
+});

@@ -26,6 +26,7 @@ import {
 } from '../../domaine/cours/prepare.js';
 import { type CoursServi, coursServiUtilisable } from '../../domaine/cours/servi.js';
 import type { SeanceCartes } from '../../domaine/seances/cartes.js';
+import type { Passage } from '../../domaine/seances/examen-garde.js';
 import { ErreurApi, type LectureDuCours, lireCours } from '../api.js';
 import { LienInterne, MessageErreur, Rattrapage } from '../composants.js';
 import { useApp } from '../contexte.js';
@@ -67,6 +68,7 @@ import { Quiz } from './onglets/Quiz.js';
 import { Recherche } from './onglets/Recherche.js';
 import { Schemas } from './onglets/Schemas.js';
 import { Textes } from './onglets/Textes.js';
+import { ecrirePassage, lirePassage } from './passage-garde.js';
 import { ecrirePreferences, lirePreferences, type Preferences } from './preferences.js';
 import { examenEnCours } from './seances-en-cours.js';
 import { type CleTexteCours, formater, langueDuCours, textesDuCours } from './textes-cours.js';
@@ -221,8 +223,14 @@ function CoursOuvert(props: {
   );
 
   // La mémoire des onglets : un autre contenu du cours la remet à zéro, car les unités d'une série
-  // gardée ne seraient plus celles du cours.
-  const memoireDesOnglets = useMemo(() => new Map<string, unknown>(), [cours]);
+  // gardée ne seraient plus celles du cours. Seule une Prüfung y revient, sur les questions de ce
+  // contenu, après un rechargement comme après un contenu neuf (M15-D4).
+  const memoireDesOnglets = useMemo(() => {
+    const memoire = new Map<string, unknown>();
+    const passage = lirePassage(personne, cours);
+    if (passage !== null) memoire.set(CLE_EXAMEN, passage);
+    return memoire;
+  }, [cours, personne]);
   // Les prédicats de séance (2a-D3) vont avec elle : ils sont remis à zéro ensemble.
   const predicatsDeSeance = useMemo<PredicatsDeSeance>(() => new Map(), [memoireDesOnglets]);
   // Une Prüfung qui commence ou finit change l'en-tête (M14-D5), hors de l'onglet qui l'écrit.
@@ -230,17 +238,17 @@ function CoursOuvert(props: {
   const useEtatDOnglet = useMemo(
     () =>
       etatDOngletSur(memoireDesOnglets, predicatsDeSeance, (cle) => {
-        if (cle === CLE_EXAMEN) redessiner((n) => n + 1);
+        if (cle !== CLE_EXAMEN) return;
+        ecrirePassage(personne, id, (memoireDesOnglets.get(cle) ?? null) as Passage | null);
+        redessiner((n) => n + 1);
       }),
-    [memoireDesOnglets, predicatsDeSeance],
+    [memoireDesOnglets, predicatsDeSeance, personne, id],
   );
   const onglets = useMemo(() => ongletsDuCours(cours), [cours]);
   // Chercher un terme (M14) : dans les cartes, et pas pendant une Prüfung.
   const peutChercher =
     cours.chapitres.length > 0 &&
-    !examenEnCours(
-      (memoireDesOnglets.get(CLE_EXAMEN) ?? null) as Parameters<typeof examenEnCours>[0],
-    );
+    !examenEnCours((memoireDesOnglets.get(CLE_EXAMEN) ?? null) as Passage | null);
   // Un onglet que ce cours n'a pas (un module retiré, une adresse ancienne) : l'aperçu.
   const ouvrable = props.onglet === 'recherche' ? peutChercher : onglets.includes(props.onglet);
   const onglet = ouvrable ? props.onglet : 'apercu';
@@ -335,8 +343,13 @@ function CoursOuvert(props: {
     ],
   );
 
-  // Le droit a été retiré : la synchronisation a oublié le cours (décision 13).
-  if (progression.synchro === 'indisponible') {
+  // Le droit a été retiré : la synchronisation a oublié le cours (décision 13), et la Prüfung part
+  // avec lui (M15-D5).
+  const retire = progression.synchro === 'indisponible';
+  useEffect(() => {
+    if (retire) ecrirePassage(personne, id, null);
+  }, [retire, personne, id]);
+  if (retire) {
     return <p>{app.t.cours_introuvable}</p>;
   }
 
@@ -483,6 +496,7 @@ function ContenuDuCours(props: { personne: string; cours: string; onglet: Onglet
       } catch (echec) {
         if (!actif) return;
         if (echec instanceof ErreurApi && echec.code === 'introuvable') {
+          ecrirePassage(personne, id, null);
           setContenu({ etat: 'introuvable' });
           return;
         }

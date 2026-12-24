@@ -4,37 +4,12 @@
  */
 import { nomDuChapitre, numeroDeLUnite } from '../../../domaine/cours/manuels.js';
 import type { CoursPrepare } from '../../../domaine/cours/prepare.js';
-import type {
-  CorrectionExamen,
-  Examen as ExamenComposee,
-  QuestionExamen,
-  ReponseExamen,
-} from '../../../domaine/seances/examen.js';
+import type { QuestionExamen } from '../../../domaine/seances/examen.js';
 import type { ElementTirable } from '../../../domaine/seances/feuilles.js';
 import { libelleDOption } from '../composants-cours.js';
 import { type CleTexteCours, formater } from '../textes-cours.js';
 
 export type Textes = Record<CleTexteCours, string>;
-
-/** Un examen remis : la correction, et la durée réelle en minutes. */
-export interface Remis {
-  correction: CorrectionExamen;
-  minutes: number;
-}
-
-/** Un examen commencé. `resultat` est vide jusqu'à la remise. */
-export interface Passage {
-  examen: ExamenComposee;
-  /** `reponses[i]` : l'indice de l'option choisie, la saisie, ou rien. */
-  reponses: ReponseExamen[];
-  indice: number;
-  /** Les instants (`Date.now()`) du début et de la fin du temps accordé ; sans chrono, `null`. */
-  debut: number;
-  echeance: number | null;
-  /** « Jetzt abgeben? » est affiché. Il l'est jusqu'à ce qu'on le refuse, comme `confirmEnd`. */
-  confirmer: boolean;
-  resultat: Remis | null;
-}
 
 /**
  * Le libellé du groupe d'un résultat : le nom du chapitre (M17-D4), suivi de son manuel s'il en a un

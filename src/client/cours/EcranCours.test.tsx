@@ -203,6 +203,7 @@ afterEach(() => {
   annulerSynchrosProgrammees();
   fermerLesBasesDeTest();
   localStorage.clear();
+  sessionStorage.clear();
 });
 
 /** La réponse est au journal de l'appareil, et l'en-tête dit qu'elle part (M17-D2). */
@@ -966,6 +967,57 @@ describe('EcranCours', () => {
 
     expect(screen.getByRole('button', { name: t.examen_ueberspringen })).toBeTruthy();
     expect(seanceEnCours()).toBe('retenue');
+  });
+
+  it('pruefung_reprise_apres_un_rechargement_puis_sa_correction_sans_double_remise', async () => {
+    history.replaceState(null, '', `/cours/${ID}/examen`);
+    const { unmount } = afficher('examen');
+    fireEvent.click(await screen.findByRole('button', { name: t.examen_starten }));
+    fireEvent.click(screen.getByRole('button', { name: t.examen_ueberspringen }));
+    const ligne = document.querySelector('.progressline')?.textContent;
+    const enonce = document.querySelector('.card .front')?.textContent;
+    expect(ligne).toContain('2');
+
+    // La page se recharge : la même question, au même rang.
+    unmount();
+    const suite = afficher('examen');
+    await screen.findByRole('button', { name: t.examen_ueberspringen });
+    expect(document.querySelector('.progressline')?.textContent).toBe(ligne);
+    expect(document.querySelector('.card .front')?.textContent).toBe(enonce);
+    expect(seanceEnCours()).toBe('retenue');
+
+    fireEvent.click(screen.getByRole('button', { name: t.examen_abgeben }));
+    fireEvent.click(screen.getByRole('button', { name: t.examen_abgeben }));
+    const examens = async () =>
+      (await evenementsDuCours(page.base as BaseLocale, ALICE, ID)).filter(
+        ({ type }) => type === 'examen',
+      );
+    await waitFor(async () => expect(await examens()).toHaveLength(1));
+    const fautes = document.querySelector('.fautes')?.textContent;
+
+    // Rechargée encore, la correction est là, et rien n'est remis une seconde fois.
+    suite.unmount();
+    afficher('examen');
+    expect(await screen.findByRole('button', { name: t.examen_neue })).toBeTruthy();
+    expect(document.querySelector('.fautes')?.textContent).toBe(fautes);
+    expect(await examens()).toHaveLength(1);
+
+    // « Neue Prüfung » oublie le passage gardé.
+    fireEvent.click(screen.getByRole('button', { name: t.examen_neue }));
+    expect(sessionStorage.length).toBe(0);
+  });
+
+  it('le_droit_retire_efface_la_pruefung_gardee', async () => {
+    history.replaceState(null, '', `/cours/${ID}/examen`);
+    const { unmount } = afficher('examen');
+    fireEvent.click(await screen.findByRole('button', { name: t.examen_starten }));
+    expect(sessionStorage.length).toBe(1);
+    unmount();
+
+    vi.mocked(synchroniserCours).mockResolvedValue({ etat: 'indisponible', enAttente: 0 });
+    afficher('examen');
+
+    await waitFor(() => expect(sessionStorage.length).toBe(0));
   });
 
   it('suchen_ouvre_la_recherche_sans_onglet_et_retour_ramene', async () => {

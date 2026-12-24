@@ -360,6 +360,8 @@ const de = {
   progression_examen: '{points} / {questions} Punkte · {chapitres} Kapitel · {minutes} Min.',
   progression_note: 'Note {note}',
   progression_aucun_examen: 'Noch keine Probeprüfung – im Tab «{onglet}» starten.',
+  progression_fehler: 'Fehler ansehen ({n})',
+  progression_fehler_ohne: 'Ohne Einzelheiten: {n}',
   progression_rebelles: 'Schwierige Begriffe – nochmal ansehen',
   progression_fausses: '{n}× falsch',
   progression_aucun_rebelle: 'Noch keine schwierigen Begriffe.',
@@ -678,6 +680,8 @@ const fr: Record<CleTexteCours, string> = {
   progression_note: 'Note {note}',
   progression_aucun_examen:
     'Pas encore d’examen d’entraînement – commence-le dans l’onglet « {onglet} ».',
+  progression_fehler: 'Voir les fautes ({n})',
+  progression_fehler_ohne: 'Sans détail : {n}',
   progression_rebelles: 'Notions difficiles – à revoir',
   progression_fausses: '{n}× faux',
   progression_aucun_rebelle: 'Pas encore de notion difficile.',

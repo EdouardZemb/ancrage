@@ -1338,6 +1338,11 @@ ol.chapters .meta .morceau {
   white-space: nowrap;
 }
 
+/* Les fautes d'une Prüfung passée, sous sa ligne et sur toute la largeur (M15). */
+.fautes-passees {
+  grid-column: 1 / -1;
+}
+
 /* Les fautes de l'examen (`.table.fautes`) : la question, la réponse attendue et la réponse donnée,
    l'une sous l'autre et sur toute la largeur. Une réponse est un texte libre, qui peut être plus
    large que l'écran. Les sélecteurs ont la spécificité de ceux de `.table`, qu'ils suivent. */

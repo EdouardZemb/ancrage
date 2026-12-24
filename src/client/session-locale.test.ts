@@ -76,11 +76,14 @@ const MOI_BERTHE: Moi = {
 };
 const servi = coursServiDeTest();
 const cleDesPreferences = (personne: string) => `ancrage.preferences.${personne}.${servi.id}`;
+/** Une Prüfung gardée le temps d'un rechargement (M15-D5). */
+const cleDeLaPruefung = (personne: string) => `ancrage.pruefung.${personne}.${servi.id}`;
 
 afterEach(() => {
   annulerSynchrosProgrammees();
   fermerLesBasesDeTest();
   localStorage.clear();
+  sessionStorage.clear();
   vi.useRealTimers();
   vi.unstubAllGlobals();
 });
@@ -94,6 +97,7 @@ async function appareilDAlice(): Promise<BaseLocale> {
   await ajouterEvenement(base, ALICE, reponseDeTest(COURS_DE_TEST, 1));
   await ajouterEvenement(base, ALICE, reponseDeTest(AUTRE_COURS_DE_TEST, 2));
   ecrirePreferences(ALICE, servi.id, preferencesParDefaut(preparerCours(servi)));
+  sessionStorage.setItem(cleDeLaPruefung(ALICE), '{}');
   return base;
 }
 
@@ -178,6 +182,7 @@ describe('resoudreSession', () => {
     expect(await listeLocale(base, ALICE)).toBeUndefined();
     expect(await evenementsDuCours(base, ALICE, COURS_DE_TEST)).toEqual([]);
     expect(localStorage.getItem(cleDesPreferences(ALICE))).toBeNull();
+    expect(sessionStorage.getItem(cleDeLaPruefung(ALICE))).toBeNull();
     // Sa file, elle, reste : elle partira sous sa session.
     expect(await fileDuCours(base, ALICE, COURS_DE_TEST)).toHaveLength(1);
     expect(await fileDuCours(base, ALICE, AUTRE_COURS_DE_TEST)).toHaveLength(1);
@@ -266,6 +271,7 @@ async function verifierApresUnRefusDEffacer(
 ): Promise<void> {
   expect(ordre).toContain('deconnexion');
   expect(localStorage.getItem(cleDesPreferences(ALICE))).toBeNull();
+  expect(sessionStorage.getItem(cleDeLaPruefung(ALICE))).toBeNull();
   expect(supprimes).toEqual(noms);
   expect(desinscrits).toEqual(['sw', 'ancien']);
   // Le stockage n'a rien effacé : l'appareil connaît encore Alice, avec ce qui reste d'elle. La
@@ -294,6 +300,7 @@ async function verifierAppareilEfface(
   expect(await fileDuCours(base, BERTHE, COURS_DE_TEST)).toHaveLength(1);
   expect(await moiLocal(base)).toBeUndefined();
   expect(localStorage.getItem(cleDesPreferences(ALICE))).toBeNull();
+  expect(sessionStorage.getItem(cleDeLaPruefung(ALICE))).toBeNull();
   expect(localStorage.getItem('ancrage.appareil')).not.toBeNull();
   expect(supprimes).toEqual(noms);
   expect(desinscrits).toEqual(['sw', 'ancien']);

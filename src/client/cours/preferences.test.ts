@@ -21,7 +21,13 @@ const PAR_DEFAUT: Preferences = {
   cartes: { chapitre: CHAPITRE_1, sens: 'mix', saisie: true, saisieChoisie: false },
   quiz: { chapitre: CHAPITRE_1, sens: 'mix' },
   mots: { mode: 'mix' },
-  examen: { chapitres: [CHAPITRE_1, CHAPITRE_2], taille: 30, chrono: true, avecModules: true },
+  examen: {
+    chapitres: [CHAPITRE_1, CHAPITRE_2],
+    chapitresChoisis: false,
+    taille: 30,
+    chrono: true,
+    avecModules: true,
+  },
   schemas: { schema: 'sc000001', mode: 'benennen' },
   textes: { indice: 0 },
   exercices: { famille: 'mix' },
@@ -40,7 +46,13 @@ describe('preferences', () => {
       cartes: { chapitre: CHAPITRE_2, sens: 'inverse', saisie: false, saisieChoisie: true },
       quiz: { chapitre: 'tous', sens: 'direct' },
       mots: { mode: 'bilden' },
-      examen: { chapitres: [CHAPITRE_2], taille: 50, chrono: false, avecModules: false },
+      examen: {
+        chapitres: [CHAPITRE_2],
+        chapitresChoisis: true,
+        taille: 50,
+        chrono: false,
+        avecModules: false,
+      },
       schemas: { schema: 'sc000001', mode: 'zeigen' },
       textes: { indice: 1 },
       exercices: { famille: 'plural' },
@@ -65,7 +77,12 @@ describe('preferences', () => {
         cartes: { chapitre: 'mc000099', sens: 'rueckwaerts', saisie: 'oui', saisieChoisie: 'oui' },
         quiz: { chapitre: CHAPITRE_2 },
         mots: { mode: 'zerlegen' },
-        examen: { chapitres: [CHAPITRE_2, 'mc000099', CHAPITRE_1], taille: 40, chrono: false },
+        examen: {
+          chapitres: [CHAPITRE_2, 'mc000099'],
+          chapitresChoisis: true,
+          taille: 40,
+          chrono: false,
+        },
         schemas: { schema: 'sc000099', mode: 'lernen' },
         textes: { indice: 2 },
         exercices: { famille: 'endung' },
@@ -77,7 +94,13 @@ describe('preferences', () => {
       quiz: { chapitre: CHAPITRE_2, sens: 'mix' },
       mots: { mode: 'zerlegen' },
       // Les chapitres connus seulement, dans l'ordre du cours.
-      examen: { chapitres: [CHAPITRE_1, CHAPITRE_2], taille: 30, chrono: false, avecModules: true },
+      examen: {
+        chapitres: [CHAPITRE_2],
+        chapitresChoisis: true,
+        taille: 30,
+        chrono: false,
+        avecModules: true,
+      },
       schemas: { schema: 'sc000001', mode: 'lernen' },
       textes: { indice: 0 },
       exercices: { famille: 'mix' },
@@ -99,9 +122,45 @@ describe('preferences', () => {
       ...PAR_DEFAUT,
       cartes: { chapitre: 'tous', sens: 'mix', saisie: true, saisieChoisie: false },
       quiz: { chapitre: 'tous', sens: 'mix' },
-      examen: { chapitres: [], taille: 0, chrono: true, avecModules: true },
+      examen: {
+        chapitres: [],
+        chapitresChoisis: false,
+        taille: 0,
+        chrono: true,
+        avecModules: true,
+      },
       schemas: { schema: '', mode: 'benennen' },
     });
+  });
+
+  it('chapitres_de_l_examen_sans_marque_ne_sont_pas_un_choix', () => {
+    const examenGarde = (examen: Record<string, unknown>) => {
+      localStorage.setItem(cle(ALICE, cours.cours.id), JSON.stringify({ examen }));
+      return lirePreferences(ALICE, cours).examen;
+    };
+    // Gardés par une version d'avant : les chapitres repartent, les autres réglages restent.
+    expect(examenGarde({ chapitres: [CHAPITRE_2], taille: 50, chrono: false })).toEqual({
+      chapitres: [CHAPITRE_1, CHAPITRE_2],
+      chapitresChoisis: false,
+      taille: 50,
+      chrono: false,
+      avecModules: true,
+    });
+    // Un choix vide est un choix.
+    expect(examenGarde({ chapitres: [], chapitresChoisis: true })).toMatchObject({
+      chapitres: [],
+      chapitresChoisis: true,
+    });
+    // Une marque qui n'est pas `true`, ou sans liste : pas un choix.
+    for (const examen of [
+      { chapitres: [CHAPITRE_2], chapitresChoisis: 'oui' },
+      { chapitres: 'alle', chapitresChoisis: true },
+    ]) {
+      expect(examenGarde(examen)).toMatchObject({
+        chapitres: [CHAPITRE_1, CHAPITRE_2],
+        chapitresChoisis: false,
+      });
+    }
   });
 
   describe('la pose des cartes du cours (M5-D5, M5-D6)', () => {

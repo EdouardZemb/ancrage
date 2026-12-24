@@ -86,6 +86,39 @@ export interface Examen {
   chrono: boolean;
 }
 
+/**
+ * Les chapitres cochés au départ (M13-D4) : ceux qui ne sont pas fermés, dans l'ordre du cours.
+ * `fermes` vient de `modulesFermes` ; vide, sans planning, tous sont cochés. Avant la première
+ * ouverture, tous le sont aussi : un départ sans rien de coché ne servirait personne.
+ */
+export function chapitresDeDepart(cours: CoursPrepare, fermes: ReadonlySet<string>): string[] {
+  const ids = cours.chapitres.map(({ id }) => id);
+  const ouverts = ids.filter((id) => !fermes.has(id));
+  return ouverts.length > 0 ? ouverts : ids;
+}
+
+/**
+ * Le cours où l'examen tire ses questions (M13-D5) : sans les schémas, les textes, les exercices et
+ * les feuilles des étapes à venir, tant qu'aucun chapitre à venir n'est choisi. Dès qu'il y en a
+ * un, la personne prend de l'avance : rien n'est retiré.
+ */
+export function coursDeLExamen(
+  cours: CoursPrepare,
+  chapitres: readonly string[],
+  fermes: ReadonlySet<string>,
+): CoursPrepare {
+  if (chapitres.some((id) => fermes.has(id))) return cours;
+  const ouvert = <M extends { id: string }>(module: M | undefined): M | undefined =>
+    module !== undefined && fermes.has(module.id) ? undefined : module;
+  return {
+    ...cours,
+    schemas: cours.schemas.filter(({ id }) => !fermes.has(id)),
+    textes: ouvert(cours.textes),
+    exercices: ouvert(cours.exercices),
+    feuilles: cours.feuilles.filter(({ id }) => !fermes.has(id)),
+  };
+}
+
 /** Un module que le choix `avecModules` peut mêler aux cartes, nommé comme son groupe au résultat. */
 export type GroupeDeModule = 'schemas' | 'textes' | 'exercices' | 'feuilles';
 

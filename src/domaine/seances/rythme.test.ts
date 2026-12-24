@@ -95,10 +95,10 @@ const TROIS_MODULES = [
 
 const idsDe = (unites: { id: string }[]) => unites.map(({ id }) => id);
 
-it('unites_du_planning_les_etapes_ouvertes_dans_l_ordre_puis_les_modules_non_nommes', () => {
+it('unites_du_planning_l_etape_la_plus_recente_d_abord_puis_les_modules_non_nommes', () => {
   const cours = leCours();
-  // L'étape 1 cite CHAPITRE_2, l'étape 2 cite CHAPITRE_1 : CHAPITRE_2 d'abord.
-  const planning = datees(['2026-10-10', [CHAPITRE_2]], ['2026-10-12', [CHAPITRE_1]]);
+  // L'étape 1 cite CHAPITRE_1, l'étape 2, ouverte après elle, CHAPITRE_2 : CHAPITRE_2 d'abord.
+  const planning = datees(['2026-10-10', [CHAPITRE_1]], ['2026-10-12', [CHAPITRE_2]]);
   const unites = unitesDuPlanning(planning, AUJOURDHUI, AUJOURDHUI, cours.unites);
   expect(unites).toHaveLength(25);
   expect(unites.slice(0, 10).every(({ module }) => module === CHAPITRE_2)).toBe(true);
@@ -150,12 +150,30 @@ it('unites_du_planning_les_directes_d_un_module_avant_ses_inverses', () => {
 it('unites_du_planning_une_etape_revision_ouvre_ses_modules', () => {
   const planning = datees(['2026-10-10', ['MA']], ['2026-10-17', ['MC'], 'revision']);
   const rendu = unitesDuPlanning(planning, AUJOURDHUI, AUJOURDHUI, TROIS_MODULES);
-  expect(idsDe(rendu)).toEqual(['a1', 'a2', 'a1:i', 'a2:i', 'c1', 'c1:i', 'b1', 'b1:i']);
+  expect(idsDe(rendu)).toEqual(['c1', 'c1:i', 'a1', 'a2', 'a1:i', 'a2:i', 'b1', 'b1:i']);
 });
 
-it('unites_du_planning_le_rang_vient_des_etapes_ouvertes_et_de_leur_premiere_citation', () => {
-  // L'étape 1, fermée, cite MC avant l'étape 2, ouverte, qui cite MB puis MC : MB avant MC.
-  const fermee = datees(['2026-10-20', ['MC']], ['2026-10-10', ['MB', 'MC']]);
+it('unites_du_planning_une_etape_sans_module_laisse_la_place_aux_precedentes', () => {
+  const planning = datees(['2026-10-10', ['MA']], ['2026-10-12', ['MB']], ['2026-10-17', []]);
+  const rendu = unitesDuPlanning(planning, AUJOURDHUI, AUJOURDHUI, TROIS_MODULES);
+  expect(idsDe(rendu)).toEqual(['b1', 'b1:i', 'a1', 'a2', 'a1:i', 'a2:i', 'c1', 'c1:i']);
+});
+
+it('unites_du_planning_le_jour_d_ouverture_range_les_etapes_et_non_leur_place', () => {
+  // Écrites dans le désordre : MB (12/10) est plus récente que MC (11/10) et que MA (10/10).
+  const planning = datees(['2026-10-12', ['MB']], ['2026-10-10', ['MA']], ['2026-10-11', ['MC']]);
+  const rendu = unitesDuPlanning(planning, AUJOURDHUI, AUJOURDHUI, TROIS_MODULES);
+  expect(idsDe(rendu)).toEqual(['b1', 'b1:i', 'c1', 'c1:i', 'a1', 'a2', 'a1:i', 'a2:i']);
+  // Le même jour : la dernière du planning d'abord, celle que le Lernplan dit en cours.
+  const memeJour = datees(['2026-10-12', ['MA']], ['2026-10-12', ['MB']]);
+  expect(
+    idsDe(unitesDuPlanning(memeJour, AUJOURDHUI, AUJOURDHUI, TROIS_MODULES)).slice(0, 2),
+  ).toEqual(['b1', 'b1:i']);
+});
+
+it('unites_du_planning_le_rang_vient_de_l_etape_ouverte_la_plus_recente_qui_cite', () => {
+  // L'étape du 20/10, fermée, cite MC ; celle du 10/10, ouverte, cite MB puis MC : MB avant MC.
+  const fermee = datees(['2026-10-10', ['MB', 'MC']], ['2026-10-20', ['MC']]);
   expect(idsDe(unitesDuPlanning(fermee, AUJOURDHUI, AUJOURDHUI, TROIS_MODULES))).toEqual([
     'b1',
     'b1:i',
@@ -166,17 +184,17 @@ it('unites_du_planning_le_rang_vient_des_etapes_ouvertes_et_de_leur_premiere_cit
     'a1:i',
     'a2:i',
   ]);
-  // MA est citée par deux étapes ouvertes : elle garde le rang de la première.
+  // MA est citée par deux étapes ouvertes : elle prend le rang de la plus récente.
   const doublon = datees(['2026-10-10', ['MA', 'MB']], ['2026-10-12', ['MC', 'MA']]);
   expect(idsDe(unitesDuPlanning(doublon, AUJOURDHUI, AUJOURDHUI, TROIS_MODULES))).toEqual([
+    'c1',
+    'c1:i',
     'a1',
     'a2',
     'a1:i',
     'a2:i',
     'b1',
     'b1:i',
-    'c1',
-    'c1:i',
   ]);
 });
 
@@ -370,17 +388,30 @@ it('neuves_du_jour_quota_jamais_negatif', () => {
   expect(neuves(dedans, TOUS, SEMAINES_DU_14)).toEqual({ quota: 0, ids: [] });
 });
 
-it('neuves_du_jour_le_retard_d_une_etape_passe_en_tete', () => {
+it('neuves_du_jour_l_etape_en_cours_passe_avant_le_retard', () => {
   // L'étape 1 (10/10) cite CHAPITRE_1, l'étape 2 (16/10) CHAPITRE_2, l'étape 3, de révision, s'ouvre
-  // le 23/10 : 6 jours. R = 25, 25/6 → 5, toutes de CHAPITRE_1 (le retard d'abord).
+  // le 23/10 : 6 jours. R = 25, 25/6 → 5, toutes de CHAPITRE_2, l'étape en cours.
   const planning = datees(
     ['2026-10-10', [CHAPITRE_1]],
     ['2026-10-16', [CHAPITRE_2]],
     ['2026-10-23', [], 'revision'],
   );
-  expect(neuves([], TOUS, { planning, depart: '2026-10-10' })).toEqual({
+  const lu = { planning, depart: '2026-10-10' };
+  expect(neuves([], TOUS, lu)).toEqual({
     quota: 5,
-    ids: ['c1000001', 'c1000002', 'c1000003', 'c1000004', 'c1000005'],
+    ids: ['c2000001', 'c2000002', 'c2000003', 'c2000004', 'c2000005'],
+  });
+  // Un compte qui a déjà un historique, au milieu du retard : l'étape en cours d'abord, puis le
+  // retard prend la place qui reste, là où il en était.
+  const historique = [
+    ...['c1000001', 'c1000002'],
+    ...['c2000001', 'c2000002', 'c2000003', 'c2000004', 'c2000005'],
+    ...['c2000001:inverse', 'c2000002:inverse', 'c2000003:inverse'],
+  ].map((id, i) => reponseDeTest(i + 1, id, true, HIER_A_10H));
+  // R = 15, 15/6 → 3 : les deux inverses qui restent, puis la première neuve de CHAPITRE_1.
+  expect(neuves(historique, TOUS, lu)).toEqual({
+    quota: 3,
+    ids: ['c2000004:inverse', 'c2000005:inverse', 'c1000003'],
   });
 });
 

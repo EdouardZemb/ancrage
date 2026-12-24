@@ -4,21 +4,26 @@
  * état (à venir, ouverte, sûre), son avancement et, pour une étape dépassée, ses cartes neuves à
  * rattraper. Tout se dérive du manifeste, du journal et du jour : rien n'est gardé (invariant 5).
  *
+ * L'écran s'ouvre sur l'étape en cours, et « Lernen » ouvre les cartes d'une étape (M13-D2). Une
+ * étape déjà dépassée quand la personne a commencé ne chiffre pas son retard (M13-D3).
+ *
  * L'étape en cours porte `aria-current="step"` et « Jetzt ». L'état se dit en toutes lettres, pas
- * par la seule couleur. Ni pourcentage, ni rouge, ni bouton : rien n'est bloqué, et « Heute » reste
+ * par la seule couleur. Ni pourcentage, ni rouge : rien n'est bloqué, et « Heute » reste
  * l'entrée de la séance. Les titres des étapes sont des textes du cours servi (invariant 3).
  */
 import { Fragment } from 'preact';
-import { useMemo } from 'preact/hooks';
+import { useLayoutEffect, useMemo, useRef } from 'preact/hooks';
 import { posablesDuCours } from '../../../domaine/seances/heute.js';
 import { joursAvantExamen } from '../../../domaine/seances/planning.js';
 import {
+  chapitreDeLEtape,
   type EtapeDuSemestre,
   etapesDuSemestre,
   modulesDesPosables,
 } from '../../../domaine/seances/semestre.js';
 import { Barre, ligneDExamen } from '../composants-cours.js';
 import { useCours } from '../contexte-cours.js';
+import { useOuvrirLesCartes } from '../ouvrir-les-cartes.js';
 import { usePlanningDuCours } from '../planning-du-cours.js';
 import { formater, formatsDuCours } from '../textes-cours.js';
 
@@ -30,7 +35,9 @@ const CLASSE_D_ETAT = { 'a-venir': 'unit', ouverte: 'frei', sure: 'ok' } as cons
 
 function LigneDEtape(props: { etape: EtapeDuSemestre; rang: number }) {
   const { etape, rang } = props;
-  const { cours, t } = useCours();
+  const { cours, t, etats, preferences } = useCours();
+  const ouvrirLesCartes = useOuvrirLesCartes();
+  const chapitre = chapitreDeLEtape(cours, etape.etape, etats, preferences.cartes.sens);
   const libelles = {
     'a-venir': t.planning_a_venir,
     ouverte: t.planning_ouverte,
@@ -61,9 +68,11 @@ function LigneDEtape(props: { etape: EtapeDuSemestre; rang: number }) {
           <>
             <br />
             <span class="meta">
-              {etape.retard === 1
-                ? t.planning_retard_1
-                : formater(t.planning_retard_n, { n: etape.retard })}
+              {etape.avantLArrivee
+                ? formater(t.planning_avant, { heute: t.onglet_heute })
+                : etape.retard === 1
+                  ? t.planning_retard_1
+                  : formater(t.planning_retard_n, { n: etape.retard })}
             </span>
           </>
         )}
@@ -71,10 +80,37 @@ function LigneDEtape(props: { etape: EtapeDuSemestre; rang: number }) {
       <span class="etat">
         {etape.enCours && <span class="pill jetzt">{t.planning_jetzt}</span>}
         <span class={`pill ${CLASSE_D_ETAT[etape.etat]}`}>{libelles[etape.etat]}</span>
+        {chapitre !== undefined && (
+          <button
+            type="button"
+            class="small-btn"
+            aria-label={formater(t.planning_lernen, { etape: etape.etape.titre })}
+            onClick={() => ouvrirLesCartes(chapitre)}
+          >
+            {t.apercu_lernen}
+          </button>
+        )}
       </span>
       {etape.total > 0 && <Barre boites={etape.boites} total={etape.total} />}
     </li>
   );
+}
+
+/**
+ * Amène l'étape en cours au milieu de l'écran, à l'ouverture, si elle n'y est pas déjà en entier.
+ * Par le défilement de la page, jamais par `scrollIntoView` ni `focus()` : le point de départ du
+ * clavier ne bouge pas (comme la barre des onglets, R40).
+ */
+function useOuvertureSurLEtapeEnCours() {
+  const liste = useRef<HTMLOListElement>(null);
+  useLayoutEffect(() => {
+    const courante = liste.current?.querySelector('[aria-current="step"]');
+    if (!courante) return;
+    const { top, bottom, height } = courante.getBoundingClientRect();
+    if (top >= 0 && bottom <= window.innerHeight) return;
+    window.scrollTo(0, window.scrollY + top - (window.innerHeight - height) / 2);
+  }, []);
+  return liste;
 }
 
 export function Planning() {
@@ -82,6 +118,7 @@ export function Planning() {
   const posables = useMemo(() => posablesDuCours(cours), [cours]);
   const modules = useMemo(() => modulesDesPosables(cours), [cours]);
   const { planning, depart, examen } = usePlanningDuCours();
+  const liste = useOuvertureSurLEtapeEnCours();
   const sens = preferences.cartes.sens;
   const etapes = useMemo(
     () =>
@@ -102,7 +139,7 @@ export function Planning() {
   return (
     <section>
       {compte !== null && <div class="controls">{compte}</div>}
-      <ol class="chapters" aria-label={t.onglet_planning}>
+      <ol class="chapters" ref={liste} aria-label={t.onglet_planning}>
         {etapes.map((etape, rang) => (
           <LigneDEtape key={`${rang}-${etape.etape.titre}`} etape={etape} rang={rang + 1} />
         ))}

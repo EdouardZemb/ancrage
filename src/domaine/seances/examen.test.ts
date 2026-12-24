@@ -11,8 +11,10 @@ import type { EtatUnite } from '../progression/etat.js';
 import { noteSuisse } from './bareme.js';
 import {
   type ChoixExamen,
+  chapitresDeDepart,
   composerExamen,
   corrigerExamen,
+  coursDeLExamen,
   type Examen,
   elementDeQuestion,
   examenAvecMotsPossible,
@@ -1608,4 +1610,44 @@ it('element_de_question_nomme_l_element_du_cours_pour_chaque_genre', () => {
   expect(elementDeQuestion(jetonQuestion(0, 1))).toBe('j1000002');
   expect(elementDeQuestion(exercice('e2000001'))).toBe('e2000001');
   expect(elementDeQuestion(fiche({ genre: 'qcm', question }))).toBe('fb000007');
+});
+
+it('chapitres_de_depart_ceux_des_etapes_ouvertes', () => {
+  expect(chapitresDeDepart(cours, new Set())).toEqual([CHAPITRE_1, CHAPITRE_2]);
+  expect(chapitresDeDepart(cours, new Set([CHAPITRE_2, 'sc000001']))).toEqual([CHAPITRE_1]);
+  expect(chapitresDeDepart(cours, new Set([CHAPITRE_1]))).toEqual([CHAPITRE_2]);
+  // Avant la première ouverture, tout est fermé : tous.
+  expect(chapitresDeDepart(cours, new Set([CHAPITRE_1, CHAPITRE_2]))).toEqual([
+    CHAPITRE_1,
+    CHAPITRE_2,
+  ]);
+});
+
+it('cours_de_l_examen_sans_les_modules_des_etapes_a_venir', () => {
+  const annexes = {
+    schemas: cours.schemas[0]?.id ?? '',
+    textes: cours.textes?.id ?? '',
+    exercices: cours.exercices?.id ?? '',
+    feuilles: cours.feuilles[0]?.id ?? '',
+  } as const;
+  const groupes = ['schemas', 'textes', 'exercices', 'feuilles'] as const;
+  expect(modulesDeLExamen(cours)).toEqual(groupes);
+  // Un module fermé à la fois : lui seul quitte l'examen.
+  for (const groupe of groupes) {
+    const sans = coursDeLExamen(cours, [CHAPITRE_1], new Set([annexes[groupe], CHAPITRE_2]));
+    expect(modulesDeLExamen(sans), groupe).toEqual(groupes.filter((g) => g !== groupe));
+  }
+  // Tout est fermé sauf les cartes de CHAPITRE_1 : l'examen ne pose qu'elles, et des mots.
+  const fermes = new Set([...Object.values(annexes), CHAPITRE_2]);
+  const reste = coursDeLExamen(cours, [CHAPITRE_1], fermes);
+  const { questions } = composerExamen(
+    reste,
+    AUCUN,
+    choix({ chapitres: [CHAPITRE_1], taille: 12, avecModules: true }),
+    hasardDeterministe(3),
+  );
+  expect(questions.length).toBeGreaterThan(0);
+  expect(questions.every(({ genre }) => genre === 'carte' || genre === 'mot')).toBe(true);
+  // Un chapitre à venir est choisi : rien n'est retiré.
+  expect(coursDeLExamen(cours, [CHAPITRE_1, CHAPITRE_2], fermes)).toBe(cours);
 });

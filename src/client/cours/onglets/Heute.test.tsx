@@ -1136,7 +1136,7 @@ describe('Heute', () => {
     expect(fileDe(memoire)).toHaveLength(Math.ceil(duChapitre(contexte, CHAPITRE_1).size / 4));
   });
 
-  it('le_retard_d_une_etape_passe_en_tete', () => {
+  it('l_etape_en_cours_passe_avant_le_retard', () => {
     const memoire = new Map<string, unknown>();
     // Départ le 09/10 : la semaine 2 s'ouvre le 16/10, l'horizon est le 23/10, six jours d'ici.
     const evenements = [reponseDeTest(0, 'zz000000', true, '2026-10-09')];
@@ -1146,14 +1146,35 @@ describe('Heute', () => {
     const deux = duChapitre(contexte, CHAPITRE_2);
 
     expect(fileDe(memoire)).toHaveLength(Math.ceil((un.size + deux.size) / 6));
-    expect(fileDe(memoire).every((id) => un.has(id))).toBe(true);
-    // Les premières de l'ordre du planning, et elles seules : sans la coupe à `quota`, la séance
+    expect(fileDe(memoire).every((id) => deux.has(id))).toBe(true);
+    // Les premières de l'étape en cours, et elles seules : sans la coupe à `quota`, la séance
     // tirerait parmi toutes les neuves ouvertes.
     const premieres = contexte.cours.unites
-      .filter((unite) => unite.module === CHAPITRE_1 && unite.sens === 'direct')
+      .filter((unite) => unite.module === CHAPITRE_2 && unite.sens === 'direct')
       .slice(0, Math.ceil((un.size + deux.size) / 6))
       .map(({ id }) => id);
     expect(new Set(fileDe(memoire))).toEqual(new Set(premieres));
+  });
+
+  it('l_accueil_avant_la_toute_premiere_reponse', () => {
+    const accueil = () => screen.queryByText(/^Willkommen!/);
+    const contexte = contexteDeTest({ cours: coursAvec({ planning: SEMAINES }) });
+    rendreDansUnCoursVivant(<Heute />, contexte);
+    expect(accueil()?.textContent).toBe(
+      `${t.heute_willkommen} Neue Karten kommen zuerst aus der aktuellen Etappe. ` +
+        'Den ganzen Plan findest du unter «Lernplan».',
+    );
+    cleanup();
+
+    // Sans planning, rien sur le Lernplan, que ce cours n'a pas.
+    rendreDansLeCours(<Heute />, contexteDeTest());
+    expect(accueil()?.textContent).toBe(t.heute_willkommen);
+    cleanup();
+
+    // Une seule réponse au journal, même ancienne, même hors du cours : plus d'accueil.
+    const evenements = [reponseDeTest(0, 'zz000000', true, '2026-10-09')];
+    rendreDansLeCours(<Heute />, contexteDeTest({ evenements }));
+    expect(accueil()).toBeNull();
   });
 
   it('le_choix_et_le_jour_recalculent_les_neuves_sans_que_le_journal_change', () => {

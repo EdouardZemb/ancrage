@@ -262,9 +262,10 @@ neuves, la règle dépend du planning.
 - **Sans planning** (ou avec un planning que le client ne comprend pas), rien ne change : les cartes
   neuves viennent du choix fait dans Karteikarten, chapitre et sens, et leur nombre est au plus le
   plafond `nouvelles_par_seance` moins les cartes découvertes aujourd'hui.
-- **Avec un planning**, elles viennent des modules ouverts, dans l'ordre du planning : les modules
-  des étapes ouvertes, étape après étape et dans l'ordre où chacune les cite, puis les modules
-  qu'aucune étape ne nomme, dans l'ordre du cours. Dans un module, les cartes dans le sens direct
+- **Avec un planning**, elles viennent des modules ouverts, l'étape la plus récente d'abord (lot
+  M13) : les modules des étapes ouvertes, de la plus récente à la plus ancienne et dans l'ordre où
+  chacune les cite, puis les modules qu'aucune étape ne nomme, dans l'ordre du cours. Ce que la
+  classe étudie passe ainsi avant le retard. Dans un module, les cartes dans le sens direct
   d'abord, dans l'ordre du cours, puis les mêmes dans le sens inverse : à un rythme bas, les deux
   sens d'une carte ne tombent pas le même jour. Le sens choisi dans Karteikarten joue encore dans
   « Heute » ; le chapitre qu'on y choisit n'y joue plus, il garde son rôle dans Karteikarten et dans
@@ -272,8 +273,10 @@ neuves, la règle dépend du planning.
   du jour, puis les mélange ; quand les dues lui laissent moins de place, elle tire au hasard parmi
   ces premières : l'ordre ne vaut qu'au grain du nombre du jour.
 
-Hors de « Heute » et du « Lernplan », aucun onglet ne change : Karteikarten, le quiz et les autres
-onglets proposent tout le cours.
+La Prüfung coche au départ les chapitres qui ne sont pas fermés, et ne mêle ni schéma, ni texte, ni
+exercice, ni fiche d'une étape à venir tant qu'aucun chapitre à venir n'est coché ; tout reste au
+choix, et « Bisher behandelt » revient au départ. Hors de « Heute », du « Lernplan » et d'elle, aucun
+onglet ne change : Karteikarten, le quiz et les autres onglets proposent tout le cours.
 
 **Le rythme.** Avec un planning, « Heute » ne pose pas toutes les cartes neuves que le plafond
 admet : il répartit ce qui est ouvert sur les jours qui restent.
@@ -293,8 +296,8 @@ admet : il répartit ce qui est ouvert sur les jours qui restent.
 **Poser un planning sur un cours déjà commencé** change « Heute » dès que le client le lit : à jour
 ou en avance sur le planning, l'apprenante y reçoit moins de cartes neuves qu'avec le seul plafond,
 et aucune quand tout ce qui est ouvert est vu (Karteikarten reste libre pour prendre de l'avance) ;
-en retard, elle en reçoit jusqu'au plafond, les étapes les plus anciennes d'abord, jusqu'à ce que le
-retard soit vu.
+en retard, elle en reçoit jusqu'au plafond, l'étape en cours d'abord, puis les précédentes, jusqu'à
+ce que le retard soit vu.
 
 **L'horizon** est la première ouverture d'une étape, de tout genre, strictement après aujourd'hui.
 S'il n'y en a plus, c'est la dernière ouverture plus sept jours, le pas d'un planning relatif. Si
@@ -311,9 +314,8 @@ viennent que des modules ouverts (un module qu'aucune étape ne nomme reste ouve
 d'abord, et la place qui reste ne se remplit pas d'avance.
 
 **Le retard** n'a pas de calcul à lui : ce qui reste neuf dans une étape ouverte avant la dernière
-ouverture passée est dans `R`, se répartit sur les jours qui restent jusqu'à l'horizon, et passe en
-premier dans l'ordre où « Heute » prend ses cartes neuves, puisque cet ordre met les modules des
-étapes les plus anciennes d'abord. Un jour manqué relève donc le rythme des jours qui restent ; à la
+ouverture passée est dans `R`, se répartit sur les jours qui restent jusqu'à l'horizon, et prend la
+place que laisse l'étape la plus récente, en remontant vers les plus anciennes. Un jour manqué relève donc le rythme des jours qui restent ; à la
 veille d'une ouverture, il peut atteindre le plafond, jamais le dépasser. Les modules de cartes
 qu'aucune étape ne nomme sont ouverts depuis le premier jour et comptent dans `R` dès lors : un
 cours dont de gros modules ne sont nommés par aucune étape est au plafond dès le premier jour, et le
@@ -337,7 +339,9 @@ cette adresse mène à l'aperçu. Il ne s'ajoute ni clé de manifeste ni route d
 manifeste, du journal et du jour (invariant 5). L'écran porte d'abord le compte à rebours, puis une
 ligne par étape, dans l'ordre du planning : son rang, son titre (un texte du cours), le jour où elle
 s'ouvre, son avancement, son état et, pour une étape dépassée, un retard. Un cours qui a déjà un
-planning reçoit l'onglet dès la version qui le livre.
+planning reçoit l'onglet dès la version qui le livre. Il s'ouvre sur l'étape en cours, et chaque
+étape qui a des cartes porte « Lernen », qui mène à Karteikarten, sur le premier de ses chapitres où
+il reste une carte neuve.
 
 - **L'état** : « sûre » si l'étape a au moins un élément et que tous sont en boîte 4 ou 5, même
   avant son ouverture ; sinon « à venir » si elle s'ouvre après aujourd'hui ; sinon « ouverte ». Les
@@ -352,10 +356,10 @@ planning reçoit l'onglet dès la version qui le livre.
   de l'examen.
 - **Le retard** : les cartes neuves d'une étape dépassée, c'est-à-dire ouverte avant la dernière
   ouverture passée et qui n'est pas en cours, au sens choisi dans Karteikarten ; une ligne le dit,
-  et rien n'est bloqué. Un module qu'aucune étape ne nomme n'est pas dans la vue. Un planning posé
-  en cours de semestre affiche d'un coup le retard de toutes les étapes déjà passées, que la
-  personne n'a pas couvertes dans Karteikarten.
-- Ni pourcentage, ni comparaison avec d'autres personnes, ni bouton : « Heute » reste l'entrée de la
+  et rien n'est bloqué. Un module qu'aucune étape ne nomme n'est pas dans la vue. Une
+  étape déjà dépassée le jour où la personne a commencé ne donne pas de nombre : la ligne dit qu'elle
+  vient peu à peu dans « Heute ».
+- Ni pourcentage, ni comparaison avec d'autres personnes : « Heute » reste l'entrée de la
   séance. Les dates s'écrivent `JJ.MM.AAAA`.
 
 **Les révisions.** Tant que l'étape en cours est une étape `revision`, « Heute » mêle aux dues et

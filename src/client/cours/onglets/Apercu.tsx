@@ -25,6 +25,7 @@ import {
   ecartesDuMoment,
   type RebellesRepondus,
 } from '../ecartes-du-jour.js';
+import { useOuvrirLesCartes } from '../ouvrir-les-cartes.js';
 import { formater, formatsDuCours } from '../textes-cours.js';
 
 /** La note quand aucun examen n'a été remis. */
@@ -62,26 +63,9 @@ interface Section {
 
 function LigneDeChapitre(props: { chapitre: Chapitre; avecUnit: boolean }) {
   const { chapitre, avecUnit } = props;
-  const {
-    cours,
-    t,
-    etats,
-    aujourdhui,
-    preferences,
-    changerPreferences,
-    aller,
-    oublierEtatDOnglet,
-  } = useCours();
+  const { cours, t, etats, aujourdhui } = useCours();
+  const ouvrirLesCartes = useOuvrirLesCartes();
   const st = statistiquesDeChapitre(unitesDuChoix(cours, chapitre.id, 'mix'), etats, aujourdhui);
-  const lernen = () => {
-    changerPreferences({
-      ...preferences,
-      cartes: { ...preferences.cartes, chapitre: chapitre.id },
-    });
-    // Une série neuve, même sur le chapitre de la série en cours (H:1738).
-    oublierEtatDOnglet('cartes');
-    aller('cartes');
-  };
   return (
     <li class="chap">
       <span class="num">{numeroAffiche(chapitre)}</span>
@@ -103,7 +87,7 @@ function LigneDeChapitre(props: { chapitre: Chapitre; avecUnit: boolean }) {
           })}
         </span>
       </span>
-      <button type="button" class="small-btn" onClick={lernen}>
+      <button type="button" class="small-btn" onClick={() => ouvrirLesCartes(chapitre.id)}>
         {t.apercu_lernen}
       </button>
       <Barre boites={st.boites} total={st.total} />

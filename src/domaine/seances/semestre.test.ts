@@ -6,9 +6,10 @@ import { pretestDeTest, reponseDeTest } from '../evenements.fixture.js';
 import type { Evenement } from '../journal/evenement.js';
 import { etatsDesUnites } from '../progression/etat.js';
 import { statistiquesDeChapitre } from '../progression/statistiques.js';
-import { unitesDuChoix } from './cartes.js';
+import { type SensChoisi, unitesDuChoix } from './cartes.js';
 import { posablesDuCours } from './heute.js';
 import {
+  chapitreDeLEtape,
   etapeEnCours,
   etapesDuSemestre,
   jourAffiche,
@@ -378,4 +379,57 @@ it('une_seule_etape_en_cours_et_aucune_hors_de_l_horizon', () => {
 it('jour_affiche_jj_mm_aaaa', () => {
   expect(jourAffiche('2026-10-07')).toBe('07.10.2026');
   expect(jourAffiche('2030-06-30')).toBe('30.06.2030');
+});
+
+it('avant_l_arrivee_une_etape_deja_depassee_au_depart', () => {
+  // Trois étapes, le 01/10, le 08/10 et le 15/10 ; aujourd'hui le 16/10.
+  const planning = datees(
+    ['2026-10-01', [CHAPITRE_1]],
+    ['2026-10-08', [CHAPITRE_2]],
+    ['2026-10-15', [MORPHOLOGIE]],
+  );
+  const cours = leCours();
+  const avant = (depart: string) =>
+    etapesDuSemestre(
+      posablesDuCours(cours),
+      modulesDesPosables(cours),
+      new Map(),
+      lu(planning, undefined, depart),
+      '2026-10-16',
+      'mix',
+    ).map((e) => e.avantLArrivee);
+  // Le premier jour : rien n'était dépassé.
+  expect(avant('2026-10-01')).toEqual([false, false, false]);
+  // Arrivée la veille de la deuxième ouverture : la première était encore l'étape en cours.
+  expect(avant('2026-10-07')).toEqual([false, false, false]);
+  // Le jour de la deuxième ouverture : la première était déjà dépassée.
+  expect(avant('2026-10-08')).toEqual([true, false, false]);
+  expect(avant('2026-10-16')).toEqual([true, true, false]);
+  // Arrivée avant la première ouverture.
+  expect(avant('2026-09-20')).toEqual([false, false, false]);
+});
+
+it('chapitre_de_l_etape_le_premier_qui_a_une_carte_neuve', () => {
+  const cours = leCours();
+  const chapitre = (modules: string[], evenements: Evenement[] = [], sens: SensChoisi = 'mix') =>
+    chapitreDeLEtape(
+      cours,
+      { titre: 'x', seance: '2026-10-01', genre: 'cours', modules },
+      etatsDesUnites(evenements, cours.cours.leitner),
+      sens,
+    );
+  // L'ordre de l'étape, non celui du cours ; un module qui n'est pas de cartes ne s'ouvre pas ici.
+  expect(chapitre([SCHEMA, CHAPITRE_2, CHAPITRE_1])).toBe(CHAPITRE_2);
+  // Tout CHAPITRE_2 est vu : le suivant qui a une carte neuve.
+  const vus = moduleEnBoite(CHAPITRE_2, 1);
+  expect(chapitre([CHAPITRE_2, CHAPITRE_1], vus)).toBe(CHAPITRE_1);
+  // Les directes seules sont vues : au sens direct, CHAPITRE_2 n'a plus rien de neuf.
+  const directes = vus.filter(({ unite }) => !unite.endsWith(':inverse'));
+  expect(chapitre([CHAPITRE_2, CHAPITRE_1], directes, 'direct')).toBe(CHAPITRE_1);
+  expect(chapitre([CHAPITRE_2, CHAPITRE_1], directes)).toBe(CHAPITRE_2);
+  // Plus rien de neuf nulle part : le premier.
+  expect(chapitre([CHAPITRE_2], vus)).toBe(CHAPITRE_2);
+  // Sans module de cartes : rien à ouvrir.
+  expect(chapitre([SCHEMA, MORPHOLOGIE])).toBeUndefined();
+  expect(chapitre([])).toBeUndefined();
 });

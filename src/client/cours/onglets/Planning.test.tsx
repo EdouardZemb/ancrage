@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
-import { cleanup, screen, within } from '@testing-library/preact';
-import { afterEach, describe, expect, it } from 'vitest';
+import { cleanup, fireEvent, screen, within } from '@testing-library/preact';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CHAPITRE_1, CHAPITRE_2, coursServiDeTest } from '../../../domaine/cours/cours.fixture.js';
 import type { CoursServi } from '../../../domaine/cours/servi.js';
 import type { Evenement } from '../../../domaine/journal/evenement.js';
@@ -188,6 +188,93 @@ describe('Planning', () => {
     expect(ligne('Woche 1').textContent).toContain('15 neue Karten zum Nachholen');
   });
 
+  it('une_etape_depassee_avant_l_arrivee_ne_chiffre_pas_son_retard', () => {
+    // Des étapes datées : la première ouverte le 01/10, la deuxième le 08/10, la troisième le 15/10.
+    const datees = {
+      etapes: [
+        { titre: 'Woche 1', seance: '2026-10-01', modules: [CHAPITRE_1] },
+        { titre: 'Woche 2', seance: '2026-10-08', modules: [CHAPITRE_2] },
+        { titre: REVISION, seance: '2026-10-15', genre: 'revision', modules: [] },
+      ],
+    };
+    const cours = coursAvec({ planning: datees });
+    const avant = 'Vor deinem Start: kommt nach und nach in «Heute»';
+    // Arrivée le 10/10, à la deuxième étape : la première est d'avant, la deuxième se chiffre.
+    rendre({ cours });
+    expect(ligne('Woche 1').textContent).toContain(avant);
+    expect(ligne('Woche 1').textContent).not.toContain('Nachholen');
+    expect(ligne('Woche 2').textContent).toContain('10 neue Karten zum Nachholen');
+    cleanup();
+
+    // Aucune réponse encore : tout ce qui est dépassé est d'avant.
+    rendre({ cours, evenements: [] });
+    expect(document.body.textContent).not.toContain('Nachholen');
+    expect(ligne('Woche 2').textContent).toContain(avant);
+    expect(ligne(REVISION).textContent).not.toContain(avant);
+  });
+
+  it('lernen_ouvre_les_cartes_de_l_etape', () => {
+    const contexte = rendre();
+    const boutons = screen.getAllByRole('button').map((b) => b.getAttribute('aria-label'));
+    // La révision n'a pas de carte : pas de bouton. Une étape à venir en aurait un.
+    expect(boutons).toEqual(['Lernen: Woche 1', 'Lernen: Woche 2']);
+    const bouton = screen.getByRole('button', { name: 'Lernen: Woche 2' });
+    expect(bouton.textContent).toBe('Lernen');
+
+    fireEvent.click(bouton);
+
+    expect(contexte.changerPreferences).toHaveBeenCalledExactlyOnceWith({
+      ...contexte.preferences,
+      cartes: { ...contexte.preferences.cartes, chapitre: CHAPITRE_2 },
+    });
+    expect(contexte.oublierEtatDOnglet).toHaveBeenCalledExactlyOnceWith('cartes');
+    expect(contexte.aller).toHaveBeenCalledExactlyOnceWith('cartes');
+  });
+
+  describe('l_ouverture sur l’étape en cours', () => {
+    /** Place l'étape en cours à cette hauteur ; la fenêtre a 800 px, défilée de 50. */
+    function ouvrirAvecLEtapeA(top: number, evenements = [DEPART]) {
+      vi.stubGlobal('innerHeight', 800);
+      vi.stubGlobal('scrollY', 50);
+      const defiler = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+      vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
+        this: HTMLElement,
+      ) {
+        const enCours = this.getAttribute('aria-current') === 'step';
+        return new DOMRect(0, enCours ? top : 0, 400, enCours ? 100 : 0);
+      });
+      const contexte = contexteDeTest({ cours: coursAvec(), evenements });
+      const vue = rendreDansLeCours(<Planning />, contexte);
+      return { defiler, vue, contexte };
+    }
+    afterEach(() => {
+      vi.unstubAllGlobals();
+      vi.restoreAllMocks();
+    });
+
+    it('hors_de_l_ecran_elle_vient_au_milieu_une_seule_fois', () => {
+      const { defiler, vue, contexte } = ouvrirAvecLEtapeA(1700);
+      // 50 + 1700, moins la moitié de ce que l'étape laisse libre : (800 - 100) / 2.
+      expect(defiler).toHaveBeenCalledExactlyOnceWith(0, 1400);
+      // Un nouveau rendu ne ramène pas la personne qui a défilé ailleurs.
+      vue.rerender(
+        <ContexteDuCours.Provider value={{ ...contexte, aujourdhui: '2026-10-24' }}>
+          <Planning />
+        </ContexteDuCours.Provider>,
+      );
+      expect(defiler).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+      [0, 0],
+      [700, 0],
+      [701, 1],
+      [-1, 1],
+    ])('visible_en_entier_rien_ne_bouge_%s', (top, fois) => {
+      expect(ouvrirAvecLEtapeA(top).defiler).toHaveBeenCalledTimes(fois);
+    });
+  });
+
   it('pas_de_retard_pour_l_etape_en_cours', () => {
     rendre();
 
@@ -224,7 +311,6 @@ describe('Planning', () => {
 
     expect(document.body.textContent).not.toContain('%');
     expect(document.body.querySelector('.ko, .wrong')).toBeNull();
-    expect(document.body.querySelector('button')).toBeNull();
   });
 
   it('le_lernplan_compte_les_deux_sens_comme_l_uebersicht', () => {

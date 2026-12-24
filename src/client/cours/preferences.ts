@@ -24,7 +24,17 @@ export interface Preferences {
   };
   quiz: { chapitre: string | 'tous' | 'feuilles'; sens: SensChoisi };
   mots: { mode: 'mix' | 'zerlegen' | 'bilden' };
-  examen: { chapitres: string[]; taille: number; chrono: boolean; avecModules: boolean };
+  examen: {
+    chapitres: string[];
+    /**
+     * Vrai une fois les chapitres choisis sur cet appareil ; sinon l'écran coche ceux des étapes
+     * ouvertes, et `chapitres` ne se lit pas (M13-D4).
+     */
+    chapitresChoisis: boolean;
+    taille: number;
+    chrono: boolean;
+    avecModules: boolean;
+  };
   schemas: { schema: string; mode: 'benennen' | 'zeigen' | 'lernen' };
   textes: { indice: number };
   exercices: { famille: string | 'mix' };
@@ -59,6 +69,7 @@ export function preferencesParDefaut(cours: CoursPrepare): Preferences {
     mots: { mode: 'mix' },
     examen: {
       chapitres: cours.chapitres.map(({ id }) => id),
+      chapitresChoisis: false,
       taille: cours.examen?.tailleParDefaut ?? 0,
       chrono: true,
       avecModules: true,
@@ -106,6 +117,8 @@ export function lirePreferences(personne: string, cours: CoursPrepare): Preferen
   const chapitres = cours.chapitres.map(({ id }) => id);
   // Sans marque, la valeur gardée n'est pas un choix : le cours donne la sienne (M5-D6).
   const saisieChoisie = cartes.saisieChoisie === true;
+  // De même, sans marque : une version d'avant gardait tous les chapitres sans qu'on les ait choisis.
+  const chapitresChoisis = examen.chapitresChoisis === true && Array.isArray(examen.chapitres);
   const nombreDeTextes = cours.textes?.textes.length ?? 0;
   const indice = textes.indice;
 
@@ -132,9 +145,10 @@ export function lirePreferences(personne: string, cours: CoursPrepare): Preferen
     mots: { mode: parmi(mots.mode, MODES_MOTS, defaut.mots.mode) },
     examen: {
       // Les chapitres gardés que le cours connaît encore, dans l'ordre du cours.
-      chapitres: Array.isArray(examen.chapitres)
+      chapitres: chapitresChoisis
         ? chapitres.filter((id) => (examen.chapitres as unknown[]).includes(id))
         : defaut.examen.chapitres,
+      chapitresChoisis,
       taille: parmi(examen.taille, cours.examen?.tailles ?? [], defaut.examen.taille),
       chrono: booleen(examen.chrono, defaut.examen.chrono),
       avecModules: booleen(examen.avecModules, defaut.examen.avecModules),

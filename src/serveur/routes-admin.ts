@@ -54,6 +54,7 @@ const CLASSEE_PROPRIETAIRE = { config: { acces: 'proprietaire' } } as const;
 const REQUETE = { erreur: 'requete' };
 const NOM_DEJA_PRIS = { erreur: 'nom_deja_pris' };
 const PROPRIETAIRE = { erreur: 'proprietaire' };
+const DERNIERE_PASSKEY = { erreur: 'derniere_passkey' };
 
 const NOM_GROUPE_MAX = 60;
 const IDENTIFIANTS_MAX = 100;
@@ -191,16 +192,23 @@ export const routesAdmin: FastifyPluginAsync<OptionsRoutesAdmin> = async (routes
   );
 
   // Même la dernière passkey : contrairement à la personne (`DELETE /api/moi/passkeys/:id`), le
-  // propriétaire peut retirer une clé perdue ou volée, puis donner un lien de secours (1e-D8). Une
-  // clé qui n'est pas à cette personne répond comme une clé inconnue.
+  // propriétaire peut retirer une clé perdue ou volée, puis donner un lien de secours (1e-D8). Sauf
+  // celle d'un propriétaire, le sien compris : personne ne pourrait plus lui donner ce lien (AD1-D5).
+  // Une clé qui n'est pas à cette personne répond comme une clé inconnue, avant tout autre refus.
   routes.delete(
     '/api/admin/personnes/:id/passkeys/:passkey',
     CLASSEE_PROPRIETAIRE,
     async (requete, reponse) => {
       const { id, passkey } = requete.params as { id: string; passkey: string };
-      if (!depot.supprimerPasskey(passkey, id)) {
+      // La lecture et la suppression se suivent sans attente, comme pour la personne elle-même.
+      const passkeys = depot.passkeysDe(id);
+      if (!passkeys.some((candidate) => candidate.id === passkey)) {
         return reponse.code(404).send(INTROUVABLE);
       }
+      if (passkeys.length === 1 && depot.personne(id)?.proprietaire) {
+        return reponse.code(409).send(DERNIERE_PASSKEY);
+      }
+      depot.supprimerPasskey(passkey, id);
       return reponse.code(204).send();
     },
   );

@@ -1083,11 +1083,18 @@ parcours('invitation_passkey_reconnexion_et_lien_de_secours', async ({ telephone
 
     await ouvrirLeCompte(page, de.compte_lien, origine);
     await expect(titre(page, `${de.bonjour} ${RENOMMEE}`)).toBeVisible();
-    // Deux touchers (le nom accessible du bouton garde sa description au second temps).
+    // Un double toucher au même endroit n'ouvre que le panneau (AD1-D1) : le compte est toujours là.
     const supprimer = page.getByRole('button', { name: de.suppression_bouton });
-    await supprimer.click();
-    await expect(supprimer).toHaveText(de.suppression_confirmer);
-    await supprimer.click();
+    await supprimer.scrollIntoViewIfNeeded();
+    const place = await supprimer.boundingBox();
+    if (place === null) throw new Error('le bouton de suppression n’a pas de place à l’écran');
+    for (let toucher = 0; toucher < 2; toucher++) {
+      await page.touchscreen.tap(place.x + place.width / 2, place.y + place.height / 2);
+    }
+    const confirmer = page.getByRole('button', { name: de.suppression_confirmer });
+    await expect(confirmer).toBeInViewport({ ratio: 1 });
+    expect(await statutMoi(origine, session)).toBe(200);
+    await confirmer.click();
 
     // La page se recharge sur la connexion, qui confirme la suppression.
     await expect(page).toHaveURL(`${origine}/connexion?compte=supprime`);

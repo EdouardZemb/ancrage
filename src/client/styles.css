@@ -287,7 +287,7 @@ button.secondaire {
   font: 600 0.95rem var(--f-body);
 }
 
-/* Le second temps d'une action qui ne se défait pas (`BoutonConfirme`). */
+/* Le second temps d'une action à confirmer (`BoutonConfirme`), et le bouton d'un geste grave. */
 button.a-confirmer {
   border-color: var(--bad);
   background: var(--bad-soft);
@@ -379,6 +379,20 @@ section > button.principal,
 
 .actions > button {
   margin: 0;
+}
+
+/* Le panneau d'un geste grave (`ActionProtegee`), sous le bouton qui l'ouvre, sur toute la largeur. */
+.panneau-grave {
+  flex: 1 0 100%;
+  box-sizing: border-box;
+  margin: 0.5rem 0;
+  padding: 0.75rem;
+  border: 1px solid var(--bad);
+  border-radius: 10px;
+}
+
+.panneau-grave p {
+  margin: 0 0 0.5rem;
 }
 
 .erreur {

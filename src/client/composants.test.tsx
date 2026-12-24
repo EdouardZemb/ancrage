@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/preact';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { BoutonConfirme, Rattrapage } from './composants.js';
+import { ActionProtegee, BoutonConfirme, Rattrapage } from './composants.js';
 
 /** Un composant dont le rendu échoue. */
 function Casse(): never {
@@ -180,5 +180,120 @@ describe('BoutonConfirme', () => {
     expect((bouton as HTMLButtonElement).disabled).toBe(true);
     expect(bouton.textContent).toBe('Supprimer');
     expect(onConfirme).not.toHaveBeenCalled();
+  });
+});
+
+describe('ActionProtegee', () => {
+  const QUESTION = 'Supprimer le compte de Testa ?';
+
+  function rendre(options: { disabled?: boolean } = {}) {
+    const onConfirme = vi.fn();
+    render(
+      <ActionProtegee
+        libelle="Supprimer"
+        description="Supprimer : Testa"
+        question={QUESTION}
+        consequences={['Sa progression est effacée.', 'Sans retour.']}
+        confirmer="Supprimer définitivement"
+        annuler="Annuler"
+        disabled={options.disabled}
+        onConfirme={onConfirme}
+      />,
+    );
+    return onConfirme;
+  }
+  const premier = () => screen.getByRole('button', { name: 'Supprimer : Testa' });
+  const panneau = () => screen.queryByRole('group', { name: QUESTION });
+
+  it('le_premier_toucher_ouvre_le_panneau_qui_dit_ce_qui_est_perdu', () => {
+    const onConfirme = rendre();
+    expect(panneau()).toBeNull();
+    expect(premier().getAttribute('aria-expanded')).toBe('false');
+
+    fireEvent.click(premier());
+
+    expect(panneau()?.textContent).toContain('Sa progression est effacée.');
+    expect(panneau()?.textContent).toContain('Sans retour.');
+    expect(premier().getAttribute('aria-expanded')).toBe('true');
+    // Le bouton garde sa place et son texte ; le panneau vient après lui.
+    expect(premier().textContent).toBe('Supprimer');
+    expect(premier().nextElementSibling).toBe(panneau());
+    expect(onConfirme).not.toHaveBeenCalled();
+  });
+
+  it('toucher_encore_le_premier_bouton_ne_fait_rien', () => {
+    const onConfirme = rendre();
+
+    for (let n = 0; n < 4; n++) {
+      fireEvent.click(premier());
+      expect(panneau()).toBeTruthy();
+    }
+
+    expect(onConfirme).not.toHaveBeenCalled();
+  });
+
+  it('le_panneau_ne_se_ferme_pas_tout_seul', () => {
+    vi.useFakeTimers();
+    rendre();
+    fireEvent.click(premier());
+
+    act(() => {
+      vi.advanceTimersByTime(60_000);
+    });
+
+    expect(panneau()).toBeTruthy();
+  });
+
+  it('annuler_referme_sans_rien_lancer_et_rend_le_focus', () => {
+    const onConfirme = rendre();
+    fireEvent.click(premier());
+    const annuler = screen.getByRole('button', { name: 'Annuler' });
+    expect(document.activeElement).toBe(annuler);
+
+    fireEvent.click(annuler);
+
+    expect(panneau()).toBeNull();
+    expect(document.activeElement).toBe(premier());
+    expect(onConfirme).not.toHaveBeenCalled();
+  });
+
+  it('le_bouton_du_panneau_lance_l_action_une_fois_et_referme', () => {
+    const onConfirme = rendre();
+    fireEvent.click(premier());
+
+    fireEvent.click(screen.getByRole('button', { name: 'Supprimer définitivement' }));
+
+    expect(onConfirme).toHaveBeenCalledTimes(1);
+    expect(panneau()).toBeNull();
+  });
+
+  it('rien_ne_defile_avant_la_fin_d_un_double_toucher', () => {
+    // Un défilement mettrait le bouton rouge sous le doigt (AD1-D2).
+    vi.useFakeTimers();
+    const focus = vi.spyOn(HTMLElement.prototype, 'focus');
+    const defiler = vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(() => {});
+    rendre();
+
+    fireEvent.click(premier());
+    expect(focus).toHaveBeenCalledTimes(1);
+    expect(focus).toHaveBeenCalledWith({ preventScroll: true });
+    act(() => {
+      vi.advanceTimersByTime(599);
+    });
+    expect(defiler).not.toHaveBeenCalled();
+    act(() => {
+      vi.advanceTimersByTime(1);
+    });
+
+    expect(defiler.mock.contexts).toEqual([panneau()]);
+    expect(defiler).toHaveBeenCalledWith({ block: 'nearest' });
+  });
+
+  it('desactive_il_ne_s_ouvre_pas', () => {
+    rendre({ disabled: true });
+
+    fireEvent.click(premier());
+
+    expect(panneau()).toBeNull();
   });
 });

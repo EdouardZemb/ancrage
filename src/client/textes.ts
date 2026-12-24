@@ -134,6 +134,8 @@ const fr = {
   donnees_titre: 'Mes données',
   export_lien: 'Télécharger mes données',
   suppression_bouton: 'Supprimer mon compte',
+  suppression_question: 'Supprimer ton compte, {nom} ?',
+  suppression_perte: 'Ta progression et tes passkeys sont effacées, sans retour possible.',
   suppression_confirmer: 'Confirmer la suppression',
   suppression_explication:
     'Ton compte, ta progression et tes passkeys sont effacés du serveur tout de suite et définitivement, et cet appareil est vidé. Tes autres appareils se vident à leur prochain contact avec le serveur, s’ils le font dans les 100 jours ; au-delà, ils gardent leur copie jusqu’à ce que tu t’y déconnectes. Les sauvegardes gardent tes données encore 90 jours environ.',
@@ -164,8 +166,10 @@ const fr = {
   aucune_reconnexion: 'Aucune reconnexion depuis',
   deconnecter: 'Déconnecter',
   supprimer: 'Supprimer',
-  // Le second temps d'une action qui ne se défait pas (`BoutonConfirme`).
+  // Le second temps d'une action à confirmer (`BoutonConfirme`).
   confirmer: 'Confirmer ?',
+  // Le bouton qui referme le panneau d'un geste grave (`ActionProtegee`).
+  annuler: 'Annuler',
   lien_autre_appareil: 'Lien pour un autre appareil',
   lien_autre_appareil_aide:
     'Ouvre ce lien sur l’autre appareil pour y créer une passkey. Il est valable 24 heures et ne sert qu’une fois.',
@@ -282,6 +286,8 @@ const de: Record<CleTexte, string> = {
   donnees_titre: 'Meine Daten',
   export_lien: 'Meine Daten herunterladen',
   suppression_bouton: 'Mein Konto löschen',
+  suppression_question: 'Dein Konto löschen, {nom}?',
+  suppression_perte: 'Dein Lernfortschritt und deine Passkeys werden unwiderruflich gelöscht.',
   suppression_confirmer: 'Löschen bestätigen',
   suppression_explication:
     'Dein Konto, dein Lernfortschritt und deine Passkeys werden sofort und endgültig vom Server gelöscht, und dieses Gerät wird geleert. Deine anderen Geräte leeren sich, sobald sie das nächste Mal den Server erreichen, sofern das innert 100 Tagen geschieht. Erreichen sie ihn erst später, behalten sie ihre Kopie, bis du dich dort abmeldest. Die Sicherungskopien enthalten deine Daten noch etwa 90 Tage.',
@@ -305,6 +311,7 @@ const de: Record<CleTexte, string> = {
   deconnecter: 'Abmelden',
   supprimer: 'Löschen',
   confirmer: 'Bestätigen?',
+  annuler: 'Abbrechen',
   lien_autre_appareil: 'Link für ein anderes Gerät',
   lien_autre_appareil_aide:
     'Öffne diesen Link auf dem anderen Gerät, um dort einen Passkey zu erstellen. Er ist 24 Stunden gültig und kann nur einmal benutzt werden.',
@@ -345,7 +352,21 @@ export const textesAdmin = {
   aucune_passkey: 'Aucune passkey',
   retirer_passkey: 'Retirer la passkey',
   supprimer_compte: 'Supprimer le compte',
-  supprimer_compte_confirmer: 'Confirmer : tout son compte est effacé',
+  // Les panneaux des gestes graves (AD1-D3) : la question, ce qui est perdu, puis le bouton.
+  retirer_passkey_question: 'Retirer cette passkey de {nom} ?',
+  retirer_passkey_perte: 'Elle n’ouvrira plus ce compte.',
+  retirer_passkey_derniere: 'C’est sa dernière passkey : il lui faudra un lien de secours.',
+  retirer_passkey_un_appareil:
+    'Son appareil connecté le reste : touche « Déconnecter ses appareils » pour le fermer aussi.',
+  retirer_passkey_appareils:
+    'Ses {n} appareils connectés le restent : touche « Déconnecter ses appareils » pour les fermer aussi.',
+  retirer_passkey_confirmer: 'Retirer',
+  passkey_derniere_proprietaire:
+    'Ta dernière passkey ne se retire pas : tu ne pourrais plus te connecter.',
+  supprimer_compte_question: 'Supprimer le compte de {nom} ?',
+  supprimer_compte_perte:
+    'Sa progression, ses passkeys et ses droits sont effacés tout de suite, sans retour possible.',
+  supprimer_compte_confirmer: 'Supprimer définitivement',
 
   inviter_titre: 'Inviter quelqu’un',
   inviter_aide:
@@ -363,6 +384,11 @@ export const textesAdmin = {
   membre_choisir: 'Ajouter une personne…',
   membre_ajouter: 'Ajouter',
   retirer: 'Retirer',
+  retirer_membre_question: 'Retirer {nom} du groupe « {groupe} » ?',
+  retirer_membre_perte: 'Cette personne perd : {cours}.',
+  retirer_membre_sans_perte: 'Cette personne ne perd aucun cours.',
+  retirer_membre_confirmer: 'Retirer du groupe',
+  progression_gardee: 'La progression est gardée, et revient si le cours est rouvert.',
 
   droits_titre: 'Droits sur les cours',
   droits_aide:
@@ -374,6 +400,11 @@ export const textesAdmin = {
   droit_groupes: 'Groupes',
   droit_ouvrir: 'Ouvrir le cours',
   droit_aucun: 'Aucun droit accordé.',
+  retirer_droit_question: 'Fermer « {cours} » à « {sujet} » ?',
+  retirer_droit_perte_une: '1 personne perd ce cours : {noms}.',
+  retirer_droit_perte: '{n} personnes perdent ce cours : {noms}.',
+  retirer_droit_sans_perte: 'Personne ne perd ce cours.',
+  retirer_droit_confirmer: 'Retirer le droit',
   cours_retire: 'cours retiré',
   sujet_inconnu: 'inconnu',
   sujet_personne: 'personne',

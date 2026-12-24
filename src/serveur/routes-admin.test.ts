@@ -1230,6 +1230,25 @@ describe('DELETE /api/admin/personnes/:id/passkeys/:passkey', () => {
     expect(personnes.find((p) => p.id === lernende.id)?.passkeys).toEqual([]);
   });
 
+  it('admin_garde_la_derniere_passkey_d_un_proprietaire', async () => {
+    const app = creerAppDeTest();
+    const chef = proprietaire();
+    ajouterPasskeyDeTest(depot, chef.personne, 'cle-a');
+    ajouterPasskeyDeTest(depot, chef.personne, 'cle-b');
+    const retirer = (cle: string) =>
+      appeler(app, 'DELETE', urlPasskey(chef.personne.id, cle), { jeton: chef.jeton });
+
+    // De deux, il en retire une ; la dernière lui reste, sinon il s'enfermerait dehors (AD1-D5).
+    expect((await retirer('cle-a')).statusCode).toBe(204);
+    const refus = await retirer('cle-b');
+
+    expect(refus.statusCode).toBe(409);
+    expect(refus.body).toBe('{"erreur":"derniere_passkey"}');
+    expect(depot.passkeysDe(chef.personne.id).map((p) => p.id)).toEqual(['cle-b']);
+    // Une clé inconnue reste inconnue, même quand il n'en reste qu'une.
+    expect((await retirer('cle-a')).statusCode).toBe(404);
+  });
+
   it('admin_supprime_une_seule_passkey', async () => {
     const app = creerAppDeTest();
     const chef = proprietaire();

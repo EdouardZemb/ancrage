@@ -52,7 +52,6 @@ feuille de route. On n'y ajoute que ce qui n'a pas encore d'issue.
 
 ## Technique
 
-- **iOS** : tester l'installation et les passkeys iCloud quand des élèves en auront besoin.
 - **E-mail** : des codes à saisir plutôt que des liens, par un fournisseur transactionnel, avec
   SPF, DKIM et DMARC sur `<domaine>`. Seulement si la récupération manuelle des comptes
   devient lourde.

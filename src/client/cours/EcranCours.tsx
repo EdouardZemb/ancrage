@@ -27,7 +27,7 @@ import {
 import { type CoursServi, coursServiUtilisable } from '../../domaine/cours/servi.js';
 import type { SeanceCartes } from '../../domaine/seances/cartes.js';
 import type { Passage } from '../../domaine/seances/examen-garde.js';
-import { ErreurApi, type LectureDuCours, lireCours } from '../api.js';
+import { ErreurApi, type LectureDuCours, lireCours, lireSon } from '../api.js';
 import { LienInterne, MessageErreur, Rattrapage } from '../composants.js';
 import { useApp } from '../contexte.js';
 import { EncartNouveautes } from '../EncartNouveautes.js';
@@ -208,6 +208,7 @@ function CoursOuvert(props: {
   const progression = useProgression(personne, cours, props.duReseau);
   const saisies = useSaisies(personne, id, progression.jugementsDesFiches);
   const signalements = useSignalements(personne, id);
+  const lireSonDuCours = useCallback((cle: string) => lireSon(id, cle, personne), [id, personne]);
 
   const [preferences, setPreferences] = useState<Preferences>(() =>
     lirePreferences(personne, cours),
@@ -333,6 +334,7 @@ function CoursOuvert(props: {
       aller,
       saisies,
       signalements,
+      lireSon: lireSonDuCours,
       useEtatDOnglet,
       oublierEtatDOnglet,
     }),
@@ -353,6 +355,7 @@ function CoursOuvert(props: {
       aller,
       saisies,
       signalements,
+      lireSonDuCours,
       useEtatDOnglet,
       oublierEtatDOnglet,
     ],

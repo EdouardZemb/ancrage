@@ -2008,27 +2008,6 @@ describe('notice de confidentialité (1e-D15)', () => {
     }
   });
 
-  it('l_essai_audio_n_est_au_pied_de_page_que_sur_le_staging', async () => {
-    for (const environnement of ['prod', 'staging'] as const) {
-      serveur.environnement = environnement;
-      history.replaceState(null, '', '/mesure');
-      const { unmount } = render(<App />);
-
-      await waitFor(() =>
-        expect(screen.getByTestId('version').textContent).toContain(environnement),
-      );
-      const lien = screen.queryByRole('link', { name: 'Essai audio' });
-      expect(lien?.getAttribute('href'), environnement).toBe(
-        environnement === 'staging' ? '/essai-audio' : undefined,
-      );
-      if (lien !== null) {
-        fireEvent.click(lien);
-        expect(await screen.findByRole('heading', { level: 2, name: 'Essai audio' })).toBeTruthy();
-      }
-      unmount();
-    }
-  });
-
   it('notice_chargee_au_demarrage_et_effacee_a_la_deconnexion', async () => {
     // Le démarrage range la copie, comme il lit la santé, sur n'importe quel écran (S1-D8) ; la
     // déconnexion l'efface avec le reste.

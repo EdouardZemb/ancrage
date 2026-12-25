@@ -34,6 +34,29 @@ const de = {
   recherche_n: '{n} Karten gefunden.',
   recherche_reste: 'Noch {n} weitere. Tippe mehr Buchstaben, um die Suche einzugrenzen.',
 
+  // La séance à écouter (E1).
+  ecoute_ouvrir: 'Anhören',
+  ecoute_titre: 'Karten anhören',
+  ecoute_erklaerung:
+    'Du hörst Karten, die du schon gesehen hast: zuerst die fälligen. Nach jeder Frage bleibt Zeit zum Nachdenken, dann kommt die Antwort. Das geht auch mit gesperrtem Bildschirm.',
+  ecoute_wie_lange: 'Wie lange?',
+  ecoute_minuten: '{n} Minuten',
+  ecoute_laden: 'Wird geladen … {n} %',
+  ecoute_offline: 'Fertig geladen: Du brauchst kein Internet mehr.',
+  ecoute_fehler: 'Das Laden hat nicht geklappt. Prüfe deine Internetverbindung.',
+  ecoute_keine: 'Zu diesen Karten gibt es noch keine Aufnahmen.',
+  ecoute_karte: 'Karte {i} von {n}',
+  ecoute_tasten:
+    'Die Tasten «weiter» und «zurück» gehen auch auf dem Sperrbildschirm und am Kopfhörer. Bei der Frage: weiter = Antwort hören, zurück = Frage nochmals. Nach der Antwort: weiter = gewusst, zurück = nicht gewusst. Drückst du nichts, zählt die Karte nicht.',
+  ecoute_repeter: 'Frage nochmals',
+  ecoute_reponse: 'Antwort hören',
+  ecoute_beenden: 'Beenden',
+  ecoute_zurueck: 'Zurück zu «Heute»',
+  ecoute_fin: 'Fertig gehört!',
+  ecoute_bilan: '{su} gewusst · {revoir} nicht gewusst',
+  ecoute_nichts: 'Du hast keine Karte bewertet: Dein Fortschritt bleibt gleich.',
+  ecoute_revoir: 'Diese Karten kommen wieder',
+
   // La séance du jour (M2) : ce qui est dû aujourd'hui, de tous les types, puis des cartes neuves.
   // L'accueil, tant que la personne n'a encore rien répondu dans ce cours (M13-D6).
   heute_willkommen:
@@ -403,6 +426,28 @@ const fr: Record<CleTexteCours, string> = {
   recherche_une: '1 carte trouvée.',
   recherche_n: '{n} cartes trouvées.',
   recherche_reste: 'Encore {n}. Tape plus de lettres pour préciser.',
+
+  ecoute_ouvrir: 'Écouter',
+  ecoute_titre: 'Écouter des cartes',
+  ecoute_erklaerung:
+    'Tu entends des cartes que tu as déjà vues, celles à revoir d’abord. Après chaque question, un temps pour réfléchir, puis la réponse. Cela marche aussi écran verrouillé.',
+  ecoute_wie_lange: 'Combien de temps ?',
+  ecoute_minuten: '{n} minutes',
+  ecoute_laden: 'Chargement… {n} %',
+  ecoute_offline: 'Tout est chargé : tu n’as plus besoin d’internet.',
+  ecoute_fehler: 'Le chargement n’a pas marché. Vérifie ta connexion à internet.',
+  ecoute_keine: 'Ces cartes n’ont pas encore d’enregistrement.',
+  ecoute_karte: 'Carte {i} sur {n}',
+  ecoute_tasten:
+    'Les boutons « suivant » et « précédent » marchent aussi sur l’écran verrouillé et sur un casque. Pendant la question : suivant = entendre la réponse, précédent = répéter la question. Après la réponse : suivant = su, précédent = pas su. Si tu n’appuies sur rien, la carte ne compte pas.',
+  ecoute_repeter: 'Répéter la question',
+  ecoute_reponse: 'Entendre la réponse',
+  ecoute_beenden: 'Terminer',
+  ecoute_zurueck: 'Retour à « Aujourd’hui »',
+  ecoute_fin: 'Écoute terminée !',
+  ecoute_bilan: '{su} sues · {revoir} pas sues',
+  ecoute_nichts: 'Tu n’as jugé aucune carte : ta progression ne change pas.',
+  ecoute_revoir: 'Ces cartes vont revenir',
 
   heute_willkommen:
     'Bienvenue ! Une courte séance t’attend ici chaque jour : d’abord ce que tu dois revoir, puis quelques nouvelles cartes. Tu n’as rien besoin de savoir d’avance : ce que tu ne sais pas revient.',

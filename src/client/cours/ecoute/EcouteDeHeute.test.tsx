@@ -1,0 +1,176 @@
+// @vitest-environment happy-dom
+import { cleanup, fireEvent, screen, waitFor } from '@testing-library/preact';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { coursServiDeTest } from '../../../domaine/cours/cours.fixture.js';
+import { AVANT_S, POUR_REPONDRE_S } from '../../../domaine/ecoute/montage.js';
+import { seanceEnCours } from '../../seance.js';
+import { contexteDeTest, rendreDansLeCours, reponseDeTest } from '../contexte-cours.fixture.js';
+import type { ContexteCours } from '../contexte-cours.js';
+import { Heute } from '../onglets/Heute.js';
+import { TEXTES_COURS } from '../textes-cours.js';
+
+/* L'écoute dans « Heute » (lot E1). Données factices, écrites à la main (invariant 7). */
+
+const t = TEXTES_COURS.de;
+const [A, B] = ['c1000001', 'c1000002'];
+/** Chaque son factice dure une seconde. */
+const REPONSE = AVANT_S + 1 + POUR_REPONDRE_S;
+
+const commandes = new Map<string, (() => void) | null>();
+let bipsJoues: string[];
+
+beforeEach(() => {
+  commandes.clear();
+  bipsJoues = [];
+  let adresses = 0;
+  vi.stubGlobal('MediaMetadata', class {});
+  vi.stubGlobal(
+    'Audio',
+    class {
+      constructor(readonly src: string) {}
+      play() {
+        bipsJoues.push(this.src);
+        return Promise.reject(new Error('refusé'));
+      }
+    },
+  );
+  vi.spyOn(URL, 'createObjectURL').mockImplementation(() => `blob:${adresses++}`);
+  vi.spyOn(URL, 'revokeObjectURL').mockReturnValue(undefined);
+  vi.spyOn(HTMLMediaElement.prototype, 'pause').mockReturnValue(undefined);
+  Object.defineProperty(navigator, 'mediaSession', {
+    configurable: true,
+    value: {
+      metadata: null,
+      setActionHandler: (nom: string, suite: (() => void) | null) => commandes.set(nom, suite),
+    },
+  });
+});
+
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+  Reflect.deleteProperty(navigator, 'mediaSession');
+});
+
+/** Un contexte où `A` puis `B` sont dues, et où tout son existe. */
+function contexte(sons = true): ContexteCours {
+  const servi = coursServiDeTest();
+  return {
+    ...contexteDeTest({
+      cours: sons ? { ...servi, sons: true } : servi,
+      evenements: [
+        reponseDeTest(0, A, false, '2026-10-08'),
+        reponseDeTest(1, B, false, '2026-10-10'),
+      ],
+    }),
+    lireSon: vi.fn(async () => new Uint8Array(4000)),
+  };
+}
+
+const presser = (nom: string) => fireEvent.click(screen.getByRole('button', { name: nom }));
+
+/** L'écoute de cinq minutes commencée, et une lecture que le test place où il veut. */
+async function ecouter(ctx: ContexteCours) {
+  const rendu = rendreDansLeCours(<Heute />, ctx);
+  presser(t.ecoute_ouvrir);
+  presser('5 Minuten');
+  await screen.findByText(t.ecoute_offline);
+  const audio = rendu.container.querySelector('audio') as HTMLAudioElement;
+  let position = 0;
+  Object.defineProperty(audio, 'currentTime', {
+    get: () => position,
+    set: (valeur) => {
+      position = valeur;
+    },
+  });
+  fireEvent(audio, new Event('playing'));
+  const aller = (valeur: number) => {
+    position = valeur;
+    fireEvent(audio, new Event('timeupdate'));
+  };
+  return { ...rendu, audio, aller, position: () => position };
+}
+
+it('l_ecoute_n_est_offerte_qu_avec_des_sons_et_une_carte_vue', () => {
+  rendreDansLeCours(<Heute />, contexte(false));
+  expect(screen.queryByRole('button', { name: t.ecoute_ouvrir })).toBeNull();
+  cleanup();
+  rendreDansLeCours(<Heute />, contexteDeTest({ cours: { ...coursServiDeTest(), sons: true } }));
+  expect(screen.queryByRole('button', { name: t.ecoute_ouvrir })).toBeNull();
+});
+
+it('les_boutons_du_casque_jugent_les_cartes_et_la_fin_montre_celles_a_revoir', async () => {
+  const ctx = contexte();
+  const { aller, position, container } = await ecouter(ctx);
+  await waitFor(() => expect(container.querySelector('audio')?.getAttribute('src')).toBe('blob:0'));
+  expect(seanceEnCours()).toBe('retenue');
+  expect(screen.getByText('Karte 1 von 2')).toBeTruthy();
+  expect(screen.queryByRole('button', { name: t.cartes_su })).toBeNull();
+
+  // La question : « suivant » mène à la réponse, sans rien juger.
+  commandes.get('nexttrack')?.();
+  expect(position()).toBeCloseTo(REPONSE);
+  await screen.findByRole('button', { name: t.cartes_su });
+  expect(ctx.enregistrer).not.toHaveBeenCalled();
+
+  // La réponse : « précédent » la range à revoir, et la carte suivante commence.
+  commandes.get('previoustrack')?.();
+  expect(ctx.enregistrer).toHaveBeenLastCalledWith(A, false, 'retournee');
+  await screen.findByText('Karte 2 von 2');
+  aller(position() + REPONSE);
+  commandes.get('nexttrack')?.();
+  expect(ctx.enregistrer).toHaveBeenLastCalledWith(B, true, 'retournee');
+  expect(ctx.enregistrer).toHaveBeenCalledTimes(2);
+  expect(bipsJoues).toEqual(['blob:2', 'blob:1']);
+
+  await screen.findByText('1 gewusst · 1 nicht gewusst');
+  expect(ctx.finDeSeance).toHaveBeenCalledTimes(1);
+  expect(container.querySelectorAll('.rebelles li')).toHaveLength(1);
+  await waitFor(() => expect(commandes.get('nexttrack')).toBeNull());
+  expect(commandes.get('previoustrack')).toBeNull();
+  expect(seanceEnCours()).toBeNull();
+  expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:0');
+});
+
+it('sans_appui_rien_n_est_ecrit', async () => {
+  const ctx = contexte();
+  const { audio, aller } = await ecouter(ctx);
+  aller(REPONSE + 1);
+  fireEvent(audio, new Event('ended'));
+  await screen.findByText(t.ecoute_nichts);
+  expect(ctx.enregistrer).not.toHaveBeenCalled();
+  expect(ctx.finDeSeance).not.toHaveBeenCalled();
+  presser(t.ecoute_zurueck);
+  expect(await screen.findByRole('button', { name: t.ecoute_ouvrir })).toBeTruthy();
+});
+
+it('la_page_porte_les_memes_gestes_et_s_arrete_quand_on_veut', async () => {
+  const ctx = contexte();
+  const { aller, position } = await ecouter(ctx);
+  aller(4);
+  presser(t.ecoute_repeter);
+  expect(position()).toBe(0);
+  presser(t.ecoute_reponse);
+  fireEvent.click(await screen.findByRole('button', { name: t.cartes_su }));
+  expect(ctx.enregistrer).toHaveBeenCalledWith(A, true, 'retournee');
+  presser(t.ecoute_beenden);
+  await screen.findByText('1 gewusst · 0 nicht gewusst');
+  expect(ctx.finDeSeance).toHaveBeenCalledTimes(1);
+});
+
+it('un_chargement_qui_echoue_le_dit', async () => {
+  const ctx = contexte();
+  ctx.lireSon = vi.fn(async () => Promise.reject(new Error('réseau')));
+  rendreDansLeCours(<Heute />, ctx);
+  presser(t.ecoute_ouvrir);
+  presser('5 Minuten');
+  expect((await screen.findByRole('alert')).textContent).toBe(t.ecoute_fehler);
+
+  ctx.lireSon = vi.fn(async () => undefined);
+  cleanup();
+  rendreDansLeCours(<Heute />, ctx);
+  presser(t.ecoute_ouvrir);
+  presser('20 Minuten');
+  expect((await screen.findByRole('alert')).textContent).toBe(t.ecoute_keine);
+});

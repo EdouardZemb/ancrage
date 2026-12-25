@@ -4,6 +4,7 @@
  * des tirages et la navigation entre onglets. `EcranCours` le fournit ; un test d'onglet fournit le
  * sien (`contexte-cours.fixture.tsx`).
  */
+
 import { createContext } from 'preact';
 import { useCallback, useContext, useState } from 'preact/hooks';
 import type { CoursPrepare, Onglet } from '../../domaine/cours/prepare.js';
@@ -12,6 +13,7 @@ import type { Evenement, ModeDeReponse, ResultatExamen } from '../../domaine/jou
 import type { EtatUnite } from '../../domaine/progression/etat.js';
 import type { EtatDeRebelle } from '../../domaine/progression/rebelles.js';
 import type { Seance } from '../seance.js';
+import type { LireSon } from './ecoute/charger.js';
 import type { Preferences } from './preferences.js';
 import type { CleTexteCours } from './textes-cours.js';
 import type { SaisiesDuCours } from './useSaisies.js';
@@ -57,6 +59,8 @@ export interface ContexteCours {
   saisies: SaisiesDuCours;
   /** Les erreurs de contenu que la personne signale (ADR-0016). */
   signalements: SignalementsDuCours;
+  /** Un son du cours, lu du serveur : `undefined` s'il n'existe pas ; rejette sans réseau (E1). */
+  lireSon: LireSon;
   /**
    * L'état d'un onglet (sa série, sa question, son examen en cours), qui survit au changement
    * d'onglet comme les variables du prototype (`session`, `quiz`, H:1699) : la valeur de `cle`

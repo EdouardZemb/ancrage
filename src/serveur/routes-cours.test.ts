@@ -1,10 +1,14 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import type { FastifyInstance, LightMyRequestResponse } from 'fastify';
 import { describe, expect, it } from 'vitest';
 import { versCoursAcces } from '../domaine/contenu/acces-cours.js';
 import type { Cours, Module } from '../domaine/contenu/modele.js';
+import { cheminDuSon } from '../domaine/ecoute/sons.js';
 import type { Base } from './base/base.js';
 import type { Depot } from './comptes/depot.js';
 import { nouveauJeton } from './comptes/jetons.js';
+import { coursDExemple, DOSSIER_EXEMPLE } from './contenus/exemple.disque.fixture.js';
 import {
   CATALOGUE,
   COURS_A_VERIFIER,
@@ -36,7 +40,7 @@ const { creerApp: creerAppDeTest } = installerEnvironnement(
   (environnement) => {
     ({ base, depot } = environnement);
   },
-  { cours: CATALOGUE },
+  { cours: CATALOGUE, dossierContenu: DOSSIER_EXEMPLE },
 );
 
 /** Une session valide pour la personne, et le jeton de son cookie. */
@@ -937,5 +941,70 @@ describe('contenu inchangé (en-tête x-ancrage-empreinte)', () => {
     expect(autre.statusCode).toBe(409);
     expect(autre.body).toBe(AUTRE_PERSONNE);
     expect(autre.headers[ENTETE_EMPREINTE]).toBeUndefined();
+  });
+});
+
+describe('GET /api/cours/:id/sons/:cle (ADR-0017)', () => {
+  const exemple = coursDExemple();
+  const [cle] = exemple.sons ?? [];
+  const url = `/api/cours/${exemple.id}/sons/${cle}`;
+  const creerApp = () => creerAppDeTest([exemple, ...CATALOGUE]);
+
+  function lecteur(): { id: string; jeton: string } {
+    const id = creerPersonne('Hörer Test');
+    depot.autoriser({ cours: exemple.id, sujet: { type: 'personne', id } });
+    return { id, jeton: connecter(id) };
+  }
+
+  it('un_son_sort_avec_le_droit_et_sans_cache', async () => {
+    const { id, jeton } = lecteur();
+    const reponse = await demanderPour(creerApp(), url, jeton, id);
+    expect(reponse.statusCode).toBe(200);
+    expect(reponse.headers['content-type']).toBe('audio/mpeg');
+    expect(reponse.headers['cache-control']).toBe('no-store');
+    const fichier = path.join(DOSSIER_EXEMPLE, cheminDuSon(exemple.dossier, cle));
+    expect(reponse.rawPayload.equals(fs.readFileSync(fichier))).toBe(true);
+  });
+
+  it('sans_droit_comme_un_cours_inexistant_et_sans_session_401', async () => {
+    const app = creerApp();
+    const jeton = connecter(creerPersonne('Ohne Recht Test'));
+    const refuse = await demanderPour(app, url, jeton, undefined);
+    const inexistant = await demanderPour(
+      app,
+      `/api/cours/${ID_INEXISTANT}/sons/${cle}`,
+      jeton,
+      undefined,
+    );
+    expect([refuse.statusCode, refuse.body]).toEqual([404, INTROUVABLE]);
+    expect(empreinteReponse(refuse)).toEqual(empreinteReponse(inexistant));
+    const anonyme = await demanderPour(app, url, undefined, undefined);
+    expect([anonyme.statusCode, anonyme.body]).toEqual([401, NON_CONNECTE]);
+  });
+
+  it('une_autre_personne_409', async () => {
+    const reponse = await demanderPour(creerApp(), url, lecteur().jeton, 'autre');
+    expect([reponse.statusCode, reponse.body]).toEqual([409, AUTRE_PERSONNE]);
+  });
+
+  it('une_cle_que_le_cours_n_a_pas_404', async () => {
+    const app = creerApp();
+    const { id, jeton } = lecteur();
+    depot.autoriser({ cours: ID_SOURCE, sujet: { type: 'personne', id } });
+    for (const autre of [
+      `/api/cours/${exemple.id}/sons/0123456789abcdef`,
+      `/api/cours/${exemple.id}/sons/..%2F..%2Fnotice`,
+      `/api/cours/${ID_SOURCE}/sons/${cle}`,
+    ]) {
+      const reponse = await demanderPour(app, autre, jeton, id);
+      expect([reponse.statusCode, reponse.body]).toEqual([404, INTROUVABLE]);
+    }
+  });
+
+  it('le_cours_servi_dit_qu_il_a_des_sons_sans_les_nommer', async () => {
+    const { jeton } = lecteur();
+    const reponse = await demander(creerApp(), `/api/cours/${exemple.id}`, jeton);
+    expect(reponse.json()).toMatchObject({ sons: true });
+    expect(reponse.body).not.toContain(cle);
   });
 });

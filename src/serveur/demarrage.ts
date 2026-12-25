@@ -74,7 +74,7 @@ export function contenusAuDemarrage(
     return undefined;
   }
   ecrire(`contenus chargés : ${cours.length} cours`);
-  return { cours, notice };
+  return { cours, notice, dossier };
 }
 
 /**

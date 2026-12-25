@@ -43,6 +43,8 @@ export interface CoursServi {
   poseDesCartes?: unknown;
   /** Absent : le cours ne dit pas son seuil d'éléments rebelles. À lire par `seuilDesRebelles`. */
   rebelles?: unknown;
+  /** Vrai : des cartes du cours s'écoutent (ADR-0017). Absent : aucune. */
+  sons?: unknown;
   /** Dans l'ordre de `cours.yaml`. */
   modules: ModuleServi[];
 }
@@ -441,6 +443,7 @@ export function versCoursServi(cours: Cours): CoursServi {
       : { manuels: cours.manuels.map(({ id, titre }) => ({ id, titre })) }),
     ...(cours.poseDesCartes === undefined ? {} : { poseDesCartes: cours.poseDesCartes }),
     ...(cours.rebelles === undefined ? {} : { rebelles: { fautes: cours.rebelles.fautes } }),
+    ...(cours.sons === undefined ? {} : { sons: true }),
     modules: cours.modules.map(moduleServi),
   };
 }

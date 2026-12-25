@@ -35,6 +35,8 @@ export interface DependancesApp {
   cours: Cours[];
   /** Les valeurs de la notice de confidentialité, chargées et validées avec les cours (S1-D8). */
   notice: ValeursDeNotice;
+  /** Le dossier du contenu, où les sons des cours sont lus à la demande (ADR-0017). */
+  dossierContenu: string;
   etatBase: () => EtatBase;
   /** L'heure des sessions et du dépôt ; par défaut, l'heure réelle. */
   horloge?: () => Date;
@@ -61,7 +63,7 @@ const POLITIQUE_DE_CONTENU = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data:",
   "font-src 'self'",
-  // L'essai audio garde son fichier en mémoire (EdouardZemb/ancrage-donnees#301).
+  // Une séance à écouter se joue depuis la mémoire (E1-D5).
   "media-src 'self' blob:",
   "object-src 'none'",
   "base-uri 'none'",
@@ -225,7 +227,7 @@ export function creerApp(deps: DependancesApp): FastifyInstance {
     urlPublique: deps.config.urlPublique,
     horloge,
   });
-  app.register(routesCours);
+  app.register(routesCours, { dossierContenu: deps.dossierContenu });
   app.register(routesJournal, { depot: creerDepotJournal(deps.base), horloge });
   app.register(routesSignalements, {
     depot: creerDepotSignalements(deps.base),

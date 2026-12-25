@@ -46,6 +46,8 @@
     "src/domaine/cartes/gloses.ts",
     "src/domaine/cartes/recherche.ts",
     "src/domaine/cartes/saisie.ts",
+    "src/domaine/ecoute/*.ts",
+    "!src/domaine/ecoute/*.test.ts",
     "src/domaine/notice.ts",
     "src/domaine/cours-perdus.ts",
     "src/domaine/nouveautes.ts",

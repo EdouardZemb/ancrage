@@ -28,6 +28,7 @@
     "contenus:verrouiller": "tsx src/serveur/contenus/cli.ts verrouiller",
     "contenus:reference": "tsx src/serveur/contenus/cli.ts reference",
     "contenus:client": "tsx src/serveur/contenus/cli.ts client",
+    "contenus:sons": "tsx src/serveur/contenus/cli.ts sons",
     "contenus:a-verifier": "tsx src/serveur/contenus/cli.ts a-verifier",
     "memoire:ajuster": "tsx src/outillage/memoire/cli-ajuster.ts",
     "memoire:rapport": "tsx src/outillage/memoire/cli-rapport.ts"

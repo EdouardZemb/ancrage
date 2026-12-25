@@ -159,6 +159,31 @@ describe('executer verifier, avertissements', () => {
 });
 
 describe('executer notions', () => {
+  it('sons_ecrit_le_travail_a_faire_sans_toucher_au_contenu', async () => {
+    const enTrop = 'essai/sons/0123456789abcdef.mp3';
+    const racine = creerDepotTemporaire(new Map([...exempleDeCours(), [enTrop, 'x']]));
+    const travail = path.join(racine, 'travail.json');
+
+    const { code, out, err } = await lancer(racine, 'sons', travail);
+
+    expect({ code, err }).toEqual({ code: 0, err: [] });
+    const lu = JSON.parse(fs.readFileSync(travail, 'utf8'));
+    expect(out).toEqual([
+      `essai : ${lu.fabriquer.length} son(s) à fabriquer, 1 en trop (contenus:sons).`,
+    ]);
+    expect(lu.retirer).toEqual([enTrop]);
+    expect(lu.fabriquer[0]).toEqual({
+      son: expect.stringMatching(/^essai\/sons\/[0-9a-f]{16}\.mp3$/),
+      texte: expect.stringMatching(/[.?!]$/),
+    });
+    expect((await lancer(racine, 'sons', 'a', 'b')).code).toBe(64);
+
+    // `verifier` le dit aussi, pour un cours qui a des sons, et reste conforme.
+    const verifie = await lancer(racine, 'verifier');
+    expect(verifie.code).toBe(0);
+    expect(verifie.out).toContain(out[0]);
+  });
+
   it('notions_ecrit_le_graphe_du_cours', async () => {
     const racine = creerDepotTemporaire(exempleAvecLien());
     const { code, out, err } = await lancer(racine, 'notions');

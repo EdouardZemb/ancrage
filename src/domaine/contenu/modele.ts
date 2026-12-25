@@ -478,6 +478,8 @@ export interface Cours {
   public?: string;
   /** Les termes que ce public connaît déjà : ils n'ont pas de carte (N1-D3). */
   acquis?: string[];
+  /** Les clés des sons du cours (ADR-0017). Absentes : le cours n'en a pas. */
+  sons?: ReadonlySet<string>;
   /** Dans l'ordre de `cours.yaml`. */
   modules: Module[];
 }

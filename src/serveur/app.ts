@@ -61,6 +61,8 @@ const POLITIQUE_DE_CONTENU = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data:",
   "font-src 'self'",
+  // L'essai audio garde son fichier en mémoire (EdouardZemb/ancrage-donnees#301).
+  "media-src 'self' blob:",
   "object-src 'none'",
   "base-uri 'none'",
   "frame-ancestors 'none'",

@@ -21,6 +21,7 @@ const fr = {
 
   // Les nouveautés après une mise à jour (lot A1)
   nouveautes_titre: 'Quoi de neuf',
+  nouveautes_suite: 'Autres nouveautés ({n})',
   nouveautes_notice: 'La page « Confidentialité » a changé elle aussi.',
   nouveautes_lire_la_notice: 'La lire',
   nouveautes_compris: 'Compris',
@@ -218,6 +219,7 @@ const de: Record<CleTexte, string> = {
   retour_accueil: '← Startseite',
 
   nouveautes_titre: 'Was ist neu',
+  nouveautes_suite: 'Weitere Neuerungen ({n})',
   nouveautes_notice: 'Auch die Seite «Datenschutz» hat sich geändert.',
   nouveautes_lire_la_notice: 'Jetzt lesen',
   nouveautes_compris: 'Verstanden',

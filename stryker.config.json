@@ -32,6 +32,7 @@
     "src/domaine/seances/heute.ts",
     "src/domaine/seances/planning.ts",
     "src/domaine/seances/poids.ts",
+    "src/domaine/seances/portion.ts",
     "src/domaine/seances/rythme.ts",
     "src/domaine/seances/pretest.ts",
     "src/domaine/seances/proximite.ts",

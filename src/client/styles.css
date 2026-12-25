@@ -1517,6 +1517,74 @@ ol.chapters .meta .morceau {
   text-align: center;
 }
 
+/* Ce qui vient (M20) : sept colonnes, le total, la barre (les neuves au-dessus des dues), le jour. */
+.vient {
+  display: grid;
+  gap: 10px;
+  margin-block: 18px;
+}
+
+.vient p {
+  margin: 0;
+}
+
+.semaine {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: 500 0.75rem var(--f-mono);
+  color: var(--muted);
+  text-align: center;
+}
+
+.semaine li {
+  position: relative;
+  display: grid;
+  gap: 4px;
+}
+
+.semaine .barre {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 2px;
+  height: 80px;
+  border-bottom: 1px solid var(--line);
+}
+
+.semaine i,
+.legende i {
+  border-radius: 3px;
+}
+
+.vient .dues {
+  background: var(--accent);
+}
+
+.vient .neuves {
+  background: var(--box3);
+}
+
+.legende {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.legende i {
+  width: 12px;
+  height: 12px;
+}
+
+.legende .neuves {
+  margin-left: 10px;
+}
+
 .confirm {
   display: inline-flex;
   flex-wrap: wrap;

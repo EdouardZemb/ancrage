@@ -57,9 +57,13 @@ export const NOUVEAUTES: readonly Nouveaute[] = [
     lignes: {
       de: [
         'In den Arbeitsblättern springst du frei zwischen den Schritten, vor und zurück. Was du eingetragen hast, bleibt stehen.',
+        'Nach einer Pause bekommst du in «Heute» eine Portion statt alles auf einmal. Der Rest kommt in den nächsten Tagen.',
+        'Am Ende der Runde und in «Fortschritt» siehst du, was in den nächsten 7 Tagen kommt.',
       ],
       fr: [
         'Dans les fiches, tu passes librement d’une étape à l’autre, en avant comme en arrière. Ce que tu as saisi reste en place.',
+        'Après une pause, « Aujourd’hui » te donne une portion au lieu de tout d’un coup. Le reste vient les jours suivants.',
+        'À la fin de la séance et dans « Progrès », tu vois ce qui vient dans les 7 prochains jours.',
       ],
     },
   },

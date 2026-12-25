@@ -296,6 +296,14 @@ admet : il répartit ce qui est ouvert sur les jours qui restent.
   les cartes de `R` découvertes aujourd'hui. Il n'est jamais négatif, et les dues passent d'abord
   dans les 20 places de la séance.
 
+**La portion du jour** (M20), avec ou sans planning. Quand ce qui était dû ce matin dépasse
+l'habitude de la personne (un jour actif bien rempli de ses 21 derniers) de plus d'un quart, et 20
+éléments, « Heute » n'en pose que cette portion, les plus anciennes échéances d'abord, sans carte
+neuve ni révision d'étape. La portion faite, la journée est finie ; un bouton continue avec le reste.
+Rien n'est à écrire dans le manifeste, et rien n'est gardé : tout se tire du journal. Avec un planning,
+l'écran de fin et Fortschritt disent aussi combien de cartes neuves par jour il faut pour avoir vu
+l'étape en cours avant la suivante ; ce nombre ne règle pas « Heute ».
+
 **Poser un planning sur un cours déjà commencé** change « Heute » dès que le client le lit : à jour
 ou en avance sur le planning, l'apprenante y reçoit moins de cartes neuves qu'avec le seul plafond,
 et aucune quand tout ce qui est ouvert est vu (Karteikarten reste libre pour prendre de l'avance) ;

@@ -89,7 +89,7 @@ function barres(): HTMLElement[] {
 }
 
 function total(): string {
-  return document.querySelector('p.muted')?.textContent ?? '';
+  return document.querySelector('section > p.muted')?.textContent ?? '';
 }
 
 /** Les lignes `<b> <span> <em>` du tableau qui suit le titre. */
@@ -335,7 +335,10 @@ describe('Progression', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Fehler ansehen (2)' }));
 
-    const lignes = screen.getAllByRole('listitem').map((ligne) => ligne.textContent);
+    const lignes = Array.from(
+      document.querySelectorAll('.rebelles li'),
+      (ligne) => ligne.textContent,
+    );
     expect(lignes[0]).toContain('Die Vorsilbe ___ bedeutet schnell.');
     expect(lignes[0]).toContain('tachy-');
     expect(lignes[1]).toContain('Tachykardi');
@@ -603,6 +606,7 @@ describe('Progression', () => {
     rendreDansLeCours(<Progression />, contexteDeTest({ evenements: JOURNAL }));
 
     expect(screen.getAllByRole('heading').map((titre) => titre.textContent)).toEqual([
+      'Die nächsten 7 Tage',
       'Letzte 14 Tage',
       'Probeprüfungen',
       'Schwierige Begriffe – nochmal ansehen',

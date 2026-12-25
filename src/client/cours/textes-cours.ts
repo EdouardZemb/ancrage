@@ -98,6 +98,30 @@ const de = {
   heute_examen_1: 'Noch 1 Tag bis zur Prüfung',
   heute_examen_0: 'Heute ist die Prüfung',
 
+  // La portion du jour et ce qui vient (M20).
+  heute_portion:
+    'Es hat sich etwas angestaut. Heute reicht diese Portion, der Rest ({n}) kommt später.',
+  heute_portion_tage_1: 'Morgen ist voraussichtlich alles aufgeholt.',
+  heute_portion_tage_n: 'In etwa {n} Tagen ist alles aufgeholt.',
+  heute_portion_pause: 'Bis dahin kommen keine neuen Karten.',
+  heute_portion_fertig: 'Deine Portion für heute ist geschafft. Bis morgen!',
+  heute_portion_rest: 'Der Rest ({n}) kommt in den nächsten Tagen.',
+  heute_portion_weiter: 'Trotzdem weitermachen',
+  vient_titre: 'Die nächsten 7 Tage',
+  vient_demain: 'Morgen: etwa {dues} zum Wiederholen und {neues} neu.',
+  vient_demain_rien: 'Morgen ist noch nichts geplant.',
+  vient_minutes: 'Das dauert etwa {n} Min.',
+  vient_jour: '{jour}: {dues} zum Wiederholen, {neues} neu',
+  vient_dues: 'zum Wiederholen',
+  vient_neuves: 'neu',
+  vient_bouge: 'Das ist eine Vorschau: Sie ändert sich mit deinen Antworten.',
+  vient_effort_n:
+    'Mit {n} neuen Karten pro Tag hast du «{etape}» vor dem {datum} ganz gesehen. Noch nicht gesehen: {reste}.',
+  vient_effort_1:
+    'Mit 1 neuen Karte pro Tag hast du «{etape}» vor dem {datum} ganz gesehen. Noch nicht gesehen: {reste}.',
+  vient_effort_fait: 'Du hast alle Karten von «{etape}» gesehen.',
+  vient_effort_plus: '«{heute}» bringt höchstens {max} pro Tag, mehr findest du in «{karten}».',
+
   // Le Lernplan (M4, C-D7) : l'état de chaque étape, son jour, son avancement et son retard.
   planning_a_venir: 'Kommt noch',
   planning_ouverte: 'Freigeschaltet',
@@ -382,6 +406,7 @@ const de = {
   // Fortschritt (H:2200-2216), sans « Neu anfangen » (décision 2). Les totaux d'un module que le
   // cours n'a pas manquent, ils ne valent pas zéro. Le titre d'un module est un texte du
   // cours : il vient de l'API, et la phrase le cite sans l'accorder (P1-D5).
+  progression_dues: 'Heute insgesamt fällig: {n}.',
   progression_jours: 'Letzte 14 Tage',
   progression_jour: '{jour}: {n} Antworten',
   progression_antworten: '{n} Antworten insgesamt',
@@ -486,6 +511,30 @@ const fr: Record<CleTexteCours, string> = {
   heute_examen_n: 'Encore {n} jours avant l’examen',
   heute_examen_1: 'Encore 1 jour avant l’examen',
   heute_examen_0: 'L’examen, c’est aujourd’hui',
+
+  heute_portion:
+    'Du retard s’est accumulé. Aujourd’hui, cette portion suffit, le reste ({n}) viendra plus tard.',
+  heute_portion_tage_1: 'Demain, tout devrait être rattrapé.',
+  heute_portion_tage_n: 'Dans {n} jours environ, tout sera rattrapé.',
+  heute_portion_pause: 'D’ici là, aucune nouvelle carte.',
+  heute_portion_fertig: 'Ta portion du jour est faite. À demain !',
+  heute_portion_rest: 'Le reste ({n}) viendra les prochains jours.',
+  heute_portion_weiter: 'Continuer quand même',
+  vient_titre: 'Les 7 prochains jours',
+  vient_demain: 'Demain – environ {dues} à revoir, nouvelles : {neues}.',
+  vient_demain_rien: 'Rien de prévu demain pour l’instant.',
+  vient_minutes: 'Compte environ {n} min.',
+  vient_jour: '{jour} – à revoir : {dues}, nouvelles : {neues}',
+  vient_dues: 'à revoir',
+  vient_neuves: 'nouvelles',
+  vient_bouge: 'C’est une prévision : elle change avec tes réponses.',
+  vient_effort_n:
+    'Avec {n} nouvelles cartes par jour, tu auras vu tout « {etape} » avant le {datum}. Pas encore vues : {reste}.',
+  vient_effort_1:
+    'Avec 1 nouvelle carte par jour, tu auras vu tout « {etape} » avant le {datum}. Pas encore vues : {reste}.',
+  vient_effort_fait: 'Tu as vu toutes les cartes de « {etape} ».',
+  vient_effort_plus:
+    '« {heute} » en donne au plus {max} par jour ; les autres sont dans « {karten} ».',
 
   planning_a_venir: 'À venir',
   planning_ouverte: 'Ouverte',
@@ -733,6 +782,7 @@ const fr: Record<CleTexteCours, string> = {
   signaler_echec: 'Impossible de l’enregistrer. Réessaie.',
   signaler_termes: 'Signaler une erreur sur un terme',
 
+  progression_dues: 'À revoir aujourd’hui, en tout : {n}.',
   progression_jours: '14 derniers jours',
   progression_jour: '{jour} – réponses : {n}',
   progression_antworten: 'Réponses au total : {n}',

@@ -11,16 +11,16 @@
  *
  * Une tâche rend chaque élément dès qu'il est jugé (R17, voir `feuilles/tache.ts`) : l'onglet
  * l'enregistre aussitôt, un événement par élément (ADR-0004), si bien que « Zurück », un rechargement
- * ou une application fermée ne perdent aucune réponse vue. « Weiter » attend que tous les éléments
- * de la tâche soient jugés, puis porte le focus sur la consigne de la suivante, qu'un lecteur
- * d'écran lit. Un bilan clôt le déroulé.
+ * ou une application fermée ne perdent aucune réponse vue. On va d'une tâche à l'autre dans l'ordre
+ * que l'on veut (`feuilles/Etapes.tsx`), finie ou non ; le focus va à la consigne de la tâche ouverte,
+ * qu'un lecteur d'écran lit. Un bilan clôt le déroulé, et nomme les étapes encore ouvertes.
  *
  * Le déroulé vit dans la mémoire des onglets, sans préférence stockée (F1-D10) : un changement
  * d'onglet le retrouve à la même tâche, mais « Zurück » ou un rechargement l'oublient, et la
  * reprise se lit alors dans le journal (« Weitermachen »). Ses éléments sont figés à son départ.
  * Une fiche en cours est une séance (2a-D3) : une réponse donnée et une tâche qui reste, ou la
- * tâche affichée entamée (2b-D5, `useEtatDesElements`). « Weiter » oublie l'état de la tâche
- * faite, qui ne revient plus : au bilan, la séance prend fin.
+ * tâche entamée et pas finie (2b-D5, `useEtatDesElements`). Chaque tâche garde son état jusqu'à la
+ * sortie de la fiche ; au bilan, la séance prend fin si rien n'attend « Prüfen ».
  * Une tâche d'un genre que cette version n'affiche pas est sautée (F1-D11).
  *
  * Un troisième écran, après la liste et le déroulé, montre le résultat d'une fiche entamée ou faite,
@@ -31,10 +31,11 @@
  * fiche quittée.
  */
 import type { ComponentChild } from 'preact';
-import { useEffect, useId, useMemo, useRef, useState } from 'preact/hooks';
+import { useId, useMemo, useRef, useState } from 'preact/hooks';
 import { idsDeTache } from '../../../domaine/contenu/feuille.js';
 import type { Tache } from '../../../domaine/contenu/modele.js';
 import type { ModuleServiDe } from '../../../domaine/cours/prepare.js';
+import { etatDEtape } from '../../../domaine/feuilles/avancement.js';
 import {
   dernieresReponses,
   type EtatDeFeuille,
@@ -49,13 +50,19 @@ import { useEtapeDHistorique } from '../../etape-dhistorique.js';
 import { Avancement, focaliser } from '../composants-cours.js';
 import { useCours } from '../contexte-cours.js';
 import { ErgebnisDeFeuille } from '../feuilles/ErgebnisDeFeuille.js';
-import { RemplirFiche } from '../feuilles/RemplirFiche.js';
+import {
+  BarreDesEtapes,
+  EtapesQuiRestent,
+  PiedDEtape,
+  useConsigneALire,
+} from '../feuilles/Etapes.js';
+import { RemplirFiche, rangDeReprise } from '../feuilles/RemplirFiche.js';
 import { TacheAChoix, TacheVraiFaux } from '../feuilles/TacheAChoix.js';
 import { TacheAGlisser } from '../feuilles/TacheAGlisser.js';
 import { TacheATrous } from '../feuilles/TacheATrous.js';
 import { TacheOrthographe } from '../feuilles/TacheOrthographe.js';
 import { TacheOuverte } from '../feuilles/TacheOuverte.js';
-import { CLE_FEUILLES, type ResultatDElement } from '../feuilles/tache.js';
+import { CLE_FEUILLES, type ResultatDElement, TacheFaite } from '../feuilles/tache.js';
 import { HorsEcran, idDuVerdict } from '../questions/Verdict.js';
 import { feuilleEnCours } from '../seances-en-cours.js';
 import { type CleTexteCours, formater } from '../textes-cours.js';
@@ -232,7 +239,9 @@ export function Feuilles() {
         dernieres={dernieres}
         commencer={commencer}
         voir={voir}
-        remplir={(fiche) => setRemplie({ fiche: fiche.id, rang: 0 })}
+        remplir={(fiche) =>
+          setRemplie({ fiche: fiche.id, rang: rangDeReprise(fiche, saisies.fiches.get(fiche.id)) })
+        }
         vueQuittee={vueQuittee}
       />
     );
@@ -376,34 +385,41 @@ function DerouleDeFeuille(props: {
   repeter: (() => void) | undefined;
 }) {
   const { feuille, deroule, changer, retour, repeter } = props;
-  const { t, enregistrer, oublierEtatDOnglet, saisies } = useCours();
+  const { t, enregistrer, saisies } = useCours();
   const idCompte = useId();
   /**
    * Le dernier élément répondu : son verdict décrit « Weiter », qui prend le focus (L1-D8). Un détour
    * par un autre onglet l'oublie : le compte reste.
    */
   const dernier = useRef<string | null>(null);
-  const consigne = useRef<HTMLParagraphElement>(null);
-  /** « Weiter » vient d'être touché : le focus va à la consigne de la tâche suivante (point 8). */
-  const versLaConsigne = useRef(false);
-  useEffect(() => {
-    if (!versLaConsigne.current) return;
-    versLaConsigne.current = false;
-    consigne.current?.focus();
+  const [consigne, aller] = useConsigneALire((rang) => {
+    dernier.current = null;
+    changer({ ...deroule, rang });
   });
   // Les tâches ne dépendent que des éléments figés au départ : une erreur corrigée en route, ici ou
   // ailleurs, ne raccourcit ni n'allonge le déroulé, et `rang` désigne toujours la même tâche.
   const taches = tachesDuDeroule(feuille, deroule);
   const courante = taches[deroule.rang];
+  const dejaRepondu = (id: string) => Object.hasOwn(deroule.resultats, id);
+  const etapes = taches.map(({ tache }) =>
+    etatDEtape(idsDeTache(tache).map((id) => (dejaRepondu(id) ? 'fait' : 'vide'))),
+  );
+  const barre = <BarreDesEtapes etapes={etapes} rang={deroule.rang} aller={aller} />;
 
   if (courante === undefined) {
     const reponses = Object.values(deroule.resultats);
     const justes = reponses.filter((juste) => juste).length;
     return (
       <section>
+        {barre}
         <div class="done">
           <h2>{feuille.titre}</h2>
-          <p id={idCompte}>{formater(t.feuilles_bilan, { justes, total: reponses.length })}</p>
+          <div id={idCompte}>
+            {reponses.length > 0 && (
+              <p>{formater(t.feuilles_bilan, { justes, total: reponses.length })}</p>
+            )}
+            <EtapesQuiRestent etapes={etapes} />
+          </div>
           <div class="controls">
             <button
               type="button"
@@ -426,7 +442,6 @@ function DerouleDeFeuille(props: {
   }
 
   const { partie, tache } = courante;
-  const dejaRepondu = (id: string) => Object.hasOwn(deroule.resultats, id);
   const repondu: Repondu = (resultats) => {
     const nouveaux = resultats.filter(({ id }) => !dejaRepondu(id));
     if (nouveaux.length === 0) return;
@@ -444,7 +459,7 @@ function DerouleDeFeuille(props: {
   };
 
   const elements = idsDeTache(tache);
-  const faite = elements.every(dejaRepondu);
+  const faite = etapes[deroule.rang] === 'faite';
   const decritPar = [
     ...(dernier.current === null ? [] : [idDuVerdict(dernier.current)]),
     idCompte,
@@ -461,12 +476,13 @@ function DerouleDeFeuille(props: {
           {formater(t.feuilles_aufgabe, { n: deroule.rang + 1, total: taches.length })}
         </span>
       </div>
+      {barre}
       <div class="tache">
         <span class="kind">{partie}</span>
         <p class="consigne" ref={consigne} tabIndex={-1}>
           {tache.consigne}
         </p>
-        {vueDeTache(tache)?.(repondu)}
+        <TacheFaite.Provider value={faite}>{vueDeTache(tache)?.(repondu)}</TacheFaite.Provider>
       </div>
       {faite && (
         <HorsEcran id={idCompte}>
@@ -476,23 +492,13 @@ function DerouleDeFeuille(props: {
           })}
         </HorsEcran>
       )}
-      {faite && (
-        <button
-          type="button"
-          class="primary"
-          aria-describedby={decritPar}
-          ref={focaliser}
-          onClick={() => {
-            versLaConsigne.current = true;
-            // La tâche faite ne revient plus dans ce déroulé : son état est oublié, et sa séance
-            // avec (2b-D5). Au bilan, aucune tâche n'est plus entamée.
-            oublierEtatDOnglet(`${CLE_FEUILLES}/${tache.id}`);
-            changer({ ...deroule, rang: deroule.rang + 1 });
-          }}
-        >
-          {t.suivante}
-        </button>
-      )}
+      <PiedDEtape
+        key={tache.id}
+        rang={deroule.rang}
+        aller={aller}
+        finie={faite ? { decritPar } : undefined}
+        discret
+      />
     </section>
   );
 }

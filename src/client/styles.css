@@ -1750,6 +1750,51 @@ ol.chapters .meta .morceau {
   gap: 6px;
 }
 
+/* Les étapes d'une fiche : une ligne qui défile au doigt, chaque étape assez grande pour lui. */
+.etapes {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  margin: 10px 0;
+  padding: 3px;
+}
+
+.etapes button {
+  flex: none;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 10px;
+  font: 700 0.9rem var(--f-mono);
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.etapes .entamee {
+  border: 2px dashed var(--accent);
+}
+
+.etapes .faite {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+
+.etapes [aria-current] {
+  background: var(--accent);
+  border: 2px solid var(--accent);
+  color: var(--surface);
+}
+
+.controls.pied {
+  margin-top: 14px;
+}
+
+.controls.pied > :last-child {
+  margin-left: auto;
+}
+
 /* Une tâche : sa partie, sa consigne, puis ses éléments l'un sous l'autre, alignés à gauche. */
 .tache {
   background: var(--surface);

@@ -163,7 +163,13 @@ test('une_fiche_remplie_hors_ligne_avant_sa_correction_est_jugee_a_son_arrivee',
     await page.getByRole('combobox', { name: 'Bratpfanne' }).selectOption('Ein Spiegelei braten');
     await weiter(page);
     await page.getByRole('combobox', { name: 'Muskatnuss' }).selectOption('Gewürz');
-    await weiter(page);
+    // On revient à l'étape commencée, puis on saute à la troisième : rien n'est perdu.
+    await page.getByRole('button', { name: t.feuilles_vorherige, exact: true }).click();
+    await expect(page.getByRole('combobox', { name: 'Bratpfanne' })).toHaveValue(
+      'Ein Spiegelei braten',
+    );
+    await sansDefilementHorizontal(page);
+    await page.getByRole('button', { name: /^Schritt 3 von/ }).click();
     await page.getByRole('button', { name: /Mit einer Gabel/ }).click();
     await weiter(page);
     await page.getByRole('button', { name: new RegExp(t.feuille_falsch) }).click();

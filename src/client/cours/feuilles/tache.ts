@@ -7,8 +7,10 @@
  * - Un genre jugé d'un coup par « Prüfen » (`trous`, `appariement`, `classement`) rend tous ses
  *   éléments ensemble, à ce clic.
  * L'onglet enregistre chaque résultat reçu, un événement par élément (ADR-0004), et ignore un
- * élément déjà reçu ; il propose la tâche suivante quand tous ses éléments l'ont été.
+ * élément déjà reçu.
  */
+import { createContext } from 'preact';
+import { useContext } from 'preact/hooks';
 import type { GenreDeTache, Tache } from '../../../domaine/contenu/modele.js';
 import type { ModeDeReponse } from '../../../domaine/journal/evenement.js';
 import { useCours } from '../contexte-cours.js';
@@ -29,6 +31,12 @@ export interface PropsDeTache<G extends GenreDeTache> {
   tache: Extract<Tache, { genre: G }>;
   onRepondu(resultats: readonly ResultatDElement[]): void;
 }
+
+/**
+ * Tous les éléments de la tâche affichée ont leur réponse au journal. Son état reste en mémoire pour
+ * qu'on puisse y revenir, mais il n'y a plus rien à perdre : ce n'est plus une séance.
+ */
+export const TacheFaite = createContext(false);
 
 /** L'état de chaque élément d'une tâche, rangé par identifiant d'élément. */
 export type EtatsDesElements<T> = Readonly<Record<string, T>>;
@@ -63,8 +71,8 @@ function tacheEnCours(etats: EtatsDesElements<unknown>): boolean {
  * de l'état laissé par le précédent (un terme posé qui en déloge un autre).
  *
  * Une tâche entamée est une séance journalisée (2b-D5) : tant qu'un élément n'est plus dans son
- * état initial, la nouvelle version de l'application attend, et la saisie n'est pas perdue. La
- * fiche oublie l'état d'une tâche faite (« Weiter ») : seule la tâche affichée compte.
+ * état initial, la nouvelle version de l'application attend, et la saisie n'est pas perdue. Cela vaut
+ * aussi pour une tâche quittée en route vers une autre ; une tâche faite (`TacheFaite`) ne compte plus.
  */
 export function useEtatDesElements<E extends { id: string }, T>(
   tache: Tache,
@@ -72,6 +80,7 @@ export function useEtatDesElements<E extends { id: string }, T>(
   initial: (element: E) => T,
 ): [EtatsDesElements<T>, (id: string, etat: T) => void] {
   const { useEtatDOnglet } = useCours();
+  const faite = useContext(TacheFaite);
   const completer = (gardes: EtatsDesElements<T>): EtatsDesElements<T> => {
     const nouveaux = elements.filter(({ id }) => !Object.hasOwn(gardes, id));
     if (nouveaux.length === 0) return gardes;
@@ -83,7 +92,7 @@ export function useEtatDesElements<E extends { id: string }, T>(
   const [gardes, ecrire] = useEtatDOnglet<EtatsDesElements<T>>(
     `${CLE_FEUILLES}/${tache.id}`,
     () => completer({}),
-    tacheEnCours,
+    (gardes) => !faite && tacheEnCours(gardes),
   );
   const etats = completer(gardes);
   // Un élément nouveau : son état initial est gardé tout de suite, pour rester le même ensuite.

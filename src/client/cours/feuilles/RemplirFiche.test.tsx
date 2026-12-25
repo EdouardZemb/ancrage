@@ -229,6 +229,48 @@ it('abgeben_demande_confirmation_fige_la_fiche_et_la_rouvre_en_lecture_seule', a
   expect(liste('Herz').disabled).toBe(true);
 });
 
+function etape(n: number): HTMLElement {
+  return screen.getByRole('button', { name: new RegExp(`^Schritt ${n} von`) });
+}
+
+it('on_revient_a_une_etape_deja_commencee_et_la_saisie_y_est', async () => {
+  await afficher();
+  fireEvent.click(screen.getByRole('button', { name: t.feuilles_ausfuellen }));
+  expect(screen.queryByRole('button', { name: t.feuilles_vorherige })).toBeNull();
+  fireEvent.change(liste('Herz'), { target: { value: 'Organ im Brustkorb' } });
+  await rangee('fb000001', 'Organ im Brustkorb');
+  weiter();
+  await waitFor(() =>
+    expect(etape(1).getAttribute('aria-label')).toBe('Schritt 1 von 8, angefangen'),
+  );
+
+  fireEvent.click(screen.getByRole('button', { name: t.feuilles_vorherige }));
+  expect(liste('Herz').value).toBe('Organ im Brustkorb');
+  expect(document.activeElement?.className).toBe('consigne');
+
+  // N'importe quelle étape, dans n'importe quel ordre, jusqu'au dernier écran.
+  fireEvent.click(etape(7));
+  expect(champ('Richtig schreiben: Tachykardi')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: t.feuilles_ende }));
+  expect(screen.getByText('Schritte noch offen: 1, 2, 3, 4, 5, 6, 7, 8')).toBeTruthy();
+  fireEvent.click(etape(1));
+  expect(liste('Herz').value).toBe('Organ im Brustkorb');
+});
+
+it('weiter_ausfuellen_rouvre_la_premiere_etape_pas_finie', async () => {
+  await afficher();
+  fireEvent.click(screen.getByRole('button', { name: t.feuilles_ausfuellen }));
+  const termes = screen.getAllByRole('combobox') as HTMLSelectElement[];
+  for (const terme of termes) {
+    fireEvent.change(terme, { target: { value: terme.options[1].value } });
+  }
+  await waitFor(() => expect(etape(1).getAttribute('aria-label')).toBe('Schritt 1 von 8, fertig'));
+
+  fireEvent.click(screen.getByRole('button', { name: t.feuilles_zurueck }));
+  fireEvent.click(await screen.findByRole('button', { name: t.feuilles_weiter_ausfuellen }));
+  expect(screen.getByText('Schritt 2 von 8')).toBeTruthy();
+});
+
 it('un_genre_inconnu_est_saute', async () => {
   const fiche = ficheAVenirDeTest();
   const inconnue = { id: 'fa000099', genre: 'dessin', consigne: 'Zeichnen Sie.', traits: [] };

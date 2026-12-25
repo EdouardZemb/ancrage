@@ -7,6 +7,7 @@
  */
 import { expect } from '@playwright/test';
 import Database from 'better-sqlite3';
+import { NOUVEAUTES } from '../../src/client/nouveautes.js';
 import { textes } from '../../src/client/textes.js';
 import { test } from '../aide-csp.js';
 import { pageControlee } from '../aide-hors-ligne.js';
@@ -53,14 +54,17 @@ test('un_compte_d_avant_la_mise_a_jour_voit_les_nouveautes_une_fois', async ({ p
   // Une cible de 44 px au moins, pour le pouce.
   expect((await compris.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
 
-  // La suite, repliée : dépliée d'un toucher, elle tient dans la largeur (A1-D9).
-  const repliee = encart.locator('details li').first();
-  await expect(repliee).toBeHidden();
-  const deplier = encart.locator('summary');
-  expect((await deplier.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
-  await deplier.tap();
-  await expect(repliee).toBeVisible();
-  await sansDefilementHorizontal(page);
+  // La suite, repliée si la version a plus de trois lignes : dépliée d'un toucher, elle tient dans la
+  // largeur (A1-D9).
+  if ((NOUVEAUTES.at(-1)?.lignes.de.length ?? 0) > 3) {
+    const repliee = encart.locator('details li').first();
+    await expect(repliee).toBeHidden();
+    const deplier = encart.locator('summary');
+    expect((await deplier.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
+    await deplier.tap();
+    await expect(repliee).toBeVisible();
+    await sansDefilementHorizontal(page);
+  }
 
   // La notice, puis le retour : l'encart attend encore « Verstanden ».
   await encart.getByRole('link', { name: de.nouveautes_lire_la_notice }).tap();

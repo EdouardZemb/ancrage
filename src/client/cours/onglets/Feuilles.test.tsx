@@ -272,9 +272,9 @@ describe('Feuilles', () => {
     expect(consigne()).toBe('Wählen Sie die Bedeutung.');
     expect(optionsDe(TACHY).map(texteDe).sort()).toEqual(['halb', 'innen', 'langsam', 'schnell']);
     expect(optionsDe(BRADY).map(texteDe).sort()).toEqual(['halb', 'innen', 'langsam', 'schnell']);
-    // « Weiter » attend que toute la tâche soit répondue.
+    // « Weiter » n'est mis en avant qu'une fois toute la tâche répondue.
     choisir(TACHY, 'schnell');
-    expect(screen.queryByRole('button', { name: t.suivante })).toBeNull();
+    expect(suivant().className).toBe('ghost');
     choisir(BRADY, 'langsam');
     expect(document.activeElement).toBe(suivant());
 
@@ -316,7 +316,7 @@ describe('Feuilles', () => {
     expect(enAttente(BRADY)).toBe(true);
     // La question jugée entre aussitôt au journal, avant la fin de la tâche (R17).
     expect(contexte.enregistrer).toHaveBeenCalledExactlyOnceWith('fb000021', true, 'choix');
-    expect(screen.queryByRole('button', { name: t.suivante })).toBeNull();
+    expect(suivant().className).toBe('ghost');
 
     choisir(BRADY, 'innen');
 
@@ -503,7 +503,7 @@ describe('Feuilles', () => {
     ouvrirLaUnit2(t.feuilles_fehler);
     expect(progression()).toBe('Unit 2 – Übungsblatt · Schritt 1 von 1');
     expect(enAttente(BRADY)).toBe(true);
-    expect(screen.queryByRole('button', { name: t.suivante })).toBeNull();
+    expect(suivant().className).toBe('ghost');
     choisir(BRADY, 'langsam');
     fireEvent.click(suivant());
     expect(document.querySelector('.done')?.textContent).toContain('1 von 1 richtig');
@@ -899,6 +899,104 @@ describe('Feuilles', () => {
     expect(seance()).toBeNull();
     // La séance se lit sans rien tirer : l'ordre de la réserve est celui du départ.
     expect(hasard).toHaveBeenCalledTimes(tirages);
+  });
+
+  /** Une étape de la barre, par son numéro ; `Ende` est le dernier écran. */
+  const etape = (n: number) =>
+    screen.getByRole('button', { name: new RegExp(`^Schritt ${n} von`) });
+  const versLaFin = () => fireEvent.click(screen.getByRole('button', { name: t.feuilles_ende }));
+
+  it('on_va_librement_d_une_tache_a_l_autre_sans_perdre_ses_reponses', () => {
+    const contexte = contexteDe();
+    rendreDansUnCoursVivant(<Feuilles />, contexte);
+    ouvrirLaUnit2();
+    expect(screen.queryByRole('button', { name: t.feuilles_vorherige })).toBeNull();
+    choisir(TACHY, 'schnell');
+    const options = optionsDe(BRADY).map(texteDe);
+
+    // La tâche à moitié faite n'arrête pas : on passe à la suivante, puis on revient.
+    fireEvent.click(suivant());
+    expect(consigne()).toBe('Wählen Sie das Organ.');
+    expect(etape(1).getAttribute('aria-label')).toBe('Schritt 1 von 2, angefangen');
+    expect(etape(2).getAttribute('aria-current')).toBe('step');
+    fireEvent.click(screen.getByRole('button', { name: t.feuilles_vorherige }));
+
+    expect(document.activeElement?.textContent).toBe('Wählen Sie die Bedeutung.');
+    expect(optionsDe(TACHY).find((x) => texteDe(x) === 'schnell')?.className).toBe('right');
+    expect(optionsDe(BRADY).map(texteDe)).toEqual(options);
+    choisir(BRADY, 'langsam');
+    expect(etape(1).getAttribute('aria-label')).toBe('Schritt 1 von 2, fertig');
+
+    // Une tâche finie se revoit aussi, sans être enregistrée de nouveau.
+    fireEvent.click(etape(2));
+    fireEvent.click(etape(1));
+    expect(optionsDe(BRADY).every((x) => x.disabled)).toBe(true);
+    expect(contexte.enregistrer).toHaveBeenCalledTimes(2);
+  });
+
+  it('le_bilan_nomme_les_etapes_encore_ouvertes', () => {
+    rendreDansUnCoursVivant(<Feuilles />, contexteDe());
+    ouvrirLaUnit2();
+    versLaFin();
+    // Rien n'est répondu : pas de « 0 von 0 ».
+    expect(document.querySelector('.done')?.textContent).toContain('Schritte noch offen: 1, 2');
+    expect(document.querySelector('.done')?.textContent).not.toContain('richtig');
+
+    fireEvent.click(etape(2));
+    choisir(HARN, 'Niere');
+    versLaFin();
+    expect(document.querySelector('.done')?.textContent).toContain('1 von 1 richtig');
+    expect(document.querySelector('.done')?.textContent).toContain('Schritte noch offen: 1');
+    fireEvent.click(etape(1));
+    choisir(TACHY, 'schnell');
+    choisir(BRADY, 'langsam');
+    versLaFin();
+    expect(document.querySelector('.done')?.textContent).toContain('3 von 3 richtig');
+    expect(document.querySelector('.done')?.textContent).not.toContain('noch offen');
+  });
+
+  it('une_saisie_pas_encore_verifiee_reste_et_garde_la_seance_jusqu_a_pruefen', () => {
+    const { contexte, seance } = avecSeance(contexteDeTest({ cours: coursAvecUneTache(TROUS) }));
+    rendreDansUnCoursVivant(<Feuilles />, contexte);
+    ouvrirLaUnit2();
+    const cases = () => document.querySelectorAll<HTMLInputElement>('input.trou');
+    fireEvent.input(cases()[0], { target: { value: 'Herz' } });
+    versLaFin();
+    expect(seance()).toBe('journalisee');
+
+    fireEvent.click(etape(1));
+    expect(cases()[0].value).toBe('Herz');
+    fireEvent.input(cases()[1], { target: { value: 'Milz' } });
+    fireEvent.click(screen.getByRole('button', { name: t.pruefen }));
+    versLaFin();
+    expect(seance()).toBeNull();
+    // Revenir voir une tâche jugée la montre telle quelle.
+    fireEvent.click(etape(1));
+    expect(cases()[1].value).toBe('Milz');
+    expect(cases()[1].disabled).toBe(true);
+  });
+
+  it('un_mot_tape_sans_pruefen_se_retrouve_en_revenant', () => {
+    const mots: Tache = {
+      id: 'fa000045',
+      genre: 'orthographe',
+      consigne: 'Korrigieren.',
+      mots: [{ id: 'fb000045', fautif: 'Tachykardi', reponse: 'Tachykardie', statut: 'source' }],
+    };
+    const { contexte, seance } = avecSeance(contexteDeTest({ cours: coursAvecUneTache(mots) }));
+    rendreDansUnCoursVivant(<Feuilles />, contexte);
+    ouvrirLaUnit2();
+    const champ = () => screen.getByRole('textbox', { name: 'Tachykardi' }) as HTMLInputElement;
+    fireEvent.input(champ(), { target: { value: 'Tachyk' } });
+    versLaFin();
+    expect(seance()).toBe('journalisee');
+    fireEvent.click(etape(1));
+    expect(champ().value).toBe('Tachyk');
+
+    fireEvent.input(champ(), { target: { value: 'Tachykardie' } });
+    fireEvent.click(screen.getByRole('button', { name: t.pruefen }));
+    versLaFin();
+    expect(seance()).toBeNull();
   });
 
   // Chaque genre de tâche arrive à sa vue par la route de la fiche (`vueDeTache`), et à elle seule :

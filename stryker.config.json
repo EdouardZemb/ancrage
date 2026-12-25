@@ -16,6 +16,7 @@
     "src/domaine/progression/rebelles.ts",
     "src/domaine/progression/fautes-d-examen.ts",
     "src/domaine/progression/etat-tenu.ts",
+    "src/domaine/feuilles/avancement.ts",
     "src/domaine/feuilles/deroulement.ts",
     "src/domaine/feuilles/explications.ts",
     "src/domaine/feuilles/contexte.ts",

@@ -16,12 +16,18 @@
  * Ni `etag`, ni `if-none-match`, ni 304 : entre le téléphone et le serveur, le tunnel retire les
  * en-têtes conditionnels d'une réponse qu'il ne met pas en cache (constaté au staging le
  * 23/12/2026), et le contenu entier repartait à chaque ouverture.
+ *
+ * Un son du cours (ADR-0017) est du contenu : il ne sort que par `GET /api/cours/:id/sons/:cle`,
+ * après les mêmes contrôles. Un son que le cours n'a pas répond comme un cours inexistant.
  */
 import { createHash } from 'node:crypto';
+import fs from 'node:fs/promises';
+import path from 'node:path';
 import type { FastifyPluginAsync } from 'fastify';
 import type { Cours } from '../domaine/contenu/modele.js';
 import { versCoursServi } from '../domaine/cours/servi.js';
-import { coursAutorise, coursVisiblesPour } from './acces/index.js';
+import { cheminDuSon } from '../domaine/ecoute/sons.js';
+import { coursAutorise, coursVisiblesPour, INTROUVABLE } from './acces/index.js';
 import { AUTRE_PERSONNE, autrePersonneNommee } from './entete-personne.js';
 
 // Ce qui est servi dépend des droits, relus à chaque requête : aucun cache ne doit le garder.
@@ -50,7 +56,14 @@ function servir(cours: Cours): Servi {
   return { corps, empreinte: createHash('sha256').update(corps).digest('base64url') };
 }
 
-export const routesCours: FastifyPluginAsync = async (routes) => {
+export interface OptionsDesCours {
+  dossierContenu: string;
+}
+
+export const routesCours: FastifyPluginAsync<OptionsDesCours> = async (
+  routes,
+  { dossierContenu },
+) => {
   // Le contenu ne change pas tant que le serveur tourne : chaque cours se prépare une seule fois.
   const servis = new WeakMap<Cours, Servi>();
   const serviDe = (cours: Cours): Servi => {
@@ -74,4 +87,19 @@ export const routesCours: FastifyPluginAsync = async (routes) => {
     reponse.header(ENTETE_EMPREINTE, empreinte);
     return reponse.type('application/json; charset=utf-8').send(corps);
   });
+
+  routes.get(
+    '/api/cours/:id/sons/:cle',
+    { config: { acces: 'cours' } },
+    async (requete, reponse) => {
+      reponse.header('cache-control', SANS_CACHE);
+      const cours = coursAutorise(requete);
+      if (autrePersonneNommee(requete)) return reponse.code(409).send(AUTRE_PERSONNE);
+      const { cle } = requete.params as { cle: string };
+      // La clé est cherchée parmi celles du cours : elle ne sert jamais de chemin telle quelle.
+      if (!cours.sons?.has(cle)) return reponse.code(404).send(INTROUVABLE);
+      const son = await fs.readFile(path.join(dossierContenu, cheminDuSon(cours.dossier, cle)));
+      return reponse.type('audio/mpeg').send(son);
+    },
+  );
 };

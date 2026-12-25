@@ -15,6 +15,7 @@ import type { ZodType } from 'zod';
 import { ditLaMemeChose } from '../cartes/gloses.js';
 import { alternativesDeCarte, canonique } from '../cartes/reponses.js';
 import { estUneQuestion, unitesDeCartes } from '../cartes/unites.js';
+import { cleDuChemin } from '../ecoute/sons.js';
 import type { ValeursDeNotice } from '../notice.js';
 import {
   type Analyse,
@@ -368,7 +369,7 @@ function analyserCours(
     controlerChapitresDeMemoire(analyse, fichierCours, ecrit.memoire?.chapitres, modules);
     controlerModulesDuPlanning(analyse, fichierCours, ecrit.planning, identifiantsLus);
     for (const chemin of chemins) {
-      if (!references.has(chemin)) {
+      if (!references.has(chemin) && cleDuChemin(chemin) === undefined) {
         signaler(
           analyse,
           chemin,
@@ -378,6 +379,8 @@ function analyserCours(
       }
     }
   }
+
+  const sons = chemins.flatMap((chemin) => cleDuChemin(chemin) ?? []);
 
   return {
     id: ecrit.id,
@@ -420,6 +423,7 @@ function analyserCours(
         }),
     ...(ecrit.public === undefined ? {} : { public: ecrit.public }),
     ...(ecrit.acquis === undefined ? {} : { acquis: ecrit.acquis }),
+    ...(sons.length === 0 ? {} : { sons: new Set(sons) }),
     modules,
   };
 }

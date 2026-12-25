@@ -65,6 +65,7 @@ exemple-contenu/
     grammatik.yaml
     feuilles/blatt-01.yaml …     # une feuille par Unit (voir « Module feuille »)
     examen.yaml
+    sons/<clé>.mp3 …             # un son par texte dit (voir « Les sons »)
 ```
 
 Un cours est un dossier de premier niveau du dossier de contenu. Les règles de présence des
@@ -75,7 +76,8 @@ fichiers sont strictes :
   obligatoires, et d'un `README.md`, qui est ignoré. Un dossier qui ne porte que ce `README.md`
   compte comme vide : le serveur le traite comme un contenu absent (S1-D3) ;
 - dans un cours, tout fichier doit être référencé, par `cours.yaml` ou par un module (un SVG l'est
-  par le `dessin` de son schéma). Un module cité deux fois, ou introuvable, est une erreur.
+  par le `dessin` de son schéma), hors des sons de `sons/`, que rien ne cite (« Les sons »). Un module
+  cité deux fois, ou introuvable, est une erreur.
 
 ## `cours.yaml`
 
@@ -1247,6 +1249,30 @@ sont tous dans [0, 1].
 `feuille` est obligatoire dans `examen.yaml`, mais facultatif dans ce que l'API sert : le contenu
 mis en cache par la version précédente n'en a pas. Absent, il vaut `exercice`.
 
+## Les sons
+
+`<cours>/sons/<clé>.mp3` : ce que la voix dit de la question et de la réponse de chaque carte
+(ADR-0017). La clé, 16 chiffres hexadécimaux, est l'empreinte du texte dit et de la voix
+(`src/domaine/ecoute/sons.ts`) : elle ne s'écrit jamais à la main. Un son qui manque n'est pas une
+erreur, sa carte ne s'écoute pas. Tout autre fichier du dossier est refusé.
+
+Le texte dit n'est pas le texte écrit (`src/domaine/ecoute/texte-dit.ts`) : une abréviation courante se
+dit en toutes lettres, un sigle s'épelle, un suffixe s'annonce, une parenthèse se dit entre deux pauses.
+Un texte qui garde un signe ou une abréviation inconnus n'a pas de son, ni aucun texte d'un cours dont
+`langue` n'est pas `de`.
+
+Fabriquer les sons, après une PR qui ajoute ou corrige des cartes, avec `piper-tts` et `ffmpeg` :
+
+```
+corepack pnpm contenus:sons travail.json --contenu <dossier>
+python -I scripts/fabriquer-sons.py travail.json <dossier> de_DE-thorsten-high.onnx
+```
+
+`travail.json` cite les textes du cours : il reste hors des dépôts.
+
+**Un cours monté ne reçoit des sons qu'à partir de la version qui suit la première étiquette posée
+après la `v0.27.0`** : l'image d'avant refuserait ces fichiers.
+
 ## `ids.lock`
 
 Une ligne par identifiant jamais émis : `<id>`, ou `<id> retiré`, dans l'ordre d'émission. Les
@@ -1362,6 +1388,8 @@ lance la commande depuis le clone de ce dépôt, avec le dépôt de données à 
   différence se relit dans la PR. `--references` est obligatoire, sans défaut (code 64 sans lui) : au
   dépôt de données, c'est `references/`. `--verifier` compare sans écrire (c'est ce que fait la CI du
   dépôt de données).
+- `corepack pnpm contenus:sons [fichier]` compte, par cours, les sons à fabriquer et ceux en trop ; avec
+  `fichier`, il y écrit le travail de `scripts/fabriquer-sons.py` (« Les sons »).
 - `corepack pnpm contenus:a-verifier [dossier]` écrit la liste imprimable des éléments « à
   vérifier » de chaque cours, en HTML et en PDF (Chromium de Playwright), dans `dossier`
   (`dist/a-verifier` par défaut). Elle est en allemand, pour la relecture sur papier : les cartes et

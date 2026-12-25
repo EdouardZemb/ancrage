@@ -20,6 +20,8 @@ import type { Config } from './config.js';
 export interface ContenusCharges {
   cours: Cours[];
   notice: ValeursDeNotice;
+  /** Le dossier d'où ils viennent : les sons y sont lus à la demande (ADR-0017). */
+  dossier: string;
 }
 
 /** Un serveur à l'écoute : son application, et de quoi l'arrêter. */
@@ -74,6 +76,7 @@ export async function demarrerServeur(
       base,
       cours: contenus.cours,
       notice: contenus.notice,
+      dossierContenu: contenus.dossier,
       etatBase: () => ({ schema: versionSchema(base), instance }),
       journal: options?.journal,
     });

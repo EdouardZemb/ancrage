@@ -71,6 +71,7 @@ function creerAppDeTest(surcharge: Partial<DependancesApp> = {}, client: string 
     base,
     cours: [],
     notice: valeursDeNoticeDExemple(),
+    dossierContenu: 'contenu-absent',
     etatBase: () => ({ schema: 1, instance: 'i-1' }),
     journal,
     ...surcharge,

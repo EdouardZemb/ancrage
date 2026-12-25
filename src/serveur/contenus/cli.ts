@@ -13,6 +13,7 @@ import {
   FICHIER_VERROU,
   lireVerrou,
 } from '../../domaine/contenu/verrou.js';
+import { cheminDuSon, sonsDuCours } from '../../domaine/ecoute/sons.js';
 import type { ValeursDeNotice } from '../../domaine/notice.js';
 import { avertissementsDeChoix } from '../../domaine/seances/choix-pauvres.js';
 import { htmlAVerifier, listeAVerifier, nombreDElements } from './a-verifier.js';
@@ -43,6 +44,7 @@ const USAGE = [
   "  verrouiller               ajoute à ids.lock les identifiants du contenu qui n'y sont pas",
   `  reference --references <dossier> [--verifier]   écrit <cours>.reference.json pour chaque cours, et ${FICHIER_REFERENCE_NOTICE}, dans dossier (obligatoire, sans défaut) ; avec --verifier, compare sans écrire`,
   '  client [dossier] [--exclure <nom>]... [--toleres <fichier>]   cherche les textes des cours et les valeurs de la notice dans dossier (dist/client par défaut), hors des dossiers nommés à sa racine ; --toleres : un texte par ligne, égal à un texte du cours, non cherché',
+  '  sons [fichier]            compte les sons à fabriquer et ceux en trop ; avec fichier, y écrit le travail de scripts/fabriquer-sons.py',
   '  a-verifier [dossier]      écrit la liste imprimable des éléments à vérifier (dist/a-verifier par défaut)',
 ];
 
@@ -189,9 +191,48 @@ function commandeVerifier(base: string | undefined, dossier: string, sortie: Sor
     sortie.out(`avertissement : ${formaterErreur(avertissement)}`);
   }
   if (avertissements.length > 0) sortie.out(`${avertissements.length} avertissement(s).`);
+  // Une carte dont le son manque ne s'écoute pas : le contenu reste conforme (E1-D1).
+  for (const cours of resultat.cours) {
+    if (cours.sons === undefined) continue;
+    const { manquants, enTrop } = sonsDuCours(cours);
+    if (manquants.length + enTrop.length > 0) sortie.out(bilanDesSons(cours, manquants, enTrop));
+  }
   sortie.out(
     `contenus valides (${nomDuDossier(dossier)}) : ${resultat.cours.length} cours, ${resultat.identifiants.size} identifiants.`,
   );
+  return SORTIE_OK;
+}
+
+function bilanDesSons(
+  cours: Cours,
+  manquants: readonly string[],
+  enTrop: readonly string[],
+): string {
+  return `${cours.dossier} : ${manquants.length} son(s) à fabriquer, ${enTrop.length} en trop (contenus:sons).`;
+}
+
+/**
+ * Compare les sons de chaque cours à ce que ses cartes demandent (E1-D1). Avec `fichier`, y écrit
+ * le travail de `scripts/fabriquer-sons.py` : il fabrique et retire, cette commande ne touche à rien.
+ * Un outil du poste : ce fichier cite les textes du cours.
+ */
+function commandeSons(fichier: string | undefined, contenu: string, sortie: Sortie): number {
+  const resultat = chargerContenus(contenu);
+  if (resultat.erreurs.length > 0) return afficherErreurs(sortie, resultat.erreurs);
+  const travail: { fabriquer: { son: string; texte: string }[]; retirer: string[] } = {
+    fabriquer: [],
+    retirer: [],
+  };
+  for (const cours of resultat.cours) {
+    const { attendus, manquants, enTrop } = sonsDuCours(cours);
+    const chemin = (cle: string) => cheminDuSon(cours.dossier, cle);
+    for (const [cle, texte] of attendus) {
+      if (manquants.includes(cle)) travail.fabriquer.push({ son: chemin(cle), texte });
+    }
+    travail.retirer.push(...enTrop.map(chemin));
+    sortie.out(bilanDesSons(cours, manquants, enTrop));
+  }
+  if (fichier !== undefined) fs.writeFileSync(path.resolve(fichier), enJson(travail));
   return SORTIE_OK;
 }
 
@@ -458,6 +499,7 @@ const OPTIONS_ADMISES: Record<string, readonly string[]> = {
   verrouiller: ['--contenu'],
   reference: ['--contenu', '--references', '--verifier'],
   client: ['--contenu', '--exclure', '--toleres'],
+  sons: ['--contenu'],
   'a-verifier': ['--contenu'],
 };
 
@@ -508,6 +550,10 @@ export async function executer(
               racine,
               sortie,
             )
+          : afficherUsage(sortie);
+      case 'sons':
+        return positionnels.length <= 1
+          ? commandeSons(positionnels[0], contenu, sortie)
           : afficherUsage(sortie);
       case 'a-verifier':
         return positionnels.length <= 1

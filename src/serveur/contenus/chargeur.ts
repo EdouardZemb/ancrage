@@ -3,6 +3,7 @@ import path from 'node:path';
 import { analyserContenus } from '../../domaine/contenu/analyse.js';
 import type { ErreurContenu } from '../../domaine/contenu/erreurs.js';
 import type { ResultatContenus } from '../../domaine/contenu/modele.js';
+import { cleDuChemin } from '../../domaine/ecoute/sons.js';
 
 /** Un lien symbolique dans un dossier que l'on parcourt : il n'est jamais suivi (ni ignoré). */
 export class LienSymboliqueRefuse extends Error {
@@ -47,11 +48,15 @@ export function listerFichiers(dossier: string, exclure: readonly string[] = [])
   return chemins;
 }
 
-/** Lit tous les fichiers de `dossier`, récursivement, en UTF-8 et sans rien normaliser. */
+/**
+ * Lit tous les fichiers de `dossier`, récursivement, en UTF-8 et sans rien normaliser. Un son
+ * (ADR-0017) est nommé sans être lu : son texte est vide.
+ */
 export function lireFichiersContenus(dossier: string): Map<string, string> {
   const fichiers = new Map<string, string>();
   for (const chemin of listerFichiers(dossier)) {
-    fichiers.set(chemin, fs.readFileSync(path.join(dossier, chemin), 'utf8'));
+    const son = cleDuChemin(chemin) !== undefined;
+    fichiers.set(chemin, son ? '' : fs.readFileSync(path.join(dossier, chemin), 'utf8'));
   }
   return fichiers;
 }

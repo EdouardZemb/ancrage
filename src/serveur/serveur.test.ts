@@ -86,7 +86,7 @@ function configDeTest({ port = 0, base = chemin } = {}) {
 
 /** Aucun cours, et la notice de l'exemple. */
 function contenusDeTest(): ContenusCharges {
-  return { cours: [], notice: valeursDeNoticeDExemple() };
+  return { cours: [], notice: valeursDeNoticeDExemple(), dossier: 'contenu-absent' };
 }
 
 async function demarrer(options?: { intervallePurge?: number }): Promise<Serveur> {

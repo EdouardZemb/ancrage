@@ -30,6 +30,8 @@ export const T0 = new Date('2026-10-16T08:00:00.000Z');
 // Dossier qui n'existe pas : le résultat ne dépend pas d'un `dist/client` laissé par un build.
 const CLIENT_ABSENT = path.join(os.tmpdir(), 'ancrage-client-absent');
 
+const CONTENU_ABSENT = path.join(os.tmpdir(), 'ancrage-contenu-absent');
+
 /** Ce que reçoit le fichier de test, neuf, avant chacun de ses tests. */
 export interface Environnement {
   dossier: string;
@@ -51,6 +53,8 @@ export interface OptionsDInstallation {
   nomDeLaBase?: string;
   /** Les cours que l'application charge ; aucun par défaut. */
   cours?: Cours[];
+  /** Le dossier du contenu, d'où viennent les sons ; un dossier absent par défaut. */
+  dossierContenu?: string;
 }
 
 export interface Installation {
@@ -72,7 +76,12 @@ export interface Installation {
  */
 export function installerEnvironnement(
   recevoir: (environnement: Environnement) => void,
-  { debut = T0, nomDeLaBase = 'x.sqlite', cours = [] }: OptionsDInstallation = {},
+  {
+    debut = T0,
+    nomDeLaBase = 'x.sqlite',
+    cours = [],
+    dossierContenu = CONTENU_ABSENT,
+  }: OptionsDInstallation = {},
 ): Installation {
   let dossier = '';
   const ouvrir = installerBasesDeTest((nouveau) => {
@@ -109,6 +118,7 @@ export function installerEnvironnement(
         base: courante,
         cours: catalogue,
         notice: valeursDeNoticeDExemple(),
+        dossierContenu,
         etatBase: () => ({ schema: 0, instance: 'i-1' }),
         horloge: () => horloge.maintenant,
         journal: {

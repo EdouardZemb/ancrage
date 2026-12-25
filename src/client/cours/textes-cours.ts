@@ -37,17 +37,22 @@ const de = {
   // La séance du jour (M2) : ce qui est dû aujourd'hui, de tous les types, puis des cartes neuves.
   // L'accueil, tant que la personne n'a encore rien répondu dans ce cours (M13-D6).
   heute_willkommen:
-    'Willkommen! Hier wartet jeden Tag eine kurze Runde: zuerst, was du wiederholen sollst, dann ein paar neue Karten.',
+    'Willkommen! Hier wartet jeden Tag eine kurze Runde: zuerst, was du wiederholen sollst, dann ein paar neue Karten. Du musst noch nichts wissen: Was du nicht weisst, kommt wieder.',
   heute_willkommen_plan:
     'Neue Karten kommen zuerst aus der aktuellen Etappe. Den ganzen Plan findest du unter «{plan}».',
   heute_compte: '{dues} fällig · {neues} neu',
   heute_progression: '{faites} beantwortet · {restantes} offen',
   heute_fin: 'Runde geschafft!',
-  heute_resultat: '{justes} von {faites} richtig.',
+  // Le premier coup, et non le retour : une carte manquée puis sue n'était pas sue (M16-D4).
+  heute_resultat: '{justes} von {faites} auf Anhieb richtig.',
+  heute_repris: '{n} beim zweiten Mal.',
+  heute_neues_n: '{n} neue Karten kennengelernt.',
+  heute_neues_1: '1 neue Karte kennengelernt.',
   heute_reste: 'Noch {n} fällig.',
+  heute_manques: 'Das war noch nicht richtig',
   heute_encore: 'Nächste Runde',
   heute_rien: 'Heute ist nichts fällig.',
-  heute_fertig: 'Für heute ist alles erledigt.',
+  heute_fertig: 'Für heute ist alles erledigt. Bis morgen!',
   heute_rien_suite: 'In den anderen Bereichen kannst du frei üben.',
   heute_vers_apercu: 'Zur Übersicht',
   heute_arreter: 'Für heute aufhören',
@@ -126,6 +131,7 @@ const de = {
   apercu_aucun_examen: 'noch keine Probeprüfung',
   apercu_deux_sens: 'Jede Karte wird in beide Richtungen abgefragt: {direct} und {inverse}.',
   apercu_serie: '{serie} Tage in Folge gelernt · {aujourdhui} Antworten heute.',
+  apercu_serie_1: '1 Tag in Folge gelernt · {aujourdhui} Antworten heute.',
   apercu_chapitres: 'Kapitel',
   apercu_chapitre: '{sures}/{total} sicher · {dues} fällig · {neues} neu',
   apercu_lernen: 'Lernen',
@@ -322,8 +328,6 @@ const de = {
   examen_nicht_bestanden: 'nicht bestanden',
   examen_punkte: '{points} von {questions} Punkten ({pourcent} %) · {minutes} Min.',
   examen_nach_kapitel: 'Nach Kapitel',
-  examen_kapitel: 'Kapitel {n}',
-  examen_kapitel_manuel: 'Kapitel {n} · {manuel}',
   examen_richtig: '{justes} / {total} richtig',
   examen_fehler: 'Fehler ({n})',
   examen_keine_fehler: 'Keine Fehler – ausgezeichnet!',
@@ -351,6 +355,7 @@ const de = {
   progression_jour: '{jour}: {n} Antworten',
   progression_antworten: '{n} Antworten insgesamt',
   progression_serie: '{n} Tage in Folge',
+  progression_serie_1: '1 Tag in Folge',
   progression_mots: '{n} von {total} Wörtern in «{module}»',
   progression_schemas: '{n} von {total} Strukturen in den Schemata',
   progression_textes: '{module}: {n} von {total}',
@@ -359,6 +364,8 @@ const de = {
   progression_examen: '{points} / {questions} Punkte · {chapitres} Kapitel · {minutes} Min.',
   progression_note: 'Note {note}',
   progression_aucun_examen: 'Noch keine Probeprüfung – im Tab «{onglet}» starten.',
+  progression_fehler: 'Fehler ansehen ({n})',
+  progression_fehler_ohne: 'Ohne Einzelheiten: {n}',
   progression_rebelles: 'Schwierige Begriffe – nochmal ansehen',
   progression_fausses: '{n}× falsch',
   progression_aucun_rebelle: 'Noch keine schwierigen Begriffe.',
@@ -390,17 +397,21 @@ const fr: Record<CleTexteCours, string> = {
   recherche_reste: 'Encore {n}. Tape plus de lettres pour préciser.',
 
   heute_willkommen:
-    'Bienvenue ! Une courte séance t’attend ici chaque jour : d’abord ce que tu dois revoir, puis quelques nouvelles cartes.',
+    'Bienvenue ! Une courte séance t’attend ici chaque jour : d’abord ce que tu dois revoir, puis quelques nouvelles cartes. Tu n’as rien besoin de savoir d’avance : ce que tu ne sais pas revient.',
   heute_willkommen_plan:
     'Les nouvelles cartes viennent d’abord de l’étape en cours. Tout le programme est sous « {plan} ».',
   heute_compte: '{dues} à revoir · {neues} nouvelles',
   heute_progression: '{faites} répondues · {restantes} restantes',
   heute_fin: 'Séance terminée !',
-  heute_resultat: 'Justes : {justes} sur {faites}.',
+  heute_resultat: 'Justes du premier coup : {justes} sur {faites}.',
+  heute_repris: 'Au deuxième essai : {n}.',
+  heute_neues_n: '{n} nouvelles cartes découvertes.',
+  heute_neues_1: '1 nouvelle carte découverte.',
   heute_reste: 'Encore {n} à revoir.',
+  heute_manques: 'Ce n’était pas encore juste',
   heute_encore: 'Séance suivante',
   heute_rien: 'Rien à revoir aujourd’hui.',
-  heute_fertig: 'Tout est fait pour aujourd’hui.',
+  heute_fertig: 'Tout est fait pour aujourd’hui. À demain !',
   heute_rien_suite: 'Dans les autres onglets, tu peux t’exercer librement.',
   heute_vers_apercu: 'Vers la vue d’ensemble',
   heute_arreter: 'Arrêter pour aujourd’hui',
@@ -468,6 +479,7 @@ const fr: Record<CleTexteCours, string> = {
   apercu_aucun_examen: 'pas encore d’examen d’entraînement',
   apercu_deux_sens: 'Chaque carte est posée dans les deux sens : {direct} et {inverse}.',
   apercu_serie: 'Jours d’affilée : {serie} · réponses aujourd’hui : {aujourdhui}.',
+  apercu_serie_1: 'Jour d’affilée : 1 · réponses aujourd’hui : {aujourdhui}.',
   apercu_chapitres: 'Chapitres',
   apercu_chapitre: 'acquises : {sures}/{total} · à revoir : {dues} · nouvelles : {neues}',
   apercu_lernen: 'Apprendre',
@@ -641,8 +653,6 @@ const fr: Record<CleTexteCours, string> = {
   examen_nicht_bestanden: 'échoué',
   examen_punkte: 'Points : {points} sur {questions} ({pourcent} %) · {minutes} min',
   examen_nach_kapitel: 'Par chapitre',
-  examen_kapitel: 'Chapitre {n}',
-  examen_kapitel_manuel: 'Chapitre {n} · {manuel}',
   examen_richtig: 'Justes : {justes} / {total}',
   examen_fehler: 'Fautes ({n})',
   examen_keine_fehler: 'Aucune faute – excellent !',
@@ -667,6 +677,7 @@ const fr: Record<CleTexteCours, string> = {
   progression_jour: '{jour} – réponses : {n}',
   progression_antworten: 'Réponses au total : {n}',
   progression_serie: 'Jours d’affilée : {n}',
+  progression_serie_1: 'Jour d’affilée : 1',
   progression_mots: 'Mots dans « {module} » : {n} sur {total}',
   progression_schemas: 'Structures des schémas : {n} sur {total}',
   progression_textes: '{module} : {n} sur {total}',
@@ -676,6 +687,8 @@ const fr: Record<CleTexteCours, string> = {
   progression_note: 'Note {note}',
   progression_aucun_examen:
     'Pas encore d’examen d’entraînement – commence-le dans l’onglet « {onglet} ».',
+  progression_fehler: 'Voir les fautes ({n})',
+  progression_fehler_ohne: 'Sans détail : {n}',
   progression_rebelles: 'Notions difficiles – à revoir',
   progression_fausses: '{n}× faux',
   progression_aucun_rebelle: 'Pas encore de notion difficile.',
@@ -699,16 +712,12 @@ export function textesDuCours(langue: string): Record<CleTexteCours, string> {
 }
 
 /**
- * Les formats d'un cours qui dépendent de sa langue. En allemand, ceux d'avant le lot I1, tels
- * quels : la date d'ouverture d'une étape en `JJ.MM.AAAA`, le jour d'une réponse ou d'un examen
- * en `AAAA-MM-JJ`, la note avec un point. En français, chaque date en `JJ/MM/AAAA` et la note avec
- * une virgule.
+ * Les formats d'un cours qui dépendent de sa langue. En allemand, une date en `JJ.MM.AAAA` et la note
+ * avec un point. En français, une date en `JJ/MM/AAAA` et la note avec une virgule.
  */
 export interface FormatsDuCours {
-  /** Un jour `AAAA-MM-JJ` à venir, celui d'une étape du Lernplan. */
+  /** Un jour `AAAA-MM-JJ` : une étape du Lernplan, une réponse, un examen. */
   date(jour: string): string;
-  /** Un jour `AAAA-MM-JJ` du journal : une réponse, un examen. */
-  jourDuJournal(jour: string): string;
   /** Une note d'examen, à une décimale. */
   note(note: number): string;
 }
@@ -721,12 +730,10 @@ function jourEnFrancais(jour: string): string {
 const FORMATS: Record<LangueDuCours, FormatsDuCours> = {
   de: {
     date: jourAffiche,
-    jourDuJournal: (jour) => jour,
     note: (note) => note.toFixed(1),
   },
   fr: {
     date: jourEnFrancais,
-    jourDuJournal: jourEnFrancais,
     note: (note) => note.toFixed(1).replace('.', ','),
   },
 };

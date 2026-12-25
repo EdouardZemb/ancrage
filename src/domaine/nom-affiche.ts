@@ -21,6 +21,9 @@
 /** La longueur maximale d'un nom affiché, en points de code. */
 export const NOM_AFFICHE_MAX = 40;
 
+/** Celle du nom d'un groupe. */
+export const NOM_GROUPE_MAX = 60;
+
 const CARACTERES_INTERDITS =
   /(?![\u{200C}\u{200D}])[\p{Cc}\p{Zl}\p{Zp}\p{Cf}\u{115F}\u{1160}\u{180E}\u{3164}\u{FFA0}]/u;
 
@@ -37,4 +40,13 @@ export function nomValide(brut: string, longueurMax: number): string | undefined
 /** Le nom affiché après `trim`, s'il est valide ; `undefined` sinon. */
 export function nomAfficheValide(brut: string): string | undefined {
   return nomValide(brut, NOM_AFFICHE_MAX);
+}
+
+/**
+ * Vrai si deux noms se lisent pareil : les majuscules et la façon d'écrire un accent (NFC, NFD) ne les
+ * distinguent pas (AD3-D4).
+ */
+export function memeNom(a: string, b: string): boolean {
+  const reduit = (nom: string) => nom.normalize('NFC').toLowerCase();
+  return reduit(a) === reduit(b);
 }

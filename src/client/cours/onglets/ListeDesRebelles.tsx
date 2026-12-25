@@ -10,8 +10,7 @@ import { aReprendre } from '../../../domaine/progression/rebelles.js';
 import { posablesDuCours } from '../../../domaine/seances/heute.js';
 import { modulesDesPosables } from '../../../domaine/seances/semestre.js';
 import { useCours } from '../contexte-cours.js';
-import { AideDeLElement } from '../questions/AideEtMarque.js';
-import { questionEtReponse } from '../questions/question-et-reponse.js';
+import { LigneDElement } from '../questions/LigneDElement.js';
 import { formater } from '../textes-cours.js';
 
 export function ListeDesRebelles() {
@@ -43,24 +42,11 @@ export function ListeDesRebelles() {
           <div key={module} class="rebelles-groupe">
             <h3>{titreDe(module)}</h3>
             <ul class="rebelles">
-              {elements.map(({ posable, fautes: n }) => {
-                const { question, reponse, indication, aide } = questionEtReponse(
-                  posable,
-                  t,
-                  cours.unites,
-                );
-                return (
-                  <li key={posable.id}>
-                    <div class="ligne">
-                      <b>{question}</b>
-                      <span>{reponse}</span>
-                      <em>{formater(t.progression_fausses, { n })}</em>
-                    </div>
-                    {indication !== undefined && <span class="meta indication">{indication}</span>}
-                    <AideDeLElement aide={aide} />
-                  </li>
-                );
-              })}
+              {elements.map(({ posable, fautes: n }) => (
+                <LigneDElement key={posable.id} posable={posable}>
+                  <em>{formater(t.progression_fausses, { n })}</em>
+                </LigneDElement>
+              ))}
             </ul>
           </div>
         ))

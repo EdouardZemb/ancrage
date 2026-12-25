@@ -93,3 +93,28 @@ it('un_vrai_faux_rend_le_libelle_de_sa_bonne_option_jamais_le_code_et_sa_correct
     aide: { texte: 'Der Magen ist ein Hohlorgan.' },
   });
 });
+
+it('une_phrase_a_trou_rend_la_phrase_d_avant_entiere_et_son_explication', () => {
+  const statut = 'vérifié' as const;
+  const avant = { id: 'fb000101', statut, texte: 'Das ___ schlägt.', reponses: ['Herz'] };
+  const phrase = {
+    id: 'fb000102',
+    statut,
+    texte: 'Es pumpt ___.',
+    reponses: ['Blut'],
+    explication: 'Rund fünf Liter in der Minute.',
+  };
+
+  expect(
+    questionEtReponse(
+      { genre: 'aEcrire', id: phrase.id, element: { genre: 'trous', phrase, avant: [avant] } },
+      t,
+      [],
+    ),
+  ).toEqual({
+    question: 'Es pumpt ___.',
+    reponse: 'Blut',
+    indication: 'Das Herz schlägt.',
+    aide: { texte: 'Rund fünf Liter in der Minute.' },
+  });
+});

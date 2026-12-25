@@ -49,7 +49,11 @@ function suppressionDuCompte(): 'supprime' | 'appareil_vide' | 'appareil_non_eff
  */
 export function Connexion() {
   const { t, actualiserMoi } = useApp();
-  const { occupe, erreur, lancer } = useAction();
+  // Le téléphone ne dit pas s'il n'a pas de passkey ou si la personne a refusé (M18-D4).
+  const { occupe, erreur, lancer } = useAction({
+    ...t,
+    passkey_annulee: t.connexion_sans_reponse,
+  });
   const suppression = suppressionDuCompte();
 
   const seConnecter = () =>

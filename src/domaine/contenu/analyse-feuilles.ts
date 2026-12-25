@@ -1,4 +1,4 @@
-import { egalOrthographe } from '../feuilles/correction.js';
+import { egalOrthographe, formeDuTrou } from '../feuilles/correction.js';
 import {
   type Analyse,
   aDesDoublons,
@@ -210,10 +210,11 @@ function resoudreTache(
       return { id, genre: 'vrai-faux', consigne, affirmations };
     }
     case 'trous': {
-      const phrases = resoudre('phrases', tache.phrases, ({ texte, reponses, explication }) => ({
-        texte,
-        reponses,
-        ...avecExplication(explication),
+      const phrases = resoudre('phrases', tache.phrases, (ecrit) => ({
+        texte: ecrit.texte,
+        reponses: ecrit.reponses,
+        ...(ecrit.variantes === undefined ? {} : { variantes: ecrit.variantes }),
+        ...avecExplication(ecrit.explication),
       }));
       if (tache.liste !== undefined) {
         const lieuDuMot = (rang: number) => `${lieu}.liste[${rang}]`;
@@ -221,6 +222,7 @@ function resoudreTache(
       }
       phrases.forEach((phrase, rang) => {
         controlerTrous(analyse, fichier, phrase, tache.liste, `${lieu}.phrases[${rang}]`);
+        controlerVariantes(analyse, fichier, phrase, tache.liste, `${lieu}.phrases[${rang}]`);
       });
       return {
         id,
@@ -291,6 +293,50 @@ function controlerTrous(
         'Réponse absente de la liste de mots de la tâche.',
       );
     }
+  });
+}
+
+/**
+ * Les variantes d'une phrase (V1-D2) : une liste par trou, dont une au moins n'est pas vide, et
+ * seulement si les trous se tapent. Dans un trou, chacune se distingue de la réponse et des autres,
+ * à la forme où les saisies se comparent ; vide à cette forme, elle rendrait juste une saisie vide.
+ */
+function controlerVariantes(
+  analyse: Analyse,
+  fichier: string,
+  phrase: { reponses: readonly string[]; variantes?: readonly (readonly string[])[] },
+  liste: readonly string[] | undefined,
+  lieu: string,
+): void {
+  const { reponses, variantes } = phrase;
+  if (variantes === undefined) return;
+  const refuser = (ou: string, message: string) => signaler(analyse, fichier, ou, message);
+  if (liste !== undefined) {
+    refuser(`${lieu}.variantes`, 'Pas de variantes dans une tâche à liste : le mot se choisit.');
+    return;
+  }
+  if (variantes.length !== reponses.length) {
+    refuser(
+      `${lieu}.variantes`,
+      `Attendu une liste de variantes par réponse : ${variantes.length} pour ${reponses.length}.`,
+    );
+    return;
+  }
+  if (variantes.every((duTrou) => duTrou.length === 0)) {
+    refuser(`${lieu}.variantes`, 'Aucune variante : retirer la clé.');
+  }
+  variantes.forEach((duTrou, rang) => {
+    const formes = new Set(['', formeDuTrou(reponses[rang])]);
+    duTrou.forEach((variante, n) => {
+      const forme = formeDuTrou(variante);
+      if (formes.has(forme)) {
+        refuser(
+          `${lieu}.variantes[${rang}][${n}]`,
+          'Variante inutile : elle est vide, ou vaut déjà la réponse ou une autre variante.',
+        );
+      }
+      formes.add(forme);
+    });
   });
 }
 

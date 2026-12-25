@@ -692,6 +692,68 @@ describe('Examen', () => {
       ]);
     });
 
+    it('phrase_qui_renvoie_a_la_precedente_s_affiche_avec_elle', () => {
+      // Un tirage qui ne pose que des fiches ; la phrase qui se tape en suit une à deux trous, que
+      // la Prüfung ne pose jamais.
+      const servi = coursAvecReglages({
+        tirage: {
+          schema: 0,
+          texte: 0,
+          exercice: 0,
+          feuille: 1,
+          mot: 0,
+          direct: 0.45,
+          aTaper: 0.72,
+        },
+      });
+      const avant = {
+        id: 'fb000031',
+        texte: 'Der ___ liegt in der ___.',
+        reponses: ['Teig', 'Schüssel'],
+        statut: 'source' as const,
+      };
+      const cours: CoursServi = {
+        ...servi,
+        modules: servi.modules.map((m) =>
+          m.type !== 'feuille'
+            ? m
+            : {
+                ...m,
+                parties: m.parties.map((partie) => ({
+                  ...partie,
+                  taches: partie.taches.map((tache) =>
+                    tache.id === 'fa000006' && tache.genre === 'trous'
+                      ? {
+                          ...tache,
+                          phrases: [avant, { ...tache.phrases[0], texte: 'Dort geht er ___.' }],
+                        }
+                      : tache,
+                  ),
+                })),
+              },
+        ),
+      };
+      const contexte = contexteDe({ cours, examen: { avecModules: true, chrono: false } });
+      const attendue = composee(contexte);
+      rendreDansUnCoursVivant(<Examen />, contexte);
+      demarrer();
+
+      const contextes = () =>
+        Array.from(document.querySelectorAll('.contexte'), (p) => p.textContent);
+      const CONTEXTE = 'Der Teig liegt in der Schüssel.';
+      let vues = 0;
+      for (const question of attendue.questions) {
+        const renvoie = enonceAttendu(question) === 'Dort geht er ___.';
+        if (renvoie) vues++;
+        expect(contextes()).toEqual(renvoie ? [CONTEXTE] : []);
+        sauter();
+      }
+      expect(vues).toBe(1);
+      cliquer(t.examen_abgeben);
+      // Sautée, elle est dans la liste des fautes, avec son contexte.
+      expect(contextes()).toEqual([CONTEXTE]);
+    });
+
     it('etiquette_et_vrai_faux_dans_l_epreuve', () => {
       // Un tirage qui ne pose que des fiches : les cinq éléments tirables de la feuille.
       const cours = coursAvecReglages({
@@ -1460,8 +1522,18 @@ describe('Examen', () => {
       // Les chapitres dans l'ordre du cours, puis les modules ; seuil du chapitre : 60 %.
       // Les fiches viennent en dernier, sous le nom de leur onglet.
       expect(resume).toEqual([
-        { groupe: 'Kapitel 1', compte: '3 / 4 richtig', pourcent: '75 %', couleur: 'var(--good)' },
-        { groupe: 'Kapitel 2', compte: '3 / 4 richtig', pourcent: '75 %', couleur: 'var(--good)' },
+        {
+          groupe: '1 · Anfangskapitel',
+          compte: '3 / 4 richtig',
+          pourcent: '75 %',
+          couleur: 'var(--good)',
+        },
+        {
+          groupe: '2 · Vorsilben',
+          compte: '3 / 4 richtig',
+          pourcent: '75 %',
+          couleur: 'var(--good)',
+        },
         { groupe: 'Baukasten', compte: '0 / 2 richtig', pourcent: '0 %', couleur: 'var(--bad)' },
         { groupe: 'Schemata', compte: '2 / 3 richtig', pourcent: '67 %', couleur: 'var(--good)' },
         { groupe: 'Berichte', compte: '0 / 3 richtig', pourcent: '0 %', couleur: 'var(--bad)' },
@@ -1491,7 +1563,7 @@ describe('Examen', () => {
         passer(composee(contexte), plan);
         cliquer(t.examen_abgeben);
         const ligne = lignes(t.examen_nach_kapitel).find(
-          (chacune) => chacune.querySelector('b')?.textContent === 'Kapitel 1',
+          (chacune) => chacune.querySelector('b')?.textContent === '1 · Anfangskapitel',
         );
         expect(ligne?.querySelector('span')?.textContent).toBe('3 / 4 richtig');
         couleurs.push((ligne?.querySelector('em') as HTMLElement | undefined)?.style.color ?? '');
@@ -1748,6 +1820,9 @@ describe('Examen par manuel', () => {
     const groupes = lignes(t.examen_nach_kapitel).map(
       (ligne) => ligne.querySelector('b')?.textContent,
     );
-    expect(groupes.slice(0, 2)).toEqual(['Kapitel 2 · Lehrbuch Beta', 'Kapitel 1 · Lehrbuch Beta']);
+    expect(groupes.slice(0, 2)).toEqual([
+      '2 · Anfangskapitel · Lehrbuch Beta',
+      '1 · Vorsilben · Lehrbuch Beta',
+    ]);
   });
 });

@@ -12,7 +12,7 @@ import { contexteAppDeTest, rendreDansLApp } from '../contexte.fixture.js';
 import { json } from '../reponse.fixture.js';
 import { textes, textesAdmin } from '../textes.js';
 import { Admin } from './Admin.js';
-import type { ElementSignale } from './admin-commun.js';
+import type { Droit, ElementSignale, Groupe, InvitationEnAttente } from './admin-commun.js';
 
 const PROPRIETAIRE = 'p-proprietaire';
 const LERNENDE = 'p-lernende';
@@ -40,11 +40,18 @@ interface PersonneServie {
   droitsDeGroupe?: { cours: string; suspendu: boolean }[];
   derniereActivite?: string | null;
   passkeys?: PasskeyEnregistree[];
+  creeLe?: string;
 }
 
 /** Le faux serveur : les personnes qu'il connaît, et ce qu'il a reçu. */
 interface FauxServeur {
   personnes: PersonneServie[];
+  droits: Droit[];
+  groupes: Groupe[];
+  /** Les invitations en attente ; `undefined` pour un serveur d'avant, qui n'a pas la route. */
+  invitations: InvitationEnAttente[] | undefined;
+  /** Le corps de la dernière invitation créée. */
+  octroi: unknown;
   /** Les éléments signalés ; `undefined` pour un serveur d'avant, qui n'a pas la route. */
   signalements: ElementSignale[] | undefined;
   /** Les écritures reçues, dans l'ordre. */
@@ -63,14 +70,53 @@ function recevoir(appel: string): Response | undefined {
   return serveur.echecs.has(appel) ? json({ erreur: 'interne' }, 500) : undefined;
 }
 
-function repondre(url: string, methode: string): Response {
+function repondre(url: string, methode: string, corps: unknown): Response {
   // Chaque segment est décodé : une adresse mal encodée n'aurait pas la forme d'une route.
   const segments = (url.split('?')[0] ?? '').split('/').map(decodeURIComponent);
   const [, api, admin, ressource, id, sous, passkey] = segments;
   if (url === '/api/cours') return json([{ id: COURS, titre: 'Cours Test', langue: 'de' }]);
   if (api !== 'api' || admin !== 'admin') return json({ erreur: 'introuvable' }, 404);
-  if (ressource === 'groupes') return json([{ id: GROUPE, nom: 'Groupe Test' }]);
-  if (ressource === 'autorisations') return json([]);
+  if (ressource === 'groupes' && methode === 'PATCH') {
+    const echec = recevoir(`PATCH groupe ${id}`);
+    if (echec !== undefined) return echec;
+    const { nom } = corps as { nom: string };
+    serveur.groupes = serveur.groupes.map((groupe) =>
+      groupe.id === id ? { ...groupe, nom } : groupe,
+    );
+    return json({ id, nom });
+  }
+  if (ressource === 'groupes' && methode === 'DELETE' && sous === undefined) {
+    const echec = recevoir(`DELETE groupe ${id}`);
+    if (echec !== undefined) return echec;
+    serveur.groupes = serveur.groupes.filter((groupe) => groupe.id !== id);
+    return new Response(null, { status: 204 });
+  }
+  if (ressource === 'groupes' && methode === 'DELETE') {
+    return recevoir(`DELETE membre ${id} ${passkey}`) ?? new Response(null, { status: 204 });
+  }
+  if (ressource === 'groupes' && methode === 'POST') {
+    const appel = id === undefined ? 'POST groupe' : `POST membre ${id}`;
+    return recevoir(appel) ?? json({ id: 'g-neuf' }, 201);
+  }
+  if (ressource === 'groupes') return json(serveur.groupes);
+  if (ressource === 'autorisations' && methode === 'DELETE') {
+    return recevoir(`DELETE droit ${id}`) ?? new Response(null, { status: 204 });
+  }
+  if (ressource === 'autorisations' && methode === 'POST') {
+    return recevoir('POST droit') ?? json({ id: 'd-neuf' }, 201);
+  }
+  if (ressource === 'autorisations') return json(serveur.droits);
+  if (ressource === 'invitations' && methode === 'POST') {
+    serveur.octroi = corps;
+    return recevoir('POST invitation') ?? json({ lien: 'https://ancrage.test/invitation/essai' });
+  }
+  if (ressource === 'invitations' && serveur.invitations !== undefined) {
+    if (methode === 'GET') return json(serveur.invitations);
+    const echec = recevoir(`DELETE invitation ${id}`);
+    if (echec !== undefined) return echec;
+    serveur.invitations = serveur.invitations.filter((invitation) => invitation.id !== id);
+    return new Response(null, { status: 204 });
+  }
   if (ressource === 'signalements' && serveur.signalements !== undefined) {
     if (methode === 'GET') return json(serveur.signalements);
     const echec = recevoir(`DELETE signalements ${id} ${sous}`);
@@ -149,6 +195,28 @@ async function fiche(nom: string): Promise<HTMLElement> {
   return trouvee;
 }
 
+/** La phrase d'un geste réussi : annoncée, et elle a le focus (AD2-D6). */
+async function attendreLeFait(texte: string): Promise<void> {
+  const phrase = await screen.findByText(texte);
+  expect(phrase.getAttribute('role')).toBe('status');
+  await waitFor(() => expect(document.activeElement).toBe(phrase));
+}
+
+/** Touche le bouton nommé, qui ouvre un panneau, et rend ce panneau. */
+function ouvrirLePanneau(nom: string): HTMLElement {
+  const bouton = screen.getByRole('button', { name: nom });
+  fireEvent.click(bouton);
+  // Un second toucher au même endroit ne lance rien (AD1-D1).
+  fireEvent.click(bouton);
+  expect(serveur.appels).toEqual([]);
+  return screen.getByRole('group', { name: /\?$/ });
+}
+
+/** Le corps JSON d'une requête, s'il y en a un. */
+function corpsDe(init: RequestInit | undefined): unknown {
+  return typeof init?.body === 'string' ? JSON.parse(init.body) : undefined;
+}
+
 beforeEach(() => {
   serveur = {
     personnes: [
@@ -171,13 +239,17 @@ beforeEach(() => {
         passkeys: [{ ...PASSKEY_TELEPHONE }, { ...PASSKEY_AUTRE }],
       },
     ],
+    droits: [],
+    groupes: [{ id: GROUPE, nom: 'Groupe Test' }],
+    invitations: [],
+    octroi: undefined,
     signalements: [],
     appels: [],
     refuseLesComptes: false,
     echecs: new Set(),
   };
   vi.stubGlobal('fetch', async (entree: string | URL | Request, init?: RequestInit) =>
-    repondre(String(entree), init?.method ?? 'GET'),
+    repondre(String(entree), init?.method ?? 'GET', corpsDe(init)),
   );
   definirMoi.mockReset();
 });
@@ -204,31 +276,90 @@ describe('personnes', () => {
     expect(lernende.textContent).toContain(`${T.appareils_connectes} : 2`);
   });
 
-  it('admin_montre_les_cours_recus_par_un_groupe', async () => {
-    const [chef, lernende] = serveur.personnes;
-    if (chef === undefined || lernende === undefined) throw new Error('personnes de test');
-    chef.droitsDeGroupe = [{ cours: COURS, suspendu: false }];
-    // Le même cours par les deux voies ne se lit qu'une fois, en son nom.
-    lernende.droitsDeGroupe = [{ cours: COURS, suspendu: false }];
+  it('chaque_personne_tient_en_une_ligne_qui_s_ouvre', async () => {
+    const [, eleve] = serveur.personnes;
+    if (eleve === undefined) throw new Error('personnes de test');
+    eleve.derniereActivite = '2026-12-23T19:14:00.000Z';
     afficher();
 
-    expect((await fiche('Propriétaire Test')).textContent).toContain(
-      `${T.cours_de} : Cours Test (par un groupe)${T.appareils_connectes}`,
+    const lernende = await fiche('Lernende Test');
+    const details = lernende.querySelector('details');
+    expect(details?.open).toBe(false);
+    // La ligne dit le nom, la dernière activité et les appareils ; le reste est dans la fiche.
+    const ligne = details?.querySelector('summary')?.textContent;
+    expect(ligne).toBe(
+      `Lernende Test${t.derniere_activite} : ${formaterDate('2026-12-23T19:14:00.000Z', 'fr')} · 2 appareils`,
     );
-    expect((await fiche('Lernende Test')).textContent).toContain(
-      `${T.cours_de} : Cours Test${T.appareils_connectes}`,
+    // Un serveur d'avant ne donne pas la dernière activité ; un appareil se dit au singulier.
+    const chef = await fiche('Propriétaire Test');
+    expect(chef.querySelector('summary')?.textContent).toBe(
+      `Propriétaire Test${T.proprietaire}1 appareil`,
     );
   });
 
-  it('admin_dit_qu_un_droit_de_groupe_est_suspendu', async () => {
-    const [chef] = serveur.personnes;
-    if (chef === undefined) throw new Error('personnes de test');
-    chef.droitsDeGroupe = [{ cours: COURS, suspendu: true }];
+  it('admin_montre_les_cours_recus_par_un_groupe', async () => {
+    const lernende = serveur.personnes[1];
+    if (lernende === undefined) throw new Error('personnes de test');
+    lernende.droitsDeGroupe = [{ cours: COURS, suspendu: false }];
+    const montre = async (cours: string) => {
+      afficher();
+      expect((await fiche('Lernende Test')).textContent).toContain(
+        `${T.cours_de} : ${cours}${T.appareils_connectes}`,
+      );
+      cleanup();
+    };
+
+    // Son droit à elle l'emporte sur celui du groupe.
+    await montre('Cours Test');
+    lernende.droits = [];
+    await montre('Cours Test (par un groupe)');
+    lernende.droitsDeGroupe = [{ cours: COURS, suspendu: true }];
+    await montre('Cours Test (par un groupe, suspendu)');
+  });
+
+  it('admin_dit_que_le_proprietaire_a_tous_les_cours', async () => {
     afficher();
 
     expect((await fiche('Propriétaire Test')).textContent).toContain(
-      `${T.cours_de} : Cours Test (par un groupe, suspendu)${T.appareils_connectes}`,
+      `${T.cours_de} : ${T.tous_les_cours}${T.appareils_connectes}`,
     );
+  });
+
+  it('admin_distingue_deux_personnes_du_meme_nom', async () => {
+    const commune = { proprietaire: false, groupes: [], droits: [], nbAppareils: 0 };
+    const [chef] = serveur.personnes;
+    if (chef === undefined) throw new Error('personnes de test');
+    const creeLe = '2026-12-01T09:00:00.000Z';
+    serveur.personnes = [
+      { ...chef, creeLe },
+      { ...commune, id: 'p-1', nomAffiche: 'Mira', creeLe },
+      { ...commune, id: 'p-2', nomAffiche: 'mira', creeLe: '2026-12-02T09:00:00.000Z' },
+      { ...commune, id: 'abcdef', nomAffiche: 'Noa', creeLe },
+      { ...commune, id: 'ghijkl', nomAffiche: 'Noa', creeLe },
+    ];
+    afficher();
+
+    const date = formaterDate(creeLe, 'fr');
+    expect(await fiche(`Mira (compte du ${date})`)).toBeTruthy();
+    expect(
+      await fiche(`mira (compte du ${formaterDate('2026-12-02T09:00:00.000Z', 'fr')})`),
+    ).toBeTruthy();
+    // Deux comptes de la même minute : le début de l'identifiant tranche.
+    expect(await fiche(`Noa (compte du ${date}) · abcd`)).toBeTruthy();
+    expect(await fiche(`Noa (compte du ${date}) · ghij`)).toBeTruthy();
+    expect(await fiche('Propriétaire Test')).toBeTruthy();
+  });
+
+  it('admin_se_relit_au_retour_sur_la_page', async () => {
+    afficher();
+    await fiche('Lernende Test');
+    serveur.personnes = serveur.personnes.map((personne) =>
+      personne.id === LERNENDE ? { ...personne, nomAffiche: 'Neue Test' } : personne,
+    );
+
+    document.dispatchEvent(new Event('visibilitychange'));
+
+    await screen.findByText('Neue Test', { selector: 'strong' });
   });
 
   it('admin_montre_la_derniere_activite_d_une_personne', async () => {
@@ -265,6 +396,7 @@ describe('personnes', () => {
       'https://ancrage.test/lien/exemple',
     );
     expect(serveur.appels).toEqual([`POST lien ${LERNENDE}`]);
+    await attendreLeFait(T.lien_secours_pret);
   });
 
   it('deconnecter_ses_appareils_appelle_le_serveur_et_recharge', async () => {
@@ -285,6 +417,16 @@ describe('personnes', () => {
     fireEvent.click(deconnecter);
     await waitFor(() => expect(lernende.textContent).toContain(`${T.appareils_connectes} : 0`));
     expect(serveur.appels).toEqual([`DELETE sessions ${LERNENDE}`]);
+    await attendreLeFait('Les appareils de Lernende Test sont déconnectés.');
+    // Dans sa fiche, là où l'on a touché.
+    expect(within(lernende).getByRole('status')).toBeTruthy();
+
+    // Un geste qui échoue ensuite n'est pas dit réussi.
+    serveur.echecs.add(`DELETE sessions ${LERNENDE}`);
+    fireEvent.click(deconnecter);
+    fireEvent.click(deconnecter);
+    expect(await within(lernende).findByRole('alert')).toBeTruthy();
+    expect(screen.queryByRole('status')).toBeNull();
   });
 
   it('l_erreur_d_une_action_s_affiche_dans_sa_fiche', async () => {
@@ -373,32 +515,59 @@ describe('passkeys', () => {
   it('admin_supprime_une_passkey', async () => {
     afficher();
     const lernende = await fiche('Lernende Test');
-    const supprimer = within(lernende).getByRole('button', {
-      name: nomDeSuppression('Lernende Test', PASSKEY_TELEPHONE),
-    });
+    const telephone = ouvrirLePanneau(nomDeSuppression('Lernende Test', PASSKEY_TELEPHONE));
+    expect(telephone.textContent).toContain('Retirer cette passkey de Lernende Test ?');
+    // Ses appareils connectés le restent (AD1-D6) ; il lui reste une passkey.
+    expect(telephone.textContent).toContain('Ses 2 appareils connectés le restent');
+    expect(telephone.textContent).toContain(T.deconnecter_appareils);
+    expect(telephone.textContent).not.toContain(T.retirer_passkey_derniere);
 
-    // Un seul toucher ne supprime rien : le bouton demande confirmation.
-    fireEvent.click(supprimer);
-    expect(supprimer.textContent).toBe(t.confirmer);
-    expect(serveur.appels).toEqual([]);
-
-    // Le second supprime la passkey, dont l'identifiant est encodé dans l'adresse.
-    fireEvent.click(supprimer);
+    // La passkey part, son identifiant encodé dans l'adresse.
+    fireEvent.click(within(telephone).getByRole('button', { name: T.retirer_passkey_confirmer }));
     await waitFor(() => expect(lignesDePasskeys(lernende)).toHaveLength(1));
     expect(serveur.appels).toEqual([`DELETE passkey ${LERNENDE} ${PASSKEY_TELEPHONE.id}`]);
     expect(lignesDePasskeys(lernende)[0]?.textContent).toContain(t.appareil_autre);
 
     // Même la dernière : le propriétaire retire ainsi la clé d'un téléphone perdu (1e-D8).
-    const derniere = within(lernende).getByRole('button', {
-      name: nomDeSuppression('Lernende Test', PASSKEY_AUTRE),
-    });
-    fireEvent.click(derniere);
-    fireEvent.click(derniere);
+    serveur.appels = [];
+    const derniere = ouvrirLePanneau(nomDeSuppression('Lernende Test', PASSKEY_AUTRE));
+    expect(derniere.textContent).toContain(T.retirer_passkey_derniere);
+    fireEvent.click(within(derniere).getByRole('button', { name: T.retirer_passkey_confirmer }));
     expect(await within(lernende).findByText(T.aucune_passkey)).toBeTruthy();
-    expect(serveur.appels).toEqual([
-      `DELETE passkey ${LERNENDE} ${PASSKEY_TELEPHONE.id}`,
-      `DELETE passkey ${LERNENDE} ${PASSKEY_AUTRE.id}`,
-    ]);
+    expect(serveur.appels).toEqual([`DELETE passkey ${LERNENDE} ${PASSKEY_AUTRE.id}`]);
+    await attendreLeFait('La passkey de Lernende Test est retirée.');
+  });
+
+  it('admin_dit_l_etat_des_appareils_au_retrait_d_une_passkey', async () => {
+    const [, lernende] = serveur.personnes;
+    if (lernende === undefined) throw new Error('personnes de test');
+    const panneau = async (nbAppareils: number) => {
+      lernende.nbAppareils = nbAppareils;
+      afficher();
+      await fiche('Lernende Test');
+      const { textContent } = ouvrirLePanneau(nomDeSuppression('Lernende Test', PASSKEY_AUTRE));
+      cleanup();
+      return textContent;
+    };
+
+    expect(await panneau(1)).toContain(T.retirer_passkey_un_appareil);
+    expect(await panneau(0)).not.toContain('connecté');
+  });
+
+  it('admin_garde_la_derniere_passkey_du_proprietaire', async () => {
+    afficher();
+
+    // Le bouton manque et l'écran dit pourquoi (AD1-D5) ; de deux, chacune se retire.
+    const chef = await fiche('Propriétaire Test');
+    expect(within(chef).getByText(T.passkey_derniere_proprietaire)).toBeTruthy();
+    expect(within(chef).queryByRole('button', { name: /^Retirer la passkey/ })).toBeNull();
+    cleanup();
+
+    serveur.personnes[0]?.passkeys?.push({ ...PASSKEY_AUTRE });
+    afficher();
+    const aDeux = await fiche('Propriétaire Test');
+    expect(within(aDeux).queryByText(T.passkey_derniere_proprietaire)).toBeNull();
+    expect(within(aDeux).getAllByRole('button', { name: /^Retirer la passkey/ })).toHaveLength(2);
   });
 
   it('admin_supporte_un_serveur_sans_passkeys', async () => {
@@ -421,24 +590,22 @@ describe('passkeys', () => {
 describe('suppression d’un compte', () => {
   it('admin_supprime_un_compte', async () => {
     afficher();
-    const lernende = await fiche('Lernende Test');
-    const supprimer = within(lernende).getByRole('button', {
-      name: `${T.supprimer_compte} : Lernende Test`,
-    });
-    expect(supprimer.textContent).toBe(T.supprimer_compte);
+    await fiche('Lernende Test');
 
-    // Un seul toucher ne supprime rien : le bouton dit ce qui sera effacé.
-    fireEvent.click(supprimer);
-    expect(supprimer.textContent).toBe(T.supprimer_compte_confirmer);
-    expect(serveur.appels).toEqual([]);
+    // Le panneau nomme la personne et dit ce qui est perdu.
+    const panneau = ouvrirLePanneau(`${T.supprimer_compte} : Lernende Test`);
+    expect(panneau.textContent).toContain('Supprimer le compte de Lernende Test ?');
+    expect(panneau.textContent).toContain(T.supprimer_compte_perte);
 
-    // Le second supprime le compte, et la liste est relue.
-    fireEvent.click(supprimer);
+    // Son bouton supprime le compte, et la liste est relue.
+    fireEvent.click(within(panneau).getByRole('button', { name: T.supprimer_compte_confirmer }));
     await waitFor(() =>
       expect(screen.queryByText('Lernende Test', { selector: 'strong' })).toBeNull(),
     );
     expect(serveur.appels).toEqual([`DELETE compte ${LERNENDE}`]);
     expect(await fiche('Propriétaire Test')).toBeTruthy();
+    // Sa fiche a disparu : la phrase est sous la liste.
+    await attendreLeFait('Le compte de Lernende Test est supprimé.');
   });
 
   it('admin_pas_de_suppression_pour_le_proprietaire', async () => {
@@ -481,16 +648,237 @@ describe('suppression d’un compte', () => {
     // La liste date d'avant : le serveur refuse un compte devenu celui du propriétaire.
     serveur.refuseLesComptes = true;
     afficher();
-    const supprimer = within(await fiche('Lernende Test')).getByRole('button', {
-      name: `${T.supprimer_compte} : Lernende Test`,
-    });
+    await fiche('Lernende Test');
+    const panneau = ouvrirLePanneau(`${T.supprimer_compte} : Lernende Test`);
 
-    fireEvent.click(supprimer);
-    fireEvent.click(supprimer);
+    fireEvent.click(within(panneau).getByRole('button', { name: T.supprimer_compte_confirmer }));
 
     expect((await screen.findByRole('alert')).textContent).toBe(t.erreur_proprietaire);
     expect(serveur.appels).toEqual([`DELETE compte ${LERNENDE}`]);
     expect(await fiche('Lernende Test')).toBeTruthy();
+  });
+});
+
+describe('droits et groupes', () => {
+  const DROIT_DU_GROUPE: Droit = {
+    id: 'd-groupe',
+    cours: COURS,
+    coursTitre: 'Cours Test',
+    sujet: { type: 'groupe', id: GROUPE },
+  };
+  const DROIT_DE_LERNENDE: Droit = {
+    ...DROIT_DU_GROUPE,
+    id: 'd-lernende',
+    sujet: { type: 'personne', id: LERNENDE },
+  };
+
+  /** Ajoute au groupe une seconde personne, sans droit à elle. */
+  function ajouterAuGroupe() {
+    serveur.personnes.push({
+      id: 'p-zweite',
+      nomAffiche: 'Zweite Test',
+      proprietaire: false,
+      groupes: [GROUPE],
+      droits: [],
+      nbAppareils: 0,
+    });
+  }
+
+  it('retirer_un_droit_dit_qui_perd_le_cours', async () => {
+    serveur.droits = [DROIT_DU_GROUPE];
+    ajouterAuGroupe();
+    afficher();
+    await screen.findByTestId('liste-droits');
+
+    const panneau = ouvrirLePanneau(`${T.retirer} : Cours Test, Groupe Test`);
+
+    expect(panneau.textContent).toContain('Fermer « Cours Test » à « Groupe Test » ?');
+    expect(panneau.textContent).toContain(
+      '2 personnes perdent ce cours : Lernende Test, Zweite Test.',
+    );
+    expect(panneau.textContent).toContain(T.progression_gardee);
+    fireEvent.click(within(panneau).getByRole('button', { name: T.retirer_droit_confirmer }));
+    await attendreLeFait('Le droit de « Groupe Test » sur « Cours Test » est retiré.');
+    expect(serveur.appels).toEqual(['DELETE droit d-groupe']);
+  });
+
+  it('retirer_un_droit_ne_compte_pas_qui_garde_le_cours', async () => {
+    serveur.droits = [DROIT_DU_GROUPE, DROIT_DE_LERNENDE];
+    ajouterAuGroupe();
+    afficher();
+    await screen.findByTestId('liste-droits');
+
+    expect(ouvrirLePanneau(`${T.retirer} : Cours Test, Groupe Test`).textContent).toContain(
+      '1 personne perd ce cours : Zweite Test.',
+    );
+    fireEvent.click(screen.getByRole('button', { name: t.annuler }));
+    const sien = ouvrirLePanneau(`${T.retirer} : Cours Test, Lernende Test`).textContent;
+    expect(sien).toContain(T.retirer_droit_sans_perte);
+    expect(sien).not.toContain(T.progression_gardee);
+  });
+
+  it('retirer_un_membre_dit_les_cours_perdus', async () => {
+    serveur.droits = [DROIT_DU_GROUPE];
+    afficher();
+    await screen.findByTestId('liste-groupes');
+
+    const panneau = ouvrirLePanneau(`${T.retirer} : Lernende Test, Groupe Test`);
+
+    expect(panneau.textContent).toContain('Retirer Lernende Test du groupe « Groupe Test » ?');
+    expect(panneau.textContent).toContain('Cette personne perd : Cours Test.');
+    expect(panneau.textContent).toContain(T.progression_gardee);
+    fireEvent.click(within(panneau).getByRole('button', { name: T.retirer_membre_confirmer }));
+    await attendreLeFait('Lernende Test n’est plus dans le groupe « Groupe Test ».');
+    expect(serveur.appels).toEqual([`DELETE membre ${GROUPE} ${LERNENDE}`]);
+  });
+
+  it('ajouter_un_membre_ouvrir_un_droit_et_creer_un_groupe_se_disent', async () => {
+    afficher();
+    await screen.findByTestId('liste-groupes');
+
+    fireEvent.change(screen.getByRole('combobox', { name: `${T.membre_choisir} (Groupe Test)` }), {
+      target: { value: PROPRIETAIRE },
+    });
+    fireEvent.click(screen.getByRole('button', { name: `${T.membre_ajouter} : Groupe Test` }));
+    await attendreLeFait('Propriétaire Test est dans le groupe « Groupe Test ».');
+
+    fireEvent.change(screen.getByRole('combobox', { name: T.droit_cours }), {
+      target: { value: COURS },
+    });
+    fireEvent.change(screen.getByRole('combobox', { name: T.droit_sujet }), {
+      target: { value: `groupe:${GROUPE}` },
+    });
+    fireEvent.click(screen.getByRole('button', { name: T.droit_ouvrir }));
+    await attendreLeFait('« Cours Test » est ouvert à « Groupe Test ».');
+
+    fireEvent.input(screen.getByRole('textbox', { name: T.groupe_nom }), {
+      target: { value: ' Neue Klasse ' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: T.groupe_creer }));
+    await attendreLeFait('Le groupe « Neue Klasse » est créé.');
+
+    expect(serveur.appels).toEqual([`POST membre ${GROUPE}`, 'POST droit', 'POST groupe']);
+  });
+
+  it('creer_une_invitation_se_dit', async () => {
+    serveur.droits = [DROIT_DU_GROUPE];
+    afficher();
+
+    // Le groupe unique est coché d'avance (AD3-D2).
+    fireEvent.click(await screen.findByRole('button', { name: T.inviter_creer }));
+
+    await attendreLeFait(T.inviter_prete);
+    expect(serveur.appels).toEqual(['POST invitation']);
+    expect(serveur.octroi).toEqual({ groupes: [GROUPE], cours: [] });
+
+    // Changer une case retire le lien : il ne donne pas ce qui est coché maintenant.
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Cours Test' }));
+    expect(screen.queryByText(T.inviter_prete)).toBeNull();
+  });
+
+  it('une_invitation_sans_cours_previent_avant', async () => {
+    afficher();
+    await screen.findByRole('button', { name: T.inviter_creer });
+
+    // Le groupe coché n'a aucun droit : le compte serait vide.
+    const panneau = ouvrirLePanneau(T.inviter_creer);
+    expect(panneau.textContent).toContain(T.inviter_sans_cours_perte);
+    fireEvent.click(within(panneau).getByRole('button', { name: T.inviter_sans_cours_confirmer }));
+
+    await attendreLeFait(T.inviter_prete);
+    expect(serveur.appels).toEqual(['POST invitation']);
+  });
+
+  it('les_invitations_en_attente_se_voient_et_s_annulent', async () => {
+    const expireLe = '2026-12-30T10:00:00.000Z';
+    serveur.invitations = [
+      { id: 'i-1', expireLe, groupes: [GROUPE, 'g-supprime'], cours: [COURS] },
+      { id: 'i-2', expireLe: '2026-12-31T10:00:00.000Z', groupes: [], cours: [] },
+    ];
+    afficher();
+
+    const [premiere, seconde] = within(await screen.findByTestId('liste-invitations')).getAllByRole(
+      'listitem',
+    );
+    if (premiere === undefined || seconde === undefined) throw new Error('invitations de test');
+    const echeance = `Valable jusqu’au ${formaterDate(expireLe, 'fr')}`;
+    expect(premiere.textContent).toContain(echeance);
+    // Un groupe supprimé depuis ne donne plus rien.
+    expect(premiere.textContent).toContain(
+      `${T.groupes_de} : Groupe Test${T.cours_de} : Cours Test`,
+    );
+    expect(seconde.textContent).toContain(`${T.groupes_de} : ${T.aucun}${T.cours_de} : ${T.aucun}`);
+
+    const nom = `${T.invitation_annuler} : ${echeance}`;
+    fireEvent.click(screen.getByRole('button', { name: nom }));
+    expect(serveur.appels).toEqual([]);
+    fireEvent.click(screen.getByRole('button', { name: `${t.confirmer} ${nom}` }));
+
+    await attendreLeFait(T.fait_invitation_annulee);
+    expect(serveur.appels).toEqual(['DELETE invitation i-1']);
+    expect(screen.queryByText(echeance)).toBeNull();
+  });
+
+  it('renommer_un_groupe', async () => {
+    afficher();
+    fireEvent.click(
+      await screen.findByRole('button', { name: `${T.groupe_renommer} : Groupe Test` }),
+    );
+    const champ = screen.getByRole('textbox', { name: T.groupe_nouveau_nom });
+    expect(champ).toHaveProperty('value', 'Groupe Test');
+
+    // Trop long : le message dit la limite, et rien ne part (AD3-D4).
+    fireEvent.input(champ, { target: { value: 'x'.repeat(61) } });
+    fireEvent.click(screen.getByRole('button', { name: t.enregistrer }));
+    expect(screen.getByRole('alert').textContent).toBe(T.groupe_nom_trop_long);
+    expect(T.groupe_nom_trop_long).toContain('60');
+    expect(serveur.appels).toEqual([]);
+
+    fireEvent.input(champ, { target: { value: 'Neue Klasse' } });
+    fireEvent.click(screen.getByRole('button', { name: t.enregistrer }));
+    await attendreLeFait('Le groupe s’appelle maintenant « Neue Klasse ».');
+    expect(serveur.appels).toEqual([`PATCH groupe ${GROUPE}`]);
+    expect(screen.queryByRole('textbox', { name: T.groupe_nouveau_nom })).toBeNull();
+    expect(screen.getByRole('button', { name: `${T.groupe_renommer} : Neue Klasse` })).toBeTruthy();
+  });
+
+  it('seul_un_groupe_sans_membre_ni_droit_se_supprime', async () => {
+    serveur.groupes.push({ id: 'g-vide', nom: 'Vide Test' }, { id: 'g-droit', nom: 'Droit Test' });
+    serveur.droits = [{ ...DROIT_DU_GROUPE, sujet: { type: 'groupe', id: 'g-droit' } }];
+    afficher();
+    await screen.findByTestId('liste-groupes');
+
+    const supprimer = (groupe: string) => `${T.groupe_supprimer} : ${groupe}`;
+    expect(screen.queryByRole('button', { name: supprimer('Groupe Test') })).toBeNull();
+    expect(screen.queryByRole('button', { name: supprimer('Droit Test') })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: supprimer('Vide Test') }));
+    fireEvent.click(
+      screen.getByRole('button', { name: `${t.confirmer} ${supprimer('Vide Test')}` }),
+    );
+
+    await attendreLeFait('Le groupe « Vide Test » est supprimé.');
+    expect(serveur.appels).toEqual(['DELETE groupe g-vide']);
+  });
+
+  it('serveur_d_avant_sans_invitations_ni_gestes_sur_les_groupes', async () => {
+    serveur.invitations = undefined;
+    afficher();
+    await screen.findByTestId('liste-groupes');
+
+    expect(screen.queryByText(T.invitations_titre)).toBeNull();
+    expect(screen.queryByText(T.groupes_aide)).toBeNull();
+    expect(screen.queryByRole('button', { name: `${T.groupe_renommer} : Groupe Test` })).toBeNull();
+  });
+
+  it('retirer_un_membre_qui_garde_ses_cours_le_dit', async () => {
+    serveur.droits = [DROIT_DU_GROUPE, DROIT_DE_LERNENDE];
+    afficher();
+    await screen.findByTestId('liste-groupes');
+
+    const { textContent } = ouvrirLePanneau(`${T.retirer} : Lernende Test, Groupe Test`);
+
+    expect(textContent).toContain(T.retirer_membre_sans_perte);
+    expect(textContent).not.toContain(T.progression_gardee);
   });
 });
 
@@ -501,6 +889,7 @@ describe('les erreurs signalées', () => {
     element: 'c1000001',
     fichier: 'essai/cartes.yaml',
     texte: 'Herz',
+    reponse: 'Organ im Brustkorb',
     total: 3,
     motifs: { autre: 1, reponse_fausse: 2 },
   };
@@ -521,6 +910,8 @@ describe('les erreurs signalées', () => {
 
     const [premier, second] = Array.from((await liste()).children);
     expect(premier.textContent).toContain('Herz');
+    expect(premier.textContent).toContain('Réponse attendue : Organ im Brustkorb');
+    expect(second.textContent).not.toContain('Réponse attendue');
     expect(premier.textContent).toContain('Cours Test · essai/cartes.yaml · c1000001');
     // Dans l'ordre des motifs.
     expect(Array.from(premier.querySelectorAll('ul li')).map((li) => li.textContent)).toEqual([
@@ -541,6 +932,65 @@ describe('les erreurs signalées', () => {
     await waitFor(() => expect(screen.queryByRole('button', traite)).toBeNull());
     expect(serveur.appels).toEqual([`DELETE signalements ${COURS} c1000001`]);
     expect((await liste()).children).toHaveLength(1);
+    await attendreLeFait('Les signalements de « Herz » sont effacés.');
+  });
+
+  /** Les titres des sections, dans l'ordre de l'écran, puis les liens du sommaire. */
+  const titres = () => screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent);
+  const sommaire = () =>
+    within(screen.getByRole('navigation', { name: T.admin_sommaire }))
+      .getAllByRole('link')
+      .map((lien) => lien.textContent);
+
+  it('les_erreurs_signalees_passent_en_tete_et_y_restent_une_fois_traitees', async () => {
+    serveur.signalements = [SIGNALE];
+    afficher();
+    await liste();
+    expect(titres()[0]).toBe(T.signalements_titre);
+    expect(sommaire()[0]).toBe(`${T.signalements_titre} (1)`);
+
+    fireEvent.click(within(await liste()).getByRole('button'));
+
+    expect(await screen.findByText(T.signalements_aucun)).toBeTruthy();
+    // La section ne part pas sous le doigt ; à l'ouverture suivante, elle est revenue en bas.
+    expect(titres()[0]).toBe(T.signalements_titre);
+    cleanup();
+    afficher();
+    await fiche('Lernende Test');
+    expect(titres()[4]).toBe(T.signalements_titre);
+  });
+
+  it('le_sommaire_mene_a_chaque_section', async () => {
+    const amener = vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(() => {});
+    afficher();
+    await fiche('Lernende Test');
+
+    expect(sommaire()).toEqual([
+      `${T.personnes_titre} (2)`,
+      T.inviter_titre,
+      `${T.groupes_titre} (1)`,
+      T.droits_titre,
+      `${T.signalements_titre} (0)`,
+    ]);
+    for (const [rang, lien] of screen
+      .getAllByRole('link')
+      .filter((a) => a.getAttribute('href')?.startsWith('#'))
+      .entries()) {
+      // Le clic est pris par l'écran : l'adresse ne change pas.
+      expect(fireEvent.click(lien)).toBe(false);
+      const titre = screen.getAllByRole('heading', { level: 3 })[rang];
+      expect(document.activeElement).toBe(titre);
+      expect(amener.mock.contexts.at(-1)).toBe(titre);
+    }
+  });
+
+  it('admin_devant_un_serveur_sans_reponse_attendue', async () => {
+    const { reponse: _, ...dAvant } = SIGNALE;
+    serveur.signalements = [dAvant];
+    afficher();
+
+    expect((await liste()).textContent).toContain('Herz');
+    expect((await liste()).textContent).not.toContain('Réponse attendue');
   });
 
   it('admin_dit_l_echec_de_traite_et_garde_l_element', async () => {

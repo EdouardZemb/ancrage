@@ -118,6 +118,14 @@ function fiche(page: Page, nom: string): Locator {
   return page.getByTestId('liste-personnes').getByRole('listitem').filter({ hasText: nom });
 }
 
+/** Ouvre la fiche d'une personne : fermée, elle ne montre que sa ligne (AD2-D1). */
+async function ouvrirLaFiche(laFiche: Locator): Promise<void> {
+  const boutons = laFiche.getByRole('button');
+  await expect(boutons).toHaveCount(0);
+  await laFiche.locator('summary').click();
+  await expect(boutons.first()).toBeVisible();
+}
+
 /** Les passkeys que l'administration montre dans la fiche d'une personne. */
 function passkeysDeLaFiche(laFiche: Locator): Locator {
   return laFiche.getByRole('list', { name: textesAdmin.passkeys_titre }).getByRole('listitem');
@@ -318,8 +326,8 @@ async function ongletDansLaMarge(page: Page, nom: string): Promise<void> {
 
 /**
  * Chaque faute du résultat de l'examen se lit sur toute la largeur : la question, la réponse
- * attendue, la réponse donnée et « Fehler melden », l'une sous l'autre. Une réponse longue ne serre pas les
- * autres, et ne déborde pas.
+ * attendue, la réponse donnée et « Fehler melden », l'une sous l'autre, avec la phrase d'avant pour une
+ * phrase de fiche qui y renvoie (V1-D5). Une réponse longue ne serre pas les autres, et ne déborde pas.
  */
 async function fautesSurTouteLaLargeur(page: Page, fautes: number): Promise<void> {
   const de = TEXTES_COURS.de;
@@ -329,15 +337,16 @@ async function fautesSurTouteLaLargeur(page: Page, fautes: number): Promise<void
   const largeurs = await table.evaluate((element) =>
     Array.from(element.children).map((ligne) => ({
       ligne: Math.round(ligne.getBoundingClientRect().width),
+      phrases: ligne.querySelectorAll(':scope > .contexte').length,
       cellules: Array.from(ligne.children).map((cellule) =>
         Math.round(cellule.getBoundingClientRect().width),
       ),
     })),
   );
   expect(largeurs).toHaveLength(fautes);
-  for (const { ligne, cellules } of largeurs) {
+  for (const { ligne, phrases, cellules } of largeurs) {
     expect(cellules, 'question, réponse attendue, réponse donnée, signaler').toEqual(
-      Array(4).fill(ligne),
+      Array(4 + phrases).fill(ligne),
     );
   }
 }
@@ -489,9 +498,7 @@ async function feuillesDansLaMarge(page: Page): Promise<void> {
   const de = TEXTES_COURS.de;
 
   await ouvrirOnglet(page, 'feuilles');
-  const unit1 = page
-    .locator('.cours .chap')
-    .filter({ has: page.locator('.num').getByText('1', { exact: true }) });
+  const unit1 = page.locator('.cours .chap').filter({ hasText: 'Arbeitsblatt 1 – ' });
   await expect(unit1).toHaveCount(1);
   await ongletDansLaMarge(page, 'Arbeitsblätter (liste)');
   await unit1
@@ -658,7 +665,26 @@ parcours('invitation_passkey_reconnexion_et_lien_de_secours', async ({ telephone
     await proprietaire.getByRole('button', { name: textesAdmin.inviter_creer }).click();
     invitation = await lienAffiche(proprietaire, `${origine}/invitation/`);
     await expect(proprietaire.getByTestId('partager')).toBeVisible();
+    const enAttente = proprietaire.getByTestId('liste-invitations').getByRole('listitem');
+    await expect(enAttente).toHaveCount(1);
+    await expect(enAttente).toContainText(COURS);
     await sansDefilementHorizontal(proprietaire);
+  });
+
+  await parcours.step('2 bis. un groupe se crée, se renomme et se supprime', async () => {
+    const bouton = (name: string) => proprietaire.getByRole('button', { name, exact: true });
+    await proprietaire.getByRole('textbox', { name: textesAdmin.groupe_nom }).fill('Groupe Essai');
+    await bouton(textesAdmin.groupe_creer).click();
+    await bouton(`${textesAdmin.groupe_renommer} : Groupe Essai`).click();
+    const nouveauNom = proprietaire.getByRole('textbox', { name: textesAdmin.groupe_nouveau_nom });
+    await nouveauNom.fill('groupe essai deux');
+    await bouton(fr.enregistrer).click();
+
+    const supprimer = `${textesAdmin.groupe_supprimer} : groupe essai deux`;
+    await bouton(supprimer).click();
+    await bouton(`${fr.confirmer} ${supprimer}`).click();
+    await expect(proprietaire.getByText('« groupe essai deux » est supprimé')).toBeFocused();
+    await expect(proprietaire.getByTestId('liste-groupes')).toHaveCount(0);
   });
 
   const lernende = await telephone('de-DE');
@@ -709,15 +735,13 @@ parcours('invitation_passkey_reconnexion_et_lien_de_secours', async ({ telephone
   await parcours.step('5. le propriétaire crée un lien de secours pour elle', async () => {
     // L'administration a été chargée avant que l'invitée ait un compte.
     await proprietaire.reload();
-    const fiche = proprietaire
-      .getByTestId('liste-personnes')
-      .getByRole('listitem')
-      .filter({ hasText: LERNENDE });
+    const sienne = fiche(proprietaire, LERNENDE);
+    await ouvrirLaFiche(sienne);
     // L'invitation lui a ouvert le cours, à elle nommément.
-    await expect(fiche).toContainText(`${textesAdmin.cours_de} : ${COURS}`);
+    await expect(sienne).toContainText(`${textesAdmin.cours_de} : ${COURS}`);
 
-    await fiche.getByRole('button', { name: `${textesAdmin.lien_secours} : ${LERNENDE}` }).click();
-    secours = await lienAffiche(fiche, `${origine}/lien/`);
+    await sienne.getByRole('button', { name: `${textesAdmin.lien_secours} : ${LERNENDE}` }).click();
+    secours = await lienAffiche(sienne, `${origine}/lien/`);
     await sansDefilementHorizontal(proprietaire);
   });
 
@@ -1027,6 +1051,7 @@ parcours('invitation_passkey_reconnexion_et_lien_de_secours', async ({ telephone
       await proprietaire.reload();
       const sienne = fiche(proprietaire, RENOMMEE);
       await expect(sienne).toContainText(`${textesAdmin.appareils_connectes} : 2`);
+      await ouvrirLaFiche(sienne);
       await expect(passkeysDeLaFiche(sienne)).toHaveCount(1);
       // Le nom accessible du bouton garde sa description au second temps (« Confirmer ? … »).
       const deconnecter = sienne.getByRole('button', {
@@ -1036,6 +1061,9 @@ parcours('invitation_passkey_reconnexion_et_lien_de_secours', async ({ telephone
       await expect(deconnecter).toHaveText(fr.confirmer);
       await deconnecter.click();
       await expect(sienne).toContainText(`${textesAdmin.appareils_connectes} : 0`);
+      // Le geste réussi se dit, et la phrase a le focus (AD2-D6).
+      const fait = formater(textesAdmin.fait_appareils, { nom: RENOMMEE });
+      await expect(sienne.getByText(fait)).toBeFocused();
 
       // Le réseau revient : la synchronisation est refusée (401), la session est dite expirée.
       await retourDuReseau(page);
@@ -1083,11 +1111,18 @@ parcours('invitation_passkey_reconnexion_et_lien_de_secours', async ({ telephone
 
     await ouvrirLeCompte(page, de.compte_lien, origine);
     await expect(titre(page, `${de.bonjour} ${RENOMMEE}`)).toBeVisible();
-    // Deux touchers (le nom accessible du bouton garde sa description au second temps).
+    // Un double toucher au même endroit n'ouvre que le panneau (AD1-D1) : le compte est toujours là.
     const supprimer = page.getByRole('button', { name: de.suppression_bouton });
-    await supprimer.click();
-    await expect(supprimer).toHaveText(de.suppression_confirmer);
-    await supprimer.click();
+    await supprimer.scrollIntoViewIfNeeded();
+    const place = await supprimer.boundingBox();
+    if (place === null) throw new Error('le bouton de suppression n’a pas de place à l’écran');
+    for (let toucher = 0; toucher < 2; toucher++) {
+      await page.touchscreen.tap(place.x + place.width / 2, place.y + place.height / 2);
+    }
+    const confirmer = page.getByRole('button', { name: de.suppression_confirmer });
+    await expect(confirmer).toBeInViewport({ ratio: 1 });
+    expect(await statutMoi(origine, session)).toBe(200);
+    await confirmer.click();
 
     // La page se recharge sur la connexion, qui confirme la suppression.
     await expect(page).toHaveURL(`${origine}/connexion?compte=supprime`);
@@ -1115,6 +1150,7 @@ parcours('invitation_passkey_reconnexion_et_lien_de_secours', async ({ telephone
 
   await parcours.step('18. l’administration montre les passkeys du propriétaire', async () => {
     const sienne = fiche(proprietaire, PROPRIETAIRE);
+    await ouvrirLaFiche(sienne);
     await expect(sienne.getByText(textesAdmin.passkeys_titre, { exact: true })).toBeVisible();
     // Celle qu'il a créée à l'étape 1.
     await expect(passkeysDeLaFiche(sienne)).toHaveCount(1);

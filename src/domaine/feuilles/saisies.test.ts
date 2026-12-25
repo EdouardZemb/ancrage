@@ -246,6 +246,18 @@ it('juger_ecarte_une_saisie_qui_n_a_plus_la_forme_de_l_element', () => {
   ]);
 });
 
+it('juger_trous_sans_liste_admet_une_variante', () => {
+  const corrigee = feuilleSansListe();
+  for (const { taches } of corrigee.parties) {
+    for (const tache of taches) {
+      if (tache.genre === 'trous') tache.phrases[0].variantes = [[], ['Ende unten']];
+    }
+  }
+  expect(
+    jugerLesSaisies(corrigee, saisies({ ymn0s16n: ['oberes-ende', 'Ende unten'] }), RIEN).jugees,
+  ).toEqual([{ unite: 'ymn0s16n', juste: true, reponduA: A }]);
+});
+
 it('juger_trous_avec_liste_un_mot_hors_liste_ecarte_un_trou_vide_faux', () => {
   expect(
     jugerLesSaisies(feuille(), saisies({ ymn0s16n: ['oberes Ende', 'Mitte'] }), RIEN).ecartees,

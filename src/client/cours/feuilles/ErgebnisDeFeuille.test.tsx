@@ -120,10 +120,10 @@ describe('ErgebnisDeFeuille', () => {
   it('ergebnis_dit_le_verdict_et_la_date_de_la_derniere_reponse', () => {
     const { container } = afficher();
     const juste = ligne(container, 'Was bedeutet hyper-?');
-    expect(verdict(juste)).toBe('Richtig · 2026-10-16');
+    expect(verdict(juste)).toBe('Richtig · 16.10.2026');
     expect(juste.querySelector('.pill')?.classList.contains('ok')).toBe(true);
     const faux = ligne(container, 'Die Milz filtert das Blut.');
-    expect(verdict(faux)).toBe('Falsch · 2026-10-15');
+    expect(verdict(faux)).toBe('Falsch · 15.10.2026');
     expect(faux.querySelector('.pill')?.classList.contains('ko')).toBe(true);
     const neuf = ligne(container, 'Herz');
     expect(verdict(neuf)).toBe('Noch nicht beantwortet');
@@ -207,7 +207,7 @@ describe('ErgebnisDeFeuille', () => {
 
       // La dernière réponse est juste, et la bonne réponse s'explique tout de même.
       const juste = ligne(container, 'Was bedeutet hyper-?');
-      expect(verdict(juste)).toBe('Richtig · 2026-10-16');
+      expect(verdict(juste)).toBe('Richtig · 16.10.2026');
       expect(lignesDe(juste)).toEqual(['Der Murmelkrat misst immer zu viel, also darüber.']);
       expect(juste.querySelectorAll('.explication')).toHaveLength(1);
       // Jamais répondue.
@@ -231,7 +231,7 @@ describe('ErgebnisDeFeuille', () => {
       );
 
       const li = ligne(container, 'Was bedeutet hyper-?');
-      expect(verdict(li)).toBe('Falsch · 2026-10-16');
+      expect(verdict(li)).toBe('Falsch · 16.10.2026');
       expect(lignesDe(li)).toEqual([
         'unter dem Mass – Darunter liegt nur der Grunwurm.',
         'schnell – Schnell ist der Zimbolwesp, nicht der Murmelkrat.',

@@ -2,7 +2,8 @@
  * « Fortschritt », la progression du cours, reprise du prototype (`renderStats`, H:2200-2216) sans
  * son « Neu anfangen » : le journal ne fait que grandir (invariant 5, décision 2), et rien ici ne le
  * remet à zéro. Dans l'ordre : les réponses des 14 derniers jours, avec le total, la série et ce
- * que chaque module a de réussi ; les 10 derniers examens, du plus récent au plus ancien ; la liste
+ * que chaque module a de réussi ; les 10 derniers examens, du plus récent au plus ancien, chacun avec ses
+ * fautes à relire (M15) ; la liste
  * des éléments rebelles (M6, `ListeDesRebelles`).
  *
  * Un module que le cours n'a pas n'a pas de total. Les examens ne sont filtrés par aucune unité :
@@ -10,10 +11,12 @@
  */
 import { useMemo } from 'preact/hooks';
 import { ajouterJours } from '../../../domaine/journal/temps.js';
-import { examensPasses, reponsesParJour, serie } from '../../../domaine/progression/etat.js';
+import { reponsesParJour, serie } from '../../../domaine/progression/etat.js';
+import { examensRelus } from '../../../domaine/progression/fautes-d-examen.js';
 import { reussis } from '../../../domaine/progression/statistiques.js';
 import { useCours } from '../contexte-cours.js';
 import { formater, formatsDuCours } from '../textes-cours.js';
+import { FautesDExamen } from './FautesDExamen.js';
 import { ListeDesRebelles } from './ListeDesRebelles.js';
 
 const JOURS_AFFICHES = 14;
@@ -37,7 +40,7 @@ export function Progression() {
   const f = formatsDuCours(cours.cours.langue);
   const parJour = useMemo(() => reponsesParJour(evenements), [evenements]);
   const examens = useMemo(
-    () => examensPasses(evenements).slice(-EXAMENS_AFFICHES).reverse(),
+    () => examensRelus(evenements).slice(-EXAMENS_AFFICHES).reverse(),
     [evenements],
   );
 
@@ -49,9 +52,10 @@ export function Progression() {
 
   // Le total de chaque module que le cours a, dans l'ordre du prototype (H:2209).
   const { morphologie, schemas, textes, exercices, examen } = cours;
+  const enChaine = serie(parJour, aujourdhui);
   const totaux = [
     formater(t.progression_antworten, { n: reponses }),
-    formater(t.progression_serie, { n: serie(parJour, aujourdhui) }),
+    enChaine === 1 ? t.progression_serie_1 : formater(t.progression_serie, { n: enChaine }),
   ];
   const modules: [ids: string[] | undefined, libelle: string, module?: string][] = [
     [morphologie?.mots.map(({ id }) => id), t.progression_mots, morphologie?.titre],
@@ -82,7 +86,7 @@ export function Progression() {
         <div class="days">
           {jours.map((jour) => {
             const n = parJour.get(jour) ?? 0;
-            const titre = formater(t.progression_jour, { jour: f.jourDuJournal(jour), n });
+            const titre = formater(t.progression_jour, { jour: f.date(jour), n });
             return (
               <div
                 key={jour}
@@ -110,22 +114,26 @@ export function Progression() {
           <h2>{t.progression_examens}</h2>
           {examens.length > 0 ? (
             <div class="table">
-              {examens.map(({ jour, resultat }, i) => (
-                <div key={`${i}|${jour}`}>
-                  <b>{f.jourDuJournal(jour)}</b>
-                  <span>
-                    {formater(t.progression_examen, {
-                      points: resultat.points,
-                      questions: resultat.questions,
-                      chapitres: resultat.chapitres,
-                      minutes: resultat.minutes,
-                    })}
-                  </span>
-                  <em style={{ color: couleurDeLaNote(resultat.note, examen?.noteSuffisante) }}>
-                    {formater(t.progression_note, { note: f.note(resultat.note) })}
-                  </em>
-                </div>
-              ))}
+              {examens.map((examenPasse, i) => {
+                const { jour, resultat } = examenPasse;
+                return (
+                  <div key={`${i}|${jour}`}>
+                    <b>{f.date(jour)}</b>
+                    <span>
+                      {formater(t.progression_examen, {
+                        points: resultat.points,
+                        questions: resultat.questions,
+                        chapitres: resultat.chapitres,
+                        minutes: resultat.minutes,
+                      })}
+                    </span>
+                    <em style={{ color: couleurDeLaNote(resultat.note, examen?.noteSuffisante) }}>
+                      {formater(t.progression_note, { note: f.note(resultat.note) })}
+                    </em>
+                    <FautesDExamen examen={examenPasse} />
+                  </div>
+                );
+              })}
             </div>
           ) : (
             <p class="muted">

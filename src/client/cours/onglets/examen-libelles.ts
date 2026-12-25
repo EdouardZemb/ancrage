@@ -2,52 +2,25 @@
  * Les libellés et les énoncés de « Prüfung » : des fonctions pures, de la question ou du groupe au
  * texte que l'écran montre (elles quittent `Examen.tsx`, 2b-D6).
  */
-import { numeroAffiche, numeroDeLUnite } from '../../../domaine/cours/manuels.js';
+import { nomDuChapitre, numeroDeLUnite } from '../../../domaine/cours/manuels.js';
 import type { CoursPrepare } from '../../../domaine/cours/prepare.js';
-import type {
-  CorrectionExamen,
-  Examen as ExamenComposee,
-  QuestionExamen,
-  ReponseExamen,
-} from '../../../domaine/seances/examen.js';
+import type { QuestionExamen } from '../../../domaine/seances/examen.js';
 import type { ElementTirable } from '../../../domaine/seances/feuilles.js';
 import { libelleDOption } from '../composants-cours.js';
 import { type CleTexteCours, formater } from '../textes-cours.js';
 
 export type Textes = Record<CleTexteCours, string>;
 
-/** Un examen remis : la correction, et la durée réelle en minutes. */
-export interface Remis {
-  correction: CorrectionExamen;
-  minutes: number;
-}
-
-/** Un examen commencé. `resultat` est vide jusqu'à la remise. */
-export interface Passage {
-  examen: ExamenComposee;
-  /** `reponses[i]` : l'indice de l'option choisie, la saisie, ou rien. */
-  reponses: ReponseExamen[];
-  indice: number;
-  /** Les instants (`Date.now()`) du début et de la fin du temps accordé ; sans chrono, `null`. */
-  debut: number;
-  echeance: number | null;
-  /** « Jetzt abgeben? » est affiché. Il l'est jusqu'à ce qu'on le refuse, comme `confirmEnd`. */
-  confirmer: boolean;
-  resultat: Remis | null;
-}
-
 /**
- * Le libellé du groupe d'un résultat : « Kapitel n », ou « Kapitel n · {manuel} » quand le chapitre
- * a un manuel (A2-D7), ou celui de l'onglet du module.
+ * Le libellé du groupe d'un résultat : le nom du chapitre (M17-D4), suivi de son manuel s'il en a un
+ * (A2-D7), ou celui de l'onglet du module.
  */
 export function libelleDuGroupe(groupe: string, cours: CoursPrepare, t: Textes): string {
   const chapitre = cours.chapitres.find(({ id }) => id === groupe);
   if (chapitre !== undefined) {
-    const n = numeroAffiche(chapitre);
+    const nom = nomDuChapitre(chapitre);
     const manuel = cours.manuels.find(({ id }) => id === chapitre.manuel);
-    return manuel === undefined
-      ? formater(t.examen_kapitel, { n })
-      : formater(t.examen_kapitel_manuel, { n, manuel: manuel.titre });
+    return manuel === undefined ? nom : `${nom} · ${manuel.titre}`;
   }
   switch (groupe) {
     case 'mots':

@@ -57,7 +57,7 @@ function proprietaire() {
   return { personne, ...connecter(personne) };
 }
 
-type Methode = 'GET' | 'HEAD' | 'POST' | 'DELETE';
+type Methode = 'GET' | 'HEAD' | 'POST' | 'PATCH' | 'DELETE';
 
 async function appeler(
   app: FastifyInstance,
@@ -82,6 +82,10 @@ function nombreDeLiens(): number {
 
 function lienDeLaBase(jeton: string, type: 'invitation' | 'connexion') {
   return depot.lienUtilisable(empreinte(jeton), type);
+}
+
+function demanderOptionsDInvitation(app: FastifyInstance, jeton: string) {
+  return appeler(app, 'POST', '/api/auth/invitation/options', { corps: { jeton } });
 }
 
 /** Le propriétaire demande un lien de secours pour une personne. */
@@ -146,11 +150,15 @@ function routesAdmin(cibles: {
   return [
     ['GET', '/api/admin/personnes', undefined],
     ['POST', '/api/admin/invitations', { cours: [ID_SOURCE] }],
+    ['GET', '/api/admin/invitations', undefined],
+    ['DELETE', '/api/admin/invitations/inconnue', undefined],
     ['POST', `/api/admin/personnes/${cibles.personne}/lien`, undefined],
     ['DELETE', `/api/admin/personnes/${cibles.personne}/sessions`, undefined],
     ['DELETE', urlPasskey(cibles.personne, cibles.passkey), undefined],
     ['GET', '/api/admin/groupes', undefined],
     ['POST', '/api/admin/groupes', { nom: 'Klasse Neu' }],
+    ['PATCH', `/api/admin/groupes/${cibles.groupe}`, { nom: 'Klasse Test' }],
+    ['DELETE', `/api/admin/groupes/${cibles.groupe}`, undefined],
     ['POST', `/api/admin/groupes/${cibles.groupe}/membres`, { personne: cibles.personne }],
     ['DELETE', `/api/admin/groupes/${cibles.groupe}/membres/${cibles.personne}`, undefined],
     ['GET', '/api/admin/autorisations', undefined],
@@ -315,7 +323,8 @@ describe("protection de l'administration", () => {
     );
 
     expect(reponses.map((r) => r.statusCode)).toEqual([
-      200, 200, 200, 204, 204, 200, 201, 204, 204, 200, 200, 204, 200, 204, 204, 400, 404, 409, 404,
+      200, 200, 200, 404, 200, 204, 204, 200, 201, 200, 409, 204, 204, 200, 200, 204, 200, 204, 204,
+      400, 404, 409, 404,
     ]);
     for (const reponse of reponses) {
       expect(reponse.headers['cache-control']).toBe('no-store');
@@ -364,6 +373,7 @@ describe('GET /api/admin/personnes', () => {
     // Exactement ces champs, dans l'ordre de création des comptes.
     expect(personnes.map((p) => Object.keys(p).sort())).toEqual(
       Array(4).fill([
+        'creeLe',
         'derniereActivite',
         'droits',
         'droitsDeGroupe',
@@ -387,6 +397,10 @@ describe('GET /api/admin/personnes', () => {
     expect(ligneLernende?.nbAppareils).toBe(2);
     expect(ligneMitglied).toMatchObject({ groupes: [groupeA.id], droits: [], nbAppareils: 1 });
     expect(ligneSansRien).toMatchObject({ groupes: [], droits: [], nbAppareils: 0 });
+    // De quoi distinguer deux personnes du même nom (AD3-D5).
+    expect(ligneMitglied).toMatchObject({
+      creeLe: new Date(T0.getTime() + 2 * UNE_MINUTE).toISOString(),
+    });
     expect(personnes[0]).toMatchObject({ groupes: [], droits: [], nbAppareils: 1 });
   });
 
@@ -624,6 +638,104 @@ describe('POST /api/admin/invitations', () => {
       [],
     ]);
     expect(nombreDeLiens()).toBe(0);
+  });
+});
+
+describe('invitations en attente', () => {
+  const lister = async (app: FastifyInstance, jeton: string) => {
+    const reponse = await appeler(app, 'GET', '/api/admin/invitations', { jeton });
+    expect(reponse.statusCode).toBe(200);
+    return {
+      brut: reponse.body,
+      liste: reponse.json() as {
+        id: string;
+        expireLe: string;
+        groupes: string[];
+        cours: string[];
+      }[],
+    };
+  };
+  const inviter = async (app: FastifyInstance, jeton: string, corps?: object) => {
+    const reponse = await appeler(app, 'POST', '/api/admin/invitations', { jeton, corps });
+    return jetonDuLien((reponse.json() as { lien: string }).lien, INVITATION_ATTENDUE);
+  };
+
+  it('listees_sans_le_lien_ni_son_empreinte', async () => {
+    const app = creerAppDeTest();
+    const chef = proprietaire();
+    const groupe = depot.creerGroupe('Klasse Test');
+    const jeton = await inviter(app, chef.jeton, { groupes: [groupe.id], cours: [ID_SOURCE] });
+    horloge.maintenant = new Date(T0.getTime() + UNE_MINUTE);
+    const seconde = await inviter(app, chef.jeton);
+
+    const { brut, liste } = await lister(app, chef.jeton);
+
+    const attendue = (apres: number, groupes: string[], cours: string[]) => ({
+      id: expect.stringMatching(/^[0-9a-f]{64}$/),
+      expireLe: new Date(T0.getTime() + SEPT_JOURS + apres).toISOString(),
+      groupes,
+      cours,
+    });
+    expect(liste).toStrictEqual([
+      attendue(0, [groupe.id], [ID_SOURCE]),
+      attendue(UNE_MINUTE, [], []),
+    ]);
+    for (const secret of [jeton, seconde]) {
+      expect(brut).not.toContain(secret);
+      expect(brut).not.toContain(empreinte(secret));
+    }
+  });
+
+  it('ni_utilisees_ni_expirees_ni_celle_d_un_proprietaire_ni_un_lien_de_connexion', async () => {
+    const app = creerAppDeTest();
+    const chef = proprietaire();
+    const utilisee = await inviter(app, chef.jeton);
+    depot.consommerLien(empreinte(utilisee), 'invitation');
+    await appeler(app, 'POST', `/api/admin/personnes/${chef.personne.id}/lien`, {
+      jeton: chef.jeton,
+    });
+    const expireLe = new Date(T0.getTime() + UNE_MINUTE).toISOString();
+    depot.creerLien({
+      empreinte: empreinte(nouveauJeton()),
+      type: 'invitation',
+      proprietaire: true,
+      expireLe,
+    });
+    depot.creerLien({ empreinte: empreinte(nouveauJeton()), type: 'invitation', expireLe });
+
+    // Une seule attend ; à son échéance, elle n'attend plus.
+    expect((await lister(app, chef.jeton)).liste.map((i) => i.expireLe)).toEqual([expireLe]);
+    horloge.maintenant = new Date(expireLe);
+    expect((await lister(app, chef.jeton)).liste).toEqual([]);
+  });
+
+  it('annuler_en_retire_une_seule_et_son_lien_ne_s_ouvre_plus', async () => {
+    const app = creerAppDeTest();
+    const chef = proprietaire();
+    const annulee = await inviter(app, chef.jeton);
+    horloge.maintenant = new Date(T0.getTime() + UNE_MINUTE);
+    const gardee = await inviter(app, chef.jeton);
+    const id = (await lister(app, chef.jeton)).liste[0]?.id;
+    const annuler = () =>
+      appeler(app, 'DELETE', `/api/admin/invitations/${id}`, { jeton: chef.jeton });
+
+    expect((await annuler()).statusCode).toBe(204);
+
+    expect((await demanderOptionsDInvitation(app, annulee)).body).toBe(LIEN_INVALIDE);
+    expect((await demanderOptionsDInvitation(app, gardee)).statusCode).toBe(200);
+    const encore = await annuler();
+    expect(encore.statusCode).toBe(404);
+    expect(encore.body).toBe(INTROUVABLE);
+  });
+
+  it('l_empreinte_ne_sert_pas_d_identifiant', async () => {
+    const app = creerAppDeTest();
+    const chef = proprietaire();
+    const jeton = await inviter(app, chef.jeton);
+
+    const url = `/api/admin/invitations/${empreinte(jeton)}`;
+    expect((await appeler(app, 'DELETE', url, { jeton: chef.jeton })).statusCode).toBe(404);
+    expect(nombreDeLiens()).toBe(1);
   });
 });
 
@@ -915,21 +1027,73 @@ describe('groupes', () => {
     expect(sans.statusCode).toBe(404);
   });
 
-  it('nom_de_groupe_deja_pris_409', async () => {
+  it('nom_de_groupe_deja_pris_aux_majuscules_pres_409', async () => {
     const app = creerAppDeTest();
     const chef = proprietaire();
-    depot.creerGroupe('Klasse Test');
+    depot.creerGroupe('Klasse Übung');
 
-    for (const nom of ['Klasse Test', '  Klasse Test ']) {
+    for (const nom of [
+      'Klasse Übung',
+      '  Klasse Übung ',
+      'klasse übung',
+      'KLASSE ÜBUNG',
+      'Klasse U\u0308bung',
+    ]) {
       const reponse = await appeler(app, 'POST', '/api/admin/groupes', {
         jeton: chef.jeton,
         corps: { nom },
       });
-
       expect(reponse.statusCode, nom).toBe(409);
       expect(reponse.body, nom).toBe(NOM_DEJA_PRIS);
     }
     expect(depot.groupes()).toHaveLength(1);
+  });
+
+  it('renommer_un_groupe', async () => {
+    const app = creerAppDeTest();
+    const chef = proprietaire();
+    const { id } = depot.creerGroupe('Klasse A');
+    depot.creerGroupe('Klasse B');
+    const renommer = (nom: unknown, groupe = id) =>
+      appeler(app, 'PATCH', `/api/admin/groupes/${groupe}`, { jeton: chef.jeton, corps: { nom } });
+
+    const reponse = await renommer(' Klasse C ');
+    expect(reponse.statusCode).toBe(200);
+    expect(reponse.json()).toStrictEqual({ id, nom: 'Klasse C' });
+    // Le sien, aux majuscules près, n'est pas pris ; celui d'un autre l'est.
+    expect((await renommer('klasse c')).statusCode).toBe(200);
+    const pris = await renommer('klasse b');
+    expect(pris.statusCode).toBe(409);
+    expect(pris.body).toBe(NOM_DEJA_PRIS);
+    expect((await renommer('x'.repeat(61))).body).toBe(REQUETE);
+    expect((await renommer('Klasse D', 'groupe-inconnu')).statusCode).toBe(404);
+    expect(depot.groupes().map(({ nom }) => nom)).toEqual(['Klasse B', 'klasse c']);
+  });
+
+  it('supprimer_un_groupe_sans_membre_ni_droit', async () => {
+    const app = creerAppDeTest();
+    const chef = proprietaire();
+    const lernende = creerPersonne('Lernende Test');
+    const { id } = depot.creerGroupe('Klasse A');
+    const autre = depot.creerGroupe('Klasse B');
+    const supprimer = () =>
+      appeler(app, 'DELETE', `/api/admin/groupes/${id}`, { jeton: chef.jeton });
+    const attendreUtilise = async () => {
+      const refus = await supprimer();
+      expect(refus.statusCode).toBe(409);
+      expect(refus.body).toBe('{"erreur":"groupe_utilise"}');
+    };
+
+    depot.ajouterMembre(id, lernende.id);
+    await attendreUtilise();
+    depot.retirerMembre(id, lernende.id);
+    const droit = depot.autoriser({ cours: ID_SOURCE, sujet: { type: 'groupe', id } });
+    await attendreUtilise();
+    depot.retirerAutorisation(droit.id);
+
+    expect((await supprimer()).statusCode).toBe(204);
+    expect(depot.groupes().map((groupe) => groupe.id)).toEqual([autre.id]);
+    expect((await supprimer()).statusCode).toBe(404);
   });
 
   it('nom_de_groupe_invalide_400', async () => {
@@ -1228,6 +1392,25 @@ describe('DELETE /api/admin/personnes/:id/passkeys/:passkey', () => {
     const liste = await appeler(app, 'GET', '/api/admin/personnes', { jeton: chef.jeton });
     const personnes = liste.json() as { id: string; passkeys: unknown[] }[];
     expect(personnes.find((p) => p.id === lernende.id)?.passkeys).toEqual([]);
+  });
+
+  it('admin_garde_la_derniere_passkey_d_un_proprietaire', async () => {
+    const app = creerAppDeTest();
+    const chef = proprietaire();
+    ajouterPasskeyDeTest(depot, chef.personne, 'cle-a');
+    ajouterPasskeyDeTest(depot, chef.personne, 'cle-b');
+    const retirer = (cle: string) =>
+      appeler(app, 'DELETE', urlPasskey(chef.personne.id, cle), { jeton: chef.jeton });
+
+    // De deux, il en retire une ; la dernière lui reste, sinon il s'enfermerait dehors (AD1-D5).
+    expect((await retirer('cle-a')).statusCode).toBe(204);
+    const refus = await retirer('cle-b');
+
+    expect(refus.statusCode).toBe(409);
+    expect(refus.body).toBe('{"erreur":"derniere_passkey"}');
+    expect(depot.passkeysDe(chef.personne.id).map((p) => p.id)).toEqual(['cle-b']);
+    // Une clé inconnue reste inconnue, même quand il n'en reste qu'une.
+    expect((await retirer('cle-a')).statusCode).toBe(404);
   });
 
   it('admin_supprime_une_seule_passkey', async () => {

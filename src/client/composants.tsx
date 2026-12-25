@@ -1,10 +1,10 @@
 /*
  * Les petits composants que plusieurs écrans partagent : un lien interne, le message d'un échec,
- * un bouton d'action à confirmer, l'affichage d'un lien à usage unique avec son bouton de
- * partage, et le filet qui retient une erreur d'affichage.
+ * un bouton d'action à confirmer, un geste grave et son panneau, l'affichage d'un lien à usage
+ * unique avec son bouton de partage, et le filet qui retient une erreur d'affichage.
  */
 import { Component, type ComponentChildren } from 'preact';
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useId, useRef, useState } from 'preact/hooks';
 import { naviguer } from './routeur.js';
 import type { CleTexte, Langue } from './textes.js';
 
@@ -55,10 +55,10 @@ export function MessageErreur(props: { message: string | undefined }) {
 const DELAI_CONFIRMATION_MS = 5000;
 
 /**
- * Le bouton d'une action qui ne se défait pas, en deux temps : le premier toucher le change en
- * « Confirmer ? », le second, dans les 5 secondes, lance l'action. Passé ce délai, le bouton
- * revient à son état de départ. Pas de `window.confirm` : sa boîte bloque la page (et les tests
- * de bout en bout).
+ * Le bouton d'une action à confirmer, en deux temps, au même endroit : le premier toucher le change
+ * en « Confirmer ? », le second, dans les 5 secondes, lance l'action. Passé ce délai, le bouton
+ * revient à son état de départ. Un geste grave prend `ActionProtegee`. Pas de `window.confirm` : sa
+ * boîte bloque la page (et les tests de bout en bout).
  */
 export function BoutonConfirme(props: {
   libelle: string;
@@ -98,6 +98,107 @@ export function BoutonConfirme(props: {
     >
       {aConfirmer ? props.confirmer : props.libelle}
     </button>
+  );
+}
+
+/** Le temps d'un double toucher : rien ne bouge à l'écran avant, sous le doigt. */
+const DELAI_DOUBLE_TOUCHER_MS = 600;
+
+/**
+ * Un geste grave (AD1-D1) : le bouton reste à sa place et ouvre dessous un panneau, qui nomme ce qui
+ * est touché, dit ce qui est perdu, et porte seul le bouton de l'action. Toucher deux fois le premier
+ * bouton ne lance donc rien, et le panneau ne se ferme pas tout seul.
+ *
+ * Le focus va à « Annuler », sans défilement ; le panneau n'est amené à l'écran qu'une fois passé le
+ * temps d'un double toucher, sinon le bouton rouge pourrait venir sous le doigt (AD1-D2).
+ */
+export function ActionProtegee(props: {
+  libelle: string;
+  /** Le nom du premier bouton pour les lecteurs d'écran : l'action et ce qu'elle touche. */
+  description: string;
+  /** La question du panneau, qui nomme la personne ou la chose touchée. */
+  question: string;
+  /** Ce qui est perdu, et ce qui ne l'est pas : un paragraphe par phrase. */
+  consequences: readonly string[];
+  /** Le libellé du bouton qui lance l'action. */
+  confirmer: string;
+  annuler: string;
+  disabled?: boolean;
+  onConfirme: () => void;
+}) {
+  const [ouvert, setOuvert] = useState(false);
+  const bouton = useRef<HTMLButtonElement>(null);
+  const panneau = useRef<HTMLDivElement>(null);
+  const annuler = useRef<HTMLButtonElement>(null);
+  const idQuestion = useId();
+  const idConsequences = useId();
+
+  useEffect(() => {
+    if (!ouvert) {
+      return;
+    }
+    annuler.current?.focus({ preventScroll: true });
+    const minuterie = setTimeout(
+      () => panneau.current?.scrollIntoView({ block: 'nearest' }),
+      DELAI_DOUBLE_TOUCHER_MS,
+    );
+    return () => clearTimeout(minuterie);
+  }, [ouvert]);
+
+  const fermer = () => {
+    setOuvert(false);
+    bouton.current?.focus({ preventScroll: true });
+  };
+
+  return (
+    <>
+      <button
+        type="button"
+        class="secondaire"
+        ref={bouton}
+        disabled={props.disabled}
+        aria-label={props.description}
+        aria-expanded={ouvert}
+        onClick={() => setOuvert(true)}
+      >
+        {props.libelle}
+      </button>
+      {ouvert && (
+        // biome-ignore lint/a11y/useSemanticElements: un `fieldset` rassemble des champs, pas une question et ses deux boutons.
+        <div
+          class="panneau-grave"
+          role="group"
+          ref={panneau}
+          aria-labelledby={idQuestion}
+          aria-describedby={idConsequences}
+        >
+          <p id={idQuestion}>
+            <strong>{props.question}</strong>
+          </p>
+          <div id={idConsequences}>
+            {props.consequences.map((consequence) => (
+              <p key={consequence}>{consequence}</p>
+            ))}
+          </div>
+          <div class="actions">
+            <button type="button" class="secondaire" ref={annuler} onClick={fermer}>
+              {props.annuler}
+            </button>
+            <button
+              type="button"
+              class="secondaire a-confirmer"
+              disabled={props.disabled}
+              onClick={() => {
+                fermer();
+                props.onConfirme();
+              }}
+            >
+              {props.confirmer}
+            </button>
+          </div>
+        </div>
+      )}
+    </>
   );
 }
 
@@ -163,9 +264,20 @@ export function LienAPartager(props: {
   t: LibellesPartage;
   /** Une phrase au-dessus du lien : à qui il sert, combien de temps. */
   consigne?: string;
+  /** La consigne dit que le geste a réussi : elle s'annonce et reçoit le focus (AD2-D6). */
+  annoncer?: boolean;
 }) {
+  const consigne = useRef<HTMLParagraphElement>(null);
   const [message, setMessage] = useState<string | undefined>();
   const peutPartager = typeof navigator.share === 'function';
+  const { annoncer = false } = props;
+
+  // Au montage seulement : l'appelant donne une `key` neuve à chaque lien.
+  useEffect(() => {
+    if (annoncer) {
+      consigne.current?.focus();
+    }
+  }, [annoncer]);
 
   const partager = async () => {
     setMessage(undefined);
@@ -190,7 +302,14 @@ export function LienAPartager(props: {
 
   return (
     <div class="partage">
-      {props.consigne !== undefined && <p>{props.consigne}</p>}
+      {props.consigne !== undefined &&
+        (annoncer ? (
+          <p role="status" tabIndex={-1} ref={consigne}>
+            {props.consigne}
+          </p>
+        ) : (
+          <p>{props.consigne}</p>
+        ))}
       <code class="lien-genere" data-testid="lien-genere">
         {props.lien}
       </code>

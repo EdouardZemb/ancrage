@@ -11,17 +11,20 @@
  * Les identifiants d'un corps de requête qui ne désignent rien (un cours qui n'est pas chargé, une
  * personne ou un groupe inconnus) donnent 400 `requete` ; ceux du chemin, 404 `introuvable`. Les
  * liens ne sont rendus qu'une fois, par la réponse qui les crée, et ne sont jamais journalisés. Les
- * réponses ne se mettent jamais en cache.
+ * réponses ne se mettent jamais en cache. Une invitation qui attend se liste et s'annule, par un
+ * identifiant qui ne dit rien de son lien (AD3-D1).
  *
  * Le propriétaire peut supprimer le compte d'une personne, jamais le sien ni un autre compte de
  * propriétaire : 409 `proprietaire` (1e-D4). Il voit les passkeys de chaque personne et peut en
- * supprimer une, même la dernière : la personne en recrée une avec un lien (1e-D8). Un lien de
- * secours annule le lien de connexion précédent de la personne (1e-D7).
+ * supprimer une, même la dernière, sauf celle d'un propriétaire (AD1-D5) : la personne en recrée une
+ * avec un lien (1e-D8). Un lien de secours annule le lien de connexion précédent de la personne
+ * (1e-D7).
  */
 import type { FastifyPluginAsync } from 'fastify';
 import * as z from 'zod';
 import type { Autorisation } from '../domaine/acces.js';
 import type { Cours } from '../domaine/contenu/modele.js';
+import { memeNom, NOM_GROUPE_MAX } from '../domaine/nom-affiche.js';
 import {
   droitsDeGroupe,
   INTROUVABLE,
@@ -29,12 +32,7 @@ import {
   personneConnectee,
 } from './acces/index.js';
 import type { Base } from './base/base.js';
-import {
-  type AutorisationEnregistree,
-  type Depot,
-  estViolationUnicite,
-  type SessionEnregistree,
-} from './comptes/depot.js';
+import type { AutorisationEnregistree, Depot, SessionEnregistree } from './comptes/depot.js';
 import { creerEmetteurDeLiens } from './comptes/liens.js';
 import { nomAffichable } from './comptes/routes-auth.js';
 import { fermerSession, sessionValide } from './comptes/session.js';
@@ -54,8 +52,9 @@ const CLASSEE_PROPRIETAIRE = { config: { acces: 'proprietaire' } } as const;
 const REQUETE = { erreur: 'requete' };
 const NOM_DEJA_PRIS = { erreur: 'nom_deja_pris' };
 const PROPRIETAIRE = { erreur: 'proprietaire' };
+const GROUPE_UTILISE = { erreur: 'groupe_utilise' };
+const DERNIERE_PASSKEY = { erreur: 'derniere_passkey' };
 
-const NOM_GROUPE_MAX = 60;
 const IDENTIFIANTS_MAX = 100;
 // Un identifiant de cours (8 caractères) ou un UUID (36) : large, sans rien laisser passer d'énorme.
 const identifiant = z.string().min(1).max(64);
@@ -86,6 +85,14 @@ export const routesAdmin: FastifyPluginAsync<OptionsRoutesAdmin> = async (routes
 
   function groupeExiste(id: string): boolean {
     return depot.groupes().some((groupe) => groupe.id === id);
+  }
+
+  /**
+   * Vrai si un autre groupe porte ce nom, aux majuscules près (AD3-D4). La lecture et l'écriture se
+   * suivent sans attente : aucune autre requête ne s'intercale.
+   */
+  function nomDeGroupePris(nom: string, sauf?: string): boolean {
+    return depot.groupes().some((groupe) => groupe.id !== sauf && memeNom(groupe.nom, nom));
   }
 
   function sujetExiste(sujet: Autorisation['sujet']): boolean {
@@ -130,6 +137,8 @@ export const routesAdmin: FastifyPluginAsync<OptionsRoutesAdmin> = async (routes
       return {
         id: personne.id,
         nomAffiche: personne.nomAffiche,
+        // De quoi distinguer deux personnes du même nom (AD3-D5).
+        creeLe: personne.creeLe,
         proprietaire: personne.proprietaire,
         groupes,
         // Les droits qu'elle a elle-même, pas ceux que ses groupes lui donnent.
@@ -191,16 +200,23 @@ export const routesAdmin: FastifyPluginAsync<OptionsRoutesAdmin> = async (routes
   );
 
   // Même la dernière passkey : contrairement à la personne (`DELETE /api/moi/passkeys/:id`), le
-  // propriétaire peut retirer une clé perdue ou volée, puis donner un lien de secours (1e-D8). Une
-  // clé qui n'est pas à cette personne répond comme une clé inconnue.
+  // propriétaire peut retirer une clé perdue ou volée, puis donner un lien de secours (1e-D8). Sauf
+  // celle d'un propriétaire, le sien compris : personne ne pourrait plus lui donner ce lien (AD1-D5).
+  // Une clé qui n'est pas à cette personne répond comme une clé inconnue, avant tout autre refus.
   routes.delete(
     '/api/admin/personnes/:id/passkeys/:passkey',
     CLASSEE_PROPRIETAIRE,
     async (requete, reponse) => {
       const { id, passkey } = requete.params as { id: string; passkey: string };
-      if (!depot.supprimerPasskey(passkey, id)) {
+      // La lecture et la suppression se suivent sans attente, comme pour la personne elle-même.
+      const passkeys = depot.passkeysDe(id);
+      if (!passkeys.some((candidate) => candidate.id === passkey)) {
         return reponse.code(404).send(INTROUVABLE);
       }
+      if (passkeys.length === 1 && depot.personne(id)?.proprietaire) {
+        return reponse.code(409).send(DERNIERE_PASSKEY);
+      }
+      depot.supprimerPasskey(passkey, id);
       return reponse.code(204).send();
     },
   );
@@ -222,6 +238,25 @@ export const routesAdmin: FastifyPluginAsync<OptionsRoutesAdmin> = async (routes
     return { lien: liens.invitation(personneConnectee(requete).id, { groupes, cours }) };
   });
 
+  // Celles qui attendent : jamais le lien ni son empreinte, seulement de quoi les reconnaître et les
+  // annuler (AD3-D1).
+  routes.get('/api/admin/invitations', CLASSEE_PROPRIETAIRE, async () =>
+    depot.invitationsEnAttente().map(({ id, expireLe, octroi: { groupes, cours } }) => ({
+      id,
+      expireLe,
+      groupes,
+      cours,
+    })),
+  );
+
+  routes.delete('/api/admin/invitations/:id', CLASSEE_PROPRIETAIRE, async (requete, reponse) => {
+    const { id } = requete.params as { id: string };
+    if (!depot.annulerInvitation(id)) {
+      return reponse.code(404).send(INTROUVABLE);
+    }
+    return reponse.code(204).send();
+  });
+
   // --- Groupes ---
 
   routes.get('/api/admin/groupes', CLASSEE_PROPRIETAIRE, async () =>
@@ -233,15 +268,39 @@ export const routesAdmin: FastifyPluginAsync<OptionsRoutesAdmin> = async (routes
     if (!corps.success) {
       return reponse.code(400).send(REQUETE);
     }
-    try {
-      const { id, nom } = depot.creerGroupe(corps.data.nom);
-      return reponse.code(201).send({ id, nom });
-    } catch (erreur) {
-      if (estViolationUnicite(erreur)) {
-        return reponse.code(409).send(NOM_DEJA_PRIS);
-      }
-      throw erreur;
+    if (nomDeGroupePris(corps.data.nom)) {
+      return reponse.code(409).send(NOM_DEJA_PRIS);
     }
+    const { id, nom } = depot.creerGroupe(corps.data.nom);
+    return reponse.code(201).send({ id, nom });
+  });
+
+  routes.patch('/api/admin/groupes/:id', CLASSEE_PROPRIETAIRE, async (requete, reponse) => {
+    const { id } = requete.params as { id: string };
+    if (!groupeExiste(id)) {
+      return reponse.code(404).send(INTROUVABLE);
+    }
+    const corps = corpsGroupe.safeParse(requete.body);
+    if (!corps.success) {
+      return reponse.code(400).send(REQUETE);
+    }
+    if (nomDeGroupePris(corps.data.nom, id)) {
+      return reponse.code(409).send(NOM_DEJA_PRIS);
+    }
+    depot.renommerGroupe(id, corps.data.nom);
+    return { id, nom: corps.data.nom };
+  });
+
+  routes.delete('/api/admin/groupes/:id', CLASSEE_PROPRIETAIRE, async (requete, reponse) => {
+    const { id } = requete.params as { id: string };
+    const resultat = depot.supprimerGroupe(id);
+    if (resultat === 'introuvable') {
+      return reponse.code(404).send(INTROUVABLE);
+    }
+    if (resultat === 'utilise') {
+      return reponse.code(409).send(GROUPE_UTILISE);
+    }
+    return reponse.code(204).send();
   });
 
   routes.post('/api/admin/groupes/:id/membres', CLASSEE_PROPRIETAIRE, async (requete, reponse) => {

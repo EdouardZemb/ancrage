@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { NOM_AFFICHE_MAX, nomAfficheValide, nomValide } from './nom-affiche.js';
+import { memeNom, NOM_AFFICHE_MAX, nomAfficheValide, nomValide } from './nom-affiche.js';
 
 /*
  * Les caractères invisibles s'écrivent ici par leur échappement, jamais tels quels : bruts, ils ne
@@ -95,4 +95,10 @@ describe('nomValide', () => {
     expect(nomValide('Klasse\u{3164}', 60)).toBeUndefined();
     expect(nomValide('Klasse\u{200C}A', 60)).toBe('Klasse\u{200C}A');
   });
+});
+
+it('meme_nom_aux_majuscules_et_a_l_ecriture_des_accents_pres', () => {
+  expect(memeNom('Klasse \u{DC}bung', 'KLASSE U\u{308}BUNG')).toBe(true);
+  expect(memeNom('Klasse A', 'Klasse B')).toBe(false);
+  expect(memeNom('Übung', 'Ubung')).toBe(false);
 });

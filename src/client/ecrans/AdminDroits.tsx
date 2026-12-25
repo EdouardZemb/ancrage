@@ -3,14 +3,34 @@
  * ou un groupe, leur retrait et leur ouverture (elle quitte `Admin.tsx`, 2b-D6).
  */
 import { useState } from 'preact/hooks';
+import { personnesQuiPerdent } from '../../domaine/cours-perdus.js';
 import { appeler } from '../api.js';
-import { MessageErreur } from '../composants.js';
-import { useAgir } from '../contexte.js';
-import { type Droit, LIBELLES, type PropsSection, T, type TypeSujet } from './admin-commun.js';
+import { ActionProtegee, MessageErreur } from '../composants.js';
+import { formater } from '../cours/textes-cours.js';
+import {
+  type Donnees,
+  type Droit,
+  LIBELLES,
+  type PropsSection,
+  T,
+  type TypeSujet,
+} from './admin-commun.js';
+import { MessageFait, useGeste } from './gestes-admin.js';
+
+/** Qui n'aura plus le cours de ce droit, et ce que devient la progression (AD1-D4). */
+function consequencesDuRetrait(droit: Droit, donnees: Donnees): string[] {
+  const perdantes = personnesQuiPerdent(droit, donnees.personnes, donnees.droits);
+  if (perdantes.length === 0) {
+    return [T.retirer_droit_sans_perte];
+  }
+  const noms = perdantes.map(({ nomAffiche }) => nomAffiche).join(', ');
+  const modele = perdantes.length === 1 ? T.retirer_droit_perte_une : T.retirer_droit_perte;
+  return [formater(modele, { n: perdantes.length, noms }), T.progression_gardee];
+}
 
 export function SectionDroits({ donnees, recharger }: PropsSection) {
-  const action = useAgir(recharger, LIBELLES);
-  const { agir } = action;
+  const action = useGeste(recharger);
+  const { faire } = action;
   const [cours, setCours] = useState('');
   // « personne:<id> » ou « groupe:<id> » : un seul choix pour les deux sortes de sujets.
   const [sujet, setSujet] = useState('');
@@ -29,10 +49,15 @@ export function SectionDroits({ donnees, recharger }: PropsSection) {
     const separateur = sujet.indexOf(':');
     const type = sujet.slice(0, separateur) as TypeSujet;
     const id = sujet.slice(separateur + 1);
-    void agir(async () => {
-      await appeler('POST', '/api/admin/autorisations', { cours, sujet: { type, id } });
-      setSujet('');
-    });
+    const titre = donnees.cours.find((unCours) => unCours.id === cours)?.titre ?? cours;
+    const nom = (type === 'personne' ? nomsPersonnes : nomsGroupes).get(id) ?? T.sujet_inconnu;
+    void faire(
+      async () => {
+        await appeler('POST', '/api/admin/autorisations', { cours, sujet: { type, id } });
+        setSujet('');
+      },
+      formater(T.fait_droit_ouvert, { cours: titre, sujet: nom }),
+    );
   };
 
   const droits = [...donnees.droits].sort(
@@ -58,19 +83,28 @@ export function SectionDroits({ donnees, recharger }: PropsSection) {
               <p class="detail">
                 {nomDuSujet(droit)} <span class="badge">{T[`sujet_${droit.sujet.type}`]}</span>
               </p>
-              <button
-                type="button"
-                class="secondaire"
+              <ActionProtegee
+                libelle={T.retirer}
+                description={`${T.retirer} : ${titreDuCours(droit)}, ${nomDuSujet(droit)}`}
+                question={formater(T.retirer_droit_question, {
+                  cours: titreDuCours(droit),
+                  sujet: nomDuSujet(droit),
+                })}
+                consequences={consequencesDuRetrait(droit, donnees)}
+                confirmer={T.retirer_droit_confirmer}
+                annuler={LIBELLES.annuler}
                 disabled={action.occupe}
-                aria-label={`${T.retirer} : ${titreDuCours(droit)}, ${nomDuSujet(droit)}`}
-                onClick={() =>
-                  agir(() =>
-                    appeler('DELETE', `/api/admin/autorisations/${encodeURIComponent(droit.id)}`),
+                onConfirme={() =>
+                  faire(
+                    () =>
+                      appeler('DELETE', `/api/admin/autorisations/${encodeURIComponent(droit.id)}`),
+                    formater(T.fait_droit_retire, {
+                      cours: titreDuCours(droit),
+                      sujet: nomDuSujet(droit),
+                    }),
                   )
                 }
-              >
-                {T.retirer}
-              </button>
+              />
             </li>
           ))}
         </ul>
@@ -124,6 +158,7 @@ export function SectionDroits({ donnees, recharger }: PropsSection) {
         </button>
       </form>
       <MessageErreur message={action.erreur} />
+      <MessageFait fait={action.fait} />
     </section>
   );
 }

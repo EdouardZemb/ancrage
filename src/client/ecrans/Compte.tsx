@@ -3,11 +3,13 @@ import { nomAfficheValide } from '../../domaine/nom-affiche.js';
 import { listerCours, modifierMoi } from '../api.js';
 import { LienInterne, MessageErreur } from '../composants.js';
 import { useAction, useApp, useChargement } from '../contexte.js';
+import { formater } from '../cours/textes-cours.js';
 import { ToutesLesNouveautes } from '../EncartNouveautes.js';
 import { signalerNom } from '../passkeys-signal.js';
 import { cheminDOuverture } from '../routeur.js';
 import { declarerSeance } from '../seance.js';
 import { LANGUES, type Langue } from '../textes.js';
+import { lireSignalements } from './admin-commun.js';
 import { ChoixApparence } from './CompteApparence.js';
 import { SectionDeconnexion, useDeconnexion } from './CompteDeconnexion.js';
 import { SectionDonnees, useActionDonnees } from './CompteDonnees.js';
@@ -44,6 +46,12 @@ export function Compte() {
   // La liste nomme la personne affichée : sous la session d'une autre, le serveur ne rend rien
   // (R36), et l'application passe en reconnexion.
   const cours = useChargement(async () => (moi === undefined ? [] : listerCours(moi.id)));
+  // Pour le propriétaire, le nombre d'éléments signalés (AD2-D3). Un échec se tait : l'administration
+  // le dira. Le compte d'une autre personne ne demande rien.
+  const signales = useChargement(async () =>
+    moi?.proprietaire ? (await lireSignalements()).length : 0,
+  );
+  const nbSignales = signales.donnees ?? 0;
   // Le nom, la déconnexion et les données ont chacun leur message d'échec, sous leurs boutons.
   const nomAction = useAction();
   const deconnexion = useDeconnexion();
@@ -118,7 +126,21 @@ export function Compte() {
 
       <nav class="menu" aria-label="ancrage">
         <LienInterne vers="/appareils">{t.appareils_titre}</LienInterne>
-        {moi.proprietaire && <LienInterne vers="/admin">{t.admin_lien}</LienInterne>}
+        {moi.proprietaire && (
+          <LienInterne vers="/admin">
+            {t.admin_lien}
+            {nbSignales > 0 && (
+              <>
+                {' '}
+                <span class="badge">
+                  {nbSignales === 1
+                    ? t.admin_signalements_un
+                    : formater(t.admin_signalements, { n: nbSignales })}
+                </span>
+              </>
+            )}
+          </LienInterne>
+        )}
       </nav>
 
       <section aria-labelledby="titre-nom">

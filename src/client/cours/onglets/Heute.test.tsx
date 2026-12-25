@@ -131,7 +131,7 @@ function cleDe(contexte: ContexteCours): string {
 /** La mémoire de l'onglet, amorcée avec une file écrite à la main : le premier élément est posé. */
 function amorcer(contexte: ContexteCours, memoire: Map<string, unknown>, ids: string[]): void {
   const file = ids.map((id) => posable(contexte, id));
-  const seance: SeanceDuJour = { file, revenus: [], faites: 0, justes: 0 };
+  const seance: SeanceDuJour = { file, revenus: [], manques: [], faites: 0, justes: 0 };
   const etat: EtatDeHeute = {
     cle: cleDe(contexte),
     seance,
@@ -460,21 +460,19 @@ describe('Heute', () => {
     expect(progression()).toContain('0 beantwortet');
   });
 
-  it('la_fin_sans_rien_de_du_dit_la_journee_faite_et_mene_a_l_apercu', () => {
+  it('la_fin_sans_rien_de_du_dit_la_journee_faite_et_a_demain_sans_bouton', () => {
     const memoire = new Map<string, unknown>();
     const contexte = contexteDe({ memoire });
     finirLaSeanceDeHerz(contexte, memoire);
     expect(screen.getByText(t.heute_fertig)).toBeTruthy();
     expect(screen.getByText(t.heute_rien_suite)).toBeTruthy();
     expect(screen.queryByText(/Noch \d+ fällig/)).toBeNull();
-    expect(screen.queryByRole('button', { name: t.heute_encore })).toBeNull();
-
-    cliquer(t.heute_vers_apercu);
-
-    expect(contexte.aller).toHaveBeenCalledWith('apercu');
+    expect(t.heute_fertig).toContain('Bis morgen!');
+    // La journée s'arrête là (M16-D6) : ni ronde de plus, ni envoi vers l'aperçu.
+    expect(screen.queryByRole('button')).toBeNull();
   });
 
-  it('le_resultat_compte_les_elements_un_manque_puis_reussi_donne_un_sur_un', () => {
+  it('le_resultat_dit_le_premier_coup_et_a_part_ce_qui_est_juste_au_retour', () => {
     const { contexte } = poserLaCarteSeule();
 
     cliquer(t.cartes_retourner);
@@ -483,8 +481,7 @@ describe('Heute', () => {
     cliquer(t.cartes_su);
 
     expect(contexte.enregistrer).toHaveBeenCalledTimes(2);
-    expect(screen.getByText(formater(t.heute_resultat, { justes: 1, faites: 1 }))).toBeTruthy();
-    expect(screen.getByText('1 von 1 richtig.')).toBeTruthy();
+    expect(screen.getByText('0 von 1 auf Anhieb richtig. 1 beim zweiten Mal.')).toBeTruthy();
   });
 
   it('l_ecran_de_fin_n_attend_pas_le_rangement_pour_les_dues', async () => {
@@ -628,7 +625,7 @@ describe('Heute', () => {
 
     cliquer(t.heute_arreter);
 
-    expect(screen.getByText('0 von 1 richtig.', { exact: false })).toBeTruthy();
+    expect(screen.getByText('0 von 1 auf Anhieb richtig.', { exact: false })).toBeTruthy();
     expect(screen.getByText(new RegExp(formater(t.heute_laisses_n, { n: 2 })))).toBeTruthy();
   });
 
@@ -1809,7 +1806,13 @@ describe('les_revisions', () => {
     const m = memoire();
     const contexte = contexteDe({ memoire: m, cours: leCours(), evenements: vues([HERZ]) });
     const revision = posable(contexte, HERZ);
-    const seance: SeanceDuJour = { file: [revision], revenus: [], faites: 0, justes: 0 };
+    const seance: SeanceDuJour = {
+      file: [revision],
+      revenus: [],
+      manques: [],
+      faites: 0,
+      justes: 0,
+    };
     m.set('heute', {
       cle: cleDe(contexte),
       seance,

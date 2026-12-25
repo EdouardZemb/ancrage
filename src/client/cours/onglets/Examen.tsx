@@ -4,6 +4,8 @@
  * en pouvant revenir en arrière, on remet l'examen après confirmation (ou quand le temps est
  * écoulé), puis on lit la note, les groupes et les fautes.
  *
+ * L'écran du cours garde le passage le temps d'un rechargement (M15, `passage-garde.ts`).
+ *
  * L'examen en cours vit dans l'écran du cours (`useEtatDOnglet`), comme la variable `exam` du
  * prototype : questions, réponses, question courante, échéance du chrono (un instant absolu) et
  * résultat survivent à un détour par un autre onglet. Le chrono se calcule depuis l'échéance : au
@@ -31,9 +33,11 @@ import {
   corrigerExamen,
   type Examen as ExamenComposee,
   elementDeQuestion,
+  type QuestionExamen,
   type ReponseExamen,
   reponseAttendue,
 } from '../../../domaine/seances/examen.js';
+import type { Passage, Remis } from '../../../domaine/seances/examen-garde.js';
 import { useTouches } from '../clavier.js';
 import { classeDeLaQuestion, focaliser } from '../composants-cours.js';
 import { CLE_EXAMEN, CLE_SEANCE_IMPOSEE, useCours } from '../contexte-cours.js';
@@ -43,14 +47,7 @@ import { examenEnCours } from '../seances-en-cours.js';
 import { formater, formatsDuCours } from '../textes-cours.js';
 import { Minuteur } from './ExamenMinuteur.js';
 import { MS_PAR_MINUTE, Reglages } from './ExamenReglages.js';
-import {
-  enonceDe,
-  etiquetteDe,
-  libelleDe,
-  libelleDuGroupe,
-  type Passage,
-  type Remis,
-} from './examen-libelles.js';
+import { enonceDe, etiquetteDe, libelleDe, libelleDuGroupe } from './examen-libelles.js';
 
 /** Les touches 1 à 4 choisissent la première à la quatrième option (H:2257). */
 const NUMEROS_D_OPTIONS = ['1', '2', '3', '4'];
@@ -173,6 +170,7 @@ function Epreuve(props: { passage: Passage; changer(passage: Passage): void; rem
 
       <div class="card" style={{ minHeight: '160px' }}>
         <span class="kind">{etiquetteDe(question, cours, t)}</span>
+        <Contexte question={question} />
         <span class={classeDeLaQuestion(enonce)}>{enonce}</span>
         {question.genre === 'schema' && (
           <DessinSchema schema={question.schema} cible={question.point} />
@@ -239,6 +237,12 @@ function Epreuve(props: { passage: Passage; changer(passage: Passage): void; rem
   );
 }
 
+/** La phrase d'avant, pour une phrase de fiche qui y renvoie (V1-D5) ; rien sinon. */
+function Contexte({ question }: { question: QuestionExamen }) {
+  if (question.genre !== 'feuille' || question.contexte === undefined) return null;
+  return <p class="contexte">{question.contexte}</p>;
+}
+
 /** Le résultat d'un examen remis (H:2030-2048). */
 function Resultat(props: { module: ModuleServiDe<'examen'>; remis: Remis; recommencer(): void }) {
   const { module, remis, recommencer } = props;
@@ -275,7 +279,7 @@ function Resultat(props: { module: ModuleServiDe<'examen'>; remis: Remis; recomm
       </div>
 
       <h2>{t.examen_nach_kapitel}</h2>
-      <div class="table">
+      <div class="table groupes">
         {[...correction.parGroupe].map(([groupe, { justes, total }]) => (
           <div key={groupe}>
             <b>{libelleDuGroupe(groupe, cours, t)}</b>
@@ -297,6 +301,7 @@ function Resultat(props: { module: ModuleServiDe<'examen'>; remis: Remis; recomm
           <div class="table fautes">
             {correction.fautes.map(({ question, donnee }, i) => (
               <div key={`${i}|${enonceDe(question, t)}`}>
+                <Contexte question={question} />
                 <b>{enonceDe(question, t)}</b>
                 <span>{libelleDe(question, reponseAttendue(question), t)}</span>
                 <em>{donnee === undefined ? SANS_REPONSE : libelleDe(question, donnee, t)}</em>

@@ -43,3 +43,9 @@ export function ditLaMemeChose(texte: string, definition: string, enEntier: bool
   if (enEntier && ![...nues].every((glose) => gloses.has(glose))) return false;
   return [...formesDuTerme(texte)].every((partie) => entieres.has(partie) || nues.has(partie));
 }
+
+/** Deux définitions ont une glose en commun : le sens de l'une est aussi celui de l'autre. */
+export function ontUneGloseCommune(a: string, b: string): boolean {
+  const gloses = glosesDe(b);
+  return [...glosesDe(a)].some((glose) => gloses.has(glose));
+}

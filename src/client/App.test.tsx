@@ -4,7 +4,11 @@
  * démarrage hors ligne, la session expirée, la connexion d'une autre personne et la déconnexion
  * (tâche 12, décisions 12 à 15).
  */
-import { startAuthentication, startRegistration } from '@simplewebauthn/browser';
+import {
+  browserSupportsWebAuthn,
+  startAuthentication,
+  startRegistration,
+} from '@simplewebauthn/browser';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/preact';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { valeursDeNoticeDExemple } from '../domaine/contenu/exemple.fixture.js';
@@ -55,6 +59,7 @@ vi.mock('./stockage/base-de-la-page.js', () => ({
 }));
 vi.mock('@simplewebauthn/browser', async (original) => ({
   ...(await original<typeof import('@simplewebauthn/browser')>()),
+  browserSupportsWebAuthn: vi.fn(() => true),
   startAuthentication: vi.fn(),
   startRegistration: vi.fn(),
 }));
@@ -165,11 +170,23 @@ interface FauxServeur {
   lien: ReponseAppareils['lien'];
   /** Le corps de chaque requête d'invitation reçue, options puis création. */
   invitations: { options: unknown[]; creations: unknown[] };
+  /** Les demandes d'options pour un lien d'appareil (`/api/auth/lien/options`). */
+  liens: unknown[];
+  /** Ce que répondent les routes d'options d'un lien reçu ; sans elle, le lien est bon. */
+  refusDuLien: { erreur: string; statut: number } | 'hors_ligne' | undefined;
 }
 
 let serveur: FauxServeur;
 
 const NON_CONNECTE = () => json({ erreur: 'non_connecte' }, 401);
+
+/** Les options d'une création de passkey, ou le refus que porte `refusDuLien`. */
+function optionsDUnLien(): Response {
+  const { refusDuLien } = serveur;
+  if (refusDuLien === 'hors_ligne') throw new TypeError('Failed to fetch');
+  if (refusDuLien !== undefined) return json({ erreur: refusDuLien.erreur }, refusDuLien.statut);
+  return json({ options: { challenge: 'defi-de-test' }, ceremonie: 'ceremonie-de-test' });
+}
 
 function repondre(url: string, init: RequestInit | undefined): Response {
   const methode = init?.method ?? 'GET';
@@ -194,7 +211,11 @@ function repondre(url: string, init: RequestInit | undefined): Response {
   }
   if (chemin === '/api/auth/invitation/options') {
     serveur.invitations.options.push(JSON.parse(String(init?.body)));
-    return json({ options: { challenge: 'defi-de-test' }, ceremonie: 'ceremonie-de-test' });
+    return optionsDUnLien();
+  }
+  if (chemin === '/api/auth/lien/options') {
+    serveur.liens.push(JSON.parse(String(init?.body)));
+    return optionsDUnLien();
   }
   if (chemin === '/api/auth/invitation') {
     serveur.invitations.creations.push(JSON.parse(String(init?.body)));
@@ -381,6 +402,8 @@ beforeEach(async () => {
     passkeys: [],
     lien: null,
     invitations: { options: [], creations: [] },
+    liens: [],
+    refusDuLien: undefined,
   };
   vi.stubGlobal('fetch', async (entree: string | URL | Request, init?: RequestInit) => {
     if (!serveur.enLigne) throw new TypeError('Failed to fetch');
@@ -814,7 +837,7 @@ describe('connexion', () => {
     render(<App />);
     fireEvent.click(await screen.findByRole('button', { name: de.connexion_bouton }));
 
-    expect(await screen.findByText(de.passkey_annulee)).toBeTruthy();
+    expect(await screen.findByText(de.connexion_sans_reponse)).toBeTruthy();
     // Rien n'a été effacé, et les synchronisations repartent (ici : la session a expiré).
     expect(await coursLocal(base, ALICE, ID)).toEqual(servi);
     await waitFor(async () =>
@@ -1123,6 +1146,14 @@ describe('compte (1e-D4, 1e-D5, 1e-D6)', () => {
     expect(serveur.suppressions).toBe(0);
     expect(rechargerSur).not.toHaveBeenCalled();
     expect(await fileDuCours(base, ALICE, ID)).toHaveLength(1);
+    // Elle est dans un panneau, qui nomme le compte ; le premier bouton, retouché, ne fait rien (AD1).
+    const panneau = screen.getByRole('group', {
+      name: `Dein Konto löschen, ${ALICE_DE.nomAffiche}?`,
+    });
+    expect(panneau.textContent).toContain(de.suppression_perte);
+    expect(panneau.contains(confirmation)).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: de.suppression_bouton }));
+    expect(serveur.suppressions).toBe(0);
 
     // Second clic : le compte est supprimé sur le serveur, puis tout est effacé de l'appareil.
     fireEvent.click(confirmation);
@@ -1508,10 +1539,13 @@ describe('invitation (1e-D6)', () => {
 
     await creerAvecLeNom('  Neuer Name  ');
 
-    // Le nom validé part avec les options, pour devenir l'étiquette de la passkey ; la création
+    // L'ouverture demande si le lien sert encore. Le nom validé part ensuite avec les options, pour devenir l'étiquette de la passkey ; la création
     // en envoie le même.
     await waitFor(() => expect(serveur.invitations.creations).toHaveLength(1));
-    expect(serveur.invitations.options).toEqual([{ jeton: JETON, nomAffiche: 'Neuer Name' }]);
+    expect(serveur.invitations.options).toEqual([
+      { jeton: JETON },
+      { jeton: JETON, nomAffiche: 'Neuer Name' },
+    ]);
     expect(serveur.invitations.creations[0]).toMatchObject({
       jeton: JETON,
       nomAffiche: 'Neuer Name',
@@ -1523,8 +1557,111 @@ describe('invitation (1e-D6)', () => {
 
     // La règle du serveur, appliquée avant la cérémonie : une passkey sans compte n'est pas créée.
     expect((await screen.findByRole('alert')).textContent).toBe(de.nom_requis);
-    expect(serveur.invitations.options).toEqual([]);
+    // Seule est partie la question posée à l'ouverture du lien.
+    expect(serveur.invitations.options).toEqual([{ jeton: JETON }]);
     expect(startRegistration).not.toHaveBeenCalled();
+  });
+});
+
+describe('un lien reçu, dès son ouverture (M18)', () => {
+  const JETON = 'jeton-de-test';
+  const INVITATION = `/invitation/${JETON}`;
+  const LIENS: [string, string][] = [
+    [INVITATION, de.invitation_titre],
+    [`/lien/${JETON}`, de.lien_titre],
+  ];
+
+  async function ouvrir(chemin: string, titre: string) {
+    history.replaceState(null, '', chemin);
+    const rendu = render(<App />);
+    expect(await screen.findByRole('heading', { name: titre }), chemin).toBeTruthy();
+    return rendu;
+  }
+
+  it('lien_refuse_le_dit_avant_toute_saisie_et_mene_a_la_connexion', async () => {
+    serveur.refusDuLien = { erreur: 'lien_invalide', statut: 400 };
+    for (const [chemin, titre] of LIENS) {
+      const { unmount } = await ouvrir(chemin, titre);
+
+      expect((await screen.findByRole('alert')).textContent, chemin).toBe(de.erreur_lien_invalide);
+      expect(screen.queryByRole('textbox'), chemin).toBeNull();
+      expect(screen.queryByRole('button', { name: de.creer_passkey }), chemin).toBeNull();
+
+      fireEvent.click(screen.getByRole('button', { name: de.connexion_bouton }));
+      expect(await screen.findByRole('heading', { name: de.connexion_titre }), chemin).toBeTruthy();
+      expect(location.pathname, chemin).toBe('/connexion');
+      unmount();
+    }
+    expect(serveur.invitations.options).toEqual([{ jeton: JETON }]);
+    expect(serveur.liens).toEqual([{ jeton: JETON }]);
+  });
+
+  it('autre_refus_ou_hors_ligne_laisse_essayer', async () => {
+    // La question de l'ouverture ne ferme l'écran que sur un refus du lien lui-même.
+    const pannes = [{ erreur: 'trop_de_requetes', statut: 429 }, 'hors_ligne'] as const;
+    for (const panne of pannes) {
+      serveur.refusDuLien = panne;
+      for (const [chemin, titre] of LIENS) {
+        const { unmount } = await ouvrir(chemin, titre);
+        expect(await screen.findByRole('button', { name: de.creer_passkey }), chemin).toBeTruthy();
+        expect(screen.getByText(de.passkey_explication), chemin).toBeTruthy();
+        expect(screen.queryByRole('alert'), chemin).toBeNull();
+        unmount();
+      }
+    }
+  });
+
+  it('navigateur_sans_passkey_montre_le_lien_a_rouvrir_ailleurs', async () => {
+    vi.mocked(browserSupportsWebAuthn).mockReturnValue(false);
+    try {
+      for (const [chemin, titre] of LIENS) {
+        const { unmount } = await ouvrir(chemin, titre);
+        expect(screen.getByRole('alert').textContent, chemin).toBe(de.lien_sans_passkey);
+        expect(screen.getByTestId('lien-genere').textContent, chemin).toBe(location.href);
+        expect(screen.queryByRole('button', { name: de.creer_passkey }), chemin).toBeNull();
+        unmount();
+      }
+    } finally {
+      vi.mocked(browserSupportsWebAuthn).mockReturnValue(true);
+    }
+    expect(serveur.invitations.options).toEqual([]);
+    expect(serveur.liens).toEqual([]);
+  });
+
+  it('invitation_sur_un_appareil_qui_a_un_compte_mene_a_ses_cours', async () => {
+    await appareilDAlice();
+    serveur.session = ALICE_DE;
+    await ouvrir(INVITATION, de.invitation_titre);
+
+    expect(
+      await screen.findByText(formater(de.invitation_deja_un_compte, { nom: ALICE_DE.nomAffiche })),
+    ).toBeTruthy();
+    expect(screen.queryByRole('textbox')).toBeNull();
+    expect(serveur.invitations.options).toEqual([]);
+
+    fireEvent.click(screen.getByRole('button', { name: de.invitation_mes_cours }));
+    expect(await screen.findByRole('heading', { name: servi.titre })).toBeTruthy();
+    expect(serveur.invitations.creations).toEqual([]);
+  });
+
+  it('autre_compte_se_cree_par_un_geste_de_plus', async () => {
+    await appareilDAlice();
+    serveur.session = ALICE_DE;
+    serveur.prochaineSession = { ...ALICE_DE, id: 'personne-de-plus', nomAffiche: 'Neuer Name' };
+    vi.mocked(startRegistration).mockResolvedValue(
+      {} as Awaited<ReturnType<typeof startRegistration>>,
+    );
+    await ouvrir(INVITATION, de.invitation_titre);
+
+    expect(await screen.findByText(de.invitation_autre_compte_aide)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: de.invitation_autre_compte }));
+    fireEvent.input(await screen.findByRole('textbox', { name: de.nom_affiche }), {
+      target: { value: 'Neuer Name' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: de.creer_passkey }));
+
+    await waitFor(() => expect(serveur.invitations.creations).toHaveLength(1));
+    await waitFor(() => expect(location.pathname).not.toBe(INVITATION));
   });
 });
 

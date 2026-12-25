@@ -146,6 +146,29 @@ describe('Apercu', () => {
     expect(preferences).toBeLessThan(aller);
   });
 
+  it('une_serie_d_un_jour_est_au_singulier', () => {
+    const evenements = [reponseDeTest(1, 'c1000001', true, AUJOURDHUI_DE_TEST)];
+    rendreDansLeCours(<Apercu />, contexteDeTest({ evenements }));
+
+    expect(screen.getByText(/in Folge gelernt/).textContent).toContain(
+      '1 Tag in Folge gelernt · 1 Antworten heute.',
+    );
+  });
+
+  it('un_chapitre_au_titre_deja_numerote_n_a_pas_de_second_numero', () => {
+    const servi = coursServiDeTest();
+    const cours = {
+      ...servi,
+      modules: servi.modules.map((module) =>
+        module.id === CHAPITRE_1 ? { ...module, titre: '1.2 Anfang' } : module,
+      ),
+    } as typeof servi;
+    rendreDansLeCours(<Apercu />, contexteDeTest({ cours }));
+
+    const ligne = screen.getByText(/1\.2 Anfang/).closest('.chap');
+    expect(ligne?.querySelector('.num')?.textContent).toBe('');
+  });
+
   it('lernen_repart_d_une_serie_neuve', () => {
     const contexte = contexteDeTest();
     contexte.preferences = {

@@ -3,8 +3,11 @@
  * l'écran lit d'un coup, et ce qu'il donne à chaque section.
  */
 
+import { memeNom } from '../../domaine/nom-affiche.js';
 import type { Motif } from '../../domaine/signalements.js';
-import type { CoursResume, PasskeyEnregistree } from '../api.js';
+import { appeler, type CoursResume, ErreurApi, type PasskeyEnregistree } from '../api.js';
+import { formaterDate } from '../composants.js';
+import { formater } from '../cours/textes-cours.js';
 import { textes, textesAdmin } from '../textes.js';
 
 export const T = textesAdmin;
@@ -13,7 +16,10 @@ export const LIBELLES = { ...textes.fr, ...textesAdmin };
 
 export interface Personne {
   id: string;
+  /** Distingué par la date du compte si une autre personne porte le même (`distinguer`). */
   nomAffiche: string;
+  /** Absent de la réponse d'un serveur d'avant (ADR-0008, §3). */
+  creeLe?: string;
   proprietaire: boolean;
   /** Les identifiants de ses groupes. */
   groupes: string[];
@@ -61,8 +67,56 @@ export interface ElementSignale {
   /** Nuls si l'élément n'est plus au cours. */
   fichier: string | null;
   texte: string | null;
+  /** La réponse attendue, s'il y en a une. Absente de la réponse d'un serveur d'avant. */
+  reponse?: string | null;
   total: number;
   motifs: Partial<Record<Motif, number>>;
+}
+
+/** Une liste, ou `undefined` devant un serveur d'avant, qui n'a pas la route (ADR-0008, §3). */
+export async function lireSiConnue<T>(chemin: string): Promise<T[] | undefined> {
+  try {
+    return await appeler<T[]>('GET', chemin);
+  } catch (erreur) {
+    if (erreur instanceof ErreurApi && erreur.statut === 404) return undefined;
+    throw erreur;
+  }
+}
+
+/** Les erreurs signalées ; aucune devant un serveur d'avant. */
+export async function lireSignalements(): Promise<ElementSignale[]> {
+  return (await lireSiConnue<ElementSignale>('/api/admin/signalements')) ?? [];
+}
+
+/**
+ * Les personnes, celles qui portent le même nom distinguées par la date de leur compte (AD3-D5) :
+ * partout où l'administration nomme ou fait choisir une personne, ce nom suffit. Si la date manque
+ * (un serveur d'avant) ou ne suffit pas, le début de l'identifiant s'y ajoute.
+ */
+export function distinguer(personnes: readonly Personne[]): Personne[] {
+  const seule = (nom: string, noms: readonly string[]) =>
+    noms.filter((autre) => memeNom(autre, nom)).length === 1;
+  const noms = personnes.map(({ nomAffiche }) => nomAffiche);
+  const dates = personnes.map(({ nomAffiche, creeLe }) =>
+    seule(nomAffiche, noms) || creeLe === undefined
+      ? nomAffiche
+      : formater(T.homonyme, { nom: nomAffiche, date: formaterDate(creeLe, 'fr') }),
+  );
+  return personnes.map((personne, rang) => {
+    const nom = dates[rang] ?? personne.nomAffiche;
+    return {
+      ...personne,
+      nomAffiche: seule(nom, dates) ? nom : `${nom} · ${personne.id.slice(0, 4)}`,
+    };
+  });
+}
+
+/** Une invitation qui attend, sans son lien : le serveur ne l'a pas (AD3-D1). */
+export interface InvitationEnAttente {
+  id: string;
+  expireLe: string;
+  groupes: string[];
+  cours: string[];
 }
 
 export interface Donnees {
@@ -71,6 +125,11 @@ export interface Donnees {
   droits: Droit[];
   cours: CoursResume[];
   signalements: ElementSignale[];
+  /**
+   * Absentes devant un serveur d'avant le lot AD3, qui n'a pas la route : il ne sait pas non plus
+   * renommer ni supprimer un groupe, et l'écran ne l'offre pas.
+   */
+  invitations: InvitationEnAttente[] | undefined;
 }
 
 export interface PropsSection {

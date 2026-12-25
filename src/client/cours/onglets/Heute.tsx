@@ -42,6 +42,13 @@
  * pendant la séance sort au lieu de revenir en fin de file ; son verdict « rebelle » se lit au geste
  * qui juge, avant que le journal ne range la réponse, et se garde jusqu'au passage à la suite.
  *
+ * Le bilan dit les cartes découvertes, puis ce qui était juste du premier coup, à part de ce qui ne
+ * l'a été qu'au retour (M16-D4, M16-D5). La journée finie se conclut là, sans bouton (M16-D6).
+ *
+ * L'écran de fin, ou d'arrêt, liste sous ses boutons ce que la séance a vu manqué (M16), avec la
+ * réponse et l'aide. La séance le retient en mémoire : rien n'est écrit, et une ronde neuve repart
+ * de rien.
+ *
  * La pose des cartes (M5-D7) : sous une carte à saisir, un lien passe la séance en cartes
  * retournées, et un autre y rend la saisie. Ce choix est un état d'onglet à part, `heute/pose`,
  * sans prédicat de séance (il ne retient pas la mise à jour) : il tient d'une série à la suivante,
@@ -78,6 +85,7 @@ import {
   type RebellesRepondus,
 } from '../ecartes-du-jour.js';
 import { usePlanningDuCours } from '../planning-du-cours.js';
+import { LigneDElement } from '../questions/LigneDElement.js';
 import {
   QuestionAChoix,
   type QuestionDeChoix,
@@ -117,6 +125,8 @@ export interface EtatDeHeute {
   repondue: boolean | null;
   /** Les révisions retenues par la séance (C-D12) ; absent sans révision. */
   revisions?: readonly string[];
+  /** Les cartes neuves de la séance ; à l'arrêt, celles qui ont reçu une réponse (M16-D5). */
+  neuves?: readonly string[];
   /**
    * Vrai si l'élément de tête était rebelle au geste qui l'a jugé, avant que le journal ne range sa
    * réponse (T2-D3) ; absent tant que la tête n'est pas jugée.
@@ -306,6 +316,7 @@ export function Heute() {
       seance,
       question: questionDe(seance.file[0], cours, hasard),
       repondue: null,
+      neuves: cartesNeuves(seance.file, etats).map(({ id }) => id),
       ...(retenues.length === 0 ? {} : { revisions: retenues }),
     };
   };
@@ -406,12 +417,17 @@ export function Heute() {
     const apres = juste === null ? seance : apresReponseDuJour(seance, juste, rebelle);
     const arretee = arreterLaSeance(apres);
     finir(arretee);
+    // Une carte neuve encore dans la file sans avoir été manquée n'a pas été vue.
+    const pasVues = new Set(
+      apres.file.filter(({ id }) => !apres.manques.includes(id)).map(({ id }) => id),
+    );
     const { rebelle: _verdict, arretee: _laisses, ...base } = etat;
     setCourante({
       ...base,
       seance: arretee,
       question: null,
       repondue: null,
+      neuves: (etat.neuves ?? []).filter((id) => !pasVues.has(id)),
       ...(apres.file.length === 0 ? {} : { arretee: apres.file.length }),
     });
   };
@@ -450,7 +466,20 @@ export function Heute() {
     ) : null;
 
   if (tete === undefined || question === null) {
-    const { elements, justes } = bilanDuJour(seance);
+    const { elements, premiers, repris } = bilanDuJour(seance);
+    const apprises = etat.neuves?.length ?? 0;
+    // Ce qui a été découvert, puis ce qui était su du premier coup et au retour (M16-D4, M16-D5).
+    const decouvertes = apprises > 0 && (
+      <p class="muted">
+        {apprises === 1 ? t.heute_neues_1 : formater(t.heute_neues_n, { n: apprises })}
+      </p>
+    );
+    const resultat = [
+      formater(t.heute_resultat, { justes: premiers, faites: elements }),
+      ...(repris > 0 ? [formater(t.heute_repris, { n: repris })] : []),
+    ].join(' ');
+    // `tous`, et non `posables` : un rebelle manqué est déjà écarté pour aujourd'hui.
+    const manques = seance.manques.flatMap((id) => tous.filter((p) => p.id === id));
     return (
       <section>
         {offre}
@@ -458,8 +487,9 @@ export function Heute() {
           <div class="done">
             <h2>{t.heute_arretee}</h2>
             {compteARebours}
+            {decouvertes}
             <p class="muted">
-              {formater(t.heute_resultat, { justes, faites: elements })}{' '}
+              {resultat}{' '}
               {etat.arretee === 1
                 ? t.heute_laisses_1
                 : formater(t.heute_laisses_n, { n: etat.arretee })}
@@ -475,8 +505,9 @@ export function Heute() {
           <div class="done">
             <h2>{t.heute_fin}</h2>
             {compteARebours}
+            {decouvertes}
             <p class="muted">
-              {formater(t.heute_resultat, { justes, faites: elements })}
+              {resultat}
               {restantes > 0 && ` ${formater(t.heute_reste, { n: restantes })}`}
             </p>
             {restantes > 0 ? (
@@ -489,11 +520,6 @@ export function Heute() {
               <>
                 <p class="muted">{t.heute_fertig}</p>
                 <p class="muted">{t.heute_rien_suite}</p>
-                <div class="controls">
-                  <button type="button" class="primary" onClick={() => aller('apercu')}>
-                    {t.heute_vers_apercu}
-                  </button>
-                </div>
               </>
             )}
             {lienDesRebelles}
@@ -510,6 +536,16 @@ export function Heute() {
             </div>
             {lienDesRebelles}
           </div>
+        )}
+        {manques.length > 0 && (
+          <>
+            <h3>{t.heute_manques}</h3>
+            <ul class="rebelles">
+              {manques.map((posable) => (
+                <LigneDElement key={posable.id} posable={posable} />
+              ))}
+            </ul>
+          </>
         )}
       </section>
     );

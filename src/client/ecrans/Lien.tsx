@@ -9,6 +9,7 @@ import { demanderPasskey } from '../erreurs.js';
 import { naviguer } from '../routeur.js';
 import { avecSynchronisationsSuspendues } from '../session-locale.js';
 import { baseDeLaPage } from '../stockage/base-de-la-page.js';
+import { SiLeLienSert } from './lien-recu.js';
 
 /**
  * Le lien de secours ou d'un autre appareil : le compte existe déjà, la personne y ajoute la
@@ -37,11 +38,14 @@ export function Lien(props: { jeton: string }) {
   return (
     <section>
       <h2>{t.lien_titre}</h2>
-      <p>{t.lien_intro}</p>
-      <button type="button" class="principal" disabled={occupe} onClick={creer}>
-        {occupe ? t.creation_en_cours : t.creer_passkey}
-      </button>
-      <MessageErreur message={erreur} />
+      <SiLeLienSert chemin="/api/auth/lien/options" jeton={props.jeton} t={t}>
+        <p>{t.lien_intro}</p>
+        <p>{t.passkey_explication}</p>
+        <button type="button" class="principal" disabled={occupe} onClick={creer}>
+          {occupe ? t.creation_en_cours : t.creer_passkey}
+        </button>
+        <MessageErreur message={erreur} />
+      </SiLeLienSert>
     </section>
   );
 }

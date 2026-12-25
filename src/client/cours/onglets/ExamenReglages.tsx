@@ -3,7 +3,7 @@
  * (ils quittent `Examen.tsx`, 2b-D6).
  */
 import { useMemo, useState } from 'preact/hooks';
-import { divisionsDuCours, numeroAffiche } from '../../../domaine/cours/manuels.js';
+import { divisionsDuCours, nomDuChapitre } from '../../../domaine/cours/manuels.js';
 import type { Chapitre, ModuleServiDe } from '../../../domaine/cours/prepare.js';
 import {
   chapitresDeDepart,
@@ -12,12 +12,13 @@ import {
   examenAvecMotsPossible,
   modulesDeLExamen,
 } from '../../../domaine/seances/examen.js';
+import type { Passage } from '../../../domaine/seances/examen-garde.js';
 import { modulesFermes } from '../../../domaine/seances/planning.js';
 import { titreDeDivision } from '../composants-cours.js';
 import { useCours } from '../contexte-cours.js';
 import { usePlanningDuCours } from '../planning-du-cours.js';
 import { formater } from '../textes-cours.js';
-import { libelleDuGroupe, type Passage } from './examen-libelles.js';
+import { libelleDuGroupe } from './examen-libelles.js';
 
 export const MS_PAR_MINUTE = 60_000;
 
@@ -35,7 +36,7 @@ function CasesDeChapitres(props: {
         checked={props.choisis.includes(chapitre.id)}
         onChange={(e) => props.basculer(chapitre.id, e.currentTarget.checked)}
       />{' '}
-      {numeroAffiche(chapitre)} · {chapitre.titre}
+      {nomDuChapitre(chapitre)}
     </label>
   ));
 }

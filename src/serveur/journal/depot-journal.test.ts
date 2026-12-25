@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { Evenement } from '../../domaine/journal/evenement.js';
 import { appliquerMigrations, type Base, fermerBase, ouvrirBase } from '../base/base.js';
 import { espionnerLesTransactions } from '../base/wal.fixture.js';
-import { creerDepot, estViolationUnicite } from '../comptes/depot.js';
+import { creerDepot } from '../comptes/depot.js';
 import { creerDepotJournal, LOT_MAX, PAGE_MAX } from './depot-journal.js';
 import { examenDeTest, insererEvenementBrut, reponseDeTest } from './evenements.fixture.js';
 
@@ -290,7 +290,7 @@ describe('creerDepotJournal', () => {
     } catch (e) {
       erreur = e;
     }
-    expect(estViolationUnicite(erreur)).toBe(true);
+    expect(erreur).toMatchObject({ code: 'SQLITE_CONSTRAINT_UNIQUE' });
     expect(nombreDeLignes()).toBe(1);
     insererEvenementBrut(base.sqlite, { id: 'autre-id', personne: alice, cours: AUTRE_COURS });
     insererEvenementBrut(base.sqlite, { id: 'autre-id', personne: berthe, cours: COURS });

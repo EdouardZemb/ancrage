@@ -307,6 +307,7 @@ const phraseATrous = z
     id: identifiant,
     texte: z.string(),
     reponses: z.array(z.string()).min(1, { error: 'Attendu au moins une réponse.' }),
+    variantes: z.array(z.array(texteDeCarte)).optional(),
     explication: explication.optional(),
     ...etatFacultatif,
   })

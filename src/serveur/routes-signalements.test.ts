@@ -20,7 +20,7 @@ const UN_JOUR = 24 * 60 * 60 * 1000;
 /** Les deux premières cartes du premier module de cartes du cours `COURS_SOURCE`. */
 const [CARTE, AUTRE_CARTE] = COURS_SOURCE.modules.flatMap((module) =>
   module.type === 'cartes'
-    ? module.cartes.map(({ id, recto }) => ({ id, recto, fichier: module.fichier }))
+    ? module.cartes.map(({ id, recto, verso }) => ({ id, recto, verso, fichier: module.fichier }))
     : [],
 );
 const MODULE = COURS_SOURCE.modules[0].id;
@@ -215,6 +215,7 @@ describe('/api/admin/signalements', () => {
         element: CARTE.id,
         fichier: CARTE.fichier,
         texte: CARTE.recto,
+        reponse: CARTE.verso,
         total: 3,
         motifs: { autre: 1, reponse_fausse: 2 },
       },
@@ -224,6 +225,7 @@ describe('/api/admin/signalements', () => {
         element: AUTRE_CARTE.id,
         fichier: AUTRE_CARTE.fichier,
         texte: AUTRE_CARTE.recto,
+        reponse: AUTRE_CARTE.verso,
         total: 2,
         motifs: { autre: 1, faute_de_frappe: 1 },
       },
@@ -233,6 +235,7 @@ describe('/api/admin/signalements', () => {
         element: signalementDeTest(1).element,
         fichier: null,
         texte: null,
+        reponse: null,
         total: 1,
         motifs: { reponse_fausse: 1 },
       },

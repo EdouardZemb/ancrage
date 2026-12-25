@@ -4,7 +4,7 @@
  * viennent de l'API à l'exécution (invariant 3). Seule l'administration est en français
  * seulement : ses libellés sont dans `textesAdmin`.
  */
-import { NOM_AFFICHE_MAX } from '../domaine/nom-affiche.js';
+import { NOM_AFFICHE_MAX, NOM_GROUPE_MAX } from '../domaine/nom-affiche.js';
 
 export type Langue = 'de' | 'fr';
 
@@ -21,6 +21,7 @@ const fr = {
 
   // Les nouveautés après une mise à jour (lot A1)
   nouveautes_titre: 'Quoi de neuf',
+  nouveautes_suite: 'Autres nouveautés ({n})',
   nouveautes_notice: 'La page « Confidentialité » a changé elle aussi.',
   nouveautes_lire_la_notice: 'La lire',
   nouveautes_compris: 'Compris',
@@ -56,7 +57,9 @@ const fr = {
   connexion_bouton: 'Se connecter avec une passkey',
   connexion_en_cours: 'Connexion…',
   connexion_sans_passkey:
-    'Pas encore de passkey sur cet appareil ? Ouvre le lien d’invitation ou de secours que tu as reçu.',
+    'Pas encore de passkey sur cet appareil ? Ouvre le lien d’invitation que tu as reçu. S’il a déjà servi, demande un lien de secours à la personne qui t’a invité.',
+  connexion_sans_reponse:
+    'Aucune passkey n’a été utilisée. Réessaie, ou suis l’indication ci-dessous si cet appareil n’en a pas.',
   // Affiché sur l'écran de connexion après la suppression du compte (`/connexion?compte=supprime`).
   compte_supprime: 'Ton compte a été supprimé.',
   // Le compte a été supprimé depuis un autre appareil, et celui-ci s'est vidé (2d-D6).
@@ -70,6 +73,18 @@ const fr = {
   invitation_titre: 'Bienvenue',
   invitation_intro:
     'Choisis le nom affiché dans ancrage, puis crée ta passkey : elle remplace le mot de passe et se déverrouille avec ton téléphone.',
+  invitation_deja_un_compte: 'Le compte de « {nom} » est déjà sur cet appareil.',
+  invitation_mes_cours: 'Aller à mes cours',
+  invitation_autre_compte_aide:
+    'Un autre compte repart de zéro : la progression de celui-ci n’y est pas reprise.',
+  invitation_autre_compte: 'Créer un autre compte',
+  // Avant la fenêtre du téléphone, sur l'invitation comme sur un lien (M18-D3).
+  passkey_explication:
+    'L’appareil va te demander ton empreinte, ton visage ou ton code. Ils ne le quittent pas : ancrage ne les reçoit jamais.',
+  // Le lien ne peut pas servir (`lien-recu.tsx`).
+  lien_deja_un_compte: 'Tu as déjà créé ton compte ? Connecte-toi avec ta passkey.',
+  lien_sans_passkey:
+    'Ce navigateur ne sait pas créer de passkey. Ouvre ce lien dans Safari ou Chrome.',
   lien_titre: 'Nouvel appareil',
   lien_intro: 'Crée une passkey sur cet appareil pour retrouver ton compte.',
   nom_affiche: 'Nom affiché',
@@ -108,6 +123,9 @@ const fr = {
   accueil_absent: 'Pas encore sur cet appareil',
   appareils_titre: 'Mes appareils',
   admin_lien: 'Administration',
+  // Le nombre d'éléments signalés, à côté du lien vers l'administration (AD2-D3).
+  admin_signalements: '{n} erreurs signalées',
+  admin_signalements_un: '1 erreur signalée',
   deconnexion: 'Se déconnecter',
   // La déconnexion n'efface rien tant que des réponses n'ont pas pu partir pour une cause
   // passagère ; le message dit laquelle, et quoi faire (R31b).
@@ -139,6 +157,8 @@ const fr = {
   donnees_titre: 'Mes données',
   export_lien: 'Télécharger mes données',
   suppression_bouton: 'Supprimer mon compte',
+  suppression_question: 'Supprimer ton compte, {nom} ?',
+  suppression_perte: 'Ta progression et tes passkeys sont effacées, sans retour possible.',
   suppression_confirmer: 'Confirmer la suppression',
   suppression_explication:
     'Ton compte, ta progression et tes passkeys sont effacés du serveur tout de suite et définitivement, et cet appareil est vidé. Tes autres appareils se vident à leur prochain contact avec le serveur, s’ils le font dans les 100 jours ; au-delà, ils gardent leur copie jusqu’à ce que tu t’y déconnectes. Les sauvegardes gardent tes données encore 90 jours environ.',
@@ -169,8 +189,10 @@ const fr = {
   aucune_reconnexion: 'Aucune reconnexion depuis',
   deconnecter: 'Déconnecter',
   supprimer: 'Supprimer',
-  // Le second temps d'une action qui ne se défait pas (`BoutonConfirme`).
+  // Le second temps d'une action à confirmer (`BoutonConfirme`).
   confirmer: 'Confirmer ?',
+  // Le bouton qui referme le panneau d'un geste grave (`ActionProtegee`).
+  annuler: 'Annuler',
   lien_autre_appareil: 'Lien pour un autre appareil',
   lien_autre_appareil_aide:
     'Ouvre ce lien sur l’autre appareil pour y créer une passkey. Il est valable 24 heures et ne sert qu’une fois.',
@@ -197,6 +219,7 @@ const de: Record<CleTexte, string> = {
   retour_accueil: '← Startseite',
 
   nouveautes_titre: 'Was ist neu',
+  nouveautes_suite: 'Weitere Neuerungen ({n})',
   nouveautes_notice: 'Auch die Seite «Datenschutz» hat sich geändert.',
   nouveautes_lire_la_notice: 'Jetzt lesen',
   nouveautes_compris: 'Verstanden',
@@ -231,7 +254,9 @@ const de: Record<CleTexte, string> = {
   connexion_bouton: 'Mit Passkey anmelden',
   connexion_en_cours: 'Anmeldung …',
   connexion_sans_passkey:
-    'Noch kein Passkey auf diesem Gerät? Öffne den Einladungs- oder Notfall-Link, den du bekommen hast.',
+    'Noch kein Passkey auf diesem Gerät? Öffne den Einladungslink, den du bekommen hast. Wurde er schon benutzt, bitte die Person, die dich eingeladen hat, um einen Notfall-Link.',
+  connexion_sans_reponse:
+    'Es wurde kein Passkey benutzt. Versuche es noch einmal. Hat dieses Gerät keinen, folge dem Hinweis unten.',
   compte_supprime: 'Dein Konto wurde gelöscht.',
   compte_supprime_appareil_vide: 'Dein Konto wurde gelöscht. Dieses Gerät wurde geleert.',
   compte_supprime_appareil_non_efface:
@@ -240,6 +265,16 @@ const de: Record<CleTexte, string> = {
   invitation_titre: 'Willkommen',
   invitation_intro:
     'Wähle den Namen, der in ancrage angezeigt wird, und erstelle dann deinen Passkey. Er ersetzt das Passwort und wird mit deinem Handy entsperrt.',
+  invitation_deja_un_compte: 'Das Konto von «{nom}» ist schon auf diesem Gerät.',
+  invitation_mes_cours: 'Zu meinen Kursen',
+  invitation_autre_compte_aide:
+    'Ein anderes Konto beginnt bei null: Der Lernfortschritt von diesem wird nicht übernommen.',
+  invitation_autre_compte: 'Anderes Konto erstellen',
+  passkey_explication:
+    'Das Gerät fragt gleich nach Fingerabdruck, Gesicht oder Code. Sie bleiben auf dem Gerät: ancrage bekommt sie nie.',
+  lien_deja_un_compte: 'Hast du dein Konto schon erstellt? Melde dich mit deinem Passkey an.',
+  lien_sans_passkey:
+    'Dieser Browser kann keinen Passkey erstellen. Öffne diesen Link in Safari oder Chrome.',
   lien_titre: 'Neues Gerät',
   lien_intro: 'Erstelle auf diesem Gerät einen Passkey, um dein Konto wiederzufinden.',
   nom_affiche: 'Anzeigename',
@@ -270,6 +305,8 @@ const de: Record<CleTexte, string> = {
   accueil_absent: 'Noch nicht auf diesem Gerät',
   appareils_titre: 'Meine Geräte',
   admin_lien: 'Administration',
+  admin_signalements: '{n} gemeldete Fehler',
+  admin_signalements_un: '1 gemeldeter Fehler',
   deconnexion: 'Abmelden',
   deconnexion_attente_reseau:
     'Einige Antworten wurden noch nicht gesendet, es wurde nichts gelöscht. Prüfe deine Verbindung und versuche es erneut.',
@@ -291,6 +328,8 @@ const de: Record<CleTexte, string> = {
   donnees_titre: 'Meine Daten',
   export_lien: 'Meine Daten herunterladen',
   suppression_bouton: 'Mein Konto löschen',
+  suppression_question: 'Dein Konto löschen, {nom}?',
+  suppression_perte: 'Dein Lernfortschritt und deine Passkeys werden unwiderruflich gelöscht.',
   suppression_confirmer: 'Löschen bestätigen',
   suppression_explication:
     'Dein Konto, dein Lernfortschritt und deine Passkeys werden sofort und endgültig vom Server gelöscht, und dieses Gerät wird geleert. Deine anderen Geräte leeren sich, sobald sie das nächste Mal den Server erreichen, sofern das innert 100 Tagen geschieht. Erreichen sie ihn erst später, behalten sie ihre Kopie, bis du dich dort abmeldest. Die Sicherungskopien enthalten deine Daten noch etwa 90 Tage.',
@@ -314,6 +353,7 @@ const de: Record<CleTexte, string> = {
   deconnecter: 'Abmelden',
   supprimer: 'Löschen',
   confirmer: 'Bestätigen?',
+  annuler: 'Abbrechen',
   lien_autre_appareil: 'Link für ein anderes Gerät',
   lien_autre_appareil_aide:
     'Öffne diesen Link auf dem anderen Gerät, um dort einen Passkey zu erstellen. Er ist 24 Stunden gültig und kann nur einmal benutzt werden.',
@@ -333,7 +373,10 @@ export const textes: Record<Langue, Record<CleTexte, string>> = { de, fr };
 /** Les libellés de l'administration, en français seulement (décision 2). */
 export const textesAdmin = {
   admin_titre: 'Administration',
-  erreur_nom_deja_pris: 'Un groupe porte déjà ce nom.',
+  admin_sommaire: 'Sections',
+  erreur_nom_deja_pris: 'Un groupe porte déjà ce nom, aux majuscules près.',
+  erreur_groupe_utilise:
+    'Ce groupe a encore un membre ou un droit : retire-les d’abord. La liste n’était pas à jour.',
   erreur_cours_a_verifier_sans_derogation:
     'Ce cours contient des éléments « à vérifier » : il ne peut pas être ouvert à un groupe tant que son manifeste ne porte pas de dérogation de diffusion écrite. Il peut être ouvert à des personnes nommément.',
 
@@ -344,9 +387,28 @@ export const textesAdmin = {
   par_un_groupe: 'par un groupe',
   par_un_groupe_suspendu: 'par un groupe, suspendu',
   appareils_connectes: 'Appareils connectés',
+  un_appareil: '1 appareil',
+  n_appareils: '{n} appareils',
   activite_inconnue: 'inconnue, aucun appareil connecté',
   aucun: 'aucun',
+  // La phrase d'un geste réussi (AD2-D6).
+  fait_appareils: 'Les appareils de {nom} sont déconnectés.',
+  fait_passkey: 'La passkey de {nom} est retirée.',
+  fait_compte: 'Le compte de {nom} est supprimé.',
+  fait_invitation_annulee: 'L’invitation est annulée : son lien ne s’ouvre plus.',
+  fait_groupe_renomme: 'Le groupe s’appelle maintenant « {groupe} ».',
+  fait_groupe_supprime: 'Le groupe « {groupe} » est supprimé.',
+  fait_groupe: 'Le groupe « {groupe} » est créé.',
+  fait_membre_ajoute: '{nom} est dans le groupe « {groupe} ».',
+  fait_membre_retire: '{nom} n’est plus dans le groupe « {groupe} ».',
+  fait_droit_ouvert: '« {cours} » est ouvert à « {sujet} ».',
+  fait_droit_retire: 'Le droit de « {sujet} » sur « {cours} » est retiré.',
+  fait_signalements: 'Les signalements de « {nom} » sont effacés.',
   lien_secours: 'Lien de secours',
+  lien_secours_aide: 'Un nouveau lien de secours annule le précédent.',
+  // Deux personnes du même nom (AD3-D5) : la date de leur compte les distingue.
+  homonyme: '{nom} (compte du {date})',
+  tous_les_cours: 'tous les cours',
   lien_secours_pret:
     'Lien de secours pour cette personne : valable 24 heures, une seule utilisation. Il lui ajoute une passkey et ouvre sa session.',
   deconnecter_appareils: 'Déconnecter ses appareils',
@@ -354,7 +416,21 @@ export const textesAdmin = {
   aucune_passkey: 'Aucune passkey',
   retirer_passkey: 'Retirer la passkey',
   supprimer_compte: 'Supprimer le compte',
-  supprimer_compte_confirmer: 'Confirmer : tout son compte est effacé',
+  // Les panneaux des gestes graves (AD1-D3) : la question, ce qui est perdu, puis le bouton.
+  retirer_passkey_question: 'Retirer cette passkey de {nom} ?',
+  retirer_passkey_perte: 'Elle n’ouvrira plus ce compte.',
+  retirer_passkey_derniere: 'C’est sa dernière passkey : il lui faudra un lien de secours.',
+  retirer_passkey_un_appareil:
+    'Son appareil connecté le reste : touche « Déconnecter ses appareils » pour le fermer aussi.',
+  retirer_passkey_appareils:
+    'Ses {n} appareils connectés le restent : touche « Déconnecter ses appareils » pour les fermer aussi.',
+  retirer_passkey_confirmer: 'Retirer',
+  passkey_derniere_proprietaire:
+    'Ta dernière passkey ne se retire pas : tu ne pourrais plus te connecter.',
+  supprimer_compte_question: 'Supprimer le compte de {nom} ?',
+  supprimer_compte_perte:
+    'Sa progression, ses passkeys et ses droits sont effacés tout de suite, sans retour possible.',
+  supprimer_compte_confirmer: 'Supprimer définitivement',
 
   inviter_titre: 'Inviter quelqu’un',
   inviter_aide:
@@ -364,7 +440,22 @@ export const textesAdmin = {
   inviter_creer: 'Créer une invitation',
   inviter_prete: 'Invitation prête. Le lien n’est affiché qu’une fois : envoie-le maintenant.',
 
+  inviter_sans_cours_question: 'Créer une invitation sans aucun cours ?',
+  inviter_sans_cours_perte:
+    'La personne arriverait sur un compte vide. Coche plutôt un cours, ou un groupe qui en a un.',
+  inviter_sans_cours_confirmer: 'Créer quand même',
+  invitations_titre: 'Invitations en attente',
+  invitations_aide: 'Le lien ne se réaffiche pas : annule l’invitation, puis crées-en une autre.',
+  invitations_aucune: 'Aucune invitation en attente.',
+  invitation_expire: 'Valable jusqu’au {date}',
+  invitation_annuler: 'Annuler l’invitation',
+
   groupes_titre: 'Groupes',
+  groupes_aide: 'Un groupe se supprime quand il n’a plus ni membre ni droit.',
+  groupe_nom_trop_long: `Un nom de groupe a ${NOM_GROUPE_MAX} caractères au plus, et rien d’invisible.`,
+  groupe_renommer: 'Renommer',
+  groupe_nouveau_nom: 'Nouveau nom',
+  groupe_supprimer: 'Supprimer le groupe',
   groupe_nom: 'Nom du groupe',
   groupe_creer: 'Créer le groupe',
   groupe_aucun: 'Aucun groupe.',
@@ -372,10 +463,15 @@ export const textesAdmin = {
   membre_choisir: 'Ajouter une personne…',
   membre_ajouter: 'Ajouter',
   retirer: 'Retirer',
+  retirer_membre_question: 'Retirer {nom} du groupe « {groupe} » ?',
+  retirer_membre_perte: 'Cette personne perd : {cours}.',
+  retirer_membre_sans_perte: 'Cette personne ne perd aucun cours.',
+  retirer_membre_confirmer: 'Retirer du groupe',
+  progression_gardee: 'La progression est gardée, et revient si le cours est rouvert.',
 
   droits_titre: 'Droits sur les cours',
   droits_aide:
-    'Un droit ouvre un cours à une personne ou à un groupe. Le propriétaire a accès à tous les cours. Un cours qui contient des éléments « à vérifier » ne s’ouvre qu’à des personnes nommément, pas à un groupe, sauf dérogation écrite dans son cours.yaml. Un droit de groupe déjà donné reste suspendu tant que le cours contient de tels éléments sans dérogation.',
+    'Un droit ouvre un cours à une personne ou à un groupe ; toi, tu les as déjà tous. Un cours aux éléments « à vérifier » ne s’ouvre à un groupe qu’avec la dérogation écrite dans son cours.yaml.',
   droit_cours: 'Cours',
   droit_sujet: 'Ouvrir à',
   droit_choisir: 'Choisir…',
@@ -383,6 +479,11 @@ export const textesAdmin = {
   droit_groupes: 'Groupes',
   droit_ouvrir: 'Ouvrir le cours',
   droit_aucun: 'Aucun droit accordé.',
+  retirer_droit_question: 'Fermer « {cours} » à « {sujet} » ?',
+  retirer_droit_perte_une: '1 personne perd ce cours : {noms}.',
+  retirer_droit_perte: '{n} personnes perdent ce cours : {noms}.',
+  retirer_droit_sans_perte: 'Personne ne perd ce cours.',
+  retirer_droit_confirmer: 'Retirer le droit',
   cours_retire: 'cours retiré',
   sujet_inconnu: 'inconnu',
   sujet_personne: 'personne',
@@ -393,6 +494,7 @@ export const textesAdmin = {
     'Le nombre de signalements par élément, sans dire de qui ils viennent. « Traité » les efface.',
   signalements_aucun: 'Aucune erreur signalée.',
   signalement_traite: 'Traité',
+  signalement_reponse: 'Réponse attendue : {reponse}',
   erreur_signalements_changes:
     'D’autres signalements sont arrivés entre-temps. La liste est à jour : relis-la, puis recommence.',
   signalement_retire: 'Élément retiré du cours',
@@ -407,11 +509,11 @@ export const textesAdmin = {
 export type CleTexteAdmin = keyof typeof textesAdmin;
 
 /**
- * La langue d'un téléphone (`navigator.language`) parmi celles de l'interface : l'allemand s'il
- * commence par `de`, le français sinon (décision 2). Sans argument, celle du navigateur courant.
+ * La langue d'un téléphone (`navigator.language`) parmi celles de l'interface : le français s'il
+ * commence par `fr`, l'allemand sinon, la langue de l'école (M18-D5). Sans argument, celle du navigateur courant.
  */
 export function langueDuNavigateur(
   langueDuTelephone: string | undefined = globalThis.navigator?.language,
 ): Langue {
-  return /^de(?:[-_]|$)/i.test(langueDuTelephone ?? '') ? 'de' : 'fr';
+  return /^fr(?:[-_]|$)/i.test(langueDuTelephone ?? '') ? 'fr' : 'de';
 }

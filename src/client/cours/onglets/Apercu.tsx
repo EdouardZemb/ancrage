@@ -11,7 +11,7 @@
  * cours sans mots n'a pas de « Wörter zerlegt », un cours sans examen pas de note.
  */
 import { useMemo } from 'preact/hooks';
-import { divisionsDuCours, numeroAffiche } from '../../../domaine/cours/manuels.js';
+import { divisionsDuCours, numeroAffiche, titreNumerote } from '../../../domaine/cours/manuels.js';
 import type { Chapitre, CoursPrepare, Onglet } from '../../../domaine/cours/prepare.js';
 import { dernieresReponses, scoreDeFeuille } from '../../../domaine/feuilles/deroulement.js';
 import { examensPasses, reponsesParJour, serie } from '../../../domaine/progression/etat.js';
@@ -68,7 +68,7 @@ function LigneDeChapitre(props: { chapitre: Chapitre; avecUnit: boolean }) {
   const st = statistiquesDeChapitre(unitesDuChoix(cours, chapitre.id, 'mix'), etats, aujourdhui);
   return (
     <li class="chap">
-      <span class="num">{numeroAffiche(chapitre)}</span>
+      <span class="num">{titreNumerote(chapitre) ? null : numeroAffiche(chapitre)}</span>
       <span class="title">
         {chapitre.titre}
         {avecUnit && chapitre.unit !== undefined && (
@@ -181,6 +181,7 @@ export function Apercu() {
     ids: [],
   }));
   const parJour = useMemo(() => reponsesParJour(evenements), [evenements]);
+  const enChaine = serie(parJour, aujourdhui);
   const dernierExamen = useMemo(() => examensPasses(evenements).at(-1), [evenements]);
   const dernieres = useMemo(() => dernieresReponses(evenements), [evenements]);
 
@@ -346,8 +347,8 @@ export function Apercu() {
         {cours.chapitres.length > 0 && (
           <>{enGras(t.apercu_deux_sens, { direct: t.sens_direct, inverse: t.sens_inverse })} </>
         )}
-        {formater(t.apercu_serie, {
-          serie: serie(parJour, aujourdhui),
+        {formater(enChaine === 1 ? t.apercu_serie_1 : t.apercu_serie, {
+          serie: enChaine,
           aujourdhui: parJour.get(aujourdhui) ?? 0,
         })}
       </p>

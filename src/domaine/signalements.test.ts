@@ -63,26 +63,37 @@ it('les_elements_signalables_sont_ceux_qu_une_question_pose', () => {
   ]);
 });
 
-it('chaque_sorte_d_element_dit_son_texte_et_son_fichier', () => {
+it('chaque_sorte_d_element_dit_son_texte_sa_reponse_et_son_fichier', () => {
   const elements = elementsSignalables(modules());
 
-  for (const [id, module, texte] of [
-    ['c1000001', 'mc000001', 'Herz'],
-    ['w0000001', 'mm000001', 'Gastritis'],
-    ['q0000001', 'sc000001', 'Das Musterorgan: Oberpol'],
+  for (const [id, module, texte, reponse] of [
+    ['c1000001', 'mc000001', 'Herz', 'Organ im Brustkorb'],
+    ['w0000001', 'mm000001', 'Gastritis', 'Schmerz im Oberbauch'],
+    ['q0000001', 'sc000001', 'Das Musterorgan: Oberpol', 'oberes Ende'],
     ['t1000001', 'te000001', 'Bericht 1'],
-    ['j1000001', 'te000001', 'Bericht 1: EL'],
-    ['k1000001', 'te000001', 'Was kommt in die Pfanne?'],
-    ['e1000001', 'ex000001', '___ Musterus'],
-    ['fb000001', 'fe000001', 'Herz'],
-    ['fb000004', 'fe000001', 'tachy-'],
-    ['fb000007', 'fe000001', 'Was bedeutet hyper-?'],
-    ['fb000008', 'fe000001', 'Die Milz filtert das Blut.'],
-    ['fb000010', 'fe000001', 'Das ___ hat vier Kammern, die ___ bildet den Harn.'],
-    ['fb000012', 'fe000001', 'Tachykardi'],
-    ['fb000013', 'fe000001', 'Wozu dient die Leber?'],
+    ['j1000001', 'te000001', 'Bericht 1: EL', 'Esslöffel'],
+    ['k1000001', 'te000001', 'Was kommt in die Pfanne?', 'Butter'],
+    ['e1000001', 'ex000001', '___ Musterus', 'der'],
+    ['fb000001', 'fe000001', 'Herz', 'Organ im Brustkorb'],
+    ['fb000004', 'fe000001', 'tachy-', 'Tempo'],
+    ['fb000007', 'fe000001', 'Was bedeutet hyper-?', 'über dem Mass'],
+    ['fb000008', 'fe000001', 'Die Milz filtert das Blut.', 'vrai'],
+    [
+      'fb000009',
+      'fe000001',
+      'Der Magen ist ein paariges Organ.',
+      'faux : Der Magen ist ein Hohlorgan.',
+    ],
+    ['fb000010', 'fe000001', 'Das ___ hat vier Kammern, die ___ bildet den Harn.', 'Herz · Niere'],
+    ['fb000012', 'fe000001', 'Tachykardi', 'Tachykardie'],
+    ['fb000013', 'fe000001', 'Wozu dient die Leber?', 'Sie verarbeitet Nährstoffe.'],
   ]) {
-    expect(elements.get(id), id).toEqual({ fichier: `essai/${module}.yaml`, texte });
+    // Un texte annoté entier n'a pas de réponse : la clé manque.
+    expect(elements.get(id), id).toStrictEqual({
+      fichier: `essai/${module}.yaml`,
+      texte,
+      ...(reponse === undefined ? {} : { reponse }),
+    });
   }
 });
 

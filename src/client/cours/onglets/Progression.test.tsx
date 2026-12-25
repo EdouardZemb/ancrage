@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { cleanup, screen } from '@testing-library/preact';
+import { cleanup, fireEvent, screen } from '@testing-library/preact';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   coursAvecChampsDeCarte,
@@ -129,7 +129,7 @@ describe('Progression', () => {
     };
     const jours = Array.from({ length: 14 }, (_, i) => `2026-10-${String(4 + i).padStart(2, '0')}`);
     expect(barres().map((barre) => barre.getAttribute('title'))).toEqual(
-      jours.map((jour) => `${jour}: ${attendu[jour] ?? 0} Antworten`),
+      jours.map((jour) => `${jour.slice(8)}.10.2026: ${attendu[jour] ?? 0} Antworten`),
     );
     // La barre la plus haute est celle du jour le plus chargé ; un jour sans réponse est un trait.
     const hauteurs = barres().map((barre) => Number.parseFloat(barre.style.height));
@@ -143,7 +143,7 @@ describe('Progression', () => {
       jours.map((jour) => (attendu[jour] === undefined ? 'zero' : '')),
     );
     // Les barres se lisent aussi sans les voir.
-    expect(screen.getAllByRole('img', { name: '2026-10-14: 6 Antworten' })).toHaveLength(1);
+    expect(screen.getAllByRole('img', { name: '14.10.2026: 6 Antworten' })).toHaveLength(1);
 
     // 17 réponses en tout (dont cinq avant la fenêtre), la série du 16 au 17, et les réussites
     // de chaque module.
@@ -233,6 +233,13 @@ describe('Progression', () => {
     expect(total()).toContain('2 Antworten insgesamt · 2 Tage in Folge');
   });
 
+  it('une_serie_d_un_jour_est_au_singulier', () => {
+    const evenements = reponses(0, '2026-10-17', ['c1000001', true]);
+    rendreDansLeCours(<Progression />, contexteDeTest({ evenements }));
+
+    expect(total()).toContain(' · 1 Tag in Folge · ');
+  });
+
   it('les_jours_suivent_le_jour_local_de_l_appareil', () => {
     // 23 h 30 à +02:00 est le 16 ; en UTC, ce serait déjà le 17 à 21 h 30.
     const tard: Evenement = {
@@ -245,7 +252,7 @@ describe('Progression', () => {
       barres()
         .map((barre) => barre.getAttribute('title'))
         .slice(-2),
-    ).toEqual(['2026-10-16: 1 Antworten', '2026-10-17: 0 Antworten']);
+    ).toEqual(['16.10.2026: 1 Antworten', '17.10.2026: 0 Antworten']);
   });
 
   it('dix_derniers_examens', () => {
@@ -266,13 +273,74 @@ describe('Progression', () => {
     expect(montres).toHaveLength(10);
     // Le plus récent d'abord (le 12), jusqu'au troisième (le 3).
     expect(montres.map(([jour]) => jour)).toEqual(
-      Array.from({ length: 10 }, (_, k) => `2026-10-${String(12 - k).padStart(2, '0')}`),
+      Array.from({ length: 10 }, (_, k) => `${String(12 - k).padStart(2, '0')}.10.2026`),
     );
-    expect(montres[0]).toEqual(['2026-10-12', '16 / 20 Punkte · 4 Kapitel · 21 Min.', 'Note 4.5']);
-    expect(montres[9]).toEqual(['2026-10-03', '7 / 20 Punkte · 3 Kapitel · 12 Min.', 'Note 4.5']);
-    expect(screen.queryByText('2026-10-02')).toBeNull();
-    expect(screen.queryByText('2026-10-01')).toBeNull();
+    expect(montres[0]).toEqual(['12.10.2026', '16 / 20 Punkte · 4 Kapitel · 21 Min.', 'Note 4.5']);
+    expect(montres[9]).toEqual(['03.10.2026', '7 / 20 Punkte · 3 Kapitel · 12 Min.', 'Note 4.5']);
+    expect(screen.queryByText('02.10.2026')).toBeNull();
+    expect(screen.queryByText('01.10.2026')).toBeNull();
     expect(screen.queryByText(/Noch keine Probeprüfung/)).toBeNull();
+  });
+
+  it('une_pruefung_ouvre_ses_fautes_avec_la_bonne_reponse', () => {
+    // Une remise : trois réponses, une par milliseconde, puis l'examen. Une unité n'est plus au cours.
+    const instant = (ms: number) => `2026-10-16T09:00:00.00${ms}+02:00`;
+    const remise = [
+      ['c1000001', false],
+      ['c1000002', true],
+      ['zz000000', false],
+    ].map(([unite, juste], i) => ({
+      ...reponseDeTest(i, unite as string, juste as boolean, '2026-10-16'),
+      repondu_a: instant(i + 1),
+    }));
+    const evenements = [
+      ...remise,
+      { ...examen(9, '2026-10-16', { points: 1, questions: 4 }), repondu_a: instant(4) },
+      examen(10, '2026-10-15', { points: 20, questions: 20 }),
+    ];
+    rendreDansLeCours(<Progression />, contexteDeTest({ evenements }));
+
+    // Une Prüfung sans faute n'a pas de bouton.
+    const [bouton, ...reste] = screen.getAllByRole('button', { name: /^Fehler ansehen/ });
+    expect(reste).toHaveLength(0);
+    expect(bouton.textContent).toBe('Fehler ansehen (3)');
+    expect(bouton.getAttribute('aria-expanded')).toBe('false');
+    const zone = document.getElementById(bouton.getAttribute('aria-controls') ?? '');
+    expect(zone?.hidden).toBe(true);
+
+    fireEvent.click(bouton);
+
+    expect(bouton.getAttribute('aria-expanded')).toBe('true');
+    expect(zone?.hidden).toBe(false);
+    expect(Array.from(zone?.querySelectorAll('li b') ?? []).map((b) => b.textContent)).toEqual([
+      'Herz',
+    ]);
+    // La question sans réponse au journal et l'unité que le cours n'a plus se comptent.
+    expect(zone?.textContent).toContain('Ohne Einzelheiten: 2');
+
+    fireEvent.click(bouton);
+    expect(zone?.hidden).toBe(true);
+  });
+
+  it('les_fautes_d_une_pruefung_montrent_aussi_les_phrases_a_trou_et_les_mots_a_corriger', () => {
+    const instant = (ms: number) => `2026-10-16T09:00:00.00${ms}+02:00`;
+    const evenements = [
+      ...['fb000011', 'fb000012'].map((unite, i) => ({
+        ...reponseDeTest(i, unite, false, '2026-10-16'),
+        repondu_a: instant(i + 1),
+      })),
+      { ...examen(9, '2026-10-16', { points: 0, questions: 2 }), repondu_a: instant(3) },
+    ];
+    rendreDansLeCours(<Progression />, contexteDeTest({ evenements }));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Fehler ansehen (2)' }));
+
+    const lignes = screen.getAllByRole('listitem').map((ligne) => ligne.textContent);
+    expect(lignes[0]).toContain('Die Vorsilbe ___ bedeutet schnell.');
+    expect(lignes[0]).toContain('tachy-');
+    expect(lignes[1]).toContain('Tachykardi');
+    expect(lignes[1]).toContain('Tachykardie');
+    expect(screen.queryByText(/Ohne Einzelheiten/)).toBeNull();
   });
 
   it('cours_en_francais_libelles_dates_et_note_en_francais', () => {
@@ -296,7 +364,7 @@ describe('Progression', () => {
     ]);
     expect(
       screen.getByText(
-        /^Réponses au total : 1 · Jours d’affilée : 1 · Mots dans « Baukasten » : 1 sur 3/,
+        /^Réponses au total : 1 · Jour d’affilée : 1 · Mots dans « Baukasten » : 1 sur 3/,
       ),
     ).toBeTruthy();
   });
@@ -337,7 +405,7 @@ describe('Progression', () => {
     ];
     rendreDansLeCours(<Progression />, contexteDeTest({ evenements }));
 
-    expect(lignes('Probeprüfungen').map(([jour]) => jour)).toEqual(['2026-10-11', '2026-10-10']);
+    expect(lignes('Probeprüfungen').map(([jour]) => jour)).toEqual(['11.10.2026', '10.10.2026']);
   });
 
   it('un_cours_sans_module_examen_montre_les_examens_deja_remis_sans_inviter_a_en_passer', () => {

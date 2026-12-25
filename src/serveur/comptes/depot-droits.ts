@@ -73,6 +73,38 @@ export function creerDepotDroits(base: Base, maintenant: () => string) {
       return versGroupe(ligne);
     },
 
+    /** Rend `undefined` si le groupe n'existe pas ; un doublon lève l'erreur de contrainte. */
+    renommerGroupe(id: string, nom: string): GroupeEnregistre | undefined {
+      const ligne = db
+        .update(schema.groupe)
+        .set({ nom })
+        .where(eq(schema.groupe.id, id))
+        .returning()
+        .get();
+      return ligne === undefined ? undefined : versGroupe(ligne);
+    },
+
+    /**
+     * Supprime le groupe s'il n'a ni membre ni droit : ses membres perdraient leurs cours par la
+     * cascade de la base, sans que l'écran l'ait dit (AD3-D3).
+     */
+    supprimerGroupe(id: string): 'supprime' | 'introuvable' | 'utilise' {
+      const supprimer = base.sqlite.transaction(() => {
+        const membre = db.select().from(schema.membre).where(eq(schema.membre.groupe, id)).get();
+        const droit = db
+          .select()
+          .from(schema.autorisation)
+          .where(eq(schema.autorisation.groupe, id))
+          .get();
+        if (membre !== undefined || droit !== undefined) {
+          return 'utilise';
+        }
+        const { changes } = db.delete(schema.groupe).where(eq(schema.groupe.id, id)).run();
+        return changes > 0 ? 'supprime' : 'introuvable';
+      });
+      return supprimer.immediate();
+    },
+
     groupes(): GroupeEnregistre[] {
       return db
         .select()

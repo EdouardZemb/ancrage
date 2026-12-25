@@ -183,19 +183,20 @@ memoire:
   Facultatif : sans eux, les poids par défaut de FSRS-6. Exactement 21 nombres, tous dans les bornes
   du modèle (`checkFSRS6Parameters` de `ts-fsrs`) : 20 ou 22 poids, un poids hors bornes ou qui n'est
   pas un nombre sont refusés. Admis avec `fsrs` et `par-chapitre`, refusé avec `leitner`.
-- `examen` : une date `AAAA-MM-JJ` qui existe, entre guillemets doubles. Facultatif. Une réponse
-  donnée `n` jours avant elle reçoit une échéance d'au plus la moitié de `n` jours (arrondie vers le
-  bas, un jour au moins) ; le jour de l'examen et après, rien ne la plafonne. Admis avec `fsrs` et
-  `par-chapitre`, refusé avec `leitner`. « Heute » et le « Lernplan » en tirent aussi un compte à
-  rebours (voir « Le planning »).
+- `examen` : une date `AAAA-MM-JJ` qui existe, entre guillemets doubles. Facultatif. Une carte
+  qui ne reviendrait que ce jour-là ou après repasse une dernière fois dans les trois semaines qui
+  le précèdent, un jour tiré de son identifiant : les dernières révisions se répartissent au lieu de
+  tomber la veille. Une réponse donnée dans ces trois semaines n'est plus déplacée. Admis avec
+  `fsrs` et `par-chapitre`, refusé avec `leitner`. « Heute » et le « Lernplan » en tirent aussi un
+  compte à rebours (voir « Le planning »).
 - `chapitres` : une liste d'identifiants de modules de cartes du cours, sans doublon. Obligatoire et
   non vide avec `par-chapitre`, refusée avec tout autre algorithme. Un identifiant qui n'est pas celui
   d'un module de cartes du cours est refusé, avec le fichier et la clé dans le message.
 
-Le calcul applique ces clés : les poids de `parametres` à la place de ceux par défaut, le plafond de
-`examen` sur l'échéance rendue (jamais sur la stabilité que garde FSRS), et, avec `par-chapitre`, FSRS
-sur les cartes des modules de `chapitres` seulement. Le cours d'exemple (`exemple-contenu/kueche/`)
-est en `par-chapitre`, avec son premier module de cartes en FSRS et un `examen` lointain et inventé.
+Le calcul applique ces clés : les poids de `parametres` à la place de ceux par défaut, la dernière
+révision d'avant `examen` sur l'échéance rendue (jamais sur la stabilité que garde FSRS), et, avec
+`par-chapitre`, FSRS sur les cartes des modules de `chapitres` seulement. Le cours
+d'exemple (`exemple-contenu/kueche/`) est en `par-chapitre`, avec son premier module de cartes en FSRS et un `examen` lointain et inventé.
 
 Sans `memoire`, le cours n'a pas de réglage : la clé est absente du cours analysé, de la forme servie
 et de l'instantané de référence, et rien ne change pour lui. Il en va de même de chacune des trois
@@ -208,8 +209,8 @@ refuser le cours.
 - avec `par-chapitre`, il ne comprend pas la valeur et retombe sur Leitner pour tout le cours, y
   compris les chapitres en FSRS : c'est le repli sûr ;
 - avec `fsrs` et `parametres` ou `examen`, il retire ces clés, qu'il ne connaît pas, et calcule avec
-  les poids par défaut, sans plafond : ses échéances diffèrent de celles des appareils à jour jusqu'à
-  sa mise à jour, au lancement suivant.
+  les poids par défaut, sans dernière révision : ses échéances diffèrent de celles des appareils à
+  jour jusqu'à sa mise à jour, au lancement suivant.
 
 **Un cours ne reçoit `memoire` qu'une version après celle qui la connaît, et chacune de ses clés de
 même.** Le schéma du manifeste est strict : l'image précédente, que le retour arrière remet en

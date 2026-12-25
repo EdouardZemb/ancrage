@@ -4,6 +4,7 @@ import {
   schedulerScheduledDaysMiddleware,
 } from 'ts-fsrs/middlewares';
 import { FSRS6_DEFAULT_WEIGHTS, FSRS6Model } from 'ts-fsrs/models/fsrs-6';
+import { entier, hasardDeterministe } from '../hasard.js';
 import type { Evenement } from '../journal/evenement.js';
 import { ajouterJours, jourDe, joursEntre } from '../journal/temps.js';
 import { ETAT_NEUF, type EtatUnite, journalDesRevisions } from './etat.js';
@@ -26,9 +27,10 @@ import { ETAT_NEUF, type EtatUnite, journalDesRevisions } from './etat.js';
  *   on garde alors le dernier jour déjà rejoué ;
  * - une réponse juste vaut la note « Good », une fausse « Again » (note binaire) ;
  * - les poids sont ceux du cours (`parametres`, M3-P4), sinon ceux par défaut ;
- * - le plafond d'avant l'examen (`examen`, M3-P5) ne borne que l'échéance rendue, jamais la carte de
- *   la bibliothèque : la stabilité, donc la `boite`, ne le voit pas. Il part du jour que le rejeu
- *   retient pour la réponse, jamais d'aujourd'hui : deux appareils au même journal s'accordent.
+ * - la dernière révision d'avant l'examen (`examen`, M19-D1) ne déplace que l'échéance rendue, jamais
+ *   la carte de la bibliothèque : la stabilité, donc la `boite`, ne la voit pas. Elle part du jour que
+ *   le rejeu retient pour la réponse, jamais d'aujourd'hui, et son jour se tire de l'identifiant de
+ *   l'unité : deux appareils au même journal s'accordent.
  *
  * Le test « le calcul est fixé » compare un journal à un état écrit en dur : il se relit à chaque
  * montée de version de `ts-fsrs`.
@@ -56,7 +58,7 @@ export interface ReglagesFsrs {
   retention: number;
   /** Les 21 poids de FSRS-6 ; sans eux, les poids par défaut. */
   parametres?: readonly number[] | undefined;
-  /** `AAAA-MM-JJ` : une réponse donnée `n` jours avant a une échéance d'au plus `n / 2` jours. */
+  /** `AAAA-MM-JJ` : ce qui ne reviendrait qu'après repasse dans les trois semaines d'avant (M19-D1). */
   examen?: string | undefined;
 }
 
@@ -104,29 +106,50 @@ export function revuesDuJournal(
   return [...revues.values()];
 }
 
+/** Les derniers jours d'avant l'examen, la veille comprise, où se rangent les dernières révisions. */
+const JOURS_DE_DERNIERE_REVISION = 21;
+
+/** Un nombre tiré du texte, toujours le même pour le même texte, sur tout appareil. */
+function graineDe(texte: string): number {
+  let graine = 0;
+  for (let i = 0; i < texte.length; i++) graine = Math.imul(graine, 31) + texte.charCodeAt(i);
+  return graine;
+}
+
 /**
- * L'intervalle que le plafond d'avant l'examen laisse à une réponse juste donnée au `jour` :
- * la moitié des jours qui restent, arrondie vers le bas, et un jour au moins. À un jour de
- * l'examen, cela fait un jour, plus que la moitié ; le jour de l'examen et après, il n'y a plus de
- * plafond (M3-P5).
+ * L'intervalle d'une réponse juste donnée au `jour`, une fois l'examen pris en compte (M19-D1) :
+ *
+ * - une échéance d'avant l'examen ne change pas ;
+ * - une échéance qui tomberait le jour de l'examen ou après revient dans les trois semaines qui le
+ *   précèdent, pour une dernière révision. Le jour, de 21 jours avant à la veille, se tire de
+ *   l'identifiant de l'unité : les cartes se répartissent sur ces jours, sans mur la veille ;
+ * - une réponse donnée dans ces trois semaines est déjà cette dernière révision : rien ne change, ni
+ *   le jour de l'examen, ni après.
  */
-export function plafondDe(jour: string, examen: string | undefined): number {
-  if (examen === undefined) return Number.POSITIVE_INFINITY;
+export function intervalleAvantExamen(
+  unite: string,
+  jour: string,
+  intervalle: number,
+  examen: string | undefined,
+): number {
+  if (examen === undefined) return intervalle;
   const restant = joursEntre(jour, examen);
-  return restant >= 1 ? Math.max(1, Math.floor(restant / 2)) : Number.POSITIVE_INFINITY;
+  if (restant <= JOURS_DE_DERNIERE_REVISION || intervalle < restant) return intervalle;
+  return restant - 1 - entier(JOURS_DE_DERNIERE_REVISION, hasardDeterministe(graineDe(unite)));
 }
 
 /** La carte que garde `ts-fsrs` pour une unité. */
 export type CarteFsrs = ReturnType<ReturnType<typeof ordonnanceurFsrs>['newCard']>;
 
 /**
- * Une révision : la carte d'une unité (neuve si `carte` est absente) après une réponse donnée au
+ * Une révision : la carte d'une `unite` (neuve si `carte` est absente) après une réponse donnée au
  * `jour`, et l'intervalle que garde l'échéance d'une réponse juste, en jours entiers, d'au moins un
- * jour et borné par le plafond d'avant `examen`. Le rejeu et la projection du rapport de suivi
+ * jour, avec la dernière révision d'avant `examen`. Le rejeu et la projection du rapport de suivi
  * calculent par elle, d'une seule façon.
  */
 export function reviserFsrs(
   planificateur: ReturnType<typeof ordonnanceurFsrs>,
+  unite: string,
   carte: CarteFsrs | undefined,
   jour: string,
   juste: boolean,
@@ -140,7 +163,7 @@ export function reviserFsrs(
   });
   return {
     carte: revue.card,
-    intervalle: Math.min(Math.max(1, revue.card.scheduledDays), plafondDe(jour, examen)),
+    intervalle: intervalleAvantExamen(unite, jour, Math.max(1, revue.card.scheduledDays), examen),
   };
 }
 
@@ -149,8 +172,8 @@ export function reviserFsrs(
  * la `retention` visée (0,9 : neuf rappels sur dix), les `parametres` du cours et son `examen`.
  *
  * - Une réponse juste fixe l'échéance au jour de la réponse plus l'intervalle que rend la
- *   bibliothèque, en jours entiers et d'au moins un jour, borné par le plafond d'avant l'examen ;
- *   la `boite` se dérive de la stabilité.
+ *   bibliothèque, en jours entiers et d'au moins un jour, sauf la dernière révision d'avant l'examen
+ *   (`intervalleAvantExamen`) ; la `boite` se dérive de la stabilité.
  * - Une réponse fausse renvoie en boîte 1, à revoir le jour même (M1-D3).
  * - Un examen n'y entre pas : ses questions ont chacune produit une réponse.
  *
@@ -167,7 +190,7 @@ export function etatsFsrs(
     let etat = ETAT_NEUF;
     jours.forEach((jour, rang) => {
       const juste = justes[rang] === true;
-      const revue = reviserFsrs(planificateur, carte, jour, juste, reglages.examen);
+      const revue = reviserFsrs(planificateur, unite, carte, jour, juste, reglages.examen);
       carte = revue.carte;
       etat = {
         boite: juste ? boiteDeStabilite(revue.carte.stability) : 1,

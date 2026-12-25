@@ -54,8 +54,8 @@ Edouard a validé la spec et le plan le 12/11/2026.
    `examen`, qu'il ne connaît pas, et calcule avec les poids par défaut, sans plafond : ses
    échéances diffèrent jusqu'à sa mise à jour, au lancement suivant. C'est la limite déjà connue du
    lot M1 (M1-D6), que tient la règle « une version après ».
-5. **M3-P5, le plafond.** `memoire.examen` porte une date. Pour une réponse donnée `n` jours avant
-   elle, l'intervalle ne dépasse pas la moitié de `n`, arrondie vers le bas, et vaut un jour au
+5. **M3-P5, le plafond** (remplacé par la dernière révision du lot M19, M19-D1). `memoire.examen` porte
+   une date. Pour une réponse donnée `n` jours avant elle, l'intervalle ne dépasse pas la moitié de `n`, arrondie vers le bas, et vaut un jour au
    moins. Le plafond porte sur l'échéance rendue, pas sur la stabilité que garde FSRS. Deux écarts
    à la spec, accordés par Edouard le 12/11/2026 : à un jour de l'examen, l'intervalle est d'un
    jour, plus que la moitié ; le jour de l'examen et après, il n'y a plus de plafond. Leitner n'est

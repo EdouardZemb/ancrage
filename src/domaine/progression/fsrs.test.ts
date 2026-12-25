@@ -5,7 +5,9 @@ import type { Evenement } from '../journal/evenement.js';
 import { ajouterJours } from '../journal/temps.js';
 import {
   boiteDeStabilite,
+  type CarteFsrs,
   etatsFsrs,
+  intervalleAvantExamen,
   midiUtc,
   ordonnanceurFsrs,
   reviserFsrs,
@@ -298,64 +300,130 @@ function echeanceAvecExamen(avant: number): string | null | undefined {
     ?.echeance;
 }
 
-it("le plafond : la moitié de l'écart, arrondie vers le bas, borne un intervalle plus long", () => {
+/** Les identifiants de `combien` unités, de la forme de ceux du contenu. */
+const unites = (combien: number): string[] =>
+  Array.from({ length: combien }, (_, n) => `${(n * 7919 + 46656).toString(36)}cm5r8.direct`);
+
+it("avant l'examen : un intervalle qui s'arrête la veille au plus tard ne change pas", () => {
+  for (const intervalle of [1, 10, 28, 29]) {
+    expect(intervalleAvantExamen('u1', J0, intervalle, ajouterJours(J0, 30))).toBe(intervalle);
+  }
   const { dernierJour, intervalle } = quatreJustes();
-  expect(intervalle).toBeGreaterThan(20);
-  // Un examen assez loin pour que la moitié de l'écart dépasse l'intervalle : rien ne change.
-  expect(echeanceAvecExamen(2 * intervalle + 100)).toBe(ajouterJours(dernierJour, intervalle));
-  // Un écart égal au double de l'intervalle : l'intervalle passe tel quel.
+  expect(intervalle).toBeGreaterThan(22);
+  expect(echeanceAvecExamen(intervalle + 1)).toBe(ajouterJours(dernierJour, intervalle));
   expect(echeanceAvecExamen(2 * intervalle)).toBe(ajouterJours(dernierJour, intervalle));
-  expect(echeanceAvecExamen(2 * intervalle - 1)).toBe(ajouterJours(dernierJour, intervalle - 1));
-  // 41 / 2 = 20,5 : 20.
-  expect(echeanceAvecExamen(41)).toBe(ajouterJours(dernierJour, 20));
-  expect(echeanceAvecExamen(40)).toBe(ajouterJours(dernierJour, 20));
-  expect(echeanceAvecExamen(39)).toBe(ajouterJours(dernierJour, 19));
-  // 100 jours avant l'examen : 50 au plus ; un intervalle de 80 jours devient 50.
-  expect(echeanceAvecExamen(100)).toBe(ajouterJours(dernierJour, Math.min(intervalle, 50)));
 });
 
-it("le plafond : à trois jours de l'examen, un jour ; à un jour, un jour aussi", () => {
-  const { dernierJour } = quatreJustes();
-  expect(echeanceAvecExamen(3)).toBe(ajouterJours(dernierJour, 1));
-  expect(echeanceAvecExamen(2)).toBe(ajouterJours(dernierJour, 1));
-  // À un jour, la moitié arrondie vaut zéro : l'intervalle est d'un jour (M3-P5).
-  expect(echeanceAvecExamen(1)).toBe(ajouterJours(dernierJour, 1));
+it("avant l'examen : une échéance qui tomberait ce jour-là ou après revient dans les 21 derniers jours", () => {
+  // Les deux bords de la règle : le jour même de l'examen, et bien après.
+  for (const intervalle of [30, 31, 400]) {
+    const places = unites(500).map((unite) =>
+      intervalleAvantExamen(unite, J0, intervalle, ajouterJours(J0, 30)),
+    );
+    // De 21 jours avant à la veille, bornes comprises, et rien au-delà.
+    expect([...new Set(places)].sort((a, b) => a - b)).toEqual(
+      Array.from({ length: 21 }, (_, n) => 9 + n),
+    );
+  }
 });
 
-it("le jour de l'examen et après, pas de plafond : l'intervalle est celui de FSRS", () => {
+it("avant l'examen : à 22 jours, la dernière révision tombe dès le lendemain au plus tôt", () => {
+  const places = unites(500).map((unite) =>
+    intervalleAvantExamen(unite, J0, 60, ajouterJours(J0, 22)),
+  );
+  expect(Math.min(...places)).toBe(1);
+  expect(Math.max(...places)).toBe(21);
+});
+
+it("dans les 21 derniers jours, le jour de l'examen et après : l'intervalle est celui de FSRS", () => {
+  for (const avant of [21, 20, 2, 1, 0, -1, -200]) {
+    expect(intervalleAvantExamen('u1', J0, 60, ajouterJours(J0, avant))).toBe(60);
+  }
+  expect(intervalleAvantExamen('u1', J0, 60, undefined)).toBe(60);
   const { dernierJour, intervalle } = quatreJustes();
-  const sansExamen = ajouterJours(dernierJour, intervalle);
-  expect(echeanceAvecExamen(0)).toBe(sansExamen);
-  expect(echeanceAvecExamen(-1)).toBe(sansExamen);
-  expect(echeanceAvecExamen(-200)).toBe(sansExamen);
+  expect(echeanceAvecExamen(21)).toBe(ajouterJours(dernierJour, intervalle));
+  expect(echeanceAvecExamen(-1)).toBe(ajouterJours(dernierJour, intervalle));
 });
 
-it("le plafond part du jour de la réponse et ne borne que l'échéance, pas la stabilité", () => {
-  const { journal, dernierJour } = quatreJustes();
-  const examen = ajouterJours(dernierJour, 6);
+it('les dernières révisions se répartissent : aucun jour ne reçoit le double de la moyenne', () => {
+  const combien = 2100;
+  const parJour = new Map<number, number>();
+  for (const unite of unites(combien)) {
+    const place = intervalleAvantExamen(unite, J0, 400, ajouterJours(J0, 100));
+    parJour.set(place, (parJour.get(place) ?? 0) + 1);
+  }
+  const moyenne = combien / 21;
+  expect(parJour.size).toBe(21);
+  expect(Math.max(...parJour.values())).toBeLessThan(1.5 * moyenne);
+  expect(Math.min(...parJour.values())).toBeGreaterThan(0.5 * moyenne);
+});
+
+it("le jour de la dernière révision ne dépend que de l'unité et de l'examen", () => {
+  const examen = ajouterJours(J0, 200);
+  for (const unite of unites(20)) {
+    const jourPlace = (jour: string, intervalle: number) =>
+      ajouterJours(jour, intervalleAvantExamen(unite, jour, intervalle, examen));
+    expect(jourPlace(ajouterJours(J0, 40), 300)).toBe(jourPlace(J0, 200));
+  }
+  // Écrit en dur : un autre calcul changerait les échéances de tous les appareils.
+  expect(
+    ['u1', 'u2', 'cm5r8t23.direct', 'cm5r8t23.inverse'].map((unite) =>
+      intervalleAvantExamen(unite, J0, 300, examen),
+    ),
+  ).toEqual([194, 185, 187, 180]);
+});
+
+it('aucun mur la veille : des cartes toujours sues ne reviennent pas toutes les derniers jours', () => {
+  const examen = ajouterJours(J0, 150);
+  const parJour = new Map<string, number>();
+  const passagesALaFin = new Map<string, number>();
+  const planificateur = ordonnanceurFsrs({ retention: 0.9 });
+  const ids = unites(210);
+  ids.forEach((unite, n) => {
+    let carte: CarteFsrs | undefined;
+    let jour = ajouterJours(J0, n % 70);
+    while (jour < examen) {
+      parJour.set(jour, (parJour.get(jour) ?? 0) + 1);
+      if (jour >= ajouterJours(examen, -21)) {
+        passagesALaFin.set(unite, (passagesALaFin.get(unite) ?? 0) + 1);
+      }
+      const revue = reviserFsrs(planificateur, unite, carte, jour, true, examen);
+      carte = revue.carte;
+      jour = ajouterJours(jour, revue.intervalle);
+    }
+  });
+  // Chaque carte repasse dans les trois dernières semaines, et une seule fois presque toujours.
+  expect(passagesALaFin.size).toBe(210);
+  const passages = [...passagesALaFin.values()].reduce((a, b) => a + b, 0);
+  expect(passages).toBeLessThan(1.2 * 210);
+  // Avec un plafond à la moitié des jours restants, les 210 seraient dues la veille.
+  for (let avant = 1; avant <= 21; avant++) {
+    expect(parJour.get(ajouterJours(examen, -avant)) ?? 0).toBeLessThan(30);
+  }
+});
+
+it("la place d'avant l'examen ne touche que l'échéance, pas la stabilité", () => {
+  const { journal, dernierJour, intervalle } = quatreJustes();
+  const examen = ajouterJours(dernierJour, 22);
   const avec = etatsFsrs(journal, { retention: 0.9, examen }).get('u1');
   const sans = etatsFsrs(journal, { retention: 0.9 }).get('u1');
-  expect(avec?.echeance).toBe(ajouterJours(dernierJour, 3));
-  // La boîte se dérive de la stabilité, que le plafond ne touche pas.
+  expect(avec?.echeance).toBe(
+    ajouterJours(dernierJour, intervalleAvantExamen('u1', dernierJour, intervalle, examen)),
+  );
+  expect(avec?.echeance).not.toBe(sans?.echeance);
+  // La boîte se dérive de la stabilité, que la place ne touche pas.
   expect(avec?.boite).toBe(sans?.boite);
   expect(avec?.justes).toBe(sans?.justes);
-  // Le jour qui compte est celui de la réponse : une réponse plus tardive, même examen, plafonne
-  // sur son propre écart.
-  const tard = [...journal, repAMidi(5, 'u1', true, ajouterJours(dernierJour, 100))];
-  const loin = ajouterJours(dernierJour, 102);
-  expect(etatsFsrs(tard, { retention: 0.9, examen: loin }).get('u1')?.echeance).toBe(
-    ajouterJours(dernierJour, 101),
-  );
 });
 
-it('une faute reste due le jour même, plafond ou non', () => {
+it("une faute reste due le jour même, avant l'examen aussi", () => {
   const { journal, dernierJour } = quatreJustes();
   const faute = [...journal, repAMidi(5, 'u1', false, dernierJour)];
-  const examen = ajouterJours(dernierJour, 400);
+  const examen = ajouterJours(dernierJour, 22);
   expect(etatsFsrs(faute, { retention: 0.9, examen }).get('u1')?.echeance).toBe(dernierJour);
 });
 
-it('le plafond part du jour que le rejeu retient : un jour local qui recule est ramené', () => {
+it('la place part du jour que le rejeu retient : un jour local qui recule est ramené', () => {
   const { journal, dernierJour } = quatreJustes();
   // Plus tardive en instant, mais son jour local est la veille : le rejeu la compte au dernier jour.
   const recule = reponseDeTest(
@@ -364,12 +432,12 @@ it('le plafond part du jour que le rejeu retient : un jour local qui recule est 
     true,
     `${ajouterJours(dernierJour, -1)}T23:59:00.000-12:00`,
   );
-  const etat = etatsFsrs([...journal, recule], {
-    retention: 0.9,
-    examen: ajouterJours(dernierJour, 11),
-  }).get('u1');
-  // 11 jours restent depuis le jour retenu : 5 au plus (12 depuis la veille en donnerait 6).
-  expect(etat?.echeance).toBe(ajouterJours(dernierJour, 5));
+  const reglages = { retention: 0.9, examen: ajouterJours(dernierJour, 21) };
+  const etat = etatsFsrs([...journal, recule], reglages).get('u1');
+  // 21 jours restent depuis le jour retenu : rien ne se place (22 depuis la veille placerait).
+  expect(etat?.echeance).toBe(
+    etatsFsrs([...journal, recule], { retention: 0.9 }).get('u1')?.echeance,
+  );
 });
 
 it('les poids par défaut sont ceux que l’on obtient sans rien dire', () => {
@@ -395,7 +463,7 @@ it('une_carte_neuve_nait_au_jour_de_la_reponse_pas_a_l_heure_de_l_appareil', () 
   const planificateur = ordonnanceurFsrs({ retention: 0.9 });
   const newCard = vi.fn(planificateur.newCard.bind(planificateur));
   const espionne = Object.assign(Object.create(planificateur), { newCard });
-  reviserFsrs(espionne, undefined, J0, true, undefined);
+  reviserFsrs(espionne, 'u1', undefined, J0, true, undefined);
   expect(newCard.mock.calls).toEqual([[{ now: midiUtc(J0) }]]);
 });
 

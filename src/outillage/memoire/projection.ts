@@ -21,8 +21,8 @@ import type { ReussiteObservee } from './mesures.js';
  *
  * - Leitner suit les intervalles du manifeste, et la réussite observée dans le journal : par boîte
  *   d'avant pour une révision, des premières réponses pour une découverte.
- * - FSRS se simule avec `ts-fsrs` réglé comme le rejeu (poids du cours, plafond d'examen). Sa
- *   réussite est la rétention visée du cours : c'est une hypothèse, que le rapport dit.
+ * - FSRS se simule avec `ts-fsrs` réglé comme le rejeu (poids du cours, dernière révision d'avant
+ *   l'examen). Sa réussite est la rétention visée du cours : c'est une hypothèse, que le rapport dit.
  * - Une faute se redonne une fois le même jour, avec la réussite observée des réponses redonnées le
  *   même jour. Une seconde faute remet l'élément au lendemain. Limite : les éléments rebelles (M6),
  *   qui ne se redonnent pas le même jour, ne sont pas modélisés : la charge est surestimée d'autant.
@@ -88,7 +88,7 @@ interface Tirage {
 /** Ce qui change d'un algorithme à l'autre : l'effet d'une réponse, et le seuil du « sûr ». */
 interface Algorithme {
   depart: (journal: readonly Evenement[], ids: ReadonlySet<string>) => Map<string, Suivi>;
-  repondre: (suivi: Suivi | undefined, jour: string, juste: boolean) => Suivi;
+  repondre: (unite: string, suivi: Suivi | undefined, jour: string, juste: boolean) => Suivi;
   /** La probabilité de rappel d'une révision, d'après l'élément tel qu'il était. */
   reussite: (suivi: Suivi) => number;
   sur: (suivi: Suivi) => boolean;
@@ -140,7 +140,7 @@ function algorithmeLeitner(
             },
           ]),
       ),
-    repondre: (suivi, jour, juste) => {
+    repondre: (_unite, suivi, jour, juste) => {
       if (!juste) return { echeance: jour, boite: 1, juste: false };
       const boite = Math.min(BOITE_MAXIMALE, (suivi?.boite ?? 0) + 1);
       return {
@@ -159,8 +159,20 @@ function algorithmeFsrs(cours: CoursPrepare, plusTard: Calendrier): Algorithme {
   const retention = memoire?.retention ?? RETENTION_PAR_DEFAUT;
   const examen = memoire?.examen;
   const planificateur = ordonnanceurFsrs({ retention, parametres: memoire?.parametres, examen });
-  const reviser = (suivi: Suivi | undefined, jour: string, juste: boolean): Suivi => {
-    const { carte, intervalle } = reviserFsrs(planificateur, suivi?.carte, jour, juste, examen);
+  const reviser = (
+    unite: string,
+    suivi: Suivi | undefined,
+    jour: string,
+    juste: boolean,
+  ): Suivi => {
+    const { carte, intervalle } = reviserFsrs(
+      planificateur,
+      unite,
+      suivi?.carte,
+      jour,
+      juste,
+      examen,
+    );
     return {
       echeance: juste ? plusTard(jour, intervalle) : jour,
       boite: 0,
@@ -175,7 +187,7 @@ function algorithmeFsrs(cours: CoursPrepare, plusTard: Calendrier): Algorithme {
         if (!ids.has(unite)) continue;
         let suivi: Suivi | undefined;
         jours.forEach((jour, rang) => {
-          suivi = reviser(suivi, jour, justes[rang] === true);
+          suivi = reviser(unite, suivi, jour, justes[rang] === true);
         });
         if (suivi !== undefined) depart.set(unite, suivi);
       }
@@ -206,10 +218,10 @@ function simuler(
   /** Répond une fois, et redonne une fois le même jour après une faute. Rend le nombre de réponses. */
   const repondre = (id: string, jour: string, probabilite: number): number => {
     const premiere = hasard() < probabilite;
-    suivis.set(id, algorithme.repondre(suivis.get(id), jour, premiere));
+    suivis.set(id, algorithme.repondre(id, suivis.get(id), jour, premiere));
     if (premiere) return 1;
     const reprise = hasard() < options.reussite.memeJour;
-    const suivi = algorithme.repondre(suivis.get(id), jour, reprise);
+    const suivi = algorithme.repondre(id, suivis.get(id), jour, reprise);
     // Une seconde faute remet l'élément au lendemain : il ne se redonne pas indéfiniment.
     suivis.set(id, reprise ? suivi : { ...suivi, echeance: plusTard(jour, 1) });
     return 2;

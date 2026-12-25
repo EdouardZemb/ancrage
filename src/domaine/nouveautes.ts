@@ -14,7 +14,7 @@ export interface Nouveaute {
   comptesAvant: string;
   /** La version de la notice de confidentialité qu'elle annonce (`NOTICE_VERSION`), si elle a changé. */
   notice?: string;
-  /** Une à trois lignes, autant dans chaque langue. */
+  /** Une à douze lignes, les plus utiles d'abord (A1-D9), autant dans chaque langue. */
   lignes: Record<'de' | 'fr', readonly string[]>;
 }
 

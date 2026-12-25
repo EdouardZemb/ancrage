@@ -6,6 +6,9 @@ import { contexteAppDeTest, dansLApp, rendreDansLApp } from './contexte.fixture.
 import { EncartNouveautes, ToutesLesNouveautes } from './EncartNouveautes.js';
 import { textes } from './textes.js';
 
+/** Les lignes que la seconde nouveauté porte en plus de la première. */
+const plus = vi.hoisted((): string[] => []);
+
 // Une liste inventée : la vraie change à chaque version.
 vi.mock('./nouveautes.js', async (original) => {
   const reel = await original<typeof import('./nouveautes.js')>();
@@ -13,7 +16,11 @@ vi.mock('./nouveautes.js', async (original) => {
     numero,
     comptesAvant: '2027-01-11',
     ...(notice === undefined ? {} : { notice }),
-    lignes: { de: [`Neuheit ${numero}`], fr: [`Nouveauté ${numero}`] },
+    // Lues à l'affichage : chaque test choisit les siennes.
+    get lignes() {
+      const suite = numero === 2 ? plus : [];
+      return { de: [`Neuheit ${numero}`, ...suite], fr: [`Nouveauté ${numero}`, ...suite] };
+    },
   });
   return { ...reel, NOUVEAUTES: [entree(1, '2026-12-23'), entree(2)] };
 });
@@ -33,6 +40,34 @@ afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
   localStorage.clear();
+  plus.length = 0;
+});
+
+it('au_dela_de_trois_lignes_l_encart_replie_la_suite_et_le_compte_montre_tout', () => {
+  plus.push('b', 'c', 'd', 'e');
+  rendreDansLApp(<EncartNouveautes langue="de" />, contexteAppDeTest({ moi: MOI }));
+
+  const suite = screen.getByText('Weitere Neuerungen (2)').closest('details');
+  expect(suite?.open).toBe(false);
+  const lignes = screen.getAllByRole('listitem');
+  expect(lignes.map((ligne) => ligne.textContent)).toEqual(['Neuheit 2', 'b', 'c', 'd', 'e']);
+  expect(lignes.filter((ligne) => suite?.contains(ligne)).map((l) => l.textContent)).toEqual([
+    'd',
+    'e',
+  ]);
+
+  cleanup();
+  rendreDansLApp(<ToutesLesNouveautes />, contexteAppDeTest({ moi: MOI }));
+  expect(screen.getAllByRole('listitem')).toHaveLength(6);
+  expect(document.querySelectorAll('details')).toHaveLength(1);
+});
+
+it('jusqu_a_trois_lignes_rien_n_est_replie', () => {
+  plus.push('b', 'c');
+  rendreDansLApp(<EncartNouveautes langue="de" />, contexteAppDeTest({ moi: MOI }));
+
+  expect(screen.getAllByRole('listitem')).toHaveLength(3);
+  expect(document.querySelector('details')).toBeNull();
 });
 
 it('l_encart_montre_la_derniere_et_dit_la_notice_manquee', () => {

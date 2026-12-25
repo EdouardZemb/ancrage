@@ -3,8 +3,9 @@
  * marque de ce que l'appareil a déjà montré (A1-D4).
  *
  * **Ajouter une nouveauté** : une version sans changement visible n'ajoute rien. Tant que la dernière
- * entrée n'est dans aucune étiquette `vX.Y.Z`, un autre lot la complète, à trois lignes au plus ; une
- * fois en production, elle ne change plus : on en ajoute une, au numéro suivant. `comptesAvant` se
+ * entrée n'est dans aucune étiquette `vX.Y.Z`, un autre lot la complète ; une fois en production, elle
+ * ne change plus : on en ajoute une, au numéro suivant. Toutes les nouveautés visibles y sont, douze
+ * lignes au plus, les trois plus utiles en tête : l'encart replie les autres (A1-D9). `comptesAvant` se
  * choisit une à deux semaines après la mise en ligne prévue. Un `NOTICE_VERSION` neuf s'annonce par
  * `notice` : un test le demande (A1-D8). Aucun texte d'un cours ici (invariant 3).
  *
@@ -21,14 +22,32 @@ export const NOUVEAUTES: readonly Nouveaute[] = [
     notice: '2026-12-23',
     lignes: {
       de: [
+        'Der Kurs hat viele neue Karten und Schemata, auch zu dem, was ihr schon behandelt habt.',
         'Das Arbeitsblatt der nächsten Woche kannst du schon vor der Korrektur ausfüllen. Ist die Korrektur da, bewertet die App deine Antworten.',
-        'Du findest einen Fehler im Kurs? Tippe nach deiner Antwort auf «Fehler melden».',
         'Neue Karten in «Heute» kommen jetzt zuerst aus dem, was deine Klasse gerade lernt, und der «Lernplan» öffnet jede Etappe. Mit «Suchen» findest du jeden Begriff.',
+        'Am Ende von «Heute» siehst du, was noch nicht richtig war, mit der Lösung.',
+        'Prüfung: Am Anfang sind nur die Kapitel gewählt, die ihr schon behandelt habt. Lädt die Seite neu, geht deine Prüfung weiter.',
+        'Unter «Fortschritt» kannst du die Fehler deiner früheren Prüfungen ansehen.',
+        'Im Quiz und in der Prüfung sind sich die Antworten ähnlicher: Raten hilft weniger.',
+        'Mehr richtige Antworten zählen als richtig, auch Synonyme und andere Schreibweisen.',
+        'Du findest einen Fehler im Kurs? Tippe nach deiner Antwort auf «Fehler melden».',
+        'Unter «Konto» wählst du die Darstellung: «Hell», «Dunkel» oder «Wie das Gerät». Die helle ist jetzt besser lesbar.',
+        'Hast du mehrere Kurse? Die App zeigt sie dir am Anfang alle, mit dem, was heute fällig ist.',
+        'Die App braucht weniger mobile Daten: Ein Kurs lädt nur neu, wenn er sich geändert hat.',
       ],
       fr: [
+        'Certains cours ont beaucoup de nouvelles cartes et de nouveaux schémas, y compris sur ce que vous avez déjà vu.',
         'Tu peux remplir la fiche de la semaine suivante avant sa correction. Quand la correction arrive, l’application juge tes réponses.',
-        'Tu trouves une erreur dans le cours ? Après ta réponse, touche « Signaler une erreur ».',
         'Dans « Aujourd’hui », les cartes neuves viennent d’abord de ce que ta classe étudie, et le « Programme » ouvre chaque étape. « Chercher » retrouve n’importe quel terme.',
+        'À la fin d’« Aujourd’hui », tu vois ce qui n’était pas encore juste, avec la réponse.',
+        'Examen : au départ, seuls les chapitres déjà abordés sont choisis. Si la page se recharge, ton examen continue.',
+        'Dans « Progrès », tu peux revoir les fautes de tes examens passés.',
+        'Au quiz et à l’examen, les réponses proposées se ressemblent davantage : deviner aide moins.',
+        'Plus de bonnes réponses sont comptées justes, y compris des synonymes et d’autres façons de les écrire.',
+        'Tu trouves une erreur dans le cours ? Après ta réponse, touche « Signaler une erreur ».',
+        'Dans « Compte », tu choisis l’apparence : « Clair », « Sombre » ou « Comme le téléphone ». Le mode clair se lit mieux.',
+        'Tu as plusieurs cours ? L’application te les montre tous au départ, avec ce qui est à revoir aujourd’hui.',
+        'L’application consomme moins de données : un cours ne se recharge que s’il a changé.',
       ],
     },
   },

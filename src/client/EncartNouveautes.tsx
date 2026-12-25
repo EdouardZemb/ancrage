@@ -1,14 +1,18 @@
 import { useState } from 'preact/hooks';
-import { type Nouveaute, nouveautesAMontrer } from '../domaine/nouveautes.js';
+import { nouveautesAMontrer } from '../domaine/nouveautes.js';
 import { LienInterne } from './composants.js';
 import { useApp } from './contexte.js';
+import { formater } from './cours/textes-cours.js';
 import { marquerLesNouveautesVues, NOUVEAUTES, nouveauteVue } from './nouveautes.js';
 import { type Langue, textes } from './textes.js';
 
-function Lignes(props: { nouveaute: Nouveaute; langue: Langue }) {
+/** Ce que l'encart montre sans rien déplier (A1-D9) : « Verstanden » reste sous le pouce. */
+const LIGNES_EN_TETE = 3;
+
+function Lignes(props: { lignes: readonly string[] }) {
   return (
     <ul>
-      {props.nouveaute.lignes[props.langue].map((ligne) => (
+      {props.lignes.map((ligne) => (
         <li key={ligne}>{ligne}</li>
       ))}
     </ul>
@@ -41,6 +45,8 @@ export function EncartNouveautes(props: { langue: Langue }) {
   );
   if (moi === undefined || aMontrer === undefined) return null;
   const t = textes[props.langue];
+  const lignes = aMontrer.derniere.lignes[props.langue];
+  const suite = lignes.slice(LIGNES_EN_TETE);
   const fermer = () => {
     marquerLesNouveautesVues(moi.id);
     setAMontrer(undefined);
@@ -48,7 +54,13 @@ export function EncartNouveautes(props: { langue: Langue }) {
   return (
     <section class="nouveautes" aria-labelledby="titre-nouveautes" lang={props.langue}>
       <h2 id="titre-nouveautes">{t.nouveautes_titre}</h2>
-      <Lignes nouveaute={aMontrer.derniere} langue={props.langue} />
+      <Lignes lignes={lignes.slice(0, LIGNES_EN_TETE)} />
+      {suite.length > 0 && (
+        <details>
+          <summary>{formater(t.nouveautes_suite, { n: suite.length })}</summary>
+          <Lignes lignes={suite} />
+        </details>
+      )}
       {aMontrer.notice && <NoticeChangee langue={props.langue} />}
       <button type="button" class="principal" onClick={fermer}>
         {t.nouveautes_compris}
@@ -65,7 +77,7 @@ export function ToutesLesNouveautes() {
       <summary>{t.nouveautes_titre}</summary>
       {[...NOUVEAUTES].reverse().map((nouveaute) => (
         <div key={nouveaute.numero}>
-          <Lignes nouveaute={nouveaute} langue={langue} />
+          <Lignes lignes={nouveaute.lignes[langue]} />
           {nouveaute.notice !== undefined && <NoticeChangee langue={langue} />}
         </div>
       ))}

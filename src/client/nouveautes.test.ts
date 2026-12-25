@@ -8,6 +8,7 @@ import {
   NOUVEAUTES,
   nouveauteVue,
 } from './nouveautes.js';
+import { textes } from './textes.js';
 
 const DERNIERE = NOUVEAUTES.at(-1)?.numero;
 
@@ -21,12 +22,12 @@ it('la_derniere_version_de_la_notice_est_annoncee', () => {
   expect(NOUVEAUTES.findLast(({ notice }) => notice !== undefined)?.notice).toBe(NOTICE_VERSION);
 });
 
-it('chaque_nouveaute_a_son_numero_et_une_a_trois_lignes_dans_les_deux_langues', () => {
+it('chaque_nouveaute_a_son_numero_et_une_a_douze_lignes_dans_les_deux_langues', () => {
   expect(NOUVEAUTES.map(({ numero }) => numero)).toEqual(NOUVEAUTES.map((_, rang) => rang + 1));
   for (const { numero, comptesAvant, lignes } of NOUVEAUTES) {
     expect(comptesAvant, `${numero}`).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(lignes.de.length, `${numero}`).toBeGreaterThanOrEqual(1);
-    expect(lignes.de.length, `${numero}`).toBeLessThanOrEqual(3);
+    expect(lignes.de.length, `${numero}`).toBeLessThanOrEqual(12);
     expect(lignes.fr, `${numero}`).toHaveLength(lignes.de.length);
     // L'orthographe suisse, comme la notice et l'interface.
     expect(lignes.de.join(' '), `${numero}`).not.toContain('ß');
@@ -36,9 +37,21 @@ it('chaque_nouveaute_a_son_numero_et_une_a_trois_lignes_dans_les_deux_langues', 
 it('la_premiere_nouveaute_cite_les_libelles_reels', () => {
   const [premiere] = NOUVEAUTES;
   for (const langue of ['de', 'fr'] as const) {
-    const { signaler, onglet_heute, onglet_planning, recherche_ouvrir } = TEXTES_COURS[langue];
-    for (const libelle of [signaler, onglet_heute, onglet_planning, recherche_ouvrir]) {
-      expect(premiere.lignes[langue].join(' ')).toContain(libelle);
+    const cours = TEXTES_COURS[langue];
+    const app = textes[langue];
+    const libelles = [
+      cours.signaler,
+      cours.onglet_heute,
+      cours.onglet_planning,
+      cours.onglet_progression,
+      cours.recherche_ouvrir,
+      app.compte_lien,
+      app.apparence_light,
+      app.apparence_dark,
+      app.apparence_telephone,
+    ];
+    for (const libelle of libelles) {
+      expect(premiere.lignes[langue].join(' ')).toMatch(new RegExp(`[«] ?${libelle} ?»`));
     }
   }
 });

@@ -12,6 +12,7 @@ const DITS: readonly (readonly [ecrit: string, dit: string])[] = [
   ['Halt!', 'Halt!'],
   ['Es kocht.', 'Es kocht.'],
   ['Es ist da.', 'Es ist da.'],
+  ['Er kocht gern.', 'Er kocht gern.'],
   ['Topf. Und Pfanne', 'Topf. Und Pfanne.'],
   // Les guillemets se taisent.
   ['die «kleine» Kelle', 'die kleine Kelle.'],
@@ -156,6 +157,8 @@ it.each([
   'grlk.',
   'Kd. / Kdd.',
   'ein Kd. am Rand',
+  'ein Kd.',
+  'ein Topf, grl.',
   'Topf T. rund',
   // Un signe qui ne se dit pas.
   '4 m² Fläche',

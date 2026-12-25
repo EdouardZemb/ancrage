@@ -17,8 +17,9 @@
  * en-têtes conditionnels d'une réponse qu'il ne met pas en cache (constaté au staging le
  * 23/12/2026), et le contenu entier repartait à chaque ouverture.
  *
- * Un son du cours (ADR-0017) est du contenu : il ne sort que par `GET /api/cours/:id/sons/:cle`,
- * après les mêmes contrôles. Un son que le cours n'a pas répond comme un cours inexistant.
+ * Un son du cours (ADR-0017) est du contenu : il ne sort que par `GET /api/cours/:id/sons/:unite/:cote`,
+ * après les mêmes contrôles. Il se demande par sa carte, et non par sa clé : les règles du texte dit
+ * restent au serveur. Un son que le cours n'a pas répond comme un cours inexistant.
  */
 import { createHash } from 'node:crypto';
 import fs from 'node:fs/promises';
@@ -26,7 +27,7 @@ import path from 'node:path';
 import type { FastifyPluginAsync } from 'fastify';
 import type { Cours } from '../domaine/contenu/modele.js';
 import { versCoursServi } from '../domaine/cours/servi.js';
-import { cheminDuSon } from '../domaine/ecoute/sons.js';
+import { type Cote, cheminDuSon, sonsParUnite } from '../domaine/ecoute/sons.js';
 import { coursAutorise, coursVisiblesPour, INTROUVABLE } from './acces/index.js';
 import { AUTRE_PERSONNE, autrePersonneNommee } from './entete-personne.js';
 
@@ -72,6 +73,16 @@ export const routesCours: FastifyPluginAsync<OptionsDesCours> = async (
     return servi;
   };
 
+  const clesDesSons = new WeakMap<Cours, ReturnType<typeof sonsParUnite>>();
+  /** La clé d'un son que le cours a ; `undefined` sinon. */
+  const cleDuSonServi = (cours: Cours, unite: string, cote: string): string | undefined => {
+    if (cours.sons === undefined || (cote !== 'question' && cote !== 'reponse')) return undefined;
+    const cles = clesDesSons.get(cours) ?? sonsParUnite(cours);
+    clesDesSons.set(cours, cles);
+    const cle = cles.get(unite)?.[cote satisfies Cote];
+    return cle !== undefined && cours.sons.has(cle) ? cle : undefined;
+  };
+
   routes.get('/api/cours', { config: { acces: 'connecte' } }, async (requete, reponse) => {
     reponse.header('cache-control', SANS_CACHE);
     if (autrePersonneNommee(requete)) return reponse.code(409).send(AUTRE_PERSONNE);
@@ -89,15 +100,16 @@ export const routesCours: FastifyPluginAsync<OptionsDesCours> = async (
   });
 
   routes.get(
-    '/api/cours/:id/sons/:cle',
+    '/api/cours/:id/sons/:unite/:cote',
     { config: { acces: 'cours' } },
     async (requete, reponse) => {
       reponse.header('cache-control', SANS_CACHE);
       const cours = coursAutorise(requete);
       if (autrePersonneNommee(requete)) return reponse.code(409).send(AUTRE_PERSONNE);
-      const { cle } = requete.params as { cle: string };
-      // La clé est cherchée parmi celles du cours : elle ne sert jamais de chemin telle quelle.
-      if (!cours.sons?.has(cle)) return reponse.code(404).send(INTROUVABLE);
+      const { unite, cote } = requete.params as { unite: string; cote: string };
+      // Le chemin du fichier vient des clés du cours, jamais de la requête.
+      const cle = cleDuSonServi(cours, unite, cote);
+      if (cle === undefined) return reponse.code(404).send(INTROUVABLE);
       const son = await fs.readFile(path.join(dossierContenu, cheminDuSon(cours.dossier, cle)));
       return reponse.type('audio/mpeg').send(son);
     },

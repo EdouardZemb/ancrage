@@ -26,9 +26,8 @@ export function cleDuChemin(chemin: string): string | undefined {
 }
 
 /**
- * L'empreinte de 64 bits d'un texte (cyrb53 de bryc, sans la réduction à 53 bits). Le serveur, le
- * téléphone et la fabrication la calculent : elle est donc synchrone et sans dépendance. Elle ne
- * protège rien.
+ * L'empreinte de 64 bits d'un texte (cyrb53 de bryc, sans la réduction à 53 bits). Elle ne protège
+ * rien.
  */
 function empreinte(texte: string): string {
   let a = 0xdeadbeef;
@@ -59,6 +58,22 @@ export function sonsDeLUnite(
   return { question: cleDuSon(question), reponse: cleDuSon(reponse) };
 }
 
+/** Le côté d'une carte que dit un son. */
+export type Cote = 'question' | 'reponse';
+
+const cartesDuCours = (cours: Cours): UniteDeCarte[] =>
+  unitesDeCartes(cours.modules.filter((module) => module.type === 'cartes'));
+
+/** Les clés des sons de chaque unité de carte du cours qui se dit, par identifiant d'unité. */
+export function sonsParUnite(cours: Cours): ReadonlyMap<string, Readonly<Record<Cote, string>>> {
+  return new Map(
+    cartesDuCours(cours).flatMap((unite) => {
+      const cles = sonsDeLUnite(unite, cours.langue);
+      return cles === undefined ? [] : [[unite.id, cles] as const];
+    }),
+  );
+}
+
 export interface SonsDuCours {
   /** Le texte dit de chaque son que le cours demande, par clé. */
   attendus: ReadonlyMap<string, string>;
@@ -71,8 +86,7 @@ export interface SonsDuCours {
 /** Ce que les cartes du cours demandent comme sons, comparé à ceux qu'il a. */
 export function sonsDuCours(cours: Cours): SonsDuCours {
   const attendus = new Map<string, string>();
-  const modules = cours.modules.filter((module) => module.type === 'cartes');
-  for (const unite of unitesDeCartes(modules)) {
+  for (const unite of cartesDuCours(cours)) {
     const question = texteDit(unite.question, cours.langue);
     const reponse = texteDit(unite.reponse, cours.langue);
     if (question === undefined || reponse === undefined) continue;

@@ -52,7 +52,6 @@ export function EcouteDeHeute(props: {
     try {
       const seance = await chargerLaSeance(
         cartesAEcouter(props.posables, etats, hasard),
-        cours.cours.langue,
         minutes,
         lireSon,
         (part) => monte.current && setEtat({ etape: 'chargement', part }),

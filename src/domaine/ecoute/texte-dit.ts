@@ -168,7 +168,9 @@ function indicible(texte: string): boolean {
   return (
     /[^\p{Script=Latin}\d\s.,;:?!'’-]/u.test(texte) ||
     /(?<!\p{L})\p{L}{1,3}\.(?!$)/u.test(texte) ||
-    /^\p{L}+\.$/u.test(texte)
+    /^\p{L}+\.$/u.test(texte) ||
+    // En fin de texte, « da. » est un mot ; deux ou trois consonnes sont une abréviation.
+    /(?<!\p{L})[b-df-hj-np-tv-xz]{2,3}\./iu.test(texte)
   );
 }
 

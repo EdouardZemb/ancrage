@@ -409,18 +409,19 @@ export async function lireCours(
 }
 
 /**
- * Un son d'un cours (`GET /api/cours/:id/sons/:cle`, ADR-0017), au nom de `personne`. `undefined` si
- * le cours ne l'a pas (404).
+ * Un son d'un cours (`GET /api/cours/:id/sons/:unite/:cote`, ADR-0017), au nom de `personne` :
+ * ce que la voix dit d'un côté d'une carte. `undefined` si le cours ne l'a pas (404).
  */
 export async function lireSon(
   cours: string,
-  cle: string,
+  unite: string,
+  cote: 'question' | 'reponse',
   personne: string,
   recuperer: typeof fetch = fetch,
 ): Promise<Uint8Array | undefined> {
   const reponse = await demander(
     'GET',
-    `/api/cours/${encodeURIComponent(cours)}/sons/${encodeURIComponent(cle)}`,
+    `/api/cours/${encodeURIComponent(cours)}/sons/${encodeURIComponent(unite)}/${cote}`,
     undefined,
     recuperer,
     { [ENTETE_PERSONNE]: personne },

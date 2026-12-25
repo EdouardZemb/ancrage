@@ -558,10 +558,10 @@ describe('cours et journal', () => {
 describe('lireSon', () => {
   it('rend_les_octets_au_nom_de_la_personne', async () => {
     const recuperer = vi.fn(async () => new Response(new Uint8Array([255, 243])));
-    expect(await lireSon('cs000001', 'aa', 'p-alice', recuperer)).toEqual(
+    expect(await lireSon('cs000001', 'aa:inverse', 'reponse', 'p-alice', recuperer)).toEqual(
       new Uint8Array([255, 243]),
     );
-    expect(recuperer).toHaveBeenCalledWith('/api/cours/cs000001/sons/aa', {
+    expect(recuperer).toHaveBeenCalledWith('/api/cours/cs000001/sons/aa%3Ainverse/reponse', {
       method: 'GET',
       credentials: 'same-origin',
       headers: { 'x-ancrage-personne': 'p-alice' },
@@ -570,8 +570,12 @@ describe('lireSon', () => {
 
   it('un_son_absent_n_est_pas_une_erreur_un_refus_en_est_une', async () => {
     const repond = (status: number) => async () => new Response('{}', { status });
-    expect(await lireSon('cs000001', 'aa', 'p-alice', repond(404))).toBeUndefined();
-    await expect(lireSon('cs000001', 'aa', 'p-alice', repond(401))).rejects.toMatchObject({
+    expect(
+      await lireSon('cs000001', 'aa:inverse', 'reponse', 'p-alice', repond(404)),
+    ).toBeUndefined();
+    await expect(
+      lireSon('cs000001', 'aa:inverse', 'reponse', 'p-alice', repond(401)),
+    ).rejects.toMatchObject({
       code: 'non_connecte',
     });
   });

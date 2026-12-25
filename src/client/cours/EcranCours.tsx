@@ -54,6 +54,7 @@ import {
   seanceDansLaMemoire,
   useCours,
 } from './contexte-cours.js';
+import type { LireSon } from './ecoute/charger.js';
 import { Apercu } from './onglets/Apercu.js';
 import { Cartes } from './onglets/Cartes.js';
 import { Examen } from './onglets/Examen.js';
@@ -208,7 +209,10 @@ function CoursOuvert(props: {
   const progression = useProgression(personne, cours, props.duReseau);
   const saisies = useSaisies(personne, id, progression.jugementsDesFiches);
   const signalements = useSignalements(personne, id);
-  const lireSonDuCours = useCallback((cle: string) => lireSon(id, cle, personne), [id, personne]);
+  const lireSonDuCours = useCallback<LireSon>(
+    (unite, cote) => lireSon(id, unite, cote, personne),
+    [id, personne],
+  );
 
   const [preferences, setPreferences] = useState<Preferences>(() =>
     lirePreferences(personne, cours),

@@ -10,10 +10,10 @@ import {
   type SonsDeCarte,
 } from '../../../domaine/ecoute/montage.js';
 import type { CarteAEcouter } from '../../../domaine/ecoute/seance.js';
-import { sonsDeLUnite } from '../../../domaine/ecoute/sons.js';
+import type { Cote } from '../../../domaine/ecoute/sons.js';
 
-/** Le son d'une clé, ou `undefined` si le cours ne l'a pas. Rejette sans réseau. */
-export type LireSon = (cle: string) => Promise<Uint8Array | undefined>;
+/** Ce que la voix dit d'un côté d'une unité ; `undefined` sans son. Rejette sans réseau. */
+export type LireSon = (unite: string, cote: Cote) => Promise<Uint8Array | undefined>;
 
 export interface SeanceAEcouter {
   cartes: CarteAEcouter[];
@@ -30,7 +30,6 @@ const CARTES_A_LA_FOIS = 6;
  */
 export async function chargerLaSeance(
   cartes: readonly CarteAEcouter[],
-  langue: string,
   minutes: number,
   lireSon: LireSon,
   surAvance: (part: number) => void,
@@ -40,9 +39,10 @@ export async function chargerLaSeance(
   let duree = 0;
 
   const lire = async (carte: CarteAEcouter) => {
-    const cles = sonsDeLUnite(carte.unite, langue);
-    if (cles === undefined) return undefined;
-    const [question, reponse] = await Promise.all([lireSon(cles.question), lireSon(cles.reponse)]);
+    const [question, reponse] = await Promise.all([
+      lireSon(carte.id, 'question'),
+      lireSon(carte.id, 'reponse'),
+    ]);
     if (question === undefined || reponse === undefined) return undefined;
     return { carte, sons: { question, reponse } };
   };

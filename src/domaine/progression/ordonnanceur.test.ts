@@ -208,8 +208,8 @@ it('par chapitre : les paramètres et l’examen valent pour les chapitres en FS
   const journal = quatreJustesEspacees();
   const parametres = [...FSRS6_DEFAULT_WEIGHTS];
   parametres[2] = 12;
-  // Quatre jours après la dernière réponse : le plafond y vaut deux jours.
-  const examen = ajouterJours(jourDe(journal.at(-1)?.repondu_a ?? J0), 4);
+  // 22 jours après la dernière réponse : la dernière révision se range avant l'examen.
+  const examen = ajouterJours(jourDe(journal.at(-1)?.repondu_a ?? J0), 22);
   const retention = 0.9;
   const base: ReglagesMemoire = { algorithme: 'par-chapitre', retention, chapitres: ['ch1'] };
   const de = (memoire: ReglagesMemoire) =>
@@ -226,13 +226,14 @@ it('par chapitre : les paramètres et l’examen valent pour les chapitres en FS
   );
 });
 
-it('fsrs : tout le cours, avec les paramètres et le plafond du cours', () => {
+it('fsrs : tout le cours, avec les paramètres et l’examen du cours', () => {
   const journal = quatreJustesEspacees();
   const parametres = [...FSRS6_DEFAULT_WEIGHTS];
   parametres[2] = 12;
-  const examen = ajouterJours(J0, 30);
+  const examen = ajouterJours(jourDe(journal.at(-1)?.repondu_a ?? J0), 22);
   const memoire: ReglagesMemoire = { algorithme: 'fsrs', retention: 0.9, parametres, examen };
   const attendu = etatsFsrs(journal, { retention: 0.9, parametres, examen });
+  expect(attendu).not.toEqual(etatsFsrs(journal, { retention: 0.9, parametres }));
   expect(ordonnanceurDe({ leitner: LEITNER, memoire })(journal)).toEqual(attendu);
   // Un chapitreDe donné n'y change rien : tout le cours suit FSRS.
   expect(ordonnanceurDe({ leitner: LEITNER, memoire, chapitreDe: () => 'ch9' })(journal)).toEqual(

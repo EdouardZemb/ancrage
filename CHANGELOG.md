@@ -10,6 +10,18 @@ Les entrées d'avant le lot S3 racontent des lots passés dans le dépôt d'orig
 données : leurs renvois `ancrage-donnees#NNN` désignent ses issues, qui y restent, et leurs chemins
 `instance/…` sont ceux d'alors.
 
+## Lot M19 — 2026-12-25
+
+Le lot M19 supprime le mur de révisions de la veille de l'examen (ancrage#230). Ses décisions sont
+dans `docs/conception/lot-m19.md` :
+- une carte en FSRS qui ne reviendrait que le jour de l'examen ou après repasse une dernière fois dans
+  les trois semaines d'avant (M19-D1) ; cela remplace le plafond à la moitié des jours restants (M3-P5) ;
+- le jour se tire de l'identifiant de la carte : les révisions se répartissent, et deux appareils
+  s'accordent (M19-D2).
+
+Le passage « Avant lui, le lot Q1 (ancrage#164) : `contenus:verifier` avertit d'une question trop
+pauvre en choix, et la Prüfung passe par la mutation. » sort de l'« État ».
+
 ## Lot A1 — 2026-12-25
 
 Le lot A1 fait dire à l'application ce qui est nouveau après une mise à jour (ancrage#186). Ses

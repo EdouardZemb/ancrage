@@ -10,13 +10,13 @@ Les entrées d'avant le lot S3 racontent des lots passés dans le dépôt d'orig
 données : leurs renvois `ancrage-donnees#NNN` désignent ses issues, qui y restent, et leurs chemins
 `instance/…` sont ceux d'alors.
 
-## Lot A1 — 2026-12-24
+## Lot A1 — 2026-12-25
 
 Le lot A1 fait dire à l'application ce qui est nouveau après une mise à jour (ancrage#186). Ses
 décisions sont dans `docs/conception/lot-a1.md` :
-- à la première ouverture d'un cours, ou de la liste des cours, « Was ist neu » dit en trois lignes au
-  plus ce qui a changé, puis « Verstanden » le ferme pour de bon sur cet appareil (A1-D2, A1-D4,
-  A1-D6) ;
+- à la première ouverture d'un cours, ou de la liste des cours, « Was ist neu » dit ce qui a changé, trois
+  lignes d'abord et le reste replié, puis « Verstanden » le ferme pour de bon sur cet appareil (A1-D2,
+  A1-D4, A1-D6, A1-D9) ;
 - si la notice a changé, l'encart le dit à part, avec un lien ; un test refuse une notice changée
   qu'aucune nouveauté n'annonce (A1-D8) ;
 - une personne qui vient de créer son compte ne voit rien (A1-D3), et « Compte » garde tout (A1-D7) ;

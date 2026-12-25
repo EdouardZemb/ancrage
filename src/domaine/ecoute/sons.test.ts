@@ -1,6 +1,13 @@
 import { expect, it } from 'vitest';
 import type { Cours, ModuleCartes } from '../contenu/modele.js';
-import { cheminDuSon, cleDuChemin, cleDuSon, sonsDeLUnite, sonsDuCours } from './sons.js';
+import {
+  cheminDuSon,
+  cleDuChemin,
+  cleDuSon,
+  sonsDeLUnite,
+  sonsDuCours,
+  sonsParUnite,
+} from './sons.js';
 
 const carte = (id: string, recto: string, verso: string) => ({
   id,
@@ -83,4 +90,16 @@ it('le cours dit les sons à fabriquer et ceux en trop', () => {
   expect(entame.enTrop).toEqual(['0123456789abcdef']);
 
   expect(sonsDuCours(cours(undefined, 'fr')).attendus.size).toBe(0);
+});
+
+it('les_cles_se_lisent_par_unite_sans_celles_qui_ne_se_disent_pas', () => {
+  const cles = sonsParUnite(cours());
+  // « Kd. » ne se dit pas : ni la carte, ni son inverse.
+  expect([...cles.keys()]).toEqual(['c1', 'c1:inverse']);
+  expect(cles.get('c1')).toEqual({
+    question: cleDuSon('Kelle.'),
+    reponse: cleDuSon('Löffel für Suppe.'),
+  });
+  expect(cles.get('c1:inverse')?.question).toBe(cleDuSon('Löffel für Suppe.'));
+  expect(sonsParUnite(cours([], 'fr')).size).toBe(0);
 });

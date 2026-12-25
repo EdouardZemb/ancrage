@@ -79,6 +79,7 @@ export function contexteDeTest(
       faits: new Set(options.signales),
       signaler: vi.fn(async () => true),
     },
+    lireSon: vi.fn(async () => undefined),
     useEtatDOnglet: etatDOngletSur(memoire),
     oublierEtatDOnglet: vi.fn(oublier),
   };

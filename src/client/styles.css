@@ -932,6 +932,12 @@ header.top {
   color: var(--muted);
 }
 
+.ecoute {
+  display: block;
+  width: 100%;
+  margin: 14px 0;
+}
+
 .answer {
   display: grid;
   grid-template-columns: 1fr 1fr;

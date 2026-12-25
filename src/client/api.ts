@@ -408,6 +408,34 @@ export async function lireCours(
   return { contenu, empreinte: reponse.headers.get(ENTETE_EMPREINTE) ?? undefined };
 }
 
+/**
+ * Un son d'un cours (`GET /api/cours/:id/sons/:unite/:cote`, ADR-0017), au nom de `personne` :
+ * ce que la voix dit d'un côté d'une carte. `undefined` si le cours ne l'a pas (404).
+ */
+export async function lireSon(
+  cours: string,
+  unite: string,
+  cote: 'question' | 'reponse',
+  personne: string,
+  recuperer: typeof fetch = fetch,
+): Promise<Uint8Array | undefined> {
+  const reponse = await demander(
+    'GET',
+    `/api/cours/${encodeURIComponent(cours)}/sons/${encodeURIComponent(unite)}/${cote}`,
+    undefined,
+    recuperer,
+    { [ENTETE_PERSONNE]: personne },
+  );
+  if (reponse.status === 404) return undefined;
+  if (!reponse.ok) throw erreurDeLaReponse(reponse.status, await reponse.text());
+  try {
+    return new Uint8Array(await reponse.arrayBuffer());
+  } catch {
+    // Le réseau s'est coupé au milieu du son.
+    throw new ErreurApi(0, 'reseau');
+  }
+}
+
 /** Une page du journal de la personne dans un cours (`GET /api/cours/:id/journal`). */
 export interface PageJournal {
   evenements: Evenement[];

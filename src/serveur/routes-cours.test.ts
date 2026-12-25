@@ -4,7 +4,7 @@ import type { FastifyInstance, LightMyRequestResponse } from 'fastify';
 import { describe, expect, it } from 'vitest';
 import { versCoursAcces } from '../domaine/contenu/acces-cours.js';
 import type { Cours, Module } from '../domaine/contenu/modele.js';
-import { cheminDuSon } from '../domaine/ecoute/sons.js';
+import { cheminDuSon, sonsParUnite } from '../domaine/ecoute/sons.js';
 import type { Base } from './base/base.js';
 import type { Depot } from './comptes/depot.js';
 import { nouveauJeton } from './comptes/jetons.js';
@@ -944,10 +944,10 @@ describe('contenu inchangé (en-tête x-ancrage-empreinte)', () => {
   });
 });
 
-describe('GET /api/cours/:id/sons/:cle (ADR-0017)', () => {
+describe('GET /api/cours/:id/sons/:unite/:cote (ADR-0017)', () => {
   const exemple = coursDExemple();
-  const [cle] = exemple.sons ?? [];
-  const url = `/api/cours/${exemple.id}/sons/${cle}`;
+  const [[unite, cles]] = sonsParUnite(exemple);
+  const url = `/api/cours/${exemple.id}/sons/${encodeURIComponent(unite)}/reponse`;
   const creerApp = () => creerAppDeTest([exemple, ...CATALOGUE]);
 
   function lecteur(): { id: string; jeton: string } {
@@ -962,7 +962,7 @@ describe('GET /api/cours/:id/sons/:cle (ADR-0017)', () => {
     expect(reponse.statusCode).toBe(200);
     expect(reponse.headers['content-type']).toBe('audio/mpeg');
     expect(reponse.headers['cache-control']).toBe('no-store');
-    const fichier = path.join(DOSSIER_EXEMPLE, cheminDuSon(exemple.dossier, cle));
+    const fichier = path.join(DOSSIER_EXEMPLE, cheminDuSon(exemple.dossier, cles.reponse));
     expect(reponse.rawPayload.equals(fs.readFileSync(fichier))).toBe(true);
   });
 
@@ -972,7 +972,7 @@ describe('GET /api/cours/:id/sons/:cle (ADR-0017)', () => {
     const refuse = await demanderPour(app, url, jeton, undefined);
     const inexistant = await demanderPour(
       app,
-      `/api/cours/${ID_INEXISTANT}/sons/${cle}`,
+      `/api/cours/${ID_INEXISTANT}/sons/${unite}/reponse`,
       jeton,
       undefined,
     );
@@ -987,24 +987,34 @@ describe('GET /api/cours/:id/sons/:cle (ADR-0017)', () => {
     expect([reponse.statusCode, reponse.body]).toEqual([409, AUTRE_PERSONNE]);
   });
 
-  it('une_cle_que_le_cours_n_a_pas_404', async () => {
+  it('un_son_que_le_cours_n_a_pas_404', async () => {
     const app = creerApp();
     const { id, jeton } = lecteur();
     depot.autoriser({ cours: ID_SOURCE, sujet: { type: 'personne', id } });
     for (const autre of [
-      `/api/cours/${exemple.id}/sons/0123456789abcdef`,
-      `/api/cours/${exemple.id}/sons/..%2F..%2Fnotice`,
-      `/api/cours/${ID_SOURCE}/sons/${cle}`,
+      `/api/cours/${exemple.id}/sons/inconnue/reponse`,
+      `/api/cours/${exemple.id}/sons/${unite}/autre`,
+      `/api/cours/${exemple.id}/sons/${unite}/..%2F..%2Fnotice`,
+      `/api/cours/${ID_SOURCE}/sons/${unite}/reponse`,
     ]) {
       const reponse = await demanderPour(app, autre, jeton, id);
       expect([reponse.statusCode, reponse.body]).toEqual([404, INTROUVABLE]);
     }
   });
 
+  it('un_son_pas_encore_fabrique_404', async () => {
+    const incomplet = { ...exemple, sons: new Set([cles.question]) };
+    const app = creerAppDeTest([incomplet, ...CATALOGUE]);
+    const { id, jeton } = lecteur();
+    expect((await demanderPour(app, url, jeton, id)).statusCode).toBe(404);
+    const question = url.replace('/reponse', '/question');
+    expect((await demanderPour(app, question, jeton, id)).statusCode).toBe(200);
+  });
+
   it('le_cours_servi_dit_qu_il_a_des_sons_sans_les_nommer', async () => {
     const { jeton } = lecteur();
     const reponse = await demander(creerApp(), `/api/cours/${exemple.id}`, jeton);
     expect(reponse.json()).toMatchObject({ sons: true });
-    expect(reponse.body).not.toContain(cle);
+    expect(reponse.body).not.toContain(cles.reponse);
   });
 });

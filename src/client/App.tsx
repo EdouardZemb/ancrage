@@ -11,7 +11,6 @@ import { Appareils } from './ecrans/Appareils.js';
 import { Compte } from './ecrans/Compte.js';
 import { Confidentialite } from './ecrans/Confidentialite.js';
 import { adresseApresSuppression, Connexion } from './ecrans/Connexion.js';
-import { EssaiAudio } from './ecrans/EssaiAudio.js';
 import { Invitation } from './ecrans/Invitation.js';
 import { Lien } from './ecrans/Lien.js';
 import { Mesure } from './ecrans/Mesure.js';
@@ -164,11 +163,6 @@ function MiseEnPage(props: {
             {props.lienNotice}
           </LienInterne>
         </p>
-        {sante.etat === 'pret' && sante.sante.environnement === 'staging' && (
-          <p>
-            <LienInterne vers="/essai-audio">Essai audio</LienInterne>
-          </p>
-        )}
         <p data-testid="version">{version}</p>
       </footer>
     </>
@@ -196,7 +190,6 @@ function cleDuFiletDEcran(ecran: Route): string {
     case 'admin':
     case 'confidentialite':
     case 'mesure':
-    case 'essai-audio':
       return ecran.ecran;
   }
 }
@@ -231,8 +224,6 @@ function Ecran(props: { ecran: Route }) {
       return <Confidentialite />;
     case 'mesure':
       return <Mesure />;
-    case 'essai-audio':
-      return <EssaiAudio />;
   }
 }
 
@@ -345,10 +336,10 @@ export function App() {
   const { t } = contexte;
 
   let contenu: ComponentChildren;
-  if (['confidentialite', 'mesure', 'essai-audio'].includes(ecran.ecran)) {
+  if (['confidentialite', 'mesure'].includes(ecran.ecran)) {
     // La notice s'ouvre à tous : elle n'attend pas la session, et reste lisible sans réseau ni
     // personne connue, sur la copie de l'appareil (1e-D15, S1-D8). L'écran de mesure ne lit rien :
-    // il s'ouvre de même (M3-P7), comme l'essai audio.
+    // il s'ouvre de même (M3-P7).
     contenu = <Ecran ecran={ecran} />;
   } else if (session.etat === 'injoignable') {
     contenu = (

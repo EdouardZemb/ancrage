@@ -49,13 +49,17 @@
  * réponse et l'aide. La séance le retient en mémoire : rien n'est écrit, et une ronde neuve repart
  * de rien.
  *
+ * « Anhören » (E1) ouvre la séance à écouter (`EcouteDeHeute`), quand le cours a des sons et que la
+ * personne a déjà vu une carte.
+ *
  * La pose des cartes (M5-D7) : sous une carte à saisir, un lien passe la séance en cartes
  * retournées, et un autre y rend la saisie. Ce choix est un état d'onglet à part, `heute/pose`,
  * sans prédicat de séance (il ne retient pas la mise à jour) : il tient d'une série à la suivante,
  * ne touche ni le journal ni la préférence, et se perd au rechargement.
  */
-import { useMemo, useRef } from 'preact/hooks';
+import { useMemo, useRef, useState } from 'preact/hooks';
 import type { CoursPrepare } from '../../../domaine/cours/prepare.js';
+import { estAEcouter } from '../../../domaine/ecoute/seance.js';
 import type { Hasard } from '../../../domaine/hasard.js';
 import type { ModeDeReponse } from '../../../domaine/journal/evenement.js';
 import {
@@ -84,6 +88,7 @@ import {
   ecartesDuMoment,
   type RebellesRepondus,
 } from '../ecartes-du-jour.js';
+import { EcouteDeHeute } from '../ecoute/EcouteDeHeute.js';
 import { usePlanningDuCours } from '../planning-du-cours.js';
 import { LigneDElement } from '../questions/LigneDElement.js';
 import {
@@ -356,6 +361,15 @@ export function Heute() {
   const { seance, question, repondue } = etat;
   const tete = seance.file[0];
 
+  // La séance à écouter (E1), à la place de la séance du jour, qui reste gardée. Quitter l'onglet
+  // l'arrête : son état n'est qu'ici.
+  const [ecoute, setEcoute] = useState(false);
+  const versLEcoute = cours.cours.sons === true && posables.some((p) => estAEcouter(p, etats)) && (
+    <button type="button" class="small-btn" onClick={() => setEcoute(true)}>
+      {t.ecoute_ouvrir}
+    </button>
+  );
+
   // La dernière réponse enregistrée : la synchronisation attend qu'elle soit rangée.
   const rangement = useRef<Promise<boolean>>(Promise.resolve(true));
   const ranger = (id: string, juste: boolean, mode: ModeDeReponse) => {
@@ -452,6 +466,9 @@ export function Heute() {
   // À l'écran de fin : les dues que la séance n'a pas déjà réussies, le journal pouvant être en retard.
   const restantes = dues.filter(({ id }) => !reussis.current.has(id)).length;
 
+  if (ecoute) {
+    return <EcouteDeHeute posables={posables} fermer={() => setEcoute(false)} />;
+  }
   if (pretestCourant !== null) {
     return <PretestDeHeute etat={pretestCourant} changer={setPretest} />;
   }
@@ -483,6 +500,7 @@ export function Heute() {
     return (
       <section>
         {offre}
+        {versLEcoute && <div class="controls">{versLEcoute}</div>}
         {etat.arretee !== undefined ? (
           <div class="done">
             <h2>{t.heute_arretee}</h2>
@@ -593,6 +611,7 @@ export function Heute() {
           {formater(t.heute_progression, { faites: seance.faites, restantes: seance.file.length })}
         </span>
         {compteARebours}
+        {versLEcoute}
       </div>
       {aRafraichir > 0 && etapeDeRevision !== undefined && (
         <p class="muted">{formater(t.heute_revision, { etape: etapeDeRevision })}</p>

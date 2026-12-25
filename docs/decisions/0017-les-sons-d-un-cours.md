@@ -35,8 +35,9 @@
   verrouillé est fragile sur iPhone.
 - **La fabrication** : `contenus:sons` dit ce qui manque, `scripts/fabriquer-sons.py` le fabrique sur le
   poste, par une voix libre (Piper, `de_DE-thorsten-high`, données CC0). Aucun texte ne sort.
-- **La sortie** : `GET /api/cours/:id/sons/:cle`, après le même contrôle que le cours, sans cache. Une
-  clé que le cours n'a pas répond comme un cours inexistant.
+- **La sortie** : `GET /api/cours/:id/sons/:unite/:cote`, après le même contrôle que le cours, sans cache.
+  Un son se demande par sa carte et son côté : les règles du texte dit restent au serveur, et le client
+  construit n'en porte aucun mot. Un son que le cours n'a pas répond comme un cours inexistant.
 - **Sur le téléphone** : la séance reste en mémoire. Rien ne se range, donc rien n'est à effacer.
 
 ## Conséquences
@@ -50,7 +51,7 @@
 
 ## Confirmation
 
-- `routes-cours.test.ts` : les droits, la personne nommée, une clé inconnue.
+- `routes-cours.test.ts` : les droits, la personne nommée, un son inconnu.
 - `chargeur.test.ts` : les sons de l'exemple sont complets et leurs trames se mettent bout à bout ; un
   autre fichier du dossier est refusé.
 - `sons.test.ts` : des clés figées, qu'un changement d'empreinte ferait échouer.

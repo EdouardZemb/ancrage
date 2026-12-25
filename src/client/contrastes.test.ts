@@ -85,6 +85,7 @@ const TEXTES_PORTES: Record<string, string[]> = {
   '.options button.wrong': ['--ink', '--muted'],
   '.options button.sel': ['--ink', '--muted'],
   '.options.sansfaute button.sel': ['--ink', '--muted'],
+  '.etapes .faite': ['--ink'],
   '.seg.cur': ['--ink', '--muted'],
   '.confirm': ['--ink'],
   '.report': ['--ink', '--muted'],

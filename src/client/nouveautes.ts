@@ -51,6 +51,18 @@ export const NOUVEAUTES: readonly Nouveaute[] = [
       ],
     },
   },
+  {
+    numero: 2,
+    comptesAvant: '2027-01-18',
+    lignes: {
+      de: [
+        'In den Arbeitsblättern springst du frei zwischen den Schritten, vor und zurück. Was du eingetragen hast, bleibt stehen.',
+      ],
+      fr: [
+        'Dans les fiches, tu passes librement d’une étape à l’autre, en avant comme en arrière. Ce que tu as saisi reste en place.',
+      ],
+    },
+  },
 ];
 
 const PREFIXE = 'ancrage.nouveautes.';

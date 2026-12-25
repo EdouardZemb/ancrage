@@ -263,6 +263,8 @@ export function SaisieDeLaReponse(props: {
   onVerifier(saisie: string): void;
   etiquette?: string;
   sansFocus?: boolean;
+  /** Le texte pas encore vérifié, gardé par l'appelant : le champ le retrouve en revenant. */
+  brouillon?: { texte: string; garder(texte: string): void };
 }) {
   const { t } = useCours();
   return (
@@ -282,6 +284,8 @@ export function SaisieDeLaReponse(props: {
         placeholder={t.exercices_antwort_modele}
         spellcheck={false}
         autocapitalize="off"
+        defaultValue={props.brouillon?.texte}
+        onInput={(e) => props.brouillon?.garder(e.currentTarget.value)}
       />
       <button type="submit" class="small-btn">
         {t.pruefen}

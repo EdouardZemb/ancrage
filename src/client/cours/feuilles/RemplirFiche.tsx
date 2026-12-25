@@ -1,7 +1,7 @@
 /*
- * Le remplissage d'une fiche à venir, avant sa correction (lot F4, F4-E10). Les tâches défilent dans
- * l'ordre du papier, « Weiter » de l'une à l'autre, sans « Prüfen », sans correction ni explication :
- * la fiche n'a pas encore de réponses. Chaque geste range la saisie aussitôt, sur l'appareil seul
+ * Le remplissage d'une fiche à venir, avant sa correction (lot F4, F4-E10). Les tâches sont dans
+ * l'ordre du papier, et on va de l'une à l'autre comme on veut (`Etapes.tsx`), sans « Prüfen », sans
+ * correction ni explication : la fiche n'a pas encore de réponses. Chaque geste range la saisie aussitôt, sur l'appareil seul
  * (`saisies` du contexte) ; revenir au choix vide la retire. Le dernier écran offre « Abgeben », après
  * une confirmation : la fiche rendue ne change plus, et se rouvre en lecture seule.
  *
@@ -15,10 +15,16 @@ import { useRef, useState } from 'preact/hooks';
 import { morceauxDePhrase } from '../../../domaine/contenu/feuille.js';
 import type { TacheAVenir } from '../../../domaine/contenu/modele.js';
 import type { ModuleServiDe } from '../../../domaine/cours/prepare.js';
-import { idsDeTacheAVenir, type ValeurSaisie } from '../../../domaine/feuilles/saisies.js';
+import { etatDEtape, etatDeSaisie } from '../../../domaine/feuilles/avancement.js';
+import {
+  idsDeTacheAVenir,
+  type SaisiesDeFiche,
+  type ValeurSaisie,
+} from '../../../domaine/feuilles/saisies.js';
 import { focaliser } from '../composants-cours.js';
 import { useCours } from '../contexte-cours.js';
 import { formater } from '../textes-cours.js';
+import { BarreDesEtapes, EtapesQuiRestent, PiedDEtape, useConsigneALire } from './Etapes.js';
 
 type FicheAVenir = ModuleServiDe<'feuille-a-venir'>;
 
@@ -316,6 +322,24 @@ function tachesARemplir(fiche: FicheAVenir) {
   );
 }
 
+/** L'état de chaque étape, d'après les saisies rangées. */
+function etapesDe(fiche: FicheAVenir, siennes: SaisiesDeFiche | undefined) {
+  return tachesARemplir(fiche).map(({ tache }) =>
+    etatDEtape(idsDeTacheAVenir(tache).map((id) => etatDeSaisie(siennes?.elements[id]?.valeur))),
+  );
+}
+
+/**
+ * Où rouvrir une fiche : à la première étape qui n'est pas finie, ou au dernier écran si toutes le
+ * sont. Une fiche rendue se relit depuis le début.
+ */
+export function rangDeReprise(fiche: FicheAVenir, siennes: SaisiesDeFiche | undefined): number {
+  if (siennes?.rendue === true) return 0;
+  const etapes = etapesDe(fiche, siennes);
+  const rang = etapes.findIndex((etat) => etat !== 'faite');
+  return rang < 0 ? etapes.length : rang;
+}
+
 export function RemplirFiche(props: {
   fiche: FicheAVenir;
   rang: number;
@@ -336,6 +360,12 @@ export function RemplirFiche(props: {
   };
   const taches = tachesARemplir(fiche);
   const courante = taches[rang];
+  const [consigne, aller] = useConsigneALire((vers) => {
+    setConfirmer(false);
+    changerRang(vers);
+  });
+  const etapes = etapesDe(fiche, siennes);
+  const barre = <BarreDesEtapes etapes={etapes} rang={rang} aller={aller} />;
 
   const enTete = (
     <div class="controls">
@@ -357,6 +387,7 @@ export function RemplirFiche(props: {
     return (
       <section>
         {enTete}
+        {barre}
         <div class="done">
           <h2>{fiche.titre}</h2>
           {figee ? (
@@ -383,6 +414,7 @@ export function RemplirFiche(props: {
             </>
           ) : (
             <>
+              <EtapesQuiRestent etapes={etapes} />
               <p>{t.feuilles_abgeben_hinweis}</p>
               <div class="controls">
                 <button
@@ -409,15 +441,16 @@ export function RemplirFiche(props: {
       <p class="progressline">
         {formater(t.feuilles_aufgabe, { n: rang + 1, total: taches.length })}
       </p>
+      {barre}
       <div class="tache">
         <span class="kind">{partie}</span>
-        <p class="consigne">{tache.consigne}</p>
+        <p class="consigne" ref={consigne} tabIndex={-1}>
+          {tache.consigne}
+        </p>
         {saisieDeTache(tache, { valeurs, ecrire, figee })}
       </div>
       {alerte}
-      <button type="button" class="primary" onClick={() => changerRang(rang + 1)}>
-        {t.suivante}
-      </button>
+      <PiedDEtape rang={rang} aller={aller} />
     </section>
   );
 }

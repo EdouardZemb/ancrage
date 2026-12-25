@@ -59,7 +59,8 @@ describe('le verdict des tâches', () => {
     expect(zone('fb000091')).toBe(premiere);
     expect(premiere?.textContent).toBe('Leider falsch. Richtige Antwort: halb');
     expect(zone('fb000092')?.textContent).toBe('');
-    expect(screen.queryByRole('button', { name: t.suivante })).toBeNull();
+    // « Weiter » est offert sans être mis en avant : la tâche n'est pas finie.
+    expect(screen.getByRole('button', { name: t.suivante }).className).toBe('ghost');
     choisirDans('poly-?', 'viel');
     expect(suite()).toBe('Richtig! 1 von 2 richtig');
   });

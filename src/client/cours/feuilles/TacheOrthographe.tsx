@@ -11,16 +11,26 @@
 import type { MotACorriger } from '../../../domaine/contenu/modele.js';
 import { egalOrthographe } from '../../../domaine/feuilles/correction.js';
 import { SaisieDeLaReponse } from '../composants-cours.js';
+import { useCours } from '../contexte-cours.js';
 import { Signaler } from '../questions/Signaler.js';
 import { idDuVerdict, Repere, VerdictCache } from '../questions/Verdict.js';
-import { type PropsDeTache, useEtatDesElements } from './tache.js';
+import { CLE_FEUILLES, type PropsDeTache, useEtatDesElements } from './tache.js';
 
 export function TacheOrthographe(props: PropsDeTache<'orthographe'>) {
   const { tache, onRepondu } = props;
+  const { useEtatDOnglet } = useCours();
   const [saisies, changer] = useEtatDesElements<MotACorriger, string | null>(
     tache,
     tache.mots,
     () => null,
+  );
+
+  // Les textes tapés sans « Prüfen » : on les retrouve en revenant à la tâche.
+  const [brouillons, garder] = useEtatDOnglet<Record<string, string>>(
+    `${CLE_FEUILLES}/${tache.id}/brouillons`,
+    () => ({}),
+    (textes) =>
+      tache.mots.some(({ id }) => saisies[id] === null && (textes[id] ?? '').trim() !== ''),
   );
 
   const verifier = (mot: MotACorriger, saisie: string) => {
@@ -41,6 +51,10 @@ export function TacheOrthographe(props: PropsDeTache<'orthographe'>) {
               <SaisieDeLaReponse
                 etiquette={mot.fautif}
                 sansFocus
+                brouillon={{
+                  texte: brouillons[mot.id] ?? '',
+                  garder: (texte) => garder({ ...brouillons, [mot.id]: texte }),
+                }}
                 onVerifier={(tapee) => verifier(mot, tapee)}
               />
             )}

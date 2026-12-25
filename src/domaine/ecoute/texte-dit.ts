@@ -79,13 +79,14 @@ const LANGUES: ReadonlySet<string> = new Set(['griechisch', 'lateinisch', 'deuts
 
 /**
  * Un cours suisse écrit « ss » pour « ß » : la voix raccourcirait la voyelle de « Gefäss ». Le « ß »
- * revient après une diphtongue, et dans les mots courants à voyelle longue.
+ * revient après une diphtongue, et dans les mots courants à voyelle longue. « -Mass » après un trait
+ * d'union reste : c'est d'ordinaire le mot anglais.
  */
 const ESZETT: readonly RegExp[] = [
   /(?<=ei|ie|äu)ss(?!ch|p)/giu,
   /(?<=(?<!\p{L})au)ss(?=en|er)/giu,
   /(?<=gro|grö|gefä|gemä|gesä|fu|fü|sto|stö|sü|blo|spa|mä)ss/giu,
-  /(?<=(?:^|\s|\p{Ll})ma)ss(?=nahm|einheit|stab|geb|(?!\p{L}))/giu,
+  /(?<=(?<!-)ma)ss(?=nahm|einheit|stab|geb|(?!\p{L}))/giu,
   /(?<=stra|gliedma)ss(?=e)/giu,
 ];
 
@@ -100,7 +101,8 @@ function sansAbreviations(texte: string): string {
     .replace(/\(([mfn])\.\)/g, (_tout, genre: string) => `(${GENRES[genre]})`)
     .replace(
       /(?<![\p{L}.])(?:\p{L}\.\s?){2,}/gu,
-      (lettres) => `${lettres.replace(/\./g, ' ').replace(/\s+/g, ' ').trim()} `,
+      // Les espaces en trop se retirent à la fin (`texteDit`).
+      (lettres) => lettres.replace(/\./g, ' '),
     );
 }
 
@@ -129,7 +131,7 @@ const morceaux = (texte: string): string[] =>
  */
 function affixesAnnonces(texte: string): string {
   const parties = morceaux(texte).filter((partie) => !LANGUES.has(partie));
-  const queDesPrefixes = parties.length > 0 && parties.every((partie) => /^\p{L}+-$/u.test(partie));
+  const queDesPrefixes = parties.every((partie) => /^\p{L}+-$/u.test(partie));
   const dit = queDesPrefixes ? texte.replace(/(\p{L}+)-/gu, 'Vorsilbe $1') : texte;
   return dit
     .replace(/(?<=\p{L}\s(?:und|oder)\s)-(?=\p{L})/gu, '')
@@ -157,15 +159,15 @@ function motDit(mot: string): string {
   if (SIGLES_LUS.has(mot)) return mot;
   const romain = CHIFFRES_ROMAINS[mot];
   if (romain !== undefined) return romain;
-  const aEpeler = /\p{L}/u.test(mot) && /\p{L}.*\p{Lu}|\p{L}\d|\d\p{L}/u.test(mot);
-  return aEpeler ? (mot.match(/\d+|\p{L}/gu) ?? []).join(' ') : mot;
+  const aEpeler = /\p{L}.*\p{Lu}|\p{L}\d|\d\p{L}/u.test(mot);
+  return aEpeler ? [...mot.matchAll(/\d+|\p{L}/gu)].join(' ') : mot;
 }
 
 /** Un signe que la voix ne dirait pas, ou une abréviation que rien n'a remplacée. */
 function indicible(texte: string): boolean {
   return (
     /[^\p{Script=Latin}\d\s.,;:?!'’-]/u.test(texte) ||
-    /(?<!\p{L})\p{L}{1,3}\./u.test(texte.replace(/\.$/, '')) ||
+    /(?<!\p{L})\p{L}{1,3}\.(?!$)/u.test(texte) ||
     /^\p{L}+\.$/u.test(texte)
   );
 }
@@ -184,8 +186,8 @@ export function texteDit(texte: string, langue: string): string | undefined {
   dit = dit
     .replace(/[\p{L}\d]+/gu, motDit)
     .replace(/\s+/g, ' ')
-    .replace(/\s+(?=[,;:.?!])/g, '')
-    .replace(/[,;](?:\s?[,;])+/g, (suite) => (suite.includes(';') ? ';' : ','))
+    .replace(/\s(?=[,;:.?!])/g, '')
+    .replace(/[,;]{2,}/g, (suite) => (suite.includes(';') ? ';' : ','))
     .replace(/^[,;\s]+|[,;:\s]+$/g, '')
     .replace(/,(?=[.?!:])/g, '');
   if (dit === '' || indicible(dit)) return undefined;

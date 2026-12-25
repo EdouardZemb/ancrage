@@ -160,6 +160,7 @@ it.each([
   'ein Kd.',
   'ein Topf, grl.',
   'Topf T. rund',
+  'ein Tel. am Herd',
   // Un signe qui ne se dit pas.
   '4 m² Fläche',
   'α',

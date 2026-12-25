@@ -119,6 +119,7 @@ const EXPIRE_LE = '2026-10-19T10:30:00.000Z';
 /** Le faux serveur : ce qu'il sait, ce qu'il a reçu. */
 interface FauxServeur {
   enLigne: boolean;
+  environnement: 'ci' | 'staging' | 'prod';
   /** La personne de la session du navigateur, `undefined` sans session valide. */
   session: Moi | undefined;
   /** La personne que la prochaine connexion par passkey ouvre. */
@@ -194,7 +195,7 @@ function repondre(url: string, init: RequestInit | undefined): Response {
   if (chemin === '/api/sante') {
     return json({
       statut: 'ok',
-      environnement: 'ci',
+      environnement: serveur.environnement,
       version: '0.0.0',
       revision: 'local',
       schema: 2,
@@ -385,6 +386,7 @@ beforeEach(async () => {
   page.base = await ouvrirBaseDeTest();
   serveur = {
     enLigne: true,
+    environnement: 'ci',
     session: undefined,
     prochaineSession: undefined,
     recus: new Map(),
@@ -2002,6 +2004,27 @@ describe('notice de confidentialité (1e-D15)', () => {
         String(enLigne),
       ).toBeTruthy();
       expect(location.pathname, String(enLigne)).toBe('/mesure');
+      unmount();
+    }
+  });
+
+  it('l_essai_audio_n_est_au_pied_de_page_que_sur_le_staging', async () => {
+    for (const environnement of ['prod', 'staging'] as const) {
+      serveur.environnement = environnement;
+      history.replaceState(null, '', '/mesure');
+      const { unmount } = render(<App />);
+
+      await waitFor(() =>
+        expect(screen.getByTestId('version').textContent).toContain(environnement),
+      );
+      const lien = screen.queryByRole('link', { name: 'Essai audio' });
+      expect(lien?.getAttribute('href'), environnement).toBe(
+        environnement === 'staging' ? '/essai-audio' : undefined,
+      );
+      if (lien !== null) {
+        fireEvent.click(lien);
+        expect(await screen.findByRole('heading', { level: 2, name: 'Essai audio' })).toBeTruthy();
+      }
       unmount();
     }
   });

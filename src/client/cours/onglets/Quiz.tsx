@@ -12,6 +12,7 @@
  * du cours (`useEtatDOnglet`) : un détour par un autre onglet retrouve la même question. Un choix
  * sans carte n'a pas de question : l'onglet le dit, et ne plante pas.
  */
+import { useMemo } from 'preact/hooks';
 import { dernieresReponses } from '../../../domaine/feuilles/deroulement.js';
 import { correctionFermee } from '../../../domaine/feuilles/premier-passage.js';
 import type { ModeDeReponse } from '../../../domaine/journal/evenement.js';
@@ -56,15 +57,20 @@ export function Quiz() {
   const { chapitre, sens } = preferences.quiz;
   // Le sens ne joue pas sur une feuille : le changer ne relance pas la série (F2-D7).
   const surFeuilles = chapitre === 'feuilles';
-  const cle = surFeuilles ? chapitre : `${chapitre}|${sens}`;
-
-  const tirerFeuille = (): QuestionDeChoix | null => {
-    // Une fiche pas encore rendue garde ses questions : le Quiz en montrerait la réponse.
+  // Une fiche pas encore rendue garde ses questions : le Quiz en montrerait la réponse.
+  const tirables = useMemo(() => {
+    if (!surFeuilles) return [];
     const repondus = dernieresReponses(evenements);
     const ouvertes = cours.feuilles.filter((feuille) => !correctionFermee(feuille, repondus));
-    const elements = elementsTirables(ouvertes, GENRES_FERMES);
-    if (elements.length === 0) return null;
-    const { element, options } = questionFermee(elements, etats, hasard);
+    return elementsTirables(ouvertes, GENRES_FERMES);
+  }, [surFeuilles, cours, evenements]);
+  // Une série vide faute de fiche rendue a sa propre clé : la première rendue relance le tirage.
+  const cleDesFeuilles = tirables.length === 0 ? 'feuilles|vide' : 'feuilles';
+  const cle = surFeuilles ? cleDesFeuilles : `${chapitre}|${sens}`;
+
+  const tirerFeuille = (): QuestionDeChoix | null => {
+    if (tirables.length === 0) return null;
+    const { element, options } = questionFermee(tirables, etats, hasard);
     return questionPosee(element, options);
   };
   const tirer = (): QuestionDeChoix | null => {

@@ -13,6 +13,7 @@ import {
 } from '../../../domaine/cours/cours.fixture.js';
 import type { CoursServi } from '../../../domaine/cours/servi.js';
 import { hasardScripte } from '../../../domaine/hasard.fixture.js';
+import type { Evenement } from '../../../domaine/journal/evenement.js';
 import {
   AllerRetour,
   contexteDeTest,
@@ -493,5 +494,26 @@ describe('Quiz par manuel', () => {
 
     expect(screen.getByText(t.quiz_feuilles_zu)).toBeTruthy();
     expect(document.querySelector('.card .front')).toBeNull();
+  });
+
+  it('la_premiere_fiche_rendue_relance_un_quiz_reste_vide', () => {
+    // Le Quiz est ouvert avant toute fiche rendue ; sa mémoire d'onglet garde une série vide.
+    const memoire = new Map<string, unknown>();
+    const quizDesFiches = (evenements: Evenement[]) => {
+      const contexte = contexteDeTest({ evenements, memoire });
+      contexte.preferences = {
+        ...contexte.preferences,
+        quiz: { chapitre: 'feuilles', sens: 'direct' },
+      };
+      return contexte;
+    };
+    rendreDansLeCours(<Quiz />, quizDesFiches([]));
+    expect(screen.getByText(t.quiz_feuilles_zu)).toBeTruthy();
+    cleanup();
+
+    rendreDansLeCours(<Quiz />, quizDesFiches([ficheOuverteDeTest()]));
+
+    expect(screen.queryByText(t.quiz_feuilles_zu)).toBeNull();
+    expect(document.querySelector('.card .front')).toBeTruthy();
   });
 });

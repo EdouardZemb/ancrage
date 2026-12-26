@@ -253,7 +253,8 @@ export function capaciteDuJour(minutes: number, secondes: number = SECONDES_SUPP
 /**
  * Les secondes que la personne passe par élément (M20-D7) : le temps entre deux réponses qui se
  * suivent le même jour, les pauses écartées, réparti sur les éléments de chaque jour. `undefined`
- * sous `ELEMENTS_POUR_UN_RYTHME` éléments : le rythme n'est pas encore connu.
+ * sous `ELEMENTS_POUR_UN_RYTHME` éléments, ou si seules des pauses séparent les réponses : le rythme
+ * n'est pas encore connu.
  */
 export function secondesParElement(jours: readonly JourActif[]): number | undefined {
   let elements = 0;
@@ -266,7 +267,7 @@ export function secondesParElement(jours: readonly JourActif[]): number | undefi
       if (ecart <= PAUSE_MS) duree += ecart;
     }
   }
-  return elements < ELEMENTS_POUR_UN_RYTHME ? undefined : duree / elements / 1000;
+  return elements < ELEMENTS_POUR_UN_RYTHME || duree === 0 ? undefined : duree / elements / 1000;
 }
 
 /** L'effort pour avoir vu les cartes de l'étape en cours avant la suivante (M20-D8). */

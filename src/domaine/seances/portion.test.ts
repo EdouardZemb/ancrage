@@ -29,7 +29,9 @@ const TOUS = { chapitre: 'tous', sens: 'mix' } as const;
 
 /** L'instant `secondes` après 8 h, `jour`. */
 const a = (jour: string, secondes = 0) =>
-  `${jour}T08:${String(Math.floor(secondes / 60)).padStart(2, '0')}:${String(secondes % 60).padStart(2, '0')}.000+02:00`;
+  new Date(Date.parse(`${jour}T08:00:00.000Z`) + secondes * 1000)
+    .toISOString()
+    .replace('Z', '+02:00');
 
 let rang = 0;
 const reponse = (unite: string, jour: string, juste = true, secondes = 0): Evenement =>
@@ -349,6 +351,9 @@ it('secondes_par_element_inconnues_sous_cinquante_elements', () => {
   const jour = (n: number) => ({ reponses: journee('2026-10-01', n), decouverts: 0 });
   expect(secondesParElement([jour(49)])).toBeUndefined();
   expect(secondesParElement([jour(25), jour(25)])).toBeCloseTo(48 / 50);
+  // Que des pauses entre les réponses : aucun rythme ne se lit, et surtout pas zéro.
+  const espacees = { reponses: journee('2026-10-01', 50, 121), decouverts: 0 };
+  expect(secondesParElement([espacees])).toBeUndefined();
 });
 
 function effort(evenements: Evenement[], sens: 'mix' | 'direct', lu = LU, aujourdhui = AUJOURDHUI) {

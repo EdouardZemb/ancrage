@@ -17,7 +17,7 @@ fait en français.
 Ce dépôt porte le code d'ancrage depuis la scission (lot S3, ancrage-donnees#186) : il est né le
 07/11/2026 d'un seul commit, d'après `modele-projet`, de nature `code` (M-0006). L'instance (le
 cours, les valeurs, l'hôte, les secrets chiffrés) vit au dépôt de données, `ancrage-donnees`. Ce que
-chaque lot a livré, du lot 1a au lot M21, est dans le journal, [`CHANGELOG.md`](CHANGELOG.md) ; ses
+chaque lot a livré, du lot 1a au lot E1, est dans le journal, [`CHANGELOG.md`](CHANGELOG.md) ; ses
 décisions numérotées, dans `docs/conception/lot-<n>.md`.
 
 **Ce qui est en service.**
@@ -32,17 +32,16 @@ décisions numérotées, dans `docs/conception/lot-<n>.md`.
 l'enseignante est donné, et le cours est ouvert à la classe sans relecture préalable, par la
 dérogation écrite dans son manifeste (invariant 9). L'application sert sur Android et sur iPhone.
 
-**La dernière chose faite** est le lot M21 (ancrage#224) : dans une fiche ouverte, on va d'une étape à
-l'autre sans perdre ce qui est saisi ; il est en prod depuis la `v0.28.0`. Avant lui, le lot M19
-(ancrage#230) : la dernière révision de chaque carte vue s'étale sur les trois semaines d'avant
-l'examen, au lieu du mur de la veille. Puis le lot A1 (ancrage#186) : la première ouverture après une
-mise à jour montre ce qui est nouveau, et dit si la notice a changé. Un lot au changement visible
-complète la dernière entrée de `src/client/nouveautes.ts`, ou en ajoute une si elle est déjà en prod.
-Puis le lot P1 (ancrage#35) : l'accueil liste les cours d'une personne qui en a plusieurs, avec ce
-qui est dû dans chacun ; son essai au téléphone, sur le staging, reste à faire. Avant encore, le lot
-F4 (EdouardZemb/ancrage-donnees#176) : l'apprenante remplit la fiche de la semaine suivante avant sa
-correction, ses saisies restent sur le téléphone, et l'application les juge quand la fiche corrigée
-arrive.
+**La dernière chose faite** est le lot E1 (ancrage#226) : depuis « Heute », une séance de cartes déjà
+vues s'écoute, écran verrouillé et sans réseau, et les boutons « suivant » et « précédent » jugent la
+carte. La `v0.28.0`, en prod, accepte les sons du cours ; la version qui montre l'écoute est sur le
+staging. Avant lui, le lot M21 (ancrage#224) : dans une fiche ouverte, on va d'une étape à l'autre sans
+perdre ce qui est saisi ; il est en prod depuis la `v0.28.0`. Puis le lot M19 (ancrage#230) : la dernière
+révision de chaque carte vue s'étale sur les trois semaines d'avant l'examen, au lieu du mur de la
+veille. Avant encore, le lot A1 (ancrage#186) : la première ouverture après une mise à jour montre ce
+qui est nouveau, et dit si la notice a changé. Un lot au changement visible complète la dernière entrée
+de `src/client/nouveautes.ts`, ou en ajoute une si elle est déjà en prod. L'essai du lot P1 (ancrage#35),
+l'accueil d'une personne qui a plusieurs cours, reste à faire au téléphone, sur le staging.
 
 **La prochaine** est à choisir dans la milestone « Les fiches de la semaine » : le quiz calibré (F2,
 ancrage-donnees#91), le bouton « signaler » (ancrage-donnees#92), les Units 7 à 22

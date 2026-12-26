@@ -1279,8 +1279,8 @@ python -I scripts/fabriquer-sons.py travail.json <dossier> de_DE-thorsten-high.o
 
 `travail.json` cite les textes du cours : il reste hors des dépôts.
 
-**Un cours monté ne reçoit des sons qu'à partir de la version qui suit la première étiquette posée
-après la `v0.27.0`** : l'image d'avant refuserait ces fichiers.
+**Un cours monté ne reçoit des sons qu'à partir de la `v0.28.0`** : l'image d'avant refuserait ces
+fichiers.
 
 ## `ids.lock`
 

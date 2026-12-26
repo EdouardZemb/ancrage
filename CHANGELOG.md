@@ -10,6 +10,121 @@ Les entrées d'avant le lot S3 racontent des lots passés dans le dépôt d'orig
 données : leurs renvois `ancrage-donnees#NNN` désignent ses issues, qui y restent, et leurs chemins
 `instance/…` sont ceux d'alors.
 
+## Lot AD3 — 2026-12-26
+
+Treize lots, d'AD3 à F2, ferment le même jour : ils étaient en production depuis la `v0.27.0`, et
+leur clôture attendait l'essai au téléphone.
+
+Le lot AD3 suit les invitations et tient les groupes (ancrage#201). Ses décisions sont dans
+`docs/conception/lot-ad3.md` :
+- une invitation en attente se voit et s'annule, et une invitation sans cours prévient avant de se
+  créer (AD3-D1, AD3-D2) ;
+- un groupe se renomme, et se supprime quand il ne sert plus ; deux groupes n'ont pas le même nom
+  (AD3-D3, AD3-D4).
+
+Le passage « le quiz calibré (F2, ancrage-donnees#91), le bouton « signaler » (ancrage-donnees#92) »
+sort de l'« État » : les deux sont faits.
+
+## Lot AD2 — 2026-12-26
+
+Le lot AD2 rend l'administration courte, et lui fait dire ce qui se passe (ancrage#200). Ses
+décisions sont dans `docs/conception/lot-ad2.md` :
+- une ligne par personne, un sommaire, et les erreurs signalées en tête, avec la réponse attendue
+  (AD2-D1 à AD2-D5) ;
+- chaque geste réussi se dit près de ses boutons (AD2-D6).
+
+## Lot AD1 — 2026-12-26
+
+Le lot AD1 protège les gestes graves de l'administration (ancrage#199). Ses décisions sont dans
+`docs/conception/lot-ad1.md` :
+- supprimer, ou retirer un droit, un membre ou une passkey, se confirme dans un panneau qui dit ce
+  qui est perdu et pour qui (AD1-D1 à AD1-D4) ;
+- la dernière passkey d'un propriétaire ne se retire plus (AD1-D5).
+
+## Lot M18 — 2026-12-26
+
+Le lot M18 fait arriver une nouvelle personne sans impasse (ancrage#218). Ses décisions sont dans
+`docs/conception/lot-m18.md` :
+- un lien d'invitation périmé se dit à l'ouverture, et rouvert, il ramène au compte déjà créé
+  (M18-D1, M18-D2) ;
+- la passkey s'explique avant la fenêtre du téléphone ; un téléphone en français parle français, les
+  autres allemand (M18-D3, M18-D5).
+
+## Lot M17 — 2026-12-26
+
+Le lot M17 retire sept petites gênes (ancrage#209). Ses décisions sont dans
+`docs/conception/lot-m17.md` :
+- le bouton « retour » du téléphone ferme une fiche, l'en-tête ne dit plus attendre le réseau sans
+  raison, les fiches se rangent par le planning (M17-D2, M17-D3, M17-D6).
+
+## Lot M16 — 2026-12-26
+
+Le lot M16 montre à la fin d'une séance ce qui a été manqué (ancrage#208). Ses décisions sont dans
+`docs/conception/lot-m16.md` :
+- la liste vient sous l'écran de fin, avec la réponse et l'aide (M16-D1 à M16-D3) ;
+- le bilan compte les cartes justes du premier coup et les cartes découvertes (M16-D4, M16-D5).
+
+## Lot M15 — 2026-12-26
+
+Le lot M15 fait survivre une Prüfung à un rechargement (ancrage#207). Ses décisions sont dans
+`docs/conception/lot-m15.md` :
+- l'épreuve en cours et sa correction reviennent, tant que l'application n'est pas fermée (M15-D1 à
+  M15-D5) ;
+- les fautes d'une Prüfung passée se relisent dans « Fortschritt » (M15-D6).
+
+## Lot M14 — 2026-12-26
+
+Le lot M14 permet de chercher un terme (ancrage#194). Ses décisions sont dans
+`docs/conception/lot-m14.md` :
+- « Suchen », dans l'en-tête du cours, cherche dans les termes et les définitions, sans tenir compte
+  des accents ni des umlauts, et sans réseau (M14-D1 à M14-D4).
+
+## Lot M13 — 2026-12-26
+
+Le lot M13 fait suivre la classe à l'application (ancrage#188). Ses décisions sont dans
+`docs/conception/lot-m13.md` :
+- « Heute » sert d'abord les cartes de l'étape la plus récente (M13-D1) ;
+- le Lernplan s'ouvre sur l'étape en cours, et « Lernen » y mène ; la Prüfung part de ce qui est
+  ouvert (M13-D2, M13-D4, M13-D5).
+
+## Lot V1 — 2026-12-26
+
+Le lot V1 compte juste une réponse juste (ancrage#191). Ses décisions sont dans
+`docs/conception/lot-v1.md` :
+- un trou tapé admet « ß » pour « ss » et une espace pour un trait d'union, et une phrase peut
+  écrire d'autres réponses, `variantes` (V1-D1, V1-D2) ;
+- la Prüfung montre la phrase d'avant quand la question y renvoie (V1-D4, V1-D5).
+
+## Lot signaler — 2026-12-26
+
+Le lot « signaler » permet de signaler une erreur de contenu depuis une question (ancrage#36). Ses
+décisions sont dans `docs/conception/lot-signaler.md` :
+- « Fehler melden », une fois la question répondue, puis un motif ; le signalement part sans auteur
+  (ADR-0016, SIG-D1, SIG-D7) ;
+- le propriétaire les lit par élément et les marque traités ; ils s'effacent après 180 jours
+  (SIG-D4, SIG-D10).
+
+## Lot L1 — 2026-12-26
+
+Le lot L1 rend les couleurs lisibles et fait annoncer les réponses (ancrage#179). Ses décisions sont
+dans `docs/conception/lot-l1.md` :
+- cinq couleurs du mode clair foncent : liens, pastilles, verdicts et texte discret passent au
+  contraste de 4,5:1 ; un test lit `styles.css` et refuse une couleur trop pâle, dans les deux modes
+  (L1-D1 à L1-D3) ;
+- après une réponse, un lecteur d'écran dit si elle est juste et donne la bonne, dans les cartes, le
+  quiz, les exercices, les mots, les schémas, les textes et les fiches ; une carte à retourner dit sa
+  question, puis sa réponse, et le pré-test reste neutre (L1-D4 à L1-D8).
+
+À l'écran, rien ne change hors des couleurs.
+
+## Lot F2 — 2026-12-26
+
+Le lot F2 calibre le quiz sur l'examen (ancrage-donnees#91). Ses décisions sont dans
+`docs/conception/lot-f2.md` :
+- les mauvaises réponses se tirent parmi les plus proches, et une carte peut écrire les siennes,
+  `distracteurs` (F2-D1 à F2-D4) ;
+- le seuil de la note 4 se règle par `seuil_note_4` ; sans lui, il reste à 60 % (F2-C3, F2-D6).
+
 ## Lot M20 — 2026-12-26
 
 Le lot M20 donne à « Heute » une portion qui a une fin, et montre ce qui vient (ancrage#234). Ses

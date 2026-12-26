@@ -39,16 +39,16 @@ verrouillé et sans réseau, et les boutons « suivant » et « précédent » j
 prod, accepte les sons du cours ; la version qui montre l'écoute est sur le staging. Puis le lot M21
 (ancrage#224) : dans une fiche ouverte, on va d'une étape à l'autre sans perdre ce qui est saisi ; il est
 en prod depuis la `v0.28.0`. Puis le lot M19 (ancrage#230) : la dernière révision de chaque carte vue
-s'étale sur les trois semaines d'avant l'examen, au lieu du mur de la veille. Un lot au changement
-visible complète la dernière entrée de `src/client/nouveautes.ts`, ou en ajoute une si elle est déjà en
-prod. L'essai du lot P1 (ancrage#35), l'accueil d'une personne qui a plusieurs cours, reste à faire au
+s'étale sur les trois semaines d'avant l'examen, au lieu du mur de la veille. Les treize lots en prod
+depuis la `v0.27.0` (F2, signaler, L1, V1, M13 à M18, AD1 à AD3) sont clos. Un lot au changement visible
+complète la dernière entrée de `src/client/nouveautes.ts`, ou en ajoute une si elle est déjà en prod.
+L'essai du lot P1 (ancrage#35), l'accueil d'une personne qui a plusieurs cours, reste à faire au
 téléphone, sur le staging.
 
-**La prochaine** est à choisir dans la milestone « Les fiches de la semaine » : le quiz calibré (F2,
-ancrage-donnees#91), le bouton « signaler » (ancrage-donnees#92), les Units 7 à 22
-(ancrage-donnees#93), que la compétence `/feuille` du dépôt de données transcrit en deux temps, à
-venir puis corrigées. À côté, la mesure de l'aide dès la faute (lot M9, la `v0.21.0`) :
-`memoire:rapport --depuis` le jour de sa mise en ligne, deux semaines après elle.
+**La prochaine** est à choisir dans la milestone « Les fiches de la semaine » : le contenu du quiz calibré
+(ancrage-donnees#308), les Units 7 à 22 (ancrage-donnees#93), que la compétence `/feuille` du dépôt de
+données transcrit en deux temps, à venir puis corrigées. À côté, la mesure de l'aide dès la faute (lot
+M9, la `v0.21.0`) : `memoire:rapport --depuis` le jour de sa mise en ligne, deux semaines après elle.
 
 **Des règles des lots passés tiennent encore**, chacune écrite là où elle joue :
 - une clé nouvelle du format n'entre dans un cours monté qu'à partir de la version qui suit celle

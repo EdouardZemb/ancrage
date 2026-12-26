@@ -181,7 +181,8 @@ Edouard l'a accepté le 15/11/2026.
    ne comprend pas (A1-D9) : les cartes neuves de « Heute » viennent du choix de Karteikarten
    (M2-P10), le quota est le plafond moins les cartes découvertes aujourd'hui (M2-P9), et aucun
    pré-test ne se propose. Des empreintes figées de la clé et de la file de « Heute » le tiennent.
-2. **B-D2, les cartes neuves viennent des modules ouverts, dans l'ordre du planning.** Les modules
+2. **B-D2, les cartes neuves viennent des modules ouverts, dans l'ordre du planning** (l'ordre des
+   étapes est remplacé par le lot M13, M13-D1 : la plus récente d'abord). Les modules
    des étapes ouvertes, étape après étape et dans l'ordre où chacune les cite, puis ceux qu'aucune
    étape ne nomme (M4-C3), dans l'ordre du cours ; dans un module, les unités directes dans l'ordre
    du cours, puis les inverses. Le sens choisi dans Karteikarten filtre ces unités ; le chapitre
@@ -207,7 +208,7 @@ Edouard l'a accepté le 15/11/2026.
    horizon d'aujourd'hui ou passé donne `J = 1`. L'issue répartit les cartes « entre sa séance et la
    suivante » : la dernière étape n'a pas de suivante, et sept jours sont le pas d'un planning
    relatif. Un écart à la spec (voir « Les écarts à la spec »).
-5. **B-D5, le retard** : ce qui reste neuf dans une étape ouverte avant la dernière ouverture
+5. **B-D5, le retard** (il ne passe plus en tête de la séance depuis le lot M13, M13-D1) : ce qui reste neuf dans une étape ouverte avant la dernière ouverture
    passée, et, depuis le début, dans un module qu'aucune étape ne nomme. Il n'a pas de calcul à
    lui : il est dans `R`, se répartit sur les jours qui restent jusqu'à l'horizon et passe en tête
    de la séance (B-D2). Un jour manqué relève le rythme des jours qui restent, jamais au-delà du

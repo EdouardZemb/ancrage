@@ -4,7 +4,7 @@
  */
 
 import { expect } from 'vitest';
-import type { Evenement } from '../domaine/journal/evenement.js';
+import type { EvenementDuJournal } from '../domaine/journal/evenement.js';
 import type { BaseLocale } from './stockage/base-locale.js';
 import { ALICE, COURS_DE_TEST, idDeTest, reponseDeTest } from './stockage/evenements.fixture.js';
 import { ajouterEvenement, evenementsDuCours, fileDuCours } from './stockage/journal-local.js';
@@ -25,7 +25,8 @@ export async function repondre(
   await Promise.all(ajouts);
 }
 
-export const ids = (evenements: readonly Evenement[]): string[] => evenements.map((e) => e.id);
+export const ids = (evenements: readonly EvenementDuJournal[]): string[] =>
+  evenements.map((e) => e.id);
 export const idsDe = (de: number, a: number): string[] =>
   Array.from({ length: a - de + 1 }, (_, i) => idDeTest(de + i));
 

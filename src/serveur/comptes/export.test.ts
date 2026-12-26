@@ -1,4 +1,5 @@
 import { expect, it, vi } from 'vitest';
+import { absenceDeTest } from '../../domaine/evenements.fixture.js';
 import type { Evenement } from '../../domaine/journal/evenement.js';
 import type { Base } from '../base/base.js';
 import { installerEnvironnement } from '../environnement.fixture.js';
@@ -226,6 +227,21 @@ it('export_rend_le_mode_d_une_reponse', () => {
     { juste: true },
     { juste: false, mode: 'pretest' },
     { juste: true, mode: 'anticipee' },
+  ]);
+});
+
+it('export_rend_le_jour_libre_et_la_pause', () => {
+  const lernende = creerLernende();
+  const absence = absenceDeTest(COURS_A, 1, '2026-10-17T08:15:30.250+02:00', {
+    libre: 3,
+    pause: { du: '2026-10-20', au: '2026-10-25' },
+  });
+  creerDepotJournal(base).ajouter(lernende.id, [absence], RECU_A);
+
+  const [cours] = exporter(lernende.id, [{ id: COURS_A, titre: TITRE_A }]).cours;
+
+  expect(cours.evenements).toMatchObject([
+    { type: 'absence', unite: COURS_A, resultat: absence.resultat },
   ]);
 });
 

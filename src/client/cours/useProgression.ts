@@ -24,6 +24,7 @@ import { modeDuPremierPassage } from '../../domaine/feuilles/premier-passage.js'
 import {
   creerIdEvenement,
   type Evenement,
+  type EvenementDuJournal,
   MODE_ANTICIPEE,
   type ModeDeReponse,
   type ResultatExamen,
@@ -392,7 +393,7 @@ export function useProgression(
   const ranger = useCallback(
     async (nouveaux: readonly Evenement[]): Promise<boolean> => {
       const lancee = generation.current;
-      let file: readonly Evenement[];
+      let file: readonly EvenementDuJournal[];
       try {
         const base = await baseDeLaPage();
         await ajouterEvenements(base, personne, nouveaux);
@@ -432,7 +433,7 @@ export function useProgression(
       // l'ordre du papier.
       let instant = Date.now();
       let jugees: readonly Evenement[];
-      let file: readonly Evenement[];
+      let file: readonly EvenementDuJournal[];
       try {
         const base = await baseDeLaPage();
         jugees = await jugerEtRanger(

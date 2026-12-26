@@ -3,7 +3,7 @@
  * l'appareil, l'identifiant d'un événement, et un examen remis. Écrits à la main (invariant 7).
  * Exclu de la construction, comme tout `*.fixture.ts`.
  */
-import type { Evenement } from './journal/evenement.js';
+import type { Absence, Evenement, ReglageDAbsence } from './journal/evenement.js';
 
 export const APPAREIL_DE_TEST = '4b3f0a52-7c1e-4d68-9a21-5e8f6c0d3b17';
 
@@ -73,5 +73,24 @@ export function anticipeeDeTest(
     ...reponseDeTest(n, unite, juste, reponduA),
     type: 'reponse',
     resultat: { juste, mode: 'anticipee' },
+  };
+}
+
+/** Une absence annoncée (ADR-0018) à `reponduA` : un jour libre, le dimanche, sauf autre réglage. */
+export function absenceDeTest(
+  cours: string,
+  n: number,
+  reponduA: string,
+  resultat: ReglageDAbsence = { libre: 7, pause: null },
+): Absence {
+  return {
+    id: idDeTest(n),
+    cours,
+    unite: cours,
+    type: 'absence',
+    resultat,
+    repondu_a: reponduA,
+    appareil: APPAREIL_DE_TEST,
+    v: 1,
   };
 }

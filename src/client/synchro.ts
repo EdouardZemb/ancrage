@@ -17,7 +17,7 @@
  * sa file, en connaissance de cause (`abandonnerLaFile`, dans `stockage/journal-local.ts`, R31b).
  */
 
-import type { Evenement } from '../domaine/journal/evenement.js';
+import type { EvenementDuJournal } from '../domaine/journal/evenement.js';
 import {
   type CoursResume,
   ErreurApi,
@@ -31,8 +31,8 @@ import { oublierCours } from './stockage/cours-local.js';
 import {
   confirmerLEnvoi,
   coursEnAttente,
-  evenementsDuCours,
   fileDuCours,
+  journalDuCours,
   noteDesEnvois,
   positionDuCours,
   recevoirEvenements,
@@ -66,7 +66,7 @@ export interface ApiJournal {
    * Envoie un lot de la file de `personne`. Le serveur le refuse (409) si la session n'est pas la
    * sienne : la file d'une personne ne part jamais sous la session d'une autre (R21).
    */
-  envoyer(cours: string, evenements: Evenement[], personne: string): Promise<void>;
+  envoyer(cours: string, evenements: EvenementDuJournal[], personne: string): Promise<void>;
   /**
    * Lit le journal de `personne` depuis `depuis`. Le serveur refuse (409) si la session n'est pas
    * la sienne : on ne range jamais chez une personne le journal d'une autre (R32).
@@ -229,7 +229,7 @@ interface Lecture {
   /** Les `id` que le serveur a rendus depuis le début de la lecture, ou de la relecture. */
   rendus: Set<string>;
   /** Les événements de la dernière page non vide : ils désignent l'événement du curseur à ranger. */
-  derniereNonVide: Evenement[];
+  derniereNonVide: EvenementDuJournal[];
 }
 
 const relectureComplete = (): Lecture => ({
@@ -338,7 +338,10 @@ async function lireJusquALaFin(
  * c − 1 : son premier événement doit être `dernier`, celui rangé au curseur c. Une page vide, ou un
  * curseur dont on ne connaît plus l'événement, ne prouve rien : même réponse, vrai.
  */
-function curseurRecule(dernier: string | undefined, page: { evenements: readonly Evenement[] }) {
+function curseurRecule(
+  dernier: string | undefined,
+  page: { evenements: readonly EvenementDuJournal[] },
+) {
   return dernier === undefined || page.evenements[0]?.id !== dernier;
 }
 
@@ -361,9 +364,7 @@ async function terminerLaRelecture(
   notes: readonly string[],
   curseur: number,
 ): Promise<number> {
-  const perdus = (await evenementsDuCours(base, personne, cours)).filter(
-    ({ id }) => !rendus.has(id),
-  );
+  const perdus = (await journalDuCours(base, personne, cours)).filter(({ id }) => !rendus.has(id));
   await solderLaNote(base, personne, cours, new Set([...rendus, ...notes]), perdus);
   await recevoirEvenements(base, personne, cours, derniereNonVide, curseur);
   return perdus.length;

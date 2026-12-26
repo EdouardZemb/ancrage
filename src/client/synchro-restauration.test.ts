@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { absenceDeTest } from '../domaine/evenements.fixture.js';
 import {
   fermerLesBasesDeTest,
   ouvrirAutreConnexion,
@@ -14,6 +15,7 @@ import {
 } from './stockage/evenements.fixture.js';
 import {
   ajouterEvenement,
+  ajouterEvenements,
   curseurDuCours,
   evenementsDuCours,
   fileDuCours,
@@ -99,6 +101,21 @@ describe('synchroniserCours', () => {
     expect(serveur.envois).toEqual([]);
     expect(serveur.lectures.map((l) => l.depuis)).toEqual([3]);
     expect(await evenementsDuCours(base, ALICE, COURS_DE_TEST)).toHaveLength(6);
+  });
+
+  it('restauration_du_serveur_une_absence_perdue_repart', async () => {
+    const base = await ouvrirBaseDeTest();
+    const serveur = new ServeurFactice();
+    const absence = absenceDeTest(COURS_DE_TEST, 3, '2026-10-17T09:00:00.000+02:00');
+    await repondre(base, ALICE, COURS_DE_TEST, 1, 2);
+    await ajouterEvenements(base, ALICE, [absence]);
+    await synchroniserCours(base, ALICE, COURS_DE_TEST, serveur);
+    serveur.restaurer(COURS_DE_TEST, 1);
+
+    await synchroniserCours(base, ALICE, COURS_DE_TEST, serveur);
+
+    expect(serveur.evenements(COURS_DE_TEST)).toContainEqual(absence);
+    expect(await fileDuCours(base, ALICE, COURS_DE_TEST)).toEqual([]);
   });
 
   it('restauration_du_serveur_vide_tout_repart', async () => {

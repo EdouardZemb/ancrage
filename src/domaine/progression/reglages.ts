@@ -1,6 +1,7 @@
 import { checkFSRS6Parameters } from 'ts-fsrs/models/fsrs-6';
 import * as z from 'zod';
 import type { ReglagesMemoire } from '../contenu/modele.js';
+import { estDateIso } from '../journal/temps.js';
 
 /*
  * Les règles du manifeste qui ne regardent que leur valeur : pour la clé `memoire`, les poids de
@@ -17,16 +18,6 @@ import type { ReglagesMemoire } from '../contenu/modele.js';
  * en chaînes ne tient plus.
  */
 export const SEMAINE_MAX = 520;
-
-/** Une date qui existe, `AAAA-MM-JJ`. */
-export function estDateIso(texte: string): boolean {
-  const morceaux = /(\d{4})-(\d{2})-(\d{2})/.exec(texte);
-  if (!morceaux) return false;
-  const [annee, mois, jour] = morceaux.slice(1).map(Number);
-  // Un jour qui n'existe pas, comme le 30 février, se décale : la date ne se réécrit plus de même.
-  // Un texte qui déborde de la date non plus, d'où l'expression sans `^` ni `$`.
-  return new Date(Date.UTC(annee, mois - 1, jour)).toISOString().slice(0, 10) === texte;
-}
 
 /**
  * Vrai pour 21 nombres que FSRS-6 admet. `checkFSRS6Parameters` lève sur un nombre ou des bornes

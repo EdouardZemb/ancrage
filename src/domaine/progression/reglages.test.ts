@@ -1,7 +1,6 @@
 import { checkFSRS6Parameters, FSRS6_DEFAULT_WEIGHTS } from 'ts-fsrs/models/fsrs-6';
 import { expect, it, vi } from 'vitest';
 import {
-  estDateIso,
   FAUTES_MAXIMUM,
   FAUTES_MINIMUM,
   FAUTES_PAR_DEFAUT,
@@ -47,16 +46,6 @@ it('la_bibliotheque_ne_recoit_que_des_nombres_finis', () => {
   expect(espion).not.toHaveBeenCalled();
   expect(poidsFsrsValides(POIDS)).toBe(true);
   expect(espion).toHaveBeenCalledTimes(1);
-});
-
-it('date_iso_qui_existe', () => {
-  expect(estDateIso('2028-02-29')).toBe(true);
-  expect(estDateIso('2027-02-29')).toBe(false);
-  expect(estDateIso('2027-13-01')).toBe(false);
-  expect(estDateIso('2027-1-01')).toBe(false);
-  expect(estDateIso('x2027-01-01')).toBe(false);
-  expect(estDateIso('2027-01-01x')).toBe(false);
-  expect(estDateIso('')).toBe(false);
 });
 
 it('lecture_de_leitner_et_de_fsrs_comme_avant', () => {

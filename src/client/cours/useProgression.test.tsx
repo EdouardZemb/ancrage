@@ -10,6 +10,7 @@ import {
 import { type CoursServi, seuilDesRebelles } from '../../domaine/cours/servi.js';
 import {
   type Evenement,
+  type EvenementDuJournal,
   schemaEvenement,
   trierEvenements,
 } from '../../domaine/journal/evenement.js';
@@ -167,7 +168,7 @@ async function remplirLaFiche(base: BaseLocale, personne = ALICE): Promise<void>
 }
 
 /** Les réponses anticipées d'un journal : [unité, juste, heure]. */
-function anticipees(evenements: readonly Evenement[]): [string, boolean, string][] {
+function anticipees(evenements: readonly EvenementDuJournal[]): [string, boolean, string][] {
   return evenements
     .filter((e) => e.type === 'reponse' && e.resultat.mode === 'anticipee')
     .map(

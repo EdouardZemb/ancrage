@@ -1,5 +1,6 @@
 import type { FastifyInstance, LightMyRequestResponse } from 'fastify';
 import { describe, expect, it } from 'vitest';
+import { absenceDeTest } from '../domaine/evenements.fixture.js';
 import { type Evenement, schemaEvenement } from '../domaine/journal/evenement.js';
 import { inventaireDesRoutes } from './acces/index.js';
 import type { Base } from './base/base.js';
@@ -244,6 +245,25 @@ describe('POST puis GET /api/cours/:id/journal', () => {
     const lus = ((await lire(app, ID_SOURCE, alice.jeton)).json() as Page).evenements;
     expect(lus).toStrictEqual([avecMode, sansMode, pretestJuste, pretestFaux, anticipee]);
     expect(lus[1].resultat).not.toHaveProperty('mode');
+  });
+
+  it('une_absence_annoncee_est_rangee_puis_relue_et_mal_reglee_refusee', async () => {
+    const app = creerAppDeTest();
+    const alice = creerLectrice('Lernende Test');
+    const poser = (evenement: unknown) =>
+      envoyer(app, ID_SOURCE, { evenements: [evenement] }, alice.jeton);
+    // Un appareil de la version suivante l'enverra (ADR-0018).
+    const absence = absenceDeTest(ID_SOURCE, 1, '2026-10-17T08:15:30.250+02:00', {
+      libre: 7,
+      pause: { du: '2026-10-20', au: '2026-11-02' },
+    });
+
+    expect((await poser(absence)).json()).toStrictEqual({ acceptes: 1 });
+    const trop = { libre: 7, pause: { du: '2026-10-20', au: '2026-11-03' } };
+    expect((await poser({ ...absence, resultat: trop })).statusCode).toBe(400);
+
+    const lus = ((await lire(app, ID_SOURCE, alice.jeton)).json() as Page).evenements;
+    expect(lus).toStrictEqual([absence]);
   });
 
   it('lecture_par_head_sans_corps_et_sans_cache', async () => {

@@ -6,6 +6,7 @@ import { NE_SAIT_PAS } from '../../domaine/feuilles/saisies.js';
 import {
   creerIdEvenement,
   type Evenement,
+  type EvenementDuJournal,
   VERSION_EVENEMENT,
 } from '../../domaine/journal/evenement.js';
 import {
@@ -149,7 +150,7 @@ it('juger_et_ranger_d_un_seul_tenant', async () => {
     ['x9wzygy4', { juste: false, mode: 'anticipee' }, B],
     ['npcgzqe2', { juste: true, mode: 'anticipee' }, A],
   ]);
-  const ids = (evenements: readonly Evenement[]) => evenements.map((e) => e.id).sort();
+  const ids = (evenements: readonly EvenementDuJournal[]) => evenements.map((e) => e.id).sort();
   expect(ids(await evenementsDuCours(base, ALICE, COURS))).toEqual(ids(ranges));
   expect(ids(await fileDuCours(base, ALICE, COURS))).toEqual(ids(ranges));
   // Seule la question ouverte garde sa saisie ; la phrase à un trou de moins est écartée.

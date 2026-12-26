@@ -1,6 +1,6 @@
 import * as z from 'zod';
+import { estDateIso } from '../journal/temps.js';
 import {
-  estDateIso,
   FAUTES_MAXIMUM,
   FAUTES_MINIMUM,
   poidsFsrsValides,

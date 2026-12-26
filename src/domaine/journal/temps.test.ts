@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { ajouterJours, horodatage, jourDe, joursEntre } from './temps.js';
+import { ajouterJours, estDateIso, horodatage, jourDe, joursEntre } from './temps.js';
 
 /*
  * NE PAS METTRE DE `describe` DANS CE FICHIER : voir le commentaire de `../acces.test.ts` (Stryker
@@ -100,4 +100,14 @@ it('joursEntre_compte_les_jours_et_ne_depend_pas_du_fuseau', () => {
   expect(joursEntre('2026-03-07', '2026-03-09')).toBe(2);
   expect(joursEntre('2026-10-31', '2026-11-02')).toBe(2);
   expect(joursEntre('2026-11-02', '2026-10-31')).toBe(-2);
+});
+
+it('date_iso_qui_existe', () => {
+  expect(estDateIso('2028-02-29')).toBe(true);
+  expect(estDateIso('2027-02-29')).toBe(false);
+  expect(estDateIso('2027-13-01')).toBe(false);
+  expect(estDateIso('2027-1-01')).toBe(false);
+  expect(estDateIso('x2027-01-01')).toBe(false);
+  expect(estDateIso('2027-01-01x')).toBe(false);
+  expect(estDateIso('')).toBe(false);
 });

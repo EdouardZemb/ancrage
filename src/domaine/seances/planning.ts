@@ -2,9 +2,9 @@ import * as z from 'zod';
 import type { EtapeDePlanning, Planning } from '../contenu/modele.js';
 import type { CoursServi } from '../cours/servi.js';
 import type { Evenement } from '../journal/evenement.js';
-import { ajouterJours, jourDe, joursEntre } from '../journal/temps.js';
+import { ajouterJours, estDateIso, jourDe, joursEntre } from '../journal/temps.js';
 import { journalSansDoublon } from '../progression/etat.js';
-import { estDateIso, SEMAINE_MAX } from '../progression/reglages.js';
+import { SEMAINE_MAX } from '../progression/reglages.js';
 
 /*
  * Le planning d'un cours tel que le client le lit (A1-D9). Le serveur a déjà contrôlé la clé en

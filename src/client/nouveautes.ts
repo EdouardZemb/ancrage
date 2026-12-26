@@ -110,6 +110,19 @@ export const NOUVEAUTES: readonly Nouveaute[] = [
       ],
     },
   },
+  {
+    numero: 6,
+    comptesAvant: '2027-02-01',
+    notice: '2026-12-27',
+    lignes: {
+      de: [
+        'Du lernst an einem Wochentag nie, oder du fährst weg? Unter «Freier Tag und Pause» in «Heute» trägst du es ein: Die neuen Karten verteilen sich auf die anderen Tage, und deine Tage in Folge bleiben erhalten.',
+      ],
+      fr: [
+        'Tu ne révises jamais un certain jour, ou tu pars quelque temps ? Note-le dans « Jour libre et pause », dans « Aujourd’hui » : les nouvelles cartes se répartissent sur les autres jours, et tes jours d’affilée sont gardés.',
+      ],
+    },
+  },
 ];
 
 const PREFIXE = 'ancrage.nouveautes.';

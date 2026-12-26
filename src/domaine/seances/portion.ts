@@ -1,4 +1,5 @@
 import type { CoursPrepare } from '../cours/prepare.js';
+import { AUCUN_JOUR_LIBRE, type JoursLibres } from '../journal/absences.js';
 import type { Evenement } from '../journal/evenement.js';
 import { ajouterJours, jourDe, joursEntre } from '../journal/temps.js';
 import { type EtatUnite, etatDe, journalDesRevisions } from '../progression/etat.js';
@@ -123,18 +124,25 @@ export interface PourPrevoir {
   jours: readonly JourActif[];
   /** Ce qui est dû aujourd'hui et ne sera pas fait aujourd'hui : il s'ajoute à demain. */
   reste: number;
+  /** Les jours libres et de pause, où rien ne se fait (M24-D5) ; aucun sans lui. */
+  libre?: JoursLibres;
 }
 
 /**
  * Les révisions qu'amène le jour `n` : `connues`, celles dont l'échéance est déjà au journal ;
- * `attendues`, au moins celles d'un jour habituel, car les réponses d'ici là en feront naître.
+ * `attendues`, au moins celles d'un jour habituel, car les réponses d'ici là en feront naître. Un jour
+ * `libre`, rien ne se fait : ce qu'il amène passe au suivant.
  */
-function arrivees(pour: PourPrevoir): (n: number) => { connues: number; attendues: number } {
+function arrivees(
+  pour: PourPrevoir,
+): (n: number) => { connues: number; attendues: number; libre: boolean } {
   const habituelles = revisionsHabituelles(pour.jours);
   const prevues = echeances(pour);
   return (n) => {
-    const connues = prevues.get(ajouterJours(pour.aujourdhui, n)) ?? 0;
-    return { connues, attendues: Math.max(habituelles, connues) };
+    const jour = ajouterJours(pour.aujourdhui, n);
+    const connues = prevues.get(jour) ?? 0;
+    const libre = pour.libre?.(jour) ?? false;
+    return { connues, attendues: libre ? connues : Math.max(habituelles, connues), libre };
   };
 }
 
@@ -150,7 +158,7 @@ function echeances({ posables, etats }: PourPrevoir): ReadonlyMap<string | null,
 
 /**
  * Dans combien de jours le retard est rattrapé (M20-D5) : le premier jour dont la portion contient
- * tout ce qui est dû, les révisions `attendues` comprises. `undefined` si ce jour est à plus de
+ * tout ce qui est dû, les révisions `attendues` comprises ; un jour libre n'en rattrape rien. `undefined` si ce jour est à plus de
  * `RATTRAPAGE_MAX` jours.
  */
 export function joursDeRattrapage(pour: PourPrevoir): number | undefined {
@@ -158,7 +166,9 @@ export function joursDeRattrapage(pour: PourPrevoir): number | undefined {
   const arriveesDu = arrivees(pour);
   let reste = pour.reste;
   for (let n = 1; n <= RATTRAPAGE_MAX; n++) {
-    reste += arriveesDu(n).attendues;
+    const { attendues, libre } = arriveesDu(n);
+    reste += attendues;
+    if (libre) continue;
     if (reste <= plafond) return n;
     reste -= plafond;
   }
@@ -170,6 +180,8 @@ export interface JourAVenir {
   jour: string;
   dues: number;
   neuves: number;
+  /** Un jour libre ou de pause : rien n'y est prévu. */
+  libre: boolean;
 }
 
 /** Ce que la prévision sait des cartes neuves : le but et la capacité d'un jour, et celles d'aujourd'hui. */
@@ -194,7 +206,8 @@ export interface Prevision {
  * `attendues`, pour que les barres disent la même durée que la phrase. Les cartes neuves : celles que
  * « Heute » donnera ce jour-là, par la même fonction (`neuvesDuBut`), dans la place que laissent les
  * révisions, chaque jour prenant celles que la veille n'a pas prises ; aucune un jour où tout ne
- * tient pas dans la portion (M20-D4). Ce qui manquera se compte du même calcul, mené jusqu'à la fin
+ * tient pas dans la portion (M20-D4). Un jour libre est vide, et ce qui y est dû passe au suivant
+ * (M24-D5). Ce qui manquera se compte du même calcul, mené jusqu'à la fin
  * de l'étape en cours (M22-D5).
  */
 export function prevision(
@@ -204,7 +217,7 @@ export function prevision(
   { but, capacite, prevues }: NeuvesAPrevoir,
   lu?: PlanningDuJour,
 ): Prevision {
-  const { etats, aujourdhui } = pour;
+  const { etats, aujourdhui, libre: joursLibres = AUCUN_JOUR_LIBRE } = pour;
   const plafond = plafondDuJour(pour.jours);
   const parSeance = cours.cours.leitner.nouvellesParSeance;
   const arriveesDu = arrivees(pour);
@@ -216,7 +229,12 @@ export function prevision(
   const nouvelles = (jour: string, place: number) =>
     lu === undefined
       ? unites.filter(estNeuve).slice(0, Math.max(0, Math.min(parSeance, place)))
-      : neuvesDuBut(unites, estNeuve, () => 0, jour, lu, { but, place, plafond: parSeance }).neuves;
+      : neuvesDuBut(unites, estNeuve, () => 0, jour, lu, {
+          but,
+          place,
+          plafond: parSeance,
+          libre: joursLibres,
+        }).neuves;
 
   const fin = lu === undefined ? aujourdhui : finDeLEtape(lu, aujourdhui);
   const cites = new Set(lu && etapeEnCours(lu, aujourdhui)?.modules);
@@ -231,13 +249,13 @@ export function prevision(
     const jour = ajouterJours(aujourdhui, n);
     // Le matin de l'étape suivante, avant ses propres cartes.
     if (jour === fin) manquent = resteALaFin();
-    const { connues, attendues } = arriveesDu(n);
+    const { connues, attendues, libre } = arriveesDu(n);
     const aRevoir = reste + (n < rattrape ? attendues : connues);
-    const dues = Math.min(plafond, aRevoir);
+    const dues = libre ? 0 : Math.min(plafond, aRevoir);
     reste = aRevoir - dues;
-    const neuves = reste > 0 ? [] : nouvelles(jour, capacite - dues);
+    const neuves = libre || reste > 0 ? [] : nouvelles(jour, capacite - dues);
     for (const { id } of neuves) prises.add(id);
-    if (n <= JOURS_MONTRES) jours.push({ jour, dues, neuves: neuves.length });
+    if (n <= JOURS_MONTRES) jours.push({ jour, dues, neuves: neuves.length, libre });
   }
   return { jours, manquent };
 }
@@ -289,7 +307,7 @@ export interface Effort {
   etape: string;
   /** Les cartes de l'étape pas encore vues. */
   restantes: number;
-  /** Les cartes neuves qu'il faut par jour, comptées de ce matin. */
+  /** Les cartes neuves qu'il faut par jour de révision, comptées de ce matin. */
   parJour: number;
   /** Le jour avant lequel tout doit être vu : l'ouverture suivante, ou l'examen. */
   avant: string;
@@ -302,11 +320,12 @@ export function effortDuJour(
     etats: ReadonlyMap<string, EtatUnite>;
     evenements: readonly Evenement[];
     aujourdhui: string;
+    libre?: JoursLibres;
   },
   sens: SensChoisi,
   lu: PlanningDuJour,
 ): Effort | undefined {
-  const { etats, evenements, aujourdhui } = journal;
+  const { etats, evenements, aujourdhui, libre } = journal;
   const etape = etapeEnCours(lu, aujourdhui);
   if (etape === undefined) return undefined;
   const unites = unitesDuChoix(cours, 'tous', sens).filter(({ module }) =>
@@ -316,6 +335,6 @@ export function effortDuJour(
   const restantes = unites.filter(({ id }) => etatDe(etats, id).boite === 0).length;
   const vues = decouvertesLe(evenements, aujourdhui, new Set(unites.map(({ id }) => id)));
   const avant = finDeLEtape(lu, aujourdhui);
-  const parJour = rythmeDuJour(restantes + vues, aujourdhui, avant);
+  const parJour = rythmeDuJour(restantes + vues, aujourdhui, avant, libre);
   return { etape: etape.titre, restantes, parJour, avant };
 }

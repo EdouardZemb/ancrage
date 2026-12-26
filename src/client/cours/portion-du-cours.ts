@@ -89,7 +89,7 @@ export function useNeuvesDuCours(
   capacite: number,
   enRattrapage: boolean,
 ): NeuvesDuJour {
-  const { cours, etats, evenements, aujourdhui, preferences } = useCours();
+  const { cours, etats, evenements, aujourdhui, preferences, joursLibres } = useCours();
   const { planning, depart, examen } = usePlanningDuCours();
   const { chapitre, sens } = preferences.cartes;
   const { but } = preferences.rythme;
@@ -100,7 +100,7 @@ export function useNeuvesDuCours(
         : neuvesDuJour(
             cours,
             posables,
-            { etats, evenements, aujourdhui },
+            { etats, evenements, aujourdhui, libre: joursLibres },
             { chapitre, sens },
             { but, capacite },
             planning === undefined ? undefined : { planning, depart, examen },
@@ -112,6 +112,7 @@ export function useNeuvesDuCours(
       etats,
       evenements,
       aujourdhui,
+      joursLibres,
       planning,
       depart,
       examen,

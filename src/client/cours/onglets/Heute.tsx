@@ -63,6 +63,9 @@
  * séance, et « continuer » rend la journée entière. Tant qu'il reste des cartes neuves pour
  * aujourd'hui, la fin d'une séance propose la suivante (M22-D7).
  *
+ * Le jour libre et la pause (M24) se règlent au même endroit (`AbsenceReglages`). Ce jour-là, l'écran le
+ * dit, ne donne aucune carte neuve, et garde les révisions à qui veut en faire.
+ *
  * La pose des cartes (M5-D7) : sous une carte à saisir, un lien passe la séance en cartes
  * retournées, et un autre y rend la saisie. Ce choix est un état d'onglet à part, `heute/pose`,
  * sans prédicat de séance (il ne retient pas la mise à jour) : il tient d'une série à la suivante,
@@ -115,8 +118,9 @@ import { QuestionDExercice, type ReponseDExercice } from '../questions/QuestionD
 import { QuestionDeSchema, type TacheDeSchema } from '../questions/QuestionDeSchema.js';
 import { QuestionMot, type TacheDeMot, tacheDeMot } from '../questions/QuestionMot.js';
 import { heuteEnCours, pretestEnCours } from '../seances-en-cours.js';
-import { formater } from '../textes-cours.js';
-import { CeQuiVient } from './CeQuiVient.js';
+import { formater, formatsDuCours } from '../textes-cours.js';
+import { AbsenceReglages } from './AbsenceReglages.js';
+import { CeQuiVient, EffortDuCours } from './CeQuiVient.js';
 import {
   demarrerPretest,
   type EtatDuPretest,
@@ -239,6 +243,8 @@ export function Heute() {
     useEtatDOnglet,
     rebelles,
     ecartes: ecartesDuJournal,
+    joursLibres,
+    absence,
   } = useCours();
   // Les rebelles auxquels l'onglet a fait répondre aujourd'hui : gardés avec leur jour, dans la
   // mémoire de l'onglet, pour que la séance ne les repose pas même si la réponse n'est pas au journal.
@@ -459,6 +465,16 @@ export function Heute() {
     });
   };
 
+  // Le jour est libre ou de pause (M24) : l'écran le dit, et laisse réviser.
+  const jourLibre = joursLibres(aujourdhui);
+  const enPause = absence.pause !== null && absence.pause.du <= aujourdhui ? absence.pause : null;
+  const annonce = jourLibre && (
+    <p>
+      {enPause !== null && enPause.au >= aujourdhui
+        ? formater(t.heute_pause, { datum: formatsDuCours(cours.cours.langue).date(enPause.au) })
+        : t.heute_libre}
+    </p>
+  );
   const neuves = cartesNeuves(seance.file, etats).length;
   // Les révisions encore dans la file et pas dues : une révision manquée est due (C-D13).
   const duesDuMoment = new Set(dues.map(({ id }) => id));
@@ -482,10 +498,15 @@ export function Heute() {
   // Arrêtée, la séance les laisse aux jours suivants.
   const deLaSeance = etat.neuves;
   const arretee = etat.arretee !== undefined;
-  const { neuvesRestantes, prevues } = useMemo(() => {
+  const { neuvesRestantes, prevues, duJour } = useMemo(() => {
     const vues = new Set(deLaSeance);
     const encoreNeuves = candidates.filter(({ id }) => !vues.has(id)).slice(0, quota);
-    return { neuvesRestantes: encoreNeuves.length, prevues: arretee ? [] : encoreNeuves };
+    return {
+      neuvesRestantes: encoreNeuves.length,
+      prevues: arretee ? [] : encoreNeuves,
+      // Avant le premier geste, la journée donnera aussi celles de la séance.
+      duJour: candidates.slice(0, quota),
+    };
   }, [candidates, quota, deLaSeance, arretee]);
 
   if (ecoute) {
@@ -540,6 +561,7 @@ export function Heute() {
     return (
       <section>
         {offre}
+        {annonce}
         {versLEcoute && <div class="controls">{versLEcoute}</div>}
         {etat.arretee !== undefined ? (
           <div class="done">
@@ -617,18 +639,20 @@ export function Heute() {
         )}
         {evenements.length > 0 && <CeQuiVient jours={jours} reste={pourDemain} prevues={prevues} />}
         <RythmeReglages jours={jours} aCote={neuvesRestantes === 0 ? aCote : 0} />
+        <AbsenceReglages />
       </section>
     );
   }
 
   const rattrapage =
-    reste > 0 && avantLePremierGeste
-      ? joursDeRattrapage({ posables: tous, etats, aujourdhui, jours, reste })
+    reste > 0 && avantLePremierGeste && !jourLibre
+      ? joursDeRattrapage({ posables: tous, etats, aujourdhui, jours, reste, libre: joursLibres })
       : undefined;
 
   // Une petite journée se propose avant la première réponse du jour, si la journée en compte plus.
   const courtePossible =
     !courte &&
+    !jourLibre &&
     dues.length + Math.min(quota, candidates.length) > TAILLE_DE_SEANCE &&
     reponduesLe(evenements, aujourdhui).size === 0;
 
@@ -666,6 +690,7 @@ export function Heute() {
         </p>
       )}
       {offre}
+      {avantLePremierGeste && annonce}
       {courte && avantLePremierGeste && (
         <p>
           {t.heute_courte_ja}{' '}
@@ -674,7 +699,7 @@ export function Heute() {
           </button>
         </p>
       )}
-      {reste > 0 && !courte && avantLePremierGeste && (
+      {reste > 0 && !courte && !jourLibre && avantLePremierGeste && (
         <p>
           {[
             formater(t.heute_portion, { n: reste }),
@@ -794,6 +819,13 @@ export function Heute() {
             </p>
           )}
           <RythmeReglages jours={jours} aCote={0} />
+          <AbsenceReglages>
+            <EffortDuCours
+              jours={jours}
+              reste={jourLibre ? toutesLesDues.length : reste}
+              prevues={duJour}
+            />
+          </AbsenceReglages>
         </>
       )}
     </section>

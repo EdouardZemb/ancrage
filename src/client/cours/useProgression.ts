@@ -16,17 +16,25 @@
  * `ajouter` : il s'ajoute par `apresNouveaux`, sans doublon d'`id`, et seules les unités qui reçoivent
  * une réponse nouvelle sont rejouées. Une lecture lente ne peut donc pas effacer une réponse donnée
  * entre-temps.
+ *
+ * Les absences annoncées (M24) sont tenues à part des réponses : elles donnent les jours libres, et rien
+ * de l'état d'une unité n'en dépend.
  */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { idsDeTache } from '../../domaine/contenu/feuille.js';
 import type { CoursPrepare, ModuleServiDe } from '../../domaine/cours/prepare.js';
 import { modeDuPremierPassage } from '../../domaine/feuilles/premier-passage.js';
+import { joursLibres, reglageDu } from '../../domaine/journal/absences.js';
 import {
+  type Absence,
   creerIdEvenement,
   type Evenement,
   type EvenementDuJournal,
+  estDeLaProgression,
+  fusionnerEvenements,
   MODE_ANTICIPEE,
   type ModeDeReponse,
+  type ReglageDAbsence,
   type ResultatExamen,
   VERSION_EVENEMENT,
 } from '../../domaine/journal/evenement.js';
@@ -48,7 +56,7 @@ import {
 import { surRetourUnAutreJour } from '../retour-du-jour.js';
 import { baseDeLaPage } from '../stockage/base-de-la-page.js';
 import type { BaseLocale } from '../stockage/base-locale.js';
-import { ajouterEvenements, evenementsDuCours, fileDuCours } from '../stockage/journal-local.js';
+import { ajouterEvenements, fileDuCours, journalDuCours } from '../stockage/journal-local.js';
 import {
   effacerLesSaisies,
   fichesAvecSaisies,
@@ -72,6 +80,9 @@ export type Progression = Pick<
   | 'enregistrerExamen'
   | 'rendreLaFiche'
   | 'finDeSeance'
+  | 'joursLibres'
+  | 'absence'
+  | 'changerAbsence'
 > & {
   /**
    * Le journal local est lu (ou illisible) : `evenements` et `etats` sont ceux de l'appareil. Un
@@ -113,6 +124,17 @@ export function horodatageLocal(instant: number): string {
   return horodatage(instant, -new Date(instant).getTimezoneOffset());
 }
 
+/** Ce que tout événement de cet appareil porte, quel que soit son type. */
+function evenementDeBase(cours: string, reponduA: string, instant: number) {
+  return {
+    id: creerIdEvenement(instant, crypto.getRandomValues(new Uint8Array(OCTETS_ALEATOIRES))),
+    cours,
+    repondu_a: reponduA,
+    appareil: identifiantAppareil(),
+    v: VERSION_EVENEMENT,
+  } as const;
+}
+
 /**
  * Un événement de cet appareil, daté de `reponduA` (F4-E4) : l'`id` est tiré à `instant`, l'heure de
  * sa fabrication. Une réponse donnée tout de suite est datée de cet instant ; une réponse jugée
@@ -124,13 +146,16 @@ export function fabriquerEvenement(
   reponduA: string,
   instant: number = Date.now(),
 ): Evenement {
+  return { ...evenementDeBase(cours, reponduA, instant), ...corps };
+}
+
+/** L'annonce d'un jour libre ou d'une pause (ADR-0018), le réglage entier, posé à `instant`. */
+function absenceA(cours: string, instant: number, resultat: ReglageDAbsence): Absence {
   return {
-    id: creerIdEvenement(instant, crypto.getRandomValues(new Uint8Array(OCTETS_ALEATOIRES))),
-    cours,
-    ...corps,
-    repondu_a: reponduA,
-    appareil: identifiantAppareil(),
-    v: VERSION_EVENEMENT,
+    ...evenementDeBase(cours, horodatageLocal(instant), instant),
+    unite: cours,
+    type: 'absence',
+    resultat,
   };
 }
 
@@ -183,6 +208,16 @@ async function jugerLesFiches(
     }
   }
   return rangees;
+}
+
+/** `avant` et les absences de `lus`, sans doublon, dans l'ordre ; `avant` lui-même si rien n'est neuf. */
+function avecLesAbsences(
+  avant: readonly Absence[],
+  lus: readonly EvenementDuJournal[],
+): readonly Absence[] {
+  const lues = lus.filter((evenement) => evenement.type === 'absence');
+  const toutes = fusionnerEvenements(avant, lues);
+  return toutes.length === avant.length ? avant : toutes;
 }
 
 /** Le jour local de l'appareil, maintenant. */
@@ -238,6 +273,7 @@ export function useProgression(
   rejeuCourant.current = rejeu;
   const posables = useMemo(() => posablesDuCours(cours), [cours]);
   const [tenu, setTenu] = useState<EtatTenu>(() => etatTenu([], rejeu));
+  const [absences, setAbsences] = useState<readonly Absence[]>([]);
   const [charge, setCharge] = useState(false);
   const [erreurEnregistrement, setErreurEnregistrement] = useState(false);
   const [synchro, setSynchro] = useState<EtatSynchro>('en_attente');
@@ -261,17 +297,22 @@ export function useProgression(
 
   // Le lancement : la copie est refaite en entier, la copie d'avant d'abord (une réponse donnée
   // pendant la lecture reste, le premier reçu fait foi).
-  const charger = useCallback((lus: readonly Evenement[]) => {
+  const charger = useCallback((lus: readonly EvenementDuJournal[]) => {
+    setAbsences((avant) => avecLesAbsences(avant, lus));
     recalculer(() =>
-      setTenu((avant) => etatTenu([...avant.journal, ...lus], rejeuCourant.current)),
+      setTenu((avant) =>
+        etatTenu([...avant.journal, ...lus.filter(estDeLaProgression)], rejeuCourant.current),
+      ),
     );
   }, []);
 
   // Une réponse, un examen, ce qu'une synchronisation relit : seules les unités nouvelles se rejouent.
   // Le rejeu courant passe d'abord : un autre cours ou d'autres réglages refont la copie en entier.
-  const ajouter = useCallback((nouveaux: readonly Evenement[]) => {
+  const ajouter = useCallback((nouveaux: readonly EvenementDuJournal[]) => {
+    setAbsences((avant) => avecLesAbsences(avant, nouveaux));
+    const reponses = nouveaux.filter(estDeLaProgression);
     recalculer(() =>
-      setTenu((avant) => apresNouveaux(pourLeRejeu(avant, rejeuCourant.current), nouveaux).tenu),
+      setTenu((avant) => apresNouveaux(pourLeRejeu(avant, rejeuCourant.current), reponses).tenu),
     );
   }, []);
 
@@ -287,7 +328,7 @@ export function useProgression(
       try {
         base = await baseDeLaPage();
         const resultat = await synchroniserCours(base, personne, id);
-        const lus = await evenementsDuCours(base, personne, id);
+        const lus = await journalDuCours(base, personne, id);
         if (lancee !== generation.current) return;
         ajouter(lus);
         setSynchro(resultat.etat);
@@ -313,12 +354,13 @@ export function useProgression(
   useEffect(() => {
     const lancee = ++generation.current;
     setTenu(etatTenu([], rejeuCourant.current));
+    setAbsences([]);
     setCharge(false);
     void (async () => {
       try {
         const base = await baseDeLaPage();
         const [lus, file] = await Promise.all([
-          evenementsDuCours(base, personne, id),
+          journalDuCours(base, personne, id),
           fileDuCours(base, personne, id),
         ]);
         if (lancee !== generation.current) return;
@@ -391,7 +433,7 @@ export function useProgression(
    * personne continue de réviser et la fin de séance doit pouvoir partir quand même.
    */
   const ranger = useCallback(
-    async (nouveaux: readonly Evenement[]): Promise<boolean> => {
+    async (nouveaux: readonly EvenementDuJournal[]): Promise<boolean> => {
       const lancee = generation.current;
       let file: readonly EvenementDuJournal[];
       try {
@@ -490,6 +532,12 @@ export function useProgression(
   const courant = useMemo(() => pourLeRejeu(tenu, rejeu), [tenu, rejeu]);
 
   const aujourdhui = aujourdhuiLocal();
+  const libres = useMemo(() => joursLibres(absences), [absences]);
+  const absence = useMemo(() => reglageDu(absences, aujourdhui), [absences, aujourdhui]);
+  const changerAbsence = useCallback(
+    (reglage: ReglageDAbsence) => ranger([absenceA(id, Date.now(), reglage)]),
+    [id, ranger],
+  );
   // Les rebelles se dérivent des fautes de la copie, une fois par copie (et par jour).
   const { fautes, rebelles, ecartes } = useMemo(
     () => rebellesDuCours(cours, posables, courant.fautes, courant.journal, aujourdhui),
@@ -507,6 +555,9 @@ export function useProgression(
     enregistrerExamen,
     rendreLaFiche,
     finDeSeance: synchroniser,
+    joursLibres: libres,
+    absence,
+    changerAbsence,
     charge,
     erreurEnregistrement,
     synchro,

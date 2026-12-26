@@ -560,3 +560,23 @@ it('un_journal_range_se_lit_tel_quel', () => {
   expect(journalDesRevisions(range)).toEqual(journalDesRevisions(DEUX_APPAREILS));
   expect(etatsDesUnites(range, LEITNER)).toEqual(etatsDesUnites(DEUX_APPAREILS, LEITNER));
 });
+
+it('serie_un_jour_libre_sans_reponse_ne_la_coupe_pas_et_ne_l_allonge_pas', () => {
+  const auj = '2026-10-17';
+  const libre =
+    (...jours: string[]) =>
+    (jour: string) =>
+      jours.includes(jour);
+  const jours = new Map([
+    ['2026-10-16', 1],
+    ['2026-10-14', 2],
+    ['2026-10-12', 1],
+  ]);
+  expect(serie(jours, auj, libre('2026-10-15'))).toBe(2);
+  expect(serie(jours, auj, libre('2026-10-15', '2026-10-13'))).toBe(3);
+  // Une réponse un jour libre compte comme un autre jour.
+  expect(serie(jours, auj, libre('2026-10-15', '2026-10-14'))).toBe(2);
+  // Hier et aujourd'hui libres : la série d'avant tient. Rien que des jours libres : aucune série.
+  expect(serie(new Map([['2026-10-15', 1]]), auj, libre(auj, '2026-10-16'))).toBe(1);
+  expect(serie(new Map(), auj, libre(auj, '2026-10-16'))).toBe(0);
+});

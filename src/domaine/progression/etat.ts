@@ -1,4 +1,5 @@
 import type { ReglagesLeitner } from '../contenu/modele.js';
+import { AUCUN_JOUR_LIBRE, type JoursLibres } from '../journal/absences.js';
 import {
   type Evenement,
   estUnJournalRange,
@@ -128,14 +129,19 @@ export function reponsesParJour(evenements: readonly Evenement[]): ReadonlyMap<s
 
 /**
  * `streak` : le nombre de jours de suite avec au moins une réponse, jusqu'à aujourd'hui. Si
- * aujourd'hui n'a encore aucune réponse, la série d'hier tient : on compte depuis hier.
+ * aujourd'hui n'a encore aucune réponse, la série d'hier tient : on compte depuis hier. Un jour
+ * `libre` sans réponse ne la coupe pas et ne l'allonge pas (M24-D7).
  */
-export function serie(jours: ReadonlyMap<string, number>, aujourdhui: string): number {
+export function serie(
+  jours: ReadonlyMap<string, number>,
+  aujourdhui: string,
+  libre: JoursLibres = AUCUN_JOUR_LIBRE,
+): number {
   const aRepondu = (jour: string): boolean => (jours.get(jour) ?? 0) > 0;
   let jour = aRepondu(aujourdhui) ? aujourdhui : ajouterJours(aujourdhui, -1);
   let n = 0;
-  while (aRepondu(jour)) {
-    n++;
+  while (aRepondu(jour) || libre(jour)) {
+    if (aRepondu(jour)) n++;
     jour = ajouterJours(jour, -1);
   }
   return n;

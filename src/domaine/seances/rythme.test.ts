@@ -225,3 +225,20 @@ it('rythme_horizon_passe_vaut_un_jour', () => {
   expect(rythmeDuJour(5, AUJOURDHUI, AUJOURDHUI)).toBe(5);
   expect(rythmeDuJour(5, AUJOURDHUI, '2026-10-18')).toBe(5);
 });
+
+it('rythme_les_jours_libres_ne_comptent_pas', () => {
+  const libre =
+    (...jours: string[]) =>
+    (jour: string) =>
+      jours.includes(jour);
+  // Sept jours du 17 au 23, dont un libre, puis trois ; l'horizon lui-même n'a jamais compté.
+  expect(rythmeDuJour(12, AUJOURDHUI, '2026-10-24', libre('2026-10-20'))).toBe(2);
+  expect(rythmeDuJour(12, AUJOURDHUI, '2026-10-24', libre('2026-10-24'))).toBe(2);
+  expect(
+    rythmeDuJour(12, AUJOURDHUI, '2026-10-24', libre('2026-10-18', '2026-10-19', '2026-10-20')),
+  ).toBe(3);
+  // Aujourd'hui libre : l'effort se compte sur les jours d'après.
+  expect(rythmeDuJour(12, AUJOURDHUI, '2026-10-20', libre(AUJOURDHUI))).toBe(6);
+  // Aucun jour de révision avant l'horizon : un jour au moins.
+  expect(rythmeDuJour(5, AUJOURDHUI, '2026-10-19', () => true)).toBe(5);
+});

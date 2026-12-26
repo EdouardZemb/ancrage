@@ -19,6 +19,7 @@ interface Reglages {
   plafond?: number;
   but?: But;
   capacite?: number;
+  libre?: (jour: string) => boolean;
 }
 
 /** Ce que rend `neuvesDuJour` : les identifiants des candidates et le quota. */
@@ -26,14 +27,14 @@ function neuves(
   evenements: Evenement[],
   choix: { chapitre: string | 'tous'; sens: 'mix' | 'direct' | 'inverse' },
   planning?: { planning: Planning; depart: string; examen?: string },
-  { plafond = 15, but = 'cours', capacite = 1000 }: Reglages = {},
+  { plafond = 15, but = 'cours', capacite = 1000, libre }: Reglages = {},
 ) {
   const cours = leCours(plafond);
   const etats = etatsDesUnites(evenements, cours.cours.leitner);
   const resultat = neuvesDuJour(
     cours,
     posablesDuCours(cours),
-    { etats, evenements, aujourdhui: AUJOURDHUI },
+    { etats, evenements, aujourdhui: AUJOURDHUI, libre },
     choix,
     { but, capacite },
     planning === undefined ? undefined : { examen: undefined, ...planning },
@@ -321,4 +322,14 @@ it('neuves_du_jour_pendant_un_trou_rien_au_dela_des_etapes_ouvertes', () => {
     .filter(({ module }) => module === CHAPITRE_1)
     .map(({ id }, i) => reponseDeTest(i + 1, id, true, HIER_A_10H));
   expect(neuves(vus, TOUS, trou)).toEqual({ ids: [], quota: 0 });
+});
+
+it('neuves_du_jour_aucune_un_jour_libre_et_davantage_les_autres', () => {
+  const aujourdhui = { libre: (jour: string) => jour === AUJOURDHUI };
+  expect(neuves([], TOUS, SEMAINES_DU_14, aujourdhui)).toEqual({ quota: 0, ids: [] });
+  expect(neuves([], TOUS, undefined, aujourdhui).quota).toBe(0);
+  // Quinze cartes en quatre jours dont un libre : cinq par jour.
+  const demain = { libre: (jour: string) => jour === '2026-10-18' };
+  expect(neuves([], TOUS, SEMAINES_DU_14, demain).quota).toBe(5);
+  expect(neuves([], TOUS, undefined, demain).quota).toBe(15);
 });

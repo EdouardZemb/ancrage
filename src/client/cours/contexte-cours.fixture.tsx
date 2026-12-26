@@ -15,6 +15,11 @@ import { type Onglet, preparerCours } from '../../domaine/cours/prepare.js';
 import type { CoursServi } from '../../domaine/cours/servi.js';
 import type { SaisiesDeFiche } from '../../domaine/feuilles/saisies.js';
 import { hasardDeterministe } from '../../domaine/hasard.js';
+import {
+  AUCUN_JOUR_LIBRE,
+  type JoursLibres,
+  SANS_ABSENCE,
+} from '../../domaine/journal/absences.js';
 import type { Evenement, ModeDeReponse } from '../../domaine/journal/evenement.js';
 import { apresNouveaux, etatTenu } from '../../domaine/progression/etat-tenu.js';
 import { posablesDuCours } from '../../domaine/seances/heute.js';
@@ -73,6 +78,9 @@ export function contexteDeTest(
     enregistrerExamen: vi.fn(async () => true),
     rendreLaFiche: vi.fn(async () => true),
     finDeSeance: vi.fn(),
+    joursLibres: AUCUN_JOUR_LIBRE,
+    absence: SANS_ABSENCE,
+    changerAbsence: vi.fn(async () => true),
     preferences: preferencesParDefaut(cours),
     changerPreferences: vi.fn(),
     hasard: hasardDeterministe(1),

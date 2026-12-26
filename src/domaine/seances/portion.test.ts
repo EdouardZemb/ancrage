@@ -406,3 +406,57 @@ it('effort_aucun_sans_etape_en_cours_ou_sans_carte', () => {
   const vide = { ...LU, planning: { etapes: [{ ...premiere, modules: ['sc000001'] }] } };
   expect(effort([], 'direct', vide)).toBeUndefined();
 });
+
+const libreLe =
+  (...jours: string[]) =>
+  (jour: string) =>
+    jours.includes(jour);
+
+it('sept_jours_un_jour_libre_est_vide_et_passe_ce_qui_est_du_au_suivant', () => {
+  const cours = leCours();
+  // Quinze cartes avant le 21 : demain libre, il reste deux jours, huit par jour puis sept.
+  const pour = { ...prevus({ '2026-10-18': 6, '2026-10-19': 3 }), jours: [], reste: 2 };
+  const vient = joursAVenir({ ...pour, libre: libreLe('2026-10-18') }, cours, TOUS, LU);
+  expect(vient.slice(0, 4)).toEqual([
+    { jour: '2026-10-18', dues: 0, neuves: 0, libre: true },
+    { jour: '2026-10-19', dues: 11, neuves: 8, libre: false },
+    { jour: '2026-10-20', dues: 0, neuves: 7, libre: false },
+    { jour: '2026-10-21', dues: 0, neuves: 2, libre: false },
+  ]);
+  // Sans planning, il est vide aussi.
+  const sans = joursAVenir({ ...pour, libre: libreLe('2026-10-18') }, cours, TOUS);
+  expect(sans.map(({ neuves }) => neuves)).toEqual([0, 4, 4, 4, 4, 4, 4]);
+});
+
+it('ce_qui_manquera_malgre_une_pause', () => {
+  const pour = { ...prevus({}), jours: [], reste: 0 };
+  const manquent = (libre?: (jour: string) => boolean) =>
+    prevision({ ...pour, libre }, leCours(), TOUS, { ...SANS_LIMITE, capacite: 6 }, LU).manquent;
+  // Quinze cartes avant le 21, six par jour au plus : trois jours suffisent, un seul en laisse neuf.
+  expect(manquent()).toBe(0);
+  expect(manquent(libreLe('2026-10-18', '2026-10-19'))).toBe(9);
+});
+
+it('rattrapage_un_jour_libre_ne_rattrape_rien', () => {
+  // Portion de 50, 30 révisions habituelles : le quatrième jour (plus haut), sans jour libre.
+  const pour = { ...prevus({}), jours: [actif(40, 10)], reste: 61 };
+  expect(joursDeRattrapage(pour)).toBe(4);
+  // Demain libre : rien ne s'y fait, et aucune réponse n'y fait naître de révision.
+  expect(joursDeRattrapage({ ...pour, libre: libreLe('2026-10-18') })).toBe(5);
+  // Vingt révisions connues ce jour-là s'ajoutent au retard : 81, 61, 41 puis 21 et 1.
+  const charge = { ...pour, ...prevus({ '2026-10-18': 20 }), libre: libreLe('2026-10-18') };
+  expect(joursDeRattrapage(charge)).toBe(6);
+});
+
+it('effort_compte_sur_les_jours_de_revision', () => {
+  const effort = (libre?: (jour: string) => boolean) =>
+    effortDuJour(
+      leCours(),
+      { etats: new Map(), evenements: [], aujourdhui: AUJOURDHUI, libre },
+      'mix',
+      LU,
+    )?.parJour;
+  // Quinze cartes du 17 au 20 : quatre jours, puis deux.
+  expect(effort()).toBe(4);
+  expect(effort(libreLe('2026-10-18', '2026-10-19'))).toBe(8);
+});

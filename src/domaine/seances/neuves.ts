@@ -1,5 +1,6 @@
 import type { Sens } from '../cartes/unites.js';
 import type { CoursPrepare } from '../cours/prepare.js';
+import { AUCUN_JOUR_LIBRE, type JoursLibres } from '../journal/absences.js';
 import type { Evenement } from '../journal/evenement.js';
 import { type EtatUnite, etatDe } from '../progression/etat.js';
 import { reponduesLe } from '../progression/rebelles.js';
@@ -46,6 +47,8 @@ export interface NeuvesDuBut<U> {
  *
  * Sans étape en cours, ou si elle n'a pas de carte, tout ce qui est ouvert avance à son rythme,
  * `plafond` cartes au plus (M22-D2).
+ *
+ * Un jour `libre` n'a aucune carte neuve, et ne compte pas dans les jours qui restent (M24-D5).
  */
 export function neuvesDuBut<U extends { module: string; sens: Sens }>(
   unites: readonly U[],
@@ -53,13 +56,14 @@ export function neuvesDuBut<U extends { module: string; sens: Sens }>(
   decouvertes: (groupe: readonly U[]) => number,
   jour: string,
   lu: PlanningDuJour,
-  { but, place, plafond }: { but: But; place: number; plafond: number },
+  { but, place, plafond, libre }: { but: But; place: number; plafond: number; libre: JoursLibres },
 ): NeuvesDuBut<U> {
+  if (libre(jour)) return { neuves: [], aCote: 0 };
   const horizon = horizonDuRythme(lu.planning, lu.depart, jour, lu.examen);
   const part = (groupe: readonly U[], avant: string): U[] => {
     const neuves = groupe.filter(estNeuve);
     const vues = decouvertes(groupe);
-    const rythme = rythmeDuJour(neuves.length + vues, jour, avant);
+    const rythme = rythmeDuJour(neuves.length + vues, jour, avant, libre);
     return neuves.slice(0, Math.max(0, rythme - vues));
   };
   const dansLaPlace = (neuves: U[]) => neuves.slice(0, Math.max(0, place));
@@ -95,12 +99,13 @@ export function neuvesDuJour(
     etats: ReadonlyMap<string, EtatUnite>;
     evenements: readonly Evenement[];
     aujourdhui: string;
+    libre?: JoursLibres;
   },
   choix: { chapitre: string | 'tous'; sens: SensChoisi },
   { but, capacite }: RythmeChoisi,
   lu?: PlanningDuJour,
 ): NeuvesDuJour {
-  const { etats, evenements, aujourdhui } = journal;
+  const { etats, evenements, aujourdhui, libre = AUCUN_JOUR_LIBRE } = journal;
   const prises = new Set(reponduesLe(evenements, aujourdhui));
   for (const { id } of duesDuJour(posables, etats, aujourdhui)) prises.add(id);
   const place = capacite - prises.size;
@@ -116,7 +121,8 @@ export function neuvesDuJour(
       enPosables(unitesDuChoix(cours, choix.chapitre, choix.sens)),
       etats,
     );
-    return { candidates, quota: Math.max(0, Math.min(plafond, place)), aCote: 0 };
+    const quota = libre(aujourdhui) ? 0 : Math.max(0, Math.min(plafond, place));
+    return { candidates, quota, aCote: 0 };
   }
 
   const { neuves, aCote } = neuvesDuBut(
@@ -125,7 +131,7 @@ export function neuvesDuJour(
     decouvertes,
     aujourdhui,
     lu,
-    { but, place, plafond },
+    { but, place, plafond, libre },
   );
   return { candidates: enPosables(neuves), quota: neuves.length, aCote };
 }

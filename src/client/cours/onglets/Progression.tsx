@@ -39,7 +39,7 @@ function couleurDeLaNote(note: number, suffisante: number | undefined): string {
 }
 
 export function Progression() {
-  const { cours, t, evenements, etats, aujourdhui, ecartes } = useCours();
+  const { cours, t, evenements, etats, aujourdhui, ecartes, joursLibres } = useCours();
   const f = formatsDuCours(cours.cours.langue);
   const parJour = useMemo(() => reponsesParJour(evenements), [evenements]);
   const examens = useMemo(
@@ -62,7 +62,10 @@ export function Progression() {
   );
   const prevues = useMemo(() => candidates.slice(0, quota), [candidates, quota]);
   const horsPortion = portion === undefined ? 0 : dues.filter(({ id }) => !portion.has(id)).length;
-  const reste = horsPortion + toutesLesDues.length - dues.length;
+  // Un jour libre (M24), la prévision n'attend rien : tout ce qui est dû passe aux jours suivants.
+  const reste = joursLibres(aujourdhui)
+    ? toutesLesDues.length
+    : horsPortion + toutesLesDues.length - dues.length;
 
   const jours = Array.from({ length: JOURS_AFFICHES }, (_, i) =>
     ajouterJours(aujourdhui, i + 1 - JOURS_AFFICHES),
@@ -72,7 +75,7 @@ export function Progression() {
 
   // Le total de chaque module que le cours a, dans l'ordre du prototype (H:2209).
   const { morphologie, schemas, textes, exercices, examen } = cours;
-  const enChaine = serie(parJour, aujourdhui);
+  const enChaine = serie(parJour, aujourdhui, joursLibres);
   const totaux = [
     formater(t.progression_antworten, { n: reponses }),
     enChaine === 1 ? t.progression_serie_1 : formater(t.progression_serie, { n: enChaine }),

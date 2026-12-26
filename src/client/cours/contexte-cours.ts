@@ -9,7 +9,13 @@ import { createContext } from 'preact';
 import { useCallback, useContext, useState } from 'preact/hooks';
 import type { CoursPrepare, ModuleServiDe, Onglet } from '../../domaine/cours/prepare.js';
 import type { Hasard } from '../../domaine/hasard.js';
-import type { Evenement, ModeDeReponse, ResultatExamen } from '../../domaine/journal/evenement.js';
+import type { JoursLibres } from '../../domaine/journal/absences.js';
+import type {
+  Evenement,
+  ModeDeReponse,
+  ReglageDAbsence,
+  ResultatExamen,
+} from '../../domaine/journal/evenement.js';
 import type { EtatUnite } from '../../domaine/progression/etat.js';
 import type { EtatDeRebelle } from '../../domaine/progression/rebelles.js';
 import type { Seance } from '../seance.js';
@@ -56,6 +62,12 @@ export interface ContexteCours {
   rendreLaFiche(feuille: ModuleServiDe<'feuille'>): Promise<boolean>;
   /** La fin d'une série de cartes, la remise d'un examen : déclenche une synchronisation (décision 15). */
   finDeSeance(): void;
+  /** Les jours que la personne a annoncés sans révision, passés et à venir (M24). */
+  joursLibres: JoursLibres;
+  /** Le jour libre et la pause qui valent aujourd'hui, une pause passée comprise. */
+  absence: ReglageDAbsence;
+  /** Annonce le réglage entier, à partir d'aujourd'hui (ADR-0018). Comme `enregistrer`, ne rejette jamais. */
+  changerAbsence(reglage: ReglageDAbsence): Promise<boolean>;
   preferences: Preferences;
   changerPreferences(p: Preferences): void;
   hasard: Hasard;

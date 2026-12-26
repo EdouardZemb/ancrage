@@ -201,6 +201,7 @@ label {
 }
 
 input[type="text"],
+input[type="date"],
 select {
   display: block;
   width: 100%;
@@ -1535,6 +1536,18 @@ details.rythme {
 details.rythme > summary {
   padding: 12px 0;
   cursor: pointer;
+}
+
+/* Les deux dates d'une pause (M24), côte à côte si la largeur le permet. */
+.dates {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+
+.dates label {
+  flex: 1 1 9rem;
+  min-width: 0;
 }
 
 /* Ce qui vient (M20) : sept colonnes, le total, la barre (les neuves au-dessus des dues), le jour. */

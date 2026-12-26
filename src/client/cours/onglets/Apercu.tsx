@@ -169,6 +169,7 @@ export function Apercu() {
     evenements,
     etats,
     aujourdhui,
+    joursLibres,
     preferences,
     changerPreferences,
     aller,
@@ -181,7 +182,7 @@ export function Apercu() {
     ids: [],
   }));
   const parJour = useMemo(() => reponsesParJour(evenements), [evenements]);
-  const enChaine = serie(parJour, aujourdhui);
+  const enChaine = serie(parJour, aujourdhui, joursLibres);
   const dernierExamen = useMemo(() => examensPasses(evenements).at(-1), [evenements]);
   const dernieres = useMemo(() => dernieresReponses(evenements), [evenements]);
 

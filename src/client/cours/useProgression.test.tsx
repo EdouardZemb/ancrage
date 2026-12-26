@@ -8,6 +8,7 @@ import {
   preparerCours,
 } from '../../domaine/cours/prepare.js';
 import { type CoursServi, seuilDesRebelles } from '../../domaine/cours/servi.js';
+import { absenceDeTest } from '../../domaine/evenements.fixture.js';
 import {
   type Evenement,
   type EvenementDuJournal,
@@ -77,8 +78,8 @@ vi.mock('../stockage/journal-local.js', async (original) => {
   const reel = await original<typeof import('../stockage/journal-local.js')>();
   return {
     ...reel,
-    evenementsDuCours: async (...args: Parameters<typeof reel.evenementsDuCours>) => {
-      const lus = await reel.evenementsDuCours(...args);
+    journalDuCours: async (...args: Parameters<typeof reel.journalDuCours>) => {
+      const lus = await reel.journalDuCours(...args);
       page.lectures += 1;
       await page.apresLecture;
       return lus;
@@ -807,6 +808,60 @@ describe('useProgression', () => {
 
     expect(rendus.some(([charge, nombre]) => charge && nombre < 2)).toBe(false);
     expect([...progression().etats.keys()].sort()).toEqual(['c1000001', 'c1000002']);
+  });
+
+  it('une_absence_part_avec_la_file_et_reste_hors_de_la_progression', async () => {
+    const base = await afficher();
+    const reglage = { libre: 7 as const, pause: null };
+
+    await act(async () => {
+      expect(await progression().changerAbsence(reglage)).toBe(true);
+    });
+
+    const [absence, ...autres] = await fileDuCours(base, ALICE, ID);
+    expect(autres).toEqual([]);
+    expect(absence).toMatchObject({ type: 'absence', cours: ID, unite: ID, resultat: reglage });
+    expect(schemaEvenement.safeParse(absence).success).toBe(true);
+    expect(planifierApresReponse).toHaveBeenCalledTimes(1);
+    expect(progression().enAttente).toBe(1);
+    expect(progression().absence).toEqual(reglage);
+    expect(progression().evenements).toEqual([]);
+    expect(progression().etats.size).toBe(0);
+    // Des sept jours à venir, un seul est libre.
+    const libre = progression().joursLibres;
+    const semaine = Array.from({ length: 7 }, (_, i) => ajouterJours(progression().aujourdhui, i));
+    expect(semaine.filter(libre)).toHaveLength(1);
+  });
+
+  it('une_absence_d_un_autre_appareil_arrive_a_la_synchronisation', async () => {
+    const venue = absenceDeTest(ID, 1, '2026-10-01T08:00:00.000+02:00');
+    vi.mocked(synchroniserCours).mockImplementation(async (base) => {
+      await recevoirEvenements(base, ALICE, ID, [venue], 1);
+      return { etat: 'a_jour', enAttente: 0 };
+    });
+
+    await afficher();
+
+    expect(progression().absence).toEqual(venue.resultat);
+    // Une réponse ne la remplace pas, et ne change pas les jours libres.
+    const { joursLibres } = progression();
+    await act(async () => {
+      await progression().enregistrer('c1000001', true, 'retournee');
+    });
+    expect(progression().absence).toEqual(venue.resultat);
+    expect(progression().joursLibres).toBe(joursLibres);
+  });
+
+  it('un_autre_cours_n_herite_pas_des_absences', async () => {
+    const base = page.base as BaseLocale;
+    await ajouterEvenement(base, ALICE, absenceDeTest(ID, 1, '2026-10-01T08:00:00.000+02:00'));
+    const { rerender } = render(<Sonde personne={ALICE} cours={cours} />);
+    await waitFor(() => expect(progression().absence.libre).toBe(7));
+
+    const servi = coursServiDeTest();
+    const autre = preparerCours({ ...servi, id: 'cm000002' });
+    rerender(<Sonde personne={ALICE} cours={autre} />);
+    await waitFor(() => expect(progression().absence.libre).toBeNull());
   });
 
   it('les_posables_ne_se_refont_pas_a_chaque_reponse', async () => {

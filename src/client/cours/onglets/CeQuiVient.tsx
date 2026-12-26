@@ -3,6 +3,7 @@
  * l'effort pour avoir vu l'étape en cours avant la suivante. « Heute » l'affiche une fois la séance
  * finie ou arrêtée, « Fortschritt » en tête. C'est une prévision : elle suppose faite la journée,
  * cartes neuves comprises, dit ce qui manquera à la prochaine étape (M22-D5), et bouge avec chaque réponse.
+ * Un jour libre ou de pause (M24) y est vide : ce qui est dû ce jour-là passe au suivant.
  */
 import { useMemo } from 'preact/hooks';
 import { type Posable, posablesDuCours } from '../../../domaine/seances/heute.js';
@@ -17,49 +18,86 @@ import { usePlanningDuCours } from '../planning-du-cours.js';
 import { useTempsChoisi } from '../portion-du-cours.js';
 import { formater, formatsDuCours } from '../textes-cours.js';
 
-export function CeQuiVient({
-  jours,
-  reste,
-  prevues,
-  titre: Titre = 'h3',
-}: {
+interface Journee {
   /** Les derniers jours actifs, dont l'habitude et le rythme se tirent. */
   jours: readonly JourActif[];
   /** Ce qui est dû aujourd'hui et ne sera pas fait aujourd'hui. */
   reste: number;
   /** Les cartes neuves que la journée donnera encore. */
   prevues: readonly Posable[];
-  /** Le niveau du titre dans l'écran qui l'affiche. */
-  titre?: 'h2' | 'h3';
-}) {
-  const { cours, t, etats, evenements, aujourdhui, preferences } = useCours();
+}
+
+/** Les sept jours à venir, et l'effort pour l'étape en cours avec ce qui y manquera. */
+function usePrevision({ jours, reste, prevues }: Journee) {
+  const { cours, etats, evenements, aujourdhui, preferences, joursLibres: libre } = useCours();
   const { planning, depart, examen } = usePlanningDuCours();
   const { chapitre, sens } = preferences.cartes;
-  const f = formatsDuCours(cours.cours.langue);
   const lu = useMemo(
     () => (planning === undefined ? undefined : { planning, depart, examen }),
     [planning, depart, examen],
   );
   const { capacite } = useTempsChoisi(jours);
-  const { but, temps } = preferences.rythme;
+  const { but } = preferences.rythme;
   const { jours: vient, manquent } = useMemo(
     () =>
       prevision(
-        { posables: posablesDuCours(cours), etats, aujourdhui, jours, reste },
+        { posables: posablesDuCours(cours), etats, aujourdhui, jours, reste, libre },
         cours,
         { chapitre, sens },
         { but, capacite, prevues: new Set(prevues.map(({ id }) => id)) },
         lu,
       ),
-    [cours, etats, aujourdhui, jours, reste, chapitre, sens, but, capacite, prevues, lu],
+    [cours, etats, aujourdhui, jours, reste, libre, chapitre, sens, but, capacite, prevues, lu],
   );
   const effort = useMemo(
     () =>
       lu === undefined
         ? undefined
-        : effortDuJour(cours, { etats, evenements, aujourdhui }, sens, lu),
-    [cours, etats, evenements, aujourdhui, sens, lu],
+        : effortDuJour(cours, { etats, evenements, aujourdhui, libre }, sens, lu),
+    [cours, etats, evenements, aujourdhui, libre, sens, lu],
   );
+  return { vient, effort, manquent };
+}
+
+/** Ce qu'il faut de cartes neuves par jour avant l'étape suivante, et ce qui y manquera (M22-D5). */
+function Effort({
+  effort,
+  manquent,
+}: Pick<ReturnType<typeof usePrevision>, 'effort' | 'manquent'>) {
+  const { cours, t, preferences } = useCours();
+  const { temps } = preferences.rythme;
+  if (effort === undefined) return null;
+  return (
+    <p>
+      {effort.restantes === 0
+        ? formater(t.vient_effort_fait, { etape: effort.etape })
+        : formater(effort.parJour === 1 ? t.vient_effort_1 : t.vient_effort_n, {
+            n: effort.parJour,
+            etape: effort.etape,
+            datum: formatsDuCours(cours.cours.langue).date(effort.avant),
+            reste: effort.restantes,
+          })}
+      {manquent > 0 &&
+        ` ${
+          temps === null
+            ? formater(t.vient_manquent_habitude, { n: manquent })
+            : formater(t.vient_manquent, { min: temps, n: manquent })
+        }`}
+    </p>
+  );
+}
+
+/** L'effort seul, là où les sept jours ne sont pas affichés : sous une absence annoncée (M24-D8). */
+export function EffortDuCours(journee: Journee) {
+  const { effort, manquent } = usePrevision(journee);
+  return <Effort effort={effort} manquent={manquent} />;
+}
+
+export function CeQuiVient({ titre: Titre = 'h3', ...journee }: Journee & { titre?: 'h2' | 'h3' }) {
+  const { cours, t } = useCours();
+  const { jours } = journee;
+  const f = formatsDuCours(cours.cours.langue);
+  const { vient, effort, manquent } = usePrevision(journee);
   const secondes = useMemo(() => secondesParElement(jours), [jours]);
 
   const [demain] = vient;
@@ -69,21 +107,27 @@ export function CeQuiVient({
     <div class="vient">
       <Titre>{t.vient_titre}</Titre>
       <p>
-        {total === 0
-          ? t.vient_demain_rien
-          : formater(t.vient_demain, { dues: demain.dues, neues: demain.neuves })}
+        {demain.libre
+          ? t.vient_demain_libre
+          : total === 0
+            ? t.vient_demain_rien
+            : formater(t.vient_demain, { dues: demain.dues, neues: demain.neuves })}
         {total > 0 &&
           secondes !== undefined &&
           ` ${formater(t.vient_minutes, { n: Math.max(1, Math.round((total * secondes) / 60)) })}`}
       </p>
       <ul class="semaine">
-        {vient.map(({ jour, dues, neuves }) => (
+        {vient.map(({ jour, dues, neuves, libre }) => (
           <li key={jour}>
             <span class="hors-ecran">
-              {formater(t.vient_jour, { jour: f.date(jour), dues, neues: neuves })}
+              {formater(libre ? t.vient_jour_libre : t.vient_jour, {
+                jour: f.date(jour),
+                dues,
+                neues: neuves,
+              })}
             </span>
             <span class="nombres" aria-hidden="true">
-              <b>{dues}</b>
+              {libre ? '–' : <b>{dues}</b>}
               {neuves > 0 && ` +${neuves}`}
             </span>
             <span class="barre" aria-hidden="true">
@@ -99,24 +143,7 @@ export function CeQuiVient({
         <i class="neuves" /> {t.vient_neuves}
       </p>
       <p class="muted">{t.vient_bouge}</p>
-      {effort !== undefined && (
-        <p>
-          {effort.restantes === 0
-            ? formater(t.vient_effort_fait, { etape: effort.etape })
-            : formater(effort.parJour === 1 ? t.vient_effort_1 : t.vient_effort_n, {
-                n: effort.parJour,
-                etape: effort.etape,
-                datum: f.date(effort.avant),
-                reste: effort.restantes,
-              })}
-          {manquent > 0 &&
-            ` ${
-              temps === null
-                ? formater(t.vient_manquent_habitude, { n: manquent })
-                : formater(t.vient_manquent, { min: temps, n: manquent })
-            }`}
-        </p>
-      )}
+      <Effort effort={effort} manquent={manquent} />
     </div>
   );
 }

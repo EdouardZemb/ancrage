@@ -51,7 +51,12 @@ describe('textes du cours', () => {
   it('textes_cours_traduits_en_fr', () => {
     // Un libellé resté en allemand dans la table française se verrait ici. Les mots communs aux
     // deux langues sont listés : ils ne sont pas des oublis.
-    const communs = new Set(['onglet_quiz', 'explication_titre', 'progression_note']);
+    const communs = new Set([
+      'onglet_quiz',
+      'absence_pause',
+      'explication_titre',
+      'progression_note',
+    ]);
     const fr: Record<string, string> = TEXTES_COURS.fr;
     for (const [cle, texte] of Object.entries(TEXTES_COURS.de)) {
       if (!communs.has(cle)) expect(fr[cle], cle).not.toBe(texte);

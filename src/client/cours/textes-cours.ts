@@ -143,6 +143,25 @@ const de = {
   vient_manquent_habitude:
     'Wenn du wie gewohnt lernst, fehlen dir dann voraussichtlich noch etwa {n}.',
 
+  // Le jour libre et la pause (M24).
+  absence_titre: 'Freier Tag und Pause',
+  absence_jour: 'Fester freier Tag',
+  absence_jour_aucun: 'Keiner',
+  absence_pause: 'Pause',
+  absence_pause_du: 'Erster Tag',
+  absence_pause_au: 'Letzter Tag',
+  absence_pause_poser: 'Pause eintragen',
+  absence_pause_max: 'Eine Pause dauert höchstens {n} Tage.',
+  absence_pause_dite: 'Pause vom {du} bis {au}.',
+  absence_pause_arreter: 'Pause beenden',
+  absence_pause_annuler: 'Pause streichen',
+  absence_effet:
+    'An diesen Tagen kommt nichts Neues, und deine Tage in Folge bleiben erhalten. Die neuen Karten verteilen sich auf die anderen Tage.',
+  heute_libre: 'Heute hast du frei. Wiederholen kannst du trotzdem.',
+  heute_pause: 'Du hast Pause bis {datum}. Wiederholen kannst du trotzdem.',
+  vient_demain_libre: 'Morgen hast du frei.',
+  vient_jour_libre: '{jour}: frei',
+
   // Le Lernplan (M4, C-D7) : l'état de chaque étape, son jour, son avancement et son retard.
   planning_a_venir: 'Kommt noch',
   planning_ouverte: 'Freigeschaltet',
@@ -589,6 +608,24 @@ const fr: Record<CleTexteCours, string> = {
   vient_manquent_habitude:
     'Si tu révises comme d’habitude, il t’en manquera sans doute environ {n}.',
 
+  absence_titre: 'Jour libre et pause',
+  absence_jour: 'Jour libre chaque semaine',
+  absence_jour_aucun: 'Aucun',
+  absence_pause: 'Pause',
+  absence_pause_du: 'Premier jour',
+  absence_pause_au: 'Dernier jour',
+  absence_pause_poser: 'Noter la pause',
+  absence_pause_max: 'Une pause dure {n} jours au plus.',
+  absence_pause_dite: 'Pause du {du} au {au}.',
+  absence_pause_arreter: 'Arrêter la pause',
+  absence_pause_annuler: 'Annuler la pause',
+  absence_effet:
+    'Ces jours-là, rien de nouveau ne vient, et tes jours d’affilée sont gardés. Les nouvelles cartes se répartissent sur les autres jours.',
+  heute_libre: 'Aujourd’hui, c’est ton jour libre. Tu peux quand même réviser.',
+  heute_pause: 'Tu es en pause jusqu’au {datum}. Tu peux quand même réviser.',
+  vient_demain_libre: 'Demain, c’est libre.',
+  vient_jour_libre: '{jour} – libre',
+
   planning_a_venir: 'À venir',
   planning_ouverte: 'Ouverte',
   planning_sure: 'Acquise',
@@ -892,6 +929,8 @@ export function textesDuCours(langue: string): Record<CleTexteCours, string> {
 export interface FormatsDuCours {
   /** Un jour `AAAA-MM-JJ` : une étape du Lernplan, une réponse, un examen. */
   date(jour: string): string;
+  /** Le nom d'un jour de la semaine, de 1 (lundi) à 7. */
+  jourDeSemaine(n: number): string;
   /** Une note d'examen, à une décimale. */
   note(note: number): string;
 }
@@ -901,13 +940,22 @@ function jourEnFrancais(jour: string): string {
   return `${jourDuMois}/${mois}/${annee}`;
 }
 
+/** Les noms de lundi à dimanche dans une langue, celle du cours et non celle de l'appareil. */
+function nomDuJour(langue: LangueDuCours): (n: number) => string {
+  const format = new Intl.DateTimeFormat(langue, { weekday: 'long', timeZone: 'UTC' });
+  // Le 5 janvier 2026 est un lundi.
+  return (n) => format.format(Date.UTC(2026, 0, 4 + n));
+}
+
 const FORMATS: Record<LangueDuCours, FormatsDuCours> = {
   de: {
     date: jourAffiche,
+    jourDeSemaine: nomDuJour('de'),
     note: (note) => note.toFixed(1),
   },
   fr: {
     date: jourEnFrancais,
+    jourDeSemaine: nomDuJour('fr'),
     note: (note) => note.toFixed(1).replace('.', ','),
   },
 };

@@ -481,8 +481,10 @@ describe('Heute', () => {
     expect(screen.getByText(t.heute_rien_suite)).toBeTruthy();
     expect(screen.queryByText(/Noch \d+ fällig/)).toBeNull();
     expect(t.heute_fertig).toContain('Bis morgen!');
-    // La journée s'arrête là (M16-D6) : ni ronde de plus, ni envoi vers l'aperçu.
-    expect(screen.queryByRole('button')).toBeNull();
+    // La journée s'arrête là (M16-D6) : ni ronde de plus, ni envoi vers l'aperçu. Seuls des réglages
+    // repliés ont encore un bouton.
+    const boutons = screen.queryAllByRole('button').filter((b) => b.closest('details') === null);
+    expect(boutons).toEqual([]);
   });
 
   it('le_resultat_dit_le_premier_coup_et_a_part_ce_qui_est_juste_au_retour', () => {

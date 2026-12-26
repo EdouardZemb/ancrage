@@ -311,8 +311,11 @@ export function trierEvenements<E extends EvenementDuJournal>(evenements: readon
  * à `id` égal, l'événement de `a` fait foi (le premier reçu, comme le serveur). Le renvoi d'un
  * même événement est donc sans effet.
  */
-export function fusionnerEvenements(a: readonly Evenement[], b: readonly Evenement[]): Evenement[] {
-  const parId = new Map<string, Evenement>();
+export function fusionnerEvenements<E extends EvenementDuJournal>(
+  a: readonly E[],
+  b: readonly E[],
+): E[] {
+  const parId = new Map<string, E>();
   for (const evenement of [...a, ...b]) {
     if (!parId.has(evenement.id)) parId.set(evenement.id, evenement);
   }

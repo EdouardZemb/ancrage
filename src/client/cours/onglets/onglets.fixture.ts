@@ -4,6 +4,11 @@
  * feuilles) et une touche du clavier. Exclu de la construction, comme tout `*.fixture.*`.
  */
 import { fireEvent, screen, within } from '@testing-library/preact';
+import { coursServiDeTest } from '../../../domaine/cours/cours.fixture.js';
+import type { CoursServi } from '../../../domaine/cours/servi.js';
+import type { Evenement } from '../../../domaine/journal/evenement.js';
+import { contexteDeTest, reponseDeTest } from '../contexte-cours.fixture.js';
+import type { ContexteCours } from '../contexte-cours.js';
 
 export function progression(): string {
   return document.querySelector('.progressline')?.textContent ?? '';
@@ -98,4 +103,29 @@ export function texteAnnonce(): string {
       .map((zone) => zone.textContent)
       .join(' '),
   );
+}
+
+/**
+ * Un contexte dont les `vues` premières unités, du `module` s'il est donné, ont été répondues justes,
+ * cinq par jour, dès le 1er octobre ; tous les chapitres choisis, les cartes à retourner.
+ */
+export function contexteVu(
+  vues: number,
+  champs: Record<string, unknown> = {},
+  module?: string,
+): ContexteCours {
+  const cours = { ...coursServiDeTest(), ...champs } as CoursServi;
+  const { unites } = contexteDeTest({ cours }).cours;
+  const evenements: Evenement[] = unites
+    .filter((unite) => module === undefined || unite.module === module)
+    .slice(0, vues)
+    .map(({ id }, i) => reponseDeTest(i, id, true, `2026-10-0${1 + Math.floor(i / 5)}`));
+  const contexte = contexteDeTest({ cours, evenements });
+  contexte.hasard = () => 0;
+  const { cartes } = contexte.preferences;
+  contexte.preferences = {
+    ...contexte.preferences,
+    cartes: { ...cartes, chapitre: 'tous', saisie: false },
+  };
+  return contexte;
 }

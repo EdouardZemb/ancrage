@@ -13,9 +13,10 @@ import {
   type SeanceDuJour,
   TAILLE_DE_SEANCE,
 } from '../../../domaine/seances/heute.js';
+import { neuvesDuJour } from '../../../domaine/seances/neuves.js';
 import { departDuPlanning, planningDuCours } from '../../../domaine/seances/planning.js';
+import { capaciteDuJour } from '../../../domaine/seances/portion.js';
 import { revisionsDuJour } from '../../../domaine/seances/revisions.js';
-import { neuvesDuJour } from '../../../domaine/seances/rythme.js';
 import { modulesDesPosables } from '../../../domaine/seances/semestre.js';
 import {
   AUJOURDHUI_DE_TEST,
@@ -91,6 +92,13 @@ function avecChapitre(contexte: ContexteCours, chapitre: string): ContexteCours 
   return contexte;
 }
 
+/** Le contexte d'une personne qui n'a pas de temps : la journée ne donne aucune carte neuve. */
+function sansTemps(contexte: ContexteCours): ContexteCours {
+  const { rythme } = contexte.preferences;
+  contexte.preferences = { ...contexte.preferences, rythme: { ...rythme, minutes: 0 } };
+  return contexte;
+}
+
 function posable(contexte: ContexteCours, id: string): Posable {
   const trouve = posablesDuCours(contexte.cours).find((p) => p.id === id);
   if (trouve === undefined) throw new Error(`Aucun posable ${id}`);
@@ -106,6 +114,8 @@ function cleDe(contexte: ContexteCours): string {
   const posables = posablesDuCours(contexte.cours);
   const dues = duesDuJour(posables, contexte.etats, contexte.aujourdhui);
   const { chapitre, sens } = contexte.preferences.cartes;
+  const { but, minutes } = contexte.preferences.rythme;
+  const choisi = { but, capacite: capaciteDuJour(minutes) };
   const planning = planningDuCours(contexte.cours.cours);
   const lu =
     planning === undefined
@@ -120,7 +130,7 @@ function cleDe(contexte: ContexteCours): string {
     evenements: contexte.evenements,
     aujourdhui: contexte.aujourdhui,
   };
-  const neuves = neuvesDuJour(contexte.cours, posables, journal, { chapitre, sens }, lu);
+  const neuves = neuvesDuJour(contexte.cours, posables, journal, { chapitre, sens }, choisi, lu);
   const revisions =
     lu === undefined
       ? undefined
@@ -208,8 +218,7 @@ const ECRANS: Record<string, (cours: CoursServi, evenements?: Evenement[]) => vo
     expect(screen.getByRole('heading', { name: t.heute_fin })).toBeTruthy();
   },
   rien: (cours, evenements) => {
-    const leitner = { ...cours.leitner, nouvellesParSeance: 0 };
-    rendreDansLeCours(<Heute />, contexteDe({ cours: { ...cours, leitner }, evenements }));
+    rendreDansLeCours(<Heute />, sansTemps(contexteDe({ cours, evenements })));
     expect(screen.getByRole('heading', { name: t.heute_rien })).toBeTruthy();
   },
 };
@@ -295,7 +304,9 @@ describe('Heute', () => {
     cliquer(t.suivante);
 
     expect(screen.getByRole('heading', { name: t.heute_fin })).toBeTruthy();
-    expect(screen.getByText(formater(t.heute_resultat, { justes: 5, faites: 5 }))).toBeTruthy();
+    expect(
+      screen.getByText(new RegExp(formater(t.heute_resultat, { justes: 5, faites: 5 }))),
+    ).toBeTruthy();
   });
 
   it('un_exercice_a_saisie_se_pose_comme_dans_son_onglet', () => {
@@ -437,7 +448,9 @@ describe('Heute', () => {
     expect(contexte.enregistrer).toHaveBeenNthCalledWith(1, HERZ, false, 'retournee');
     expect(contexte.enregistrer).toHaveBeenNthCalledWith(2, HERZ, false, 'retournee');
     expect(screen.getByRole('heading', { name: t.heute_fin })).toBeTruthy();
-    expect(screen.getByText(formater(t.heute_resultat, { justes: 0, faites: 1 }))).toBeTruthy();
+    expect(
+      screen.getByText(new RegExp(formater(t.heute_resultat, { justes: 0, faites: 1 }))),
+    ).toBeTruthy();
     // La synchronisation attend que la dernière réponse soit rangée.
     await waitFor(() => expect(contexte.finDeSeance).toHaveBeenCalledTimes(1));
   });
@@ -462,7 +475,7 @@ describe('Heute', () => {
 
   it('la_fin_sans_rien_de_du_dit_la_journee_faite_et_a_demain_sans_bouton', () => {
     const memoire = new Map<string, unknown>();
-    const contexte = contexteDe({ memoire });
+    const contexte = sansTemps(contexteDe({ memoire }));
     finirLaSeanceDeHerz(contexte, memoire);
     expect(screen.getByText(t.heute_fertig)).toBeTruthy();
     expect(screen.getByText(t.heute_rien_suite)).toBeTruthy();
@@ -481,7 +494,7 @@ describe('Heute', () => {
     cliquer(t.cartes_su);
 
     expect(contexte.enregistrer).toHaveBeenCalledTimes(2);
-    expect(screen.getByText('0 von 1 auf Anhieb richtig. 1 beim zweiten Mal.')).toBeTruthy();
+    expect(screen.getByText(/^0 von 1 auf Anhieb richtig\. 1 beim zweiten Mal\./)).toBeTruthy();
   });
 
   it('l_ecran_de_fin_n_attend_pas_le_rangement_pour_les_dues', async () => {
@@ -1133,24 +1146,21 @@ describe('Heute', () => {
     expect(fileDe(memoire)).toHaveLength(Math.ceil(duChapitre(contexte, CHAPITRE_1).size / 4));
   });
 
-  it('l_etape_en_cours_passe_avant_le_retard', () => {
-    const memoire = new Map<string, unknown>();
+  it('l_etape_en_cours_d_abord_et_le_retard_selon_le_but', () => {
     // Départ le 09/10 : la semaine 2 s'ouvre le 16/10, l'horizon est le 23/10, six jours d'ici.
     const evenements = [reponseDeTest(0, 'zz000000', true, '2026-10-09')];
-    const contexte = contexteDe({ memoire, evenements, cours: coursAvec({ planning: SEMAINES }) });
-    rendreDansLeCours(<Heute />, contexte);
-    const un = duChapitre(contexte, CHAPITRE_1);
-    const deux = duChapitre(contexte, CHAPITRE_2);
-
-    expect(fileDe(memoire)).toHaveLength(Math.ceil((un.size + deux.size) / 6));
-    expect(fileDe(memoire).every((id) => deux.has(id))).toBe(true);
-    // Les premières de l'étape en cours, et elles seules : sans la coupe à `quota`, la séance
-    // tirerait parmi toutes les neuves ouvertes.
-    const premieres = contexte.cours.unites
-      .filter((unite) => unite.module === CHAPITRE_2 && unite.sens === 'direct')
-      .slice(0, Math.ceil((un.size + deux.size) / 6))
-      .map(({ id }) => id);
-    expect(new Set(fileDe(memoire))).toEqual(new Set(premieres));
+    const cours = coursAvec({ planning: SEMAINES });
+    const file = (but: 'cours' | 'rattrapage') => {
+      const memoire = new Map<string, unknown>();
+      const contexte = contexteDe({ memoire, evenements, cours });
+      contexte.preferences = { ...contexte.preferences, rythme: { but, minutes: 30 } };
+      rendreDansLeCours(<Heute />, contexte);
+      cleanup();
+      return new Set(fileDe(memoire));
+    };
+    // Dix cartes de la semaine 2 sur six jours, puis quinze de la semaine 1.
+    expect(file('cours')).toEqual(new Set(['c2000001', 'c2000002']));
+    expect(file('rattrapage')).toEqual(new Set(['c2000001', 'c2000002', HERZ, LEBER, NIERE]));
   });
 
   it('l_accueil_avant_la_toute_premiere_reponse', () => {
@@ -1242,28 +1252,13 @@ describe('Heute', () => {
     expect(fileDe(memoire)).toHaveLength(rythme - 1);
   });
 
-  it('une_carte_d_un_module_ferme_decouverte_aujourd_hui_ne_pese_que_sur_le_plafond', () => {
-    const evenements = [reponseDeTest(1, 'c2000001', true, '2026-10-17')];
-    const longueur = (nouvelles: number) => {
-      const memoire = new Map<string, unknown>();
-      const cours = { ...coursAvecNouvelles(nouvelles), planning: SEMAINES };
-      rendreDansLeCours(<Heute />, contexteDe({ memoire, evenements, cours }));
-      const taille = fileDe(memoire).length;
-      cleanup();
-      return taille;
-    };
-
-    // Le rythme (3) ne la compte pas ; seul un plafond de 3 la retire.
-    expect(longueur(15)).toBe(3);
-    expect(longueur(3)).toBe(2);
-  });
-
-  it('le_plafond_borne_le_rythme', () => {
+  it('avec_un_planning_ni_le_plafond_du_cours_ni_un_module_ferme_ne_bornent_l_etape', () => {
     const memoire = new Map<string, unknown>();
-    const cours = { ...coursAvecNouvelles(2), planning: SEMAINES };
-    rendreDansLeCours(<Heute />, contexteDe({ memoire, cours }));
+    const evenements = [reponseDeTest(1, 'c2000001', true, '2026-10-17')];
+    const cours = { ...coursAvecNouvelles(1), planning: SEMAINES };
+    rendreDansLeCours(<Heute />, contexteDe({ memoire, evenements, cours }));
 
-    expect(fileDe(memoire)).toHaveLength(2);
+    expect(fileDe(memoire)).toHaveLength(3);
   });
 
   it('une_reponse_de_pre_test_ne_change_ni_la_cle_ni_les_neuves', () => {
@@ -1332,7 +1327,10 @@ describe('Heute', () => {
 
     expect(etatGarde(memoire).cle).toBe(cleDe(apres));
     expect(etatGarde(memoire).cle).not.toBe(avant.cle);
-    expect(fileDe(memoire).length).toBeGreaterThan(avant.seance.file.length);
+    // Les cartes sont maintenant celles de la semaine 2.
+    const deux = duChapitre(apres, CHAPITRE_2);
+    expect(fileDe(memoire).every((id) => deux.has(id))).toBe(true);
+    expect(avant.seance.file.some(({ id }) => deux.has(id))).toBe(false);
   });
 
   it('une_seance_entamee_ne_se_recompose_pas_quand_une_etape_s_ouvre', () => {

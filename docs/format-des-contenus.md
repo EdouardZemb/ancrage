@@ -153,8 +153,8 @@ refusée.
   cartes neuves. Dans la séance du jour (« Heute »), c'est un plafond par jour : les cartes déjà
   découvertes aujourd'hui, c'est-à-dire dont la première réponse date d'aujourd'hui, où qu'elle ait
   été donnée, en sont retirées. Sans planning, les neuves y viennent du choix fait dans
-  Karteikarten ; avec un planning, elles viennent des modules ouverts, à un rythme que ce plafond
-  borne (voir « Le planning »). Elles prennent la place que laissent les dues : les dues passent
+  Karteikarten ; avec un planning, elles viennent des modules ouverts, et le but et le temps de la
+  personne en règlent le nombre (voir « Le planning »). Elles prennent la place que laissent les dues : les dues passent
   d'abord, la séance en garde 20 au plus.
 
 Le cours de terminologie reprend ceux du prototype : `[0, 1, 2, 4, 8, 16]` et 15.
@@ -281,20 +281,29 @@ exercice, ni fiche d'une étape à venir tant qu'aucun chapitre à venir n'est c
 choix, et « Bisher behandelt » revient au départ. Hors de « Heute », du « Lernplan » et d'elle, aucun
 onglet ne change : Karteikarten, le quiz et les autres onglets proposent tout le cours.
 
-**Le rythme.** Avec un planning, « Heute » ne pose pas toutes les cartes neuves que le plafond
-admet : il répartit ce qui est ouvert sur les jours qui restent.
+**Le rythme.** Avec un planning, le nombre de cartes neuves du jour vient du but et du temps que la
+personne a choisis dans « Heute » (lot M22), pas de `nouvelles_par_seance`. Au sens choisi dans
+Karteikarten, chaque sens d'une carte compte pour une.
 
-- `R`, les cartes neuves du matin, au sens choisi dans Karteikarten, chaque sens d'une carte
-  comptant pour une : celles des modules ouverts que l'ordonnanceur laisse en boîte 0, plus celles
-  de ces modules découvertes aujourd'hui (la première réponse date d'aujourd'hui). `R` ne bouge pas
-  quand on répond dans la journée : le rythme compte les cartes du jour, pas celles d'une séance.
-- `J`, le nombre de jours d'aujourd'hui, compris, à l'horizon, exclu ; un jour au moins.
-- Le rythme est `min(nouvelles_par_seance, ⌈R / J⌉)`, arrondi vers le haut : à ce pas, tout ce qui
-  est ouvert est vu avant l'horizon, une carte au moins par jour tant qu'il en reste.
-- Le nombre de cartes neuves du jour est au plus le plus petit de deux restes : le plafond moins
-  toutes les cartes du cours découvertes aujourd'hui, où qu'elles l'aient été, et le rythme moins
-  les cartes de `R` découvertes aujourd'hui. Il n'est jamais négatif, et les dues passent d'abord
-  dans les 20 places de la séance.
+- **Le but.** « À jour à chaque cours », au départ : les cartes des modules de l'étape en cours, et
+  elles seules. « Rattraper aussi » y ajoute celles des autres modules ouverts, qu'une étape passée
+  les cite ou qu'aucune ne les nomme.
+- **Le pas** d'une part est `⌈R / J⌉`, arrondi vers le haut. `R` est le nombre de ses cartes neuves
+  du matin : celles que l'ordonnanceur laisse en boîte 0, plus celles découvertes aujourd'hui (la
+  première réponse date d'aujourd'hui) ; il ne bouge pas quand on répond dans la journée. `J` est le
+  nombre de jours d'aujourd'hui, compris, à la fin de la part, exclue ; un jour au moins. La fin est
+  l'horizon pour l'étape en cours, l'examen pour le reste ou, sans examen à venir, l'horizon.
+- **Le temps**, 15, 30 ou 45 minutes, 30 au départ, devient un nombre d'éléments, au rythme de la
+  personne ou, tant qu'il n'est pas connu, à 8 secondes par élément. Les éléments répondus aujourd'hui
+  et ceux qui restent dus y prennent leur place d'abord ; les cartes neuves ont le reste, l'étape en
+  cours avant le rattrapage. Aucune révision n'est retirée.
+- **Sans étape en cours**, ou si elle n'a pas de carte, une seule part : tout ce qui est ouvert, avec
+  l'horizon pour fin, au plus `nouvelles_par_seance` moins les cartes du cours découvertes
+  aujourd'hui.
+
+Sans planning, `nouvelles_par_seance` reste le plafond du jour, et le temps borne aussi. Une séance
+compte 20 places, les dues d'abord ; tant qu'il reste des cartes neuves pour aujourd'hui, la fin d'une
+séance propose la suivante. « Peu de temps aujourd'hui » borne la journée à une séance.
 
 **La portion du jour** (M20), avec ou sans planning. Quand ce qui était dû ce matin dépasse
 l'habitude de la personne (un jour actif bien rempli de ses 21 derniers) de plus d'un quart, et 20
@@ -302,13 +311,12 @@ l'habitude de la personne (un jour actif bien rempli de ses 21 derniers) de plus
 neuve ni révision d'étape. La portion faite, la journée est finie ; un bouton continue avec le reste.
 Rien n'est à écrire dans le manifeste, et rien n'est gardé : tout se tire du journal. Avec un planning,
 l'écran de fin et Fortschritt disent aussi combien de cartes neuves par jour il faut pour avoir vu
-l'étape en cours avant la suivante ; ce nombre ne règle pas « Heute ».
+l'étape en cours avant la suivante, et combien manqueront si le temps choisi n'y suffit pas.
 
-**Poser un planning sur un cours déjà commencé** change « Heute » dès que le client le lit : à jour
-ou en avance sur le planning, l'apprenante y reçoit moins de cartes neuves qu'avec le seul plafond,
-et aucune quand tout ce qui est ouvert est vu (Karteikarten reste libre pour prendre de l'avance) ;
-en retard, elle en reçoit jusqu'au plafond, l'étape en cours d'abord, puis les précédentes, jusqu'à
-ce que le retard soit vu.
+**Poser un planning sur un cours déjà commencé** change « Heute » dès que le client le lit : les cartes
+neuves sont celles de l'étape en cours, et il n'en vient plus quand elle est vue (Karteikarten reste
+libre pour prendre de l'avance). Le retard d'avant ne vient que si la personne choisit de le rattraper ;
+« Heute » dit combien de cartes attendent ce choix.
 
 **L'horizon** est la première ouverture d'une étape, de tout genre, strictement après aujourd'hui.
 S'il n'y en a plus, c'est la dernière ouverture plus sept jours, le pas d'un planning relatif. Si
@@ -324,20 +332,17 @@ module qu'une étape cite, mais qu'aucune étape ouverte ne cite, reste fermé ;
 viennent que des modules ouverts (un module qu'aucune étape ne nomme reste ouvert). Les dues passent
 d'abord, et la place qui reste ne se remplit pas d'avance.
 
-**Le retard** n'a pas de calcul à lui : ce qui reste neuf dans une étape ouverte avant la dernière
-ouverture passée est dans `R`, se répartit sur les jours qui restent jusqu'à l'horizon, et prend la
-place que laisse l'étape la plus récente, en remontant vers les plus anciennes. Un jour manqué relève donc le rythme des jours qui restent ; à la
-veille d'une ouverture, il peut atteindre le plafond, jamais le dépasser. Les modules de cartes
-qu'aucune étape ne nomme sont ouverts depuis le premier jour et comptent dans `R` dès lors : un
-cours dont de gros modules ne sont nommés par aucune étape est au plafond dès le premier jour, et le
-reste jusqu'à ce qu'ils soient vus.
+**Le retard** ne vient qu'au but « rattraper aussi » : ce qui reste neuf hors de l'étape en cours se
+répartit sur les jours avant l'examen, l'étape la plus récente d'abord, en remontant vers les plus
+anciennes. Un jour manqué relève le pas des jours qui restent. Les modules de cartes qu'aucune étape ne
+nomme sont ouverts depuis le premier jour et comptent avec le retard.
 
 **Un exemple**, sur le cours d'exemple (planning relatif, plafond de 15) et un compte neuf, au
 jour 1 : seul le premier module de cartes est ouvert, avec ses 9 cartes dans les deux sens, soit 18
-unités ; la semaine 2 s'ouvre dans 7 jours, donc `R = 18`, `J = 7`, et le rythme est `⌈18 / 7⌉ = 3`
-cartes neuves ce jour-là, à comparer aux 15 d'avant le rythme. Si l'apprenante a découvert le même
-jour, dans Karteikarten, une carte du premier module, il en reste 2 pour « Heute » (3 pour une carte
-d'un module fermé, qui ne pèse que sur le plafond).
+unités ; la semaine 2 s'ouvre dans 7 jours, donc `R = 18`, `J = 7`, et le pas est `⌈18 / 7⌉ = 3`
+cartes neuves ce jour-là. Si l'apprenante a découvert le même jour, dans Karteikarten, une carte du
+premier module, il en reste 2 pour « Heute » (3 pour une carte d'un module fermé, qui n'est pas de
+l'étape).
 
 **La clé du jour** de la séance ne change pas pour le rythme : il y entre par les cartes neuves et
 leur nombre, qu'elle porte déjà. À une étape de révision, elle gagne les révisions en cinquième part

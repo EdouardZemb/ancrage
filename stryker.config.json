@@ -31,6 +31,7 @@
     "src/domaine/seances/exercices.ts",
     "src/domaine/seances/feuilles.ts",
     "src/domaine/seances/heute.ts",
+    "src/domaine/seances/neuves.ts",
     "src/domaine/seances/planning.ts",
     "src/domaine/seances/poids.ts",
     "src/domaine/seances/portion.ts",

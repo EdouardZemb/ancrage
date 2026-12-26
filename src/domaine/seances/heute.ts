@@ -10,7 +10,7 @@ import { type ElementFerme, elementsTirables, GENRES_FERMES, idDeLElement } from
 /*
  * La séance du jour, « Heute » (M2) : une file qui mêle tout ce qui est dû aujourd'hui, quel que
  * soit le type de l'unité, puis quelques cartes neuves. Les neuves, et leur quota, viennent de
- * `neuvesDuJour` (`rythme.ts`) : sans planning, du choix fait dans Karteikarten (M2-P10) et du
+ * `neuvesDuJour` (`neuves.ts`) : sans planning, du choix fait dans Karteikarten (M2-P10) et du
  * plafond `nouvelles_par_seance` moins les cartes déjà découvertes aujourd'hui (M2-P9,
  * `decouvertesLe`) ; avec un planning, des modules ouverts, à un rythme (M4, B-D2 et B-D3). Le
  * domaine ne lit ni l'horloge ni le hasard : le jour, l'état de chaque unité (que rend
@@ -101,17 +101,19 @@ export function decouvertesLe(
 
 /**
  * Les cartes neuves d'une séance du jour : les candidates et le quota, que rend `neuvesDuJour`
- * (`rythme.ts`) : le choix de Karteikarten sans planning, les premières unités neuves des modules
+ * (`neuves.ts`) : le choix de Karteikarten sans planning, les premières unités neuves des modules
  * ouverts avec un planning.
  */
 export interface NeuvesDuJour {
   /** Les posables de genre `carte` candidats ; seules celles en boîte 0 entrent dans la séance. */
   candidates: readonly Posable[];
   /**
-   * Le nombre de cartes neuves au plus : le plafond moins les cartes découvertes aujourd'hui et,
-   * avec un planning, le rythme moins celles du planning (B-D3) ; jamais négatif.
+   * Le nombre de cartes neuves au plus : sans planning, le plafond moins les cartes découvertes
+   * aujourd'hui, dans la place du jour ; avec un planning, toutes les candidates (M22). Jamais négatif.
    */
   quota: number;
+  /** Les cartes neuves ouvertes que le but laisse de côté (M22-D1). */
+  aCote: number;
 }
 
 /** La séance du jour : la file à poser, les éléments déjà revenus une fois, le compte des réponses. */
@@ -153,7 +155,7 @@ export function composerSeance(
   posables: readonly Posable[],
   etats: ReadonlyMap<string, EtatUnite>,
   aujourdhui: string,
-  neuves: NeuvesDuJour,
+  neuves: Omit<NeuvesDuJour, 'aCote'>,
   hasard: Hasard,
 ): SeanceDuJour {
   const dues = melanger(duesDuJour(posables, etats, aujourdhui), hasard).sort(parEcheance(etats));

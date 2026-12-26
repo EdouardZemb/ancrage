@@ -72,6 +72,7 @@ const de = {
   heute_neues_n: '{n} neue Karten kennengelernt.',
   heute_neues_1: '1 neue Karte kennengelernt.',
   heute_reste: 'Noch {n} fällig.',
+  heute_reste_neues: 'Noch {n} neu für heute.',
   heute_manques: 'Das war noch nicht richtig',
   heute_encore: 'Nächste Runde',
   heute_rien: 'Heute ist nichts fällig.',
@@ -107,6 +108,23 @@ const de = {
   heute_portion_fertig: 'Deine Portion für heute ist geschafft. Bis morgen!',
   heute_portion_rest: 'Der Rest ({n}) kommt in den nächsten Tagen.',
   heute_portion_weiter: 'Trotzdem weitermachen',
+
+  // La petite journée, le but et le temps par jour (M22).
+  heute_courte: 'Heute wenig Zeit: nur {n} Karten',
+  heute_courte_ja: 'Heute reicht eine kurze Runde. Der Rest verteilt sich auf die nächsten Tage.',
+  heute_courte_non: 'Doch alles für heute',
+  rythme_titre: 'Ziel und Zeit pro Tag',
+  rythme_titre_temps: 'Zeit pro Tag',
+  rythme_but: 'Dein Ziel',
+  rythme_but_cours: 'Bei jedem Kurstag auf dem Stand sein',
+  rythme_but_rattrapage: 'Auch Früheres aufholen',
+  rythme_temps: 'Höchstens pro Tag',
+  rythme_minutes: '{n} Min.',
+  rythme_capacite: 'Das sind in deinem Tempo etwa {n} Karten.',
+  rythme_estimation:
+    'Das sind etwa {n} Karten. Das ist geschätzt, mit {s} Sekunden pro Antwort, bis dein Tempo bekannt ist.',
+  rythme_revisions: 'Was fällig ist, kommt immer. Neue Karten füllen die Zeit, die bleibt.',
+  rythme_a_cote: 'Noch neu aus anderen Themen: {n}. Mit dem Ziel «{but}» kommen sie dazu.',
   vient_titre: 'Die nächsten 7 Tage',
   vient_demain: 'Morgen: etwa {dues} zum Wiederholen und {neues} neu.',
   vient_demain_rien: 'Morgen ist noch nichts geplant.',
@@ -120,7 +138,7 @@ const de = {
   vient_effort_1:
     'Mit 1 neuen Karte pro Tag hast du «{etape}» vor dem {datum} ganz gesehen. Noch nicht gesehen: {reste}.',
   vient_effort_fait: 'Du hast alle Karten von «{etape}» gesehen.',
-  vient_effort_plus: '«{heute}» bringt höchstens {max} pro Tag, mehr findest du in «{karten}».',
+  vient_manquent: 'Mit {min} Min. pro Tag fehlen dir dann voraussichtlich noch etwa {n}.',
 
   // Le Lernplan (M4, C-D7) : l'état de chaque étape, son jour, son avancement et son retard.
   planning_a_venir: 'Kommt noch',
@@ -133,6 +151,7 @@ const de = {
   planning_retard_1: '1 neue Karte zum Nachholen',
   planning_retard_n: '{n} neue Karten zum Nachholen',
   planning_avant: 'Vor deinem Start: kommt nach und nach in «{heute}»',
+  planning_avant_cours: 'Vor deinem Start: kommt in «{heute}», sobald du auch Früheres aufholst',
   planning_lernen: 'Lernen: {etape}',
 
   // Le pré-test d'une étape, de un à trois jours avant son ouverture (M4, B-D15). Une erreur n'y
@@ -496,6 +515,7 @@ const fr: Record<CleTexteCours, string> = {
   heute_neues_n: '{n} nouvelles cartes découvertes.',
   heute_neues_1: '1 nouvelle carte découverte.',
   heute_reste: 'Encore {n} à revoir.',
+  heute_reste_neues: 'Nouvelles pour aujourd’hui : encore {n}.',
   heute_manques: 'Ce n’était pas encore juste',
   heute_encore: 'Séance suivante',
   heute_rien: 'Rien à revoir aujourd’hui.',
@@ -530,6 +550,24 @@ const fr: Record<CleTexteCours, string> = {
   heute_portion_fertig: 'Ta portion du jour est faite. À demain !',
   heute_portion_rest: 'Le reste ({n}) viendra les prochains jours.',
   heute_portion_weiter: 'Continuer quand même',
+  heute_courte: 'Peu de temps aujourd’hui : {n} cartes seulement',
+  heute_courte_ja:
+    'Aujourd’hui, une petite séance suffit. Le reste s’étale sur les jours suivants.',
+  heute_courte_non: 'Finalement, toute la journée',
+  rythme_titre: 'But et temps par jour',
+  rythme_titre_temps: 'Temps par jour',
+  rythme_but: 'Ton but',
+  rythme_but_cours: 'Être à jour à chaque cours',
+  rythme_but_rattrapage: 'Rattraper aussi ce qui précède',
+  rythme_temps: 'Au plus, par jour',
+  rythme_minutes: '{n} min',
+  rythme_capacite: 'Cela fait environ {n} cartes à ton rythme.',
+  rythme_estimation:
+    'Cela fait environ {n} cartes. C’est une estimation, à {s} secondes par réponse, tant que ton rythme n’est pas connu.',
+  rythme_revisions:
+    'Ce qui est à revoir vient toujours. Les nouvelles cartes remplissent le temps qui reste.',
+  rythme_a_cote:
+    'Encore nouvelles dans d’autres thèmes : {n}. Avec le but « {but} », elles s’y ajoutent.',
   vient_titre: 'Les 7 prochains jours',
   vient_demain: 'Demain – environ {dues} à revoir, nouvelles : {neues}.',
   vient_demain_rien: 'Rien de prévu demain pour l’instant.',
@@ -543,8 +581,7 @@ const fr: Record<CleTexteCours, string> = {
   vient_effort_1:
     'Avec 1 nouvelle carte par jour, tu auras vu tout « {etape} » avant le {datum}. Pas encore vues : {reste}.',
   vient_effort_fait: 'Tu as vu toutes les cartes de « {etape} ».',
-  vient_effort_plus:
-    '« {heute} » en donne au plus {max} par jour ; les autres sont dans « {karten} ».',
+  vient_manquent: 'Avec {min} min par jour, il t’en manquera sans doute environ {n}.',
 
   planning_a_venir: 'À venir',
   planning_ouverte: 'Ouverte',
@@ -556,6 +593,8 @@ const fr: Record<CleTexteCours, string> = {
   planning_retard_1: '1 nouvelle carte à rattraper',
   planning_retard_n: '{n} nouvelles cartes à rattraper',
   planning_avant: 'Avant ton arrivée : vient peu à peu dans « {heute} »',
+  planning_avant_cours:
+    'Avant ton arrivée : vient dans « {heute} » dès que tu rattrapes aussi ce qui précède',
   planning_lernen: 'Apprendre : {etape}',
 
   heute_pretest_angebot:

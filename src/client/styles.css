@@ -1527,6 +1527,16 @@ ol.chapters .meta .morceau {
   text-align: center;
 }
 
+/* Le but et le temps par jour (M22), repliés sous la séance. Une cible tactile de 44 px. */
+details.rythme {
+  margin-block: 18px;
+}
+
+details.rythme > summary {
+  padding: 12px 0;
+  cursor: pointer;
+}
+
 /* Ce qui vient (M20) : sept colonnes, le total, la barre (les neuves au-dessus des dues), le jour. */
 .vient {
   display: grid;

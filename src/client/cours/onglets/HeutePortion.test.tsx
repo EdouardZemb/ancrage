@@ -2,18 +2,15 @@
 import { cleanup, screen } from '@testing-library/preact';
 import { afterEach, expect, it } from 'vitest';
 import { CHAPITRE_1, CHAPITRE_2, coursServiDeTest } from '../../../domaine/cours/cours.fixture.js';
-import type { CoursServi } from '../../../domaine/cours/servi.js';
-import type { Evenement } from '../../../domaine/journal/evenement.js';
 import {
   contexteDeTest,
   rendreDansLeCours,
   rendreDansUnCoursVivant,
   reponseDeTest,
 } from '../contexte-cours.fixture.js';
-import type { ContexteCours } from '../contexte-cours.js';
 import { formater, type LangueDuCours, TEXTES_COURS } from '../textes-cours.js';
 import { Heute } from './Heute.js';
-import { cliquer } from './onglets.fixture.js';
+import { cliquer, contexteVu } from './onglets.fixture.js';
 import { Progression } from './Progression.js';
 
 /*
@@ -35,22 +32,6 @@ const PLANNING = {
   ],
 };
 
-function contexteDe(vues: number, champs: Record<string, unknown> = {}): ContexteCours {
-  const cours = { ...coursServiDeTest(), ...champs } as CoursServi;
-  const { unites } = contexteDeTest({ cours }).cours;
-  const evenements: Evenement[] = unites
-    .slice(0, vues)
-    .map(({ id }, i) => reponseDeTest(i, id, true, `2026-10-0${1 + Math.floor(i / 5)}`));
-  const contexte = contexteDeTest({ cours, evenements });
-  contexte.hasard = () => 0;
-  const { cartes } = contexte.preferences;
-  contexte.preferences = {
-    ...contexte.preferences,
-    cartes: { ...cartes, chapitre: 'tous', saisie: false },
-  };
-  return contexte;
-}
-
 function repondreJuste(fois: number, textes = t) {
   for (let i = 0; i < fois; i++) {
     cliquer(textes.cartes_retourner);
@@ -62,13 +43,13 @@ const page = () => document.body.textContent ?? '';
 const compte = (dues: number, neues: number) => formater(t.heute_compte, { dues, neues });
 
 it('sans_retard_rien_ne_change', () => {
-  rendreDansLeCours(<Heute />, contexteDe(20));
+  rendreDansLeCours(<Heute />, contexteVu(20));
   expect(page()).toContain(compte(20, 0));
   expect(page()).not.toContain('angestaut');
 });
 
 it('le_retard_ne_donne_qu_une_portion_sans_carte_neuve_et_le_dit', () => {
-  rendreDansLeCours(<Heute />, contexteDe(23));
+  rendreDansLeCours(<Heute />, contexteVu(23));
   expect(page()).toContain(compte(20, 0));
   expect(page()).toContain(
     'Es hat sich etwas angestaut. Heute reicht diese Portion, der Rest (3) kommt später. ' +
@@ -77,7 +58,7 @@ it('le_retard_ne_donne_qu_une_portion_sans_carte_neuve_et_le_dit', () => {
 });
 
 it('la_portion_faite_la_journee_est_finie_et_continuer_reste_possible', () => {
-  rendreDansUnCoursVivant(<Heute />, contexteDe(23));
+  rendreDansUnCoursVivant(<Heute />, contexteVu(23));
   repondreJuste(1);
   // L'annonce ne se lit qu'avant la première réponse.
   expect(page()).not.toContain('angestaut');
@@ -92,11 +73,15 @@ it('la_portion_faite_la_journee_est_finie_et_continuer_reste_possible', () => {
   cliquer(t.heute_portion_weiter);
   expect(page()).toContain(compte(3, 0));
   repondreJuste(3);
+  // Le retard est rattrapé : les deux cartes neuves du cours viennent ensuite (M22-D7).
+  expect(page()).toContain('Noch 2 neu für heute.');
+  cliquer(t.heute_encore);
+  repondreJuste(2);
   expect(screen.getByText(t.heute_fertig)).toBeTruthy();
 });
 
 it('la_portion_faite_ailleurs_l_ecran_le_dit_et_propose_de_continuer', () => {
-  const contexte = contexteDe(23);
+  const contexte = contexteVu(23);
   // Les vingt premières, répondues aujourd'hui dans un autre onglet.
   const duJour = contexte.evenements
     .slice(0, 20)
@@ -114,7 +99,7 @@ it('la_portion_faite_ailleurs_l_ecran_le_dit_et_propose_de_continuer', () => {
 });
 
 it('arretee_la_seance_laisse_son_reste_a_demain', () => {
-  rendreDansUnCoursVivant(<Heute />, contexteDe(23));
+  rendreDansUnCoursVivant(<Heute />, contexteVu(23));
   repondreJuste(15);
   cliquer(t.heute_arreter);
   expect(screen.getByRole('heading', { name: t.heute_arretee })).toBeTruthy();
@@ -149,40 +134,29 @@ it('un_rebelle_manque_aujourd_hui_revient_demain', () => {
   expect(page()).toContain('Heute insgesamt fällig: 0.');
 });
 
-it('l_effort_de_l_etape_en_cours_et_ce_que_heute_n_en_donne_pas', () => {
+it('l_effort_de_l_etape_en_cours_et_ce_qui_manquera', () => {
   // Le chapitre 2 a dix unités, aucune vue : quatre jours jusqu'au 21, trois par jour.
-  const planning = { planning: PLANNING };
-  const vue = rendreDansLeCours(<Progression />, contexteDe(5, planning));
+  const contexte = contexteVu(5, { planning: PLANNING });
+  const vue = rendreDansLeCours(<Progression />, contexte);
   expect(page()).toContain(
     'Mit 3 neuen Karten pro Tag hast du «Woche 1» vor dem 21.10.2026 ganz gesehen. Noch nicht gesehen: 10.',
   );
-  expect(page()).not.toContain('bringt höchstens');
+  expect(page()).not.toContain('fehlen dir');
   vue.unmount();
 
-  const lent = { ...planning, leitner: { ...coursServiDeTest().leitner, nouvellesParSeance: 2 } };
-  rendreDansLeCours(<Progression />, contexteDe(5, lent));
-  expect(page()).toContain(
-    '«Heute» bringt höchstens 2 pro Tag, mehr findest du in «Karteikarten».',
-  );
-});
-
-it('pendant_un_rattrapage_l_ecran_n_invite_pas_a_prendre_plus_de_cartes_neuves', () => {
-  const champs = {
-    planning: { etapes: [{ ...PLANNING.etapes[0], modules: [CHAPITRE_1, CHAPITRE_2] }] },
-    leitner: { ...coursServiDeTest().leitner, nouvellesParSeance: 0 },
-  };
-  rendreDansLeCours(<Progression />, contexteDe(23, champs));
-  expect(page()).toContain('Mit 1 neuen Karte pro Tag hast du «Woche 1»');
-  expect(page()).not.toContain('bringt höchstens');
+  // Le temps ne laisse aucune place aux cartes neuves : les dix manqueront.
+  contexte.preferences = { ...contexte.preferences, rythme: { but: 'cours', minutes: 0 } };
+  rendreDansLeCours(<Progression />, contexte);
+  expect(page()).toContain('Mit 0 Min. pro Tag fehlen dir dann voraussichtlich noch etwa 10.');
 });
 
 it('l_effort_l_etape_toute_vue', () => {
-  rendreDansLeCours(<Progression />, contexteDe(25, { planning: PLANNING }));
+  rendreDansLeCours(<Progression />, contexteVu(25, { planning: PLANNING }));
   expect(page()).toContain('Du hast alle Karten von «Woche 1» gesehen.');
 });
 
 it('fortschritt_le_retard_entier_et_les_sept_jours_sans_planning', () => {
-  rendreDansLeCours(<Progression />, contexteDe(23));
+  rendreDansLeCours(<Progression />, contexteVu(23));
   expect(page()).toContain('Heute insgesamt fällig: 23.');
   const jours = Array.from(
     document.querySelectorAll('.semaine li .hors-ecran'),
@@ -198,18 +172,22 @@ it('fortschritt_le_retard_entier_et_les_sept_jours_sans_planning', () => {
 });
 
 it('les_minutes_viennent_du_rythme_de_la_personne', () => {
-  const contexte = contexteDe(0);
-  // Cinquante éléments hier, un toutes les vingt secondes : 19,6 s par élément.
+  const contexte = contexteVu(0);
+  // Quinze des vingt-cinq cartes sont pour aujourd'hui, dix pour demain. Cinquante éléments hier, un toutes les vingt secondes : 19,6 s par élément.
   const hier = Array.from({ length: 50 }, (_, i) =>
     reponseDeTest(i * 20, `zz${String(i).padStart(6, '0')}`, true, '2026-10-16'),
   );
-  const { cours } = contexte;
-  rendreDansLeCours(<Progression />, { ...contexteDeTest({ evenements: hier }), cours });
-  expect(page()).toContain('Morgen: etwa 0 zum Wiederholen und 15 neu. Das dauert etwa 5 Min.');
+  const { cours, preferences } = contexte;
+  rendreDansLeCours(<Progression />, {
+    ...contexteDeTest({ evenements: hier }),
+    cours,
+    preferences,
+  });
+  expect(page()).toContain('Morgen: etwa 0 zum Wiederholen und 10 neu. Das dauert etwa 3 Min.');
 });
 
 it.each<LangueDuCours>(['de', 'fr'])('dans_la_langue_du_cours_%s', (langue) => {
-  const contexte = contexteDe(23, { langue });
+  const contexte = contexteVu(23, { langue });
   rendreDansUnCoursVivant(<Heute />, contexte);
   const textes = TEXTES_COURS[langue];
   expect(page()).toContain(formater(textes.heute_portion, { n: 3 }));

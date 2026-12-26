@@ -12,6 +12,7 @@ import {
   chapitreDeLEtape,
   etapeEnCours,
   etapesDuSemestre,
+  finDeLEtape,
   jourAffiche,
   modulesDesPosables,
   type PlanningDuJour,
@@ -432,4 +433,14 @@ it('chapitre_de_l_etape_le_premier_qui_a_une_carte_neuve', () => {
   // Sans module de cartes : rien à ouvrir.
   expect(chapitre([SCHEMA, MORPHOLOGIE])).toBeUndefined();
   expect(chapitre([])).toBeUndefined();
+});
+
+it('fin_de_l_etape_l_examen_des_que_l_horizon_est_atteint', () => {
+  // La dernière étape, ouverte le 05/10 : l'horizon est le 12/10.
+  const planning = datees(['2026-10-05', [CHAPITRE_1], 'revision']);
+  const fin = (jour: string, examen?: string) => finDeLEtape(lu(planning, examen), jour);
+  expect(fin('2026-10-11', '2026-10-22')).toBe('2026-10-12');
+  expect(fin('2026-10-12', '2026-10-22')).toBe('2026-10-22');
+  expect(fin('2026-10-13', '2026-10-22')).toBe('2026-10-22');
+  expect(fin('2026-10-13')).toBe('2026-10-12');
 });

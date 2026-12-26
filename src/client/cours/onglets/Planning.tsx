@@ -69,7 +69,10 @@ function LigneDEtape(props: { etape: EtapeDuSemestre; rang: number }) {
             <br />
             <span class="meta">
               {etape.avantLArrivee
-                ? formater(t.planning_avant, { heute: t.onglet_heute })
+                ? formater(
+                    preferences.rythme.but === 'cours' ? t.planning_avant_cours : t.planning_avant,
+                    { heute: t.onglet_heute },
+                  )
                 : etape.retard === 1
                   ? t.planning_retard_1
                   : formater(t.planning_retard_n, { n: etape.retard })}

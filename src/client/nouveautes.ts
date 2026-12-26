@@ -66,35 +66,35 @@ export const NOUVEAUTES: readonly Nouveaute[] = [
   {
     numero: 3,
     comptesAvant: '2027-01-25',
-    notice: '2026-12-26',
     lignes: {
       de: [
         'Karten anhören statt lesen: Tippe in «Heute» auf «Anhören», zum Beispiel beim Spazieren. Das geht auch mit gesperrtem Bildschirm und ohne Internet, sobald alles geladen ist.',
         'Beim Anhören sagst du mit den Tasten «weiter» und «zurück», ob du die Antwort gewusst hast. Das zählt wie in «Heute».',
         'Nach einer Pause bekommst du in «Heute» eine Portion statt alles auf einmal. Der Rest kommt in den nächsten Tagen.',
         'Am Ende der Runde und in «Fortschritt» siehst du, was in den nächsten 7 Tagen kommt.',
-        'Ein neues Arbeitsblatt füllst du zuerst ganz aus. Nach dem Abgeben siehst du die Korrektur. Was du nicht weisst, markierst du mit «Weiss ich nicht».',
       ],
       fr: [
         'Écouter les cartes au lieu de les lire, dans les cours qui ont des sons : dans « Aujourd’hui », touche « Écouter », par exemple en marchant. Cela marche aussi écran verrouillé, et sans internet une fois tout chargé.',
         'Pendant l’écoute, les boutons « suivant » et « précédent » disent si tu savais la réponse. Cela compte comme dans « Aujourd’hui ».',
         'Après une pause, « Aujourd’hui » te donne une portion au lieu de tout d’un coup. Le reste vient les jours suivants.',
         'À la fin de la séance et dans « Progrès », tu vois ce qui vient dans les 7 prochains jours.',
-        'Une nouvelle fiche se remplit d’abord en entier. Une fois rendue, tu vois sa correction. Ce que tu ne sais pas, marque-le par « Je ne sais pas ».',
       ],
     },
   },
   {
     numero: 4,
     comptesAvant: '2027-02-01',
+    notice: '2026-12-26',
     lignes: {
       de: [
         '«Heute» bringt jetzt so viele neue Karten, dass du bei jedem Kurstag auf dem Stand bist. Unter «Ziel und Zeit pro Tag» kannst du auch Früheres aufholen und festlegen, wie lange du höchstens lernst.',
         'Wenig Zeit? Mit einem Tipp werden es heute nur 20 Karten.',
+        'Ein neues Arbeitsblatt füllst du zuerst ganz aus. Nach dem Abgeben siehst du die Korrektur. Was du nicht weisst, markierst du mit «Weiss ich nicht».',
       ],
       fr: [
         '« Aujourd’hui » donne maintenant assez de nouvelles cartes pour être à jour à chaque cours. Dans « But et temps par jour », tu peux aussi rattraper ce qui précède, et choisir ton temps maximum.',
         'Peu de temps ? Un geste, et la journée ne compte que 20 cartes.',
+        'Une nouvelle fiche se remplit d’abord en entier. Une fois rendue, tu vois sa correction. Ce que tu ne sais pas, marque-le par « Je ne sais pas ».',
       ],
     },
   },

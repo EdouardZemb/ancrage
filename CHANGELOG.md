@@ -10,6 +10,21 @@ Les entrées d'avant le lot S3 racontent des lots passés dans le dépôt d'orig
 données : leurs renvois `ancrage-donnees#NNN` désignent ses issues, qui y restent, et leurs chemins
 `instance/…` sont ceux d'alors.
 
+## Lot M21 — 2026-12-26
+
+Le lot M21 laisse naviguer librement dans une fiche ouverte, avant comme après sa correction
+(ancrage#224). Ses décisions sont dans `docs/conception/lot-m21.md` :
+- une barre mène à chaque étape et dit lesquelles sont finies, « Zurück » et « Weiter » sont au pied
+  de chacune (M21-D1, M21-D2) ;
+- ce qui est saisi reste jusqu'à la sortie de la fiche, et retient la mise à jour (M21-D3, M21-D5) ;
+- le dernier écran nomme les étapes encore ouvertes, et « Weiter ausfüllen » rouvre la première
+  (M21-D4).
+
+Le passage « La `v0.26.0`, en prod, accepte le type et le mode ; la version qui les montre est sur le
+staging. Avant son étiquette : l'essai de l'arrivée d'une correction (`docs/conception/lot-f4.md`),
+et la dernière entrée des nouveautés relue. La classe n'a pas à être prévenue à part : l'encart le
+fait. » sort de l'« État » : la `v0.27.0` a mis le lot F4 en prod.
+
 ## Lot M19 — 2026-12-25
 
 Le lot M19 supprime le mur de révisions de la veille de l'examen (ancrage#230). Ses décisions sont

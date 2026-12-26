@@ -18,7 +18,9 @@
  * entre-temps.
  */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
-import type { CoursPrepare } from '../../domaine/cours/prepare.js';
+import { idsDeTache } from '../../domaine/contenu/feuille.js';
+import type { CoursPrepare, ModuleServiDe } from '../../domaine/cours/prepare.js';
+import { modeDuPremierPassage } from '../../domaine/feuilles/premier-passage.js';
 import {
   creerIdEvenement,
   type Evenement,
@@ -67,6 +69,7 @@ export type Progression = Pick<
   | 'ecartes'
   | 'enregistrer'
   | 'enregistrerExamen'
+  | 'rendreLaFiche'
   | 'finDeSeance'
 > & {
   /**
@@ -145,7 +148,7 @@ function reponseAnticipee(cours: string, { unite, juste, reponduA }: Jugee): Eve
 }
 
 /**
- * Juge les fiches corrigées du cours qui ont des saisies, et fait le ménage des autres (F4-E5,
+ * Juge les fiches corrigées du cours rendues avant leur correction, et fait le ménage des autres (F4-E5,
  * F4-E6) : celles d'une fiche qui n'est plus au cours, ni à venir ni corrigée, sont effacées, si
  * `menage` le permet. Rend les réponses rangées. Une fiche dont le jugement échoue garde ses
  * saisies : il se refera.
@@ -415,6 +418,50 @@ export function useProgression(
     [id, ranger],
   );
 
+  const rendreLaFiche = useCallback(
+    async (feuille: ModuleServiDe<'feuille'>): Promise<boolean> => {
+      const lancee = generation.current;
+      const modes = new Map(
+        feuille.parties.flatMap(({ taches }) =>
+          taches.flatMap((tache) =>
+            idsDeTache(tache).map((element) => [element, modeDuPremierPassage(tache)] as const),
+          ),
+        ),
+      );
+      // Une milliseconde d'écart entre deux réponses, comme à la remise d'un examen : le journal suit
+      // l'ordre du papier.
+      let instant = Date.now();
+      let jugees: readonly Evenement[];
+      let file: readonly Evenement[];
+      try {
+        const base = await baseDeLaPage();
+        jugees = await jugerEtRanger(
+          base,
+          personne,
+          id,
+          feuille,
+          ({ unite, juste }) =>
+            evenementA(id, instant++, {
+              type: 'reponse',
+              unite,
+              resultat: { juste, mode: modes.get(unite) ?? 'choix' },
+            }),
+          true,
+        );
+        file = await fileDuCours(base, personne, id);
+      } catch {
+        return false;
+      }
+      if (lancee !== generation.current) return true;
+      ajouter(jugees);
+      setEnAttente(file.length);
+      setJugementsDesFiches((n) => n + 1);
+      planifierApresReponse(synchroniser);
+      return true;
+    },
+    [personne, id, ajouter, synchroniser],
+  );
+
   const examen = cours.examen;
   const enregistrerExamen = useCallback(
     async (
@@ -457,6 +504,7 @@ export function useProgression(
     ecartes,
     enregistrer,
     enregistrerExamen,
+    rendreLaFiche,
     finDeSeance: synchroniser,
     charge,
     erreurEnregistrement,

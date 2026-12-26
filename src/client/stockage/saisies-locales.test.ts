@@ -2,6 +2,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { analyserContenus } from '../../domaine/contenu/analyse.js';
 import { exempleDeCours } from '../../domaine/contenu/exemple.fixture.js';
 import type { ModuleFeuille } from '../../domaine/contenu/modele.js';
+import { NE_SAIT_PAS } from '../../domaine/feuilles/saisies.js';
 import {
   creerIdEvenement,
   type Evenement,
@@ -140,6 +141,7 @@ it('juger_et_ranger_d_un_seul_tenant', async () => {
   await ecrireLaSaisie(base, ALICE, COURS, FICHE, 'x9wzygy4', 'halb so gross', B);
   await ecrireLaSaisie(base, ALICE, COURS, FICHE, 'x4jzxbsn', 'Zum Üben.', A);
   await ecrireLaSaisie(base, ALICE, COURS, FICHE, 'ymn0s16n', ['oberes Ende'], A);
+  await rendreLaFiche(base, ALICE, COURS, FICHE);
 
   const ranges = await jugerEtRanger(base, ALICE, COURS, feuille(), fabrique);
 
@@ -152,7 +154,7 @@ it('juger_et_ranger_d_un_seul_tenant', async () => {
   expect(ids(await fileDuCours(base, ALICE, COURS))).toEqual(ids(ranges));
   // Seule la question ouverte garde sa saisie ; la phrase à un trou de moins est écartée.
   expect(await lireLesSaisies(base, ALICE, COURS, FICHE)).toStrictEqual({
-    rendue: false,
+    rendue: true,
     elements: { x4jzxbsn: { valeur: 'Zum Üben.', saisiA: A } },
   });
   // Un second jugement ne range rien.
@@ -173,6 +175,7 @@ it('juger_et_ranger_sans_gardee_efface_la_cle', async () => {
 it('juger_et_ranger_ecarte_un_element_deja_anticipe_au_journal', async () => {
   const base = await ouvrirBaseDeTest();
   await ecrireLaSaisie(base, ALICE, COURS, FICHE, 'npcgzqe2', true, A);
+  await rendreLaFiche(base, ALICE, COURS, FICHE);
   const premier = await jugerEtRanger(base, ALICE, COURS, feuille(), fabrique);
   // Une saisie tapée à nouveau après le jugement, pour le même élément, n'est pas rejugée.
   await ecrireLaSaisie(base, ALICE, COURS, FICHE, 'npcgzqe2', false, B);
@@ -219,6 +222,7 @@ it('juger_et_ranger_qui_echoue_dans_la_transaction_ne_laisse_rien', async () => 
   const base = await ouvrirBaseDeTest();
   await ecrireLaSaisie(base, ALICE, COURS, FICHE, 'npcgzqe2', true, A);
   await ecrireLaSaisie(base, ALICE, COURS, FICHE, 'x4jzxbsn', 'Zum Üben.', A);
+  await rendreLaFiche(base, ALICE, COURS, FICHE);
   const avant = await lireLesSaisies(base, ALICE, COURS, FICHE);
   // La réécriture des saisies gardées échoue, après l'écriture des événements.
   const original = IDBObjectStore.prototype.put;
@@ -243,6 +247,7 @@ it('deux_jugements_croises_ne_rangent_qu_une_fois', async () => {
   const autre = await ouvrirAutreConnexion(base);
   await ecrireLaSaisie(base, ALICE, COURS, FICHE, 'npcgzqe2', true, A);
   await ecrireLaSaisie(base, ALICE, COURS, FICHE, 'x9wzygy4', 'halb so gross', A);
+  await rendreLaFiche(base, ALICE, COURS, FICHE);
 
   const [un, deux] = await Promise.all([
     jugerEtRanger(base, ALICE, COURS, feuille(), fabrique),
@@ -252,6 +257,48 @@ it('deux_jugements_croises_ne_rangent_qu_une_fois', async () => {
   expect(un.length + deux.length).toBe(2);
   expect(await evenementsDuCours(base, ALICE, COURS)).toHaveLength(2);
   expect(await fileDuCours(base, ALICE, COURS)).toHaveLength(2);
+});
+
+it('une_fiche_ni_rendue_ni_repondue_n_est_jugee_que_par_abgeben', async () => {
+  const base = await ouvrirBaseDeTest();
+  await ecrireLaSaisie(base, ALICE, COURS, FICHE, 'npcgzqe2', true, A);
+  await ecrireLaSaisie(base, ALICE, COURS, FICHE, 'x9wzygy4', NE_SAIT_PAS, B);
+  await ecrireLaSaisie(base, ALICE, COURS, FICHE, 'x4jzxbsn', 'Zum Üben.', A);
+  const avant = await lireLesSaisies(base, ALICE, COURS, FICHE);
+
+  expect(await jugerEtRanger(base, ALICE, COURS, feuille(), fabrique)).toEqual([]);
+  expect(await lireLesSaisies(base, ALICE, COURS, FICHE)).toStrictEqual(avant);
+  expect(await evenementsDuCours(base, ALICE, COURS)).toEqual([]);
+
+  // « Weiss ich nicht » se juge faux ; la question ouverte garde sa saisie, et la fiche est rendue.
+  const ranges = await jugerEtRanger(base, ALICE, COURS, feuille(), fabrique, true);
+  expect(ranges.map((e) => [e.unite, e.type === 'reponse' && e.resultat.juste])).toEqual([
+    ['x9wzygy4', false],
+    ['npcgzqe2', true],
+  ]);
+  expect(await lireLesSaisies(base, ALICE, COURS, FICHE)).toStrictEqual({
+    rendue: true,
+    elements: { x4jzxbsn: { valeur: 'Zum Üben.', saisiA: A } },
+  });
+  // Rendue une fois, elle ne se rejuge pas.
+  expect(await jugerEtRanger(base, ALICE, COURS, feuille(), fabrique, true)).toEqual([]);
+});
+
+it('une_reponse_deja_au_journal_l_emporte_sur_la_saisie_d_une_fiche_pas_rendue', async () => {
+  const base = await ouvrirBaseDeTest();
+  await ecrireLaSaisie(base, ALICE, COURS, FICHE, 'npcgzqe2', true, A);
+  await ecrireLaSaisie(base, ALICE, COURS, FICHE, 'x9wzygy4', 'halb so gross', A);
+  const ailleurs = fabrique({ unite: 'npcgzqe2', juste: false, reponduA: B });
+  if (ailleurs.type !== 'reponse') throw new Error('une réponse attendue');
+  await ajouterEvenement(base, ALICE, {
+    ...ailleurs,
+    resultat: { juste: false, mode: 'choix' },
+  });
+
+  const ranges = await jugerEtRanger(base, ALICE, COURS, feuille(), fabrique);
+
+  expect(ranges.map((e) => e.unite)).toEqual(['x9wzygy4']);
+  expect(await base.getAllKeys('etat')).toEqual([]);
 });
 
 it('attendre_les_saisies_attend_les_gestes_en_cours_meme_en_echec', async () => {

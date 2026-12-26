@@ -16,6 +16,7 @@ import { hasardScripte } from '../../../domaine/hasard.fixture.js';
 import {
   AllerRetour,
   contexteDeTest,
+  ficheOuverteDeTest,
   rendreDansLeCours,
   rendreDansUnCoursVivant,
 } from '../contexte-cours.fixture.js';
@@ -55,7 +56,10 @@ function coursAvec(ids: string[]): CoursServi {
 }
 
 function contexteDe(ids: string[], choix: Partial<Preferences['quiz']> = {}): ContexteCours {
-  const contexte = contexteDeTest({ cours: coursAvec(ids) });
+  const contexte = contexteDeTest({
+    cours: coursAvec(ids),
+    evenements: [ficheOuverteDeTest()],
+  });
   contexte.preferences = {
     ...contexte.preferences,
     quiz: { chapitre: CHAPITRE_1, sens: 'direct', ...choix },
@@ -459,7 +463,10 @@ describe('Quiz par manuel', () => {
   });
 
   it('le_quiz_ne_montre_aucune_explication', () => {
-    const contexte = contexteDeTest({ cours: coursAvecExplications(coursAvec(CINQ)) });
+    const contexte = contexteDeTest({
+      cours: coursAvecExplications(coursAvec(CINQ)),
+      evenements: [ficheOuverteDeTest()],
+    });
     contexte.preferences = {
       ...contexte.preferences,
       quiz: { chapitre: 'feuilles', sens: 'direct' },
@@ -473,5 +480,18 @@ describe('Quiz par manuel', () => {
     expect(document.querySelector('.options .wrong')).not.toBeNull();
     expect(document.querySelector('.explication')).toBeNull();
     expect(screen.queryByText(t.explication_titre)).toBeNull();
+  });
+
+  it('une_fiche_pas_encore_rendue_garde_ses_questions', () => {
+    // Sans aucune réponse au journal, le Quiz en montrerait la correction (ancrage#241).
+    const contexte = contexteDeTest();
+    contexte.preferences = {
+      ...contexte.preferences,
+      quiz: { chapitre: 'feuilles', sens: 'direct' },
+    };
+    rendreDansUnCoursVivant(<Quiz />, contexte);
+
+    expect(screen.getByText(t.quiz_feuilles_zu)).toBeTruthy();
+    expect(document.querySelector('.card .front')).toBeNull();
   });
 });

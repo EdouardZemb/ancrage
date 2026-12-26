@@ -5,6 +5,8 @@
 import { useMemo, useState } from 'preact/hooks';
 import { divisionsDuCours, nomDuChapitre } from '../../../domaine/cours/manuels.js';
 import type { Chapitre, ModuleServiDe } from '../../../domaine/cours/prepare.js';
+import { dernieresReponses } from '../../../domaine/feuilles/deroulement.js';
+import { correctionFermee } from '../../../domaine/feuilles/premier-passage.js';
 import {
   chapitresDeDepart,
   composerExamen,
@@ -47,7 +49,8 @@ export function Reglages(props: {
   commencer(passage: Passage): void;
 }) {
   const { module } = props;
-  const { cours, t, etats, aujourdhui, preferences, changerPreferences, hasard } = useCours();
+  const { cours, t, etats, evenements, aujourdhui, preferences, changerPreferences, hasard } =
+    useCours();
   const { chapitresChoisis, taille, chrono, avecModules } = preferences.examen;
   // Au départ, les chapitres des étapes ouvertes, qui suivent le planning de jour en jour ; un choix
   // de la personne, lui, reste (M13-D4).
@@ -60,7 +63,13 @@ export function Reglages(props: {
   const auDepart = chapitresDeDepart(cours, fermes);
   const chapitres = chapitresChoisis ? preferences.examen.chapitres : auDepart;
   // Le cours sans les modules des étapes à venir, sauf si un chapitre à venir est choisi (M13-D5).
-  const coursTire = coursDeLExamen(cours, chapitres, fermes);
+  const duPlanning = coursDeLExamen(cours, chapitres, fermes);
+  // Une fiche pas encore rendue garde ses questions, même en prenant de l'avance (ancrage#241).
+  const repondus = useMemo(() => dernieresReponses(evenements), [evenements]);
+  const coursTire = {
+    ...duPlanning,
+    feuilles: duPlanning.feuilles.filter((feuille) => !correctionFermee(feuille, repondus)),
+  };
   // Sans schéma, texte annoté, exercices ni élément de feuille à poser, la case ne mêle rien à
   // l'examen : les mots de la morphologie viennent avec leurs chapitres.
   const modules = modulesDeLExamen(coursTire);

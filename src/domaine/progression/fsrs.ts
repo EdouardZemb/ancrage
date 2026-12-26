@@ -4,7 +4,7 @@ import {
   schedulerScheduledDaysMiddleware,
 } from 'ts-fsrs/middlewares';
 import { FSRS6_DEFAULT_WEIGHTS, FSRS6Model } from 'ts-fsrs/models/fsrs-6';
-import { entier, hasardDeterministe } from '../hasard.js';
+import { entier, graineDe, hasardDeterministe } from '../hasard.js';
 import type { Evenement } from '../journal/evenement.js';
 import { ajouterJours, jourDe, joursEntre } from '../journal/temps.js';
 import { ETAT_NEUF, type EtatUnite, journalDesRevisions } from './etat.js';
@@ -108,13 +108,6 @@ export function revuesDuJournal(
 
 /** Les derniers jours d'avant l'examen, la veille comprise, où se rangent les dernières révisions. */
 const JOURS_DE_DERNIERE_REVISION = 21;
-
-/** Un nombre tiré du texte, toujours le même pour le même texte, sur tout appareil. */
-function graineDe(texte: string): number {
-  let graine = 0;
-  for (let i = 0; i < texte.length; i++) graine = Math.imul(graine, 31) + texte.charCodeAt(i);
-  return graine;
-}
 
 /**
  * L'intervalle d'une réponse juste donnée au `jour`, une fois l'examen pris en compte (M19-D1) :

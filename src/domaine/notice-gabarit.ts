@@ -19,7 +19,7 @@
 import { composerNotice, dateAffichee, type Notice, type ValeursDeNotice } from './notice.js';
 
 /** La version du gabarit : la date de fusion de la PR qui l'a changé, `AAAA-MM-JJ`. */
-export const NOTICE_VERSION = '2026-12-23';
+export const NOTICE_VERSION = '2026-12-26';
 
 /** Les langues de la notice, celles de l'interface. */
 export type LangueDeNotice = keyof ValeursDeNotice['valeurs'];
@@ -86,7 +86,7 @@ const fr: Notice = {
       titre: 'Sur ton téléphone',
       paragraphes: [
         'Pour fonctionner hors ligne, l’application garde dans ton navigateur une copie de tes cours, de ta progression et des réponses pas encore envoyées. Tout est effacé à la déconnexion, sauf les réponses qui n’ont pas pu partir et le code tiré au hasard sur ton appareil, qui ne dit rien de toi.',
-        'Ce que tu remplis sur une fiche avant sa correction reste sur ce téléphone seul : le serveur ne le reçoit jamais. Quand la correction arrive, l’application en tire, pour chaque élément, une réponse juste ou fausse, qui entre dans ton journal, et efface ce que tu avais rempli ; seule la réponse à une question ouverte reste, jusqu’à ce que tu l’aies jugée toi-même. La déconnexion l’efface aussi.',
+        'Ce que tu remplis sur une fiche, avant sa correction ou avant de la rendre, reste sur ce téléphone seul : le serveur ne le reçoit jamais. Une fois la fiche rendue et sa correction arrivée, l’application en tire, pour chaque élément, une réponse juste ou fausse, qui entre dans ton journal, et efface ce que tu avais rempli ; seule la réponse à une question ouverte reste, jusqu’à ce que tu l’aies jugée toi-même. La déconnexion l’efface aussi.',
         'Une erreur que tu signales sans réseau attend sur ce téléphone et part dès que ce cours est ouvert avec du réseau ; si tu te déconnectes avant, elle est effacée.',
         'Quand tu supprimes ton compte, cet appareil est vidé lui aussi, réponses en attente comprises : seul ce code reste. Tes autres appareils se vident de même la prochaine fois qu’ils joignent le serveur, s’ils le font dans les 100 jours ; au-delà, ils gardent leur copie jusqu’à ce que tu t’y déconnectes. Il en va de même quand c’est le responsable qui supprime ton compte.',
         'Ta passkey est gardée par ton téléphone (par exemple dans le gestionnaire de mots de passe de Google), avec ton nom affiché. Quand ton compte est supprimé, l’application demande au navigateur de la retirer, sur chaque appareil qu’elle vide, mais tous les navigateurs ne le font pas : si elle y est encore, supprime-la toi-même dans ce gestionnaire.',
@@ -163,7 +163,7 @@ const de: Notice = {
       titre: 'Auf deinem Handy',
       paragraphes: [
         'Damit die App auch offline funktioniert, speichert sie in deinem Browser eine Kopie deiner Kurse, deines Lernfortschritts und der noch nicht gesendeten Antworten. Beim Abmelden wird alles gelöscht, ausser den Antworten, die nicht gesendet werden konnten, und dem zufällig erzeugten Code deines Geräts, der nichts über dich verrät.',
-        'Was du auf einem Arbeitsblatt vor der Korrektur ausfüllst, bleibt nur auf diesem Handy: Der Server erhält es nie. Sobald die Korrektur da ist, macht die App daraus für jedes Element eine richtige oder falsche Antwort, die in dein Protokoll kommt, und löscht, was du ausgefüllt hattest; nur die Antwort auf eine offene Frage bleibt, bis du sie selbst bewertet hast. Auch das Abmelden löscht es.',
+        'Was du auf einem Arbeitsblatt vor der Korrektur oder vor dem Abgeben ausfüllst, bleibt nur auf diesem Handy: Der Server erhält es nie. Sobald das Arbeitsblatt abgegeben und die Korrektur da ist, macht die App daraus für jedes Element eine richtige oder falsche Antwort, die in dein Protokoll kommt, und löscht, was du ausgefüllt hattest; nur die Antwort auf eine offene Frage bleibt, bis du sie selbst bewertet hast. Auch das Abmelden löscht es.',
         'Ein Fehler, den du ohne Netz meldest, wartet auf diesem Handy und wird gesendet, sobald dieser Kurs mit Netz geöffnet ist; meldest du dich vorher ab, wird die Meldung gelöscht.',
         'Wenn du dein Konto löschst, wird auch dieses Gerät geleert, samt den wartenden Antworten: Nur dieser Code bleibt. Deine anderen Geräte leeren sich ebenso, sobald sie das nächste Mal den Server erreichen, sofern das innert 100 Tagen geschieht. Erreichen sie ihn erst später, behalten sie ihre Kopie, bis du dich dort abmeldest. Dasselbe gilt, wenn der Verantwortliche dein Konto löscht.',
         'Dein Passkey wird von deinem Handy aufbewahrt (zum Beispiel im Passwortmanager von Google), zusammen mit deinem Anzeigenamen. Wenn dein Konto gelöscht wird, bittet die App den Browser auf jedem Gerät, das sie leert, den Passkey zu entfernen, aber nicht jeder Browser tut das: Ist er noch da, lösche ihn selbst in diesem Passwortmanager.',

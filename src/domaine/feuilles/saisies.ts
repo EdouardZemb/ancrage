@@ -13,9 +13,15 @@ import { egalOrthographe, phraseJuste } from './correction.js';
 /**
  * Une saisie, selon le genre de l'élément : un texte (l'option d'un QCM, la cible choisie pour une
  * paire, la catégorie choisie pour un élément, le texte tapé d'un mot ou d'une question ouverte),
- * un booléen (vrai/faux), un texte par trou (une phrase).
+ * un booléen (vrai/faux), un texte par trou (une phrase), ou `NE_SAIT_PAS`.
  */
-export type ValeurSaisie = string | boolean | readonly string[];
+export type ValeurSaisie = string | boolean | readonly string[] | typeof NE_SAIT_PAS;
+
+/**
+ * « Weiss ich nicht » (ancrage#241) : l'élément est rempli, et se juge faux. Une version d'avant ne
+ * lit pas cette saisie, et tient l'élément pour vide.
+ */
+export const NE_SAIT_PAS = null;
 
 export interface Saisie {
   valeur: ValeurSaisie;
@@ -34,10 +40,11 @@ const estTexteRempli = (valeur: unknown): valeur is string =>
 
 /**
  * Une valeur est une saisie si elle dit quelque chose : un texte qui n'est pas vide, un booléen, ou
- * des trous dont au moins un est rempli. Un texte vide retire la saisie : il n'est jamais jugé faux.
+ * des trous dont au moins un est rempli, ou `NE_SAIT_PAS`. Un texte vide retire la saisie : il n'est
+ * jamais jugé faux.
  */
 export function estUneValeurSaisie(valeur: unknown): valeur is ValeurSaisie {
-  if (typeof valeur === 'boolean') return true;
+  if (typeof valeur === 'boolean' || valeur === NE_SAIT_PAS) return true;
   if (Array.isArray(valeur)) {
     return valeur.every((trou) => typeof trou === 'string') && valeur.some(estTexteRempli);
   }
@@ -101,6 +108,7 @@ type Verdict = boolean | undefined;
  * compare à l'identique : une valeur d'un autre type n'est jamais l'une des options.
  */
 function verdict(tache: Tache, rang: number, valeur: ValeurSaisie): Verdict {
+  if (valeur === NE_SAIT_PAS) return false;
   const texte = valeur as string;
   switch (tache.genre) {
     case 'appariement': {
@@ -151,14 +159,14 @@ export interface Jugement {
 /**
  * Juge les `saisies` d'une fiche à l'arrivée de sa version corrigée, `feuille` (F4-S7). Les règles
  * sont celles de la fiche corrigée (F1-D4, F1-D5, F1-D7). Une saisie qui n'a plus la forme de son
- * élément, celle d'un élément absent de la fiche corrigée et celle d'un élément qui a déjà une
- * réponse anticipée au journal (`dejaAnticipees`) sont écartées ; celle d'une question ouverte est
- * gardée, sauf si l'élément a déjà sa réponse.
+ * élément, celle d'un élément absent de la fiche corrigée et celle d'un élément qui a déjà sa
+ * réponse (`dejaJugees`) sont écartées ; celle d'une question ouverte est gardée, sauf si l'élément
+ * a déjà sa réponse.
  */
 export function jugerLesSaisies(
   feuille: { parties: readonly PartieDeFeuille[] },
   saisies: SaisiesDeFiche,
-  dejaAnticipees: ReadonlySet<string>,
+  dejaJugees: ReadonlySet<string>,
 ): Jugement {
   const jugement: Jugement = { jugees: [], gardees: {}, ecartees: [] };
   const vus = new Set<string>();
@@ -167,7 +175,7 @@ export function jugerLesSaisies(
       const saisie = saisies.elements[id];
       if (saisie === undefined) continue;
       vus.add(id);
-      if (dejaAnticipees.has(id)) {
+      if (dejaJugees.has(id)) {
         jugement.ecartees.push(id);
       } else if (tache.genre === 'ouverte' && typeof saisie.valeur === 'string') {
         jugement.gardees[id] = saisie;

@@ -254,6 +254,8 @@ const de = {
   quiz_touches: 'Tastatur: 1–4 wählen · Enter = weiter',
   // Le prototype n'a pas cet état : un choix sans carte y faisait planter le quiz.
   quiz_vide: 'Keine Fragen in dieser Auswahl',
+  quiz_feuilles_zu:
+    'Fülle zuerst ein Arbeitsblatt aus und gib es ab. Danach kommen seine Fragen auch hier.',
 
   // Ce que se partagent les exercices annexes (H:1873-2197).
   choix_exercice: 'Übung',
@@ -369,6 +371,14 @@ const de = {
   feuilles_abgeben_ja: 'Ja, abgeben',
   feuilles_abgeben_nein: 'Abbrechen',
   feuilles_abgegeben: 'Abgegeben. Mit der Korrektur siehst du, was richtig war.',
+  // Le premier passage d'une fiche corrigée (ancrage#241).
+  feuilles_nicht_abgegeben: 'noch nicht abgegeben',
+  feuilles_weiss_nicht: 'Weiss ich nicht',
+  feuilles_erst_ausfuellen:
+    'Abgeben kannst du, sobald alles ausgefüllt ist. Was du nicht weisst, markierst du mit «Weiss ich nicht».',
+  feuilles_abgeben_korrektur: 'Nach dem Abgeben siehst du sofort, was richtig war.',
+  feuilles_deine_antwort: 'Deine Antwort: {antwort}',
+  feuilles_offene_bewerten: 'Offene Fragen bewerten',
 
   // Prüfung (H:2004-2069). La note suffisante de l'anleitung (« ab 4 bestanden ») et la durée par
   // question viennent du module `examen` du cours, pas du texte.
@@ -672,6 +682,8 @@ const fr: Record<CleTexteCours, string> = {
   quiz_suivante: 'Question suivante',
   quiz_touches: 'Clavier : 1–4 pour choisir · Entrée = suivante',
   quiz_vide: 'Aucune question dans cette sélection',
+  quiz_feuilles_zu:
+    'Remplis d’abord une fiche et rends-la. Ses questions viendront ensuite ici aussi.',
 
   choix_exercice: 'Exercice',
   choix_melange: 'Mélangé',
@@ -771,6 +783,13 @@ const fr: Record<CleTexteCours, string> = {
   feuilles_abgeben_ja: 'Oui, rendre',
   feuilles_abgeben_nein: 'Annuler',
   feuilles_abgegeben: 'Rendue. Avec la correction, tu verras ce qui était juste.',
+  feuilles_nicht_abgegeben: 'pas encore rendue',
+  feuilles_weiss_nicht: 'Je ne sais pas',
+  feuilles_erst_ausfuellen:
+    'Tu pourras rendre la fiche une fois tout rempli. Ce que tu ne sais pas, marque-le par « Je ne sais pas ».',
+  feuilles_abgeben_korrektur: 'Une fois la fiche rendue, tu vois tout de suite ce qui était juste.',
+  feuilles_deine_antwort: 'Ta réponse : {antwort}',
+  feuilles_offene_bewerten: 'Évaluer les questions ouvertes',
 
   examen_titre: 'Examen d’entraînement',
   examen_anleitung:

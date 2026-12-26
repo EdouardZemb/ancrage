@@ -7,7 +7,7 @@
 
 import { createContext } from 'preact';
 import { useCallback, useContext, useState } from 'preact/hooks';
-import type { CoursPrepare, Onglet } from '../../domaine/cours/prepare.js';
+import type { CoursPrepare, ModuleServiDe, Onglet } from '../../domaine/cours/prepare.js';
 import type { Hasard } from '../../domaine/hasard.js';
 import type { Evenement, ModeDeReponse, ResultatExamen } from '../../domaine/journal/evenement.js';
 import type { EtatUnite } from '../../domaine/progression/etat.js';
@@ -48,6 +48,12 @@ export interface ContexteCours {
     resultat: ResultatExamen,
     reponses: readonly { unite: string; juste: boolean; mode: ModeDeReponse }[],
   ): Promise<boolean>;
+  /**
+   * « Abgeben » au premier passage d'une fiche corrigée (ancrage#241) : juge toutes ses saisies et
+   * journalise une réponse par élément, d'un seul tenant. `false` si l'appareil n'a rien pu ranger :
+   * les saisies restent.
+   */
+  rendreLaFiche(feuille: ModuleServiDe<'feuille'>): Promise<boolean>;
   /** La fin d'une série de cartes, la remise d'un examen : déclenche une synchronisation (décision 15). */
   finDeSeance(): void;
   preferences: Preferences;

@@ -286,6 +286,37 @@ it('sept_jours_ce_que_la_journee_donnera_encore_n_est_plus_a_venir', () => {
   expect(vient.jours.map(({ neuves }) => neuves)).toEqual([4, 4, 4, 2, 2, 2, 1]);
 });
 
+it('sept_jours_le_premier_retour_des_cartes_neuves_se_compte', () => {
+  // Chaque carte neuve, supposée réussie le jour prévu, revient deux jours après (U1-D6) : les trois
+  // d'aujourd'hui après-demain, puis celles de chaque jour à venir.
+  const pour = { ...prevus({}), jours: [], reste: 0 };
+  const prevues = new Set(['c1000001', 'c1000002', 'c1000003']);
+  const vient = (premierRetour: PourPrevoir['premierRetour'], capacite = 1000) =>
+    prevision(
+      { ...pour, premierRetour },
+      leCours(),
+      TOUS,
+      { ...SANS_LIMITE, capacite, prevues },
+      LU,
+    ).jours;
+  expect(vient(() => 2).map(({ dues }) => dues)).toEqual([0, 3, 4, 4, 4, 2, 2]);
+  expect(vient(() => 2).map(({ neuves }) => neuves)).toEqual([4, 4, 4, 2, 2, 2, 1]);
+  // Sans retour connu, rien ne s'ajoute : ni sans la fonction, ni pour une carte qu'elle ignore.
+  expect(vient(undefined).map(({ dues }) => dues)).toEqual([0, 0, 0, 0, 0, 0, 0]);
+  expect(vient(() => undefined).map(({ dues }) => dues)).toEqual([0, 0, 0, 0, 0, 0, 0]);
+  // Chaque carte a son retour : une seule des trois d'aujourd'hui revient demain.
+  const uneDemain = vient((id) => (id === 'c1000002' ? 1 : undefined));
+  expect(uneDemain.map(({ dues }) => dues)).toEqual([1, 0, 0, 0, 0, 0, 0]);
+  // Les cartes neuves de chaque jour à venir ont le leur aussi, à leur nom.
+  const aVenir = vient((id) => (prevues.has(id) ? undefined : 1));
+  expect(aVenir.map(({ dues }) => dues)).toEqual([0, 4, 4, 4, 2, 2, 2]);
+  // Ces retours prennent la place des cartes neuves : quatre places, trois retours, une carte.
+  expect(vient(() => 1, 4).slice(0, 2)).toMatchObject([
+    { dues: 3, neuves: 1 },
+    { dues: 1, neuves: 3 },
+  ]);
+});
+
 it('sept_jours_le_rattrapage_ajoute_le_retard', () => {
   const pour = { ...prevus({}), jours: [], reste: 0, aujourdhui: '2026-10-21' };
   const premier = (but: 'cours' | 'rattrapage') =>

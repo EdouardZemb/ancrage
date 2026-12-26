@@ -307,4 +307,34 @@ describe('preferences', () => {
     );
     expect(lirePreferences(ALICE, sansFeuille).quiz.chapitre).toBe(CHAPITRE_1);
   });
+
+  it('sans_choix_garde_cartes_quiz_et_schemas_s_ouvrent_sur_l_etape_en_cours', () => {
+    // Le 17/10, l'étape du chapitre 2 est la dernière ouverte (U1, partie D).
+    const planifie = preparerCours({
+      ...coursServiDeTest(),
+      planning: {
+        etapes: [
+          { titre: 'Woche 1', seance: '2026-10-05', modules: [CHAPITRE_1] },
+          { titre: 'Woche 2', seance: '2026-10-12', modules: [CHAPITRE_2] },
+          { titre: 'Woche 3', seance: '2026-10-19', modules: ['sc000001'] },
+        ],
+      },
+    } as CoursServi);
+    const lues = lirePreferences(ALICE, planifie, '2026-10-17');
+    expect(lues.cartes.chapitre).toBe(CHAPITRE_2);
+    expect(lues.quiz.chapitre).toBe(CHAPITRE_2);
+    // Aucune étape ouverte ne cite un schéma : le premier du cours.
+    expect(lues.schemas.schema).toBe(planifie.schemas[0]?.id);
+    expect(lirePreferences(ALICE, planifie, '2026-10-19').schemas.schema).toBe('sc000001');
+    // Avant la première étape, sans jour, ou sans planning : le premier chapitre.
+    expect(lirePreferences(ALICE, planifie, '2026-10-01').cartes.chapitre).toBe(CHAPITRE_1);
+    expect(lirePreferences(ALICE, planifie).cartes.chapitre).toBe(CHAPITRE_1);
+    expect(lirePreferences(ALICE, cours, '2026-10-17').cartes.chapitre).toBe(CHAPITRE_1);
+    // Un choix gardé reste.
+    localStorage.setItem(
+      cle(ALICE, planifie.cours.id),
+      JSON.stringify({ cartes: { chapitre: CHAPITRE_1 } }),
+    );
+    expect(lirePreferences(ALICE, planifie, '2026-10-17').cartes.chapitre).toBe(CHAPITRE_1);
+  });
 });

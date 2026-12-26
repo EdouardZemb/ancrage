@@ -18,7 +18,7 @@ import type { Passage } from '../../../domaine/seances/examen-garde.js';
 import { modulesFermes } from '../../../domaine/seances/planning.js';
 import { titreDeDivision } from '../composants-cours.js';
 import { useCours } from '../contexte-cours.js';
-import { usePlanningDuCours } from '../planning-du-cours.js';
+import { useParEtape, usePlanningDuCours } from '../planning-du-cours.js';
 import { formater } from '../textes-cours.js';
 import { libelleDuGroupe } from './examen-libelles.js';
 
@@ -86,7 +86,19 @@ export function Reglages(props: {
   const tousLesChapitres = cours.chapitres.map(({ id }) => id);
   const choisirLesChapitres = (choisis: string[]) =>
     choisir({ chapitres: choisis, chapitresChoisis: true });
-  const divisions = divisionsDuCours(cours);
+  // Les cases se rangent par étape du planning (U1, partie D) ; sans planning, par manuel (A2-D10).
+  const parEtapes = useParEtape(cours.chapitres);
+  const rangees =
+    parEtapes?.map((groupe) => ({
+      titre: groupe.titre ?? t.liste_autres,
+      chapitres: groupe.elements,
+    })) ??
+    divisionsDuCours(cours)
+      ?.filter((division) => division.chapitres.length > 0)
+      .map((division) => ({
+        titre: titreDeDivision(division, t),
+        chapitres: division.chapitres,
+      }));
   // Les chapitres gardés restent dans l'ordre du cours, quel que soit le rangement à l'écran.
   const basculer = (id: string, coche: boolean) =>
     choisirLesChapitres(
@@ -122,26 +134,6 @@ export function Reglages(props: {
     <section>
       <h2>{t.examen_titre}</h2>
       <p class="muted">{formater(anleitung, { note: module.noteSuffisante })}</p>
-      {divisions === undefined ? (
-        <div class="checks">
-          <CasesDeChapitres chapitres={cours.chapitres} choisis={chapitres} basculer={basculer} />
-        </div>
-      ) : (
-        divisions
-          .filter((division) => division.chapitres.length > 0)
-          .map((division) => (
-            <fieldset key={division.manuel?.id ?? 'uebungen'}>
-              <legend>{titreDeDivision(division, t)}</legend>
-              <div class="checks">
-                <CasesDeChapitres
-                  chapitres={division.chapitres}
-                  choisis={chapitres}
-                  basculer={basculer}
-                />
-              </div>
-            </fieldset>
-          ))
-      )}
       <div class="controls">
         <label class="inline">
           {t.examen_fragen}{' '}
@@ -176,21 +168,6 @@ export function Reglages(props: {
             })}
           </label>
         )}
-        <button type="button" class="ghost" onClick={() => choisirLesChapitres(tousLesChapitres)}>
-          {t.examen_alle}
-        </button>
-        <button type="button" class="ghost" onClick={() => choisirLesChapitres([])}>
-          {t.examen_keine}
-        </button>
-        {auDepart.length < tousLesChapitres.length && (
-          <button
-            type="button"
-            class="ghost"
-            onClick={() => choisir({ chapitres: tousLesChapitres, chapitresChoisis: false })}
-          >
-            {t.examen_bisher}
-          </button>
-        )}
       </div>
       <div>
         <button type="button" class="primary" disabled={chapitres.length === 0} onClick={demarrer}>
@@ -198,6 +175,49 @@ export function Reglages(props: {
         </button>
       </div>
       {sansQuestion && <p class="muted">{t.onglet_vide}</p>}
+      <details class="rythme chapitres">
+        <summary>
+          {formater(t.examen_kapitel_waehlen, {
+            n: chapitres.length,
+            total: tousLesChapitres.length,
+          })}
+        </summary>
+        <div class="controls">
+          <button type="button" class="ghost" onClick={() => choisirLesChapitres(tousLesChapitres)}>
+            {t.examen_alle}
+          </button>
+          <button type="button" class="ghost" onClick={() => choisirLesChapitres([])}>
+            {t.examen_keine}
+          </button>
+          {auDepart.length < tousLesChapitres.length && (
+            <button
+              type="button"
+              class="ghost"
+              onClick={() => choisir({ chapitres: tousLesChapitres, chapitresChoisis: false })}
+            >
+              {t.examen_bisher}
+            </button>
+          )}
+        </div>
+        {rangees === undefined ? (
+          <div class="checks">
+            <CasesDeChapitres chapitres={cours.chapitres} choisis={chapitres} basculer={basculer} />
+          </div>
+        ) : (
+          rangees.map((rangee) => (
+            <fieldset key={rangee.titre}>
+              <legend>{rangee.titre}</legend>
+              <div class="checks">
+                <CasesDeChapitres
+                  chapitres={rangee.chapitres}
+                  choisis={chapitres}
+                  basculer={basculer}
+                />
+              </div>
+            </fieldset>
+          ))
+        )}
+      </details>
     </section>
   );
 }

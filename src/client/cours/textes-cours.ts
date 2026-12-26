@@ -64,7 +64,7 @@ const de = {
   heute_willkommen_plan:
     'Neue Karten kommen zuerst aus der aktuellen Etappe. Den ganzen Plan findest du unter «{plan}».',
   heute_compte: '{dues} fällig · {neues} neu',
-  heute_progression: '{faites} beantwortet · {restantes} offen',
+  heute_progression: 'Heute: {faites} gemacht, noch {restantes}',
   heute_fin: 'Runde geschafft!',
   // Le premier coup, et non le retour : une carte manquée puis sue n'était pas sue (M16-D4).
   heute_resultat: '{justes} von {faites} auf Anhieb richtig.',
@@ -229,6 +229,7 @@ const de = {
   apercu_legende_sicher: 'Fach {n} · sicher',
   apercu_weitere: 'Weitere Übungen',
   division_uebungen: 'Übungen',
+  liste_autres: 'Weitere',
   apercu_unit: 'Unit {n}',
   apercu_ueben: 'Üben',
   // La ligne des fiches (F1-D12), pas dans le prototype : le singulier pour une seule.
@@ -420,6 +421,7 @@ const de = {
   examen_fragen: 'Fragen',
   examen_chrono: 'mit Zeitlimit ({secondes} s pro Frage)',
   examen_avec_modules: 'auch Fragen aus: {modules}',
+  examen_kapitel_waehlen: 'Kapitel wählen ({n} von {total})',
   examen_alle: 'Alle',
   examen_keine: 'Keine',
   examen_bisher: 'Bisher behandelt',
@@ -537,7 +539,7 @@ const fr: Record<CleTexteCours, string> = {
   heute_willkommen_plan:
     'Les nouvelles cartes viennent d’abord de l’étape en cours. Tout le programme est sous « {plan} ».',
   heute_compte: '{dues} à revoir · {neues} nouvelles',
-  heute_progression: '{faites} répondues · {restantes} restantes',
+  heute_progression: 'Aujourd’hui : {faites} faites, encore {restantes}',
   heute_fin: 'Séance terminée !',
   heute_resultat: 'Justes du premier coup : {justes} sur {faites}.',
   heute_repris: 'Au deuxième essai : {n}.',
@@ -692,6 +694,7 @@ const fr: Record<CleTexteCours, string> = {
   apercu_legende_sicher: 'Boîte {n} · acquise',
   apercu_weitere: 'Autres exercices',
   division_uebungen: 'Exercices',
+  liste_autres: 'Autres',
   apercu_unit: 'Unité {n}',
   apercu_ueben: 'S’exercer',
   apercu_feuille_une: '1 fiche',
@@ -858,6 +861,7 @@ const fr: Record<CleTexteCours, string> = {
   examen_fragen: 'Questions',
   examen_chrono: 'avec limite de temps ({secondes} s par question)',
   examen_avec_modules: 'aussi des questions de : {modules}',
+  examen_kapitel_waehlen: 'Choisir les chapitres ({n} sur {total})',
   examen_alle: 'Tous',
   examen_keine: 'Aucun',
   examen_bisher: 'Déjà abordés',

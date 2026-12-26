@@ -872,6 +872,20 @@ header.top {
   color: var(--muted);
 }
 
+.progressline strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* L'avancée de la portion du jour, sous la ligne des compteurs (U1, partie D). */
+progress.avance {
+  display: block;
+  width: 100%;
+  height: 6px;
+  margin: 2px 0 10px;
+  accent-color: var(--accent);
+}
+
 .card {
   background: var(--surface);
   border: 1px solid var(--line);

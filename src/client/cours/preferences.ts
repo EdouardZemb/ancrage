@@ -13,6 +13,11 @@ import { poseDuCours } from '../../domaine/cours/servi.js';
 import type { SensChoisi } from '../../domaine/seances/cartes.js';
 import { elementsTirables, GENRES_FERMES } from '../../domaine/seances/feuilles.js';
 import type { But } from '../../domaine/seances/neuves.js';
+import {
+  parEtape,
+  planningDuCours,
+  premierDeLEtapeEnCours,
+} from '../../domaine/seances/planning.js';
 import { effacerClesDe } from '../stockage/cles-locales.js';
 
 export interface Preferences {
@@ -65,8 +70,15 @@ function cle(personne: string, cours: string): string {
  * taille par défaut à l'examen, le premier schéma. Un cours sans module de cartes prend `'tous'`,
  * sans schéma `''`, sans examen une taille de 0 : ces onglets n'existent pas, la valeur ne sert pas.
  */
-export function preferencesParDefaut(cours: CoursPrepare): Preferences {
-  const chapitre = cours.chapitres[0]?.id ?? 'tous';
+export function preferencesParDefaut(cours: CoursPrepare, aujourdhui?: string): Preferences {
+  // Avec un planning et le jour, les listes s'ouvrent sur la dernière étape ouverte (U1, partie D).
+  // Le départ d'un planning en semaines est pris ce jour-là : il s'ouvre sur sa première semaine.
+  const planning = aujourdhui === undefined ? undefined : planningDuCours(cours.cours);
+  const enCours = <T extends { id: string }>(elements: readonly T[]): T | undefined =>
+    planning === undefined || aujourdhui === undefined
+      ? undefined
+      : premierDeLEtapeEnCours(parEtape(planning, aujourdhui, aujourdhui, elements));
+  const chapitre = (enCours(cours.chapitres) ?? cours.chapitres[0])?.id ?? 'tous';
   return {
     cartes: {
       chapitre,
@@ -83,7 +95,7 @@ export function preferencesParDefaut(cours: CoursPrepare): Preferences {
       chrono: true,
       avecModules: true,
     },
-    schemas: { schema: cours.schemas[0]?.id ?? '', mode: 'benennen' },
+    schemas: { schema: (enCours(cours.schemas) ?? cours.schemas[0])?.id ?? '', mode: 'benennen' },
     textes: { indice: 0 },
     exercices: { famille: 'mix' },
     rythme: { but: 'cours', temps: null },
@@ -121,8 +133,12 @@ function tempsDeLaV030({ minutes }: Objet): unknown {
   return minutes === 30 ? null : minutes;
 }
 
-export function lirePreferences(personne: string, cours: CoursPrepare): Preferences {
-  const defaut = preferencesParDefaut(cours);
+export function lirePreferences(
+  personne: string,
+  cours: CoursPrepare,
+  aujourdhui?: string,
+): Preferences {
+  const defaut = preferencesParDefaut(cours, aujourdhui);
   const gardees = lireGardees(personne, cours.cours.id);
   const partie = (nom: keyof Preferences): Objet => {
     const valeur = gardees[nom];

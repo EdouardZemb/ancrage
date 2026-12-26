@@ -123,6 +123,7 @@ export const NOUVEAUTES: readonly Nouveaute[] = [
         'In den Arbeitsblättern wählst du das Wort für eine Lücke aus einer Liste: Die Seite ist viel kürzer. Unter «Ziel und Zeit pro Tag» siehst du, was deine Wahl heute bringt.',
         'Sobald du antwortest, wird die Kopfzeile klein: Die Frage und ihre Antworten haben mehr Platz. Die Reiter bleiben.',
         'Die Korrektur eines Arbeitsblatts zeigt bei jedem Schritt die Zahl der Fehler, auf Wunsch nur die Fehler, und «Fehler wiederholen» steht gleich oben.',
+        'Die Listen der Kapitel und Schemata sind nach Kurstagen geordnet, und ein Häkchen zeigt, was du schon kannst. Die Prüfung startet gleich oben, und «Heute» zeigt mit einem Balken, wie weit du bist.',
       ],
       fr: [
         'Tu ne révises jamais un certain jour, ou tu pars quelque temps ? Note-le dans « Jour libre et pause », dans « Aujourd’hui » : les nouvelles cartes se répartissent sur les autres jours, et tes jours d’affilée sont gardés.',
@@ -131,6 +132,7 @@ export const NOUVEAUTES: readonly Nouveaute[] = [
         'Dans les fiches, le mot d’un trou se choisit dans une liste : la page est bien plus courte. Dans « But et temps par jour », tu vois ce que ton choix donne aujourd’hui.',
         'Dès que tu réponds, l’en-tête se fait petit : la question et ses réponses ont plus de place. Les onglets restent.',
         'La correction d’une fiche dit les fautes de chaque étape, peut ne montrer qu’elles, et « Revoir les fautes » est tout en haut.',
+        'Les listes des chapitres et des schémas sont rangées par jour de cours, et une coche marque ce que tu sais déjà. L’examen blanc se lance tout en haut, et « Aujourd’hui » montre ton avancée par une barre.',
       ],
     },
   },

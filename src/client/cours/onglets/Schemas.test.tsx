@@ -5,11 +5,12 @@ import type { PointDeSchema } from '../../../domaine/contenu/modele.js';
 import { coursServiDeTest } from '../../../domaine/cours/cours.fixture.js';
 import type { ModuleServiDe } from '../../../domaine/cours/prepare.js';
 import type { CoursServi } from '../../../domaine/cours/servi.js';
+import { reponseDeTest } from '../../../domaine/evenements.fixture.js';
 import { AllerRetour, contexteDeTest, rendreDansUnCoursVivant } from '../contexte-cours.fixture.js';
 import type { ContexteCours } from '../contexte-cours.js';
 import type { Preferences } from '../preferences.js';
 import { TEXTES_COURS } from '../textes-cours.js';
-import { boutons, progression, texteDe, touche } from './onglets.fixture.js';
+import { boutons, groupesDe, progression, texteDe, touche } from './onglets.fixture.js';
 import { Schemas } from './Schemas.js';
 
 afterEach(cleanup);
@@ -444,5 +445,33 @@ describe('Schemas', () => {
     rendreDansUnCoursVivant(<Schemas />, contexteDe('lernen', { cours: coursSansPoint() }));
     expect(document.querySelector('.study svg.sv')).not.toBeNull();
     expect(document.querySelectorAll('.study ol li')).toHaveLength(0);
+  });
+
+  it('schemas_par_etape_un_optgroup_par_etape_et_une_marque_sur_le_schema_su', () => {
+    const cours = {
+      ...coursAvecDeuxSchemas(),
+      planning: { etapes: [{ titre: 'Woche 1', seance: '2026-10-10', modules: [AUTRE_SCHEMA] }] },
+    } as CoursServi;
+    // Tous les points du premier schéma sont sus : il porte la marque.
+    const sus = POINTS.map(({ id }, n) =>
+      reponseDeTest(n + 1, id, true, '2026-10-12T08:00:00.000Z'),
+    );
+    const contexte = contexteDeTest({ cours, evenements: sus });
+    rendreDansUnCoursVivant(<Schemas />, contexte);
+
+    const choix = screen.getByLabelText(t.schemas_choix) as HTMLSelectElement;
+    const premier = schemaDeTest(coursServiDeTest()).titre;
+    expect(groupesDe(choix)).toEqual([
+      ['Woche 1', ['Das zweite Organ']],
+      [t.liste_autres, [`${premier} ✓`]],
+    ]);
+    expect(choix.value).toBe(SCHEMA);
+  });
+
+  it('schemas_sans_planning_la_liste_reste_plate', () => {
+    rendreDansUnCoursVivant(<Schemas />, contexteDe('benennen', { cours: coursAvecDeuxSchemas() }));
+    const choix = screen.getByLabelText(t.schemas_choix) as HTMLSelectElement;
+    expect(groupesDe(choix)).toEqual([]);
+    expect(Array.from(choix.options).map((o) => o.value)).toEqual([SCHEMA, AUTRE_SCHEMA]);
   });
 });

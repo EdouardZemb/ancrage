@@ -805,6 +805,31 @@ describe('Cartes par manuel', () => {
     expect(screen.getByText('Begriff · Begriff → Bedeutung · Kap. 1')).toBeTruthy();
   });
 
+  it('cartes_par_etape_un_optgroup_par_etape_et_une_marque_sur_le_chapitre_su', () => {
+    // Le planning range les chapitres (U1, partie D) : l'étape 2 d'abord, comme il l'écrit.
+    const cours = {
+      ...coursServiDeTest(),
+      planning: {
+        etapes: [
+          { titre: 'Woche 1', seance: '2026-10-10', modules: [CHAPITRE_2] },
+          { titre: 'Woche 2', seance: '2026-10-24', modules: [CHAPITRE_1] },
+        ],
+      },
+    } as CoursServi;
+    // Toutes les cartes du chapitre 2 sont sues, dans chaque sens : il porte la marque.
+    const sues = contexteDeTest({ cours })
+      .cours.unites.filter((unite) => unite.module === CHAPITRE_2)
+      .map((unite, n) => reponseDeTest(n + 1, unite.id, true, '2026-10-12T08:00:00.000Z'));
+    rendreDansUnCoursVivant(<Cartes />, contexteDeTest({ cours, evenements: sues }));
+
+    const choix = screen.getByLabelText(t.choix_chapitre) as HTMLSelectElement;
+    expect(groupesDe(choix)).toEqual([
+      ['Woche 1', ['2 · Vorsilben ✓']],
+      ['Woche 2', ['1 · Anfangskapitel']],
+    ]);
+    expect(optionsHorsGroupes(choix)).toEqual([['tous', 'Alle Kapitel']]);
+  });
+
   it('cartes_par_manuel_un_optgroup_dans_l_ordre_du_livre', () => {
     const contexte = contexteAvecManuels(coursAvecManuels(), CHAPITRE_1);
     rendreDansUnCoursVivant(<Cartes />, contexte);

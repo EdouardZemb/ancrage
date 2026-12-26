@@ -216,10 +216,13 @@ function CoursOuvert(props: {
   );
 
   const [preferences, setPreferences] = useState<Preferences>(() =>
-    lirePreferences(personne, cours),
+    lirePreferences(personne, cours, progression.aujourdhui),
   );
   // Un contenu nouveau peut ne plus connaître un choix gardé : on le relit.
-  useEffect(() => setPreferences(lirePreferences(personne, cours)), [personne, cours]);
+  useEffect(
+    () => setPreferences(lirePreferences(personne, cours, progression.aujourdhui)),
+    [personne, cours, progression.aujourdhui],
+  );
   const changerPreferences = useCallback(
     (choisies: Preferences) => {
       setPreferences(choisies);

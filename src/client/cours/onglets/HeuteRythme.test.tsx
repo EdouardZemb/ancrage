@@ -271,7 +271,8 @@ it('la_petite_journee_vaut_aussi_dans_fortschritt_et_pour_ce_jour_seulement', ()
   // Vingt dues, aucune place pour les cinq neuves : elles sont pour demain.
   expect(lire('2026-10-17')).toContain(formater(t.vient_demain, { dues: 0, neues: 5 }));
   // Le lendemain, la journée est de nouveau entière : les cinq neuves sont pour ce jour-là.
-  expect(lire('2026-10-18')).toContain(t.vient_demain_rien);
+  // Elles reviennent le jour d'après, à leur premier retour (U1-D6).
+  expect(lire('2026-10-18')).toContain(formater(t.vient_demain, { dues: 5, neues: 0 }));
 });
 
 it.each<LangueDuCours>(['de', 'fr'])('dans_la_langue_du_cours_%s', (langue) => {

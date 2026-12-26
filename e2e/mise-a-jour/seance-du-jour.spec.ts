@@ -193,7 +193,9 @@ test('la_seance_du_jour_mele_les_types', async ({ page }) => {
     );
     const neuves = Math.min(NOUVELLES_PAR_JOUR - decouvertes, rythme - decouvertes);
     expect(compte.neues, 'cartes neuves').toBe(neuves);
-    expect(compte.faites).toBe(0);
+    // La ligne compte les réponses du jour, tous onglets confondus (U1, partie D) : les trois fautes,
+    // et les réponses justes que le hasard a données avant elles.
+    expect(compte.faites, 'réponses du jour').toBeGreaterThanOrEqual(fautes);
     file = compte.restantes;
     expect(file, 'file de la séance').toBe(Math.min(TAILLE_DE_SEANCE, fautes + neuves));
     // Le compte à rebours, sur l'écran de la séance : l'exemple a un `examen`.

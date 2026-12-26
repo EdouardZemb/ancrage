@@ -194,7 +194,8 @@ it('les_minutes_viennent_du_rythme_de_la_personne', () => {
     cours,
     preferences,
   });
-  expect(page()).toContain('Morgen: etwa 0 zum Wiederholen und 10 neu. Das dauert etwa 3 Min.');
+  // Les quinze d'aujourd'hui reviennent demain, à leur premier retour (U1-D6).
+  expect(page()).toContain('Morgen: etwa 15 zum Wiederholen und 10 neu. Das dauert etwa 8 Min.');
 });
 
 it.each<LangueDuCours>(['de', 'fr'])('dans_la_langue_du_cours_%s', (langue) => {

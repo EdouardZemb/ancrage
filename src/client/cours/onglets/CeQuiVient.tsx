@@ -16,6 +16,7 @@ import {
 import { useCours } from '../contexte-cours.js';
 import { usePlanningDuCours } from '../planning-du-cours.js';
 import { useTempsChoisi } from '../portion-du-cours.js';
+import { premierRetourDuCours } from '../premier-retour.js';
 import { formater, formatsDuCours } from '../textes-cours.js';
 
 interface Journee {
@@ -38,16 +39,32 @@ function usePrevision({ jours, reste, prevues }: Journee) {
   );
   const { capacite } = useTempsChoisi(jours);
   const { but } = preferences.rythme;
+  // Le premier retour des cartes neuves prévues, compté par la prévision (U1-D6).
+  const premierRetour = useMemo(() => premierRetourDuCours(cours, aujourdhui), [cours, aujourdhui]);
   const { jours: vient, manquent } = useMemo(
     () =>
       prevision(
-        { posables: posablesDuCours(cours), etats, aujourdhui, jours, reste, libre },
+        { posables: posablesDuCours(cours), etats, aujourdhui, jours, reste, libre, premierRetour },
         cours,
         { chapitre, sens },
         { but, capacite, prevues: new Set(prevues.map(({ id }) => id)) },
         lu,
       ),
-    [cours, etats, aujourdhui, jours, reste, libre, chapitre, sens, but, capacite, prevues, lu],
+    [
+      cours,
+      etats,
+      aujourdhui,
+      jours,
+      reste,
+      libre,
+      premierRetour,
+      chapitre,
+      sens,
+      but,
+      capacite,
+      prevues,
+      lu,
+    ],
   );
   const effort = useMemo(
     () =>

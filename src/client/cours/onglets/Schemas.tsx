@@ -13,6 +13,7 @@ import type { ModuleServiDe } from '../../../domaine/cours/prepare.js';
 import type { ModeDeReponse } from '../../../domaine/journal/evenement.js';
 import { reussis } from '../../../domaine/progression/statistiques.js';
 import { tacheDeSchema } from '../../../domaine/seances/schemas.js';
+import { OptionsParEtape } from '../composants-cours.js';
 import { useCours } from '../contexte-cours.js';
 import { DessinSchema } from '../DessinSchema.js';
 import type { Preferences } from '../preferences.js';
@@ -101,11 +102,17 @@ function SchemaChoisi(props: { schema: ModuleServiDe<'schema'> }) {
           value={schema.id}
           onChange={(e) => choisir({ schema: e.currentTarget.value })}
         >
-          {cours.schemas.map((chacun) => (
-            <option key={chacun.id} value={chacun.id}>
-              {chacun.titre}
-            </option>
-          ))}
+          <OptionsParEtape
+            elements={cours.schemas}
+            nom={(chacun) => chacun.titre}
+            su={(chacun) =>
+              chacun.points.length > 0 &&
+              reussis(
+                chacun.points.map(({ id }) => id),
+                etats,
+              ) === chacun.points.length
+            }
+          />
         </select>
         <select
           aria-label={t.choix_exercice}

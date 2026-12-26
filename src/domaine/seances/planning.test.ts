@@ -9,7 +9,9 @@ import {
   lirePlanning,
   modulesFermes,
   ouvertureDe,
+  parEtape,
   planningDuCours,
+  premierDeLEtapeEnCours,
 } from './planning.js';
 
 /* Données factices, écrites à la main (invariant 7). */
@@ -251,4 +253,60 @@ it('jours_avant_examen_compte_jusqu_au_jour_de_l_examen', () => {
   for (const [examen, attendu] of cas) {
     expect(joursAvantExamen(examen, AUJOURDHUI), String(examen)).toBe(attendu);
   }
+});
+
+/* Une liste rangée par étape (U1, partie D). */
+
+const ids = (liste: readonly string[]) => liste.map((id) => ({ id }));
+
+it('par_etape_range_dans_l_ordre_des_etapes_et_garde_le_reste_a_la_fin', () => {
+  const planning: Planning = {
+    etapes: [
+      { titre: 'Woche 1', seance: '2030-03-04', genre: 'cours', modules: ['m1', 'm3'] },
+      { titre: 'Leer', seance: '2030-03-05', genre: 'cours', modules: ['zz'] },
+      { titre: 'Woche 2', seance: '2030-03-11', genre: 'cours', modules: ['m2'] },
+      // Une révision reprend des modules déjà rangés : son groupe, vide, ne se montre pas.
+      { titre: 'Wiederholung', seance: '2030-03-18', genre: 'revision', modules: ['m1', 'm2'] },
+    ],
+  };
+  // La liste garde son ordre dans chaque groupe ; `m9`, qu'aucune étape ne cite, vient à la fin.
+  const groupes = parEtape(planning, DEPART, '2030-03-10', ids(['m3', 'm9', 'm2', 'm1']));
+  expect(groupes).toEqual([
+    { titre: 'Woche 1', ouverte: true, elements: ids(['m3', 'm1']) },
+    { titre: 'Woche 2', ouverte: false, elements: ids(['m2']) },
+    { ouverte: true, elements: ids(['m9']) },
+  ]);
+  // Le jour de la séance, l'étape est ouverte.
+  expect(parEtape(planning, DEPART, '2030-03-11', ids(['m2']))).toEqual([
+    { titre: 'Woche 2', ouverte: true, elements: ids(['m2']) },
+  ]);
+  expect(parEtape(planning, DEPART, '2030-03-10', [])).toEqual([]);
+});
+
+it('par_etape_d_un_planning_relatif_suit_le_depart', () => {
+  const groupes = (jour: string) =>
+    parEtape(PLANNING_RELATIF, DEPART, jour, ids(['m1', 'm2', 'm3', 'm4'])).map((g) => g.ouverte);
+  expect(new Set(groupes(DEPART)).size).toBe(2);
+  expect(groupes('2030-03-18').every(Boolean)).toBe(true);
+});
+
+it('le_premier_de_l_etape_en_cours_est_celui_de_la_derniere_etape_ouverte', () => {
+  const groupe = (titre: string | undefined, ouverte: boolean, liste: string[]) => ({
+    ...(titre === undefined ? {} : { titre }),
+    ouverte,
+    elements: ids(liste),
+  });
+  expect(
+    premierDeLEtapeEnCours([
+      groupe('Woche 1', true, ['m1']),
+      groupe('Woche 2', true, ['m2', 'm3']),
+      groupe('Woche 3', false, ['m4']),
+      // Le reste, sans titre, n'est pas une étape.
+      groupe(undefined, true, ['m9']),
+    ]),
+  ).toEqual({ id: 'm2' });
+  // Aucune étape ouverte, ou aucune étape : rien.
+  expect(premierDeLEtapeEnCours([groupe('Woche 3', false, ['m4'])])).toBeUndefined();
+  expect(premierDeLEtapeEnCours([groupe(undefined, true, ['m9'])])).toBeUndefined();
+  expect(premierDeLEtapeEnCours([])).toBeUndefined();
 });

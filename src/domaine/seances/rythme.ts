@@ -1,5 +1,6 @@
 import type { Sens } from '../cartes/unites.js';
 import type { Planning } from '../contenu/modele.js';
+import { AUCUN_JOUR_LIBRE, type JoursLibres } from '../journal/absences.js';
 import { ajouterJours, joursEntre } from '../journal/temps.js';
 import { modulesFermes, ouvertureDe } from './planning.js';
 
@@ -75,7 +76,19 @@ export function horizonDuRythme(
   return compte ? borne : horizon;
 }
 
-/** ⌈neuvesAuMatin / J⌉, `J` d'au moins un jour (B-D3). */
-export function rythmeDuJour(neuvesAuMatin: number, aujourdhui: string, horizon: string): number {
-  return Math.ceil(neuvesAuMatin / Math.max(1, joursEntre(aujourdhui, horizon)));
+/**
+ * ⌈neuvesAuMatin / J⌉, `J` d'au moins un jour (B-D3) : les jours d'aujourd'hui, compris, à l'horizon,
+ * exclu, sans les jours libres ni ceux d'une pause (M24-D5).
+ */
+export function rythmeDuJour(
+  neuvesAuMatin: number,
+  aujourdhui: string,
+  horizon: string,
+  libre: JoursLibres = AUCUN_JOUR_LIBRE,
+): number {
+  let jours = 0;
+  for (let jour = aujourdhui; jour < horizon; jour = ajouterJours(jour, 1)) {
+    if (!libre(jour)) jours++;
+  }
+  return Math.ceil(neuvesAuMatin / Math.max(1, jours));
 }

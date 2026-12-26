@@ -76,8 +76,9 @@ export function neuvesDuBut<U extends { module: string; sens: Sens }>(
   if (but === 'cours') {
     return { neuves: dansLaPlace(etape), aCote: autres.filter(estNeuve).length };
   }
-  const examenAVenir = lu.examen !== undefined && lu.examen > jour ? lu.examen : horizon;
-  const retard = part(autres, examenAVenir);
+  // Sans examen, ou l'examen passé : l'horizon.
+  const examen = lu.examen ?? horizon;
+  const retard = part(autres, examen > jour ? examen : horizon);
   return { neuves: dansLaPlace([...etape, ...retard]), aCote: 0 };
 }
 

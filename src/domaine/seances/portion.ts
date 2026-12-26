@@ -219,7 +219,7 @@ export function prevision(
       : neuvesDuBut(unites, estNeuve, () => 0, jour, lu, { but, place, plafond: parSeance }).neuves;
 
   const fin = lu === undefined ? aujourdhui : finDeLEtape(lu, aujourdhui);
-  const cites = new Set(lu === undefined ? [] : etapeEnCours(lu, aujourdhui)?.modules);
+  const cites = new Set(lu && etapeEnCours(lu, aujourdhui)?.modules);
   const resteALaFin = () =>
     unites.filter((unite) => cites.has(unite.module) && estNeuve(unite)).length;
 

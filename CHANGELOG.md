@@ -10,6 +10,20 @@ Les entrées d'avant le lot S3 racontent des lots passés dans le dépôt d'orig
 données : leurs renvois `ancrage-donnees#NNN` désignent ses issues, qui y restent, et leurs chemins
 `instance/…` sont ceux d'alors.
 
+## Lot U1 — 2026-12-26
+
+Le lot U1 reprend dix gênes relevées en essayant l'application à la taille d'un téléphone (ancrage#257).
+Ses décisions sont dans `docs/conception/lot-u1.md` :
+- un trou de fiche à banque de mots se remplit par une liste, et les réglages du jour disent ce que le
+  choix donne (U1-D1 à U1-D4) ;
+- une série entamée réduit l'en-tête du cours à une ligne (U1-D5) ;
+- la correction d'une fiche dit les fautes par étape, peut ne montrer qu'elles, et propose de les refaire
+  dès le haut de la page ;
+- la prévision compte le premier retour des cartes neuves, l'examen blanc se lance en tête d'écran, les
+  listes se rangent par étape et marquent ce qui est su, la ligne de « Heute » compte les réponses du
+  jour (U1-D6, U1-D8, U1-D9) ;
+- chaque écran a son titre de page (U1-D10).
+
 ## Lot M24 — 2026-12-26
 
 Le lot M24 laisse une personne annoncer un jour libre par semaine, ou une pause de 14 jours au plus

@@ -17,7 +17,7 @@ fait en français.
 Ce dépôt porte le code d'ancrage depuis la scission (lot S3, ancrage-donnees#186) : il est né le
 07/11/2026 d'un seul commit, d'après `modele-projet`, de nature `code` (M-0006). L'instance (le
 cours, les valeurs, l'hôte, les secrets chiffrés) vit au dépôt de données, `ancrage-donnees`. Ce que
-chaque lot a livré, du lot 1a au lot E1, est dans le journal, [`CHANGELOG.md`](CHANGELOG.md) ; ses
+chaque lot a livré, du lot 1a au lot U1, est dans le journal, [`CHANGELOG.md`](CHANGELOG.md) ; ses
 décisions numérotées, dans `docs/conception/lot-<n>.md`.
 
 **Ce qui est en service.**
@@ -32,16 +32,15 @@ décisions numérotées, dans `docs/conception/lot-<n>.md`.
 l'enseignante est donné, et le cours est ouvert à la classe sans relecture préalable, par la
 dérogation écrite dans son manifeste (invariant 9). L'application sert sur Android et sur iPhone.
 
-**La dernière chose faite** est le lot M24 (ancrage#251) : une personne annonce un jour libre par semaine
-ou une pause, et l'effort se répartit sur les autres jours. Il est sur le staging, et ne s'étiquette
-qu'une fois la `v0.30.1` en prod (ADR-0018). Avant lui, la `v0.30.0` porte les lots M22 (le but et le temps
-par jour, ancrage#242) et M23 (une fiche corrigée se remplit d'abord en entier, ancrage#241) ; la `v0.30.1`
-corrige le temps au départ (M22-D9). La `v0.29.0` porte les lots M20 (la portion du jour,
-ancrage#234), E1 (l'écoute, ancrage#226), M21 (ancrage#224) et M19 (la dernière révision avant l'examen,
-ancrage#230). Les treize lots en prod depuis la `v0.27.0` (F2, signaler, L1, V1, M13 à M18, AD1 à AD3)
-sont clos. Un lot au changement visible complète la dernière entrée de `src/client/nouveautes.ts`, ou en
-ajoute une si elle est déjà en prod. L'essai du lot P1 (ancrage#35), l'accueil d'une personne qui a
-plusieurs cours, reste à faire au téléphone, sur le staging.
+**La dernière chose faite** est le lot U1 (ancrage#257) : dix gênes de l'interface à l'usage, des fiches
+à trous à l'en-tête réduit en séance, aux listes par étape et aux titres de page. Il est sur le staging,
+avec le lot M24 (ancrage#251, un jour libre ou une pause annoncés) : la prochaine étiquette les portera
+tous deux, la `v0.30.1` étant en prod (ADR-0018). La `v0.30.0` porte les lots M22 (le but et le temps par jour,
+ancrage#242) et M23 (une fiche corrigée se remplit d'abord en entier, ancrage#241) ; la `v0.30.1` corrige
+le temps au départ (M22-D9). La `v0.29.0` porte les lots M20, E1, M21 et M19. Les lots en prod depuis la
+`v0.27.0` sont clos. Un lot au changement visible complète la dernière entrée de
+`src/client/nouveautes.ts`, ou en ajoute une si elle est déjà en prod. L'essai du lot P1 (ancrage#35),
+l'accueil d'une personne qui a plusieurs cours, reste à faire au téléphone, sur le staging.
 
 **La prochaine** est à choisir dans la milestone « Les fiches de la semaine » : le contenu du quiz calibré
 (ancrage-donnees#308), les Units 7 à 22 (ancrage-donnees#93), que la compétence `/feuille` du dépôt de

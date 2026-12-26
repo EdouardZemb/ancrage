@@ -53,6 +53,7 @@ export function Quiz() {
     changerPreferences,
     hasard,
     useEtatDOnglet,
+    useEnSeance,
   } = useCours();
   const { chapitre, sens } = preferences.quiz;
   // Le sens ne joue pas sur une feuille : le changer ne relance pas la série (F2-D7).
@@ -95,6 +96,7 @@ export function Quiz() {
   };
   const demarrer = (): Serie => ({ cle, faites: 0, justes: 0, question: tirer() });
   const [courante, setCourante] = useEtatDOnglet<Serie>('quiz', demarrer, serieCommencee);
+  useEnSeance(serieCommencee(courante));
   // Un autre chapitre ou un autre sens : on recommence.
   let serie = courante;
   if (courante.cle !== cle) serie = demarrer();

@@ -186,6 +186,9 @@ export function Feuilles() {
     rang: number;
     rend?: boolean;
   } | null>(CLE_REMPLIR, () => null);
+  // Une fiche qu'on remplit ou qu'on déroule prend l'écran (U1-D5).
+  const { useEnSeance } = useCours();
+  useEnSeance(remplie !== null || deroule !== null);
   const [rendues, setRendues] = useEtatDOnglet<{
     fiche: string;
     elements: SaisiesDeFiche['elements'];

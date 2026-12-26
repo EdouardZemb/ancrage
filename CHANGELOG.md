@@ -10,6 +10,15 @@ Les entrées d'avant le lot S3 racontent des lots passés dans le dépôt d'orig
 données : leurs renvois `ancrage-donnees#NNN` désignent ses issues, qui y restent, et leurs chemins
 `instance/…` sont ceux d'alors.
 
+## Lot M22 — 2026-12-26
+
+Le lot M22 fait suivre à « Heute » l'effort qu'il faut pour être à jour à chaque cours, dans la limite
+du temps que la personne se donne (ancrage#242). Ses décisions sont dans `docs/conception/lot-m22.md` :
+- les cartes neuves du jour viennent de l'étape en cours, au rythme qui la finit avant la suivante ; un
+  réglage y ajoute le retard, un autre fixe le temps au plus (M22-D1 à M22-D4) ;
+- l'écran dit ce qui manquera si ce temps ne suffit pas (M22-D5) ;
+- « Heute wenig Zeit » borne la journée à 20 éléments (M22-D6).
+
 ## Lot M23 — 2026-12-26
 
 Le lot M23 fait remplir une fiche en entier avant d'en montrer la correction (ancrage#241). Ses

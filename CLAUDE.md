@@ -32,17 +32,15 @@ décisions numérotées, dans `docs/conception/lot-<n>.md`.
 l'enseignante est donné, et le cours est ouvert à la classe sans relecture préalable, par la
 dérogation écrite dans son manifeste (invariant 9). L'application sert sur Android et sur iPhone.
 
-**La dernière chose faite** est le lot M23 (ancrage#241) : une fiche corrigée se remplit d'abord en
-entier, et sa correction ne se voit qu'après « Abgeben » ; il est sur le staging. Avant lui, le lot M20
-(ancrage#234) : après une pause, « Heute » donne une portion, et l'application montre les sept jours à
-venir ; le lot E1 (ancrage#226) : depuis « Heute », une séance de cartes déjà vues s'écoute, écran
-verrouillé et sans réseau ; le lot M21 (ancrage#224) : dans une fiche ouverte, on va d'une étape à
-l'autre sans rien perdre ; et le lot M19 (ancrage#230) : la dernière révision de chaque carte vue
-s'étale sur les trois semaines d'avant l'examen, au lieu du mur de la veille. Les treize lots en prod
-depuis la `v0.27.0` (F2, signaler, L1, V1, M13 à M18, AD1 à AD3) sont clos. Un lot au changement visible
-complète la dernière entrée de `src/client/nouveautes.ts`, ou en ajoute une si elle est déjà en prod.
-L'essai du lot P1 (ancrage#35), l'accueil d'une personne qui a plusieurs cours, reste à faire au
-téléphone, sur le staging.
+**La dernière chose faite** est le lot M22 (ancrage#242) : « Heute » donne les cartes neuves qu'il faut
+pour être à jour à chaque cours, et la personne règle son but et son temps par jour. Avant lui, le lot
+M23 (ancrage#241) : une fiche corrigée se remplit d'abord en entier. Tous deux sont sur le staging, et
+attendent l'étiquette qui suit la `v0.29.0`. Celle-ci porte les lots M20 (la portion du jour,
+ancrage#234), E1 (l'écoute, ancrage#226), M21 (ancrage#224) et M19 (la dernière révision avant l'examen,
+ancrage#230). Les treize lots en prod depuis la `v0.27.0` (F2, signaler, L1, V1, M13 à M18, AD1 à AD3)
+sont clos. Un lot au changement visible complète la dernière entrée de `src/client/nouveautes.ts`, ou en
+ajoute une si elle est déjà en prod. L'essai du lot P1 (ancrage#35), l'accueil d'une personne qui a
+plusieurs cours, reste à faire au téléphone, sur le staging.
 
 **La prochaine** est à choisir dans la milestone « Les fiches de la semaine » : le contenu du quiz calibré
 (ancrage-donnees#308), les Units 7 à 22 (ancrage-donnees#93), que la compétence `/feuille` du dépôt de

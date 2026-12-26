@@ -14,6 +14,7 @@ import { nomDuChapitre } from '../../../domaine/cours/manuels.js';
 import type { CoursPrepare } from '../../../domaine/cours/prepare.js';
 import { planningDuCours } from '../../../domaine/seances/planning.js';
 import { useCours } from '../contexte-cours.js';
+import { useOuvrirLesCartes } from '../ouvrir-les-cartes.js';
 import { AideDeLElement } from '../questions/AideEtMarque.js';
 import { formater } from '../textes-cours.js';
 
@@ -27,7 +28,13 @@ function lieuxDesModules(cours: CoursPrepare): ReadonlyMap<string, string> {
     cours.chapitres.map((chapitre) => {
       const etape = etapes.find(({ modules }) => modules.includes(chapitre.id));
       const nom = nomDuChapitre(chapitre);
-      return [chapitre.id, etape === undefined ? nom : `${nom} · ${etape.titre}`];
+      if (etape === undefined) return [chapitre.id, nom];
+      // Le nom d'un chapitre peut finir par ce qui ouvre le titre de son étape (« … · Unit 2 », puis
+      // « Unit 2 – … ») : ce morceau ne s'écrit qu'une fois (U1, partie C).
+      const morceaux = nom.split(' · ');
+      const dernier = morceaux.at(-1) as string;
+      const debut = etape.titre.startsWith(dernier) ? morceaux.slice(0, -1) : morceaux;
+      return [chapitre.id, [...debut, etape.titre].join(' · ')];
     }),
   );
 }
@@ -42,6 +49,7 @@ function AutresEcritures(props: { unite: UniteDeCarte }) {
 export function Recherche() {
   const { cours, t, useEtatDOnglet } = useCours();
   const [saisie, setSaisie] = useEtatDOnglet('recherche', () => '');
+  const ouvrirLesCartes = useOuvrirLesCartes();
   const champ = useRef<HTMLInputElement>(null);
   // Le clavier s'ouvre avec l'écran, sauf au retour sur des résultats, qu'il cacherait.
   useLayoutEffect(() => {
@@ -104,6 +112,9 @@ export function Recherche() {
               <AutresEcritures unite={unite} />
               <AideDeLElement aide={aideDeLUnite(unite, cours.unites)} />
               <span class="meta">{lieux.get(unite.module)}</span>
+              <button type="button" class="small-btn" onClick={() => ouvrirLesCartes(unite.module)}>
+                {t.apercu_lernen}
+              </button>
             </li>
           ))}
         </ul>

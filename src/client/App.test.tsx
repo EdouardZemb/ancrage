@@ -1100,10 +1100,16 @@ describe('compte (1e-D4, 1e-D5, 1e-D6)', () => {
     const champ = await screen.findByRole('textbox', { name: de.nom_affiche });
     // Vide, trop long (41 points de code), ou avec un caractère invisible : la règle du serveur,
     // appliquée avant la requête.
-    for (const nom of ['   ', 'a'.repeat(41), 'Bad​Name']) {
+    // Trop long, le refus dit aussi de combien (U1, partie C).
+    const refus = [
+      ['   ', de.nom_requis],
+      ['a'.repeat(43), `${de.nom_requis} Dieser Name hat 43 Zeichen: 3 zu viel.`],
+      ['Bad​Name', de.nom_requis],
+    ];
+    for (const [nom, message] of refus) {
       fireEvent.input(champ, { target: { value: nom } });
       fireEvent.click(screen.getByRole('button', { name: de.enregistrer }));
-      expect((await screen.findByRole('alert')).textContent).toBe(de.nom_requis);
+      await waitFor(() => expect(screen.getByRole('alert').textContent).toBe(message));
     }
 
     expect(serveur.appels).toEqual([]);

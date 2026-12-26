@@ -94,7 +94,28 @@ it('un_resultat_montre_le_terme_la_definition_l_aide_le_chapitre_et_l_etape', ()
     `${t.aide_titre}reimt sich auf Welle${t.aide_confusion} Sieb – zum Trennen`,
     // La première étape qui nomme le chapitre.
     '7 · Küche · Woche 1',
+    t.apercu_lernen,
   ]);
+});
+
+it('une_etape_que_le_chapitre_nomme_deja_ne_s_ecrit_qu_une_fois', () => {
+  // Le nom du chapitre finit par ce qui ouvre le titre de l'étape : ce morceau ne se redit pas.
+  const etape = { titre: 'Küche – Geräte und Besteck', semaine: 1, modules: [CHAPITRE_1] };
+  rendre(coursDe(CARTES, { etapes: [etape] }));
+  taper('sieb');
+  expect(resultats()[0].querySelector('.meta:last-of-type')?.textContent).toBe(
+    '7 · Küche – Geräte und Besteck',
+  );
+});
+
+it('un_resultat_ouvre_son_chapitre_dans_les_cartes', () => {
+  const contexte = rendre();
+  taper('sieb');
+  fireEvent.click(screen.getByRole('button', { name: t.apercu_lernen }));
+  expect(contexte.changerPreferences).toHaveBeenCalledWith(
+    expect.objectContaining({ cartes: expect.objectContaining({ chapitre: CHAPITRE_1 }) }),
+  );
+  expect(contexte.aller).toHaveBeenCalledWith('cartes');
 });
 
 it('sans_planning_le_chapitre_seul_et_sans_aide_rien', () => {
@@ -105,6 +126,7 @@ it('sans_planning_le_chapitre_seul_et_sans_aide_rien', () => {
   expect([...resultats()[0].children].map((ligne) => ligne.textContent)).toEqual([
     'Siebzum Trennen',
     '7 · Küche',
+    t.apercu_lernen,
   ]);
 });
 

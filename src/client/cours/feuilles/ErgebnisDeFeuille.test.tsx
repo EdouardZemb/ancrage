@@ -7,6 +7,7 @@ import {
   coursServiDeTest,
 } from '../../../domaine/cours/cours.fixture.js';
 import type { ModuleServiDe } from '../../../domaine/cours/prepare.js';
+import { NE_SAIT_PAS } from '../../../domaine/feuilles/saisies.js';
 import { contexteDeTest, rendreDansLeCours, reponseDeTest } from '../contexte-cours.fixture.js';
 import { formater, TEXTES_COURS } from '../textes-cours.js';
 import { ErgebnisDeFeuille } from './ErgebnisDeFeuille.js';
@@ -49,6 +50,99 @@ function ligne(container: Element, enonce: string): HTMLElement {
 const verdict = (li: Element): string => li.querySelector('.pill')?.textContent ?? '';
 
 describe('ErgebnisDeFeuille', () => {
+  /** La vue de la fiche d'essai, avec les propriétés de plus. */
+  function afficherAvec(props: Partial<Parameters<typeof ErgebnisDeFeuille>[0]>) {
+    const contexte = contexteDeTest({ evenements: REPONSES, cours: coursServiDeTest() });
+    const unit1 = contexte.cours.feuilles.find(
+      ({ id }) => id === 'fe000001',
+    ) as ModuleServiDe<'feuille'>;
+    return rendreDansLeCours(
+      <ErgebnisDeFeuille feuille={unit1} retour={vi.fn()} {...props} />,
+      contexte,
+    );
+  }
+
+  it('les_etapes_de_la_correction_disent_leurs_fautes_et_y_menent', () => {
+    // Une faute au journal (fb000008) : une seule des huit étapes la porte, et son bouton y mène.
+    const { container } = afficherAvec({});
+    const etapes = within(screen.getByRole('navigation', { name: t.feuilles_etapes })).getAllByRole(
+      'button',
+    );
+    expect(etapes).toHaveLength(8);
+    const avecFaute = etapes.filter((b) => !b.getAttribute('aria-label')?.endsWith(', 0 Fehler'));
+    expect(avecFaute).toHaveLength(1);
+    expect(avecFaute[0].getAttribute('aria-label')).toMatch(/^Schritt \d von 8, 1 Fehler$/);
+    expect(avecFaute[0].querySelector('.fautes')?.textContent).toBe('1');
+    expect(etapes.filter((b) => b.querySelector('.fautes') !== null)).toHaveLength(1);
+
+    fireEvent.click(avecFaute[0]);
+    const consigne = document.activeElement as HTMLElement;
+    expect(consigne.classList.contains('consigne')).toBe(true);
+    expect(consigne.closest('.tache')?.querySelector('.pill.ko')).not.toBeNull();
+    expect(container.querySelectorAll('.tache')).toHaveLength(8);
+  });
+
+  it('la_correction_peut_ne_montrer_que_les_fautes', () => {
+    const { container } = afficherAvec({});
+    expect(container.querySelectorAll('li.element')).toHaveLength(13);
+    fireEvent.click(screen.getByRole('checkbox', { name: t.feuilles_ergebnis_nur_fehler }));
+    // La seule faute, dans sa tâche : les autres tâches et les autres lignes sont retirées.
+    expect(container.querySelectorAll('li.element')).toHaveLength(1);
+    expect(container.querySelectorAll('.tache')).toHaveLength(1);
+    expect(verdict(container.querySelector('li.element') as Element)).toMatch(/^Falsch/);
+    fireEvent.click(screen.getByRole('checkbox', { name: t.feuilles_ergebnis_nur_fehler }));
+    expect(container.querySelectorAll('li.element')).toHaveLength(13);
+  });
+
+  it('sans_faute_le_filtre_le_dit', () => {
+    const contexte = contexteDeTest({ evenements: [], cours: coursServiDeTest() });
+    const unit1 = contexte.cours.feuilles.find(
+      ({ id }) => id === 'fe000001',
+    ) as ModuleServiDe<'feuille'>;
+    const { container } = rendreDansLeCours(
+      <ErgebnisDeFeuille feuille={unit1} retour={vi.fn()} />,
+      contexte,
+    );
+    fireEvent.click(screen.getByRole('checkbox', { name: t.feuilles_ergebnis_nur_fehler }));
+    expect(container.querySelectorAll('.tache')).toHaveLength(0);
+    expect(screen.getByText(t.feuilles_ergebnis_keine_fehler)).toBeTruthy();
+  });
+
+  it('refaire_les_fautes_et_recommencer_sont_en_tete_et_en_fin', () => {
+    const refaire = vi.fn();
+    const recommencer = vi.fn();
+    afficherAvec({ refaire, recommencer });
+    const fautes = screen.getAllByRole('button', { name: t.feuilles_fehler });
+    const neuf = screen.getAllByRole('button', { name: t.feuilles_neu_beginnen });
+    expect(fautes).toHaveLength(2);
+    expect(neuf).toHaveLength(2);
+    fireEvent.click(fautes[1]);
+    fireEvent.click(neuf[0]);
+    expect(refaire).toHaveBeenCalledTimes(1);
+    expect(recommencer).toHaveBeenCalledTimes(1);
+    cleanup();
+
+    // Sans faute à refaire, le bouton n'est pas offert.
+    afficherAvec({ recommencer });
+    expect(screen.queryByRole('button', { name: t.feuilles_fehler })).toBeNull();
+  });
+
+  it('une_reponse_je_ne_sais_pas_se_dit_telle_quelle_sans_la_couleur_du_faux', () => {
+    const { container } = afficherAvec({
+      rendues: { fb000008: { valeur: NE_SAIT_PAS, saisiA: '2026-10-15T08:00:00.000Z' } },
+    });
+    const pastilles = [...container.querySelectorAll('.pill')].filter((p) =>
+      p.textContent?.startsWith(t.feuilles_weiss_nicht),
+    );
+    expect(pastilles).toHaveLength(1);
+    expect(pastilles[0].classList.contains('ko')).toBe(false);
+    expect(pastilles[0].classList.contains('offen')).toBe(true);
+    // Elle reste une faute pour le filtre et pour l'étape.
+    expect(container.querySelectorAll('.pill.ko')).toHaveLength(0);
+    fireEvent.click(screen.getByRole('checkbox', { name: t.feuilles_ergebnis_nur_fehler }));
+    expect(container.querySelectorAll('li.element')).toHaveLength(1);
+  });
+
   it('ergebnis_suit_l_ordre_de_la_fiche', () => {
     const { container } = afficher();
     expect(textes(container, '.tache .kind')).toEqual([

@@ -149,10 +149,16 @@ it('la_page_porte_les_memes_gestes_et_s_arrete_quand_on_veut', async () => {
   const ctx = contexte();
   const { aller, position } = await ecouter(ctx);
   aller(4);
+  // Avant la réponse, les deux boutons ne jugent rien : ils n'ont pas les couleurs du faux et du
+  // juste (U1, partie C). Après elle, ils les prennent.
+  const classe = (nom: string) => screen.getByRole('button', { name: nom }).className;
+  expect([classe(t.ecoute_repeter), classe(t.ecoute_reponse)]).toEqual(['neutre', 'neutre']);
   presser(t.ecoute_repeter);
   expect(position()).toBe(0);
   presser(t.ecoute_reponse);
-  fireEvent.click(await screen.findByRole('button', { name: t.cartes_su }));
+  await screen.findByRole('button', { name: t.cartes_su });
+  expect([classe(t.cartes_pas_su), classe(t.cartes_su)]).toEqual(['no', 'yes']);
+  fireEvent.click(screen.getByRole('button', { name: t.cartes_su }));
   expect(ctx.enregistrer).toHaveBeenCalledWith(A, true, 'retournee');
   presser(t.ecoute_beenden);
   await screen.findByText('1 gewusst · 0 nicht gewusst');

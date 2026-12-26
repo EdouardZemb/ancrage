@@ -10,6 +10,7 @@ import { useAction, useApp } from '../contexte.js';
 import { formater } from '../cours/textes-cours.js';
 import { demanderPasskey } from '../erreurs.js';
 import { marquerLesNouveautesVues } from '../nouveautes.js';
+import { refusDuNom } from '../refus-du-nom.js';
 import { naviguer } from '../routeur.js';
 import { avecSynchronisationsSuspendues } from '../session-locale.js';
 import { baseDeLaPage } from '../stockage/base-de-la-page.js';
@@ -112,7 +113,7 @@ function CreationDuCompte(props: { jeton: string }) {
           />
           {nomRefuse && (
             <p class="erreur" id="nom-affiche-erreur" role="alert">
-              {t.nom_requis}
+              {refusDuNom(t, nom)}
             </p>
           )}
 

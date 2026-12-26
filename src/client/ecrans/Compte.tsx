@@ -6,6 +6,7 @@ import { useAction, useApp, useChargement } from '../contexte.js';
 import { formater } from '../cours/textes-cours.js';
 import { ToutesLesNouveautes } from '../EncartNouveautes.js';
 import { signalerNom } from '../passkeys-signal.js';
+import { refusDuNom } from '../refus-du-nom.js';
 import { cheminDOuverture } from '../routeur.js';
 import { declarerSeance } from '../seance.js';
 import { LANGUES, type Langue } from '../textes.js';
@@ -161,7 +162,7 @@ export function Compte() {
           />
           {nomRefuse && (
             <p class="erreur" id="compte-nom-affiche-erreur" role="alert">
-              {t.nom_requis}
+              {refusDuNom(t, nom)}
             </p>
           )}
           <button type="submit" class="principal" disabled={occupe}>

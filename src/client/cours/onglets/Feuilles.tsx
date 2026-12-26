@@ -267,6 +267,8 @@ export function Feuilles() {
         retour={quitter}
         rendues={rendues?.fiche === vue.id ? rendues.elements : undefined}
         evaluer={reste ? () => commencer(vue, 'nouveaux') : undefined}
+        refaire={aDesErreurs(vue, dernieres) ? () => commencer(vue, 'erreurs') : undefined}
+        recommencer={() => commencer(vue, 'tout')}
       />
     );
   }

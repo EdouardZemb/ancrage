@@ -8,9 +8,12 @@
  * Il montre toujours l'explication de la bonne réponse, répondue ou non (lot M10).
  * Ouvert par « Abgeben » (ancrage#241), il reçoit ce qui vient d'être rendu, et le montre là où la
  * réponse n'est pas juste ; rien n'en est gardé, et une vue rouverte plus tard ne l'a plus.
+ * La barre des étapes dit les fautes de chaque tâche et y mène ; la vue peut ne montrer que les
+ * fautes ; « refaire les fautes » et « recommencer » sont en tête et en fin (U1, partie C). Une
+ * réponse « je ne sais pas » qu'on vient de rendre se dit telle quelle, sans la couleur du faux.
  */
 import { Fragment } from 'preact';
-import { useMemo } from 'preact/hooks';
+import { useMemo, useState } from 'preact/hooks';
 import { MARQUE_DE_TROU, morceauxDePhrase } from '../../../domaine/contenu/feuille.js';
 import type { Tache } from '../../../domaine/contenu/modele.js';
 import type { ModuleServiDe } from '../../../domaine/cours/prepare.js';
@@ -117,9 +120,14 @@ export function ErgebnisDeFeuille(props: {
   rendues?: SaisiesDeFiche['elements'];
   /** Juger ses réponses aux questions ouvertes, s'il en reste. */
   evaluer?: () => void;
+  /** Refaire les éléments faux, s'il y en a. */
+  refaire?: () => void;
+  /** Recommencer la fiche entière. */
+  recommencer?: () => void;
 }) {
-  const { feuille, retour, rendues, evaluer } = props;
+  const { feuille, retour, rendues, evaluer, refaire, recommencer } = props;
   const { cours, evenements, t } = useCours();
+  const [seulementFautes, setSeulementFautes] = useState(false);
   const resultats = useMemo(
     () => resultatsDeFeuille(feuille, dernieresReponsesDatees(evenements)),
     [feuille, evenements],
@@ -133,13 +141,33 @@ export function ErgebnisDeFeuille(props: {
         : 'feuilles_ergebnis_hinweis_quiz';
   const justes = elements.filter(({ derniere }) => derniere?.juste === true).length;
 
+  /** Les actions de la vue, en tête et en fin ; le focus va au retour de la tête. */
+  const actions = (enTete: boolean) => (
+    <div class="controls">
+      <button type="button" class="ghost" ref={enTete ? focaliser : undefined} onClick={retour}>
+        {t.feuilles_zurueck}
+      </button>
+      {refaire !== undefined && (
+        <button type="button" class="ghost" onClick={refaire}>
+          {t.feuilles_fehler}
+        </button>
+      )}
+      {recommencer !== undefined && (
+        <button type="button" class="ghost" onClick={recommencer}>
+          {t.feuilles_neu_beginnen}
+        </button>
+      )}
+    </div>
+  );
+  const fautesDe = (dernieres: (typeof resultats)[number]['elements']) =>
+    dernieres.filter(({ derniere }) => derniere?.juste === false).length;
+  const montrees = resultats.filter(
+    ({ elements: dernieres }) => !seulementFautes || fautesDe(dernieres) > 0,
+  );
+
   return (
     <section class="ergebnis">
-      <div class="controls">
-        <button type="button" class="ghost" ref={focaliser} onClick={retour}>
-          {t.feuilles_zurueck}
-        </button>
-      </div>
+      {actions(true)}
       <h2>{feuille.titre}</h2>
       <p class="meta">{formater(t.feuilles_score, { justes, total: elements.length })}</p>
       <p class="meta">{t[hinweis]}</p>
@@ -150,18 +178,50 @@ export function ErgebnisDeFeuille(props: {
           </button>
         </div>
       )}
-      {resultats.map(({ partie, tache, elements: dernieres }) => {
+      <nav class="etapes" aria-label={t.feuilles_etapes}>
+        {resultats.map(({ tache, elements: dernieres }, i) => {
+          const fautes = fautesDe(dernieres);
+          return (
+            <button
+              key={tache.id}
+              type="button"
+              class={fautes > 0 ? 'avec-fautes' : undefined}
+              disabled={seulementFautes && fautes === 0}
+              aria-label={`${formater(t.feuilles_aufgabe, { n: i + 1, total: resultats.length })}, ${formater(t.feuilles_ergebnis_fehler, { n: fautes })}`}
+              onClick={() => document.getElementById(`ergebnis-${tache.id}`)?.focus()}
+            >
+              {i + 1}
+              {fautes > 0 && <span class="fautes">{fautes}</span>}
+            </button>
+          );
+        })}
+      </nav>
+      <label class="choix">
+        <input
+          type="checkbox"
+          checked={seulementFautes}
+          onChange={(e) => setSeulementFautes(e.currentTarget.checked)}
+        />
+        {t.feuilles_ergebnis_nur_fehler}
+      </label>
+      {seulementFautes && montrees.length === 0 && (
+        <p class="meta">{t.feuilles_ergebnis_keine_fehler}</p>
+      )}
+      {montrees.map(({ partie, tache, elements: dernieres }) => {
         const idConsigne = `ergebnis-${tache.id}`;
         const derniere = new Map(dernieres.map((e) => [e.id, e.derniere]));
+        const lignes = lignesDeTache(tache, t).filter(
+          (ligne) => !seulementFautes || derniere.get(ligne.id)?.juste === false,
+        );
         return (
           <div key={tache.id} class="tache">
             <span class="kind">{partie}</span>
-            <p class="consigne" id={idConsigne}>
+            <p class="consigne" id={idConsigne} tabIndex={-1}>
               {tache.consigne}
             </p>
             {tache.genre === 'ouverte' && <p class="meta">{t.feuilles_ergebnis_selbst}</p>}
             <ul class="resultats" aria-labelledby={idConsigne}>
-              {lignesDeTache(tache, t).map((ligne) => {
+              {lignes.map((ligne) => {
                 const reponse = derniere.get(ligne.id) ?? null;
                 const datum =
                   reponse === null
@@ -190,6 +250,10 @@ export function ErgebnisDeFeuille(props: {
                       <span class="pill ok">
                         {formater(t.feuilles_ergebnis_richtig, { datum })}
                       </span>
+                    ) : rendues?.[ligne.id]?.valeur === NE_SAIT_PAS ? (
+                      <span class="pill offen">
+                        {formater(t.feuilles_ergebnis_weiss_nicht, { datum })}
+                      </span>
                     ) : (
                       <span class="pill ko">{formater(t.feuilles_ergebnis_falsch, { datum })}</span>
                     )}
@@ -201,11 +265,7 @@ export function ErgebnisDeFeuille(props: {
           </div>
         );
       })}
-      <div class="controls">
-        <button type="button" class="ghost" onClick={retour}>
-          {t.feuilles_zurueck}
-        </button>
-      </div>
+      {actions(false)}
     </section>
   );
 }

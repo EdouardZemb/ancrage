@@ -37,6 +37,11 @@ export function nomValide(brut: string, longueurMax: number): string | undefined
   return nom;
 }
 
+/** De combien de points de code le nom, après `trim`, dépasse `longueurMax` ; 0 s'il tient. */
+export function depassement(brut: string, longueurMax: number): number {
+  return Math.max(0, [...brut.trim()].length - longueurMax);
+}
+
 /** Le nom affiché après `trim`, s'il est valide ; `undefined` sinon. */
 export function nomAfficheValide(brut: string): string | undefined {
   return nomValide(brut, NOM_AFFICHE_MAX);

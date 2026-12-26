@@ -806,16 +806,17 @@ describe('EcranCours', () => {
   });
 
   it('en_seance_l_en_tete_se_reduit_et_garde_l_etat_de_l_enregistrement', async () => {
-    // Une série entamée dans l'onglet affiché : l'en-tête tient en une ligne (U1-D5). L'état de
+    // Une question dans l'onglet affiché : l'en-tête tient en une ligne (U1-D5). L'état de
     // l'enregistrement et la barre d'onglets restent ; un onglet sans série rend l'en-tête entier.
     cartesDirectes();
     const { ouvrir } = afficher('cartes');
     const reduit = () => document.querySelector('.cours')?.classList.contains('en-seance');
-    fireEvent.click(await screen.findByRole('button', { name: t.cartes_retourner }));
-    expect(reduit()).toBe(false);
-    fireEvent.click(await screen.findByRole('button', { name: t.cartes_su }));
-
+    // Dès la carte à l'écran, avant toute réponse : rien ne saute au premier geste.
+    await screen.findByRole('button', { name: t.cartes_retourner });
     await waitFor(() => expect(reduit()).toBe(true));
+    fireEvent.click(screen.getByRole('button', { name: t.cartes_retourner }));
+    fireEvent.click(await screen.findByRole('button', { name: t.cartes_su }));
+    expect(reduit()).toBe(true);
     expect(screen.getByTestId('etat-synchro').textContent).not.toBe('');
     // Calme, il se tait dans la ligne réduite (la feuille de style) ; il reste dans la page.
     await waitFor(() => expect(screen.getByTestId('etat-synchro').className).toBe('save calme'));

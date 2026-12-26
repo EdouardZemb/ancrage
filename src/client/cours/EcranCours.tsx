@@ -419,7 +419,7 @@ function CoursOuvert(props: {
 
   return (
     <div class={enSeance ? 'cours en-seance' : 'cours'} lang={cours.cours.langue}>
-      {!enSeance && <EncartNouveautes langue={langueDuCours(cours.cours.langue)} />}
+      <EncartNouveautes langue={langueDuCours(cours.cours.langue)} />
       <header class="top">
         <h2 class="titre-cours">{cours.cours.titre}</h2>
         <span class="outils">

@@ -63,7 +63,7 @@ function SchemaChoisi(props: { schema: ModuleServiDe<'schema'> }) {
   const demarrer = (): Serie => ({ cle, faites: 0, justes: 0, tache: tirer() });
   const [courante, setCourante] = useEtatDOnglet<Serie>('schemas', demarrer, serieCommencee);
   const { useEnSeance } = useCours();
-  useEnSeance(serieCommencee(courante));
+  useEnSeance(courante.tache !== null);
   // Un autre schéma ou un autre exercice : on recommence.
   let serie = courante;
   if (courante.cle !== cle) serie = demarrer();

@@ -75,7 +75,7 @@ function ExercicesDuModule(props: { module: ModuleServiDe<'exercices'> }) {
   });
   const [courante, setCourante] = useEtatDOnglet<Serie>('exercices', demarrer, serieCommencee);
   const { useEnSeance } = useCours();
-  useEnSeance(serieCommencee(courante));
+  useEnSeance(courante.tirage !== null);
   // Une autre famille : on recommence.
   let serie = courante;
   if (courante.cle !== choix) serie = demarrer();

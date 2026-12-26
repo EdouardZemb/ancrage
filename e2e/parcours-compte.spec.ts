@@ -701,7 +701,6 @@ parcours('invitation_passkey_reconnexion_et_lien_de_secours', async ({ telephone
 
     await surLeCours(lernende, origine);
     await sansDefilementHorizontal(lernende);
-    await titreDuCoursEnGrand(lernende);
     await anneauDeFocusDesOngletsEntier(lernende);
 
     // Son compte liste le cours, et pas l'administration.
@@ -808,6 +807,8 @@ parcours('invitation_passkey_reconnexion_et_lien_de_secours', async ({ telephone
     // Sa session y est restée ouverte (étape 8) : elle est sur le cours depuis l'étape 4.
     await repondreGewusst(lernende, 3);
     await ouvrirOnglet(lernende, 'apercu');
+    // Sur un onglet sans question : devant une question, l'en-tête est réduit (U1-D5).
+    await titreDuCoursEnGrand(lernende);
     await expect.poll(() => reponsesDuJour(lernende), { message: 'réponses du jour' }).toBe(3);
     // Les trois sont parties ensemble, 3 s après la dernière : la file est vide. Ces 3 s laissent
     // peu de marge dans les 5 s par défaut d'`expect`, sur un runner lent.

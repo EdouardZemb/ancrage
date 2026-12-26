@@ -96,7 +96,8 @@ export function Quiz() {
   };
   const demarrer = (): Serie => ({ cle, faites: 0, justes: 0, question: tirer() });
   const [courante, setCourante] = useEtatDOnglet<Serie>('quiz', demarrer, serieCommencee);
-  useEnSeance(serieCommencee(courante));
+  // Une question à l'écran réduit l'en-tête dès l'ouverture : rien ne saute à la réponse (U1-D5).
+  useEnSeance(courante.question !== null);
   // Un autre chapitre ou un autre sens : on recommence.
   let serie = courante;
   if (courante.cle !== cle) serie = demarrer();

@@ -42,6 +42,7 @@ import {
   enregistrerCours,
   listeLocale,
 } from '../stockage/cours-local.js';
+import { titreDePage, useTitreDePage } from '../titre-de-page.js';
 import { defilementPourVoir, placeDansLaBarre } from './barre-d-onglets.js';
 import {
   CLE_EXAMEN,
@@ -272,6 +273,8 @@ function CoursOuvert(props: {
   // Un onglet que ce cours n'a pas (un module retiré, une adresse ancienne) : l'aperçu.
   const ouvrable = props.onglet === 'recherche' ? peutChercher : onglets.includes(props.onglet);
   const onglet = ouvrable ? props.onglet : 'apercu';
+  // Le titre de la page : l'onglet, puis le cours (U1, partie E).
+  useTitreDePage(titreDePage(libelleDOnglet(onglet, cours, t), cours.cours.titre));
   // L'onglet choisi, ramené dans la barre qui défile, par son seul défilement (R40) : ni
   // `scrollIntoView` ni `focus()`, le point de départ du clavier ne bouge pas.
   const barre = useRef<HTMLDivElement>(null);

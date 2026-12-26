@@ -70,7 +70,7 @@ export function QuestionDExercice(props: {
   return (
     <>
       {rebelle === true && <MarqueDeRebelle bloc />}
-      <div class="card" style={{ minHeight: '180px' }}>
+      <div class="card exercice" style={{ minHeight: '180px' }}>
         <span class="kind">{famille.libelle}</span>
         <span class={classeDeLaQuestion(exercice.invite)}>{exercice.invite}</span>
         {options === undefined && reponse === null && (
@@ -115,7 +115,8 @@ export function QuestionDExercice(props: {
         </button>
       )}
       {reponse !== null && <Signaler element={exercice.id} />}
-      <p class="consigne-exacte">{t.exercices_hinweis}</p>
+      {/* La consigne ne vaut que pour une réponse tapée : des options ne s'écrivent pas (U1). */}
+      {options === undefined && <p class="consigne-exacte">{t.exercices_hinweis}</p>}
     </>
   );
 }

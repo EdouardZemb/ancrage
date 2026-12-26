@@ -46,7 +46,8 @@ function repondreParSaisie(valeur: string) {
 describe('QuestionDExercice', () => {
   it('un_exercice_a_options_appelle_onReponse_avec_le_verdict_et_la_reponse_donnee', () => {
     const { onReponse } = poser(ARTICLES, A_OPTIONS);
-    expect(screen.getByText(t.exercices_hinweis)).toBeTruthy();
+    // Des options ne s'écrivent pas : la consigne sur l'orthographe exacte n'y est pas (U1).
+    expect(screen.queryByText(t.exercices_hinweis)).toBeNull();
     fireEvent.click(boutons().find((b) => texteDe(b) === 'der') as HTMLButtonElement);
     expect(onReponse).toHaveBeenCalledTimes(1);
     expect(onReponse).toHaveBeenCalledWith({ juste: true, donnee: 'der' }, 'choix');

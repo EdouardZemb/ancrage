@@ -1184,6 +1184,16 @@ p.muted > .linkbtn {
   cursor: default;
 }
 
+/* « Weiss ich nicht », sous un élément à remplir ; choisi, il se marque comme une option choisie. */
+.ne-sait-pas {
+  margin-top: 8px;
+}
+
+.ne-sait-pas[aria-pressed="true"] {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
 /* Wortbaukasten */
 .word {
   display: flex;

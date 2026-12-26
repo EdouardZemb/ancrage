@@ -29,6 +29,7 @@ import { enAttente } from '../../attente.fixture.js';
 import {
   AllerRetour,
   contexteDeTest,
+  ficheOuverteDeTest,
   rendreDansLeCours,
   rendreDansUnCoursVivant,
 } from '../contexte-cours.fixture.js';
@@ -59,7 +60,10 @@ const LIBELLES_MELES: Record<string, string> = {
 function contexteDe(
   options: { cours?: CoursServi; examen?: Partial<Preferences['examen']> } = {},
 ): ContexteCours {
-  const contexte = contexteDeTest({ cours: options.cours });
+  const contexte = contexteDeTest({
+    cours: options.cours,
+    evenements: [ficheOuverteDeTest()],
+  });
   contexte.preferences = {
     ...contexte.preferences,
     examen: {
@@ -250,7 +254,7 @@ const DEPART = { now: new Date('2026-10-17T10:00:00+02:00') };
 describe('Examen', () => {
   describe('reglages', () => {
     it('reglages_puis_vingt_questions', () => {
-      const contexte = contexteDeTest();
+      const contexte = contexteDeTest({ evenements: [ficheOuverteDeTest()] });
       rendreDansUnCoursVivant(<Examen />, contexte);
 
       expect(screen.getByRole('heading', { name: t.examen_titre })).toBeTruthy();
@@ -307,7 +311,7 @@ describe('Examen', () => {
     });
 
     it('chapitres_chrono_et_modules_sont_gardes_dans_les_preferences', () => {
-      const contexte = contexteDeTest();
+      const contexte = contexteDeTest({ evenements: [ficheOuverteDeTest()] });
       rendreDansUnCoursVivant(<Examen />, contexte);
       const base = contexte.preferences.examen;
       const derniere = () => vi.mocked(contexte.changerPreferences).mock.lastCall?.[0].examen;
@@ -335,7 +339,7 @@ describe('Examen', () => {
     });
 
     it('sans_chapitre_pas_de_depart_alle_et_keine', () => {
-      const contexte = contexteDeTest();
+      const contexte = contexteDeTest({ evenements: [ficheOuverteDeTest()] });
       rendreDansUnCoursVivant(<Examen />, contexte);
       const depart = screen.getByRole('button', { name: t.examen_starten }) as HTMLButtonElement;
       const coches = () =>
@@ -414,7 +418,10 @@ describe('Examen', () => {
       const libelleDesAnnexes = () => annexes().closest('label')?.textContent?.trim();
 
       it('au_depart_les_chapitres_des_etapes_ouvertes_et_bisher_y_revient', () => {
-        const contexte = contexteDeTest({ cours: coursPlanifie });
+        const contexte = contexteDeTest({
+          evenements: [ficheOuverteDeTest()],
+          cours: coursPlanifie,
+        });
         rendreDansUnCoursVivant(<Examen />, contexte);
         const derniere = () => vi.mocked(contexte.changerPreferences).mock.lastCall?.[0].examen;
 
@@ -439,7 +446,10 @@ describe('Examen', () => {
       });
 
       it('au_depart_ni_carte_ni_schema_d_une_etape_a_venir', () => {
-        rendreDansUnCoursVivant(<Examen />, contexteDeTest({ cours: coursPlanifie }));
+        rendreDansUnCoursVivant(
+          <Examen />,
+          contexteDeTest({ evenements: [ficheOuverteDeTest()], cours: coursPlanifie }),
+        );
         demarrer();
         const total = Number(/\/ (\d+)/.exec(progression() ?? '')?.[1]);
         expect(total).toBeGreaterThan(10);
@@ -451,7 +461,11 @@ describe('Examen', () => {
 
       it('le_depart_suit_le_planning_un_choix_reste', () => {
         const cochesLe = (aujourdhui: string, examen: Partial<Preferences['examen']> = {}) => {
-          const contexte = contexteDeTest({ cours: coursPlanifie, aujourdhui });
+          const contexte = contexteDeTest({
+            evenements: [ficheOuverteDeTest()],
+            cours: coursPlanifie,
+            aujourdhui,
+          });
           Object.assign(contexte.preferences.examen, examen);
           const vue = rendreDansLeCours(<Examen />, contexte);
           const lues = coches();
@@ -466,11 +480,15 @@ describe('Examen', () => {
 
       it('bisher_absent_quand_tout_est_ouvert_ou_sans_planning', () => {
         const bisher = () => screen.queryByRole('button', { name: t.examen_bisher });
-        const contexte = contexteDeTest({ cours: coursPlanifie, aujourdhui: '2026-10-24' });
+        const contexte = contexteDeTest({
+          evenements: [ficheOuverteDeTest()],
+          cours: coursPlanifie,
+          aujourdhui: '2026-10-24',
+        });
         rendreDansLeCours(<Examen />, contexte);
         expect(bisher()).toBeNull();
         cleanup();
-        rendreDansLeCours(<Examen />, contexteDeTest());
+        rendreDansLeCours(<Examen />, contexteDeTest({ evenements: [ficheOuverteDeTest()] }));
         expect(bisher()).toBeNull();
         expect(coches()).toEqual([true, true]);
       });
@@ -496,10 +514,25 @@ describe('Examen', () => {
       }
     });
 
+    it('une_fiche_pas_encore_rendue_n_est_pas_proposee', () => {
+      const sansSchemas = coursSans(...MODULES_ANNEXES.filter((type) => type !== 'feuille'));
+      const casier = { name: /^auch Fragen aus: / };
+      const fermee = rendreDansLeCours(<Examen />, contexteDeTest({ cours: sansSchemas }));
+      expect(screen.queryByRole('checkbox', casier)).toBeNull();
+      fermee.unmount();
+
+      const evenements = [ficheOuverteDeTest()];
+      rendreDansLeCours(<Examen />, contexteDeTest({ evenements, cours: sansSchemas }));
+      expect(screen.getByRole('checkbox', casier)).toBeTruthy();
+    });
+
     it('modules_proposes_seulement_si_le_cours_en_a', () => {
       const sans = rendreDansLeCours(
         <Examen />,
-        contexteDeTest({ cours: coursSans(...MODULES_ANNEXES) }),
+        contexteDeTest({
+          evenements: [ficheOuverteDeTest()],
+          cours: coursSans(...MODULES_ANNEXES),
+        }),
       );
       expect(screen.queryByRole('checkbox', { name: /^auch Fragen aus: / })).toBeNull();
       // Les autres choix y sont.
@@ -510,7 +543,7 @@ describe('Examen', () => {
       // n'est pas proposée pour elle seule.
       const motsSeuls = rendreDansLeCours(
         <Examen />,
-        contexteDeTest({ cours: coursSans(...MODULES_MELES) }),
+        contexteDeTest({ evenements: [ficheOuverteDeTest()], cours: coursSans(...MODULES_MELES) }),
       );
       expect(screen.queryByRole('checkbox', { name: /^auch Fragen aus: / })).toBeNull();
       motsSeuls.unmount();
@@ -520,7 +553,7 @@ describe('Examen', () => {
         const autres = MODULES_ANNEXES.filter((type) => type !== garde);
         const rendu = rendreDansLeCours(
           <Examen />,
-          contexteDeTest({ cours: coursSans(...autres) }),
+          contexteDeTest({ evenements: [ficheOuverteDeTest()], cours: coursSans(...autres) }),
         );
         // La case ne nomme que ce module.
         expect(
@@ -532,11 +565,17 @@ describe('Examen', () => {
     });
 
     it('la_consigne_ne_parle_de_mots_que_si_le_cours_en_a', () => {
-      const avec = rendreDansLeCours(<Examen />, contexteDeTest());
+      const avec = rendreDansLeCours(
+        <Examen />,
+        contexteDeTest({ evenements: [ficheOuverteDeTest()] }),
+      );
       expect(screen.getByText(/Fachbegriffe eintippen und Wörter zerlegen\./)).toBeTruthy();
       avec.unmount();
 
-      rendreDansLeCours(<Examen />, contexteDeTest({ cours: coursSans('morphologie') }));
+      rendreDansLeCours(
+        <Examen />,
+        contexteDeTest({ evenements: [ficheOuverteDeTest()], cours: coursSans('morphologie') }),
+      );
       expect(
         screen.getByText(/in beide Richtungen und Fachbegriffe eintippen\. .* ab 4 bestanden\./),
       ).toBeTruthy();
@@ -545,7 +584,7 @@ describe('Examen', () => {
 
     it('cours_en_francais_case_et_consigne_en_francais', () => {
       const cours = { ...coursSans('morphologie', 'texte-annote', 'feuille'), langue: 'fr' };
-      rendreDansLeCours(<Examen />, contexteDeTest({ cours }));
+      rendreDansLeCours(<Examen />, contexteDeTest({ evenements: [ficheOuverteDeTest()], cours }));
       expect(
         screen.getByRole('checkbox', { name: 'aussi des questions de : Schémas, Grammatik' }),
       ).toBeTruthy();
@@ -578,7 +617,7 @@ describe('Examen', () => {
         secondesParQuestion: 30,
         noteSuffisante: 4.5,
       });
-      rendreDansLeCours(<Examen />, contexteDeTest({ cours }));
+      rendreDansLeCours(<Examen />, contexteDeTest({ evenements: [ficheOuverteDeTest()], cours }));
 
       const taille = screen.getByRole('combobox', { name: t.examen_fragen }) as HTMLSelectElement;
       expect(Array.from(taille.options).map((o) => o.textContent)).toEqual(['10', '25']);
@@ -613,7 +652,7 @@ describe('Examen', () => {
     it('sans_module_examen_rien_n_est_affiche', () => {
       const { container } = rendreDansLeCours(
         <Examen />,
-        contexteDeTest({ cours: coursSans('examen') }),
+        contexteDeTest({ evenements: [ficheOuverteDeTest()], cours: coursSans('examen') }),
       );
 
       expect(container.textContent).toBe('');
@@ -1736,7 +1775,7 @@ describe('Examen par manuel', () => {
   }
 
   it('examen_sans_manuel_les_cases_sont_celles_d_aujourd_hui', () => {
-    rendreDansUnCoursVivant(<Examen />, contexteDeTest());
+    rendreDansUnCoursVivant(<Examen />, contexteDeTest({ evenements: [ficheOuverteDeTest()] }));
 
     expect(document.querySelector('fieldset')).toBeNull();
     // Le DOM des cases, figé tel qu'il était avant les manuels.
@@ -1747,7 +1786,10 @@ describe('Examen par manuel', () => {
   });
 
   it('examen_par_manuel_un_fieldset_par_division_qui_a_des_chapitres', () => {
-    const contexte = contexteDeTest({ cours: coursAvecManuels() });
+    const contexte = contexteDeTest({
+      evenements: [ficheOuverteDeTest()],
+      cours: coursAvecManuels(),
+    });
     rendreDansUnCoursVivant(<Examen />, contexte);
 
     const groupes = Array.from(document.querySelectorAll('fieldset'));
@@ -1778,7 +1820,10 @@ describe('Examen par manuel', () => {
   it('examen_par_manuel_un_chapitre_au_manuel_inconnu_est_dans_les_uebungen', () => {
     rendreDansUnCoursVivant(
       <Examen />,
-      contexteDeTest({ cours: coursAvecChapitreAuManuelInconnu() }),
+      contexteDeTest({
+        evenements: [ficheOuverteDeTest()],
+        cours: coursAvecChapitreAuManuelInconnu(),
+      }),
     );
 
     const groupes = Array.from(document.querySelectorAll('fieldset'));

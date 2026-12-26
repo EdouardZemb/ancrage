@@ -86,6 +86,7 @@ test('un_compte_d_avant_la_mise_a_jour_voit_les_nouveautes_une_fois', async ({ p
   // Le triangle dit que le bloc s'ouvre : le navigateur ne le dessine que pour un `list-item`.
   await expect(page.getByText(de.nouveautes_titre)).toHaveCSS('display', 'list-item');
   await page.getByText(de.nouveautes_titre).tap();
-  await expect(page.getByText(de.nouveautes_notice)).toBeVisible();
+  // Deux entrées annoncent chacune un changement de la notice : toute la liste se lit ici.
+  await expect(page.getByText(de.nouveautes_notice).first()).toBeVisible();
   await sansDefilementHorizontal(page);
 });

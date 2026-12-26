@@ -54,6 +54,7 @@ import {
   envoiEchoue,
   etatSynchro,
   ouvrirOnglet,
+  rendreLaFicheNeuve,
   repondreGewusst,
   reponsesAuTotal,
   reponsesDuJour,
@@ -488,8 +489,8 @@ async function exercicesAnnexesDansLaMarge(page: Page): Promise<void> {
 
 /**
  * L'onglet Arbeitsblätter tient dans la marge de l'écran (412 px) : la liste des feuilles, puis la
- * Unit 1, « Bearbeiten » (ou « Neu beginnen », si le Quiz vient de poser une de ses questions :
- * les deux déroulent toute la fiche). Sa tâche 1 (un appariement) se résout au toucher : chaque
+ * Unit 1, remplie et rendue une première fois (ancrage#241), puis « Neu beginnen », qui déroule
+ * toute la fiche. Sa tâche 1 (un appariement) se résout au toucher : chaque
  * terme de la réserve, puis la première zone libre, et se juge.
  * Un terme de sa tâche 2 (un classement) se glisse à la souris dans une zone (`dragTo`).
  * Puis « Zurück » rend la liste, et « Ergebnis » de la Unit 1, entamée, ouvre la vue des résultats.
@@ -501,11 +502,12 @@ async function feuillesDansLaMarge(page: Page): Promise<void> {
   const unit1 = page.locator('.cours .chap').filter({ hasText: 'Arbeitsblatt 1 – ' });
   await expect(unit1).toHaveCount(1);
   await ongletDansLaMarge(page, 'Arbeitsblätter (liste)');
-  await unit1
-    .getByRole('button', {
-      name: new RegExp(`^(${de.feuilles_bearbeiten}|${de.feuilles_neu_beginnen})$`),
-    })
-    .click();
+  await rendreLaFicheNeuve(page, unit1, () =>
+    ongletDansLaMarge(page, 'Arbeitsblätter (premier passage)'),
+  );
+  await ongletDansLaMarge(page, 'Arbeitsblätter (Ergebnis après « Abgeben »)');
+  await page.getByRole('button', { name: de.feuilles_zurueck, exact: true }).first().tap();
+  await unit1.getByRole('button', { name: de.feuilles_neu_beginnen, exact: true }).click();
 
   // Tâche 1 : toucher un terme le choisit, toucher une zone l'y pose.
   const tache = page.locator('.cours .tache');

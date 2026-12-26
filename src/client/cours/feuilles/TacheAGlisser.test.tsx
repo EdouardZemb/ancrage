@@ -8,6 +8,7 @@ import type { Tache } from '../../../domaine/contenu/modele.js';
 import {
   AUJOURDHUI_DE_TEST,
   contexteDeTest,
+  FICHES_RENDUES,
   rendreDansLeCours,
   rendreDansUnCoursVivant,
   reponseDeTest,
@@ -91,7 +92,7 @@ function lever(terme: HTMLElement, [x, y]: [number, number]) {
 /** Une fiche ouverte dans l'onglet, sur ses tâches à faire ou sur ses erreurs. */
 function ouvrir(libelle: string, ...erreurs: string[]) {
   const evenements = erreurs.map((id, n) => reponseDeTest(n + 1, id, false, AUJOURDHUI_DE_TEST));
-  const contexte = contexteDeTest({ evenements });
+  const contexte = contexteDeTest({ evenements, saisies: FICHES_RENDUES });
   rendreDansUnCoursVivant(<Feuilles />, contexte);
   fireEvent.click(bouton(libelle));
   return contexte;

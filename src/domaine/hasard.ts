@@ -64,3 +64,10 @@ export function hasardDeterministe(graine: number): Hasard {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
+
+/** Un nombre tiré du texte, toujours le même pour le même texte, sur tout appareil. */
+export function graineDe(texte: string): number {
+  let graine = 0;
+  for (let i = 0; i < texte.length; i++) graine = Math.imul(graine, 31) + texte.charCodeAt(i);
+  return graine;
+}

@@ -2,8 +2,8 @@
  * « Arbeitsblätter », les fiches d'exercices des Units (F1, ancrage-donnees#90). La liste montre les feuilles du
  * cours, de la plus récente à la plus ancienne, chacune avec son score : ses éléments dont la
  * dernière réponse est juste, sur tous ses éléments (F1-D3). Ses boutons suivent son état, lu dans
- * le journal : une fiche neuve s'ouvre par « Bearbeiten », qui déroule toutes ses tâches dans
- * l'ordre du papier ; une fiche entamée se reprend par « Weitermachen », qui ne déroule que les
+ * le journal : une fiche neuve se remplit d'abord en entier, comme une fiche à venir et sur le même
+ * écran, et « Abgeben » la juge d'un coup puis ouvre son « Ergebnis » (ancrage#241) ; une fiche entamée se reprend par « Weitermachen », qui ne déroule que les
  * éléments jamais répondus, ou se refait par « Neu beginnen » ; une fiche faite offre
  * « Neu beginnen » (F1-R20) et « Ergebnis ». « Fehler wiederholen », qui n'apparaît que s'il y a
  * une erreur, dans la liste comme sur le bilan, ne déroule que les éléments dont la dernière
@@ -32,7 +32,7 @@
  */
 import type { ComponentChild } from 'preact';
 import { useId, useMemo, useRef, useState } from 'preact/hooks';
-import { idsDeTache } from '../../../domaine/contenu/feuille.js';
+import { idsDeFeuille, idsDeTache } from '../../../domaine/contenu/feuille.js';
 import type { Tache } from '../../../domaine/contenu/modele.js';
 import type { ModuleServiDe } from '../../../domaine/cours/prepare.js';
 import { etatDEtape } from '../../../domaine/feuilles/avancement.js';
@@ -45,6 +45,8 @@ import {
   tachesADerouler,
 } from '../../../domaine/feuilles/deroulement.js';
 import { rangerLesFiches } from '../../../domaine/feuilles/ordre.js';
+import { correctionFermee, ficheARemplir } from '../../../domaine/feuilles/premier-passage.js';
+import type { SaisiesDeFiche } from '../../../domaine/feuilles/saisies.js';
 import { planningDuCours } from '../../../domaine/seances/planning.js';
 import { useEtapeDHistorique } from '../../etape-dhistorique.js';
 import { Avancement, focaliser } from '../composants-cours.js';
@@ -78,6 +80,9 @@ const CLE_ERGEBNIS = `${CLE_FEUILLES}/ergebnis`;
 export const CLE_REMPLIR = `${CLE_FEUILLES}/remplir`;
 
 type Feuille = ModuleServiDe<'feuille'>;
+/** Ce que la personne vient de rendre, pour l'« Ergebnis » qui s'ouvre : en mémoire seule. */
+const CLE_RENDUES = `${CLE_FEUILLES}/rendues`;
+
 type FicheAVenir = ModuleServiDe<'feuille-a-venir'>;
 type Dernieres = ReadonlyMap<string, boolean>;
 type Repondu = (resultats: readonly ResultatDElement[]) => void;
@@ -162,7 +167,8 @@ function tachesDuDeroule(feuille: Feuille, deroule: Deroule) {
 }
 
 export function Feuilles() {
-  const { cours, evenements, saisies, useEtatDOnglet, oublierEtatDOnglet } = useCours();
+  const { cours, evenements, saisies, rendreLaFiche, useEtatDOnglet, oublierEtatDOnglet } =
+    useCours();
   const [deroule, setDeroule] = useEtatDOnglet<Deroule | null>(
     CLE_FEUILLES,
     () => null,
@@ -174,10 +180,16 @@ export function Feuilles() {
     },
   );
   const [ergebnis, setErgebnis] = useEtatDOnglet<string | null>(CLE_ERGEBNIS, () => null);
-  const [remplie, setRemplie] = useEtatDOnglet<{ fiche: string; rang: number } | null>(
-    CLE_REMPLIR,
-    () => null,
-  );
+  /** `rend` : « Abgeben » est en route, la fiche reste à l'écran jusqu'à ce que tout soit rangé. */
+  const [remplie, setRemplie] = useEtatDOnglet<{
+    fiche: string;
+    rang: number;
+    rend?: boolean;
+  } | null>(CLE_REMPLIR, () => null);
+  const [rendues, setRendues] = useEtatDOnglet<{
+    fiche: string;
+    elements: SaisiesDeFiche['elements'];
+  } | null>(CLE_RENDUES, () => null);
   /** La fiche dont on vient de quitter la vue : la liste rend le focus à son bouton « Ergebnis ». */
   const [vueQuittee, setVueQuittee] = useState<string | null>(null);
   const dernieres = useMemo(() => dernieresReponses(evenements), [evenements]);
@@ -199,10 +211,33 @@ export function Feuilles() {
   };
 
   const vue = cours.feuilles.find(({ id }) => id === ergebnis);
+  /** Sa correction reste cachée : ni réponse au journal, ni fiche rendue (que des questions ouvertes). */
+  const fermee = (fiche: Feuille) =>
+    correctionFermee(fiche, dernieres) && saisies.fiches.get(fiche.id)?.rendue !== true;
+  const corrigee =
+    remplie === null
+      ? undefined
+      : cours.feuilles.find((f) => f.id === remplie.fiche && (remplie.rend === true || fermee(f)));
+  const corrigeeARemplir = useMemo(
+    () => (corrigee === undefined ? undefined : ficheARemplir(corrigee)),
+    [corrigee],
+  );
   const aRemplir =
     remplie !== null && saisies.lues
-      ? cours.fichesAVenir.find(({ id }) => id === remplie.fiche)
+      ? (cours.fichesAVenir.find(({ id }) => id === remplie.fiche) ?? corrigeeARemplir)
       : undefined;
+  const rendre = async (fiche: Feuille, rang: number): Promise<boolean> => {
+    if (remplie?.rend === true) return true;
+    const elements = saisies.fiches.get(fiche.id)?.elements ?? {};
+    setRemplie({ fiche: fiche.id, rang, rend: true });
+    const rangee = await rendreLaFiche(fiche);
+    if (rangee) {
+      setRendues({ fiche: fiche.id, elements });
+      setErgebnis(fiche.id);
+    }
+    setRemplie(rangee ? null : { fiche: fiche.id, rang });
+    return rangee;
+  };
   // Une fiche ouverte est une étape de l'historique (M17-D3) : « retour » la ferme comme « Zurück ».
   const quitter = useEtapeDHistorique(
     vue !== undefined || aRemplir !== undefined || (deroule !== null && feuille !== undefined),
@@ -220,7 +255,17 @@ export function Feuilles() {
   // La vue, si sa fiche est encore au contenu ; sinon la fiche à venir qu'on remplit, tant qu'elle
   // est à venir et ses saisies lues ; sinon le déroulé ; sinon la liste.
   if (vue !== undefined) {
-    return <ErgebnisDeFeuille feuille={vue} retour={quitter} />;
+    const reste = idsDeFeuille(vue).some(
+      (id) => !dernieres.has(id) && saisieGardee(saisies.fiches, id) !== undefined,
+    );
+    return (
+      <ErgebnisDeFeuille
+        feuille={vue}
+        retour={quitter}
+        rendues={rendues?.fiche === vue.id ? rendues.elements : undefined}
+        evaluer={reste ? () => commencer(vue, 'nouveaux') : undefined}
+      />
+    );
   }
   if (remplie !== null && aRemplir !== undefined) {
     return (
@@ -230,6 +275,7 @@ export function Feuilles() {
         rang={remplie.rang}
         changerRang={(rang) => setRemplie({ fiche: aRemplir.id, rang })}
         retour={quitter}
+        rendre={corrigee === undefined ? undefined : () => rendre(corrigee, remplie.rang)}
       />
     );
   }
@@ -239,6 +285,7 @@ export function Feuilles() {
         dernieres={dernieres}
         commencer={commencer}
         voir={voir}
+        fermee={fermee}
         remplir={(fiche) =>
           setRemplie({ fiche: fiche.id, rang: rangDeReprise(fiche, saisies.fiches.get(fiche.id)) })
         }
@@ -279,10 +326,15 @@ function boutonsDeFeuille(
 /**
  * La ligne d'une fiche à venir (F4-E9) : la marque « vor der Korrektur » à la place du score, et un
  * seul bouton, selon ses saisies : « Ausfüllen », « Weiter ausfüllen », ou « Ansehen » une fois
- * rendue.
+ * rendue. Une fiche corrigée jamais commencée a la même ligne, « noch nicht abgegeben » : la liste ne
+ * montre d'elle ni score ni correction.
  */
-function LigneAVenir(props: { fiche: FicheAVenir; remplir(fiche: FicheAVenir): void }) {
-  const { fiche, remplir } = props;
+function LigneAVenir(props: {
+  fiche: FicheAVenir;
+  marque: string;
+  remplir(fiche: FicheAVenir): void;
+}) {
+  const { fiche, marque, remplir } = props;
   const { t, saisies } = useCours();
   const siennes = saisies.fiches.get(fiche.id);
   let libelle = t.feuilles_ausfuellen;
@@ -293,7 +345,7 @@ function LigneAVenir(props: { fiche: FicheAVenir; remplir(fiche: FicheAVenir): v
       <span class="title">
         {fiche.titre}
         <br />
-        <span class="meta">{t.feuilles_vor_der_korrektur}</span>
+        <span class="meta">{marque}</span>
       </span>
       <span class="boutons-feuille">
         {/* Ses saisies pas encore lues, la fiche ne s'ouvre pas : un champ vide les remplacerait. */}
@@ -314,10 +366,11 @@ function ListeDesFeuilles(props: {
   dernieres: Dernieres;
   commencer(feuille: Feuille, mode: ModeDeDeroule): void;
   voir(feuille: Feuille): void;
+  fermee(feuille: Feuille): boolean;
   remplir(fiche: FicheAVenir): void;
   vueQuittee: string | null;
 }) {
-  const { dernieres, commencer, voir, remplir, vueQuittee } = props;
+  const { dernieres, commencer, voir, fermee, remplir, vueQuittee } = props;
   const { cours, t } = useCours();
   // Les fiches corrigées et les fiches à venir, de la plus récente à la plus ancienne (F4-E9,
   // M17-D6).
@@ -329,8 +382,16 @@ function ListeDesFeuilles(props: {
     <section>
       <ul class="chapters fiches" aria-label={t.onglet_feuilles}>
         {fiches.map((feuille) => {
-          if (feuille.type === 'feuille-a-venir') {
-            return <LigneAVenir key={feuille.id} fiche={feuille} remplir={remplir} />;
+          if (feuille.type === 'feuille-a-venir' || fermee(feuille)) {
+            const corrigee = feuille.type === 'feuille';
+            return (
+              <LigneAVenir
+                key={feuille.id}
+                fiche={corrigee ? ficheARemplir(feuille) : feuille}
+                marque={corrigee ? t.feuilles_nicht_abgegeben : t.feuilles_vor_der_korrektur}
+                remplir={remplir}
+              />
+            );
           }
           const { justes, total } = scoreDeFeuille(feuille, dernieres);
           const avecErreurs = aDesErreurs(feuille, dernieres);

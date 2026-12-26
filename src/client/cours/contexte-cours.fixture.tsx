@@ -32,6 +32,14 @@ import { textesDuCours } from './textes-cours.js';
 
 export const AUJOURDHUI_DE_TEST = '2026-10-17';
 
+/**
+ * Les fiches des tests, rendues sans réponse au journal : leur correction est ouverte, et elles se
+ * déroulent question par question, sans passer par le premier remplissage (ancrage#241).
+ */
+export const FICHES_RENDUES: ReadonlyMap<string, SaisiesDeFiche> = new Map(
+  ['fe000001', 'fe000002', 'fe000009'].map((id) => [id, { rendue: true, elements: {} }]),
+);
+
 export function contexteDeTest(
   options: {
     cours?: CoursServi;
@@ -63,6 +71,7 @@ export function contexteDeTest(
     ...rebellesDuCours(cours, posablesDuCours(cours), tenu.fautes, tenu.journal, aujourdhui),
     enregistrer: vi.fn(async () => true),
     enregistrerExamen: vi.fn(async () => true),
+    rendreLaFiche: vi.fn(async () => true),
     finDeSeance: vi.fn(),
     preferences: preferencesParDefaut(cours),
     changerPreferences: vi.fn(),
@@ -217,6 +226,11 @@ export function reponseDeTest(
     appareil: APPAREIL_DE_TEST,
     v: 1,
   };
+}
+
+/** La fiche du cours de test a été rendue : le Quiz et la Prüfung posent ses questions. */
+export function ficheOuverteDeTest(): Evenement {
+  return reponseDeTest(3599, 'fb000008', true, '2026-10-01', 'anticipee');
 }
 
 export function examenDeTest(n: number, note: number, jour: string): Evenement {

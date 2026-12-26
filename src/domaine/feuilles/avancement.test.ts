@@ -16,6 +16,8 @@ it('une_phrase_a_trous_n_est_faite_que_tous_ses_trous_remplis', () => {
   // Un « Falsch » choisi est une réponse.
   expect(etatDeSaisie(false)).toBe('fait');
   expect(etatDeSaisie('Topf')).toBe('fait');
+  // « Weiss ich nicht » remplit l'élément.
+  expect(etatDeSaisie(null)).toBe('fait');
 });
 
 it('les_etapes_ouvertes_se_nomment_par_leur_numero', () => {

@@ -195,3 +195,39 @@ export async function repondreALaTete(page: Page): Promise<GenreDeHeute> {
   await bouton(de.suivante).click();
   return exercice ? 'exercice' : 'fermee';
 }
+
+/**
+ * Le premier passage d'une fiche corrigée (ancrage#241) : la fiche de `ligne`, dans la liste, se
+ * remplit de « Weiss ich nicht » partout où `avant` n'a rien rempli, puis se rend. « Ergebnis »
+ * s'ouvre. `avant` reçoit la main à la première étape.
+ */
+export async function rendreLaFicheNeuve(
+  page: Page,
+  ligne: Locator,
+  avant: () => Promise<void> = async () => {},
+): Promise<void> {
+  await ligne.getByRole('button', { name: de.feuilles_ausfuellen, exact: true }).tap();
+  await avant();
+  const abgeben = page.getByRole('button', { name: de.feuilles_abgeben, exact: true });
+  const aide = page.getByText(de.feuilles_abgeben_korrektur);
+  const etapes = await page.getByRole('button', { name: /^Schritt \d+ von/ }).count();
+  for (let etape = 1; etape <= etapes; etape += 1) {
+    await page.getByRole('button', { name: new RegExp(`^Schritt ${etape} von`) }).tap();
+    for (const liste of await page.locator('.tache select').all()) {
+      if ((await liste.inputValue()) === '') {
+        await liste.selectOption({ label: de.feuilles_weiss_nicht });
+      }
+    }
+    for (const bouton of await page
+      .locator('.tache')
+      .getByRole('button', { name: de.feuilles_weiss_nicht, exact: true })
+      .all()) {
+      if (await bouton.isEnabled()) await bouton.tap();
+    }
+  }
+  await page.getByRole('button', { name: de.suivante, exact: true }).tap();
+  await expect(aide).toBeVisible();
+  await abgeben.tap();
+  await page.getByRole('button', { name: de.feuilles_abgeben_ja, exact: true }).tap();
+  await expect(page.locator('.cours .resultats').first()).toBeVisible();
+}

@@ -6,6 +6,8 @@
  * Le verdict se dit en texte ; la couleur de la pastille ne fait que le doubler.
  * Un trou garde ses « ___ » à l'œil, et se dit « Lücke n » au lecteur d'écran, comme dans le déroulé.
  * Il montre toujours l'explication de la bonne réponse, répondue ou non (lot M10).
+ * Ouvert par « Abgeben » (ancrage#241), il reçoit ce qui vient d'être rendu, et le montre là où la
+ * réponse n'est pas juste ; rien n'en est gardé, et une vue rouverte plus tard ne l'a plus.
  */
 import { Fragment } from 'preact';
 import { useMemo } from 'preact/hooks';
@@ -20,6 +22,11 @@ import {
   type ElementExplique,
   explicationsDErgebnis,
 } from '../../../domaine/feuilles/explications.js';
+import {
+  NE_SAIT_PAS,
+  type SaisiesDeFiche,
+  type ValeurSaisie,
+} from '../../../domaine/feuilles/saisies.js';
 import { jourDe } from '../../../domaine/journal/temps.js';
 import { modulesDeLExamen } from '../../../domaine/seances/examen.js';
 import { focaliser } from '../composants-cours.js';
@@ -96,8 +103,22 @@ function Enonce({ texte }: { texte: string }) {
   );
 }
 
-export function ErgebnisDeFeuille(props: { feuille: ModuleServiDe<'feuille'>; retour(): void }) {
-  const { feuille, retour } = props;
+/** Une saisie, telle que la personne l'a donnée. */
+function saisieLue(valeur: ValeurSaisie, t: Record<CleTexteCours, string>): string {
+  if (valeur === NE_SAIT_PAS) return t.feuilles_weiss_nicht;
+  if (typeof valeur === 'boolean') return valeur ? t.feuille_richtig : t.feuille_falsch;
+  return typeof valeur === 'string' ? valeur : valeur.join(' · ');
+}
+
+export function ErgebnisDeFeuille(props: {
+  feuille: ModuleServiDe<'feuille'>;
+  retour(): void;
+  /** Les saisies de la fiche que la personne vient de rendre. */
+  rendues?: SaisiesDeFiche['elements'];
+  /** Juger ses réponses aux questions ouvertes, s'il en reste. */
+  evaluer?: () => void;
+}) {
+  const { feuille, retour, rendues, evaluer } = props;
   const { cours, evenements, t } = useCours();
   const resultats = useMemo(
     () => resultatsDeFeuille(feuille, dernieresReponsesDatees(evenements)),
@@ -122,6 +143,13 @@ export function ErgebnisDeFeuille(props: { feuille: ModuleServiDe<'feuille'>; re
       <h2>{feuille.titre}</h2>
       <p class="meta">{formater(t.feuilles_score, { justes, total: elements.length })}</p>
       <p class="meta">{t[hinweis]}</p>
+      {evaluer !== undefined && (
+        <div class="controls">
+          <button type="button" class="primary" onClick={evaluer}>
+            {t.feuilles_offene_bewerten}
+          </button>
+        </div>
+      )}
       {resultats.map(({ partie, tache, elements: dernieres }) => {
         const idConsigne = `ergebnis-${tache.id}`;
         const derniere = new Map(dernieres.map((e) => [e.id, e.derniere]));
@@ -145,6 +173,13 @@ export function ErgebnisDeFeuille(props: { feuille: ModuleServiDe<'feuille'>; re
                     <p class="loesung">
                       {formater(t.feuilles_ergebnis_loesung, { loesung: ligne.loesung })}
                     </p>
+                    {reponse?.juste !== true && rendues?.[ligne.id] !== undefined && (
+                      <p class="meta">
+                        {formater(t.feuilles_deine_antwort, {
+                          antwort: saisieLue(rendues[ligne.id].valeur, t),
+                        })}
+                      </p>
+                    )}
                     {ligne.korrektur !== undefined && <p class="correction">{ligne.korrektur}</p>}
                     {ligne.element !== undefined && (
                       <Explication {...explicationsDErgebnis(ligne.element, reponse)} />

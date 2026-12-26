@@ -30,10 +30,10 @@ import {
 } from '../stockage/cours-local.js';
 import { ALICE } from '../stockage/evenements.fixture.js';
 import { ajouterEvenement, evenementsDuCours } from '../stockage/journal-local.js';
-import { ecrireLaSaisie, fichesAvecSaisies } from '../stockage/saisies-locales.js';
+import { ecrireLaSaisie, fichesAvecSaisies, rendreLaFiche } from '../stockage/saisies-locales.js';
 import { type EtatSynchro, synchroniserCours } from '../synchro.js';
 import { textes } from '../textes.js';
-import { reponseDeTest } from './contexte-cours.fixture.js';
+import { ficheOuverteDeTest, reponseDeTest } from './contexte-cours.fixture.js';
 import { EcranCours, texteDeSynchro } from './EcranCours.js';
 import { Quiz } from './onglets/Quiz.js';
 import { TEXTES_COURS } from './textes-cours.js';
@@ -170,7 +170,7 @@ async function repondreAUneSerie(): Promise<void> {
 
 /** La première tâche de la fiche (un appariement) : ouverte, remplie, jugée. */
 async function remplirLAppariement(): Promise<void> {
-  fireEvent.click(await screen.findByRole('button', { name: t.feuilles_bearbeiten }));
+  fireEvent.click(await screen.findByRole('button', { name: t.feuilles_neu_beginnen }));
   const paires: [string, string][] = [
     ['Herz', 'Organ im Brustkorb'],
     ['Leber', 'Grosse Drüse im Oberbauch'],
@@ -495,6 +495,7 @@ describe('EcranCours', () => {
     await enregistrerCours(base, ALICE, coursServiDeTest());
     await ecrireLaSaisie(base, ALICE, ID, 'fe000000', 'fb000008', true, saisiA);
     await ecrireLaSaisie(base, ALICE, ID, 'fe000001', 'fb000008', true, saisiA);
+    await rendreLaFiche(base, ALICE, ID, 'fe000001');
     vi.mocked(lireCours).mockRejectedValue(new ErreurApi(0, 'reseau'));
 
     afficher();
@@ -604,7 +605,7 @@ describe('EcranCours', () => {
       ['schemas', 'Übungsschema ohne Vorbild'],
       ['textes', `Rezepte zum Lesen – frei erfunden. ${t.textes_anleitung}`],
       ['exercices', t.exercices_hinweis],
-      ['feuilles', t.feuilles_bearbeiten],
+      ['feuilles', t.feuilles_ausfuellen],
     ]);
   });
 
@@ -879,6 +880,10 @@ describe('EcranCours', () => {
     // Un mot se décompose sans hasard : le mode « mix » tirerait au sort.
     if (onglet === 'mots') preferer('mots', { mode: 'zerlegen' });
     if (onglet === 'heute') await semerDesDuesSansCarte();
+    // Une fiche déjà rendue : le premier remplissage, lui, n'est pas une séance.
+    if (onglet === 'feuilles') {
+      await ajouterEvenement(page.base as BaseLocale, ALICE, ficheOuverteDeTest());
+    }
     history.replaceState(null, '', `/cours/${ID}/${onglet}`);
     afficher(onglet);
     await screen.findByRole('tab', { selected: true });

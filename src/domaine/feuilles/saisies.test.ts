@@ -7,6 +7,7 @@ import {
   idsDeTacheAVenir,
   jugerLesSaisies,
   lireSaisies,
+  NE_SAIT_PAS,
   type Saisie,
   type SaisiesDeFiche,
 } from './saisies.js';
@@ -68,10 +69,10 @@ const RIEN = new Set<string>();
 // --- Les valeurs et la relecture sans rigueur ---
 
 it('une_valeur_saisie_est_un_texte_non_vide_un_booleen_ou_des_trous_dont_un_rempli', () => {
-  for (const valeur of ['x', ' x ', true, false, ['a'], ['', 'b']]) {
+  for (const valeur of ['x', ' x ', true, false, ['a'], ['', 'b'], NE_SAIT_PAS]) {
     expect(estUneValeurSaisie(valeur), JSON.stringify(valeur)).toBe(true);
   }
-  for (const valeur of ['', '   ', [], ['', ' '], [1], ['a', 2], 3, null, undefined, {}]) {
+  for (const valeur of ['', '   ', [], ['', ' '], [1], ['a', 2], 3, undefined, {}]) {
     expect(estUneValeurSaisie(valeur), JSON.stringify(valeur)).toBe(false);
   }
 });
@@ -204,6 +205,30 @@ it('juger_chaque_genre_faux', () => {
     { unite: 'ymn0s16n', juste: false, reponduA: B },
     { unite: '3kxvpj39', juste: false, reponduA: B },
   ]);
+  expect(resultat.ecartees).toEqual([]);
+});
+
+it('juger_faux_chaque_genre_marque_weiss_ich_nicht', () => {
+  const inconnus = [
+    '4bc2tbhe',
+    'dxqavhcg',
+    'x9wzygy4',
+    'npcgzqe2',
+    '88jvr1wz',
+    'ymn0s16n',
+    '3kxvpj39',
+    'x4jzxbsn',
+  ];
+  const resultat = jugerLesSaisies(
+    feuille(),
+    saisies(Object.fromEntries(inconnus.map((id) => [id, NE_SAIT_PAS]))),
+    RIEN,
+  );
+  // La question ouverte aussi : il n'y a pas de réponse à relire.
+  expect(resultat.jugees.map(({ unite, juste }) => [unite, juste]).sort()).toEqual(
+    inconnus.map((id) => [id, false]).sort(),
+  );
+  expect(resultat.gardees).toEqual({});
   expect(resultat.ecartees).toEqual([]);
 });
 

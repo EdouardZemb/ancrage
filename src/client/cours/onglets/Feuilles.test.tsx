@@ -14,6 +14,7 @@ import type { Evenement } from '../../../domaine/journal/evenement.js';
 import {
   AUJOURDHUI_DE_TEST,
   contexteDeTest,
+  FICHES_RENDUES,
   rendreDansLeCours,
   rendreDansUnCoursNavigable,
   rendreDansUnCoursVivant,
@@ -122,6 +123,7 @@ function coursAvecDeuxFeuilles(): CoursServi {
 function contexteDe(...reponses: [string, boolean][]): ContexteCours {
   return contexteDeTest({
     cours: coursAvecDeuxFeuilles(),
+    saisies: FICHES_RENDUES,
     evenements: reponses.map(
       ([unite, juste], n): Evenement => reponseDeTest(n + 1, unite, juste, AUJOURDHUI_DE_TEST),
     ),
@@ -842,7 +844,9 @@ describe('Feuilles', () => {
 
   it('tache_entamee_ouvre_une_seance', () => {
     // Une tâche à trous, jugée d'un coup par « Prüfen » : avant, rien ne va au journal.
-    const { contexte, seance } = avecSeance(contexteDeTest({ cours: coursAvecUneTache(TROUS) }));
+    const { contexte, seance } = avecSeance(
+      contexteDeTest({ cours: coursAvecUneTache(TROUS), saisies: FICHES_RENDUES }),
+    );
     rendreDansUnCoursVivant(<Feuilles />, contexte);
     ouvrirLaUnit2();
     expect(seance()).toBeNull();
@@ -857,7 +861,7 @@ describe('Feuilles', () => {
 
   it('l_onglet_transmet_le_mode_de_la_tache_a_l_enregistrement', () => {
     // Des trous à taper, sans liste de mots : chaque réponse est une saisie, pas un choix.
-    const contexte = contexteDeTest({ cours: coursAvecUneTache(TROUS) });
+    const contexte = contexteDeTest({ cours: coursAvecUneTache(TROUS), saisies: FICHES_RENDUES });
     rendreDansUnCoursVivant(<Feuilles />, contexte);
     ouvrirLaUnit2();
     const cases = document.querySelectorAll<HTMLInputElement>('input.trou');
@@ -872,7 +876,7 @@ describe('Feuilles', () => {
   });
 
   it('tache_revenue_a_l_initial_n_en_est_plus_une', () => {
-    const base = contexteDeTest({ cours: coursAvecUneTache(APPARIEMENT) });
+    const base = contexteDeTest({ cours: coursAvecUneTache(APPARIEMENT), saisies: FICHES_RENDUES });
     const hasard = vi.fn(base.hasard);
     const { contexte, seance } = avecSeance({ ...base, hasard });
     const { aller } = rendreDansUnCoursNavigable(
@@ -956,7 +960,9 @@ describe('Feuilles', () => {
   });
 
   it('une_saisie_pas_encore_verifiee_reste_et_garde_la_seance_jusqu_a_pruefen', () => {
-    const { contexte, seance } = avecSeance(contexteDeTest({ cours: coursAvecUneTache(TROUS) }));
+    const { contexte, seance } = avecSeance(
+      contexteDeTest({ cours: coursAvecUneTache(TROUS), saisies: FICHES_RENDUES }),
+    );
     rendreDansUnCoursVivant(<Feuilles />, contexte);
     ouvrirLaUnit2();
     const cases = () => document.querySelectorAll<HTMLInputElement>('input.trou');
@@ -983,7 +989,9 @@ describe('Feuilles', () => {
       consigne: 'Korrigieren.',
       mots: [{ id: 'fb000045', fautif: 'Tachykardi', reponse: 'Tachykardie', statut: 'source' }],
     };
-    const { contexte, seance } = avecSeance(contexteDeTest({ cours: coursAvecUneTache(mots) }));
+    const { contexte, seance } = avecSeance(
+      contexteDeTest({ cours: coursAvecUneTache(mots), saisies: FICHES_RENDUES }),
+    );
     rendreDansUnCoursVivant(<Feuilles />, contexte);
     ouvrirLaUnit2();
     const champ = () => screen.getByRole('textbox', { name: 'Tachykardi' }) as HTMLInputElement;
@@ -1101,7 +1109,7 @@ describe('Feuilles', () => {
   ];
 
   it.each(GENRES)('fiche_aiguille_%s', (genre, tache, marque) => {
-    const contexte = contexteDeTest({ cours: coursAvecUneTache(tache) });
+    const contexte = contexteDeTest({ cours: coursAvecUneTache(tache), saisies: FICHES_RENDUES });
     rendreDansUnCoursVivant(<Feuilles />, contexte);
 
     ouvrirLaUnit2();
@@ -1227,5 +1235,44 @@ describe('Feuilles', () => {
     expect(bouton(unit2, t.feuilles_weitermachen)).toBeTruthy();
     expect(bouton(unit2, t.feuilles_ergebnis)).toBeTruthy();
     expect(bouton(unit2, t.feuilles_fehler)).toBeTruthy();
+  });
+
+  it('une_fiche_corrigee_jamais_commencee_ne_montre_ni_score_ni_correction', () => {
+    rendreDansLeCours(<Feuilles />, contexteDeTest({ cours: coursAvecDeuxFeuilles() }));
+    for (const ligne of lignes()) {
+      expect(score(ligne)).toBe(t.feuilles_nicht_abgegeben);
+      expect(ligne.querySelector('.bar')).toBeNull();
+      expect(
+        within(ligne)
+          .getAllByRole('button')
+          .map((b) => b.textContent),
+      ).toEqual([t.feuilles_ausfuellen]);
+    }
+    cleanup();
+
+    // Une seule réponse au journal, d'avant cette règle : sa correction reste visible.
+    const evenements = [reponseDeTest(1, 'fb000022', false, AUJOURDHUI_DE_TEST)];
+    rendreDansLeCours(<Feuilles />, contexteDeTest({ cours: coursAvecDeuxFeuilles(), evenements }));
+    const [unit2] = lignes();
+    expect(score(unit2)).toBe('0/3 richtig');
+    expect(bouton(unit2, t.feuilles_ergebnis)).toBeTruthy();
+  });
+
+  it('l_ergebnis_propose_de_juger_les_questions_ouvertes_gardees', () => {
+    const autres = Array.from({ length: 12 }, (_, i) => `fb0000${String(i + 1).padStart(2, '0')}`);
+    const saisie = { valeur: 'Sie entgiftet.', saisiA: '2026-10-16T09:00:00.000+02:00' };
+    rendreDansLeCours(
+      <Feuilles />,
+      contexteDeTest({
+        saisies: new Map([['fe000001', { rendue: true, elements: { fb000013: saisie } }]]),
+        evenements: autres.map((unite, n) => reponseDeTest(n + 1, unite, true, AUJOURDHUI_DE_TEST)),
+      }),
+    );
+    fireEvent.click(bouton(lignes()[0], t.feuilles_ergebnis) as HTMLElement);
+
+    fireEvent.click(screen.getByRole('button', { name: t.feuilles_offene_bewerten }));
+
+    expect(screen.getByText(/Sie entgiftet\./)).toBeTruthy();
+    expect(screen.getByRole('button', { name: t.feuilles_zeigen })).toBeTruthy();
   });
 });

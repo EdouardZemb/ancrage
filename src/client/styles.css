@@ -2254,26 +2254,41 @@ body.en-seance .retour-cours::after,
   gap: 12px;
 }
 
+/*
+ * Une ligne : le titre, coupé s'il le faut, puis les liens. Les outils se défont dans la ligne
+ * (`display: contents`), pour que l'état de l'enregistrement puisse en prendre une à lui.
+ */
 .cours.en-seance header.top {
-  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0 12px;
+}
+
+.cours.en-seance .top .outils {
+  display: contents;
 }
 
 .cours.en-seance .titre-cours {
   flex: 1 1 0;
-  min-width: 0;
+  min-width: 6rem;
   overflow: hidden;
   font-size: 1rem;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 
-/* Un état long (des réponses en attente) passe à la ligne dans les outils : rien ne déborde. */
-.cours.en-seance .top .outils {
-  flex: 0 1 auto;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 0 12px;
-  min-width: 0;
+/*
+ * L'état calme de l'enregistrement se tait : il change à chaque réponse, et sa largeur ôtait le
+ * titre, puis passait les liens à la ligne. Celui qui attend la personne reste écrit, sur sa
+ * ligne, sous le titre et les liens.
+ */
+.cours.en-seance .save.calme {
+  display: none;
+}
+
+.cours.en-seance .save {
+  flex: 0 0 100%;
+  order: 1;
+  text-align: right;
 }
 
 .cours.en-seance .top .outils a {

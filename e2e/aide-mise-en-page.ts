@@ -89,3 +89,27 @@ export async function champsSousLeursLibelles(
     basDAvant = champ.y + champ.height;
   }
 }
+
+/**
+ * En série, l'en-tête du cours tient en une ligne sur un téléphone étroit (360 px) : le titre s'y
+ * lit encore, et l'état calme de l'enregistrement ne passe pas les liens à la ligne (U1-D5).
+ */
+export async function enTeteReduitEnUneLigne(page: Page): Promise<void> {
+  const taille = page.viewportSize();
+  await page.setViewportSize({ width: 360, height: taille?.height ?? 740 });
+  const enTete = page.locator('.cours.en-seance header.top');
+  await expect(enTete).toBeVisible();
+  // L'état calme se tait : c'est lui qui ôtait le titre et passait les liens à la ligne.
+  await expect(enTete.locator('.save.calme')).toBeHidden();
+  await expect(enTete.locator('.save.calme')).toHaveCount(1);
+  const ligne = await enTete.boundingBox();
+  const titre = await enTete.locator('.titre-cours').boundingBox();
+  test.info().annotations.push({
+    type: "mesure de l'en-tête réduit",
+    description: JSON.stringify({ ligne, titre }),
+  });
+  expect(ligne?.height ?? 0, "hauteur de l'en-tête réduit").toBeLessThanOrEqual(40);
+  expect(titre?.width ?? 0, 'largeur du titre du cours').toBeGreaterThanOrEqual(60);
+  await sansDefilementHorizontal(page);
+  if (taille) await page.setViewportSize(taille);
+}

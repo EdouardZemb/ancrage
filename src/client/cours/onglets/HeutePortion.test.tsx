@@ -122,6 +122,33 @@ it('arretee_la_seance_laisse_son_reste_a_demain', () => {
   expect(page()).toContain(formater(t.vient_demain, { dues: 8, neues: 2 }));
 });
 
+it('un_rebelle_manque_aujourd_hui_revient_demain', () => {
+  const servi = coursServiDeTest();
+  const cours = {
+    ...servi,
+    rebelles: { fautes: 2 },
+    leitner: { ...servi.leitner, nouvellesParSeance: 0 },
+  };
+  const evenements = [
+    reponseDeTest(1, 'c1000001', true, '2026-10-09'),
+    reponseDeTest(2, 'c1000001', false, '2026-10-10'),
+    reponseDeTest(3, 'c1000001', false, '2026-10-11'),
+  ];
+  const contexte = contexteDeTest({ cours, evenements });
+  rendreDansUnCoursVivant(<Heute />, contexte);
+  cliquer(t.cartes_retourner);
+  cliquer(t.cartes_pas_su);
+  // Écarté pour aujourd'hui (T2-D3), il reste dû : demain le compte.
+  const demain = formater(t.vient_demain, { dues: 1, neues: 0 });
+  expect(page()).toContain(demain);
+  cleanup();
+
+  const apres = [...evenements, reponseDeTest(4, 'c1000001', false, contexte.aujourdhui)];
+  rendreDansLeCours(<Progression />, contexteDeTest({ cours, evenements: apres }));
+  expect(page()).toContain(demain);
+  expect(page()).toContain('Heute insgesamt fällig: 0.');
+});
+
 it('l_effort_de_l_etape_en_cours_et_ce_que_heute_n_en_donne_pas', () => {
   // Le chapitre 2 a dix unités, aucune vue : quatre jours jusqu'au 21, trois par jour.
   const planning = { planning: PLANNING };

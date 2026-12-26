@@ -539,8 +539,10 @@ export function Heute() {
         </div>
       </>
     );
-    // Arrêtée, la séance laisse aussi à demain ce qui restait de la portion.
-    const pourDemain = reste + (etat.arretee === undefined ? 0 : restantes);
+    // Un rebelle manqué, écarté pour aujourd'hui, reste dû : il revient demain. Arrêtée, la séance
+    // laisse aussi à demain ce qui restait de la portion.
+    const ecartesDus = duesDuJour(tous, etats, aujourdhui).length - toutesLesDues.length;
+    const pourDemain = reste + ecartesDus + (etat.arretee === undefined ? 0 : restantes);
     // `tous`, et non `posables` : un rebelle manqué est déjà écarté pour aujourd'hui.
     const manques = seance.manques.flatMap((id) => tous.filter((p) => p.id === id));
     return (

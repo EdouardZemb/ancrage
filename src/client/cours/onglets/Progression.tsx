@@ -14,7 +14,7 @@ import { ajouterJours } from '../../../domaine/journal/temps.js';
 import { reponsesParJour, serie } from '../../../domaine/progression/etat.js';
 import { examensRelus } from '../../../domaine/progression/fautes-d-examen.js';
 import { reussis } from '../../../domaine/progression/statistiques.js';
-import { duesDuJour, posablesDuCours } from '../../../domaine/seances/heute.js';
+import { duesDuJour, posablesDuCours, sansLesEcartes } from '../../../domaine/seances/heute.js';
 import { useCours } from '../contexte-cours.js';
 import { usePortionDuCours } from '../portion-du-cours.js';
 import { formater, formatsDuCours } from '../textes-cours.js';
@@ -39,7 +39,7 @@ function couleurDeLaNote(note: number, suffisante: number | undefined): string {
 }
 
 export function Progression() {
-  const { cours, t, evenements, etats, aujourdhui } = useCours();
+  const { cours, t, evenements, etats, aujourdhui, ecartes } = useCours();
   const f = formatsDuCours(cours.cours.langue);
   const parJour = useMemo(() => reponsesParJour(evenements), [evenements]);
   const examens = useMemo(
@@ -47,12 +47,15 @@ export function Progression() {
     [evenements],
   );
 
-  const dues = useMemo(
+  const toutesLesDues = useMemo(
     () => duesDuJour(posablesDuCours(cours), etats, aujourdhui),
     [cours, etats, aujourdhui],
   );
+  // Un rebelle déjà répondu aujourd'hui ne se repose plus aujourd'hui : il est pour demain.
+  const dues = sansLesEcartes(toutesLesDues, ecartes);
   const { jours: actifs, portion } = usePortionDuCours();
-  const reste = portion === undefined ? 0 : dues.filter(({ id }) => !portion.has(id)).length;
+  const horsPortion = portion === undefined ? 0 : dues.filter(({ id }) => !portion.has(id)).length;
+  const reste = horsPortion + toutesLesDues.length - dues.length;
 
   const jours = Array.from({ length: JOURS_AFFICHES }, (_, i) =>
     ajouterJours(aujourdhui, i + 1 - JOURS_AFFICHES),

@@ -265,7 +265,7 @@ describe('Heute', () => {
     const contexte = contexteDe({ memoire });
     amorcer(contexte, memoire, [HERZ, GASTRITIS, MITTE, ARTIKEL, QCM]);
     rendreDansLeCours(<Heute />, contexte);
-    expect(progression()).toContain('0 beantwortet · 5 offen');
+    expect(progression()).toContain('Heute: 0 gemacht, noch 5');
 
     // Une carte : elle se retourne, puis se juge.
     expect(document.querySelector('.card .front')?.textContent).toBe('Herz');
@@ -432,6 +432,33 @@ describe('Heute', () => {
     expect(fileDe(memoire)).toEqual([LEBER]);
   });
 
+  it('la_ligne_compte_les_reponses_du_jour_deja_donnees_et_montre_une_barre', () => {
+    // Deux réponses données ce jour-là avant la séance (un rechargement, un autre onglet) : la
+    // ligne ne repart pas de zéro, et la barre avance d'autant (U1, partie D).
+    const ceJour = (n: number, unite: string) =>
+      reponseDeTest(100 + n, unite, true, `${AUJOURDHUI_DE_TEST}T07:0${n}:00.000Z`);
+    const memoire = new Map<string, unknown>();
+    const contexte = contexteDe({
+      memoire,
+      evenements: [...manquees(HERZ, LEBER), ceJour(1, GASTRITIS), ceJour(2, MITTE)],
+    });
+    amorcer(contexte, memoire, [HERZ, LEBER]);
+    rendreDansLeCours(<Heute />, contexte);
+
+    expect(progression()).toContain('Heute: 2 gemacht, noch 2');
+    const barre = document.querySelector('progress.avance') as HTMLProgressElement;
+    expect([barre.value, barre.max]).toEqual([2, 4]);
+    expect(document.querySelector('.progressline strong')?.textContent).toBe(
+      'Heute: 2 gemacht, noch 2',
+    );
+
+    cliquer(t.cartes_retourner);
+    cliquer(t.cartes_su);
+    expect(progression()).toContain('Heute: 3 gemacht, noch 1');
+    const apres = document.querySelector('progress.avance') as HTMLProgressElement;
+    expect([apres.value, apres.max]).toEqual([3, 4]);
+  });
+
   it('une_faute_remet_l_element_en_fin_une_fois_puis_la_seance_finit', async () => {
     const { contexte } = poserLaCarteSeule();
 
@@ -439,7 +466,7 @@ describe('Heute', () => {
     cliquer(t.cartes_pas_su);
 
     // Elle revient une fois : la file compte toujours un élément, la carte est à neuf.
-    expect(progression()).toContain('1 beantwortet · 1 offen');
+    expect(progression()).toContain('Heute: 1 gemacht, noch 1');
     expect(contexte.finDeSeance).not.toHaveBeenCalled();
     cliquer(t.cartes_retourner);
     cliquer(t.cartes_pas_su);
@@ -470,7 +497,8 @@ describe('Heute', () => {
     expect(screen.queryByRole('heading', { name: t.heute_fin })).toBeNull();
     expect(fileDe(memoire)[0]).toBe(LEBER);
     expect(etatGarde(memoire).seance.faites).toBe(0);
-    expect(progression()).toContain('0 beantwortet');
+    // La ligne garde la réponse de la séance d'avant : le compte est celui du jour (U1, partie D).
+    expect(progression()).toContain('Heute: 1 gemacht');
   });
 
   it('la_fin_sans_rien_de_du_dit_la_journee_faite_et_a_demain_sans_bouton', () => {
@@ -899,10 +927,10 @@ describe('Heute', () => {
     rendreDansLeCours(<Heute />, contexteDe({ evenements }));
 
     expect(progression()).toBe(
-      `${formater(t.heute_compte, { dues: ids.length, neues: 0 })} · ${formater(
-        t.heute_progression,
-        { faites: 0, restantes: TAILLE_DE_SEANCE },
-      )}`,
+      `${formater(t.heute_progression, {
+        faites: 0,
+        restantes: TAILLE_DE_SEANCE,
+      })} · ${formater(t.heute_compte, { dues: ids.length, neues: 0 })}`,
     );
   });
 
@@ -938,9 +966,9 @@ describe('Heute', () => {
     rendreDansLeCours(<Heute />, contexte);
 
     expect(progression()).toBe(
-      `${formater(t.heute_compte, { dues: 2, neues: 3 })} · ${formater(t.heute_progression, {
-        faites: 0,
-        restantes: 5,
+      `${formater(t.heute_progression, { faites: 0, restantes: 5 })} · ${formater(t.heute_compte, {
+        dues: 2,
+        neues: 3,
       })}`,
     );
   });
@@ -1797,7 +1825,7 @@ describe('les_revisions', () => {
   it('la_ligne_de_compte_dit_les_revisions_et_l_etape', () => {
     rendre(SIX);
 
-    expect(progression()).toContain(` · ${formater(t.heute_revisions, { n: SIX.length })} · `);
+    expect(progression()).toContain(` · ${formater(t.heute_revisions, { n: SIX.length })}`);
     expect(screen.getByText(formater(t.heute_revision, { etape: LA_REVISION }))).toBeTruthy();
     expect(screen.getAllByText(/Wiederholung/)).toHaveLength(1);
   });

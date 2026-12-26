@@ -126,6 +126,11 @@ export interface PourPrevoir {
   reste: number;
   /** Les jours libres et de pause, où rien ne se fait (M24-D5) ; aucun sans lui. */
   libre?: JoursLibres;
+  /**
+   * Dans combien de jours revient une carte neuve réussie le jour où elle est donnée (U1-D6) ;
+   * `undefined` si on ne le sait pas. Sans lui, la prévision ne compte aucun de ces retours.
+   */
+  premierRetour?: (unite: string) => number | undefined;
 }
 
 /**
@@ -206,7 +211,9 @@ export interface Prevision {
  * `attendues`, pour que les barres disent la même durée que la phrase. Les cartes neuves : celles que
  * « Heute » donnera ce jour-là, par la même fonction (`neuvesDuBut`), dans la place que laissent les
  * révisions, chaque jour prenant celles que la veille n'a pas prises ; aucune un jour où tout ne
- * tient pas dans la portion (M20-D4). Un jour libre est vide, et ce qui y est dû passe au suivant
+ * tient pas dans la portion (M20-D4). Passé le rattrapage, s'y ajoute le premier retour des cartes
+ * neuves prévues, celles d'aujourd'hui comprises, chacune supposée réussie le jour où elle est donnée
+ * (U1-D6) ; pendant le rattrapage, les révisions `attendues` en tiennent lieu. Un jour libre est vide, et ce qui y est dû passe au suivant
  * (M24-D5). Ce qui manquera se compte du même calcul, mené jusqu'à la fin
  * de l'étape en cours (M22-D5).
  */
@@ -241,6 +248,17 @@ export function prevision(
   const resteALaFin = () =>
     unites.filter((unite) => cites.has(unite.module) && estNeuve(unite)).length;
 
+  // Les premiers retours, par rang de jour : ceux des cartes neuves d'aujourd'hui d'abord.
+  const retours = new Map<number, number>();
+  const prevoirLesRetours = (n: number, ids: Iterable<string>) => {
+    for (const id of ids) {
+      const dans = pour.premierRetour?.(id);
+      // Stryker disable next-line ConditionalExpression: équivalent, sans retour connu le rang n'est pas un nombre, et aucun jour ne lit cette entrée
+      if (dans !== undefined) retours.set(n + dans, (retours.get(n + dans) ?? 0) + 1);
+    }
+  };
+  prevoirLesRetours(0, prevues);
+
   const jours: JourAVenir[] = [];
   let manquent = 0;
   let reste = pour.reste;
@@ -250,11 +268,15 @@ export function prevision(
     // Le matin de l'étape suivante, avant ses propres cartes.
     if (jour === fin) manquent = resteALaFin();
     const { connues, attendues, libre } = arriveesDu(n);
-    const aRevoir = reste + (n < rattrape ? attendues : connues);
+    const aRevoir = reste + (n < rattrape ? attendues : connues + (retours.get(n) ?? 0));
     const dues = libre ? 0 : Math.min(plafond, aRevoir);
     reste = aRevoir - dues;
     const neuves = libre || reste > 0 ? [] : nouvelles(jour, capacite - dues);
     for (const { id } of neuves) prises.add(id);
+    prevoirLesRetours(
+      n,
+      neuves.map(({ id }) => id),
+    );
     if (n <= JOURS_MONTRES) jours.push({ jour, dues, neuves: neuves.length, libre });
   }
   return { jours, manquent };

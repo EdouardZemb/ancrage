@@ -71,11 +71,13 @@
  * sans prédicat de séance (il ne retient pas la mise à jour) : il tient d'une série à la suivante,
  * ne touche ni le journal ni la préférence, et se perd au rechargement.
  */
+
 import { useMemo, useRef, useState } from 'preact/hooks';
 import type { CoursPrepare } from '../../../domaine/cours/prepare.js';
 import { estAEcouter } from '../../../domaine/ecoute/seance.js';
 import type { Hasard } from '../../../domaine/hasard.js';
 import type { ModeDeReponse } from '../../../domaine/journal/evenement.js';
+import { reponsesParJour } from '../../../domaine/progression/etat.js';
 import { reponduesLe } from '../../../domaine/progression/rebelles.js';
 import {
   apresReponseDuJour,
@@ -346,6 +348,17 @@ export function Heute() {
   );
   const { useEnSeance } = useCours();
   useEnSeance(heuteEnCours(courante) || pretestEnCours(pretest));
+  // Les réponses du jour données avant cette séance, dans cet onglet ou ailleurs : le compte de la
+  // ligne ne repart pas de zéro après un rechargement (U1, partie D). Il suit le journal tant que
+  // la séance n'a jugé aucune réponse, puis c'est elle qui compte.
+  const reponduCeJour = useMemo(
+    () => reponsesParJour(evenements).get(aujourdhui) ?? 0,
+    [evenements, aujourdhui],
+  );
+  const [deja, setDeja] = useEtatDOnglet<number>('heute/deja', () => reponduCeJour);
+  if (courante.seance.faites === 0 && !verdictAffiche(courante) && deja !== reponduCeJour) {
+    setDeja(reponduCeJour);
+  }
   // La pose des cartes de la séance : à part d'elle, tenue d'une série à la suivante, sans toucher
   // la préférence, perdue au rechargement (M5-D7). Vrai : les cartes se retournent.
   const [retournees, setRetournees] = useEtatDOnglet<boolean>('heute/pose', () => false);
@@ -723,14 +736,25 @@ export function Heute() {
       )}
       <div class="controls">
         <span class="progressline">
+          <strong>
+            {formater(t.heute_progression, {
+              faites: deja + seance.faites,
+              restantes: seance.file.length,
+            })}
+          </strong>
+          {' · '}
           {formater(t.heute_compte, { dues: dues.length, neues: neuves })}
           {aRafraichir > 0 && ` · ${formater(t.heute_revisions, { n: aRafraichir })}`}
-          {' · '}
-          {formater(t.heute_progression, { faites: seance.faites, restantes: seance.file.length })}
         </span>
         {compteARebours}
         {versLEcoute}
       </div>
+      <progress
+        class="avance"
+        aria-hidden="true"
+        max={deja + seance.faites + seance.file.length}
+        value={deja + seance.faites}
+      />
       {aRafraichir > 0 && etapeDeRevision !== undefined && (
         <p class="muted">{formater(t.heute_revision, { etape: etapeDeRevision })}</p>
       )}

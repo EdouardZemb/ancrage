@@ -194,7 +194,11 @@ it('un_jour_libre_ce_qui_est_du_passe_au_lendemain', () => {
     cleanup();
     return Number(texte);
   };
-  expect(demain(libreLe('2026-10-17')) - demain(libreLe())).toBe(5);
+  // Aujourd'hui libre : les cinq dues passent à demain, et aucune carte neuve n'est donnée.
+  expect(demain(libreLe('2026-10-17'))).toBe(5);
+  // Sans jour libre, les dues se font aujourd'hui ; demain reviennent les quinze cartes neuves
+  // d'aujourd'hui, à leur premier retour (U1-D6).
+  expect(demain(libreLe())).toBe(15);
 });
 
 it('la_serie_saute_un_jour_libre_dans_les_deux_ecrans', () => {

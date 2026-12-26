@@ -61,9 +61,10 @@ test('arreter_la_seance_laisse_le_reste_pour_la_suite', async ({ page }) => {
 
   await test.step('4. « Nächste Runde » reprend les éléments laissés', async () => {
     await cours.getByRole('button', { name: deCours.heute_encore }).click();
-    await expect.poll(async () => (await compteDeHeute(page)).faites).toBe(0);
+    await expect(cours.getByRole('heading', { name: deCours.heute_arretee })).toHaveCount(0);
     const compte = await compteDeHeute(page);
-    expect(compte.faites).toBe(0);
+    // La ligne garde la réponse de la ronde d'avant : elle compte les réponses du jour (U1, partie D).
+    expect(compte.faites, 'réponses du jour').toBe(1);
     expect(compte.restantes, 'la file de la ronde suivante').toBe(laisses);
   });
 });

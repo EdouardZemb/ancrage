@@ -6,6 +6,7 @@
  * ligne de liste, la barre des boîtes d'un chapitre et le compte à rebours avant l'examen.
  */
 import type { ComponentChildren } from 'preact';
+import { useMemo } from 'preact/hooks';
 import type { UniteDeCarte } from '../../domaine/cartes/unites.js';
 import {
   type Division,
@@ -13,10 +14,11 @@ import {
   nomDuChapitre,
   numeroDeLUnite,
 } from '../../domaine/cours/manuels.js';
-import type { Chapitre } from '../../domaine/cours/prepare.js';
 import { FAUX, VRAI } from '../../domaine/feuilles/correction.js';
+import { reussis } from '../../domaine/progression/statistiques.js';
 import type { SensChoisi } from '../../domaine/seances/cartes.js';
 import { useCours } from './contexte-cours.js';
+import { useParEtape } from './planning-du-cours.js';
 import { type CleTexteCours, formater } from './textes-cours.js';
 
 /** La question en plus petit au-delà de cette longueur (H:1706). */
@@ -32,13 +34,45 @@ export function titreDeDivision(division: Division, t: Record<CleTexteCours, str
   return division.manuel?.titre ?? t.division_uebungen;
 }
 
-/** Une option par chapitre, « {n} · {titre} », que les deux modes du choix partagent (A2-D10). */
-function OptionsDeChapitres(props: { chapitres: readonly Chapitre[] }) {
-  return props.chapitres.map((chapitre) => (
-    <option key={chapitre.id} value={chapitre.id}>
-      {nomDuChapitre(chapitre)}
-    </option>
+/**
+ * Les options d'une liste du cours (ses chapitres, ses schémas), rangées par étape du planning en
+ * `optgroup` (U1, partie D). Un élément su porte une marque. Sans étape qui cite la liste, elle rend
+ * `sinon`, le rangement d'avant, ou la liste à plat.
+ */
+export function OptionsParEtape<T extends { id: string }>(props: {
+  elements: readonly T[];
+  nom(element: T): string;
+  su(element: T): boolean;
+  sinon?(options: (elements: readonly T[]) => ComponentChildren): ComponentChildren;
+}) {
+  const { t } = useCours();
+  const groupes = useParEtape(props.elements);
+  const options = (elements: readonly T[]) =>
+    elements.map((element) => (
+      <option key={element.id} value={element.id}>
+        {props.su(element) ? `${props.nom(element)} ✓` : props.nom(element)}
+      </option>
+    ));
+  if (groupes === undefined) return props.sinon?.(options) ?? options(props.elements);
+  return groupes.map((groupe) => (
+    <optgroup key={groupe.titre ?? ''} label={groupe.titre ?? t.liste_autres}>
+      {options(groupe.elements)}
+    </optgroup>
   ));
+}
+
+/** Les chapitres dont toutes les cartes ont déjà été réussies, dans chaque sens. */
+function useChapitresSus(): ReadonlySet<string> {
+  const { cours, etats } = useCours();
+  return useMemo(() => {
+    const parChapitre = new Map<string, string[]>();
+    for (const unite of cours.unites) {
+      parChapitre.set(unite.module, [...(parChapitre.get(unite.module) ?? []), unite.id]);
+    }
+    return new Set(
+      [...parChapitre].filter(([, ids]) => reussis(ids, etats) === ids.length).map(([id]) => id),
+    );
+  }, [cours, etats]);
 }
 
 const SENS: readonly SensChoisi[] = ['mix', 'direct', 'inverse'];
@@ -68,6 +102,7 @@ export function ChoixDeCartes(props: {
     inverse: t.sens_inverse,
   };
   const divisions = divisionsDuCours(cours);
+  const sus = useChapitresSus();
   return (
     <>
       <select
@@ -75,20 +110,23 @@ export function ChoixDeCartes(props: {
         value={props.chapitre}
         onChange={(e) => props.choisir({ chapitre: e.currentTarget.value })}
       >
-        {divisions === undefined ? (
-          <OptionsDeChapitres chapitres={cours.chapitres} />
-        ) : (
-          divisions
-            .filter((division) => division.chapitres.length > 0)
-            .map((division) => (
-              <optgroup
-                key={division.manuel?.id ?? 'uebungen'}
-                label={titreDeDivision(division, t)}
-              >
-                <OptionsDeChapitres chapitres={division.chapitres} />
-              </optgroup>
-            ))
-        )}
+        <OptionsParEtape
+          elements={cours.chapitres}
+          nom={(chapitre) => nomDuChapitre(chapitre)}
+          su={(chapitre) => sus.has(chapitre.id)}
+          sinon={(options) =>
+            divisions
+              ?.filter((division) => division.chapitres.length > 0)
+              .map((division) => (
+                <optgroup
+                  key={division.manuel?.id ?? 'uebungen'}
+                  label={titreDeDivision(division, t)}
+                >
+                  {options(division.chapitres)}
+                </optgroup>
+              ))
+          }
+        />
         <option value="tous">{t.choix_tous_chapitres}</option>
         {props.avecFeuilles === true && <option value="feuilles">{t.onglet_feuilles}</option>}
       </select>

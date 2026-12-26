@@ -338,6 +338,23 @@ describe('Examen', () => {
       expect(derniere()?.chapitres).toEqual([CHAPITRE_1, CHAPITRE_2]);
     });
 
+    it('le_depart_est_en_tete_et_les_chapitres_dans_un_panneau_replie', () => {
+      // Le nombre de chapitres choisis et le bouton de départ se voient sans descendre : les cases
+      // des chapitres sont dans un panneau replié, après eux (U1, partie D).
+      rendreDansUnCoursVivant(<Examen />, contexteDeTest({ evenements: [ficheOuverteDeTest()] }));
+      const depart = screen.getByRole('button', { name: t.examen_starten });
+      const panneau = document.querySelector('details.chapitres') as HTMLDetailsElement;
+      expect(panneau.open).toBe(false);
+      expect(panneau.querySelector('summary')?.textContent).toBe('Kapitel wählen (2 von 2)');
+      expect(
+        depart.compareDocumentPosition(panneau) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+      expect(panneau.contains(screen.getByRole('checkbox', { name: '2 · Vorsilben' }))).toBe(true);
+      expect(panneau.contains(screen.getByRole('button', { name: t.examen_keine }))).toBe(true);
+      fireEvent.click(screen.getByRole('checkbox', { name: '2 · Vorsilben' }));
+      expect(panneau.querySelector('summary')?.textContent).toBe('Kapitel wählen (1 von 2)');
+    });
+
     it('sans_chapitre_pas_de_depart_alle_et_keine', () => {
       const contexte = contexteDeTest({ evenements: [ficheOuverteDeTest()] });
       rendreDansUnCoursVivant(<Examen />, contexte);
@@ -426,6 +443,12 @@ describe('Examen', () => {
         const derniere = () => vi.mocked(contexte.changerPreferences).mock.lastCall?.[0].examen;
 
         expect(coches()).toEqual([true, false]);
+        // Les cases sont rangées par étape (U1, partie D).
+        expect(
+          Array.from(document.querySelectorAll('details.chapitres legend')).map(
+            (l) => l.textContent,
+          ),
+        ).toEqual(['Woche 1', 'Woche 2']);
         expect(libelleDesAnnexes()).toBe('auch Fragen aus: Berichte, Grammatik, Arbeitsblätter');
         // Un autre réglage ne fait pas du départ un choix.
         fireEvent.click(screen.getByRole('checkbox', { name: /Zeitlimit/ }));

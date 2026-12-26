@@ -239,7 +239,7 @@ describe('Heute, les rebelles', () => {
     // Le verdict est celui du geste qui jugeait : le mot n'était pas rebelle, il revient.
     expect(etatGarde(memoire).seance.file.map(({ id }) => id)).toEqual([GASTRITIS]);
     expect(etatGarde(memoire).seance.revenus).toEqual([GASTRITIS]);
-    expect(progression()).toContain('1 beantwortet · 1 offen');
+    expect(progression()).toContain('Heute: 1 gemacht, noch 1');
     // Il est rebelle à son retour : le journal a bien rangé sa réponse.
     expect(screen.getAllByText(t.rebelle_marque)).toHaveLength(1);
   });
@@ -252,7 +252,7 @@ describe('Heute, les rebelles', () => {
     cliquer(t.cartes_pas_su);
 
     expect(etatGarde(memoire).seance.file.map(({ id }) => id)).toEqual([HERZ]);
-    expect(progression()).toContain('1 beantwortet · 1 offen');
+    expect(progression()).toContain('Heute: 1 gemacht, noch 1');
   });
 
   it('un_rebelle_vu_en_pretest_aujourd_hui_entre_dans_la_seance', () => {

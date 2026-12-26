@@ -1,7 +1,12 @@
 import { useMemo } from 'preact/hooks';
 import type { Planning } from '../../domaine/contenu/modele.js';
 import { memoireDuCours } from '../../domaine/cours/servi.js';
-import { departDuPlanning, planningDuCours } from '../../domaine/seances/planning.js';
+import {
+  departDuPlanning,
+  type GroupeDEtape,
+  parEtape,
+  planningDuCours,
+} from '../../domaine/seances/planning.js';
 import { useCours } from './contexte-cours.js';
 
 /**
@@ -23,4 +28,20 @@ export function usePlanningDuCours(): {
   );
   const examen = useMemo(() => memoireDuCours(cours.cours)?.examen, [cours]);
   return { planning, depart, examen };
+}
+
+/**
+ * Une liste du cours (ses chapitres, ses schémas) rangée par étape du planning, ou `undefined` quand
+ * aucune étape ne cite un de ses éléments : la liste garde alors son rangement d'avant (U1, partie D).
+ */
+export function useParEtape<T extends { id: string }>(
+  elements: readonly T[],
+): GroupeDEtape<T>[] | undefined {
+  const { aujourdhui } = useCours();
+  const { planning, depart } = usePlanningDuCours();
+  return useMemo(() => {
+    if (planning === undefined) return undefined;
+    const groupes = parEtape(planning, depart, aujourdhui, elements);
+    return groupes.some((groupe) => groupe.titre !== undefined) ? groupes : undefined;
+  }, [planning, depart, aujourdhui, elements]);
 }

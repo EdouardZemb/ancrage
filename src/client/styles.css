@@ -1530,12 +1530,25 @@ ol.chapters .meta .morceau {
 
 /* Le but et le temps par jour (M22), repliés sous la séance. Une cible tactile de 44 px. */
 details.rythme {
-  margin-block: 18px;
+  margin-block: 0;
 }
 
 details.rythme > summary {
   padding: 12px 0;
   cursor: pointer;
+}
+
+details.rythme .controls,
+details.rythme > p {
+  margin-block: 12px;
+}
+
+/* Le jour libre (M24) : son nom et sa liste sur une ligne. */
+details.rythme > label {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: center;
 }
 
 /* Les deux dates d'une pause (M24), côte à côte si la largeur le permet. */

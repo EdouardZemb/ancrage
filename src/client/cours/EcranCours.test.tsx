@@ -34,7 +34,7 @@ import { ecrireLaSaisie, fichesAvecSaisies, rendreLaFiche } from '../stockage/sa
 import { type EtatSynchro, synchroniserCours } from '../synchro.js';
 import { textes } from '../textes.js';
 import { ficheOuverteDeTest, reponseDeTest } from './contexte-cours.fixture.js';
-import { EcranCours, texteDeSynchro } from './EcranCours.js';
+import { EcranCours, synchroCalme, texteDeSynchro } from './EcranCours.js';
 import { Quiz } from './onglets/Quiz.js';
 import { TEXTES_COURS } from './textes-cours.js';
 
@@ -817,6 +817,8 @@ describe('EcranCours', () => {
 
     await waitFor(() => expect(reduit()).toBe(true));
     expect(screen.getByTestId('etat-synchro').textContent).not.toBe('');
+    // Calme, il se tait dans la ligne réduite (la feuille de style) ; il reste dans la page.
+    await waitFor(() => expect(screen.getByTestId('etat-synchro').className).toBe('save calme'));
     expect(screen.getByRole('tablist')).toBeTruthy();
     // L'en-tête de l'application s'efface : le lien vers le compte passe dans la ligne du cours.
     expect(document.querySelector('.cours header.top a[href="/compte"]')).not.toBeNull();
@@ -840,6 +842,7 @@ describe('EcranCours', () => {
 
     const etat = await screen.findByTestId('etat-synchro');
     await waitFor(() => expect(etat.textContent).toBe('2 Antworten warten auf Verbindung'));
+    expect(etat.className).toBe('save');
     expect(synchroniserCours).toHaveBeenCalledTimes(1);
   });
 
@@ -865,6 +868,28 @@ describe('EcranCours', () => {
     // Sans stockage sur l'appareil, rien n'est gardé : jamais « Gespeichert ».
     expect(texte(0, false, true)).toBe('Speicher nicht verfügbar');
     expect(texte(0, true, true)).toBe('Speicher nicht verfügbar');
+  });
+
+  it('synchro_calme_tant_que_rien_n_attend_la_personne', () => {
+    // En série, l'en-tête réduit tait l'état calme : il change à chaque réponse, et un texte qui
+    // va et vient ferait passer la ligne à deux. Ce qui attend la personne, lui, reste écrit.
+    const calme = (
+      enAttente: number,
+      enCours = false,
+      stockageIndisponible = false,
+      synchro: EtatSynchro = 'hors_ligne',
+    ) => synchroCalme({ enAttente, enCours, stockageIndisponible, synchro });
+
+    expect(calme(0)).toBe(true);
+    expect(calme(0, true)).toBe(true);
+    expect(calme(3, true)).toBe(true);
+    expect(calme(1, false, false, 'a_jour')).toBe(true);
+    expect(calme(3, false, false, 'en_attente')).toBe(true);
+    expect(calme(1)).toBe(false);
+    expect(calme(3)).toBe(false);
+    expect(calme(1, false, false, 'reconnexion')).toBe(false);
+    expect(calme(0, false, true)).toBe(false);
+    expect(calme(0, true, true)).toBe(false);
   });
 
   it('stockage_indisponible_l_en_tete_ne_dit_pas_gespeichert', async () => {

@@ -112,6 +112,19 @@ export function texteDeSynchro(
   return formater(t.synchro_en_attente, { n: progression.enAttente });
 }
 
+/**
+ * L'état calme de l'enregistrement : tout est gardé, ou le sera sans que la personne fasse rien.
+ * Il change à chaque réponse ; l'en-tête réduit d'une série le tait (U1-D5), pour tenir en une
+ * ligne qui ne bouge pas. Ce qui attend la personne (hors ligne, sans stockage) n'est pas calme.
+ */
+export function synchroCalme(
+  progression: Pick<Progression, 'enAttente' | 'enCours' | 'stockageIndisponible' | 'synchro'>,
+): boolean {
+  if (progression.stockageIndisponible) return false;
+  if (progression.enCours || progression.enAttente === 0) return true;
+  return progression.synchro !== 'hors_ligne' && progression.synchro !== 'reconnexion';
+}
+
 /** Le libellé d'un onglet : un texte d'interface, ou le titre de son module (décision 19). */
 function libelleDOnglet(
   onglet: Onglet,
@@ -410,7 +423,10 @@ function CoursOuvert(props: {
       <header class="top">
         <h2 class="titre-cours">{cours.cours.titre}</h2>
         <span class="outils">
-          <span class="save" data-testid="etat-synchro">
+          <span
+            class={synchroCalme(progression) ? 'save calme' : 'save'}
+            data-testid="etat-synchro"
+          >
             {texteDeSynchro(t, progression)}
           </span>
           {peutChercher && (

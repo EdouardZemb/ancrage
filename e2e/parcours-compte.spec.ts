@@ -66,7 +66,7 @@ import {
   retourDuReseau,
   serviceWorkerActif,
 } from './aide-hors-ligne.js';
-import { sansDefilementHorizontal } from './aide-mise-en-page.js';
+import { enTeteReduitEnUneLigne, sansDefilementHorizontal } from './aide-mise-en-page.js';
 import { ajouterAuthentificateur } from './aide-webauthn.js';
 
 const PROPRIETAIRE = 'Prüfer Test';
@@ -376,6 +376,7 @@ async function ongletsDeCartesDansLaMarge(page: Page): Promise<void> {
   await expect(page.locator('.cours .options button.right')).toHaveCount(1);
   await expect(page.getByRole('button', { name: de.quiz_suivante })).toBeVisible();
   await ongletDansLaMarge(page, `l'onglet ${de.onglet_quiz} (réponse)`);
+  await enTeteReduitEnUneLigne(page);
 }
 
 /** Répond à la question en cours : le premier choix, ou une saisie. */

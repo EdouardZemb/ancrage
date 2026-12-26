@@ -813,6 +813,12 @@ header.top {
   color: var(--muted);
 }
 
+/* Une cible tactile de 44 px au moins, comme les autres boutons d'action (U1, partie C). */
+.small-btn,
+.ghost {
+  min-height: 44px;
+}
+
 .small-btn {
   font: 700 0.85rem var(--f-display);
   background: var(--accent);
@@ -873,6 +879,8 @@ header.top {
   min-height: 240px;
   padding: 28px 24px;
   display: grid;
+  /* La colonne ne s'élargit pas à son contenu : un champ de saisie ne déborde pas en 320 px. */
+  grid-template-columns: minmax(0, 1fr);
   align-content: center;
   justify-items: center;
   gap: 14px;
@@ -965,6 +973,12 @@ header.top {
   color: var(--good);
 }
 
+/* Un bouton de la paire qui ne juge rien (l'écoute, avant la réponse). */
+.answer .neutre {
+  background: var(--accent-soft);
+  color: var(--ink);
+}
+
 .primary {
   background: var(--accent);
   color: var(--surface);
@@ -1001,7 +1015,8 @@ header.top {
 
 /* Sous un doigt, sans souris, il n'y a pas de clavier à expliquer (M17-D1). */
 @media (hover: none) and (pointer: coarse) {
-  .kbd {
+  .kbd,
+  .options .touche {
     display: none;
   }
 }
@@ -1905,6 +1920,16 @@ details.rythme > label {
   background: var(--accent);
   border: 2px solid var(--accent);
   color: var(--surface);
+}
+
+/* Dans la correction : le nombre de fautes d'une étape, à côté de son numéro (U1, partie C). */
+.etapes .fautes {
+  margin-left: 6px;
+  padding: 1px 7px;
+  font-size: 0.75rem;
+  color: var(--bad);
+  background: var(--bad-soft);
+  border-radius: 999px;
 }
 
 .controls.pied {

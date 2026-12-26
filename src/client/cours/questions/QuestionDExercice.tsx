@@ -73,7 +73,12 @@ export function QuestionDExercice(props: {
       <div class="card" style={{ minHeight: '180px' }}>
         <span class="kind">{famille.libelle}</span>
         <span class={classeDeLaQuestion(exercice.invite)}>{exercice.invite}</span>
-        {options === undefined && reponse === null && <SaisieDeLaReponse onVerifier={repondre} />}
+        {options === undefined && reponse === null && (
+          <>
+            <SaisieDeLaReponse onVerifier={repondre} />
+            <span class="hint">{t.cartes_saisie_indice}</span>
+          </>
+        )}
         {reponse !== null && (
           <>
             <div id={idVerdict} class={`verdict ${reponse.juste ? 'ok' : 'ko'}`}>

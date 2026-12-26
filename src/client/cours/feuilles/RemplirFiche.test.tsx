@@ -263,7 +263,12 @@ it('on_revient_a_une_etape_deja_commencee_et_la_saisie_y_est', async () => {
   fireEvent.click(etape(7));
   expect(champ('Richtig schreiben: Tachykardi')).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: t.feuilles_ende }));
-  expect(screen.getByText('Schritte noch offen: 1, 2, 3, 4, 5, 6, 7, 8')).toBeTruthy();
+  // Les étapes encore ouvertes sont des boutons, qui y mènent (U1, partie C).
+  const ouvertes = () => [...document.querySelectorAll<HTMLElement>('.done .etapes button')];
+  expect(document.querySelector('.done')?.textContent).toContain('Schritte noch offen:');
+  expect(ouvertes().map((b) => b.textContent)).toEqual(['1', '2', '3', '4', '5', '6', '7', '8']);
+  fireEvent.click(ouvertes()[6]);
+  expect(champ('Richtig schreiben: Tachykardi')).toBeTruthy();
   fireEvent.click(etape(1));
   expect(liste('Herz').value).toBe('Organ im Brustkorb');
 });

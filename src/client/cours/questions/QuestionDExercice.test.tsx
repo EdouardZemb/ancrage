@@ -54,6 +54,18 @@ describe('QuestionDExercice', () => {
     expect(onReponse).toHaveBeenLastCalledWith({ juste: false, donnee: 'das' }, 'choix');
   });
 
+  it('une_saisie_dit_qu_un_champ_vide_vaut_je_ne_sais_pas', () => {
+    // Une saisie vide se juge fausse : l'écran le dit, comme sous une carte à saisir (U1-D7).
+    const { onReponse } = poser(PLURAL, A_SAISIE);
+    expect(screen.getByText(t.cartes_saisie_indice)).toBeTruthy();
+    repondreParSaisie('');
+    expect(onReponse).toHaveBeenCalledWith({ juste: false, donnee: '' }, 'saisie');
+    cleanup();
+    // Des options : rien à laisser vide.
+    poser(ARTICLES, A_OPTIONS);
+    expect(screen.queryByText(t.cartes_saisie_indice)).toBeNull();
+  });
+
   it('les_touches_choisissent_l_option_de_meme_rang', () => {
     const { onReponse } = poser(ARTICLES, A_OPTIONS);
     touche('2');

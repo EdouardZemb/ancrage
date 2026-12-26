@@ -358,6 +358,7 @@ const de = {
   feuilles_ende: 'Ende',
   feuilles_vorherige: 'Zurück',
   feuilles_noch_offen: 'Schritte noch offen: {etapes}',
+  feuilles_noch_offen_nom: 'Offene Schritte',
   feuille_richtig: 'Richtig',
   feuille_falsch: 'Falsch',
   feuilles_zeigen: 'Antwort zeigen',
@@ -380,6 +381,10 @@ const de = {
   feuilles_ergebnis_richtig: 'Richtig · {datum}',
   feuilles_ergebnis_falsch: 'Falsch · {datum}',
   feuilles_ergebnis_offen: 'Noch nicht beantwortet',
+  feuilles_ergebnis_weiss_nicht: 'Weiss ich nicht · {datum}',
+  feuilles_ergebnis_fehler: '{n} Fehler',
+  feuilles_ergebnis_nur_fehler: 'Nur Fehler zeigen',
+  feuilles_ergebnis_keine_fehler: 'Keine Fehler: Alles Beantwortete ist richtig.',
   // La fiche à venir, remplie avant sa correction (F4-C5) : tels quels, à relire avec la classe.
   feuilles_vor_der_korrektur: 'vor der Korrektur',
   feuilles_ausfuellen: 'Ausfüllen',
@@ -399,7 +404,8 @@ const de = {
   feuilles_weiss_nicht: 'Weiss ich nicht',
   feuilles_erst_ausfuellen:
     'Abgeben kannst du, sobald alles ausgefüllt ist. Was du nicht weisst, markierst du mit «Weiss ich nicht».',
-  feuilles_abgeben_korrektur: 'Nach dem Abgeben siehst du sofort, was richtig war.',
+  feuilles_abgeben_korrektur:
+    'Nach dem Abgeben siehst du sofort, was richtig war. Falsche Auswahlfragen kommen in «Heute» wieder.',
   feuilles_deine_antwort: 'Deine Antwort: {antwort}',
   feuilles_offene_bewerten: 'Offene Fragen bewerten',
 
@@ -420,7 +426,7 @@ const de = {
   examen_starten: 'Prüfung starten',
   examen_frage: 'Frage {n} / {total} · {beantwortet} beantwortet',
   examen_abgeben: 'Abgeben',
-  examen_jetzt_abgeben: 'Jetzt abgeben?',
+  examen_jetzt_abgeben: 'Jetzt abgeben? Was falsch ist, kommt in «Heute» wieder.',
   examen_zurueck: 'Zurück',
   examen_ueberspringen: 'Überspringen',
   examen_zur_abgabe: 'Zur Abgabe',
@@ -799,6 +805,7 @@ const fr: Record<CleTexteCours, string> = {
   feuilles_ende: 'Fin',
   feuilles_vorherige: 'Précédent',
   feuilles_noch_offen: 'Étapes encore ouvertes : {etapes}',
+  feuilles_noch_offen_nom: 'Étapes ouvertes',
   feuille_richtig: 'Vrai',
   feuille_falsch: 'Faux',
   feuilles_zeigen: 'Voir la réponse',
@@ -817,6 +824,10 @@ const fr: Record<CleTexteCours, string> = {
   feuilles_ergebnis_richtig: 'Juste · {datum}',
   feuilles_ergebnis_falsch: 'Faux · {datum}',
   feuilles_ergebnis_offen: 'Pas encore répondu',
+  feuilles_ergebnis_weiss_nicht: 'Je ne sais pas · {datum}',
+  feuilles_ergebnis_fehler: 'fautes : {n}',
+  feuilles_ergebnis_nur_fehler: 'Ne montrer que les fautes',
+  feuilles_ergebnis_keine_fehler: 'Aucune faute : tout ce qui est répondu est juste.',
   feuilles_vor_der_korrektur: 'avant la correction',
   feuilles_ausfuellen: 'Remplir',
   feuilles_weiter_ausfuellen: 'Continuer à remplir',
@@ -834,7 +845,8 @@ const fr: Record<CleTexteCours, string> = {
   feuilles_weiss_nicht: 'Je ne sais pas',
   feuilles_erst_ausfuellen:
     'Tu pourras rendre la fiche une fois tout rempli. Ce que tu ne sais pas, marque-le par « Je ne sais pas ».',
-  feuilles_abgeben_korrektur: 'Une fois la fiche rendue, tu vois tout de suite ce qui était juste.',
+  feuilles_abgeben_korrektur:
+    'Une fois la fiche rendue, tu vois tout de suite ce qui était juste. Les questions à choix fausses reviennent dans « Aujourd’hui ».',
   feuilles_deine_antwort: 'Ta réponse : {antwort}',
   feuilles_offene_bewerten: 'Évaluer les questions ouvertes',
 
@@ -852,7 +864,7 @@ const fr: Record<CleTexteCours, string> = {
   examen_starten: 'Commencer l’examen',
   examen_frage: 'Question {n} / {total} · répondues : {beantwortet}',
   examen_abgeben: 'Rendre',
-  examen_jetzt_abgeben: 'Rendre maintenant ?',
+  examen_jetzt_abgeben: 'Rendre maintenant ? Ce qui est faux revient dans « Aujourd’hui ».',
   examen_zurueck: 'Retour',
   examen_ueberspringen: 'Passer',
   examen_zur_abgabe: 'Vers la remise',

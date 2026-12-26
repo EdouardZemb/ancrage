@@ -122,6 +122,7 @@ export const NOUVEAUTES: readonly Nouveaute[] = [
         'Ein neues Arbeitsblatt füllst du zuerst ganz aus. Nach dem Abgeben siehst du die Korrektur. Was du nicht weisst, markierst du mit «Weiss ich nicht».',
         'In den Arbeitsblättern wählst du das Wort für eine Lücke aus einer Liste: Die Seite ist viel kürzer. Unter «Ziel und Zeit pro Tag» siehst du, was deine Wahl heute bringt.',
         'Sobald du antwortest, wird die Kopfzeile klein: Die Frage und ihre Antworten haben mehr Platz. Die Reiter bleiben.',
+        'Die Korrektur eines Arbeitsblatts zeigt bei jedem Schritt die Zahl der Fehler, auf Wunsch nur die Fehler, und «Fehler wiederholen» steht gleich oben.',
       ],
       fr: [
         'Tu ne révises jamais un certain jour, ou tu pars quelque temps ? Note-le dans « Jour libre et pause », dans « Aujourd’hui » : les nouvelles cartes se répartissent sur les autres jours, et tes jours d’affilée sont gardés.',
@@ -129,6 +130,7 @@ export const NOUVEAUTES: readonly Nouveaute[] = [
         'Une nouvelle fiche se remplit d’abord en entier. Une fois rendue, tu vois sa correction. Ce que tu ne sais pas, marque-le par « Je ne sais pas ».',
         'Dans les fiches, le mot d’un trou se choisit dans une liste : la page est bien plus courte. Dans « But et temps par jour », tu vois ce que ton choix donne aujourd’hui.',
         'Dès que tu réponds, l’en-tête se fait petit : la question et ses réponses ont plus de place. Les onglets restent.',
+        'La correction d’une fiche dit les fautes de chaque étape, peut ne montrer qu’elles, et « Revoir les fautes » est tout en haut.',
       ],
     },
   },

@@ -26,10 +26,11 @@ import {
   type SaisiesDeFiche,
   type ValeurSaisie,
 } from '../../../domaine/feuilles/saisies.js';
-import { focaliser } from '../composants-cours.js';
+import { focaliser, Touche } from '../composants-cours.js';
 import { useCours } from '../contexte-cours.js';
 import { formater } from '../textes-cours.js';
 import { BarreDesEtapes, EtapesQuiRestent, PiedDEtape, useConsigneALire } from './Etapes.js';
+import { enOrdre } from './ordre.js';
 
 type FicheAVenir = ModuleServiDe<'feuille-a-venir'>;
 
@@ -86,7 +87,7 @@ function Choix(props: {
   const { options, choisie, choisir, figee } = props;
   return (
     <div class="options">
-      {options.map((option, i) => (
+      {enOrdre(options).map((option, i) => (
         <button
           key={`${i}|${option}`}
           type="button"
@@ -95,7 +96,8 @@ function Choix(props: {
           disabled={figee}
           onClick={() => choisir(option === choisie ? undefined : option)}
         >
-          <span class="mono muted">{i + 1}</span>&nbsp; {option}
+          <Touche rang={i + 1} />
+          {option}
         </button>
       ))}
     </div>
@@ -130,7 +132,7 @@ function Liste(props: {
         }}
       >
         <option value="">{t.feuilles_waehlen}</option>
-        {options.map((option) => (
+        {enOrdre(options).map((option) => (
           <option key={option} value={option}>
             {option}
           </option>
@@ -466,12 +468,12 @@ export function RemplirFiche(props: {
             </>
           ) : rendre !== undefined && etapes.some((etat) => etat !== 'faite') ? (
             <>
-              <EtapesQuiRestent etapes={etapes} />
+              <EtapesQuiRestent etapes={etapes} aller={aller} />
               <p>{t.feuilles_erst_ausfuellen}</p>
             </>
           ) : (
             <>
-              <EtapesQuiRestent etapes={etapes} />
+              <EtapesQuiRestent etapes={etapes} aller={aller} />
               <p>
                 {rendre === undefined ? t.feuilles_abgeben_hinweis : t.feuilles_abgeben_korrektur}
               </p>

@@ -39,7 +39,7 @@ import {
 } from '../../../domaine/seances/examen.js';
 import type { Passage, Remis } from '../../../domaine/seances/examen-garde.js';
 import { useTouches } from '../clavier.js';
-import { classeDeLaQuestion, focaliser } from '../composants-cours.js';
+import { classeDeLaQuestion, focaliser, Touche } from '../composants-cours.js';
 import { CLE_EXAMEN, CLE_SEANCE_IMPOSEE, useCours } from '../contexte-cours.js';
 import { DessinSchema } from '../DessinSchema.js';
 import { Signaler } from '../questions/Signaler.js';
@@ -216,7 +216,8 @@ function Epreuve(props: { passage: Passage; changer(passage: Passage): void; rem
               aria-pressed={reponse === i}
               onClick={() => choisir(i)}
             >
-              <span class="mono muted">{i + 1}</span>&nbsp; {libelleDe(question, option, t)}
+              <Touche rang={i + 1} />
+              {libelleDe(question, option, t)}
             </button>
           ))}
         </div>

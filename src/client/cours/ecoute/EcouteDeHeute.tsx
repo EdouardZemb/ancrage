@@ -251,10 +251,18 @@ function Lecture(props: {
         {endroit.reponse && <span class="back">{unite.reponse}</span>}
       </div>
       <div class="answer">
-        <button type="button" class="no" onClick={() => presser('precedent')}>
+        <button
+          type="button"
+          class={endroit.reponse ? 'no' : 'neutre'}
+          onClick={() => presser('precedent')}
+        >
           {endroit.reponse ? t.cartes_pas_su : t.ecoute_repeter}
         </button>
-        <button type="button" class="yes" onClick={() => presser('suivant')}>
+        <button
+          type="button"
+          class={endroit.reponse ? 'yes' : 'neutre'}
+          onClick={() => presser('suivant')}
+        >
           {endroit.reponse ? t.cartes_su : t.ecoute_reponse}
         </button>
       </div>

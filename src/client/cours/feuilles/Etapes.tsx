@@ -95,12 +95,38 @@ export function PiedDEtape(props: {
   );
 }
 
-/** Les étapes qui restent, nommées par leur numéro ; rien si toutes sont faites. */
-export function EtapesQuiRestent(props: { etapes: readonly EtatDEtape[] }) {
+/**
+ * Les étapes qui restent, nommées par leur numéro ; rien si toutes sont faites. Avec `aller`, chaque
+ * numéro est un bouton qui mène à son étape (U1, partie C).
+ */
+export function EtapesQuiRestent(props: {
+  etapes: readonly EtatDEtape[];
+  aller?: (rang: number) => void;
+}) {
+  const { etapes, aller } = props;
   const { t } = useCours();
-  const ouvertes = etapesOuvertes(props.etapes);
+  const ouvertes = etapesOuvertes(etapes);
   if (ouvertes.length === 0) return null;
-  return <p>{formater(t.feuilles_noch_offen, { etapes: ouvertes.join(', ') })}</p>;
+  if (aller === undefined) {
+    return <p>{formater(t.feuilles_noch_offen, { etapes: ouvertes.join(', ') })}</p>;
+  }
+  return (
+    <>
+      <p>{formater(t.feuilles_noch_offen, { etapes: '' }).trim()}</p>
+      <nav class="etapes restantes" aria-label={t.feuilles_noch_offen_nom}>
+        {ouvertes.map((n) => (
+          <button
+            key={n}
+            type="button"
+            aria-label={formater(t.feuilles_aufgabe, { n, total: etapes.length })}
+            onClick={() => aller(n - 1)}
+          >
+            {n}
+          </button>
+        ))}
+      </nav>
+    </>
+  );
 }
 
 /**

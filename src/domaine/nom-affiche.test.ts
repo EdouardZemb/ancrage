@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { memeNom, NOM_AFFICHE_MAX, nomAfficheValide, nomValide } from './nom-affiche.js';
+import {
+  depassement,
+  memeNom,
+  NOM_AFFICHE_MAX,
+  nomAfficheValide,
+  nomValide,
+} from './nom-affiche.js';
 
 /*
  * Les caractères invisibles s'écrivent ici par leur échappement, jamais tels quels : bruts, ils ne
@@ -101,4 +107,13 @@ it('meme_nom_aux_majuscules_et_a_l_ecriture_des_accents_pres', () => {
   expect(memeNom('Klasse \u{DC}bung', 'KLASSE U\u{308}BUNG')).toBe(true);
   expect(memeNom('Klasse A', 'Klasse B')).toBe(false);
   expect(memeNom('Übung', 'Ubung')).toBe(false);
+});
+
+it('depassement_compte_les_points_de_code_de_trop_apres_trim', () => {
+  expect(depassement('abc', 3)).toBe(0);
+  expect(depassement('  abcd  ', 3)).toBe(1);
+  expect(depassement('', 3)).toBe(0);
+  // Un émoji est un point de code, pas deux unités.
+  expect(depassement('ab😀', 3)).toBe(0);
+  expect(depassement('ab😀😀', 3)).toBe(1);
 });

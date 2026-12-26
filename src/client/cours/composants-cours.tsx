@@ -246,10 +246,23 @@ export function Options(props: {
           }
           onClick={() => props.choisir(i)}
         >
-          <span class="mono muted">{i + 1}</span>&nbsp; {option}
+          <Touche rang={i + 1} />
+          {option}
         </button>
       ))}
     </div>
+  );
+}
+
+/**
+ * Le chiffre du clavier qui choisit une option, devant son libellé. Sous un doigt, sans souris, il
+ * ne s'affiche pas (U1, partie C).
+ */
+export function Touche({ rang }: { rang: number }) {
+  return (
+    <span class="touche">
+      <span class="mono muted">{rang}</span>&nbsp;{' '}
+    </span>
   );
 }
 

@@ -804,6 +804,30 @@ describe('EcranCours', () => {
     expect(await screen.findByText('1 beantwortet · 7 übrig')).toBeTruthy();
   });
 
+  it('en_seance_l_en_tete_se_reduit_et_garde_l_etat_de_l_enregistrement', async () => {
+    // Une série entamée dans l'onglet affiché : l'en-tête tient en une ligne (U1-D5). L'état de
+    // l'enregistrement et la barre d'onglets restent ; un onglet sans série rend l'en-tête entier.
+    cartesDirectes();
+    const { ouvrir } = afficher('cartes');
+    const reduit = () => document.querySelector('.cours')?.classList.contains('en-seance');
+    fireEvent.click(await screen.findByRole('button', { name: t.cartes_retourner }));
+    expect(reduit()).toBe(false);
+    fireEvent.click(await screen.findByRole('button', { name: t.cartes_su }));
+
+    await waitFor(() => expect(reduit()).toBe(true));
+    expect(screen.getByTestId('etat-synchro').textContent).not.toBe('');
+    expect(screen.getByRole('tablist')).toBeTruthy();
+    // L'en-tête de l'application s'efface : le lien vers le compte passe dans la ligne du cours.
+    expect(document.querySelector('.cours header.top a[href="/compte"]')).not.toBeNull();
+    expect(document.body.classList.contains('en-seance')).toBe(true);
+
+    ouvrir('planning');
+    await waitFor(() => expect(reduit()).toBe(false));
+    expect(document.body.classList.contains('en-seance')).toBe(false);
+    ouvrir('cartes');
+    await waitFor(() => expect(reduit()).toBe(true));
+  });
+
   it('etat_de_synchronisation_en_tete', async () => {
     vi.mocked(synchroniserCours).mockResolvedValue({ etat: 'hors_ligne', enAttente: 2 });
 

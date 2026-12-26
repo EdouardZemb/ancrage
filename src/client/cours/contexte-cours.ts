@@ -6,7 +6,7 @@
  */
 
 import { createContext } from 'preact';
-import { useCallback, useContext, useState } from 'preact/hooks';
+import { useCallback, useContext, useLayoutEffect, useState } from 'preact/hooks';
 import type { CoursPrepare, ModuleServiDe, Onglet } from '../../domaine/cours/prepare.js';
 import type { Hasard } from '../../domaine/hasard.js';
 import type { JoursLibres } from '../../domaine/journal/absences.js';
@@ -101,6 +101,22 @@ export interface ContexteCours {
    * sont oubliées avec elle.
    */
   oublierEtatDOnglet(cle: string): void;
+  /**
+   * L'onglet affiché dit qu'une série y est entamée (U1-D5) : tant que c'est vrai, l'écran du cours
+   * réduit son en-tête à une ligne, pour laisser l'écran à la question. Ce n'est pas la séance de la
+   * mémoire (`seanceDansLaMemoire`), qui vaut pour tous les onglets, affichés ou non.
+   */
+  useEnSeance(actif: boolean): void;
+}
+
+/** Le `useEnSeance` d'un écran de cours : `dire` reçoit l'état, et `false` quand l'onglet part. */
+export function enSeanceSur(dire: (actif: boolean) => void): ContexteCours['useEnSeance'] {
+  return function useEnSeance(actif: boolean): void {
+    useLayoutEffect(() => {
+      dire(actif);
+      return () => dire(false);
+    }, [actif]);
+  };
 }
 
 /**

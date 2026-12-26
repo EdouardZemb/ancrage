@@ -2177,3 +2177,50 @@ input.trou {
 .resultats .loesung {
   margin: 0 0 6px;
 }
+
+/* --- Une série entamée : l'en-tête en une ligne (U1-D5) --------------------------------------- */
+
+/*
+ * L'onglet affiché a une série entamée : la question prend l'écran. L'en-tête de l'application
+ * s'efface, et son lien vers le compte passe dans la ligne du cours, avec l'état de l'enregistrement
+ * et la recherche ; le titre du cours cède la place qu'il faut. Le retour aux cours et la barre
+ * d'onglets restent : rien de ce qu'on atteignait ne demande de quitter la série d'abord.
+ */
+body.en-seance header.app {
+  display: none;
+}
+
+body.en-seance main {
+  padding-top: 8px;
+}
+
+body.en-seance .retour-cours {
+  padding: 4px 0;
+}
+
+.cours.en-seance {
+  gap: 12px;
+}
+
+.cours.en-seance header.top {
+  flex-wrap: nowrap;
+}
+
+.cours.en-seance .titre-cours {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 1rem;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.cours.en-seance .top .outils {
+  flex: none;
+  gap: 12px;
+}
+
+.cours.en-seance .top .outils a {
+  padding: 4px 0;
+  font-weight: 700;
+}

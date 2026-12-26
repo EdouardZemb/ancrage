@@ -48,6 +48,7 @@ import {
   CLE_SEANCE_IMPOSEE,
   type ContexteCours,
   ContexteDuCours,
+  enSeanceSur,
   etatDOngletSur,
   oubliDOngletSur,
   type PredicatsDeSeance,
@@ -252,6 +253,14 @@ function CoursOuvert(props: {
       }),
     [memoireDesOnglets, predicatsDeSeance, personne, id],
   );
+  // Une série entamée dans l'onglet affiché réduit l'en-tête (U1-D5) ; `body` le sait aussi, pour
+  // l'en-tête de l'application, qui est hors du cours.
+  const [enSeance, setEnSeance] = useState(false);
+  const useEnSeance = useMemo(() => enSeanceSur(setEnSeance), []);
+  useLayoutEffect(() => {
+    document.body.classList.toggle('en-seance', enSeance);
+    return () => document.body.classList.remove('en-seance');
+  }, [enSeance]);
   const onglets = useMemo(() => ongletsDuCours(cours), [cours]);
   // Chercher un terme (M14) : dans les cartes, et pas pendant une Prüfung.
   const peutChercher =
@@ -349,6 +358,7 @@ function CoursOuvert(props: {
       lireSon: lireSonDuCours,
       useEtatDOnglet,
       oublierEtatDOnglet,
+      useEnSeance,
     }),
     [
       cours,
@@ -374,6 +384,7 @@ function CoursOuvert(props: {
       lireSonDuCours,
       useEtatDOnglet,
       oublierEtatDOnglet,
+      useEnSeance,
     ],
   );
 
@@ -388,8 +399,8 @@ function CoursOuvert(props: {
   }
 
   return (
-    <div class="cours" lang={cours.cours.langue}>
-      <EncartNouveautes langue={langueDuCours(cours.cours.langue)} />
+    <div class={enSeance ? 'cours en-seance' : 'cours'} lang={cours.cours.langue}>
+      {!enSeance && <EncartNouveautes langue={langueDuCours(cours.cours.langue)} />}
       <header class="top">
         <h2 class="titre-cours">{cours.cours.titre}</h2>
         <span class="outils">
@@ -406,6 +417,8 @@ function CoursOuvert(props: {
               {t.recherche_ouvrir}
             </LienInterne>
           )}
+          {/* En série, l'en-tête de l'application s'efface : son lien vers le compte vient ici. */}
+          {enSeance && <LienInterne vers="/compte">{app.t.compte_lien}</LienInterne>}
         </span>
       </header>
       {progression.erreurEnregistrement && (

@@ -60,6 +60,8 @@ function MotsDuModule(props: { module: ModuleServiDe<'morphologie'> }) {
   };
   const demarrer = (): Serie => ({ cle: choix, faites: 0, justes: 0, tache: tirer() });
   const [courante, setCourante] = useEtatDOnglet<Serie>('mots', demarrer, serieCommencee);
+  const { useEnSeance } = useCours();
+  useEnSeance(serieCommencee(courante));
   // Un autre exercice : on recommence.
   let serie = courante;
   if (courante.cle !== choix) serie = demarrer();

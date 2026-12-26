@@ -344,6 +344,8 @@ export function Heute() {
     () => null,
     pretestEnCours,
   );
+  const { useEnSeance } = useCours();
+  useEnSeance(heuteEnCours(courante) || pretestEnCours(pretest));
   // La pose des cartes de la séance : à part d'elle, tenue d'une série à la suivante, sans toucher
   // la préférence, perdue au rechargement (M5-D7). Vrai : les cartes se retournent.
   const [retournees, setRetournees] = useEtatDOnglet<boolean>('heute/pose', () => false);

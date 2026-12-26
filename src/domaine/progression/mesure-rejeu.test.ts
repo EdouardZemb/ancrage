@@ -3,10 +3,10 @@ import { seuilDesRebelles } from '../cours/servi.js';
 import { type Evenement, schemaEvenement } from '../journal/evenement.js';
 import { jourDe } from '../journal/temps.js';
 import { duesDuJour, sansLesEcartes } from '../seances/heute.js';
+import { neuvesDuJour } from '../seances/neuves.js';
 import { departDuPlanning } from '../seances/planning.js';
 import { pretestDuJour } from '../seances/pretest.js';
 import { revisionsDuJour } from '../seances/revisions.js';
-import { neuvesDuJour } from '../seances/rythme.js';
 import { etapeEnCours } from '../seances/semestre.js';
 import { MODULES_INVENTES, NEUVES_INVENTEES } from './cours-invente.js';
 import { apresNouveaux, etatTenu } from './etat-tenu.js';
@@ -22,6 +22,7 @@ import {
   medianeDUneReponse,
   medianeDuRejeu,
   mesurerLaTaille,
+  RYTHME_DE_MESURE,
   recalculDUneReponse,
   rejeuxDeMesure,
   reponseDePlus,
@@ -145,6 +146,7 @@ it('le_recalcul_d_une_reponse_passe_par_chaque_calcul_de_l_ecran', () => {
     posables,
     { etats: apres.etats, evenements: apres.journal, aujourdhui: jour },
     { chapitre: 'tous', sens: 'mix' },
+    RYTHME_DE_MESURE,
     planning,
   );
   const revisions = sansLesEcartes(

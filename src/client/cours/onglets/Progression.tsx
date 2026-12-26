@@ -16,7 +16,7 @@ import { examensRelus } from '../../../domaine/progression/fautes-d-examen.js';
 import { reussis } from '../../../domaine/progression/statistiques.js';
 import { duesDuJour, posablesDuCours, sansLesEcartes } from '../../../domaine/seances/heute.js';
 import { useCours } from '../contexte-cours.js';
-import { usePortionDuCours } from '../portion-du-cours.js';
+import { useNeuvesDuCours, usePortionDuCours } from '../portion-du-cours.js';
 import { formater, formatsDuCours } from '../textes-cours.js';
 import { CeQuiVient } from './CeQuiVient.js';
 import { FautesDExamen } from './FautesDExamen.js';
@@ -53,7 +53,14 @@ export function Progression() {
   );
   // Un rebelle déjà répondu aujourd'hui ne se repose plus aujourd'hui : il est pour demain.
   const dues = sansLesEcartes(toutesLesDues, ecartes);
-  const { jours: actifs, portion } = usePortionDuCours();
+  const { jours: actifs, portion, capacite } = usePortionDuCours();
+  const posables = useMemo(() => sansLesEcartes(posablesDuCours(cours), ecartes), [cours, ecartes]);
+  const { candidates, quota } = useNeuvesDuCours(
+    posables,
+    capacite,
+    portion !== undefined && dues.length > 0,
+  );
+  const prevues = useMemo(() => candidates.slice(0, quota), [candidates, quota]);
   const horsPortion = portion === undefined ? 0 : dues.filter(({ id }) => !portion.has(id)).length;
   const reste = horsPortion + toutesLesDues.length - dues.length;
 
@@ -95,7 +102,7 @@ export function Progression() {
   return (
     <section>
       <p>{formater(t.progression_dues, { n: dues.length })}</p>
-      <CeQuiVient jours={actifs} reste={reste} titre="h2" />
+      <CeQuiVient jours={actifs} reste={reste} prevues={prevues} titre="h2" />
       <h2>{t.progression_jours}</h2>
       <div>
         <div class="days">

@@ -1,18 +1,13 @@
 import type { Sens } from '../cartes/unites.js';
 import type { Planning } from '../contenu/modele.js';
-import type { CoursPrepare } from '../cours/prepare.js';
-import type { Evenement } from '../journal/evenement.js';
 import { ajouterJours, joursEntre } from '../journal/temps.js';
-import type { EtatUnite } from '../progression/etat.js';
-import { type SensChoisi, unitesDuChoix } from './cartes.js';
-import { cartesNeuves, decouvertesLe, type NeuvesDuJour, type Posable } from './heute.js';
 import { modulesFermes, ouvertureDe } from './planning.js';
 
 /*
  * Le rythme des cartes neuves d'un cours qui a un planning (M4, B-D2 à B-D6) : « Heute » les tire
  * des modules ouverts, l'étape la plus récente d'abord (M13-D1), à raison de ce qui est ouvert
- * réparti sur les jours qui restent avant l'horizon. Sans planning, rien ne change (B-D1). Le
- * domaine ne lit ni l'horloge ni le hasard : le jour est un paramètre.
+ * réparti sur les jours qui restent avant l'horizon. Ce que la personne en reçoit, selon son but et
+ * son temps, est dans `neuves.ts`. Le domaine ne lit ni l'horloge ni le hasard : le jour est un paramètre.
  */
 
 /** L'horizon après la dernière ouverture : le pas d'un planning relatif (B-D4). */
@@ -80,67 +75,7 @@ export function horizonDuRythme(
   return compte ? borne : horizon;
 }
 
-/** ⌈neuvesAuMatin / J⌉, au plus `plafond`, `J` d'au moins un jour (B-D3). */
-export function rythmeDuJour(
-  neuvesAuMatin: number,
-  aujourdhui: string,
-  horizon: string,
-  plafond: number,
-): number {
-  const jours = Math.max(1, joursEntre(aujourdhui, horizon));
-  return Math.min(plafond, Math.ceil(neuvesAuMatin / jours));
-}
-
-/**
- * Les cartes neuves de la séance et leur quota. Sans planning (B-D1) : les cartes neuves du choix
- * de Karteikarten, et le plafond moins les cartes découvertes aujourd'hui. Avec un planning (B-D2,
- * B-D3) : les `quota` premières unités neuves de `unitesDuPlanning` au sens choisi, le quota étant
- * `max(0, min(plafond − Dc, rythme − Dp))`.
- */
-export function neuvesDuJour(
-  cours: CoursPrepare,
-  posables: readonly Posable[],
-  journal: {
-    etats: ReadonlyMap<string, EtatUnite>;
-    evenements: readonly Evenement[];
-    aujourdhui: string;
-  },
-  choix: { chapitre: string | 'tous'; sens: SensChoisi },
-  planning?: { planning: Planning; depart: string; examen: string | undefined },
-): NeuvesDuJour {
-  const { etats, evenements, aujourdhui } = journal;
-  const plafond = cours.cours.leitner.nouvellesParSeance;
-  const decouvertesDuCours = decouvertesLe(
-    evenements,
-    aujourdhui,
-    new Set(cours.unites.map(({ id }) => id)),
-  );
-  const cartes = new Map(posables.map((p): [string, Posable] => [p.id, p]));
-  const enPosables = (unites: readonly { id: string }[]): Posable[] =>
-    unites.map(({ id }) => cartes.get(id)).filter((p): p is Posable => p !== undefined);
-
-  if (planning === undefined) {
-    const candidates = cartesNeuves(
-      enPosables(unitesDuChoix(cours, choix.chapitre, choix.sens)),
-      etats,
-    );
-    return { candidates, quota: Math.max(0, plafond - decouvertesDuCours) };
-  }
-
-  const ordre = unitesDuPlanning(
-    planning.planning,
-    planning.depart,
-    aujourdhui,
-    unitesDuChoix(cours, 'tous', choix.sens),
-  );
-  const neuves = cartesNeuves(enPosables(ordre), etats);
-  const decouvertesDuPlanning = decouvertesLe(
-    evenements,
-    aujourdhui,
-    new Set(ordre.map(({ id }) => id)),
-  );
-  const horizon = horizonDuRythme(planning.planning, planning.depart, aujourdhui, planning.examen);
-  const rythme = rythmeDuJour(neuves.length + decouvertesDuPlanning, aujourdhui, horizon, plafond);
-  const quota = Math.max(0, Math.min(plafond - decouvertesDuCours, rythme - decouvertesDuPlanning));
-  return { candidates: neuves.slice(0, quota), quota };
+/** ⌈neuvesAuMatin / J⌉, `J` d'au moins un jour (B-D3). */
+export function rythmeDuJour(neuvesAuMatin: number, aujourdhui: string, horizon: string): number {
+  return Math.ceil(neuvesAuMatin / Math.max(1, joursEntre(aujourdhui, horizon)));
 }

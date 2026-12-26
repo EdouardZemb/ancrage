@@ -1,30 +1,34 @@
 /*
  * Ce qui vient (M20-D6 à M20-D8) : demain en cartes et en minutes, les sept jours en barres, et
  * l'effort pour avoir vu l'étape en cours avant la suivante. « Heute » l'affiche une fois la séance
- * finie ou arrêtée, « Fortschritt » en tête. C'est une prévision : elle suppose faite la portion du
- * jour, et bouge avec chaque réponse.
+ * finie ou arrêtée, « Fortschritt » en tête. C'est une prévision : elle suppose faite la journée,
+ * cartes neuves comprises, dit ce qui manquera à la prochaine étape (M22-D5), et bouge avec chaque réponse.
  */
 import { useMemo } from 'preact/hooks';
-import { posablesDuCours } from '../../../domaine/seances/heute.js';
+import { type Posable, posablesDuCours } from '../../../domaine/seances/heute.js';
 import {
   effortDuJour,
   type JourActif,
-  joursAVenir,
+  prevision,
   secondesParElement,
 } from '../../../domaine/seances/portion.js';
 import { useCours } from '../contexte-cours.js';
 import { usePlanningDuCours } from '../planning-du-cours.js';
+import { useTempsChoisi } from '../portion-du-cours.js';
 import { formater, formatsDuCours } from '../textes-cours.js';
 
 export function CeQuiVient({
   jours,
   reste,
+  prevues,
   titre: Titre = 'h3',
 }: {
   /** Les derniers jours actifs, dont l'habitude et le rythme se tirent. */
   jours: readonly JourActif[];
   /** Ce qui est dû aujourd'hui et ne sera pas fait aujourd'hui. */
   reste: number;
+  /** Les cartes neuves que la journée donnera encore. */
+  prevues: readonly Posable[];
   /** Le niveau du titre dans l'écran qui l'affiche. */
   titre?: 'h2' | 'h3';
 }) {
@@ -36,15 +40,18 @@ export function CeQuiVient({
     () => (planning === undefined ? undefined : { planning, depart, examen }),
     [planning, depart, examen],
   );
-  const vient = useMemo(
+  const { capacite } = useTempsChoisi(jours);
+  const { but, minutes } = preferences.rythme;
+  const { jours: vient, manquent } = useMemo(
     () =>
-      joursAVenir(
+      prevision(
         { posables: posablesDuCours(cours), etats, aujourdhui, jours, reste },
         cours,
         { chapitre, sens },
+        { but, capacite, prevues: new Set(prevues.map(({ id }) => id)) },
         lu,
       ),
-    [cours, etats, aujourdhui, jours, reste, chapitre, sens, lu],
+    [cours, etats, aujourdhui, jours, reste, chapitre, sens, but, capacite, prevues, lu],
   );
   const effort = useMemo(
     () =>
@@ -58,7 +65,6 @@ export function CeQuiVient({
   const [demain] = vient;
   const total = demain.dues + demain.neuves;
   const maximum = Math.max(1, ...vient.map(({ dues, neuves }) => dues + neuves));
-  const parSeance = cours.cours.leitner.nouvellesParSeance;
   return (
     <div class="vient">
       <Titre>{t.vient_titre}</Titre>
@@ -103,15 +109,7 @@ export function CeQuiVient({
                 datum: f.date(effort.avant),
                 reste: effort.restantes,
               })}
-          {/* Pendant un rattrapage, l'écran n'invite pas à prendre plus de cartes neuves. */}
-          {reste === 0 &&
-            effort.restantes > 0 &&
-            effort.parJour > parSeance &&
-            ` ${formater(t.vient_effort_plus, {
-              max: parSeance,
-              heute: t.onglet_heute,
-              karten: t.onglet_cartes,
-            })}`}
+          {manquent > 0 && ` ${formater(t.vient_manquent, { min: minutes, n: manquent })}`}
         </p>
       )}
     </div>

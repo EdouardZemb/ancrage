@@ -12,6 +12,7 @@ import type { CoursPrepare } from '../../domaine/cours/prepare.js';
 import { poseDuCours } from '../../domaine/cours/servi.js';
 import type { SensChoisi } from '../../domaine/seances/cartes.js';
 import { elementsTirables, GENRES_FERMES } from '../../domaine/seances/feuilles.js';
+import type { But } from '../../domaine/seances/neuves.js';
 import { effacerClesDe } from '../stockage/cles-locales.js';
 
 export interface Preferences {
@@ -38,11 +39,16 @@ export interface Preferences {
   schemas: { schema: string; mode: 'benennen' | 'zeigen' | 'lernen' };
   textes: { indice: number };
   exercices: { famille: string | 'mix' };
+  /** Le but de la personne et son temps au plus par jour (M22-D1, M22-D4). */
+  rythme: { but: But; minutes: number };
 }
 
 const PREFIXE = 'ancrage.preferences.';
 
 const SENS: readonly SensChoisi[] = ['mix', 'direct', 'inverse'];
+const BUTS: readonly But[] = ['cours', 'rattrapage'];
+/** Les temps au plus, en minutes par jour (M22-D4). */
+export const MINUTES_PAR_JOUR: readonly number[] = [15, 30, 45];
 const MODES_MOTS: readonly Preferences['mots']['mode'][] = ['mix', 'zerlegen', 'bilden'];
 const MODES_SCHEMAS: readonly Preferences['schemas']['mode'][] = ['benennen', 'zeigen', 'lernen'];
 
@@ -77,6 +83,7 @@ export function preferencesParDefaut(cours: CoursPrepare): Preferences {
     schemas: { schema: cours.schemas[0]?.id ?? '', mode: 'benennen' },
     textes: { indice: 0 },
     exercices: { famille: 'mix' },
+    rythme: { but: 'cours', minutes: 30 },
   };
 }
 
@@ -110,8 +117,8 @@ export function lirePreferences(personne: string, cours: CoursPrepare): Preferen
     const valeur = gardees[nom];
     return estObjet(valeur) ? valeur : {};
   };
-  const [cartes, quiz, mots, examen, schemas, textes, exercices] = (
-    ['cartes', 'quiz', 'mots', 'examen', 'schemas', 'textes', 'exercices'] as const
+  const [cartes, quiz, mots, examen, schemas, textes, exercices, rythme] = (
+    ['cartes', 'quiz', 'mots', 'examen', 'schemas', 'textes', 'exercices', 'rythme'] as const
   ).map(partie);
 
   const chapitres = cours.chapitres.map(({ id }) => id);
@@ -173,6 +180,10 @@ export function lirePreferences(personne: string, cours: CoursPrepare): Preferen
         ['mix', ...(cours.exercices?.familles.map(({ code }) => code) ?? [])],
         defaut.exercices.famille,
       ),
+    },
+    rythme: {
+      but: parmi(rythme.but, BUTS, defaut.rythme.but),
+      minutes: parmi(rythme.minutes, MINUTES_PAR_JOUR, defaut.rythme.minutes),
     },
   };
 }

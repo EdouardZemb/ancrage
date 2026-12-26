@@ -1,25 +1,46 @@
 import { useMemo } from 'preact/hooks';
-import { posablesDuCours } from '../../domaine/seances/heute.js';
 import {
+  type NeuvesDuJour,
+  type Posable,
+  posablesDuCours,
+  TAILLE_DE_SEANCE,
+} from '../../domaine/seances/heute.js';
+import { neuvesDuJour } from '../../domaine/seances/neuves.js';
+import {
+  capaciteDuJour,
   type JourActif,
   joursActifs,
   plafondDuJour,
   portionDuJour,
+  secondesParElement,
 } from '../../domaine/seances/portion.js';
 import { useCours } from './contexte-cours.js';
 import { ordonnanceurDuCours } from './ordonnanceur-du-cours.js';
+import { usePlanningDuCours } from './planning-du-cours.js';
+
+export interface PortionDuCours {
+  jours: readonly JourActif[];
+  /** Absente quand tout ce qui était dû ce matin tient dans la journée. */
+  portion: ReadonlySet<string> | undefined;
+  /** Le nombre d'éléments qui tiennent aujourd'hui dans le temps choisi (M22-D4). */
+  capacite: number;
+  /** La personne a peu de temps aujourd'hui : la journée tient en une séance (M22-D6). */
+  courte: boolean;
+  /** Le choix d'une petite journée vaut pour ce jour, et se perd au rechargement. */
+  choisirCourte(oui: boolean): void;
+}
 
 /**
- * Les jours actifs de la personne et la portion du jour (M20), que « Heute » et « Fortschritt » se
- * partagent. `portion` est absente quand tout ce qui était dû ce matin tient dans la journée.
+ * Les jours actifs de la personne et la portion du jour (M20, M22), que « Heute » et « Fortschritt »
+ * se partagent. Une petite journée est la même portion, au plafond d'une séance.
  */
-export function usePortionDuCours(): {
-  jours: readonly JourActif[];
-  portion: ReadonlySet<string> | undefined;
-} {
-  const { cours, etats, evenements, aujourdhui } = useCours();
+export function usePortionDuCours(): PortionDuCours {
+  const { cours, etats, evenements, aujourdhui, useEtatDOnglet } = useCours();
+  const [jourCourt, setJourCourt] = useEtatDOnglet<string | null>('heute/courte', () => null);
+  const courte = jourCourt === aujourdhui;
   const ordonnanceur = useMemo(() => ordonnanceurDuCours(cours), [cours]);
   const jours = useMemo(() => joursActifs(evenements, aujourdhui), [evenements, aujourdhui]);
+  const { capacite } = useTempsChoisi(jours);
   // Les posables entiers : un rebelle écarté pour aujourd'hui était dû ce matin comme les autres.
   const portion = useMemo(
     () =>
@@ -27,9 +48,73 @@ export function usePortionDuCours(): {
         posablesDuCours(cours),
         { etats, evenements, aujourdhui },
         ordonnanceur,
-        plafondDuJour(jours),
+        courte ? TAILLE_DE_SEANCE : plafondDuJour(jours),
       ),
-    [cours, etats, evenements, aujourdhui, ordonnanceur, jours],
+    [cours, etats, evenements, aujourdhui, ordonnanceur, jours, courte],
   );
-  return { jours, portion };
+  return {
+    jours,
+    portion,
+    capacite: courte ? TAILLE_DE_SEANCE : capacite,
+    courte,
+    choisirCourte: (oui) => setJourCourt(oui ? aujourdhui : null),
+  };
+}
+
+/**
+ * Le temps choisi, en éléments par jour (M22-D4). `estimee` : le rythme de la personne n'est pas
+ * encore connu, un rythme supposé le remplace.
+ */
+export function useTempsChoisi(jours: readonly JourActif[]): {
+  capacite: number;
+  estimee: boolean;
+} {
+  const { minutes } = useCours().preferences.rythme;
+  return useMemo(() => {
+    const secondes = secondesParElement(jours);
+    return { capacite: capaciteDuJour(minutes, secondes), estimee: secondes === undefined };
+  }, [jours, minutes]);
+}
+
+/**
+ * Les cartes neuves du jour (M22) : aucune tant que le retard n'est pas rattrapé (M20-D4). Le compte
+ * relit le journal : il ne se refait que si le journal, le jour, le cours ou un choix changent.
+ */
+export function useNeuvesDuCours(
+  posables: readonly Posable[],
+  capacite: number,
+  enRattrapage: boolean,
+): NeuvesDuJour {
+  const { cours, etats, evenements, aujourdhui, preferences } = useCours();
+  const { planning, depart, examen } = usePlanningDuCours();
+  const { chapitre, sens } = preferences.cartes;
+  const { but } = preferences.rythme;
+  return useMemo(
+    () =>
+      enRattrapage
+        ? { candidates: [], quota: 0, aCote: 0 }
+        : neuvesDuJour(
+            cours,
+            posables,
+            { etats, evenements, aujourdhui },
+            { chapitre, sens },
+            { but, capacite },
+            planning === undefined ? undefined : { planning, depart, examen },
+          ),
+    [
+      enRattrapage,
+      cours,
+      posables,
+      etats,
+      evenements,
+      aujourdhui,
+      planning,
+      depart,
+      examen,
+      chapitre,
+      sens,
+      but,
+      capacite,
+    ],
+  );
 }

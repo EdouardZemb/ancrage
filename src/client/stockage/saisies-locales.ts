@@ -9,6 +9,7 @@
  */
 import type { IDBPObjectStore, StoreNames } from 'idb';
 import type { PartieDeFeuille } from '../../domaine/contenu/modele.js';
+import { correctionFermee } from '../../domaine/feuilles/premier-passage.js';
 import {
   estUneValeurSaisie,
   type Jugement,
@@ -203,6 +204,10 @@ export type Jugee = Jugement['jugees'][number];
  * jugées ou écartées quittent `etat`. Deux jugements qui se croisent ne rangent jamais deux fois :
  * le second ne trouve plus de saisie, ou trouve la réponse anticipée déjà au journal. Rend les
  * événements rangés ; une erreur annule tout.
+ *
+ * Une fiche ni rendue ni répondue se remplit encore : elle n'est pas jugée, sauf si `rendre` dit que
+ * l'apprenante la rend par ce geste (ancrage#241). Si la fiche n'était pas rendue, une réponse déjà
+ * donnée ailleurs l'emporte sur la saisie du même élément.
  */
 export async function jugerEtRanger(
   base: BaseLocale,
@@ -210,6 +215,7 @@ export async function jugerEtRanger(
   cours: string,
   feuille: { id: string; parties: readonly PartieDeFeuille[] },
   fabrique: (jugee: Jugee) => Evenement,
+  rendre = false,
 ): Promise<Evenement[]> {
   const cle = cleDesSaisies(personne, cours, feuille.id);
   const tx = base.transaction(['evenements', 'file', 'etat'], 'readwrite');
@@ -224,7 +230,8 @@ export async function jugerEtRanger(
       reponses.filter((e) => e.resultat.mode === MODE_ANTICIPEE).map((e) => e.unite),
     );
     const repondues = new Set(reponses.map((e) => e.unite));
-    const jugement = jugerLesSaisies(feuille, saisies, dejaAnticipees);
+    if (!rendre && !saisies.rendue && correctionFermee(feuille, repondues)) return [];
+    const jugement = jugerLesSaisies(feuille, saisies, saisies.rendue ? dejaAnticipees : repondues);
     const { jugees } = jugement;
     // Une question ouverte déjà jugée par l'apprenante n'a plus de saisie à garder (F4-E6).
     const gardees = Object.fromEntries(
@@ -248,7 +255,7 @@ export async function jugerEtRanger(
     else
       await etat.put({
         cle: cle as `saisies/${string}`,
-        valeur: { rendue: saisies.rendue, elements: gardees },
+        valeur: { rendue: rendre || saisies.rendue, elements: gardees },
       });
     return evenements;
   });

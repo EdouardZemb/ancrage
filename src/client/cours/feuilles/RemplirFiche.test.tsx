@@ -4,6 +4,7 @@ import { useMemo } from 'preact/hooks';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import {
   coursAvecFicheAVenirDeTest,
+  coursServiDeTest,
   ficheAVenirDeTest,
 } from '../../../domaine/cours/cours.fixture.js';
 import type { CoursServi } from '../../../domaine/cours/servi.js';
@@ -43,6 +44,9 @@ const FICHE = 'fe000001';
 let memoire = new Map<string, unknown>();
 let predicats: PredicatsDeSeance = new Map();
 
+/** « Abgeben » d'une fiche corrigée : le vrai juge et range dans `useProgression`. */
+const rendreLaFiche = vi.fn(async () => true);
+
 function Cours(props: { servi: CoursServi }) {
   const saisies = useSaisies(ALICE, COURS, 0);
   const contexte = useMemo(
@@ -50,6 +54,7 @@ function Cours(props: { servi: CoursServi }) {
       ...contexteDeTest({ cours: props.servi, memoire }),
       useEtatDOnglet: etatDOngletSur(memoire, predicats),
       saisies,
+      rendreLaFiche,
     }),
     [saisies, props.servi],
   );
@@ -61,11 +66,14 @@ function Cours(props: { servi: CoursServi }) {
 }
 
 /** L'onglet des fiches, la mémoire des onglets remise à zéro : un nouveau montage. */
-async function afficher(servi: CoursServi = coursAvecFicheAVenirDeTest()): Promise<void> {
+async function afficher(
+  servi: CoursServi = coursAvecFicheAVenirDeTest(),
+  marque: string = t.feuilles_vor_der_korrektur,
+): Promise<void> {
   memoire = new Map();
   predicats = new Map();
   render(<Cours servi={servi} />);
-  await screen.findByText(t.feuilles_vor_der_korrektur);
+  await screen.findByText(marque);
   // La fiche ne s'ouvre qu'une fois ses saisies lues de l'appareil.
   const libelles = [t.feuilles_ausfuellen, t.feuilles_weiter_ausfuellen, t.feuilles_ansehen];
   await waitFor(() => {
@@ -104,6 +112,7 @@ function groupe(nom: string): HTMLElement {
 }
 
 beforeEach(async () => {
+  rendreLaFiche.mockReset().mockResolvedValue(true);
   page.base = await ouvrirBaseDeTest();
 });
 
@@ -292,4 +301,131 @@ it('le_remplissage_n_est_pas_une_seance', async () => {
   await rangee('fb000001', 'Organ im Brustkorb');
   weiter();
   expect(seanceDansLaMemoire(memoire, predicats)).toBeNull();
+});
+
+// --- Le premier passage d'une fiche corrigée (ancrage#241) ---
+
+const WEISS_NICHT = t.feuilles_weiss_nicht;
+
+/** « Weiss ich nicht » partout où l'étape affichée l'offre et où rien n'est rempli. */
+function toutIgnorer(): void {
+  for (const x of screen.queryAllByRole('combobox') as HTMLSelectElement[]) {
+    if (x.value !== '') continue;
+    const choix = Array.from(x.options).find(({ text }) => text === WEISS_NICHT);
+    fireEvent.change(x, { target: { value: choix?.value } });
+  }
+  for (const x of screen.queryAllByRole('button', { name: WEISS_NICHT }) as HTMLButtonElement[]) {
+    if (!x.disabled && x.getAttribute('aria-pressed') === 'false') fireEvent.click(x);
+  }
+}
+
+async function ouvrirLaCorrigee(): Promise<void> {
+  await afficher(coursServiDeTest(), t.feuilles_nicht_abgegeben);
+  fireEvent.click(screen.getByRole('button', { name: t.feuilles_ausfuellen }));
+}
+
+it('une_fiche_corrigee_neuve_se_remplit_sans_rien_montrer_de_sa_correction', async () => {
+  await ouvrirLaCorrigee();
+  expect(document.querySelector('section')?.textContent).toContain(t.feuilles_nicht_abgegeben);
+  for (let i = 0; i < 8; i += 1) {
+    expect(screen.queryByRole('button', { name: t.pruefen })).toBeNull();
+    expect(screen.queryByRole('button', { name: t.feuilles_zeigen })).toBeNull();
+    expect(screen.queryByText(/Sie verarbeitet/)).toBeNull();
+    expect(document.querySelector('.verdict, .right, .wrong, .correction')).toBeNull();
+    weiter();
+  }
+  // Rien n'est rempli : la fiche ne se rend pas encore.
+  expect(screen.getByText(t.feuilles_erst_ausfuellen)).toBeTruthy();
+  expect(screen.queryByRole('button', { name: t.feuilles_abgeben })).toBeNull();
+});
+
+it('weiss_ich_nicht_remplit_un_element_et_se_retire', async () => {
+  await ouvrirLaCorrigee();
+  // Une liste déroulante l'offre parmi ses choix.
+  toutIgnorer();
+  await rangee('fb000001', null);
+  expect(liste('Herz').selectedOptions[0].text).toBe(WEISS_NICHT);
+  await waitFor(() => expect(etape(1).getAttribute('aria-label')).toBe('Schritt 1 von 8, fertig'));
+  fireEvent.change(liste('Herz'), { target: { value: 'Organ im Brustkorb' } });
+  await rangee('fb000001', 'Organ im Brustkorb');
+
+  // Un QCM : le bouton se retire au second toucher, et une option choisie l'emporte.
+  fireEvent.click(etape(3));
+  fireEvent.click(bouton(WEISS_NICHT));
+  await rangee('fb000007', null);
+  expect(bouton(WEISS_NICHT).getAttribute('aria-pressed')).toBe('true');
+  fireEvent.click(bouton(WEISS_NICHT));
+  await rangee('fb000007', undefined);
+  fireEvent.click(bouton(WEISS_NICHT));
+  await rangee('fb000007', null);
+  fireEvent.click(bouton('schnell'));
+  await rangee('fb000007', 'schnell');
+  // Rempli, l'élément ne se perd pas d'un geste de travers.
+  await waitFor(() => expect(bouton(WEISS_NICHT).disabled).toBe(true));
+  expect(bouton(WEISS_NICHT).getAttribute('aria-pressed')).toBe('false');
+
+  // Des trous : retiré, il rend ce qui était commencé.
+  fireEvent.click(etape(5));
+  fireEvent.click(bouton('Niere', groupe('Lücke 2')));
+  await rangee('fb000010', ['', 'Niere']);
+  fireEvent.click(bouton(WEISS_NICHT));
+  await rangee('fb000010', null);
+  fireEvent.click(bouton(WEISS_NICHT));
+  await rangee('fb000010', ['', 'Niere']);
+});
+
+it('une_fiche_a_venir_n_offre_pas_weiss_ich_nicht', async () => {
+  await afficher();
+  fireEvent.click(screen.getByRole('button', { name: t.feuilles_ausfuellen }));
+  expect(Array.from(liste('Herz').options, ({ text }) => text)).not.toContain(WEISS_NICHT);
+  fireEvent.click(etape(3));
+  expect(screen.queryByRole('button', { name: WEISS_NICHT })).toBeNull();
+});
+
+it('toute_remplie_elle_se_rend_une_fois_et_ouvre_son_ergebnis', async () => {
+  await ouvrirLaCorrigee();
+  fireEvent.change(liste('Herz'), { target: { value: 'Organ der Harnbildung' } });
+  await rangee('fb000001', 'Organ der Harnbildung');
+  for (let i = 0; i < 8; i += 1) {
+    toutIgnorer();
+    weiter();
+  }
+  expect(await screen.findByText(t.feuilles_abgeben_korrektur)).toBeTruthy();
+  let finir: (rangee: boolean) => void = () => {};
+  rendreLaFiche.mockImplementation(
+    () =>
+      new Promise<boolean>((resoudre) => {
+        finir = resoudre;
+      }),
+  );
+  fireEvent.click(screen.getByRole('button', { name: t.feuilles_abgeben }));
+  fireEvent.click(screen.getByRole('button', { name: t.feuilles_abgeben_ja }));
+
+  // Un second geste pendant l'enregistrement ne la rend pas deux fois.
+  fireEvent.click(screen.getByRole('button', { name: t.feuilles_abgeben }));
+  fireEvent.click(screen.getByRole('button', { name: t.feuilles_abgeben_ja }));
+  expect(rendreLaFiche).toHaveBeenCalledTimes(1);
+  expect(document.querySelector('.resultats')).toBeNull();
+  finir(true);
+
+  // « Ergebnis » s'ouvre, avec ce qui vient d'être rendu sous la bonne réponse.
+  await waitFor(() => expect(document.querySelector('.resultats')).toBeTruthy());
+  expect(screen.getByText('Deine Antwort: Organ der Harnbildung')).toBeTruthy();
+  expect(screen.getAllByText(`Deine Antwort: ${WEISS_NICHT}`)).toHaveLength(12);
+});
+
+it('un_abgeben_qui_echoue_laisse_la_fiche_ouverte_et_le_dit', async () => {
+  await ouvrirLaCorrigee();
+  for (let i = 0; i < 8; i += 1) {
+    toutIgnorer();
+    weiter();
+  }
+  rendreLaFiche.mockResolvedValue(false);
+  fireEvent.click(await screen.findByRole('button', { name: t.feuilles_abgeben }));
+  fireEvent.click(screen.getByRole('button', { name: t.feuilles_abgeben_ja }));
+
+  expect(await screen.findByRole('alert')).toBeTruthy();
+  expect(document.querySelector('.resultats')).toBeNull();
+  expect(screen.getByRole('button', { name: t.feuilles_abgeben })).toBeTruthy();
+  expect(Object.keys((await saisies()).elements)).toHaveLength(13);
 });

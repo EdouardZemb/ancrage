@@ -1193,9 +1193,14 @@ Règles des fiches à venir :
 phrase, la `reponse` de chaque mot et de chaque question ouverte), avec le `statut` de la feuille.
 Les `cibles` et les `options` disparaissent.
 
+**La correction attend « Abgeben ».** Une fiche corrigée qu'une personne n'a pas commencée se
+remplit d'abord en entier, comme une fiche à venir, et sa correction ne se voit qu'une fois rendue.
+Il en va de même d'une fiche à venir commencée, pas encore rendue quand sa correction arrive
+(ancrage#241, `src/domaine/feuilles/premier-passage.ts`).
+
 **La version.** La `v0.26.0` est la première qui connaît le type : elle contrôle la fiche à venir
 sans la montrer. La version qui la suit la montre dans « Arbeitsblätter », la fait remplir et
-rendre, puis juge les saisies quand la fiche arrive corrigée. Un cours monté ne reçoit une fiche à
+rendre, puis juge les saisies d'une fiche rendue quand elle arrive corrigée. Un cours monté ne reçoit une fiche à
 venir qu'une fois cette version suivante en service en prod (invariant 8) : l'image qu'un retour
 arrière remet alors en service est la `v0.26.0`, qui la lit ; l'image d'avant la refuserait. Sur
 le staging, qui suit `main`, elle s'essaie plus tôt. Le cours d'exemple, qui est dans l'image, en

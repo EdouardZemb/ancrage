@@ -10,6 +10,10 @@
  * champ de texte pour un trou sans liste, un mot à corriger ou une question ouverte. Rien n'y juge :
  * ni `useEtatDesElements` ni les tâches de la fiche corrigée, dont l'état entamé est une séance. Le
  * remplissage n'en est pas une. Une tâche d'un genre inconnu est sautée (F1-D11).
+ *
+ * Une fiche corrigée se remplit de même au premier passage (ancrage#241), réduite à ce qui ne donne
+ * aucune réponse (`ficheARemplir`). « Weiss ich nicht » y remplit un élément, et « Abgeben », offert
+ * une fois tout rempli, la juge aussitôt (`rendre`).
  */
 import { useRef, useState } from 'preact/hooks';
 import { morceauxDePhrase } from '../../../domaine/contenu/feuille.js';
@@ -18,6 +22,7 @@ import type { ModuleServiDe } from '../../../domaine/cours/prepare.js';
 import { etatDEtape, etatDeSaisie } from '../../../domaine/feuilles/avancement.js';
 import {
   idsDeTacheAVenir,
+  NE_SAIT_PAS,
   type SaisiesDeFiche,
   type ValeurSaisie,
 } from '../../../domaine/feuilles/saisies.js';
@@ -34,7 +39,39 @@ interface PropsDeSaisie<G extends TacheAVenir['genre']> {
   valeurs: Readonly<Record<string, ValeurSaisie | undefined>>;
   ecrire(element: string, valeur: ValeurSaisie): void;
   figee: boolean;
+  /** « Weiss ich nicht » est offert : au premier passage d'une fiche corrigée. */
+  avecNeSaitPas: boolean;
 }
+
+/**
+ * « Weiss ich nicht » : le toucher à nouveau le retire, en rendant à l'élément la valeur `avant`. Un
+ * élément déjà rempli ne l'offre pas : un geste de travers n'efface pas une réponse.
+ */
+function NeSaitPas(props: {
+  element: string;
+  saisie: Pick<PropsDeSaisie<never>, 'valeurs' | 'ecrire' | 'avecNeSaitPas'>;
+  avant?: ValeurSaisie;
+}) {
+  const { element, avant = '' } = props;
+  const { valeurs, ecrire, avecNeSaitPas } = props.saisie;
+  const { t } = useCours();
+  if (!avecNeSaitPas) return null;
+  const choisi = valeurs[element] === NE_SAIT_PAS;
+  return (
+    <button
+      type="button"
+      class="ghost ne-sait-pas"
+      aria-pressed={choisi}
+      disabled={!choisi && etatDeSaisie(valeurs[element]) === 'fait'}
+      onClick={() => ecrire(element, choisi ? avant : NE_SAIT_PAS)}
+    >
+      {t.feuilles_weiss_nicht}
+    </button>
+  );
+}
+
+/** La valeur du choix « Weiss ich nicht » d'une liste : aucun texte du cours ne porte ce caractère. */
+const CHOIX_NE_SAIT_PAS = '\u0001';
 
 /**
  * Des boutons d'option : l'option choisie est marquée ; la toucher à nouveau la retire. Le choix est
@@ -77,19 +114,23 @@ function Choix(props: {
 function Liste(props: {
   libelle: string;
   options: readonly string[];
-  choisie: string | undefined;
-  choisir(option: string): void;
+  valeur: ValeurSaisie | undefined;
+  choisir(valeur: ValeurSaisie): void;
   figee: boolean;
+  avecNeSaitPas: boolean;
 }) {
   const { t } = useCours();
-  const { libelle, options, choisie, choisir, figee } = props;
+  const { libelle, options, valeur, choisir, figee, avecNeSaitPas } = props;
   return (
     <label class="saisie-liste">
       <span>{libelle}</span>
       <select
-        value={choisie ?? ''}
+        value={valeur === NE_SAIT_PAS ? CHOIX_NE_SAIT_PAS : (texte(valeur) ?? '')}
         disabled={figee}
-        onChange={(e) => choisir(e.currentTarget.value)}
+        onChange={(e) => {
+          const choix = e.currentTarget.value;
+          choisir(choix === CHOIX_NE_SAIT_PAS ? NE_SAIT_PAS : choix);
+        }}
       >
         <option value="">{t.feuilles_waehlen}</option>
         {options.map((option) => (
@@ -97,6 +138,7 @@ function Liste(props: {
             {option}
           </option>
         ))}
+        {avecNeSaitPas && <option value={CHOIX_NE_SAIT_PAS}>{t.feuilles_weiss_nicht}</option>}
       </select>
     </label>
   );
@@ -139,6 +181,7 @@ function SaisieChoix(props: PropsDeSaisie<'qcm'>) {
             choisir={(option) => ecrire(question.id, option ?? '')}
             figee={figee}
           />
+          <NeSaitPas element={question.id} saisie={props} />
         </fieldset>
       ))}
     </>
@@ -165,6 +208,7 @@ function SaisieVraiFaux(props: PropsDeSaisie<'vrai-faux'>) {
               }
               figee={figee}
             />
+            <NeSaitPas element={affirmation.id} saisie={props} />
           </fieldset>
         );
       })}
@@ -173,7 +217,7 @@ function SaisieVraiFaux(props: PropsDeSaisie<'vrai-faux'>) {
 }
 
 function SaisieListes(props: PropsDeSaisie<'appariement' | 'classement'>) {
-  const { tache, valeurs, ecrire, figee } = props;
+  const { tache, valeurs, ecrire, figee, avecNeSaitPas } = props;
   const [termes, options] =
     tache.genre === 'appariement'
       ? [tache.paires, tache.cibles]
@@ -185,9 +229,10 @@ function SaisieListes(props: PropsDeSaisie<'appariement' | 'classement'>) {
           key={terme.id}
           libelle={terme.terme}
           options={options}
-          choisie={texte(valeurs[terme.id])}
-          choisir={(option) => ecrire(terme.id, option)}
+          valeur={valeurs[terme.id]}
+          choisir={(valeur) => ecrire(terme.id, valeur)}
           figee={figee}
+          avecNeSaitPas={avecNeSaitPas}
         />
       ))}
     </div>
@@ -240,6 +285,7 @@ function SaisieTrous(props: PropsDeSaisie<'trous'>) {
                 />
               );
             })}
+            <NeSaitPas element={phrase.id} saisie={props} avant={trous} />
           </fieldset>
         );
       })}
@@ -263,6 +309,7 @@ function SaisieOrthographe(props: PropsDeSaisie<'orthographe'>) {
               ecrire={(saisi) => ecrire(mot.id, saisi)}
               figee={figee}
             />
+            <NeSaitPas element={mot.id} saisie={props} />
           </div>
         );
       })}
@@ -284,6 +331,7 @@ function SaisieOuverte(props: PropsDeSaisie<'ouverte'>) {
             ecrire={(saisi) => ecrire(question.id, saisi)}
             figee={figee}
           />
+          <NeSaitPas element={question.id} saisie={props} />
         </div>
       ))}
     </>
@@ -345,8 +393,10 @@ export function RemplirFiche(props: {
   rang: number;
   changerRang(rang: number): void;
   retour(): void;
+  /** La correction est là : « Abgeben » juge la fiche, et rend `false` si rien n'a pu se ranger. */
+  rendre?: () => Promise<boolean>;
 }) {
-  const { fiche, rang, changerRang, retour } = props;
+  const { fiche, rang, changerRang, retour, rendre } = props;
   const { t, saisies } = useCours();
   const [nonRangee, setNonRangee] = useState(false);
   const [confirmer, setConfirmer] = useState(false);
@@ -373,7 +423,8 @@ export function RemplirFiche(props: {
         {t.feuilles_zurueck}
       </button>
       <span class="progressline">
-        {fiche.titre} · {t.feuilles_vor_der_korrektur}
+        {fiche.titre} ·{' '}
+        {rendre === undefined ? t.feuilles_vor_der_korrektur : t.feuilles_nicht_abgegeben}
       </span>
     </div>
   );
@@ -402,7 +453,8 @@ export function RemplirFiche(props: {
                   ref={focaliser}
                   onClick={() => {
                     setConfirmer(false);
-                    void saisies.rendre(fiche.id).then((rendue) => setNonRangee(!rendue));
+                    const geste = rendre?.() ?? saisies.rendre(fiche.id);
+                    void geste.then((rendue) => setNonRangee(!rendue));
                   }}
                 >
                   {t.feuilles_abgeben_ja}
@@ -412,10 +464,17 @@ export function RemplirFiche(props: {
                 </button>
               </div>
             </>
+          ) : rendre !== undefined && etapes.some((etat) => etat !== 'faite') ? (
+            <>
+              <EtapesQuiRestent etapes={etapes} />
+              <p>{t.feuilles_erst_ausfuellen}</p>
+            </>
           ) : (
             <>
               <EtapesQuiRestent etapes={etapes} />
-              <p>{t.feuilles_abgeben_hinweis}</p>
+              <p>
+                {rendre === undefined ? t.feuilles_abgeben_hinweis : t.feuilles_abgeben_korrektur}
+              </p>
               <div class="controls">
                 <button
                   type="button"
@@ -447,7 +506,7 @@ export function RemplirFiche(props: {
         <p class="consigne" ref={consigne} tabIndex={-1}>
           {tache.consigne}
         </p>
-        {saisieDeTache(tache, { valeurs, ecrire, figee })}
+        {saisieDeTache(tache, { valeurs, ecrire, figee, avecNeSaitPas: rendre !== undefined })}
       </div>
       {alerte}
       <PiedDEtape rang={rang} aller={aller} />

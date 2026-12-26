@@ -2,7 +2,11 @@
 import { act, cleanup, render, waitFor } from '@testing-library/preact';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { coursAvecFicheAVenirDeTest, coursServiDeTest } from '../../domaine/cours/cours.fixture.js';
-import { type CoursPrepare, preparerCours } from '../../domaine/cours/prepare.js';
+import {
+  type CoursPrepare,
+  type ModuleServiDe,
+  preparerCours,
+} from '../../domaine/cours/prepare.js';
 import { type CoursServi, seuilDesRebelles } from '../../domaine/cours/servi.js';
 import {
   type Evenement,
@@ -26,7 +30,12 @@ import {
   fileDuCours,
   recevoirEvenements,
 } from '../stockage/journal-local.js';
-import { ecrireLaSaisie, fichesAvecSaisies, lireLesSaisies } from '../stockage/saisies-locales.js';
+import {
+  ecrireLaSaisie,
+  fichesAvecSaisies,
+  lireLesSaisies,
+  rendreLaFiche,
+} from '../stockage/saisies-locales.js';
 import { synchroniserCours } from '../synchro.js';
 import { reponseDeTest } from './contexte-cours.fixture.js';
 import { ordonnanceurDuCours } from './ordonnanceur-du-cours.js';
@@ -154,6 +163,7 @@ async function remplirLaFiche(base: BaseLocale, personne = ALICE): Promise<void>
   await ecrireLaSaisie(base, personne, ID, FICHE, 'fb000007', 'schnell', SAISI_B);
   await ecrireLaSaisie(base, personne, ID, FICHE, 'fb000013', 'Sie entgiftet.', SAISI_A);
   await ecrireLaSaisie(base, personne, ID, FICHE, 'fb000011', ['tachy-', 'brady-'], SAISI_A);
+  await rendreLaFiche(base, personne, ID, FICHE);
 }
 
 /** Les réponses anticipées d'un journal : [unité, juste, heure]. */
@@ -915,7 +925,7 @@ describe('useProgression', () => {
     expect(progression().etats.has('fb000008')).toBe(false);
     // Seule la question ouverte garde sa saisie, pour l'auto-jugement.
     expect(await lireLesSaisies(base, ALICE, ID, FICHE)).toStrictEqual({
-      rendue: false,
+      rendue: true,
       elements: { fb000013: { valeur: 'Sie entgiftet.', saisiA: SAISI_A } },
     });
     for (const evenement of await evenementsDuCours(base, ALICE, ID)) {
@@ -1014,5 +1024,58 @@ describe('useProgression', () => {
     }
     expect(Object.keys((await lireLesSaisies(base, ALICE, ID, FICHE)).elements)).toHaveLength(4);
     expect(await evenementsDuCours(base, ALICE, ID)).toEqual([]);
+  });
+
+  it('rendre_la_fiche_enregistre_ses_reponses_ordinaires_dans_l_ordre_du_papier', async () => {
+    const base = page.base as BaseLocale;
+    await ecrireLaSaisie(base, ALICE, ID, FICHE, 'fb000012', null, SAISI_A);
+    await ecrireLaSaisie(base, ALICE, ID, FICHE, 'fb000008', true, SAISI_A);
+    await ecrireLaSaisie(base, ALICE, ID, FICHE, 'fb000013', 'Sie entgiftet.', SAISI_A);
+    await ecrireLaSaisie(base, ALICE, ID, FICHE, 'fb000001', 'Organ im Brustkorb', SAISI_B);
+    await afficher();
+    await waitFor(() => expect(progression().jugementsDesFiches).toBe(1));
+    // Le chargement ne corrige pas une fiche qui se remplit encore.
+    expect(progression().evenements).toEqual([]);
+    const fiche = cours.feuilles.find(({ id }) => id === FICHE) as ModuleServiDe<'feuille'>;
+    const avant = Date.now();
+
+    await act(async () => expect(await progression().rendreLaFiche(fiche)).toBe(true));
+
+    const { evenements } = progression();
+    expect(evenements.map((e) => [e.unite, e.resultat])).toEqual([
+      ['fb000001', { juste: true, mode: 'association' }],
+      ['fb000008', { juste: true, mode: 'choix' }],
+      ['fb000012', { juste: false, mode: 'saisie' }],
+    ]);
+    // L'heure est celle d'« Abgeben », pas celle de la saisie.
+    const heures = evenements.map((e) => Date.parse(e.repondu_a));
+    expect(heures[0]).toBeGreaterThanOrEqual(avant);
+    expect(heures).toEqual([heures[0], heures[0] + 1, heures[0] + 2]);
+    // Ce sont des réponses ordinaires : la fiche entre dans les révisions.
+    expect(progression().etats.has('fb000008')).toBe(true);
+    expect(progression().enAttente).toBe(3);
+    expect(progression().jugementsDesFiches).toBe(2);
+    expect(await fileDuCours(base, ALICE, ID)).toHaveLength(3);
+    expect(Object.keys((await lireLesSaisies(base, ALICE, ID, FICHE)).elements)).toEqual([
+      'fb000013',
+    ]);
+  });
+
+  it('rendre_la_fiche_qui_echoue_le_dit_et_garde_les_saisies', async () => {
+    const base = page.base as BaseLocale;
+    await ecrireLaSaisie(base, ALICE, ID, FICHE, 'fb000008', true, SAISI_A);
+    await afficher();
+    await waitFor(() => expect(progression().jugementsDesFiches).toBe(1));
+    const fiche = cours.feuilles.find(({ id }) => id === FICHE) as ModuleServiDe<'feuille'>;
+    const put = vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(() => {
+      throw new DOMException('plein', 'QuotaExceededError');
+    });
+    try {
+      await act(async () => expect(await progression().rendreLaFiche(fiche)).toBe(false));
+    } finally {
+      put.mockRestore();
+    }
+    expect(progression().evenements).toEqual([]);
+    expect((await lireLesSaisies(base, ALICE, ID, FICHE)).elements.fb000008?.valeur).toBe(true);
   });
 });

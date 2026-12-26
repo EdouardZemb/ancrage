@@ -305,6 +305,7 @@ function CoursOuvert(props: {
     ecartes,
     enregistrer,
     enregistrerExamen: journaliserExamen,
+    rendreLaFiche,
     finDeSeance,
   } = progression;
   const enregistrerExamen = useCallback<ContexteCours['enregistrerExamen']>(
@@ -331,6 +332,7 @@ function CoursOuvert(props: {
       ecartes,
       enregistrer,
       enregistrerExamen,
+      rendreLaFiche,
       finDeSeance,
       preferences,
       changerPreferences,
@@ -353,6 +355,7 @@ function CoursOuvert(props: {
       ecartes,
       enregistrer,
       enregistrerExamen,
+      rendreLaFiche,
       finDeSeance,
       preferences,
       changerPreferences,

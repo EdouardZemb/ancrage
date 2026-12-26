@@ -12,6 +12,8 @@
  * du cours (`useEtatDOnglet`) : un détour par un autre onglet retrouve la même question. Un choix
  * sans carte n'a pas de question : l'onglet le dit, et ne plante pas.
  */
+import { dernieresReponses } from '../../../domaine/feuilles/deroulement.js';
+import { correctionFermee } from '../../../domaine/feuilles/premier-passage.js';
 import type { ModeDeReponse } from '../../../domaine/journal/evenement.js';
 import { unitesDuChoix } from '../../../domaine/seances/cartes.js';
 import {
@@ -40,15 +42,27 @@ interface Serie {
 }
 
 export function Quiz() {
-  const { cours, t, etats, enregistrer, preferences, changerPreferences, hasard, useEtatDOnglet } =
-    useCours();
+  const {
+    cours,
+    t,
+    etats,
+    evenements,
+    enregistrer,
+    preferences,
+    changerPreferences,
+    hasard,
+    useEtatDOnglet,
+  } = useCours();
   const { chapitre, sens } = preferences.quiz;
   // Le sens ne joue pas sur une feuille : le changer ne relance pas la série (F2-D7).
   const surFeuilles = chapitre === 'feuilles';
   const cle = surFeuilles ? chapitre : `${chapitre}|${sens}`;
 
   const tirerFeuille = (): QuestionDeChoix | null => {
-    const elements = elementsTirables(cours.feuilles, GENRES_FERMES);
+    // Une fiche pas encore rendue garde ses questions : le Quiz en montrerait la réponse.
+    const repondus = dernieresReponses(evenements);
+    const ouvertes = cours.feuilles.filter((feuille) => !correctionFermee(feuille, repondus));
+    const elements = elementsTirables(ouvertes, GENRES_FERMES);
     if (elements.length === 0) return null;
     const { element, options } = questionFermee(elements, etats, hasard);
     return questionPosee(element, options);
@@ -112,7 +126,7 @@ export function Quiz() {
       </div>
 
       {question === null ? (
-        <p class="muted">{t.quiz_vide}</p>
+        <p class="muted">{surFeuilles ? t.quiz_feuilles_zu : t.quiz_vide}</p>
       ) : (
         <QuestionAChoix
           question={question}

@@ -5,7 +5,11 @@ import { afterEach, describe, expect, it } from 'vitest';
 import type { Tache } from '../../../domaine/contenu/modele.js';
 import { coursServiDeTest } from '../../../domaine/cours/cours.fixture.js';
 import type { ModuleServiDe } from '../../../domaine/cours/prepare.js';
-import { contexteDeTest, rendreDansUnCoursVivant } from '../contexte-cours.fixture.js';
+import {
+  contexteDeTest,
+  FICHES_RENDUES,
+  rendreDansUnCoursVivant,
+} from '../contexte-cours.fixture.js';
 import { Feuilles } from '../onglets/Feuilles.js';
 import { choisirDans, cliquer, descriptionDe } from '../onglets/onglets.fixture.js';
 import { idDuVerdict } from '../questions/Verdict.js';
@@ -28,7 +32,7 @@ function ouvrir(tache: Tache): void {
   };
   const servi = coursServiDeTest();
   const cours = { ...servi, modules: [...servi.modules, fiche] };
-  rendreDansUnCoursVivant(<Feuilles />, contexteDeTest({ cours }));
+  rendreDansUnCoursVivant(<Feuilles />, contexteDeTest({ cours, saisies: FICHES_RENDUES }));
   fireEvent.click(screen.getAllByRole('button', { name: t.feuilles_bearbeiten })[0]);
 }
 

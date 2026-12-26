@@ -142,7 +142,7 @@ describe('notice', () => {
         'réponse à un pré-test, donnée avant d’avoir appris l’élément, qui ne compte pas dans ta progression',
         // ADR-0015 : la réponse anticipée, et les saisies gardées sur le téléphone seul.
         'réponse donnée sur une fiche avant sa correction, jugée quand la correction arrive, qui n’y compte pas non plus',
-        'Ce que tu remplis sur une fiche avant sa correction reste sur ce téléphone seul : le serveur ne le reçoit jamais.',
+        'Ce que tu remplis sur une fiche, avant sa correction ou avant de la rendre, reste sur ce téléphone seul : le serveur ne le reçoit jamais.',
         'seule la réponse à une question ouverte reste, jusqu’à ce que tu l’aies jugée toi-même',
         'statistiques d’ensemble',
         'Si tu es d’accord, le responsable suit aussi ta progression',
@@ -161,7 +161,7 @@ describe('notice', () => {
         'Text getippt und von dir als richtig gewertet',
         'Antwort in einem Vortest, die du gibst, bevor du das Element gelernt hast, und die nicht zu deinem Lernfortschritt zählt',
         'Antwort auf einem Arbeitsblatt vor der Korrektur, die beim Eintreffen der Korrektur bewertet wird und ebenfalls nicht dazu zählt',
-        'Was du auf einem Arbeitsblatt vor der Korrektur ausfüllst, bleibt nur auf diesem Handy: Der Server erhält es nie.',
+        'Was du auf einem Arbeitsblatt vor der Korrektur oder vor dem Abgeben ausfüllst, bleibt nur auf diesem Handy: Der Server erhält es nie.',
         'nur die Antwort auf eine offene Frage bleibt, bis du sie selbst bewertet hast',
         'Gesamtstatistiken',
         'Wenn du einverstanden bist, verfolgt der Verantwortliche auch deinen Lernfortschritt',
@@ -176,9 +176,9 @@ describe('notice', () => {
 
   it('notice_porte_la_version_de_son_dernier_changement', () => {
     // Le texte change avec ADR-0013 (le suivi avec accord), puis d'un geste oublié, l'association :
-    // le pré-test (ADR-0014), la fiche remplie avant sa correction (ADR-0015), puis le signalement
-    // d'une erreur (ADR-0016) : la version est celle de ce dernier changement.
-    expect(NOTICE_VERSION).toBe('2026-12-23');
+    // le pré-test (ADR-0014), la fiche remplie avant sa correction (ADR-0015), le signalement d'une
+    // erreur (ADR-0016), puis la fiche corrigée remplie avant d'être rendue : la version est celle de ce dernier changement.
+    expect(NOTICE_VERSION).toBe('2026-12-26');
   });
 
   it('notice_dit_le_signalement_sans_auteur_et_ses_limites', () => {

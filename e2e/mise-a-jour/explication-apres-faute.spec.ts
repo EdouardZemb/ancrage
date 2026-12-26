@@ -3,7 +3,10 @@
  * compte neuf ouvre la Unit 1 du cours d'exemple dans Arbeitsblätter
  * (`exemple-contenu/kueche/feuilles/blatt-01.yaml`).
  *
- *  - Tâche 1, l'appariement, posé en dérangement complet : les quatre cases sont fausses, et les deux
+ *  - La fiche neuve se remplit d'abord en entier, rechargement compris, et se rend : son « Ergebnis »
+ *    s'ouvre, « Weiss ich nicht » y est faux (ancrage#241). Elle se refait ensuite par « Neu
+ *    beginnen », question par question ;
+ *  - tâche 1, l'appariement, posé en dérangement complet : les quatre cases sont fausses, et les deux
  *    paires qui portent une explication, « Sieb » et « Reibe », la montrent dans leur case, sans
  *    `role` (« Prüfen » en fait paraître plusieurs d'un coup) ; les deux autres n'en montrent aucune ;
  *  - tâche 3, le QCM : une première réponse juste ne montre rien ; une seconde fausse montre un bloc
@@ -20,9 +23,9 @@
  */
 import { expect, type Locator } from '@playwright/test';
 import { TEXTES_COURS } from '../../src/client/cours/textes-cours.js';
-import { ouvrirOnglet } from '../aide-cours.js';
+import { ouvrirOnglet, rendreLaFicheNeuve } from '../aide-cours.js';
 import { test } from '../aide-csp.js';
-import { blocEtBoutonDansLEcran } from '../aide-mise-en-page.js';
+import { blocEtBoutonDansLEcran, sansDefilementHorizontal } from '../aide-mise-en-page.js';
 import type { VersionServie } from './aide-versions.js';
 import { compteNeufSurHeute } from './compte-neuf.js';
 
@@ -93,12 +96,35 @@ test('l_explication_d_une_faute_se_voit_dans_les_fiches', async ({ page }) => {
   await ouvrirOnglet(page, 'feuilles');
   const unit1 = cours.locator('.chap').filter({ hasText: 'Arbeitsblatt 1 – ' });
   await expect(unit1).toHaveCount(1);
+
+  // Le premier passage : rien de la correction ne se voit avant « Abgeben ».
+  await expect(unit1).toContainText(deCours.feuilles_nicht_abgegeben);
+  await expect(unit1.getByRole('button')).toHaveCount(1);
+  await rendreLaFicheNeuve(page, unit1, async () => {
+    await page.getByRole('combobox', { name: 'Sieb' }).selectOption('Teigwaren abgiessen');
+    await page.getByRole('button', { name: /^Schritt 3 von/ }).tap();
+    await sansDefilementHorizontal(page);
+    await expect(page.getByRole('button', { name: deCours.pruefen, exact: true })).toHaveCount(0);
+    // Quittée puis rechargée, elle se reprend là où elle en était.
+    await expect(
+      page.getByRole('button', { name: /^Schritt 1 von \d+, angefangen/ }),
+    ).toBeVisible();
+    await page.reload();
+    await ouvrirOnglet(page, 'feuilles');
+    await unit1.getByRole('button', { name: deCours.feuilles_weiter_ausfuellen }).tap();
+    await expect(page.getByRole('combobox', { name: 'Sieb' })).toHaveValue('Teigwaren abgiessen');
+  });
+  await expect(cours.locator('.resultats .pill.ok')).toHaveCount(1);
+  await expect(cours.getByText('Deine Antwort: Weiss ich nicht').first()).toBeVisible();
+  await sansDefilementHorizontal(page);
+  await page.getByRole('button', { name: deCours.feuilles_zurueck, exact: true }).first().tap();
+
   // « retour » ferme la fiche et rend la liste, sans quitter l'onglet (M17-D3).
-  await unit1.getByRole('button', { name: deCours.feuilles_bearbeiten, exact: true }).click();
+  await unit1.getByRole('button', { name: deCours.feuilles_neu_beginnen, exact: true }).click();
   await expect(tache).toBeVisible();
   await page.goBack();
   await expect(unit1).toHaveCount(1);
-  await unit1.getByRole('button', { name: deCours.feuilles_bearbeiten, exact: true }).click();
+  await unit1.getByRole('button', { name: deCours.feuilles_neu_beginnen, exact: true }).click();
 
   // Tâche 1, l'appariement, en dérangement complet.
   for (const [terme, libelle] of FICHE.paires.derangement) {

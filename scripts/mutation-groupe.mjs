@@ -1,24 +1,30 @@
 // Les globs d'un groupe de mutation, lus dans `stryker.config.json` (la seule liste, ancrage-donnees#156) :
-// `node scripts/mutation-groupe.mjs <domaine|seances|serveur> [--config <fichier>]`.
+// `node scripts/mutation-groupe.mjs <domaine|seances|textes|serveur> [--config <fichier>]`.
 // Le workflow `mutation.yml` lance un job par groupe ; au poste, le script sert à voir ce qu'un
 // groupe mute (`jq` n'y est pas).
 //
 // - Un groupe prend les globs qui commencent par un de ses dossiers (ou par `!` et ce dossier, pour
 //   une négation), joints par des virgules, dans l'ordre de la configuration.
-// - `seances` est la moitié de `src/domaine/` qui a ses dossiers à elle ; `domaine` prend le reste, un
-//   dossier nouveau compris. Un glob n'est jamais dans deux groupes : le premier qui le reconnaît le
+// - `seances` et `textes` sont les parts de `src/domaine/` qui ont leurs dossiers à elles ; `domaine`
+//   prend le reste, un dossier nouveau compris. Un glob n'est jamais dans deux groupes : le premier qui le reconnaît le
 //   prend.
 // - Un glob d'aucun groupe ferait un fichier que personne ne mute : le script échoue (code 1).
 import fs from 'node:fs';
 import path from 'node:path';
 
-// L'ordre compte : `seances` passe avant `domaine`, dont ses dossiers font partie.
+// L'ordre compte : `seances` et `textes` passent avant `domaine`, dont leurs dossiers font partie.
 const DOSSIERS = {
   seances: ['src/domaine/seances/', 'src/domaine/feuilles/'],
+  textes: [
+    'src/domaine/cartes/',
+    'src/domaine/contenu/',
+    'src/domaine/cours/',
+    'src/domaine/ecoute/',
+  ],
   domaine: ['src/domaine/'],
   serveur: ['src/serveur/'],
 };
-const GROUPES = ['domaine', 'seances', 'serveur'];
+const GROUPES = ['domaine', 'seances', 'textes', 'serveur'];
 
 function echouer(message) {
   console.error(`::error::${message}`);

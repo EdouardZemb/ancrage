@@ -82,10 +82,9 @@ function Choix(props: {
   choisie: string | undefined;
   choisir(option: string | undefined): void;
   figee: boolean;
-  libelle?: string;
 }) {
-  const { options, choisie, choisir, figee, libelle } = props;
-  const boutons = (
+  const { options, choisie, choisir, figee } = props;
+  return (
     <div class="options">
       {options.map((option, i) => (
         <button
@@ -101,18 +100,15 @@ function Choix(props: {
       ))}
     </div>
   );
-  if (libelle === undefined) return boutons;
-  return (
-    <fieldset class="trou">
-      <legend>{libelle}</legend>
-      {boutons}
-    </fieldset>
-  );
 }
 
-/** Une liste déroulante, dont le premier choix, vide, retire la saisie. */
+/**
+ * Une liste déroulante, dont le premier choix, vide, retire la saisie. Un libellé `cache` ne se lit
+ * que dans le nom accessible de la liste : celui du seul trou d'une phrase n'apprend rien (U1-D2).
+ */
 function Liste(props: {
   libelle: string;
+  cache?: boolean;
   options: readonly string[];
   valeur: ValeurSaisie | undefined;
   choisir(valeur: ValeurSaisie): void;
@@ -120,11 +116,12 @@ function Liste(props: {
   avecNeSaitPas: boolean;
 }) {
   const { t } = useCours();
-  const { libelle, options, valeur, choisir, figee, avecNeSaitPas } = props;
+  const { libelle, cache = false, options, valeur, choisir, figee, avecNeSaitPas } = props;
   return (
     <label class="saisie-liste">
-      <span>{libelle}</span>
+      {!cache && <span>{libelle}</span>}
       <select
+        aria-label={cache ? libelle : undefined}
         value={valeur === NE_SAIT_PAS ? CHOIX_NE_SAIT_PAS : (texte(valeur) ?? '')}
         disabled={figee}
         onChange={(e) => {
@@ -275,13 +272,16 @@ function SaisieTrous(props: PropsDeSaisie<'trous'>) {
                   figee={figee}
                 />
               ) : (
-                <Choix
+                // Une liste déroulante par trou, et non un bouton par mot de la banque (U1-D1).
+                <Liste
                   key={n}
                   libelle={libelle}
-                  options={liste}
-                  choisie={mot === '' ? undefined : mot}
-                  choisir={(option) => remplir(n, option ?? '')}
+                  cache={nombre === 1}
+                  options={[...new Set(liste)]}
+                  valeur={mot}
+                  choisir={(choisi) => remplir(n, texte(choisi) ?? '')}
                   figee={figee}
+                  avecNeSaitPas={false}
                 />
               );
             })}

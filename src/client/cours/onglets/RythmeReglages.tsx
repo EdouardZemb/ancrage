@@ -4,10 +4,14 @@
  * départ, autant que d'habitude (M22-D9). Le
  * choix se garde avec les autres préférences du cours, sur l'appareil. Rien ici ne retire une
  * révision : le temps ne borne que les cartes neuves.
+ *
+ * Sous les choix, ce que la journée donne avec eux (U1-D3) : les cartes neuves, les révisions et leur
+ * durée. Le plafond en cartes du temps choisi ne se dit que s'il est atteint : ailleurs, c'est
+ * l'effort de l'étape qui fixe les cartes neuves, et le nombre ferait attendre une autre journée.
  */
 
 import type { JourActif } from '../../../domaine/seances/portion.js';
-import { SECONDES_SUPPOSEES } from '../../../domaine/seances/portion.js';
+import { SECONDES_SUPPOSEES, secondesParElement } from '../../../domaine/seances/portion.js';
 import { useCours } from '../contexte-cours.js';
 import { usePlanningDuCours } from '../planning-du-cours.js';
 import { useTempsChoisi } from '../portion-du-cours.js';
@@ -17,12 +21,20 @@ import { formater } from '../textes-cours.js';
 export function RythmeReglages({
   jours,
   aCote,
+  neuves,
+  dues,
 }: {
   jours: readonly JourActif[];
   /** Les cartes neuves que le but laisse de côté ; 0 pour ne rien en dire. */
   aCote: number;
+  /** Les cartes neuves que la journée donne encore, avec le choix du moment. */
+  neuves: number;
+  /** Ce qui reste à revoir aujourd'hui. */
+  dues: number;
 }) {
-  const { t, preferences, changerPreferences } = useCours();
+  const { t, preferences, changerPreferences, useEtatDOnglet } = useCours();
+  // Ouvert, le panneau le reste quand un choix change l'écran qui le porte (U1-D4).
+  const [ouvert, setOuvert] = useEtatDOnglet<boolean>('heute/rythme-ouvert', () => false);
   const { planning } = usePlanningDuCours();
   const { but, temps } = preferences.rythme;
   const { capacite, estimee } = useTempsChoisi(jours);
@@ -34,12 +46,14 @@ export function RythmeReglages({
   ] as const;
   const libelleDuTemps = (n: number | null) =>
     n === null ? t.rythme_habitude : formater(t.rythme_minutes, { n });
+  const secondes = secondesParElement(jours) ?? SECONDES_SUPPOSEES;
+  const min = Math.ceil(((neuves + dues) * secondes) / 60);
   return (
     <>
       {aCote > 0 && (
         <p class="muted">{formater(t.rythme_a_cote, { n: aCote, but: t.rythme_but_rattrapage })}</p>
       )}
-      <details class="rythme">
+      <details class="rythme" open={ouvert} onToggle={(e) => setOuvert(e.currentTarget.open)}>
         <summary>
           {planning === undefined ? t.rythme_titre_temps : t.rythme_titre} ({libelleDuTemps(temps)})
         </summary>
@@ -73,10 +87,16 @@ export function RythmeReglages({
             </label>
           ))}
         </fieldset>
+        <p>
+          {neuves + dues === 0
+            ? t.rythme_jour_rien
+            : formater(t.rythme_jour, { neues: neuves, dues, min })}
+        </p>
         <p class="muted">
-          {estimee
-            ? formater(t.rythme_estimation, { n: capacite, s: SECONDES_SUPPOSEES })
-            : formater(t.rythme_capacite, { n: capacite })}{' '}
+          {temps !== null &&
+            neuves + dues >= capacite &&
+            `${formater(t.rythme_plafond, { min: temps, n: capacite })} `}
+          {estimee && `${formater(t.rythme_estimation, { s: SECONDES_SUPPOSEES })} `}
           {t.rythme_revisions}
         </p>
       </details>

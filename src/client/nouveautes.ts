@@ -120,11 +120,13 @@ export const NOUVEAUTES: readonly Nouveaute[] = [
         'Du lernst an einem Wochentag nie, oder du fährst weg? Unter «Freier Tag und Pause» in «Heute» trägst du es ein: Die neuen Karten verteilen sich auf die anderen Tage, und deine Tage in Folge bleiben erhalten.',
         '«Heute» bringt so viele neue Karten, dass du bei jedem Kurstag auf dem Stand bist. Unter «Ziel und Zeit pro Tag» kannst du auch Früheres aufholen und festlegen, wie lange du höchstens lernst.',
         'Ein neues Arbeitsblatt füllst du zuerst ganz aus. Nach dem Abgeben siehst du die Korrektur. Was du nicht weisst, markierst du mit «Weiss ich nicht».',
+        'In den Arbeitsblättern wählst du das Wort für eine Lücke aus einer Liste: Die Seite ist viel kürzer. Unter «Ziel und Zeit pro Tag» siehst du, was deine Wahl heute bringt.',
       ],
       fr: [
         'Tu ne révises jamais un certain jour, ou tu pars quelque temps ? Note-le dans « Jour libre et pause », dans « Aujourd’hui » : les nouvelles cartes se répartissent sur les autres jours, et tes jours d’affilée sont gardés.',
         '« Aujourd’hui » donne assez de nouvelles cartes pour être à jour à chaque cours. Dans « But et temps par jour », tu peux aussi rattraper ce qui précède, et choisir ton temps maximum.',
         'Une nouvelle fiche se remplit d’abord en entier. Une fois rendue, tu vois sa correction. Ce que tu ne sais pas, marque-le par « Je ne sais pas ».',
+        'Dans les fiches, le mot d’un trou se choisit dans une liste : la page est bien plus courte. Dans « But et temps par jour », tu vois ce que ton choix donne aujourd’hui.',
       ],
     },
   },

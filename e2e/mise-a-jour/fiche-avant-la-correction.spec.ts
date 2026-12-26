@@ -174,10 +174,7 @@ test('une_fiche_remplie_hors_ligne_avant_sa_correction_est_jugee_a_son_arrivee',
     await weiter(page);
     await page.getByRole('button', { name: new RegExp(t.feuille_falsch) }).click();
     await weiter(page);
-    await page
-      .getByRole('group', { name: 'Lücke 1' })
-      .getByRole('button', { name: /Deckel/ })
-      .click();
+    await page.getByRole('combobox', { name: 'Lücke 1' }).selectOption('Deckel');
     await weiter(page);
     await champsLisibles(page, '.enonce', 'input');
     await page.getByRole('textbox').fill('Pfannenstiel');

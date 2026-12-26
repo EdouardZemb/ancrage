@@ -638,7 +638,12 @@ export function Heute() {
           </>
         )}
         {evenements.length > 0 && <CeQuiVient jours={jours} reste={pourDemain} prevues={prevues} />}
-        <RythmeReglages jours={jours} aCote={neuvesRestantes === 0 ? aCote : 0} />
+        <RythmeReglages
+          jours={jours}
+          aCote={neuvesRestantes === 0 ? aCote : 0}
+          neuves={neuvesRestantes}
+          dues={restantes}
+        />
         <AbsenceReglages />
       </section>
     );
@@ -818,7 +823,7 @@ export function Heute() {
               </button>
             </p>
           )}
-          <RythmeReglages jours={jours} aCote={0} />
+          <RythmeReglages jours={jours} aCote={0} neuves={duJour.length} dues={dues.length} />
           <AbsenceReglages>
             <EffortDuCours
               jours={jours}

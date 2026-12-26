@@ -32,10 +32,11 @@ décisions numérotées, dans `docs/conception/lot-<n>.md`.
 l'enseignante est donné, et le cours est ouvert à la classe sans relecture préalable, par la
 dérogation écrite dans son manifeste (invariant 9). L'application sert sur Android et sur iPhone.
 
-**La dernière chose faite** est le lot M22 (ancrage#242) : « Heute » donne les cartes neuves qu'il faut
-pour être à jour à chaque cours, et la personne règle son but et son temps par jour. Avant lui, le lot
-M23 (ancrage#241) : une fiche corrigée se remplit d'abord en entier. Tous deux sont sur le staging, et
-attendent l'étiquette qui suit la `v0.29.0`. Celle-ci porte les lots M20 (la portion du jour,
+**La dernière chose faite** est le lot M24 (ancrage#251) : une personne annonce un jour libre par semaine
+ou une pause, et l'effort se répartit sur les autres jours. Il est sur le staging, et ne s'étiquette
+qu'une fois la `v0.30.1` en prod (ADR-0018). Avant lui, la `v0.30.0` porte les lots M22 (le but et le temps
+par jour, ancrage#242) et M23 (une fiche corrigée se remplit d'abord en entier, ancrage#241) ; la `v0.30.1`
+corrige le temps au départ (M22-D9). La `v0.29.0` porte les lots M20 (la portion du jour,
 ancrage#234), E1 (l'écoute, ancrage#226), M21 (ancrage#224) et M19 (la dernière révision avant l'examen,
 ancrage#230). Les treize lots en prod depuis la `v0.27.0` (F2, signaler, L1, V1, M13 à M18, AD1 à AD3)
 sont clos. Un lot au changement visible complète la dernière entrée de `src/client/nouveautes.ts`, ou en
@@ -51,7 +52,8 @@ M9, la `v0.21.0`) : `memoire:rapport --depuis` le jour de sa mise en ligne, deux
 - une clé nouvelle du format n'entre dans un cours monté qu'à partir de la version qui suit celle
   qui la connaît (invariant 8) : `docs/format-des-contenus.md` donne la version de chaque clé ;
 - le retour arrière ne redescend plus sous la `v0.17.0` (ADR-0014), ni, depuis la
-  `v0.27.0`, sous la `v0.26.0` (ADR-0015, `docs/exploitation.md`).
+  `v0.27.0`, sous la `v0.26.0` (ADR-0015), ni, depuis celle qui suit la `v0.30.1`, sous la `v0.30.1`
+  (ADR-0018, `docs/exploitation.md`).
 
 La suite est dans les issues GitHub.
 

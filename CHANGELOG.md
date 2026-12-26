@@ -10,6 +10,18 @@ Les entrées d'avant le lot S3 racontent des lots passés dans le dépôt d'orig
 données : leurs renvois `ancrage-donnees#NNN` désignent ses issues, qui y restent, et leurs chemins
 `instance/…` sont ceux d'alors.
 
+## Lot M24 — 2026-12-26
+
+Le lot M24 laisse une personne annoncer un jour libre par semaine, ou une pause de 14 jours au plus
+(ancrage#251). Ses décisions sont dans `docs/conception/lot-m24.md` :
+- le réglage est un événement du journal, qui suit la personne d'un appareil à l'autre (M24-D1, ADR-0018) ;
+- le rythme ne compte que les jours où elle révise, et un jour libre reste vide dans la prévision
+  (M24-D5) ;
+- « Heute » le dit et garde ses révisions, et la série de jours ne se casse pas (M24-D6, M24-D7).
+
+Hors lot, le même jour, le temps par jour du lot M22 part de l'habitude de la personne, et non plus de 30
+minutes (M22-D9, ancrage#254).
+
 ## Lot M22 — 2026-12-26
 
 Le lot M22 fait suivre à « Heute » l'effort qu'il faut pour être à jour à chaque cours, dans la limite

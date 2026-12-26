@@ -111,15 +111,20 @@ export const NOUVEAUTES: readonly Nouveaute[] = [
     },
   },
   {
+    // Elle redit la 4, que la 5, posée le jour même, a cachée à qui n'avait pas ouvert l'application entre elles.
     numero: 6,
     comptesAvant: '2027-02-01',
     notice: '2026-12-27',
     lignes: {
       de: [
         'Du lernst an einem Wochentag nie, oder du fährst weg? Unter «Freier Tag und Pause» in «Heute» trägst du es ein: Die neuen Karten verteilen sich auf die anderen Tage, und deine Tage in Folge bleiben erhalten.',
+        '«Heute» bringt so viele neue Karten, dass du bei jedem Kurstag auf dem Stand bist. Unter «Ziel und Zeit pro Tag» kannst du auch Früheres aufholen und festlegen, wie lange du höchstens lernst.',
+        'Ein neues Arbeitsblatt füllst du zuerst ganz aus. Nach dem Abgeben siehst du die Korrektur. Was du nicht weisst, markierst du mit «Weiss ich nicht».',
       ],
       fr: [
         'Tu ne révises jamais un certain jour, ou tu pars quelque temps ? Note-le dans « Jour libre et pause », dans « Aujourd’hui » : les nouvelles cartes se répartissent sur les autres jours, et tes jours d’affilée sont gardés.',
+        '« Aujourd’hui » donne assez de nouvelles cartes pour être à jour à chaque cours. Dans « But et temps par jour », tu peux aussi rattraper ce qui précède, et choisir ton temps maximum.',
+        'Une nouvelle fiche se remplit d’abord en entier. Une fois rendue, tu vois sa correction. Ce que tu ne sais pas, marque-le par « Je ne sais pas ».',
       ],
     },
   },

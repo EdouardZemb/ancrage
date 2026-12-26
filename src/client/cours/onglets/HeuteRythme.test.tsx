@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { cleanup, screen } from '@testing-library/preact';
+import { cleanup, fireEvent, screen } from '@testing-library/preact';
 import { afterEach, expect, it, vi } from 'vitest';
 import { CHAPITRE_1, CHAPITRE_2, coursServiDeTest } from '../../../domaine/cours/cours.fixture.js';
 import {
@@ -78,26 +78,71 @@ it('sans_planning_le_temps_seul_se_regle', () => {
   expect(choix('15 Min.')).toBeTruthy();
 });
 
-it('la_capacite_est_une_estimation_puis_vient_du_rythme_de_la_personne', () => {
-  rendreDansLeCours(<Heute />, contexteVu(5));
-  expect(page()).toContain('Das sind etwa 225 Karten. Das ist geschätzt, mit 8 Sekunden');
+it('les_reglages_disent_ce_que_la_journee_donne_avec_ce_choix', () => {
+  // Cinq dues et trois neuves (les dix du chapitre 2 sur les jours qui restent), à 8 secondes
+  // supposées : deux minutes (U1-D3).
+  const contexte = contexteVu(5, { planning: PLANNING });
+  rendreDansLeCours(<Heute />, contexte);
+  expect(page()).toContain(compte(5, 3));
+  expect(page()).toContain('Mit dieser Wahl heute: 3 neu, 5 zum Wiederholen, etwa 2 Min.');
+  expect(page()).toContain('Geschätzt mit 8 Sekunden pro Antwort');
+  // Le temps choisi laisse la journée entière : son plafond en cartes ne se dit pas.
+  expect(page()).not.toContain('haben etwa');
   cleanup();
-  // Cinquante éléments hier, un toutes les vingt secondes : 19,6 s par élément.
+
+  // Le but « rattraper aussi » change la journée, et la phrase le montre.
+  contexte.preferences = { ...contexte.preferences, rythme: { but: 'rattrapage', temps: null } };
+  rendreDansLeCours(<Heute />, contexte);
+  expect(page()).not.toContain('Mit dieser Wahl heute: 3 neu');
+  expect(page()).toMatch(/Mit dieser Wahl heute: \d+ neu, 5 zum Wiederholen/);
+});
+
+it('le_panneau_des_reglages_ouvert_le_reste_apres_un_choix', () => {
+  // Un choix peut changer l'écran qui porte le panneau : remonté, il reste ouvert, et la phrase de
+  // la journée se relit sans le rouvrir (U1-D4).
+  const contexte = contexteVu(5, { planning: PLANNING });
+  rendreDansLeCours(<Heute />, contexte);
+  const panneau = () => choix(t.rythme_but_cours).closest('details') as HTMLDetailsElement;
+  expect(panneau().open).toBe(false);
+  fireEvent.click(panneau().querySelector('summary') as HTMLElement);
+  expect(panneau().open).toBe(true);
+  cleanup();
+
+  rendreDansLeCours(<Heute />, contexte);
+  expect(panneau().open).toBe(true);
+});
+
+it('le_plafond_en_cartes_ne_se_dit_que_s_il_retire_quelque_chose', () => {
+  // Cinquante éléments hier, un toutes les vingt secondes : 19,6 s par élément, soit 45 en 15 min.
   const hier = Array.from({ length: 50 }, (_, i) =>
     reponseDeTest(i * 20, `zz${String(i).padStart(6, '0')}`, true, '2026-10-16'),
   );
-  rendreDansLeCours(<Heute />, contexteDeTest({ evenements: hier }));
-  expect(page()).toContain('Das sind in deinem Tempo etwa 91 Karten.');
+  const large = contexteDeTest({ evenements: hier });
+  large.preferences = { ...large.preferences, rythme: { but: 'cours', temps: 15 } };
+  rendreDansLeCours(<Heute />, large);
+  // Le rythme est connu : plus d'estimation. La journée tient dans les 45 : rien sur le plafond.
+  expect(page()).not.toContain('Geschätzt');
+  expect(page()).not.toContain('haben etwa');
+  cleanup();
+
+  // Cinquante éléments hier, un par minute : 15 tiennent en 15 minutes, et la journée en donne 15.
+  const lent = Array.from({ length: 50 }, (_, i) =>
+    reponseDeTest(i * 60, `zz${String(i).padStart(6, '0')}`, true, '2026-10-16'),
+  );
+  const plein = contexteDeTest({ evenements: lent });
+  plein.preferences = { ...plein.preferences, rythme: { but: 'cours', temps: 15 } };
+  rendreDansLeCours(<Heute />, plein);
+  expect(page()).toContain('In 15 Min. haben etwa 15 Karten Platz');
 });
 
-it('sans_choix_une_longue_habitude_garde_sa_portion', () => {
-  // Deux cents éléments hier, un toutes les vingt secondes : trente minutes n'en tiendraient que 90. La
-  // journée garde sa portion, 250.
-  const hier = Array.from({ length: 200 }, (_, i) =>
-    reponseDeTest(i * 20, `zz${String(i).padStart(6, '0')}`, true, '2026-10-16'),
+it('sans_rien_a_donner_les_reglages_le_disent', () => {
+  // Tout le cours est vu et rien n'est dû.
+  const contexte = contexteVu(25);
+  const vues = contexte.evenements.map(({ unite }, i) =>
+    reponseDeTest(500 + i, unite, true, contexte.aujourdhui),
   );
-  rendreDansLeCours(<Heute />, contexteDeTest({ evenements: hier }));
-  expect(page()).toContain('Das sind in deinem Tempo etwa 250 Karten.');
+  rendreDansLeCours(<Heute />, contexteDeTest({ evenements: [...contexte.evenements, ...vues] }));
+  expect(page()).toContain(t.rythme_jour_rien);
 });
 
 it('une_seance_entamee_ne_montre_pas_les_reglages', () => {

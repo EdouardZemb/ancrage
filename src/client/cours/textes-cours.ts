@@ -121,10 +121,11 @@ const de = {
   rythme_temps: 'Höchstens pro Tag',
   rythme_habitude: 'Wie gewohnt',
   rythme_minutes: '{n} Min.',
-  rythme_capacite: 'Das sind in deinem Tempo etwa {n} Karten.',
-  rythme_estimation:
-    'Das sind etwa {n} Karten. Das ist geschätzt, mit {s} Sekunden pro Antwort, bis dein Tempo bekannt ist.',
-  rythme_revisions: 'Was fällig ist, kommt immer. Neue Karten füllen die Zeit, die bleibt.',
+  rythme_jour: 'Mit dieser Wahl heute: {neues} neu, {dues} zum Wiederholen, etwa {min} Min.',
+  rythme_jour_rien: 'Mit dieser Wahl kommt heute nichts mehr dazu.',
+  rythme_plafond: 'In {min} Min. haben etwa {n} Karten Platz: Mehr Neues kommt heute nicht.',
+  rythme_estimation: 'Geschätzt mit {s} Sekunden pro Antwort, bis dein Tempo bekannt ist.',
+  rythme_revisions: 'Was fällig ist, kommt immer. Die Zeit begrenzt nur die neuen Karten.',
   rythme_a_cote: 'Noch neu aus anderen Themen: {n}. Mit dem Ziel «{but}» kommen sie dazu.',
   vient_titre: 'Die nächsten 7 Tage',
   vient_demain: 'Morgen: etwa {dues} zum Wiederholen und {neues} neu.',
@@ -584,11 +585,14 @@ const fr: Record<CleTexteCours, string> = {
   rythme_temps: 'Au plus, par jour',
   rythme_habitude: 'Comme d’habitude',
   rythme_minutes: '{n} min',
-  rythme_capacite: 'Cela fait environ {n} cartes à ton rythme.',
-  rythme_estimation:
-    'Cela fait environ {n} cartes. C’est une estimation, à {s} secondes par réponse, tant que ton rythme n’est pas connu.',
+  rythme_jour:
+    'Avec ce choix, aujourd’hui : {neues} nouvelles, {dues} à revoir, environ {min} min.',
+  rythme_jour_rien: 'Avec ce choix, rien ne s’ajoute aujourd’hui.',
+  rythme_plafond:
+    'En {min} min tiennent environ {n} cartes : pas d’autre nouvelle carte aujourd’hui.',
+  rythme_estimation: 'Estimé à {s} secondes par réponse, tant que ton rythme n’est pas connu.',
   rythme_revisions:
-    'Ce qui est à revoir vient toujours. Les nouvelles cartes remplissent le temps qui reste.',
+    'Ce qui est à revoir vient toujours. Le temps ne limite que les nouvelles cartes.',
   rythme_a_cote:
     'Encore nouvelles dans d’autres thèmes : {n}. Avec le but « {but} », elles s’y ajoutent.',
   vient_titre: 'Les 7 prochains jours',

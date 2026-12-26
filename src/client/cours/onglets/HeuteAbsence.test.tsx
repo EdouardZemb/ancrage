@@ -211,3 +211,24 @@ it('la_serie_saute_un_jour_libre_dans_les_deux_ecrans', () => {
     cleanup();
   }
 });
+
+it('le_panneau_ouvert_le_reste_quand_le_reglage_change_l_ecran', () => {
+  // Choisir aujourd'hui pour jour libre remplace la séance par l'écran du jour libre : le panneau,
+  // remonté, reste ouvert, pour vérifier ou défaire le choix (U1-D4).
+  const contexte = vu(5);
+  rendreDansLeCours(<Heute />, contexte);
+  const panneau = () => jourLibre().closest('details') as HTMLDetailsElement;
+  expect(panneau().open).toBe(false);
+  // Le navigateur dit lui-même que le panneau a changé : le test n'envoie pas `toggle`.
+  fireEvent.click(panneau().querySelector('summary') as HTMLElement);
+  expect(panneau().open).toBe(true);
+  cleanup();
+
+  rendreDansLeCours(<Heute />, {
+    ...contexte,
+    absence: { libre: 6, pause: null },
+    joursLibres: libreLe('2026-10-17'),
+  });
+  expect(page()).toContain(t.heute_libre);
+  expect(panneau().open).toBe(true);
+});

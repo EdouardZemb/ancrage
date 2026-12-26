@@ -2,7 +2,8 @@
  * Le jour libre et la pause (M24-D8), dans « Heute » hors d'une séance entamée, sous le but et le temps
  * par jour. Un jour de la semaine ou aucun ; une pause d'aujourd'hui ou de plus tard, de 14 jours au
  * plus, qui finit toute seule ou s'arrête d'un geste. Le réglage va au journal (ADR-0018) : il suit la
- * personne d'un appareil à l'autre, et ne vaut que pour aujourd'hui et la suite.
+ * personne d'un appareil à l'autre, et ne vaut que pour aujourd'hui et la suite. Le panneau ouvert le
+ * reste d'un écran de « Heute » à l'autre, dans la mémoire de l'onglet (U1-D4).
  */
 import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
@@ -21,7 +22,9 @@ export function AbsenceReglages({
   /** L'effort que demandent les autres jours, affiché dès qu'une absence est annoncée. */
   children?: ComponentChildren;
 }) {
-  const { cours, t, aujourdhui, absence, changerAbsence } = useCours();
+  const { cours, t, aujourdhui, absence, changerAbsence, useEtatDOnglet } = useCours();
+  // Un réglage peut changer l'écran qui porte ce panneau : ouvert, il le reste (U1-D4).
+  const [ouvert, setOuvert] = useEtatDOnglet<boolean>('heute/absence-ouverte', () => false);
   const f = formatsDuCours(cours.cours.langue);
   const { libre } = absence;
   // Une pause passée n'est plus un réglage : rien ne la montre, et le prochain choix ne la reprend pas.
@@ -33,7 +36,7 @@ export function AbsenceReglages({
     ...(pause === null ? [] : [t.absence_pause]),
   ].join(', ');
   return (
-    <details class="rythme">
+    <details class="rythme" open={ouvert} onToggle={(e) => setOuvert(e.currentTarget.open)}>
       <summary>
         {t.absence_titre}
         {resume !== '' && ` (${resume})`}

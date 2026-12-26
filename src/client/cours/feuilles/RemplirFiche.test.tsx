@@ -107,10 +107,6 @@ function champ(nom: string): HTMLInputElement {
   return screen.getByRole('textbox', { name: nom }) as HTMLInputElement;
 }
 
-function groupe(nom: string): HTMLElement {
-  return screen.getByRole('group', { name: nom });
-}
-
 beforeEach(async () => {
   rendreLaFiche.mockReset().mockResolvedValue(true);
   page.base = await ouvrirBaseDeTest();
@@ -146,11 +142,16 @@ it('chaque_genre_se_saisit_se_range_aussitot_et_se_retrouve_apres_un_nouveau_mon
   fireEvent.click(bouton(t.feuille_richtig, groupeDe('Die Milz filtert das Blut.')));
   await rangee('fb000008', true);
   weiter();
-  // Trous avec liste : des boutons d'option par trou ; un trou vide reste vide.
-  fireEvent.click(bouton('Niere', groupe('Lücke 2')));
+  // Trous avec liste : une liste déroulante par trou, et non un bouton par mot (U1-D1) ; un trou
+  // vide reste vide. La phrase a deux trous : chacun dit son rang.
+  expect(screen.queryByRole('button', { name: /Niere/ })).toBeNull();
+  expect(screen.getByText('Lücke 2')).toBeTruthy();
+  fireEvent.change(liste('Lücke 2'), { target: { value: 'Niere' } });
   await rangee('fb000010', ['', 'Niere']);
   weiter();
-  // Trous sans liste : un champ par trou.
+  // Trous sans liste : un champ par trou. La phrase n'a qu'un trou : son rang n'apprend rien, et
+  // ne se lit que dans le nom accessible du champ (U1-D2).
+  expect(screen.queryByText('Lücke 1')).toBeNull();
   fireEvent.input(champ('Lücke 1'), { target: { value: 'tachy-' } });
   await rangee('fb000011', ['tachy-']);
   weiter();
@@ -176,7 +177,8 @@ it('chaque_genre_se_saisit_se_range_aussitot_et_se_retrouve_apres_un_nouveau_mon
   expect(bouton('schnell').getAttribute('aria-pressed')).toBe('true');
   weiter();
   weiter();
-  expect(bouton('Niere', groupe('Lücke 2')).getAttribute('aria-pressed')).toBe('true');
+  expect(liste('Lücke 2').value).toBe('Niere');
+  expect(liste('Lücke 1').value).toBe('');
   weiter();
   expect(champ('Lücke 1').value).toBe('tachy-');
   weiter();
@@ -366,7 +368,7 @@ it('weiss_ich_nicht_remplit_un_element_et_se_retire', async () => {
 
   // Des trous : retiré, il rend ce qui était commencé.
   fireEvent.click(etape(5));
-  fireEvent.click(bouton('Niere', groupe('Lücke 2')));
+  fireEvent.change(liste('Lücke 2'), { target: { value: 'Niere' } });
   await rangee('fb000010', ['', 'Niere']);
   fireEvent.click(bouton(WEISS_NICHT));
   await rangee('fb000010', null);

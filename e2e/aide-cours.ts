@@ -214,7 +214,9 @@ export async function rendreLaFicheNeuve(
   for (let etape = 1; etape <= etapes; etape += 1) {
     await page.getByRole('button', { name: new RegExp(`^Schritt ${etape} von`) }).tap();
     for (const liste of await page.locator('.tache select').all()) {
-      if ((await liste.inputValue()) === '') {
+      // La liste d'un trou n'a pas cette option : le bouton de sa phrase, plus bas, la marque (U1-D1).
+      const offerte = await liste.locator('option', { hasText: de.feuilles_weiss_nicht }).count();
+      if (offerte > 0 && (await liste.inputValue()) === '') {
         await liste.selectOption({ label: de.feuilles_weiss_nicht });
       }
     }

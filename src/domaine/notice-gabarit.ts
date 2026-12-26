@@ -19,7 +19,7 @@
 import { composerNotice, dateAffichee, type Notice, type ValeursDeNotice } from './notice.js';
 
 /** La version du gabarit : la date de fusion de la PR qui l'a changé, `AAAA-MM-JJ`. */
-export const NOTICE_VERSION = '2026-12-26';
+export const NOTICE_VERSION = '2026-12-27';
 
 /** Les langues de la notice, celles de l'interface. */
 export type LangueDeNotice = keyof ValeursDeNotice['valeurs'];
@@ -53,11 +53,12 @@ const fr: Notice = {
         'pour chaque passkey : sa clé publique, son compteur, ses modes de connexion, le type d’appareil et ses dates ;',
         'pour chaque session : une empreinte de son jeton, le type d’appareil et ses dates ;',
         'tes groupes et tes droits sur les cours ;',
+        'si tu les indiques, le jour libre de ta semaine et les dates d’une pause, et quand tu les as choisis : ils servent à répartir tes révisions, et l’application n’en demande jamais la raison ;',
         'ton journal de réponses : pour chaque réponse, l’élément du cours, le résultat (juste ou faux ; pour un examen, les points, le nombre de questions, la note, la durée et le nombre de chapitres), la manière dont tu as répondu (carte retournée, texte tapé, texte tapé puis compté juste par toi, choix parmi des propositions, tuiles assemblées, point touché, éléments associés ou classés, réponse montrée, bilan d’un texte, réponse à un pré-test, donnée avant d’avoir appris l’élément, qui ne compte pas dans ta progression, réponse donnée sur une fiche avant sa correction, jugée quand la correction arrive, qui n’y compte pas non plus : jamais ce que tu as répondu), l’heure, et un code tiré au hasard sur ton appareil, qui distingue tes appareils sans rien dire d’eux.',
       ],
       paragraphes: [
         'Jamais : ton adresse e-mail, ton numéro de téléphone, ton vrai nom, la signature de ton navigateur (User-Agent), dont seul le type d’appareil est tiré, ni le texte que tu tapes. Ton adresse IP n’est jamais enregistrée : le serveur la garde seulement en mémoire, pour limiter les tentatives de connexion, et l’oublie au plus tard une minute après ta dernière tentative.',
-        'Les données de la liste ci-dessus sont nécessaires au service : sans nom affiché ni passkey, aucun compte ne peut être créé ; sans tes réponses, aucune progression ne peut être gardée.',
+        'Les données de la liste ci-dessus sont nécessaires au service : sans nom affiché ni passkey, aucun compte ne peut être créé ; sans tes réponses, aucune progression ne peut être gardée. Le jour libre et la pause sont facultatifs.',
         'Tu peux aussi signaler une erreur dans un cours (« Fehler melden » ou « Signaler une erreur », selon la langue du cours) ; rien ne t’y oblige. Le serveur garde alors l’élément du cours, le motif que tu as choisi dans une liste, le jour, et un code tiré au hasard pour ce seul signalement : ni ton nom, ni ton identifiant, ni aucun texte. Seul le responsable lit les signalements ; dans une petite classe, il peut toutefois deviner de qui l’un d’eux vient.',
       ],
     },
@@ -130,11 +131,12 @@ const de: Notice = {
         'für jeden Passkey: sein öffentlicher Schlüssel, sein Zähler, seine Verbindungsarten, der Gerätetyp und wann er erstellt und zuletzt benutzt wurde;',
         'für jede Sitzung: ein Fingerabdruck ihres Tokens, der Gerätetyp und wann sie begonnen hat, zuletzt benutzt wurde und abläuft;',
         'deine Gruppen und deine Berechtigungen für die Kurse;',
+        'falls du sie angibst, dein freier Wochentag und die Daten einer Pause und wann du sie gewählt hast: Sie dienen dazu, dein Lernen zu verteilen, und die App fragt nie nach dem Grund;',
         'das Protokoll deiner Antworten: für jede Antwort das Element des Kurses, das Ergebnis (richtig oder falsch; bei einer Probeprüfung die Punkte, die Zahl der Fragen, die Note, die Dauer und die Zahl der Kapitel), die Art, wie du geantwortet hast (Karte umgedreht, Text getippt, Text getippt und von dir als richtig gewertet, Auswahl unter Vorschlägen, Kacheln zusammengesetzt, angetippter Punkt, Elemente zugeordnet oder eingeordnet, gezeigte Antwort, Auswertung eines Textes, Antwort in einem Vortest, die du gibst, bevor du das Element gelernt hast, und die nicht zu deinem Lernfortschritt zählt, Antwort auf einem Arbeitsblatt vor der Korrektur, die beim Eintreffen der Korrektur bewertet wird und ebenfalls nicht dazu zählt: nie, was du geantwortet hast), die Uhrzeit und ein auf deinem Gerät zufällig erzeugter Code, der deine Geräte unterscheidet, ohne etwas über sie zu verraten.',
       ],
       paragraphes: [
         'Niemals: deine E-Mail-Adresse, deine Telefonnummer, dein echter Name, die Signatur deines Browsers (User-Agent), aus der nur der Gerätetyp abgeleitet wird, oder der Text, den du eintippst. Deine IP-Adresse wird nirgends aufgezeichnet: Der Server hält sie nur im Arbeitsspeicher, um Anmeldeversuche zu begrenzen, und vergisst sie spätestens eine Minute nach deinem letzten Anmeldeversuch.',
-        'Die Daten der Liste oben sind für den Dienst nötig: Ohne Anzeigenamen und Passkey kann kein Konto erstellt werden; ohne deine Antworten kann kein Lernfortschritt gespeichert werden.',
+        'Die Daten der Liste oben sind für den Dienst nötig: Ohne Anzeigenamen und Passkey kann kein Konto erstellt werden; ohne deine Antworten kann kein Lernfortschritt gespeichert werden. Der freie Tag und die Pause sind freiwillig.',
         'Du kannst auch einen Fehler in einem Kurs melden («Fehler melden» oder «Signaler une erreur», je nach Sprache des Kurses); du musst es nicht. Der Server speichert dann das Element des Kurses, den Grund, den du aus einer Liste gewählt hast, den Tag und einen zufällig erzeugten Code nur für diese Meldung: weder deinen Namen noch deine Kennung noch irgendeinen Text. Nur der Verantwortliche liest die Meldungen; in einer kleinen Klasse kann er allerdings erraten, von wem eine stammt.',
       ],
     },

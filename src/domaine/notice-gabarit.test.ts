@@ -177,8 +177,24 @@ describe('notice', () => {
   it('notice_porte_la_version_de_son_dernier_changement', () => {
     // Le texte change avec ADR-0013 (le suivi avec accord), puis d'un geste oublié, l'association :
     // le pré-test (ADR-0014), la fiche remplie avant sa correction (ADR-0015), le signalement d'une
-    // erreur (ADR-0016), puis la fiche corrigée remplie avant d'être rendue : la version est celle de ce dernier changement.
-    expect(NOTICE_VERSION).toBe('2026-12-26');
+    // erreur (ADR-0016), la fiche corrigée remplie avant d'être rendue, puis le jour libre et la pause
+    // (ADR-0018) : la version est celle de ce dernier changement.
+    expect(NOTICE_VERSION).toBe('2026-12-27');
+  });
+
+  it('notice_dit_le_jour_libre_et_la_pause', () => {
+    attendreDansLaNotice({
+      fr: [
+        'le jour libre de ta semaine et les dates d’une pause',
+        'n’en demande jamais la raison',
+        'Le jour libre et la pause sont facultatifs',
+      ],
+      de: [
+        'dein freier Wochentag und die Daten einer Pause',
+        'fragt nie nach dem Grund',
+        'Der freie Tag und die Pause sind freiwillig',
+      ],
+    });
   });
 
   it('notice_dit_le_signalement_sans_auteur_et_ses_limites', () => {

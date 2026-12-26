@@ -10,6 +10,21 @@ Les entrées d'avant le lot S3 racontent des lots passés dans le dépôt d'orig
 données : leurs renvois `ancrage-donnees#NNN` désignent ses issues, qui y restent, et leurs chemins
 `instance/…` sont ceux d'alors.
 
+## Lot M20 — 2026-12-26
+
+Le lot M20 donne à « Heute » une portion qui a une fin, et montre ce qui vient (ancrage#234). Ses
+décisions sont dans `docs/conception/lot-m20.md` :
+- quand ce qui est dû dépasse l'habitude de la personne de plus d'un quart, « Heute » n'en propose
+  qu'une portion, sans carte neuve, et dit en combien de jours le reste sera rattrapé ; continuer reste
+  possible (M20-D1 à M20-D5) ;
+- l'écran de fin et « Fortschritt » montrent les sept jours à venir, et demain en cartes et en minutes
+  (M20-D6, M20-D7) ;
+- ils disent aussi les cartes neuves par jour qu'il faut pour avoir vu l'étape en cours avant la
+  suivante (M20-D8).
+
+Le passage « Avant encore, le lot A1 (ancrage#186) : la première ouverture après une mise à jour montre
+ce qui est nouveau, et dit si la notice a changé. » sort de l'« État ».
+
 ## Lot E1 — 2026-12-26
 
 Le lot E1 permet de réviser à l'oral, téléphone en poche (ancrage#226). Ses décisions sont dans

@@ -2233,8 +2233,21 @@ body.en-seance main {
   padding-top: 8px;
 }
 
-body.en-seance .retour-cours {
+/*
+ * Les liens de l'en-tête réduit gardent 32 px à l'œil, pour la place, et 44 px au doigt : leur
+ * surface déborde de 6 px au-dessus et au-dessous.
+ */
+body.en-seance .retour-cours,
+.cours.en-seance .top .outils a {
+  position: relative;
   padding: 4px 0;
+}
+
+body.en-seance .retour-cours::after,
+.cours.en-seance .top .outils a::after {
+  position: absolute;
+  inset: -6px 0;
+  content: "";
 }
 
 .cours.en-seance {
@@ -2254,12 +2267,15 @@ body.en-seance .retour-cours {
   text-overflow: ellipsis;
 }
 
+/* Un état long (des réponses en attente) passe à la ligne dans les outils : rien ne déborde. */
 .cours.en-seance .top .outils {
-  flex: none;
-  gap: 12px;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0 12px;
+  min-width: 0;
 }
 
 .cours.en-seance .top .outils a {
-  padding: 4px 0;
   font-weight: 700;
 }

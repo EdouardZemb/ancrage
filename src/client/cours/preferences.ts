@@ -39,8 +39,11 @@ export interface Preferences {
   schemas: { schema: string; mode: 'benennen' | 'zeigen' | 'lernen' };
   textes: { indice: number };
   exercices: { famille: string | 'mix' };
-  /** Le but de la personne et son temps au plus par jour (M22-D1, M22-D4). */
-  rythme: { but: But; minutes: number };
+  /**
+   * Le but de la personne et son temps au plus par jour, en minutes (M22-D1, M22-D4) ; `null` tant
+   * qu'elle n'a rien choisi : sa journée garde sa taille habituelle (M22-D9).
+   */
+  rythme: { but: But; temps: number | null };
 }
 
 const PREFIXE = 'ancrage.preferences.';
@@ -83,7 +86,7 @@ export function preferencesParDefaut(cours: CoursPrepare): Preferences {
     schemas: { schema: cours.schemas[0]?.id ?? '', mode: 'benennen' },
     textes: { indice: 0 },
     exercices: { famille: 'mix' },
-    rythme: { but: 'cours', minutes: 30 },
+    rythme: { but: 'cours', temps: null },
   };
 }
 
@@ -93,7 +96,7 @@ const estObjet = (valeur: unknown): valeur is Objet =>
   typeof valeur === 'object' && valeur !== null && !Array.isArray(valeur);
 
 /** La valeur gardée si elle est permise, sinon la valeur par défaut. */
-function parmi<T>(valeur: unknown, permises: readonly T[], defaut: T): T {
+function parmi<T, D = T>(valeur: unknown, permises: readonly T[], defaut: D): T | D {
   return permises.includes(valeur as T) ? (valeur as T) : defaut;
 }
 
@@ -108,6 +111,14 @@ function lireGardees(personne: string, cours: string): Objet {
   } catch {
     return {};
   }
+}
+
+/**
+ * Le temps gardé par la v0.30.0, sous `minutes` : 15 ou 45 y est un choix, mais 30, la valeur de
+ * départ, s'y rangeait avec n'importe quelle autre préférence.
+ */
+function tempsDeLaV030({ minutes }: Objet): unknown {
+  return minutes === 30 ? null : minutes;
 }
 
 export function lirePreferences(personne: string, cours: CoursPrepare): Preferences {
@@ -183,7 +194,7 @@ export function lirePreferences(personne: string, cours: CoursPrepare): Preferen
     },
     rythme: {
       but: parmi(rythme.but, BUTS, defaut.rythme.but),
-      minutes: parmi(rythme.minutes, MINUTES_PAR_JOUR, defaut.rythme.minutes),
+      temps: parmi(rythme.temps ?? tempsDeLaV030(rythme), MINUTES_PAR_JOUR, null),
     },
   };
 }

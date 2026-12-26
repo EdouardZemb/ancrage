@@ -245,9 +245,23 @@ export function prevision(
 /** Le temps d'une réponse, tant que le rythme de la personne n'est pas connu (M22-D4). */
 export const SECONDES_SUPPOSEES = 8;
 
+/** Les minutes que compte au moins une journée habituelle (M22-D9). */
+const MINUTES_D_UN_DEBUT = 30;
+
 /** Le nombre d'éléments qui tiennent en `minutes`, à `secondes` par élément (M22-D4). */
 export function capaciteDuJour(minutes: number, secondes: number = SECONDES_SUPPOSEES): number {
   return Math.floor((minutes * 60) / secondes);
+}
+
+/**
+ * Le nombre d'éléments d'une journée habituelle, tant que la personne n'a pas choisi son temps
+ * (M22-D9) : sa portion, ou `MINUTES_D_UN_DEBUT` si son habitude tient en moins.
+ */
+export function capaciteHabituelle(jours: readonly JourActif[]): number {
+  return Math.max(
+    plafondDuJour(jours),
+    capaciteDuJour(MINUTES_D_UN_DEBUT, secondesParElement(jours)),
+  );
 }
 
 /**

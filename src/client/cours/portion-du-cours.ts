@@ -8,6 +8,7 @@ import {
 import { neuvesDuJour } from '../../domaine/seances/neuves.js';
 import {
   capaciteDuJour,
+  capaciteHabituelle,
   type JourActif,
   joursActifs,
   plafondDuJour,
@@ -63,17 +64,20 @@ export function usePortionDuCours(): PortionDuCours {
 
 /**
  * Le temps choisi, en éléments par jour (M22-D4). `estimee` : le rythme de la personne n'est pas
- * encore connu, un rythme supposé le remplace.
+ * encore connu, un rythme supposé le remplace. Sans choix, la journée habituelle (M22-D9).
  */
 export function useTempsChoisi(jours: readonly JourActif[]): {
   capacite: number;
   estimee: boolean;
 } {
-  const { minutes } = useCours().preferences.rythme;
+  const { temps } = useCours().preferences.rythme;
   return useMemo(() => {
     const secondes = secondesParElement(jours);
-    return { capacite: capaciteDuJour(minutes, secondes), estimee: secondes === undefined };
-  }, [jours, minutes]);
+    return {
+      capacite: temps === null ? capaciteHabituelle(jours) : capaciteDuJour(temps, secondes),
+      estimee: secondes === undefined,
+    };
+  }, [jours, temps]);
 }
 
 /**

@@ -95,7 +95,7 @@ function avecChapitre(contexte: ContexteCours, chapitre: string): ContexteCours 
 /** Le contexte d'une personne qui n'a pas de temps : la journée ne donne aucune carte neuve. */
 function sansTemps(contexte: ContexteCours): ContexteCours {
   const { rythme } = contexte.preferences;
-  contexte.preferences = { ...contexte.preferences, rythme: { ...rythme, minutes: 0 } };
+  contexte.preferences = { ...contexte.preferences, rythme: { ...rythme, temps: 0 } };
   return contexte;
 }
 
@@ -114,8 +114,8 @@ function cleDe(contexte: ContexteCours): string {
   const posables = posablesDuCours(contexte.cours);
   const dues = duesDuJour(posables, contexte.etats, contexte.aujourdhui);
   const { chapitre, sens } = contexte.preferences.cartes;
-  const { but, minutes } = contexte.preferences.rythme;
-  const choisi = { but, capacite: capaciteDuJour(minutes) };
+  const { but, temps } = contexte.preferences.rythme;
+  const choisi = { but, capacite: capaciteDuJour(temps ?? 30) };
   const planning = planningDuCours(contexte.cours.cours);
   const lu =
     planning === undefined
@@ -1153,7 +1153,7 @@ describe('Heute', () => {
     const file = (but: 'cours' | 'rattrapage') => {
       const memoire = new Map<string, unknown>();
       const contexte = contexteDe({ memoire, evenements, cours });
-      contexte.preferences = { ...contexte.preferences, rythme: { but, minutes: 30 } };
+      contexte.preferences = { ...contexte.preferences, rythme: { but, temps: 30 } };
       rendreDansLeCours(<Heute />, contexte);
       cleanup();
       return new Set(fileDe(memoire));

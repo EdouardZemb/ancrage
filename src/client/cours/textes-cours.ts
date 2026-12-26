@@ -119,6 +119,7 @@ const de = {
   rythme_but_cours: 'Bei jedem Kurstag auf dem Stand sein',
   rythme_but_rattrapage: 'Auch Früheres aufholen',
   rythme_temps: 'Höchstens pro Tag',
+  rythme_habitude: 'Wie gewohnt',
   rythme_minutes: '{n} Min.',
   rythme_capacite: 'Das sind in deinem Tempo etwa {n} Karten.',
   rythme_estimation:
@@ -139,6 +140,8 @@ const de = {
     'Mit 1 neuen Karte pro Tag hast du «{etape}» vor dem {datum} ganz gesehen. Noch nicht gesehen: {reste}.',
   vient_effort_fait: 'Du hast alle Karten von «{etape}» gesehen.',
   vient_manquent: 'Mit {min} Min. pro Tag fehlen dir dann voraussichtlich noch etwa {n}.',
+  vient_manquent_habitude:
+    'Wenn du wie gewohnt lernst, fehlen dir dann voraussichtlich noch etwa {n}.',
 
   // Le Lernplan (M4, C-D7) : l'état de chaque étape, son jour, son avancement et son retard.
   planning_a_venir: 'Kommt noch',
@@ -560,6 +563,7 @@ const fr: Record<CleTexteCours, string> = {
   rythme_but_cours: 'Être à jour à chaque cours',
   rythme_but_rattrapage: 'Rattraper aussi ce qui précède',
   rythme_temps: 'Au plus, par jour',
+  rythme_habitude: 'Comme d’habitude',
   rythme_minutes: '{n} min',
   rythme_capacite: 'Cela fait environ {n} cartes à ton rythme.',
   rythme_estimation:
@@ -582,6 +586,8 @@ const fr: Record<CleTexteCours, string> = {
     'Avec 1 nouvelle carte par jour, tu auras vu tout « {etape} » avant le {datum}. Pas encore vues : {reste}.',
   vient_effort_fait: 'Tu as vu toutes les cartes de « {etape} ».',
   vient_manquent: 'Avec {min} min par jour, il t’en manquera sans doute environ {n}.',
+  vient_manquent_habitude:
+    'Si tu révises comme d’habitude, il t’en manquera sans doute environ {n}.',
 
   planning_a_venir: 'À venir',
   planning_ouverte: 'Ouverte',

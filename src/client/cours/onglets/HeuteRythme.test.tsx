@@ -49,23 +49,31 @@ it('les_reglages_changent_les_preferences_du_cours', () => {
   contexte.changerPreferences = vi.fn();
   rendreDansLeCours(<Heute />, contexte);
   expect((choix(t.rythme_but_cours) as HTMLInputElement).checked).toBe(true);
-  expect((choix('30 Min.') as HTMLInputElement).checked).toBe(true);
+  expect((choix(t.rythme_habitude) as HTMLInputElement).checked).toBe(true);
 
   choix(t.rythme_but_rattrapage).click();
   expect(contexte.changerPreferences).toHaveBeenLastCalledWith({
     ...contexte.preferences,
-    rythme: { but: 'rattrapage', minutes: 30 },
+    rythme: { but: 'rattrapage', temps: null },
   });
   choix('45 Min.').click();
   expect(contexte.changerPreferences).toHaveBeenLastCalledWith({
     ...contexte.preferences,
-    rythme: { but: 'cours', minutes: 45 },
+    rythme: { but: 'cours', temps: 45 },
+  });
+  cleanup();
+  contexte.preferences = { ...contexte.preferences, rythme: { but: 'cours', temps: 45 } };
+  rendreDansLeCours(<Heute />, contexte);
+  choix(t.rythme_habitude).click();
+  expect(contexte.changerPreferences).toHaveBeenLastCalledWith({
+    ...contexte.preferences,
+    rythme: { but: 'cours', temps: null },
   });
 });
 
 it('sans_planning_le_temps_seul_se_regle', () => {
   rendreDansLeCours(<Heute />, contexteVu(5));
-  expect(page()).toContain('Zeit pro Tag (30 Min.)');
+  expect(page()).toContain('Zeit pro Tag (Wie gewohnt)');
   expect(screen.queryByText(t.rythme_but)).toBeNull();
   expect(choix('15 Min.')).toBeTruthy();
 });
@@ -80,6 +88,16 @@ it('la_capacite_est_une_estimation_puis_vient_du_rythme_de_la_personne', () => {
   );
   rendreDansLeCours(<Heute />, contexteDeTest({ evenements: hier }));
   expect(page()).toContain('Das sind in deinem Tempo etwa 91 Karten.');
+});
+
+it('sans_choix_une_longue_habitude_garde_sa_portion', () => {
+  // Deux cents éléments hier, un toutes les vingt secondes : trente minutes n'en tiendraient que 90. La
+  // journée garde sa portion, 250.
+  const hier = Array.from({ length: 200 }, (_, i) =>
+    reponseDeTest(i * 20, `zz${String(i).padStart(6, '0')}`, true, '2026-10-16'),
+  );
+  rendreDansLeCours(<Heute />, contexteDeTest({ evenements: hier }));
+  expect(page()).toContain('Das sind in deinem Tempo etwa 250 Karten.');
 });
 
 it('une_seance_entamee_ne_montre_pas_les_reglages', () => {
@@ -105,7 +123,7 @@ it('a_jour_le_retard_laisse_de_cote_se_dit', () => {
   cleanup();
 
   // Au but « rattraper aussi », ces cartes viennent : quinze sur quatre jours.
-  apres.preferences = { ...apres.preferences, rythme: { but: 'rattrapage', minutes: 30 } };
+  apres.preferences = { ...apres.preferences, rythme: { but: 'rattrapage', temps: 30 } };
   rendreDansLeCours(<Heute />, apres);
   expect(page()).toContain(compte(0, 4));
   expect(page()).not.toContain('Noch neu aus anderen Themen');

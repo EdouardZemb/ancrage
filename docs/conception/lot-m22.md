@@ -32,6 +32,12 @@ dans `src/domaine/seances/neuves.ts`, `rythme.ts` et `portion.ts`.
 - **M22-D8. Les réglages** sont dans « Heute », hors d'une séance entamée, et se gardent avec les autres
   préférences du cours, sur l'appareil. Rien ne part au serveur.
 
+- **M22-D9. Au départ, la journée habituelle** (26/12/2026, après la v0.30.0 ; remplace « 30 au départ » de
+  M22-D4). Les 30 minutes de départ coupaient les cartes neuves de qui révise plus longtemps : en prod, un
+  compte aux 289 éléments dus, à une heure de révision par jour, n'en recevait plus aucune. Sans choix,
+  la capacité est la portion du jour (M20-D2), ou 30 minutes si elle tient en moins. 15, 30 et 45 minutes
+  restent des choix. Le 30 qu'une v0.30.0 a gardé sur l'appareil n'en est pas un.
+
 ## Ce qui a été mesuré
 
 - **Dans l'application construite**, sur une copie du cours de l'instance, un jour où trois étapes se

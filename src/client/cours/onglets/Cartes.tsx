@@ -83,7 +83,7 @@ export function Cartes(props: {
     cartesEnCours,
   );
   const { useEnSeance } = useCours();
-  useEnSeance(cartesEnCours(courante));
+  useEnSeance(courante.seance.file.length > 0);
   // Un autre choix de chapitre ou de sens, ou une autre séance imposée : on recommence.
   let serie = courante;
   if (courante.imposee !== seanceImposee) serie = demarrer(seanceImposee);

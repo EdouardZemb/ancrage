@@ -68,10 +68,14 @@ export const NOUVEAUTES: readonly Nouveaute[] = [
     comptesAvant: '2027-01-25',
     lignes: {
       de: [
+        'Karten anhören statt lesen: Tippe in «Heute» auf «Anhören», zum Beispiel beim Spazieren. Das geht auch mit gesperrtem Bildschirm und ohne Internet, sobald alles geladen ist.',
+        'Beim Anhören sagst du mit den Tasten «weiter» und «zurück», ob du die Antwort gewusst hast. Das zählt wie in «Heute».',
         'Nach einer Pause bekommst du in «Heute» eine Portion statt alles auf einmal. Der Rest kommt in den nächsten Tagen.',
         'Am Ende der Runde und in «Fortschritt» siehst du, was in den nächsten 7 Tagen kommt.',
       ],
       fr: [
+        'Écouter les cartes au lieu de les lire, dans les cours qui ont des sons : dans « Aujourd’hui », touche « Écouter », par exemple en marchant. Cela marche aussi écran verrouillé, et sans internet une fois tout chargé.',
+        'Pendant l’écoute, les boutons « suivant » et « précédent » disent si tu savais la réponse. Cela compte comme dans « Aujourd’hui ».',
         'Après une pause, « Aujourd’hui » te donne une portion au lieu de tout d’un coup. Le reste vient les jours suivants.',
         'À la fin de la séance et dans « Progrès », tu vois ce qui vient dans les 7 prochains jours.',
       ],

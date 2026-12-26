@@ -10,6 +10,23 @@ Les entrées d'avant le lot S3 racontent des lots passés dans le dépôt d'orig
 données : leurs renvois `ancrage-donnees#NNN` désignent ses issues, qui y restent, et leurs chemins
 `instance/…` sont ceux d'alors.
 
+## Lot E1 — 2026-12-26
+
+Le lot E1 permet de réviser à l'oral, téléphone en poche (ancrage#226). Ses décisions sont dans
+`docs/conception/lot-e1.md`, et l'ADR-0017 dit où vivent les sons :
+- depuis « Heute », « Anhören » enchaîne des cartes déjà vues, les dues d'abord, pendant 5, 10 ou 20
+  minutes : la question, le temps de répondre, la réponse (E1-D6) ;
+- la séance continue écran verrouillé, et sans réseau une fois chargée (E1-D3, E1-D5) ;
+- « suivant » et « précédent », sur l'écran verrouillé, le casque ou la page, disent « je savais » ou « à
+  revoir », et la carte compte comme une carte retournée (E1-D7, E1-D8) ;
+- les sons, faits à l'avance par une voix libre, sont du contenu, et ne sortent que par l'API (E1-D1,
+  E1-D4) ; `contenus:sons` dit ce qui reste à fabriquer.
+
+Le passage « Avant encore, le lot F4 (EdouardZemb/ancrage-donnees#176) : l'apprenante remplit la fiche
+de la semaine suivante avant sa correction, ses saisies restent sur le téléphone, et l'application les
+juge quand la fiche corrigée arrive. » sort de l'« État », et la phrase sur le lot P1 s'y réduit à
+l'essai qui reste à faire.
+
 ## Lot M21 — 2026-12-26
 
 Le lot M21 laisse naviguer librement dans une fiche ouverte, avant comme après sa correction

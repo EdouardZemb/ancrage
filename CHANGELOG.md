@@ -10,6 +10,15 @@ Les entrées d'avant le lot S3 racontent des lots passés dans le dépôt d'orig
 données : leurs renvois `ancrage-donnees#NNN` désignent ses issues, qui y restent, et leurs chemins
 `instance/…` sont ceux d'alors.
 
+## Lot M23 — 2026-12-26
+
+Le lot M23 fait remplir une fiche en entier avant d'en montrer la correction (ancrage#241). Ses
+décisions sont dans `docs/conception/lot-m23.md` :
+- une fiche corrigée jamais commencée se remplit comme une fiche à venir ; « Weiss ich nicht » remplit
+  un élément, et « Abgeben » juge tout d'un coup (M23-D1 à M23-D4) ;
+- une fiche à venir pas rendue n'est plus jugée d'office à l'arrivée de sa correction (M23-D5) ;
+- le Quiz et la Prüfung ne posent plus les questions d'une fiche encore fermée (M23-D6).
+
 ## Lot AD3 — 2026-12-26
 
 Treize lots, d'AD3 à F2, ferment le même jour : ils étaient en production depuis la `v0.27.0`, et

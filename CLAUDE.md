@@ -32,13 +32,12 @@ décisions numérotées, dans `docs/conception/lot-<n>.md`.
 l'enseignante est donné, et le cours est ouvert à la classe sans relecture préalable, par la
 dérogation écrite dans son manifeste (invariant 9). L'application sert sur Android et sur iPhone.
 
-**La dernière chose faite** est le lot M20 (ancrage#234) : après une pause, « Heute » donne une portion
-au lieu de tout d'un coup, et l'application montre les sept jours à venir ; il est sur le staging. Avant
-lui, le lot E1 (ancrage#226) : depuis « Heute », une séance de cartes déjà vues s'écoute, écran
-verrouillé et sans réseau, et les boutons « suivant » et « précédent » jugent la carte. La `v0.28.0`, en
-prod, accepte les sons du cours ; la version qui montre l'écoute est sur le staging. Puis le lot M21
-(ancrage#224) : dans une fiche ouverte, on va d'une étape à l'autre sans perdre ce qui est saisi ; il est
-en prod depuis la `v0.28.0`. Puis le lot M19 (ancrage#230) : la dernière révision de chaque carte vue
+**La dernière chose faite** est le lot M23 (ancrage#241) : une fiche corrigée se remplit d'abord en
+entier, et sa correction ne se voit qu'après « Abgeben » ; il est sur le staging. Avant lui, le lot M20
+(ancrage#234) : après une pause, « Heute » donne une portion, et l'application montre les sept jours à
+venir ; le lot E1 (ancrage#226) : depuis « Heute », une séance de cartes déjà vues s'écoute, écran
+verrouillé et sans réseau ; le lot M21 (ancrage#224) : dans une fiche ouverte, on va d'une étape à
+l'autre sans rien perdre ; et le lot M19 (ancrage#230) : la dernière révision de chaque carte vue
 s'étale sur les trois semaines d'avant l'examen, au lieu du mur de la veille. Les treize lots en prod
 depuis la `v0.27.0` (F2, signaler, L1, V1, M13 à M18, AD1 à AD3) sont clos. Un lot au changement visible
 complète la dernière entrée de `src/client/nouveautes.ts`, ou en ajoute une si elle est déjà en prod.

@@ -1,6 +1,7 @@
 /*
  * Le but et le temps par jour (M22-D8), dans « Heute » hors d'une séance entamée : être à jour à
- * chaque cours ou rattraper aussi, si le cours a un planning, et 15, 30 ou 45 minutes au plus. Le
+ * chaque cours ou rattraper aussi, si le cours a un planning, et 15, 30 ou 45 minutes au plus, ou, au
+ * départ, autant que d'habitude (M22-D9). Le
  * choix se garde avec les autres préférences du cours, sur l'appareil. Rien ici ne retire une
  * révision : le temps ne borne que les cartes neuves.
  */
@@ -23,7 +24,7 @@ export function RythmeReglages({
 }) {
   const { t, preferences, changerPreferences } = useCours();
   const { planning } = usePlanningDuCours();
-  const { but, minutes } = preferences.rythme;
+  const { but, temps } = preferences.rythme;
   const { capacite, estimee } = useTempsChoisi(jours);
   const changer = (suite: Partial<Preferences['rythme']>) =>
     changerPreferences({ ...preferences, rythme: { ...preferences.rythme, ...suite } });
@@ -31,7 +32,8 @@ export function RythmeReglages({
     { valeur: 'cours', libelle: t.rythme_but_cours },
     { valeur: 'rattrapage', libelle: t.rythme_but_rattrapage },
   ] as const;
-  const temps = formater(t.rythme_minutes, { n: minutes });
+  const libelleDuTemps = (n: number | null) =>
+    n === null ? t.rythme_habitude : formater(t.rythme_minutes, { n });
   return (
     <>
       {aCote > 0 && (
@@ -39,7 +41,7 @@ export function RythmeReglages({
       )}
       <details class="rythme">
         <summary>
-          {planning === undefined ? t.rythme_titre_temps : t.rythme_titre} ({temps})
+          {planning === undefined ? t.rythme_titre_temps : t.rythme_titre} ({libelleDuTemps(temps)})
         </summary>
         {planning !== undefined && (
           <fieldset>
@@ -59,15 +61,15 @@ export function RythmeReglages({
         )}
         <fieldset>
           <legend>{t.rythme_temps}</legend>
-          {MINUTES_PAR_JOUR.map((n) => (
-            <label key={n} class="choix">
+          {[null, ...MINUTES_PAR_JOUR].map((n) => (
+            <label key={n ?? 0} class="choix">
               <input
                 type="radio"
                 name="rythme-temps"
-                checked={minutes === n}
-                onChange={() => changer({ minutes: n })}
+                checked={temps === n}
+                onChange={() => changer({ temps: n })}
               />
-              {formater(t.rythme_minutes, { n })}
+              {libelleDuTemps(n)}
             </label>
           ))}
         </fieldset>

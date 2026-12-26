@@ -41,7 +41,7 @@ export function CeQuiVient({
     [planning, depart, examen],
   );
   const { capacite } = useTempsChoisi(jours);
-  const { but, minutes } = preferences.rythme;
+  const { but, temps } = preferences.rythme;
   const { jours: vient, manquent } = useMemo(
     () =>
       prevision(
@@ -109,7 +109,12 @@ export function CeQuiVient({
                 datum: f.date(effort.avant),
                 reste: effort.restantes,
               })}
-          {manquent > 0 && ` ${formater(t.vient_manquent, { min: minutes, n: manquent })}`}
+          {manquent > 0 &&
+            ` ${
+              temps === null
+                ? formater(t.vient_manquent_habitude, { n: manquent })
+                : formater(t.vient_manquent, { min: temps, n: manquent })
+            }`}
         </p>
       )}
     </div>

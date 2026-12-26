@@ -98,6 +98,18 @@ export const NOUVEAUTES: readonly Nouveaute[] = [
       ],
     },
   },
+  {
+    numero: 5,
+    comptesAvant: '2027-02-01',
+    lignes: {
+      de: [
+        'Neue Karten kommen in «Heute» wieder jeden Tag, auch wenn viel fällig ist: Dein Tag bleibt so lang wie gewohnt. Unter «Ziel und Zeit pro Tag» kannst du weiterhin 15, 30 oder 45 Minuten wählen.',
+      ],
+      fr: [
+        'Les nouvelles cartes reviennent dans « Aujourd’hui » même quand il y a beaucoup à revoir : ta journée garde sa longueur habituelle. Dans « But et temps par jour », tu peux toujours choisir 15, 30 ou 45 minutes.',
+      ],
+    },
+  },
 ];
 
 const PREFIXE = 'ancrage.nouveautes.';

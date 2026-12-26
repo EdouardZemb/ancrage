@@ -293,8 +293,9 @@ Karteikarten, chaque sens d'une carte compte pour une.
   première réponse date d'aujourd'hui) ; il ne bouge pas quand on répond dans la journée. `J` est le
   nombre de jours d'aujourd'hui, compris, à la fin de la part, exclue ; un jour au moins. La fin est
   l'horizon pour l'étape en cours, l'examen pour le reste ou, sans examen à venir, l'horizon.
-- **Le temps**, 15, 30 ou 45 minutes, 30 au départ, devient un nombre d'éléments, au rythme de la
-  personne ou, tant qu'il n'est pas connu, à 8 secondes par élément. Les éléments répondus aujourd'hui
+- **Le temps**, 15, 30 ou 45 minutes, devient un nombre d'éléments, au rythme de la personne ou, tant
+  qu'il n'est pas connu, à 8 secondes par élément. Au départ, sans choix, c'est la journée habituelle : la
+  portion du jour, ou 30 minutes si elle tient en moins. Les éléments répondus aujourd'hui
   et ceux qui restent dus y prennent leur place d'abord ; les cartes neuves ont le reste, l'étape en
   cours avant le rattrapage. Aucune révision n'est retirée.
 - **Sans étape en cours**, ou si elle n'a pas de carte, une seule part : tout ce qui est ouvert, avec

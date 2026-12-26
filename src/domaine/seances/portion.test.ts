@@ -9,6 +9,7 @@ import { type EtatUnite, etatsDesUnites } from '../progression/etat.js';
 import { type Posable, posablesDuCours } from './heute.js';
 import {
   capaciteDuJour,
+  capaciteHabituelle,
   effortDuJour,
   type JourActif,
   joursActifs,
@@ -328,6 +329,18 @@ it('capacite_du_jour_au_rythme_de_la_personne_ou_a_huit_secondes', () => {
   expect(capaciteDuJour(15, 20)).toBe(45);
   // Un élément de plus ne tient pas en entier.
   expect(capaciteDuJour(15, 16.1)).toBe(55);
+});
+
+it('capacite_habituelle_la_portion_ou_trente_minutes_si_l_habitude_est_plus_courte', () => {
+  // Personne d'habitude : trente minutes, à huit secondes par élément.
+  expect(capaciteHabituelle([])).toBe(225);
+  // Deux cents éléments par jour, un toutes les vingt secondes : trente minutes n'en tiennent que
+  // quatre-vingt-dix, la journée garde sa portion de 250.
+  const plein = { reponses: journee('2026-10-01', 200, 20), decouverts: 0 };
+  expect(capaciteHabituelle([plein])).toBe(250);
+  // Cinquante éléments, un toutes les vingt secondes : trente minutes, à ce rythme.
+  const court = { reponses: journee('2026-10-01', 50, 20), decouverts: 0 };
+  expect(capaciteHabituelle([court])).toBe(91);
 });
 
 it('secondes_par_element_sans_les_pauses', () => {

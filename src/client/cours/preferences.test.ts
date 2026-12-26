@@ -31,7 +31,7 @@ const PAR_DEFAUT: Preferences = {
   schemas: { schema: 'sc000001', mode: 'benennen' },
   textes: { indice: 0 },
   exercices: { famille: 'mix' },
-  rythme: { but: 'cours', minutes: 30 },
+  rythme: { but: 'cours', temps: null },
 };
 
 afterEach(() => {
@@ -57,7 +57,7 @@ describe('preferences', () => {
       schemas: { schema: 'sc000001', mode: 'zeigen' },
       textes: { indice: 1 },
       exercices: { famille: 'plural' },
-      rythme: { but: 'rattrapage', minutes: 45 },
+      rythme: { but: 'rattrapage', temps: 45 },
     };
     ecrirePreferences(ALICE, cours.cours.id, choisies);
 
@@ -88,7 +88,7 @@ describe('preferences', () => {
         schemas: { schema: 'sc000099', mode: 'lernen' },
         textes: { indice: 2 },
         exercices: { famille: 'endung' },
-        rythme: { but: 'pause', minutes: 20 },
+        rythme: { but: 'pause', temps: 20 },
       }),
     );
 
@@ -107,13 +107,26 @@ describe('preferences', () => {
       schemas: { schema: 'sc000001', mode: 'lernen' },
       textes: { indice: 0 },
       exercices: { famille: 'mix' },
-      rythme: { but: 'cours', minutes: 30 },
+      rythme: { but: 'cours', temps: null },
     });
 
     localStorage.setItem(cle(ALICE, cours.cours.id), 'pas du JSON');
     expect(lirePreferences(ALICE, cours)).toEqual(PAR_DEFAUT);
     localStorage.setItem(cle(ALICE, cours.cours.id), '[1, 2]');
     expect(lirePreferences(ALICE, cours)).toEqual(PAR_DEFAUT);
+  });
+
+  it('le_temps_de_la_v0_30_0_30_n_etait_pas_un_choix', () => {
+    const lu = (rythme: unknown) => {
+      localStorage.setItem(cle(ALICE, cours.cours.id), JSON.stringify({ rythme }));
+      return lirePreferences(ALICE, cours).rythme.temps;
+    };
+    expect(lu({ but: 'cours', minutes: 30 })).toBeNull();
+    expect(lu({ but: 'cours', minutes: 15 })).toBe(15);
+    expect(lu({ but: 'cours', minutes: 45 })).toBe(45);
+    // Choisi depuis, 30 est un choix ; rendu à l'habitude aussi.
+    expect(lu({ but: 'cours', temps: 30 })).toBe(30);
+    expect(lu({ but: 'cours', temps: null })).toBeNull();
   });
 
   it('preferences_d_un_cours_sans_ces_modules', () => {

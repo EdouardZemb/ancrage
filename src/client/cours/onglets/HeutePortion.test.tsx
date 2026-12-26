@@ -145,9 +145,20 @@ it('l_effort_de_l_etape_en_cours_et_ce_qui_manquera', () => {
   vue.unmount();
 
   // Le temps ne laisse aucune place aux cartes neuves : les dix manqueront.
-  contexte.preferences = { ...contexte.preferences, rythme: { but: 'cours', minutes: 0 } };
+  contexte.preferences = { ...contexte.preferences, rythme: { but: 'cours', temps: 0 } };
   rendreDansLeCours(<Progression />, contexte);
   expect(page()).toContain('Mit 0 Min. pro Tag fehlen dir dann voraussichtlich noch etwa 10.');
+});
+
+it('sans_temps_choisi_ce_qui_manquera_se_dit_a_l_habitude', () => {
+  // Vingt et une cartes dues pour une portion de vingt : pas de carte neuve aujourd'hui, et l'étape
+  // finit demain. Les quatre du chapitre 2 qui restent manqueront.
+  const demain = { titre: 'Woche 2', seance: '2026-10-18', genre: 'cours', modules: [] };
+  const planning = { etapes: [PLANNING.etapes[0], demain] };
+  rendreDansLeCours(<Progression />, contexteVu(21, { planning }));
+  expect(page()).toContain(
+    'Wenn du wie gewohnt lernst, fehlen dir dann voraussichtlich noch etwa 4.',
+  );
 });
 
 it('l_effort_l_etape_toute_vue', () => {

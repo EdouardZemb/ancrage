@@ -189,8 +189,8 @@ export async function repondreALaTete(page: Page): Promise<GenreDeHeute> {
     await bouton(de.suivante).click();
     return 'exercice';
   }
-  // Des propositions : un exercice à options (sa ligne d'aide le dit), sinon une question de fiche.
-  const exercice = await visible(cours.getByText(de.exercices_hinweis, { exact: true }));
+  // Des propositions : un exercice à options (sa carte le dit), sinon une question de fiche.
+  const exercice = await visible(cours.locator('.card.exercice'));
   await premiereProposition.click();
   await bouton(de.suivante).click();
   return exercice ? 'exercice' : 'fermee';

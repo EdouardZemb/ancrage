@@ -97,7 +97,7 @@ function afficher(onglet: OngletDeTest = 'apercu') {
 }
 
 /** Chaque onglet s'affiche à son adresse : son repère est à l'écran, et c'est lui qui est choisi. */
-async function attendreLesOnglets(onglets: readonly (readonly [OngletDeTest, string])[]) {
+async function attendreLesOnglets(onglets: readonly (readonly [OngletDeTest, string | RegExp])[]) {
   for (const [onglet, repere] of onglets) {
     history.replaceState(null, '', `/cours/${ID}/${onglet}`);
     afficher(onglet);
@@ -604,7 +604,8 @@ describe('EcranCours', () => {
       ['mots', t.mots_touches],
       ['schemas', 'Übungsschema ohne Vorbild'],
       ['textes', `Rezepte zum Lesen – frei erfunden. ${t.textes_anleitung}`],
-      ['exercices', t.exercices_hinweis],
+      // Le compte des exercices sus, en fin de ligne : la consigne ne s'affiche que sous une saisie.
+      ['exercices', / geübt$| gekonnt$/],
       ['feuilles', t.feuilles_ausfuellen],
     ]);
   });
@@ -821,8 +822,12 @@ describe('EcranCours', () => {
     expect(document.querySelector('.cours header.top a[href="/compte"]')).not.toBeNull();
     expect(document.body.classList.contains('en-seance')).toBe(true);
 
+    expect(document.title).toBe('Karteikarten · Übungskurs · ancrage');
+
     ouvrir('planning');
     await waitFor(() => expect(reduit()).toBe(false));
+    // Le titre de la page suit l'onglet affiché (U1, partie E) : sans planning, c'est l'aperçu.
+    expect(document.title).toBe('Übersicht · Übungskurs · ancrage');
     expect(document.body.classList.contains('en-seance')).toBe(false);
     ouvrir('cartes');
     await waitFor(() => expect(reduit()).toBe(true));

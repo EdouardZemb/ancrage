@@ -221,7 +221,7 @@ describe('Exercices', () => {
     expect(boutons().map(texteDe)).toEqual(['der', 'die', 'das']);
     expect(boutons().map((x) => x.querySelector('.mono')?.textContent)).toEqual(['1', '2', '3']);
     expect(screen.queryByLabelText(t.exercices_antwort)).toBeNull();
-    expect(screen.getByText(t.exercices_hinweis)).toBeTruthy();
+    expect(screen.queryByText(t.exercices_hinweis)).toBeNull();
     const donnee = ARTIKELS[invite()];
     expect(donnee).toBeDefined();
 

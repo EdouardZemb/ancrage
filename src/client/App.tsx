@@ -37,6 +37,7 @@ import {
 import { baseDeLaPage } from './stockage/base-de-la-page.js';
 import type { BaseLocale } from './stockage/base-locale.js';
 import { langueDuNavigateur, textes } from './textes.js';
+import { titreDeLEcran, useTitreDePage } from './titre-de-page.js';
 import { REVISION_CLIENT, texteDeVersion } from './version.js';
 
 type EtatSante =
@@ -196,7 +197,8 @@ function cleDuFiletDEcran(ecran: Route): string {
 
 function Ecran(props: { ecran: Route }) {
   const { ecran } = props;
-  const { moi } = useApp();
+  const { moi, t } = useApp();
+  useTitreDePage(titreDeLEcran(ecran, t));
   switch (ecran.ecran) {
     case 'accueil':
       // Un écran qui demande une session ne s'affiche qu'à une personne connue (`redirection`).

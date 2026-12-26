@@ -308,7 +308,7 @@ it('sept_jours_le_premier_retour_des_cartes_neuves_se_compte', () => {
   const uneDemain = vient((id) => (id === 'c1000002' ? 1 : undefined));
   expect(uneDemain.map(({ dues }) => dues)).toEqual([1, 0, 0, 0, 0, 0, 0]);
   // Les cartes neuves de chaque jour à venir ont le leur aussi, à leur nom.
-  const aVenir = vient((id) => (prevues.has(id) ? undefined : 1));
+  const aVenir = vient((id) => (typeof id === 'string' && !prevues.has(id) ? 1 : undefined));
   expect(aVenir.map(({ dues }) => dues)).toEqual([0, 4, 4, 4, 2, 2, 2]);
   // Ces retours prennent la place des cartes neuves : quatre places, trois retours, une carte.
   expect(vient(() => 1, 4).slice(0, 2)).toMatchObject([

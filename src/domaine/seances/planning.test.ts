@@ -298,6 +298,7 @@ it('le_premier_de_l_etape_en_cours_est_celui_de_la_derniere_etape_ouverte', () =
   });
   expect(
     premierDeLEtapeEnCours([
+      groupe('Woche 0', true, ['m0']),
       groupe('Woche 1', true, ['m1']),
       groupe('Woche 2', true, ['m2', 'm3']),
       groupe('Woche 3', false, ['m4']),

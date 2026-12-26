@@ -1,0 +1,324 @@
+import { expect, it } from 'vitest';
+import type { Planning } from '../contenu/modele.js';
+import { CHAPITRE_1, CHAPITRE_2 } from '../cours/cours.fixture.js';
+import { pretestDeTest, reponseDeTest } from '../evenements.fixture.js';
+import type { Evenement } from '../journal/evenement.js';
+import { etatsDesUnites } from '../progression/etat.js';
+import { posablesDuCours } from './heute.js';
+import { type But, neuvesDuJour } from './neuves.js';
+import { datees, etape, leCours, SEMAINES } from './rythme.fixture.js';
+import { horizonDuRythme, unitesDuPlanning } from './rythme.js';
+
+/* Données factices, écrites à la main (invariant 7). Les attendus sont calculés à la main. */
+
+const AUJOURDHUI = '2026-10-17';
+const A_10H = `${AUJOURDHUI}T10:00:00.000+02:00`;
+const HIER_A_10H = '2026-10-16T10:00:00.000+02:00';
+
+interface Reglages {
+  plafond?: number;
+  but?: But;
+  capacite?: number;
+}
+
+/** Ce que rend `neuvesDuJour` : les identifiants des candidates et le quota. */
+function neuves(
+  evenements: Evenement[],
+  choix: { chapitre: string | 'tous'; sens: 'mix' | 'direct' | 'inverse' },
+  planning?: { planning: Planning; depart: string; examen?: string },
+  { plafond = 15, but = 'cours', capacite = 1000 }: Reglages = {},
+) {
+  const cours = leCours(plafond);
+  const etats = etatsDesUnites(evenements, cours.cours.leitner);
+  const resultat = neuvesDuJour(
+    cours,
+    posablesDuCours(cours),
+    { etats, evenements, aujourdhui: AUJOURDHUI },
+    choix,
+    { but, capacite },
+    planning === undefined ? undefined : { examen: undefined, ...planning },
+  );
+  return { ids: resultat.candidates.map(({ id }) => id), quota: resultat.quota };
+}
+
+/** Les cartes neuves que le but laisse de côté. */
+function aCote(evenements: Evenement[], lu: { planning: Planning; depart: string }, but: But) {
+  const cours = leCours();
+  const etats = etatsDesUnites(evenements, cours.cours.leitner);
+  const journal = { etats, evenements, aujourdhui: AUJOURDHUI };
+  const choisi = { but, capacite: 1000 };
+  const complet = { ...lu, examen: undefined };
+  return neuvesDuJour(cours, posablesDuCours(cours), journal, TOUS, choisi, complet).aCote;
+}
+
+const TOUS = { chapitre: 'tous', sens: 'mix' } as const;
+
+/** Un planning relatif parti le 14/10 : la semaine 2 s'ouvre le 21/10, l'horizon est à 4 jours. */
+const SEMAINES_DU_14 = { planning: SEMAINES, depart: '2026-10-14' };
+
+it('neuves_du_jour_sans_planning_comme_avant', () => {
+  // Une carte de CHAPITRE_1 découverte aujourd'hui : le plafond baisse d'une, quel que soit le choix.
+  const journal = [reponseDeTest(1, 'c1000001', true, A_10H)];
+  const tous = neuves(journal, TOUS);
+  expect(tous.quota).toBe(14);
+  // Les cartes neuves du choix, dans l'ordre du cours : 25 unités moins la découverte. Cet ordre
+  // fait la clé du jour d'un cours sans planning : il est écrit en toutes lettres.
+  expect(tous.ids).toEqual([
+    'c1000001:inverse',
+    ...[2, 3, 4, 5, 6, 7].flatMap((n) => [`c100000${n}`, `c100000${n}:inverse`]),
+    'c1000008',
+    ...[1, 2, 3, 4, 5].flatMap((n) => [`c200000${n}`, `c200000${n}:inverse`]),
+  ]);
+  const un = neuves(journal, { chapitre: CHAPITRE_1, sens: 'mix' });
+  expect(un).toEqual({ quota: 14, ids: tous.ids.filter((id) => id.startsWith('c1')) });
+  expect(un.ids).toHaveLength(14);
+  const deux = neuves(journal, { chapitre: CHAPITRE_2, sens: 'mix' });
+  expect(deux).toEqual({ quota: 14, ids: tous.ids.filter((id) => id.startsWith('c2')) });
+  expect(deux.ids).toHaveLength(10);
+});
+
+it('neuves_du_jour_sans_planning_le_sens_choisi_filtre', () => {
+  const direct = neuves([], { chapitre: CHAPITRE_2, sens: 'direct' });
+  expect(direct).toEqual({
+    quota: 15,
+    ids: ['c2000001', 'c2000002', 'c2000003', 'c2000004', 'c2000005'],
+  });
+});
+
+it('neuves_du_jour_avec_planning_coupe_au_quota_dans_l_ordre', () => {
+  // CHAPITRE_1 seul est ouvert (15 unités), l'horizon est le 21/10 : 4 jours, 15/4 → 4.
+  expect(neuves([], TOUS, SEMAINES_DU_14)).toEqual({
+    quota: 4,
+    ids: ['c1000001', 'c1000002', 'c1000003', 'c1000004'],
+  });
+});
+
+it('neuves_du_jour_au_sens_choisi', () => {
+  // Les directes de CHAPITRE_1 : 8 sur 4 jours, 2 par jour.
+  expect(neuves([], { chapitre: 'tous', sens: 'direct' }, SEMAINES_DU_14)).toEqual({
+    quota: 2,
+    ids: ['c1000001', 'c1000002'],
+  });
+  // Les inverses : 7 sur 4 jours, 2 par jour.
+  expect(neuves([], { chapitre: 'tous', sens: 'inverse' }, SEMAINES_DU_14)).toEqual({
+    quota: 2,
+    ids: ['c1000001:inverse', 'c1000002:inverse'],
+  });
+  // Le chapitre choisi ne joue pas : CHAPITRE_2 est fermé, le choix donne les mêmes neuves.
+  expect(neuves([], { chapitre: CHAPITRE_2, sens: 'direct' }, SEMAINES_DU_14)).toEqual({
+    quota: 2,
+    ids: ['c1000001', 'c1000002'],
+  });
+});
+
+it('neuves_du_jour_les_decouvertes_du_planning_ne_changent_pas_le_rythme', () => {
+  // Trois cartes découvertes aujourd'hui : R = 12 neuves + 3 découvertes = 15 sur 4 jours, rythme 4 ;
+  // quota 4 - 3 = 1. Sans les découvertes dans R, le rythme serait ⌈12 / 4⌉ = 3 et le quota 0.
+  const journal = ['c1000001', 'c1000002', 'c1000003'].map((id, i) =>
+    reponseDeTest(i + 1, id, true, A_10H),
+  );
+  expect(neuves(journal, TOUS, SEMAINES_DU_14)).toEqual({ quota: 1, ids: ['c1000004'] });
+});
+
+it('neuves_du_jour_le_plafond_du_cours_ne_borne_plus_l_etape_en_cours', () => {
+  // Quinze cartes sur quatre jours : quatre, même quand le cours en dit deux par séance.
+  expect(neuves([], TOUS, SEMAINES_DU_14, { plafond: 2 }).quota).toBe(4);
+  // Trois cartes d'un module fermé, découvertes aujourd'hui, n'y changent rien.
+  const hors = ['c2000001', 'c2000002', 'c2000003'].map((id, i) =>
+    reponseDeTest(i + 1, id, true, A_10H),
+  );
+  expect(neuves(hors, TOUS, SEMAINES_DU_14, { plafond: 2 }).quota).toBe(4);
+});
+
+it('neuves_du_jour_quota_jamais_negatif', () => {
+  const vues = [1, 2, 3, 4, 5, 6].map((n) => reponseDeTest(n, `c100000${n}`, true, A_10H));
+  // Six découvertes : au-delà du plafond de cinq sans planning, et du rythme de quatre avec un.
+  expect(neuves(vues, TOUS, undefined, { plafond: 5 }).quota).toBe(0);
+  expect(neuves(vues, TOUS, SEMAINES_DU_14)).toEqual({ quota: 0, ids: [] });
+  // La journée est déjà pleine : ni l'un ni l'autre n'ajoute de carte.
+  expect(neuves(vues, TOUS, undefined, { capacite: 3 }).quota).toBe(0);
+  expect(neuves(vues.slice(0, 2), TOUS, SEMAINES_DU_14, { capacite: 1 })).toEqual({
+    quota: 0,
+    ids: [],
+  });
+});
+
+it('neuves_du_jour_dans_la_place_que_laissent_les_reponses_et_les_dues', () => {
+  // Hier : c1000008 juste, due aujourd'hui, et c1000007 fausse, due aussi. Aujourd'hui, c1000007 a
+  // été reprise : elle ne compte qu'une fois. Deux places prises sur cinq.
+  const journal = [
+    reponseDeTest(1, 'c1000008', true, HIER_A_10H),
+    reponseDeTest(2, 'c1000007', false, HIER_A_10H),
+    reponseDeTest(3, 'c1000007', false, A_10H),
+  ];
+  // Treize cartes sur quatre jours : quatre, dont trois tiennent.
+  expect(neuves(journal, TOUS, SEMAINES_DU_14, { capacite: 5 }).ids).toEqual([
+    'c1000001',
+    'c1000002',
+    'c1000003',
+  ]);
+  expect(neuves(journal, TOUS, SEMAINES_DU_14, { capacite: 6 }).quota).toBe(4);
+  expect(neuves(journal, TOUS, undefined, { capacite: 5 }).quota).toBe(3);
+});
+
+/** L'étape 1 (10/10) cite CHAPITRE_1, l'étape 2 (16/10) CHAPITRE_2 ; la 3, le 23/10, est à 6 jours. */
+const DEUX_ETAPES = {
+  planning: datees(
+    ['2026-10-10', [CHAPITRE_1]],
+    ['2026-10-16', [CHAPITRE_2]],
+    ['2026-10-23', [], 'revision'],
+  ),
+  depart: '2026-10-10',
+};
+
+it('neuves_du_jour_a_jour_au_cours_l_etape_en_cours_seule', () => {
+  // Dix cartes sur six jours : deux. Le retard, quinze cartes, reste à côté, et se dit.
+  expect(neuves([], TOUS, DEUX_ETAPES)).toEqual({ quota: 2, ids: ['c2000001', 'c2000002'] });
+  expect(aCote([], DEUX_ETAPES, 'cours')).toBe(15);
+  expect(aCote([], DEUX_ETAPES, 'rattrapage')).toBe(0);
+  // Une carte du retard déjà vue n'est plus à côté.
+  expect(aCote([reponseDeTest(1, 'c1000001', true, HIER_A_10H)], DEUX_ETAPES, 'cours')).toBe(14);
+  // L'étape vue en entier : plus rien, même avec du retard.
+  const vues = leCours()
+    .unites.filter(({ module }) => module === CHAPITRE_2)
+    .map(({ id }, i) => reponseDeTest(i + 1, id, true, HIER_A_10H));
+  expect(neuves(vues, TOUS, DEUX_ETAPES)).toEqual({ quota: 0, ids: [] });
+});
+
+it('neuves_du_jour_rattraper_l_etape_d_abord_puis_le_retard_jusqu_a_l_examen', () => {
+  const rattraper = (examen: string | undefined, reglages: Reglages = {}, vues: Evenement[] = []) =>
+    neuves(vues, TOUS, { ...DEUX_ETAPES, examen }, { ...reglages, but: 'rattrapage' }).ids;
+  // L'examen à 15 jours : une carte du retard par jour, après les deux de l'étape.
+  expect(rattraper('2026-11-01')).toEqual(['c2000001', 'c2000002', 'c1000001']);
+  // Sans examen, ou l'examen aujourd'hui : l'horizon du planning, 15 cartes sur 6 jours.
+  const surSixJours = ['c2000001', 'c2000002', 'c1000001', 'c1000002', 'c1000003'];
+  expect(rattraper(undefined)).toEqual(surSixJours);
+  expect(rattraper(AUJOURDHUI)).toEqual(surSixJours);
+  // La place manque : l'étape la prend d'abord.
+  expect(rattraper(undefined, { capacite: 3 })).toEqual(['c2000001', 'c2000002', 'c1000001']);
+  // Chaque part compte ses découvertes du jour : l'étape a eu les siennes, pas le retard.
+  const vues = [1, 2].map((n) => reponseDeTest(n, `c200000${n}`, true, A_10H));
+  expect(rattraper(undefined, {}, vues)).toEqual(['c1000001', 'c1000002', 'c1000003']);
+});
+
+it('neuves_du_jour_une_etape_sans_carte_garde_la_regle_d_avant', () => {
+  // L'étape en cours ne cite aucun module de cartes : tout ce qui est ouvert, 15 sur 4 jours.
+  const planning = datees(
+    ['2026-10-10', [CHAPITRE_1]],
+    ['2026-10-16', ['sc000001']],
+    ['2026-10-21', [CHAPITRE_2]],
+  );
+  const lu = { planning, depart: '2026-10-10' };
+  expect(neuves([], TOUS, lu).quota).toBe(4);
+  expect(aCote([], lu, 'cours')).toBe(0);
+  // Là, le plafond du cours joue encore, toutes les cartes découvertes aujourd'hui comprises.
+  expect(neuves([], TOUS, lu, { plafond: 3 }).quota).toBe(3);
+  const hors = [reponseDeTest(1, 'c2000001', true, A_10H)];
+  expect(neuves(hors, TOUS, lu, { plafond: 3 }).quota).toBe(2);
+  expect(neuves([], TOUS, lu, { plafond: 3, capacite: 1 }).quota).toBe(1);
+});
+
+it('neuves_du_jour_derniere_etape_horizon_de_sept_jours', () => {
+  // Dernière ouverture le 12/10 : horizon le 19/10, 2 jours. Dix cartes : cinq ; et quinze : huit.
+  const planning = datees(['2026-10-09', [CHAPITRE_1]], ['2026-10-12', [CHAPITRE_2]]);
+  const lu = { planning, depart: '2026-10-09' };
+  expect(neuves([], TOUS, lu).quota).toBe(5);
+  expect(neuves([], TOUS, lu, { but: 'rattrapage' }).quota).toBe(13);
+});
+
+it('neuves_du_jour_une_derniere_revision_dure_jusqu_a_l_examen', () => {
+  // La dernière étape s'est ouverte le 05/10 : l'horizon, le 12/10, est passé. L'examen est dans
+  // cinq jours : quinze cartes, trois par jour.
+  const planning = datees(['2026-10-05', [CHAPITRE_1], 'revision']);
+  const lu = { planning, depart: '2026-10-05', examen: '2026-10-22' };
+  expect(neuves([], TOUS, lu).quota).toBe(3);
+});
+
+it('neuves_du_jour_horizon_d_aujourd_hui_donne_un_jour_et_le_plafond_borne', () => {
+  // Une seule étape, passée le 10/10 : horizon le 17/10, J = 1. R = 25, plafond 15.
+  const planning = datees(['2026-10-10', [CHAPITRE_1, CHAPITRE_2]]);
+  const rendu = neuves([], TOUS, { planning, depart: '2026-10-10' });
+  expect(rendu.quota).toBe(15);
+  expect(rendu.ids).toHaveLength(15);
+});
+
+it('neuves_du_jour_les_modules_non_nommes_sont_du_rattrapage', () => {
+  // Aucune étape ne nomme CHAPITRE_1 : dix cartes sur 4 jours, puis quinze, soit 3 et 4.
+  const planning: Planning = {
+    etapes: [
+      etape('Woche 1', { semaine: 1 }, [CHAPITRE_2]),
+      etape('Woche 2', { semaine: 2 }, [CHAPITRE_2]),
+    ],
+  };
+  const lu = { planning, depart: '2026-10-14' };
+  const etapeSeule = ['c2000001', 'c2000002', 'c2000003'];
+  expect(neuves([], TOUS, lu).ids).toEqual(etapeSeule);
+  expect(neuves([], TOUS, lu, { but: 'rattrapage' }).ids).toEqual([
+    ...etapeSeule,
+    ...['c1000001', 'c1000002', 'c1000003', 'c1000004'],
+  ]);
+});
+
+it('neuves_du_jour_l_examen_borne_l_horizon', () => {
+  // L'examen le 19/10, avant la semaine 2 (21/10) : 2 jours. R = 15, 15/2 → 8.
+  const rendu = neuves([], TOUS, { ...SEMAINES_DU_14, examen: '2026-10-19' });
+  expect(rendu.quota).toBe(8);
+  expect(rendu.ids).toHaveLength(8);
+});
+
+it('neuves_du_jour_un_pretest_ne_change_rien', () => {
+  const sans = [reponseDeTest(1, 'c1000008', true, HIER_A_10H)];
+  const avec = [
+    ...sans,
+    pretestDeTest(2, 'c1000001', false, HIER_A_10H),
+    pretestDeTest(3, 'c1000002', true, A_10H),
+    pretestDeTest(4, 'c2000001', true, A_10H),
+  ];
+  expect(neuves(avec, TOUS, SEMAINES_DU_14)).toEqual(neuves(sans, TOUS, SEMAINES_DU_14));
+  expect(neuves(avec, TOUS)).toEqual(neuves(sans, TOUS));
+});
+
+it('neuves_du_jour_une_unite_absente_des_posables_n_est_pas_candidate', () => {
+  const cours = leCours();
+  const posables = posablesDuCours(cours).filter(({ id }) => id !== 'c1000002');
+  const evenements: Evenement[] = [];
+  const etats = etatsDesUnites(evenements, cours.cours.leitner);
+  const rendu = neuvesDuJour(
+    cours,
+    posables,
+    { etats, evenements, aujourdhui: AUJOURDHUI },
+    TOUS,
+    { but: 'cours', capacite: 1000 },
+    {
+      ...SEMAINES_DU_14,
+      examen: undefined,
+    },
+  );
+  expect(rendu.candidates.map(({ id }) => id)).toEqual([
+    'c1000001',
+    'c1000003',
+    'c1000004',
+    'c1000005',
+  ]);
+});
+
+it('neuves_du_jour_pendant_un_trou_rien_au_dela_des_etapes_ouvertes', () => {
+  // La semaine du 01/10 cite CHAPITRE_1 ; celle du 01/12 cite CHAPITRE_2 : le 17/10, un trou de
+  // 45 jours sépare les deux (C-D14).
+  const planning = datees(['2026-10-01', [CHAPITRE_1]], ['2026-12-01', [CHAPITRE_2]]);
+  const cours = leCours();
+  const ordre = unitesDuPlanning(planning, '2026-10-01', AUJOURDHUI, cours.unites);
+  expect(ordre.length).toBeGreaterThan(0);
+  expect(ordre.every(({ module }) => module === CHAPITRE_1)).toBe(true);
+  expect(horizonDuRythme(planning, '2026-10-01', AUJOURDHUI, undefined)).toBe('2026-12-01');
+  // Quinze cartes neuves à répartir sur 45 jours : une par jour, de CHAPITRE_1 seulement.
+  const trou = { planning, depart: '2026-10-01' };
+  const rendu = neuves([], TOUS, trou);
+  expect(rendu.quota).toBe(1);
+  expect(rendu.ids).toEqual(['c1000001']);
+  // CHAPITRE_1 entièrement vu : aucune candidate, un quota nul, malgré les neuves de CHAPITRE_2.
+  const vus = cours.unites
+    .filter(({ module }) => module === CHAPITRE_1)
+    .map(({ id }, i) => reponseDeTest(i + 1, id, true, HIER_A_10H));
+  expect(neuves(vus, TOUS, trou)).toEqual({ ids: [], quota: 0 });
+});

@@ -93,6 +93,15 @@ export function etapeEnCours(lu: PlanningDuJour, aujourdhui: string): EtapeDePla
   return aujourdhui <= examen ? derniere : undefined;
 }
 
+/**
+ * Le jour avant lequel les cartes de l'étape en cours devraient être vues (M22-D1) : l'horizon du
+ * rythme ; une fois celui-ci passé, sous une dernière étape `revision`, l'examen.
+ */
+export function finDeLEtape({ planning, depart, examen }: PlanningDuJour, jour: string): string {
+  const horizon = horizonDuRythme(planning, depart, jour, examen);
+  return horizon > jour ? horizon : (examen ?? horizon);
+}
+
 /** Les étapes dans l'ordre du planning, chacune avec son état et son retard (C-D4, C-D5). */
 export function etapesDuSemestre(
   posables: readonly Posable[],

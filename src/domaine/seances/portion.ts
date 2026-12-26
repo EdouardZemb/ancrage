@@ -1,12 +1,13 @@
 import type { CoursPrepare } from '../cours/prepare.js';
 import type { Evenement } from '../journal/evenement.js';
-import { ajouterJours, jourDe } from '../journal/temps.js';
+import { ajouterJours, jourDe, joursEntre } from '../journal/temps.js';
 import { type EtatUnite, etatDe, journalDesRevisions } from '../progression/etat.js';
 import type { Ordonnanceur } from '../progression/ordonnanceur.js';
 import { type SensChoisi, unitesDuChoix } from './cartes.js';
 import { decouvertesLe, duesDuJour, type Posable, parEcheance, TAILLE_DE_SEANCE } from './heute.js';
-import { horizonDuRythme, rythmeDuJour, unitesDuPlanning } from './rythme.js';
-import { etapeEnCours, type PlanningDuJour } from './semestre.js';
+import { neuvesDuBut, type RythmeChoisi } from './neuves.js';
+import { rythmeDuJour } from './rythme.js';
+import { etapeEnCours, finDeLEtape, type PlanningDuJour } from './semestre.js';
 
 /*
  * La portion du jour et ce qui vient (M20). Après une absence, tout le retard n'arrive pas d'un
@@ -171,57 +172,82 @@ export interface JourAVenir {
   neuves: number;
 }
 
+/** Ce que la prévision sait des cartes neuves : le but et la capacité d'un jour, et celles d'aujourd'hui. */
+export interface NeuvesAPrevoir extends RythmeChoisi {
+  /** Les cartes neuves que la journée donnera encore. */
+  prevues: ReadonlySet<string>;
+}
+
+/** Ce qui vient : les jours à partir de demain, et ce qui manquera à la prochaine étape. */
+export interface Prevision {
+  jours: JourAVenir[];
+  /**
+   * Les cartes de l'étape en cours qui ne seront pas vues avant la suivante (M22-D5) ; 0 sans étape
+   * en cours, ou si sa fin n'est plus à venir.
+   */
+  manquent: number;
+}
+
 /**
  * Les `JOURS_MONTRES` jours à partir de demain (M20-D6). À revoir : les échéances déjà connues et ce
  * que la veille a laissé, au plus une portion ; jusqu'à la fin du rattrapage, les révisions
- * `attendues`, pour que les barres disent la même durée que la phrase. Les cartes neuves : au rythme de « Heute » ce jour-là
- * (`neuvesDuJour`), chaque jour prenant celles que la veille n'a pas prises ; aucune un jour où
- * tout ne tient pas dans la portion (M20-D4).
+ * `attendues`, pour que les barres disent la même durée que la phrase. Les cartes neuves : celles que
+ * « Heute » donnera ce jour-là, par la même fonction (`neuvesDuBut`), dans la place que laissent les
+ * révisions, chaque jour prenant celles que la veille n'a pas prises ; aucune un jour où tout ne
+ * tient pas dans la portion (M20-D4). Ce qui manquera se compte du même calcul, mené jusqu'à la fin
+ * de l'étape en cours (M22-D5).
  */
-export function joursAVenir(
+export function prevision(
   pour: PourPrevoir,
   cours: CoursPrepare,
   choix: { chapitre: string | 'tous'; sens: SensChoisi },
+  { but, capacite, prevues }: NeuvesAPrevoir,
   lu?: PlanningDuJour,
-): JourAVenir[] {
+): Prevision {
+  const { etats, aujourdhui } = pour;
   const plafond = plafondDuJour(pour.jours);
   const parSeance = cours.cours.leitner.nouvellesParSeance;
   const arriveesDu = arrivees(pour);
   const rattrape = joursDeRattrapage(pour) ?? RATTRAPAGE_MAX;
-  const estNeuve = ({ id }: { id: string }) => etatDe(pour.etats, id).boite === 0;
+  const prises = new Set(prevues);
+  const estNeuve = ({ id }: { id: string }) => etatDe(etats, id).boite === 0 && !prises.has(id);
   // Le planning ouvre ses modules sans égard au chapitre choisi (B-D2).
-  const neuves = unitesDuChoix(
-    cours,
-    lu === undefined ? choix.chapitre : 'tous',
-    choix.sens,
-  ).filter(estNeuve);
-  let prises = 0;
+  const unites = unitesDuChoix(cours, lu === undefined ? choix.chapitre : 'tous', choix.sens);
+  const nouvelles = (jour: string, place: number) =>
+    lu === undefined
+      ? unites.filter(estNeuve).slice(0, Math.max(0, Math.min(parSeance, place)))
+      : neuvesDuBut(unites, estNeuve, () => 0, jour, lu, { but, place, plafond: parSeance }).neuves;
+
+  const fin = lu === undefined ? aujourdhui : finDeLEtape(lu, aujourdhui);
+  const cites = new Set(lu === undefined ? [] : etapeEnCours(lu, aujourdhui)?.modules);
+  const resteALaFin = () =>
+    unites.filter((unite) => cites.has(unite.module) && estNeuve(unite)).length;
+
+  const jours: JourAVenir[] = [];
+  let manquent = 0;
   let reste = pour.reste;
-  return Array.from({ length: JOURS_MONTRES }, (_, i) => {
-    const jour = ajouterJours(pour.aujourdhui, i + 1);
-    const { connues, attendues } = arriveesDu(i + 1);
-    const aRevoir = reste + (i + 1 < rattrape ? attendues : connues);
+  const dernier = Math.max(JOURS_MONTRES, joursEntre(aujourdhui, fin));
+  for (let n = 1; n <= dernier; n++) {
+    const jour = ajouterJours(aujourdhui, n);
+    // Le matin de l'étape suivante, avant ses propres cartes.
+    if (jour === fin) manquent = resteALaFin();
+    const { connues, attendues } = arriveesDu(n);
+    const aRevoir = reste + (n < rattrape ? attendues : connues);
     const dues = Math.min(plafond, aRevoir);
     reste = aRevoir - dues;
-    if (reste > 0) return { jour, dues, neuves: 0 };
-    // Une étape ouverte plus tard ajoute les siennes : seul le compte des cartes prises se garde.
-    const ouvertes =
-      lu === undefined
-        ? neuves.length
-        : unitesDuPlanning(lu.planning, lu.depart, jour, neuves).length;
-    const libres = Math.max(0, ouvertes - prises);
-    const nouvelles =
-      lu === undefined
-        ? Math.min(parSeance, libres)
-        : rythmeDuJour(
-            libres,
-            jour,
-            horizonDuRythme(lu.planning, lu.depart, jour, lu.examen),
-            parSeance,
-          );
-    prises += nouvelles;
-    return { jour, dues, neuves: nouvelles };
-  });
+    const neuves = reste > 0 ? [] : nouvelles(jour, capacite - dues);
+    for (const { id } of neuves) prises.add(id);
+    if (n <= JOURS_MONTRES) jours.push({ jour, dues, neuves: neuves.length });
+  }
+  return { jours, manquent };
+}
+
+/** Le temps d'une réponse, tant que le rythme de la personne n'est pas connu (M22-D4). */
+export const SECONDES_SUPPOSEES = 8;
+
+/** Le nombre d'éléments qui tiennent en `minutes`, à `secondes` par élément (M22-D4). */
+export function capaciteDuJour(minutes: number, secondes: number = SECONDES_SUPPOSEES): number {
+  return Math.floor((minutes * 60) / secondes);
 }
 
 /**
@@ -274,8 +300,7 @@ export function effortDuJour(
   if (unites.length === 0) return undefined;
   const restantes = unites.filter(({ id }) => etatDe(etats, id).boite === 0).length;
   const vues = decouvertesLe(evenements, aujourdhui, new Set(unites.map(({ id }) => id)));
-  const avant = horizonDuRythme(lu.planning, lu.depart, aujourdhui, lu.examen);
-  // Sans plafond : l'effort dit ce qu'il faut, pas ce que « Heute » donne.
-  const parJour = rythmeDuJour(restantes + vues, aujourdhui, avant, Number.POSITIVE_INFINITY);
+  const avant = finDeLEtape(lu, aujourdhui);
+  const parJour = rythmeDuJour(restantes + vues, aujourdhui, avant);
   return { etape: etape.titre, restantes, parJour, avant };
 }

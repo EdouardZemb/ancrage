@@ -4,10 +4,10 @@ import { memoireDuCours, seuilDesRebelles } from '../cours/servi.js';
 import { creerIdEvenement, type Evenement } from '../journal/evenement.js';
 import { horodatage, jourDe } from '../journal/temps.js';
 import { duesDuJour, type Posable, posablesDuCours, sansLesEcartes } from '../seances/heute.js';
+import { neuvesDuJour, type RythmeChoisi } from '../seances/neuves.js';
 import { departDuPlanning, planningDuCours } from '../seances/planning.js';
 import { pretestDuJour } from '../seances/pretest.js';
 import { revisionsDuJour } from '../seances/revisions.js';
-import { neuvesDuJour } from '../seances/rythme.js';
 import { modulesDesPosables } from '../seances/semestre.js';
 import { coursInvente } from './cours-invente.js';
 import { type ApresNouveaux, apresNouveaux, type EtatTenu, etatTenu } from './etat-tenu.js';
@@ -32,6 +32,8 @@ export const ALGORITHMES = ['leitner', 'fsrs', 'par-chapitre'] as const;
 export type AlgorithmeMesure = (typeof ALGORITHMES)[number];
 
 /** Les réglages de la mesure, écrits ici : ni cours, ni manifeste. */
+/** Le plus long des calculs : les deux parts, sur une journée de 30 minutes. */
+export const RYTHME_DE_MESURE: RythmeChoisi = { but: 'rattrapage', capacite: 225 };
 const LEITNER: ReglagesLeitner = { intervalles: [0, 1, 2, 4, 8, 16], nouvellesParSeance: 10 };
 const FSRS: ReglagesMemoire = { algorithme: 'fsrs', retention: 0.9, examen: '2027-06-30' };
 const PAR_CHAPITRE: ReglagesMemoire = {
@@ -150,6 +152,7 @@ export function recalculDUneReponse(
     gardees,
     duJournal,
     { chapitre: 'tous', sens: 'mix' },
+    RYTHME_DE_MESURE,
     duPlanning,
   );
   // Le second `sansLesEcartes` ne change rien ici : `revisionsDuJour` écarte déjà ce qui a été

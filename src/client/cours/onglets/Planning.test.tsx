@@ -198,7 +198,7 @@ describe('Planning', () => {
       ],
     };
     const cours = coursAvec({ planning: datees });
-    const avant = 'Vor deinem Start: kommt nach und nach in «Heute»';
+    const avant = 'Vor deinem Start: kommt in «Heute», sobald du auch Früheres aufholst';
     // Arrivée le 10/10, à la deuxième étape : la première est d'avant, la deuxième se chiffre.
     rendre({ cours });
     expect(ligne('Woche 1').textContent).toContain(avant);
@@ -211,6 +211,13 @@ describe('Planning', () => {
     expect(document.body.textContent).not.toContain('Nachholen');
     expect(ligne('Woche 2').textContent).toContain(avant);
     expect(ligne(REVISION).textContent).not.toContain(avant);
+    cleanup();
+
+    // Au but « rattraper aussi », il vient sans rien demander de plus (M22-D1).
+    const contexte = contexteDeTest({ cours, evenements: [] });
+    contexte.preferences.rythme.but = 'rattrapage';
+    rendreDansLeCours(<Planning />, contexte);
+    expect(ligne('Woche 1').textContent).toContain('kommt nach und nach in «Heute»');
   });
 
   it('lernen_ouvre_les_cartes_de_l_etape', () => {

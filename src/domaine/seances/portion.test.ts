@@ -8,13 +8,15 @@ import { ajouterJours } from '../journal/temps.js';
 import { type EtatUnite, etatsDesUnites } from '../progression/etat.js';
 import { type Posable, posablesDuCours } from './heute.js';
 import {
+  capaciteDuJour,
   effortDuJour,
   type JourActif,
   joursActifs,
-  joursAVenir,
   joursDeRattrapage,
+  type PourPrevoir,
   plafondDuJour,
   portionDuJour,
+  prevision,
   secondesParElement,
 } from './portion.js';
 import type { PlanningDuJour } from './semestre.js';
@@ -49,6 +51,16 @@ const leCours = () => preparerCours({ ...coursServiDeTest(), leitner: LEITNER })
 const poses = (...ids: string[]) => ids.map((id) => ({ genre: 'mot', id }) as Posable);
 
 const etat = (echeance: string): EtatUnite => ({ boite: 2, echeance, justes: 1, fausses: 0 });
+
+const SANS_LIMITE = { but: 'cours', capacite: 1000, prevues: new Set<string>() } as const;
+
+/** Les sept jours, au but et à la capacité qui ne bornent rien. */
+const joursAVenir = (
+  pour: PourPrevoir,
+  cours: ReturnType<typeof leCours>,
+  choix: Parameters<typeof prevision>[2],
+  lu?: PlanningDuJour,
+) => prevision(pour, cours, choix, SANS_LIMITE, lu).jours;
 
 /** Les posables et leur état, `n` par échéance. */
 function prevus(parJour: Record<string, number>) {
@@ -236,9 +248,9 @@ it('sept_jours_avec_planning_le_rythme_de_chaque_jour', () => {
   // choisi ne compte pas.
   const vient = joursAVenir(pour, cours, { chapitre: CHAPITRE_2, sens: 'direct' }, LU);
   expect(vient.map(({ neuves }) => neuves)).toEqual([3, 3, 2, 1, 1, 1, 1]);
-  // Les deux sens : quinze cartes en trois jours, au plus quatre par jour ; il en reste 3 + 10.
+  // Les deux sens : quinze cartes en trois jours, au-delà du plafond du cours ; puis dix en sept.
   const deuxSens = joursAVenir(pour, cours, TOUS, LU);
-  expect(deuxSens.map(({ neuves }) => neuves)).toEqual([4, 4, 4, 2, 2, 2, 2]);
+  expect(deuxSens.map(({ neuves }) => neuves)).toEqual([5, 5, 5, 2, 2, 2, 1]);
   // L'examen, le 20/10, borne le rythme avant la prochaine ouverture.
   const presse = joursAVenir(
     pour,
@@ -247,6 +259,73 @@ it('sept_jours_avec_planning_le_rythme_de_chaque_jour', () => {
     { ...LU, examen: '2026-10-20' },
   );
   expect(presse[0].neuves).toBe(4);
+});
+
+it('sept_jours_les_cartes_neuves_dans_la_place_que_laissent_les_revisions', () => {
+  const cours = leCours();
+  // Demain, douze révisions sur quinze places : trois cartes neuves au lieu de cinq.
+  const pour = { ...prevus({ '2026-10-18': 12 }), jours: [], reste: 0 };
+  const etroit = { ...SANS_LIMITE, capacite: 15 };
+  expect(prevision(pour, cours, TOUS, etroit, LU).jours[0]).toMatchObject({ dues: 12, neuves: 3 });
+  expect(prevision(pour, cours, TOUS, { ...etroit, capacite: 14 }).jours[0].neuves).toBe(2);
+  // Plus de révisions que de places : aucune carte neuve, et les révisions restent.
+  const plein = { ...SANS_LIMITE, capacite: 10 };
+  for (const lu of [LU, undefined]) {
+    expect(prevision(pour, cours, TOUS, plein, lu).jours[0]).toMatchObject({ dues: 12, neuves: 0 });
+  }
+});
+
+it('sept_jours_ce_que_la_journee_donnera_encore_n_est_plus_a_venir', () => {
+  const pour = { ...prevus({}), jours: [], reste: 0 };
+  const prevues = new Set(['c1000001', 'c1000002', 'c1000003']);
+  // Il reste douze cartes de l'étape pour trois jours.
+  const vient = prevision(pour, leCours(), TOUS, { ...SANS_LIMITE, prevues }, LU);
+  expect(vient.jours.map(({ neuves }) => neuves)).toEqual([4, 4, 4, 2, 2, 2, 1]);
+});
+
+it('sept_jours_le_rattrapage_ajoute_le_retard', () => {
+  const pour = { ...prevus({}), jours: [], reste: 0, aujourdhui: '2026-10-21' };
+  const premier = (but: 'cours' | 'rattrapage') =>
+    prevision(pour, leCours(), TOUS, { ...SANS_LIMITE, but }, LU).jours[0].neuves;
+  // Dix cartes de l'étape 2 sur six jours, et quinze de l'étape 1.
+  expect(premier('cours')).toBe(2);
+  expect(premier('rattrapage')).toBe(5);
+});
+
+it('ce_qui_manquera_a_l_etape_suivante', () => {
+  const pour = { ...prevus({}), jours: [], reste: 0 };
+  const manquent = (capacite: number, lu?: PlanningDuJour, plus: Partial<PourPrevoir> = {}) =>
+    prevision({ ...pour, ...plus }, leCours(), TOUS, { ...SANS_LIMITE, capacite }, lu).manquent;
+  // Quinze cartes et trois jours avant le 21 : tout tient à cinq par jour, neuf à trois par jour.
+  expect(manquent(5, LU)).toBe(0);
+  expect(manquent(3, LU)).toBe(6);
+  // L'examen, le 20, arrive avant : deux jours.
+  expect(manquent(3, { ...LU, examen: '2026-10-20' })).toBe(9);
+  // Un retard met les cartes neuves en pause demain, et prend une place après-demain.
+  expect(manquent(5, LU, { reste: 21 })).toBe(6);
+  // Sans planning, ou sans étape en cours, rien ne se dit.
+  expect(manquent(0)).toBe(0);
+  expect(manquent(0, LU, { aujourdhui: '2026-10-13' })).toBe(0);
+});
+
+it('ce_qui_manquera_a_une_etape_plus_longue_que_les_jours_montres', () => {
+  const loin = {
+    ...LU,
+    planning: { etapes: [PLANNING.etapes[0], { ...PLANNING.etapes[1], seance: '2026-10-28' }] },
+  };
+  const pour = { ...prevus({}), jours: [], reste: 0 };
+  // Dix jours pleins, une carte par jour.
+  const vient = prevision(pour, leCours(), TOUS, { ...SANS_LIMITE, capacite: 1 }, loin);
+  expect(vient.manquent).toBe(5);
+  expect(vient.jours).toHaveLength(7);
+});
+
+it('capacite_du_jour_au_rythme_de_la_personne_ou_a_huit_secondes', () => {
+  expect(capaciteDuJour(30)).toBe(225);
+  expect(capaciteDuJour(30, undefined)).toBe(225);
+  expect(capaciteDuJour(15, 20)).toBe(45);
+  // Un élément de plus ne tient pas en entier.
+  expect(capaciteDuJour(15, 16.1)).toBe(55);
 });
 
 it('secondes_par_element_sans_les_pauses', () => {

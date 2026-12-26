@@ -8,7 +8,8 @@ Son plan, à tâches, a été supprimé à la clôture ; ce document en garde le
 comportement est fixé par le code et les tests.** L'implémentation est ancrage#259 (les fiches à trous
 et les réglages du jour), ancrage#260 (l'en-tête), ancrage#261 (la correction d'une fiche et les petites
 gênes), ancrage#262 (la prévision, l'examen blanc, les listes, la ligne du jour) et ancrage#263 (les
-titres de page et les corrections de la revue finale).
+titres de page et les corrections de la revue finale). Un retour d'usage au staging, sur un téléphone, a
+repris l'en-tête : ancrage#264 (la ligne réduite) et ancrage#265 (le moment où il se réduit).
 
 ## Les décisions
 
@@ -23,13 +24,15 @@ titres de page et les corrections de la revue finale).
   réglages ce qu'elle a déjà compté.
 - **U1-D4. Un panneau de réglage ouvert le reste** quand son réglage change l'écran qui le porte : son
   état vit dans la mémoire de l'onglet. Le gestionnaire lit l'état du panneau, il ne l'inverse jamais.
-- **U1-D5. Dès qu'une série est entamée dans l'onglet affiché, l'en-tête du cours tient en une ligne.**
-  L'écran du cours le décide, sur un signal que pose l'onglet affiché (`useEnSeance`). La première
-  question garde l'en-tête entier, pour que l'arrivée dans le cours montre tout. La ligne garde le titre,
-  l'état de l'enregistrement et la recherche, et reçoit le lien vers le compte ; l'en-tête de
-  l'application et l'encart des nouveautés s'effacent. La barre d'onglets, le retour aux cours et le
-  bandeau d'erreur restent. Un état long passe à la ligne ; les liens gardent 32 px à l'œil et 44 px au
-  doigt. L'écoute, qui n'a pas de question à l'écran, garde l'en-tête entier.
+- **U1-D5. Dès qu'une question est à l'écran dans l'onglet affiché, l'en-tête du cours tient en une
+  ligne.** L'écran du cours le décide, sur un signal que pose l'onglet affiché (`useEnSeance`). Il se
+  réduit dès l'ouverture de l'onglet, pas à la première réponse : la page remontait alors de 156 px
+  sous le doigt. La ligne garde le titre et la recherche, et reçoit le lien vers le compte ; l'en-tête de
+  l'application s'efface. L'état calme de l'enregistrement (`synchroCalme` : tout est gardé, ou le sera
+  sans geste) s'y tait, car sa largeur ôtait le titre et passait les liens à la ligne ; celui qui
+  attend la personne reste écrit, sur sa propre ligne. La barre d'onglets, le retour aux cours, l'encart
+  des nouveautés et le bandeau d'erreur restent ; les liens gardent 32 px à l'œil et 44 px au doigt.
+  L'écoute, un écran de fin, la liste des fiches et le départ de l'examen blanc gardent l'en-tête entier.
 - **U1-D6. La prévision ajoute le premier retour des cartes neuves qu'elle prévoit**, en supposant
   chaque carte réussie le jour où elle est prévue : son retour tombe à un intervalle que la prévision
   reçoit en entrée, tiré de l'ordonnanceur du cours (`premier-retour.ts`). Jusqu'à la fin d'un
@@ -62,11 +65,15 @@ titres de page et les corrections de la revue finale).
   l'en-tête réduit après une réponse au quiz, la correction d'une fiche (les fautes par étape, 5
   questions sur 90 avec les fautes seules), le titre de page de chaque écran et de chaque onglet, et la
   consigne d'orthographe absente d'un exercice à options. Une seule réponse y a été donnée.
+- **Après le retour d'usage**, en local, à 320, 360 et 412 px, en allemand et en français, en ligne puis
+  hors ligne : la ligne réduite fait 32 px, 48 px quand des réponses attendent le réseau, et ni sa
+  hauteur ni la place de la barre d'onglets ne changent pendant qu'on répond, sur six onglets.
 
 ## Les limites
 
-- L'en-tête ne se réduit qu'après la première réponse d'une série, et ne revient pas quand on remonte
-  dans la page : la barre d'onglets et le retour aux cours suffisent à tout atteindre.
+- L'en-tête réduit ne revient pas quand on remonte dans la page : la barre d'onglets et le retour aux
+  cours suffisent à tout atteindre. La barre d'onglets change de hauteur quand on passe d'un onglet sans
+  question à un onglet à question.
 - Le départ d'un planning en semaines est pris au jour de la lecture des préférences : sur un appareil
   neuf, ses listes s'ouvrent sur la première semaine. Un appareil qui garde déjà un chapitre le garde.
 - « Je ne sais pas » ne se montre en neutre que dans la correction qui suit le rendu, pas dans la

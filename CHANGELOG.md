@@ -16,7 +16,7 @@ Le lot U1 reprend dix gênes relevées en essayant l'application à la taille d'
 Ses décisions sont dans `docs/conception/lot-u1.md` :
 - un trou de fiche à banque de mots se remplit par une liste, et les réglages du jour disent ce que le
   choix donne (U1-D1 à U1-D4) ;
-- une série entamée réduit l'en-tête du cours à une ligne (U1-D5) ;
+- une question à l'écran réduit l'en-tête du cours à une ligne (U1-D5) ;
 - la correction d'une fiche dit les fautes par étape, peut ne montrer qu'elles, et propose de les refaire
   dès le haut de la page ;
 - la prévision compte le premier retour des cartes neuves, l'examen blanc se lance en tête d'écran, les

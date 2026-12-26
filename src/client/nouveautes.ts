@@ -63,6 +63,20 @@ export const NOUVEAUTES: readonly Nouveaute[] = [
       ],
     },
   },
+  {
+    numero: 3,
+    comptesAvant: '2027-01-25',
+    lignes: {
+      de: [
+        'Nach einer Pause bekommst du in «Heute» eine Portion statt alles auf einmal. Der Rest kommt in den nächsten Tagen.',
+        'Am Ende der Runde und in «Fortschritt» siehst du, was in den nächsten 7 Tagen kommt.',
+      ],
+      fr: [
+        'Après une pause, « Aujourd’hui » te donne une portion au lieu de tout d’un coup. Le reste vient les jours suivants.',
+        'À la fin de la séance et dans « Progrès », tu vois ce qui vient dans les 7 prochains jours.',
+      ],
+    },
+  },
 ];
 
 const PREFIXE = 'ancrage.nouveautes.';

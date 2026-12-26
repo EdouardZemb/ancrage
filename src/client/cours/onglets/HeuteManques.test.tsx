@@ -77,7 +77,7 @@ it('l_ecran_de_fin_liste_un_element_manque_une_seule_fois_avec_reponse_et_aide',
 
   expect(screen.getByRole('heading', { name: t.heute_fin })).toBeTruthy();
   expect(termesManques()).toEqual(['Herz']);
-  const ligne = screen.getByRole('listitem');
+  const [ligne] = Array.from(document.querySelectorAll('.rebelles li'));
   const herz = contexte.cours.unites.find((u) => u.id === HERZ);
   expect(ligne.textContent).toContain(herz?.reponse);
   expect(ligne.textContent).toContain('Herz pumpt, Leber filtert.');

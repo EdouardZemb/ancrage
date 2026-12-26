@@ -1,7 +1,7 @@
 /*
  * « Fortschritt », la progression du cours, reprise du prototype (`renderStats`, H:2200-2216) sans
  * son « Neu anfangen » : le journal ne fait que grandir (invariant 5, décision 2), et rien ici ne le
- * remet à zéro. Dans l'ordre : les réponses des 14 derniers jours, avec le total, la série et ce
+ * remet à zéro. Dans l'ordre : ce qui est dû et les sept jours à venir (M20) ; les réponses des 14 derniers jours, avec le total, la série et ce
  * que chaque module a de réussi ; les 10 derniers examens, du plus récent au plus ancien, chacun avec ses
  * fautes à relire (M15) ; la liste
  * des éléments rebelles (M6, `ListeDesRebelles`).
@@ -14,8 +14,11 @@ import { ajouterJours } from '../../../domaine/journal/temps.js';
 import { reponsesParJour, serie } from '../../../domaine/progression/etat.js';
 import { examensRelus } from '../../../domaine/progression/fautes-d-examen.js';
 import { reussis } from '../../../domaine/progression/statistiques.js';
+import { duesDuJour, posablesDuCours, sansLesEcartes } from '../../../domaine/seances/heute.js';
 import { useCours } from '../contexte-cours.js';
+import { usePortionDuCours } from '../portion-du-cours.js';
 import { formater, formatsDuCours } from '../textes-cours.js';
+import { CeQuiVient } from './CeQuiVient.js';
 import { FautesDExamen } from './FautesDExamen.js';
 import { ListeDesRebelles } from './ListeDesRebelles.js';
 
@@ -36,13 +39,23 @@ function couleurDeLaNote(note: number, suffisante: number | undefined): string {
 }
 
 export function Progression() {
-  const { cours, t, evenements, etats, aujourdhui } = useCours();
+  const { cours, t, evenements, etats, aujourdhui, ecartes } = useCours();
   const f = formatsDuCours(cours.cours.langue);
   const parJour = useMemo(() => reponsesParJour(evenements), [evenements]);
   const examens = useMemo(
     () => examensRelus(evenements).slice(-EXAMENS_AFFICHES).reverse(),
     [evenements],
   );
+
+  const toutesLesDues = useMemo(
+    () => duesDuJour(posablesDuCours(cours), etats, aujourdhui),
+    [cours, etats, aujourdhui],
+  );
+  // Un rebelle déjà répondu aujourd'hui ne se repose plus aujourd'hui : il est pour demain.
+  const dues = sansLesEcartes(toutesLesDues, ecartes);
+  const { jours: actifs, portion } = usePortionDuCours();
+  const horsPortion = portion === undefined ? 0 : dues.filter(({ id }) => !portion.has(id)).length;
+  const reste = horsPortion + toutesLesDues.length - dues.length;
 
   const jours = Array.from({ length: JOURS_AFFICHES }, (_, i) =>
     ajouterJours(aujourdhui, i + 1 - JOURS_AFFICHES),
@@ -81,6 +94,8 @@ export function Progression() {
 
   return (
     <section>
+      <p>{formater(t.progression_dues, { n: dues.length })}</p>
+      <CeQuiVient jours={actifs} reste={reste} titre="h2" />
       <h2>{t.progression_jours}</h2>
       <div>
         <div class="days">

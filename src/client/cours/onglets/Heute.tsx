@@ -52,6 +52,12 @@
  * « Anhören » (E1) ouvre la séance à écouter (`EcouteDeHeute`), quand le cours a des sons et que la
  * personne a déjà vu une carte.
  *
+ * La portion (M20) : quand ce qui était dû ce matin dépasse l'habitude de la personne de plus d'un
+ * quart, l'onglet ne propose que cette portion (`usePortionDuCours`), un ensemble fixé pour la
+ * journée, sans carte neuve ni révision d'étape. La portion faite, la journée est finie ; un bouton
+ * rouvre le reste (`heute/libre`, pour ce jour, perdu au rechargement). Les écrans de fin disent ce
+ * qui vient (`CeQuiVient`).
+ *
  * La pose des cartes (M5-D7) : sous une carte à saisir, un lien passe la séance en cartes
  * retournées, et un autre y rend la saisie. Ce choix est un état d'onglet à part, `heute/pose`,
  * sans prédicat de séance (il ne retient pas la mise à jour) : il tient d'une série à la suivante,
@@ -75,6 +81,7 @@ import {
   sansLesEcartes,
 } from '../../../domaine/seances/heute.js';
 import { joursAvantExamen } from '../../../domaine/seances/planning.js';
+import { joursDeRattrapage } from '../../../domaine/seances/portion.js';
 import { pretestDuJour } from '../../../domaine/seances/pretest.js';
 import { avecRevisions, revisionsDuJour } from '../../../domaine/seances/revisions.js';
 import { neuvesDuJour } from '../../../domaine/seances/rythme.js';
@@ -90,6 +97,7 @@ import {
 } from '../ecartes-du-jour.js';
 import { EcouteDeHeute } from '../ecoute/EcouteDeHeute.js';
 import { usePlanningDuCours } from '../planning-du-cours.js';
+import { usePortionDuCours } from '../portion-du-cours.js';
 import { LigneDElement } from '../questions/LigneDElement.js';
 import {
   QuestionAChoix,
@@ -102,6 +110,7 @@ import { QuestionDeSchema, type TacheDeSchema } from '../questions/QuestionDeSch
 import { QuestionMot, type TacheDeMot, tacheDeMot } from '../questions/QuestionMot.js';
 import { heuteEnCours, pretestEnCours } from '../seances-en-cours.js';
 import { formater } from '../textes-cours.js';
+import { CeQuiVient } from './CeQuiVient.js';
 import {
   demarrerPretest,
   type EtatDuPretest,
@@ -237,10 +246,23 @@ export function Heute() {
   // Tous les posables, et ceux de « Heute » : sans les écartés, avant tout calcul (T2-D3).
   const tous = useMemo(() => posablesDuCours(cours), [cours]);
   const posables = useMemo(() => sansLesEcartes(tous, ecartes), [tous, ecartes]);
-  const dues = useMemo(
+  const toutesLesDues = useMemo(
     () => duesDuJour(posables, etats, aujourdhui),
     [posables, etats, aujourdhui],
   );
+  // La portion du jour (M20-D3), tant que la personne n'a pas choisi de continuer au-delà.
+  const { jours, portion } = usePortionDuCours();
+  const [libre, setLibre] = useEtatDOnglet<string | null>('heute/libre', () => null);
+  const dues = useMemo(
+    () =>
+      portion === undefined || libre === aujourdhui
+        ? toutesLesDues
+        : toutesLesDues.filter(({ id }) => portion.has(id)),
+    [toutesLesDues, portion, libre, aujourdhui],
+  );
+  const reste = toutesLesDues.length - dues.length;
+  // Ni carte neuve ni révision tant que le retard n'est pas rattrapé (M20-D4).
+  const enRattrapage = portion !== undefined && toutesLesDues.length > 0;
   // Le planning ne règle que les cartes neuves : ce qui est dû reste dû (A1-D7).
   const { planning, depart, examen } = usePlanningDuCours();
   // Les cartes neuves du jour et leur quota (M2-P9, B-D2, B-D3). Sans planning, les neuves du choix
@@ -249,14 +271,17 @@ export function Heute() {
   // il ne se refait que si le journal, le jour, le cours ou le choix changent.
   const { candidates, quota } = useMemo(
     () =>
-      neuvesDuJour(
-        cours,
-        posables,
-        { etats, evenements, aujourdhui },
-        { chapitre: preferences.cartes.chapitre, sens: preferences.cartes.sens },
-        planning === undefined ? undefined : { planning, depart, examen },
-      ),
+      enRattrapage
+        ? { candidates: [], quota: 0 }
+        : neuvesDuJour(
+            cours,
+            posables,
+            { etats, evenements, aujourdhui },
+            { chapitre: preferences.cartes.chapitre, sens: preferences.cartes.sens },
+            planning === undefined ? undefined : { planning, depart, examen },
+          ),
     [
+      enRattrapage,
       cours,
       posables,
       etats,
@@ -274,7 +299,7 @@ export function Heute() {
   const modules = useMemo(() => modulesDesPosables(cours), [cours]);
   const revisions = useMemo(
     () =>
-      planning === undefined
+      planning === undefined || enRattrapage
         ? []
         : // Elle garde les posables entiers : son compte des éléments répondus ne doit pas baisser.
           sansLesEcartes(
@@ -286,7 +311,7 @@ export function Heute() {
             ),
             ecartes,
           ),
-    [tous, modules, etats, evenements, aujourdhui, planning, depart, examen, ecartes],
+    [enRattrapage, tous, modules, etats, evenements, aujourdhui, planning, depart, examen, ecartes],
   );
   // Le titre de l'étape de révision en cours, pour dire la raison des révisions (C-D13).
   const etapeDeRevision = useMemo(() => {
@@ -309,7 +334,7 @@ export function Heute() {
   const reussis = useRef(new Set<string>());
   const composer = (): EtatDeHeute => {
     reussis.current = new Set();
-    const composee = composerSeance(posables, etats, aujourdhui, { candidates, quota }, hasard);
+    const composee = composerSeance(dues, etats, aujourdhui, { candidates, quota }, hasard);
     // Sans révision, `avecRevisions` n'est pas appelé : même séance, mêmes tirages (C-D11).
     const seance =
       revisions.length === 0 ? composee : avecRevisions(composee, revisions, etats, hasard);
@@ -412,6 +437,12 @@ export function Heute() {
     if (repondue !== null) setCourante(avancer(repondue, etat.rebelle === true));
   };
   const encore = () => setCourante(composer());
+  // Au-delà de la portion : les dues changent au rendu suivant, et la séance, sans geste, se
+  // recompose avec elles.
+  const continuer = () => {
+    setLibre(aujourdhui);
+    setCourante(composer());
+  };
 
   /**
    * L'arrêt de la séance (M12-D3), d'un seul geste : une carte à saisir dont le verdict est affiché
@@ -495,6 +526,23 @@ export function Heute() {
       formater(t.heute_resultat, { justes: premiers, faites: elements }),
       ...(repris > 0 ? [formater(t.heute_repris, { n: repris })] : []),
     ].join(' ');
+    // La portion est faite, et il reste du retard : la journée est finie, continuer reste possible.
+    const portionFaite = reste > 0 && restantes === 0 && etat.arretee === undefined;
+    const finDePortion = portionFaite && (
+      <>
+        <p>{t.heute_portion_fertig}</p>
+        <p class="muted">{formater(t.heute_portion_rest, { n: reste })}</p>
+        <div class="controls">
+          <button type="button" class="small-btn" onClick={continuer}>
+            {t.heute_portion_weiter}
+          </button>
+        </div>
+      </>
+    );
+    // Un rebelle manqué, écarté pour aujourd'hui, reste dû : il revient demain. Arrêtée, la séance
+    // laisse aussi à demain ce qui restait de la portion.
+    const ecartesDus = duesDuJour(tous, etats, aujourdhui).length - toutesLesDues.length;
+    const pourDemain = reste + ecartesDus + (etat.arretee === undefined ? 0 : restantes);
     // `tous`, et non `posables` : un rebelle manqué est déjà écarté pour aujourd'hui.
     const manques = seance.manques.flatMap((id) => tous.filter((p) => p.id === id));
     return (
@@ -535,11 +583,20 @@ export function Heute() {
                 </button>
               </div>
             ) : (
-              <>
-                <p class="muted">{t.heute_fertig}</p>
-                <p class="muted">{t.heute_rien_suite}</p>
-              </>
+              finDePortion || (
+                <>
+                  <p class="muted">{t.heute_fertig}</p>
+                  <p class="muted">{t.heute_rien_suite}</p>
+                </>
+              )
             )}
+            {lienDesRebelles}
+          </div>
+        ) : portionFaite ? (
+          <div class="done">
+            <h2>{t.heute_fin}</h2>
+            {compteARebours}
+            {finDePortion}
             {lienDesRebelles}
           </div>
         ) : (
@@ -565,9 +622,15 @@ export function Heute() {
             </ul>
           </>
         )}
+        {evenements.length > 0 && <CeQuiVient jours={jours} reste={pourDemain} />}
       </section>
     );
   }
+
+  const rattrapage =
+    reste > 0 && avantLePremierGeste
+      ? joursDeRattrapage({ posables: tous, etats, aujourdhui, jours, reste })
+      : undefined;
 
   // Le verdict « rebelle » de la tête : lu au geste qui juge une fois jugée, d'après le journal avant.
   const rebelleDeTete = repondue === null ? rebelles.has(tete.id) : etat.rebelle === true;
@@ -603,6 +666,21 @@ export function Heute() {
         </p>
       )}
       {offre}
+      {reste > 0 && avantLePremierGeste && (
+        <p>
+          {[
+            formater(t.heute_portion, { n: reste }),
+            ...(rattrapage === undefined
+              ? []
+              : [
+                  rattrapage === 1
+                    ? t.heute_portion_tage_1
+                    : formater(t.heute_portion_tage_n, { n: rattrapage }),
+                ]),
+            t.heute_portion_pause,
+          ].join(' ')}
+        </p>
+      )}
       <div class="controls">
         <span class="progressline">
           {formater(t.heute_compte, { dues: dues.length, neues: neuves })}

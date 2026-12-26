@@ -72,14 +72,24 @@ export const NOUVEAUTES: readonly Nouveaute[] = [
         'Beim Anhören sagst du mit den Tasten «weiter» und «zurück», ob du die Antwort gewusst hast. Das zählt wie in «Heute».',
         'Nach einer Pause bekommst du in «Heute» eine Portion statt alles auf einmal. Der Rest kommt in den nächsten Tagen.',
         'Am Ende der Runde und in «Fortschritt» siehst du, was in den nächsten 7 Tagen kommt.',
-        '«Heute» bringt jetzt so viele neue Karten, dass du bei jedem Kurstag auf dem Stand bist. Unter «Ziel und Zeit pro Tag» kannst du auch Früheres aufholen und festlegen, wie lange du höchstens lernst.',
-        'Wenig Zeit? Mit einem Tipp werden es heute nur 20 Karten.',
       ],
       fr: [
         'Écouter les cartes au lieu de les lire, dans les cours qui ont des sons : dans « Aujourd’hui », touche « Écouter », par exemple en marchant. Cela marche aussi écran verrouillé, et sans internet une fois tout chargé.',
         'Pendant l’écoute, les boutons « suivant » et « précédent » disent si tu savais la réponse. Cela compte comme dans « Aujourd’hui ».',
         'Après une pause, « Aujourd’hui » te donne une portion au lieu de tout d’un coup. Le reste vient les jours suivants.',
         'À la fin de la séance et dans « Progrès », tu vois ce qui vient dans les 7 prochains jours.',
+      ],
+    },
+  },
+  {
+    numero: 4,
+    comptesAvant: '2027-02-01',
+    lignes: {
+      de: [
+        '«Heute» bringt jetzt so viele neue Karten, dass du bei jedem Kurstag auf dem Stand bist. Unter «Ziel und Zeit pro Tag» kannst du auch Früheres aufholen und festlegen, wie lange du höchstens lernst.',
+        'Wenig Zeit? Mit einem Tipp werden es heute nur 20 Karten.',
+      ],
+      fr: [
         '« Aujourd’hui » donne maintenant assez de nouvelles cartes pour être à jour à chaque cours. Dans « But et temps par jour », tu peux aussi rattraper ce qui précède, et choisir ton temps maximum.',
         'Peu de temps ? Un geste, et la journée ne compte que 20 cartes.',
       ],

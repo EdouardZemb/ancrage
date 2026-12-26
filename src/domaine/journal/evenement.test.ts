@@ -1,9 +1,10 @@
 import { expect, it } from 'vitest';
-import { reponseDeTest } from '../evenements.fixture.js';
+import { absenceDeTest, reponseDeTest } from '../evenements.fixture.js';
 import {
   comparerPositions,
   creerIdEvenement,
   type Evenement,
+  estDeLaProgression,
   estPretest,
   estUnJournalRange,
   fusionnerEvenements,
@@ -140,7 +141,7 @@ it('une_reponse_pretest_est_acceptee_et_conservee_juste_comme_fausse', () => {
 });
 
 it('est_pretest_ne_vaut_que_pour_une_reponse_de_ce_mode', () => {
-  const lu = (valeur: unknown): Evenement => schemaEvenement.parse(valeur);
+  const lu = (valeur: unknown) => schemaEvenement.parse(valeur) as Evenement;
   expect(estPretest(lu(reponse({ resultat: { juste: true, mode: 'pretest' } })))).toBe(true);
   expect(estPretest(lu(reponse({ resultat: { juste: false, mode: 'pretest' } })))).toBe(true);
   expect(estPretest(lu(REPONSE))).toBe(false);
@@ -157,12 +158,12 @@ it('une_reponse_anticipee_est_acceptee_et_conservee_juste_comme_fausse', () => {
     expect(schemaEvenement.parse(evenement)).toEqual(evenement);
   }
   // Une réponse anticipée n'est pas un pré-test : le pré-test ne lit que les siens.
-  const lue = schemaEvenement.parse(reponse({ resultat: { juste: true, mode: 'anticipee' } }));
+  const lue = reponse({ resultat: { juste: true, mode: 'anticipee' } }) as unknown as Evenement;
   expect(estPretest(lue)).toBe(false);
 });
 
 it('hors_des_revisions_vaut_pour_pretest_et_anticipee_et_pour_eux_seuls', () => {
-  const lu = (valeur: unknown): Evenement => schemaEvenement.parse(valeur);
+  const lu = (valeur: unknown) => schemaEvenement.parse(valeur) as Evenement;
   for (const mode of ['pretest', 'anticipee']) {
     for (const juste of [true, false]) {
       expect(horsDesRevisions(lu(reponse({ resultat: { juste, mode } }))), mode).toBe(true);
@@ -181,6 +182,55 @@ it('un_examen_qui_porterait_un_mode_n_est_ni_un_pretest_ni_hors_des_revisions', 
     expect(estPretest(examen), mode).toBe(false);
     expect(horsDesRevisions(examen), mode).toBe(false);
   }
+});
+
+const absence = (resultat: unknown) => ({
+  ...absenceDeTest(COURS, 1, '2026-12-26T14:00:00.000+01:00'),
+  resultat,
+});
+
+it('une_absence_annonce_un_jour_libre_une_pause_les_deux_ou_rien', () => {
+  const pause = { du: '2026-12-28', au: '2027-01-10' };
+  for (const resultat of [
+    { libre: 1, pause: null },
+    { libre: 7, pause },
+    { libre: null, pause: { du: '2026-12-28', au: '2026-12-28' } },
+    { libre: null, pause: null },
+  ]) {
+    const evenement = absence(resultat);
+    expect(schemaEvenement.parse(evenement)).toStrictEqual(evenement);
+  }
+});
+
+it('une_absence_mal_reglee_est_refusee', () => {
+  for (const resultat of [
+    {},
+    { libre: 7 },
+    { pause: null },
+    { libre: 0, pause: null },
+    { libre: 8, pause: null },
+    { libre: 1.5, pause: null },
+    { libre: '7', pause: null },
+    { libre: 7, pause: null, note: 'x' },
+    // Quinze jours, une pause à l'envers, un jour qui n'existe pas, une clé en trop ou en moins.
+    { libre: null, pause: { du: '2026-12-28', au: '2027-01-11' } },
+    { libre: null, pause: { du: '2026-12-28', au: '2026-12-27' } },
+    { libre: null, pause: { du: '2027-02-28', au: '2027-02-30' } },
+    { libre: null, pause: { du: '2026-11-31', au: '2026-12-02' } },
+    { libre: null, pause: { du: '2026-12-28' } },
+    { libre: null, pause: { du: '2026-12-28', au: '2026-12-29', motif: 'x' } },
+    { juste: true },
+  ]) {
+    expect(schemaEvenement.safeParse(absence(resultat)).success, JSON.stringify(resultat)).toBe(
+      false,
+    );
+  }
+});
+
+it('seule_une_absence_est_hors_de_la_progression', () => {
+  expect(estDeLaProgression(REPONSE)).toBe(true);
+  expect(estDeLaProgression(EXAMEN)).toBe(true);
+  expect(estDeLaProgression(absenceDeTest(COURS, 1, REPONSE.repondu_a))).toBe(false);
 });
 
 it('champ_personne_refuse', () => {

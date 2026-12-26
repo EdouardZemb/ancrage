@@ -1,7 +1,8 @@
 # ADR-0004 — Progression : un journal de réponses auquel on ne fait qu'ajouter, synchronisé depuis le téléphone
 
 - **Statut** : accepté le 2026-10-15 ; précisé le 2026-10-18 par l'ADR-0008 sur un seul point, le
-  mécanisme du contenu hors-ligne
+  mécanisme du contenu hors-ligne ; amendé le 2026-12-26 par l'ADR-0018 : le journal porte aussi un
+  réglage, l'absence annoncée
 - **Contexte amont** : brief §2 point 7 (hors-ligne, synchronisation), §6 (FSRS plus tard)
 
 ## Contexte

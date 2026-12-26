@@ -12,7 +12,7 @@
  * (invariant 1). Le `rang` de la table, commun à tous, ne sort jamais d'ici.
  */
 import { and, asc, eq, gt, max } from 'drizzle-orm';
-import type { Evenement } from '../../domaine/journal/evenement.js';
+import type { EvenementDuJournal } from '../../domaine/journal/evenement.js';
 import type { Base } from '../base/base.js';
 import * as schema from '../base/schema.js';
 
@@ -22,7 +22,7 @@ export const LOT_MAX = 500;
 export const PAGE_MAX = 1000;
 
 export interface PageJournal {
-  evenements: Evenement[];
+  evenements: EvenementDuJournal[];
   /**
    * Le dernier numéro rendu. Si la page est vide, c'est `depuis`, ramené au dernier numéro de la
    * personne dans ce cours (0 s'il n'y en a aucun) quand `depuis` le dépasse : une base restaurée
@@ -36,7 +36,7 @@ export interface PageJournal {
 
 export interface DepotJournal {
   /** Rend le nombre d'événements nouveaux ; ceux déjà reçus de cette personne sont ignorés. */
-  ajouter(personne: string, evenements: readonly Evenement[], recuA: string): number;
+  ajouter(personne: string, evenements: readonly EvenementDuJournal[], recuA: string): number;
   /** Les événements de la personne dans ce cours, après le numéro `depuis`, par numéro. */
   lire(personne: string, cours: string, depuis: number, limite: number): PageJournal;
 }
@@ -44,7 +44,7 @@ export interface DepotJournal {
 // Les colonnes ne sont écrites que par `ajouter`, depuis un événement que `schemaEvenement` a
 // validé : la ligne relue est cet événement, avec `resultat` sorti de son JSON. Ni `rang`, ni
 // `numero`, ni `personne`, ni `recu_a` n'en font partie.
-function versEvenement(ligne: typeof schema.evenement.$inferSelect): Evenement {
+function versEvenement(ligne: typeof schema.evenement.$inferSelect): EvenementDuJournal {
   return {
     id: ligne.id,
     cours: ligne.cours,
@@ -54,7 +54,7 @@ function versEvenement(ligne: typeof schema.evenement.$inferSelect): Evenement {
     repondu_a: ligne.repondu_a,
     appareil: ligne.appareil,
     v: ligne.v,
-  } as Evenement;
+  } as EvenementDuJournal;
 }
 
 export function creerDepotJournal(base: Base): DepotJournal {
@@ -74,7 +74,7 @@ export function creerDepotJournal(base: Base): DepotJournal {
   // d'écriture d'emblée : personne d'autre n'écrit entre la lecture du dernier numéro et les
   // insertions, si bien que les numéros se suivent sans trou ni doublon.
   const ajouterLot = sqlite.transaction(
-    (personne: string, evenements: readonly Evenement[], recuA: string) => {
+    (personne: string, evenements: readonly EvenementDuJournal[], recuA: string) => {
       // Le prochain numéro de chaque cours du lot, lu en base une seule fois. Un lot n'a en
       // principe qu'un cours (la route le veut), mais le dépôt ne s'y fie pas.
       const suivants = new Map<string, number>();

@@ -12,7 +12,7 @@
  */
 import { type DBSchema, type IDBPDatabase, openDB } from 'idb';
 import type { CoursServi } from '../../domaine/cours/servi.js';
-import type { Evenement } from '../../domaine/journal/evenement.js';
+import type { EvenementDuJournal } from '../../domaine/journal/evenement.js';
 import type { ValeursDeNotice } from '../../domaine/notice.js';
 import type { CoursResume, Moi } from '../api.js';
 
@@ -24,7 +24,7 @@ export interface EvenementRange {
   personne: string;
   id: string;
   cours: string;
-  evenement: Evenement;
+  evenement: EvenementDuJournal;
 }
 
 export interface SchemaBaseLocale extends DBSchema {

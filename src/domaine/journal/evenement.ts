@@ -1,9 +1,10 @@
 import { z } from 'zod';
 import { FORMAT_IDENTIFIANT } from '../contenu/identifiants.js';
-import { horodatage } from './temps.js';
+import { estDateIso, horodatage, joursEntre } from './temps.js';
 
 /*
- * L'événement du journal de progression (ADR-0004, invariant 5) : une réponse, ou un examen remis.
+ * L'événement du journal de progression (ADR-0004, invariant 5) : une réponse, un examen remis, ou
+ * une absence annoncée (ADR-0018), qui n'entre dans aucune dérivation.
  * Le journal ne fait que grandir, et tout état (boîtes, échéances, séries) en est dérivé par des
  * fonctions pures (`progression/etat.ts`).
  *
@@ -86,7 +87,7 @@ interface Commun {
   cours: string;
   /**
    * L'unité qui reçoit la réponse : `<id>` ou `<id>:inverse` pour une carte, l'identifiant du
-   * module pour un examen.
+   * module pour un examen, celui du cours pour une absence.
    */
   unite: string;
   /** L'heure locale de l'appareil, avec son décalage : `AAAA-MM-JJTHH:MM:SS.mmm±HH:MM`. */
@@ -99,6 +100,31 @@ interface Commun {
 export type Evenement =
   | (Commun & { type: 'reponse'; resultat: ResultatReponse })
   | (Commun & { type: 'examen'; resultat: ResultatExamen });
+
+/**
+ * Le réglage entier des jours sans révision (ADR-0018), tel qu'il vaut à partir du jour où
+ * l'événement est posé, jusqu'au suivant.
+ */
+export interface ReglageDAbsence {
+  /** Le jour libre de chaque semaine, de 1 (lundi) à 7 ; `null` : aucun. */
+  libre: number | null;
+  /** Une pause, du premier au dernier jour compris (`AAAA-MM-JJ`) ; `null` : aucune. */
+  pause: { du: string; au: string } | null;
+}
+
+/** Une absence annoncée (ADR-0018) : le jour libre et la pause que la personne a choisis. */
+export type Absence = Commun & { type: 'absence'; resultat: ReglageDAbsence };
+
+/**
+ * Tout ce que le journal range, envoie et relit. Le domaine n'en lit que les `Evenement` : le
+ * stockage de l'appareil met les absences à part (`evenementsDuCours`).
+ */
+export type EvenementDuJournal = Evenement | Absence;
+
+/** Vrai pour une réponse ou un examen, faux pour une absence. */
+export function estDeLaProgression(evenement: EvenementDuJournal): evenement is Evenement {
+  return evenement.type !== 'absence';
+}
 
 /** Une réponse de pré-test : rien de ce qui se dérive du journal ne la compte (B-D9, ADR-0014). */
 export function estPretest(evenement: Evenement): boolean {
@@ -178,6 +204,22 @@ const resultatExamen = z
   })
   .refine((resultat) => resultat.points <= resultat.questions);
 
+/** Le plus long d'une pause, son premier et son dernier jour compris. */
+export const JOURS_DE_PAUSE_MAX = 14;
+
+const date = z.string().refine(estDateIso);
+
+const resultatAbsence = z.strictObject({
+  libre: z.int().min(1).max(7).nullable(),
+  pause: z
+    .strictObject({ du: date, au: date })
+    .refine(({ du, au }) => {
+      const jours = joursEntre(du, au) + 1;
+      return jours >= 1 && jours <= JOURS_DE_PAUSE_MAX;
+    })
+    .nullable(),
+});
+
 /**
  * Un événement, tel que le téléphone l'envoie : des objets stricts, sans aucun champ en plus.
  *
@@ -187,9 +229,10 @@ const resultatExamen = z
  * `type` étant un littéral dans chaque branche, la validation est la même ; seule l'erreur d'un
  * événement refusé est plus bavarde (`invalid_union`).
  */
-export const schemaEvenement: z.ZodType<Evenement> = z.union([
+export const schemaEvenement: z.ZodType<EvenementDuJournal> = z.union([
   z.strictObject({ ...commun, type: z.literal('reponse'), resultat: resultatReponse }),
   z.strictObject({ ...commun, type: z.literal('examen'), resultat: resultatExamen }),
+  z.strictObject({ ...commun, type: z.literal('absence'), resultat: resultatAbsence }),
 ]);
 
 const OCTETS_ALEATOIRES = 10;
@@ -252,7 +295,7 @@ export function comparerPositions(a: PositionDansLeJournal, b: PositionDansLeJou
  * tient compte du décalage), puis par `id`. Deux appareils qui ont les mêmes événements les rangent
  * de la même façon. Rend une nouvelle liste.
  */
-export function trierEvenements(evenements: readonly Evenement[]): Evenement[] {
+export function trierEvenements<E extends EvenementDuJournal>(evenements: readonly E[]): E[] {
   return evenements
     .map((evenement) => ({
       evenement,

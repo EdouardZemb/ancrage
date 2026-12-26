@@ -18,6 +18,8 @@
  */
 import {
   type Evenement,
+  type EvenementDuJournal,
+  estDeLaProgression,
   schemaEvenement,
   trierEvenements,
 } from '../../domaine/journal/evenement.js';
@@ -30,7 +32,7 @@ import {
 
 type Curseur = SchemaBaseLocale['curseurs']['value'];
 
-function ranger(personne: string, evenement: Evenement): EvenementRange {
+function ranger(personne: string, evenement: EvenementDuJournal): EvenementRange {
   return { personne, id: evenement.id, cours: evenement.cours, evenement };
 }
 
@@ -65,7 +67,7 @@ function avecLaNote(curseur: Curseur, note: readonly string[]): Curseur {
 export async function ajouterEvenements(
   base: BaseLocale,
   personne: string,
-  evenements: readonly Evenement[],
+  evenements: readonly EvenementDuJournal[],
 ): Promise<void> {
   if (!evenements.every((evenement) => schemaEvenement.safeParse(evenement).success)) {
     throw new Error("Événement invalide : rien n'a été rangé.");
@@ -90,19 +92,31 @@ export async function ajouterEvenements(
 export async function ajouterEvenement(
   base: BaseLocale,
   personne: string,
-  evenement: Evenement,
+  evenement: EvenementDuJournal,
 ): Promise<void> {
   await ajouterEvenements(base, personne, [evenement]);
 }
 
-/** Les événements de la personne dans ce cours, sans doublon, dans l'ordre du journal. */
+/** Tout le journal de la personne dans ce cours, sans doublon et dans l'ordre, absences comprises. */
+export async function journalDuCours(
+  base: BaseLocale,
+  personne: string,
+  cours: string,
+): Promise<EvenementDuJournal[]> {
+  const rangees = await base.getAllFromIndex('evenements', 'par_cours', [personne, cours]);
+  return trierEvenements(rangees.map(({ evenement }) => evenement));
+}
+
+/**
+ * Les réponses et les examens de la personne dans ce cours, ce dont sa progression se dérive. Une
+ * absence annoncée (ADR-0018) n'y est pas : elle n'est ni une révision, ni le début d'un cours.
+ */
 export async function evenementsDuCours(
   base: BaseLocale,
   personne: string,
   cours: string,
 ): Promise<Evenement[]> {
-  const rangees = await base.getAllFromIndex('evenements', 'par_cours', [personne, cours]);
-  return trierEvenements(rangees.map(({ evenement }) => evenement));
+  return (await journalDuCours(base, personne, cours)).filter(estDeLaProgression);
 }
 
 /** Les événements de ce cours qui n'ont pas encore été confirmés par le serveur, dans l'ordre. */
@@ -110,7 +124,7 @@ export async function fileDuCours(
   base: BaseLocale,
   personne: string,
   cours: string,
-): Promise<Evenement[]> {
+): Promise<EvenementDuJournal[]> {
   const rangees = await base.getAllFromIndex('file', 'par_cours', [personne, cours]);
   return trierEvenements(rangees.map(({ evenement }) => evenement));
 }
@@ -211,7 +225,7 @@ export async function solderLaNote(
   personne: string,
   cours: string,
   retirer: ReadonlySet<string>,
-  remettre: readonly Evenement[] = [],
+  remettre: readonly EvenementDuJournal[] = [],
 ): Promise<void> {
   const tx = base.transaction(['file', 'curseurs'], 'readwrite');
   const file = tx.objectStore('file');
@@ -293,7 +307,7 @@ export async function recevoirEvenements(
   base: BaseLocale,
   personne: string,
   cours: string,
-  evenements: readonly Evenement[],
+  evenements: readonly EvenementDuJournal[],
   curseur?: number,
 ): Promise<void> {
   const tx = base.transaction(['evenements', 'curseurs'], 'readwrite');

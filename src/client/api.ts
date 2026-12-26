@@ -6,7 +6,7 @@
  * Un échec devient une `ErreurApi` dont le code est l'un de ceux que le serveur connaît : le corps
  * brut d'une erreur n'est jamais montré, un texte traduit le remplace (`erreurs.ts`).
  */
-import type { Evenement } from '../domaine/journal/evenement.js';
+import type { EvenementDuJournal } from '../domaine/journal/evenement.js';
 import type { Signalement } from '../domaine/signalements.js';
 import type { Langue } from './textes.js';
 
@@ -438,7 +438,7 @@ export async function lireSon(
 
 /** Une page du journal de la personne dans un cours (`GET /api/cours/:id/journal`). */
 export interface PageJournal {
-  evenements: Evenement[];
+  evenements: EvenementDuJournal[];
   /** Le dernier numéro rendu : c'est le `depuis` de la lecture suivante. */
   curseur: number;
   /** Vrai s'il reste des événements après cette page. */
@@ -457,7 +457,7 @@ const estEntierNaturel = (valeur: unknown): valeur is number =>
  */
 export async function envoyerJournal(
   cours: string,
-  evenements: readonly Evenement[],
+  evenements: readonly EvenementDuJournal[],
   personne: string,
   recuperer: typeof fetch = fetch,
 ): Promise<{ acceptes: number }> {

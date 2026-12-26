@@ -1,7 +1,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { expect, test } from 'vitest';
+import { absenceDeTest } from '../../domaine/evenements.fixture.js';
 import { ouvrirBase } from '../../serveur/base/base.js';
+import { creerDepotJournal } from '../../serveur/journal/depot-journal.js';
 import {
   COURS_DE_TEST,
   copierParVacuum,
@@ -54,7 +56,7 @@ test('une_base_sans_ce_cours_rend_une_liste_vide', () => {
   expect(lireJournaux(base(), 'z9999999').journaux).toEqual([]);
 });
 
-test('un_examen_est_ecarte_et_les_autres_cours_ne_sont_pas_lus', () => {
+test('un_examen_et_une_absence_sont_ecartes_et_les_autres_cours_ne_sont_pas_lus', () => {
   const autre = reponseInventee(Date.UTC(2026, 0, 2), 900, 'm0000001', true, 'z9999999');
   ecrireJournal(base(), [[...journalSimule({ unites: 1, passages: 3, graine: 5 }), autre]]);
   const ouverte = ouvrirBase(base());
@@ -65,9 +67,12 @@ test('un_examen_est_ecarte_et_les_autres_cours_ne_sont_pas_lus', () => {
        '{"points":18,"questions":24,"note":4.5,"minutes":12,"chapitres":3}', '2026-02-01T09:00:00.000+00:00', 'x', 1, 'x')`,
     )
     .run(COURS_DE_TEST);
+  const absence = absenceDeTest(COURS_DE_TEST, 171, '2026-02-02T09:00:00.000+00:00');
+  creerDepotJournal(ouverte).ajouter('personne-inventee-1', [absence], 'x');
   ouverte.sqlite.pragma('journal_mode = DELETE');
   ouverte.sqlite.close();
 
+  expect(lireJournalDe(base(), COURS_DE_TEST, 'personne-inventee-1')).toHaveLength(3);
   const { journaux } = lireJournaux(base(), COURS_DE_TEST);
   expect(journaux).toHaveLength(1);
   expect(journaux[0]).toHaveLength(3);

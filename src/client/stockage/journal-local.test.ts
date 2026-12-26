@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import type { Evenement } from '../../domaine/journal/evenement.js';
+import { absenceDeTest } from '../../domaine/evenements.fixture.js';
+import type { Evenement, EvenementDuJournal } from '../../domaine/journal/evenement.js';
 import {
   fermerLesBasesDeTest,
   ouvrirAutreConnexion,
@@ -22,6 +23,7 @@ import {
   curseurDuCours,
   evenementsDuCours,
   fileDuCours,
+  journalDuCours,
   nombreEnAttente,
   noteDesEnvois,
   positionDuCours,
@@ -31,7 +33,7 @@ import {
 
 afterEach(fermerLesBasesDeTest);
 
-const ids = (evenements: readonly Evenement[]): string[] => evenements.map((e) => e.id);
+const ids = (evenements: readonly EvenementDuJournal[]): string[] => evenements.map((e) => e.id);
 
 describe('journal local', () => {
   it('evenement_ajoute_va_au_journal_et_a_la_file', async () => {
@@ -56,6 +58,20 @@ describe('journal local', () => {
 
     expect(await evenementsDuCours(base, ALICE, COURS_DE_TEST)).toEqual([evenement]);
     expect(await fileDuCours(base, ALICE, COURS_DE_TEST)).toEqual([evenement]);
+  });
+
+  it('une_absence_part_avec_la_file_et_ne_se_melange_pas_aux_reponses', async () => {
+    const base = await ouvrirBaseDeTest();
+    const reponse = reponseDeTest(COURS_DE_TEST, 1);
+    const donnee = absenceDeTest(COURS_DE_TEST, 2, '2026-10-17T09:00:00.000+02:00');
+    const recue = absenceDeTest(COURS_DE_TEST, 3, '2026-10-17T07:00:00.000+02:00');
+
+    await ajouterEvenements(base, ALICE, [donnee, reponse]);
+    await recevoirEvenements(base, ALICE, COURS_DE_TEST, [recue], 1);
+
+    expect(await evenementsDuCours(base, ALICE, COURS_DE_TEST)).toEqual([reponse]);
+    expect(await journalDuCours(base, ALICE, COURS_DE_TEST)).toEqual([recue, reponse, donnee]);
+    expect(await fileDuCours(base, ALICE, COURS_DE_TEST)).toEqual([reponse, donnee]);
   });
 
   it('evenement_invalide_refuse_sans_rien_ecrire', async () => {

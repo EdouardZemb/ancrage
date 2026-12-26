@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { coursServiDeTest } from '../../domaine/cours/cours.fixture.js';
 import { preparerCours } from '../../domaine/cours/prepare.js';
 import type { CoursServi } from '../../domaine/cours/servi.js';
+import { absenceDeTest } from '../../domaine/evenements.fixture.js';
 import type { Evenement } from '../../domaine/journal/evenement.js';
 import { fermerLesBasesDeTest, ouvrirBaseDeTest } from '../stockage/base-locale.fixture.js';
 import type { BaseLocale } from '../stockage/base-locale.js';
@@ -76,6 +77,13 @@ describe('etatSurLAppareil', () => {
     await base.clear('evenements');
     await confirmerLEnvoi(base, ALICE, [reponse.id]);
     expect(await etat()).toEqual({ etat: 'non_synchronise' });
+  });
+
+  it('une_absence_annoncee_ne_dit_pas_le_cours_commence', async () => {
+    await enregistrerCours(base, ALICE, servi);
+    const absence = absenceDeTest(servi.id, 1, '2026-10-10T08:00:00.000+02:00');
+    await recevoirEvenements(base, ALICE, servi.id, [absence], 1);
+    expect(await etat()).toEqual({ etat: 'pas_commence' });
   });
 
   it('dues_d_apres_le_journal_local', async () => {

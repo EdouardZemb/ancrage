@@ -8,7 +8,7 @@
  * Il garde la trace de tout ce qu'on lui demande, et peut tomber en panne ou perdre une réponse.
  * Exclu de la construction, comme tout `*.fixture.ts`.
  */
-import type { Evenement } from '../../domaine/journal/evenement.js';
+import type { EvenementDuJournal } from '../../domaine/journal/evenement.js';
 import { type CoursResume, ErreurApi } from '../api.js';
 import type { ApiJournal } from '../synchro.js';
 
@@ -18,9 +18,9 @@ export function erreurReseau(): ErreurApi {
 
 export class ServeurFactice implements ApiJournal {
   /** Le journal de la personne, par cours, dans l'ordre d'arrivée : le numéro est le rang + 1. */
-  readonly journal = new Map<string, Evenement[]>();
+  readonly journal = new Map<string, EvenementDuJournal[]>();
   /** Tous les envois reçus, y compris ceux dont la réponse s'est perdue. */
-  readonly envois: { cours: string; evenements: Evenement[] }[] = [];
+  readonly envois: { cours: string; evenements: EvenementDuJournal[] }[] = [];
   readonly lectures: { cours: string; depuis: number }[] = [];
   /** Le nombre de fois où la liste des cours a été demandée. */
   listages = 0;
@@ -37,12 +37,12 @@ export class ServeurFactice implements ApiJournal {
   pageMax = 1000;
 
   /** Tout ce que le serveur sait d'un cours, dans l'ordre d'arrivée. */
-  evenements(cours: string): Evenement[] {
+  evenements(cours: string): EvenementDuJournal[] {
     return this.journal.get(cours) ?? [];
   }
 
   /** Reçoit des événements (d'un autre appareil, par exemple) ; rend le nombre de nouveaux. */
-  deposer(cours: string, evenements: readonly Evenement[]): number {
+  deposer(cours: string, evenements: readonly EvenementDuJournal[]): number {
     const connus = this.journal.get(cours) ?? [];
     this.journal.set(cours, connus);
     let nouveaux = 0;
@@ -62,7 +62,7 @@ export class ServeurFactice implements ApiJournal {
     this.journal.set(cours, this.evenements(cours).slice(0, garder));
   }
 
-  async envoyer(cours: string, evenements: Evenement[]): Promise<void> {
+  async envoyer(cours: string, evenements: EvenementDuJournal[]): Promise<void> {
     this.envois.push({ cours, evenements: structuredClone(evenements) });
     if (this.panneEnvoi) throw this.panneEnvoi;
     this.deposer(cours, evenements);
@@ -75,7 +75,7 @@ export class ServeurFactice implements ApiJournal {
   async lire(
     cours: string,
     depuis: number,
-  ): Promise<{ evenements: Evenement[]; curseur: number; suite: boolean }> {
+  ): Promise<{ evenements: EvenementDuJournal[]; curseur: number; suite: boolean }> {
     this.lectures.push({ cours, depuis });
     if (this.panneLecture) throw this.panneLecture;
     const tous = this.evenements(cours);

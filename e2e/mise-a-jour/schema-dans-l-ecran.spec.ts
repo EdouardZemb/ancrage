@@ -13,6 +13,7 @@
 import { cpSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, type Page } from '@playwright/test';
+import { RAYON_D_UN_REPERE } from '../../src/client/cours/DessinSchema.js';
 import { TEXTES_COURS } from '../../src/client/cours/textes-cours.js';
 import { ouvrirOnglet } from '../aide-cours.js';
 import { test } from '../aide-csp.js';
@@ -31,8 +32,8 @@ const ECRANS = [
 
 /** La hauteur du dessin de la variante, dans ses unités : sa largeur reste de 320. */
 const HAUTEUR_DU_DESSIN = 560;
-/** Le diamètre d'un repère, dans les unités du dessin (`DessinSchema`). */
-const DIAMETRE_D_UN_REPERE = 20;
+/** Le diamètre d'un repère, dans les unités du dessin. */
+const DIAMETRE_D_UN_REPERE = 2 * RAYON_D_UN_REPERE;
 /** Le temps pendant lequel la page suit encore une question qu'elle vient de placer (U2-D17). */
 const SUIVI_MS = 400;
 /** Ce qui s'ajoute à chaque nom du schéma, pour qu'il ne tienne pas sur une ligne d'une colonne. */

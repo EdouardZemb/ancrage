@@ -82,10 +82,10 @@ it('pendant_le_focus_du_clavier_la_barre_d_onglets_n_a_plus_de_masque', () => {
   );
 });
 
-it('aucune_taille_de_texte_ne_descend_sous_12_px_hors_du_numero_d_un_repere', () => {
+it('aucune_taille_de_texte_ne_descend_sous_12_px', () => {
   // Chaque taille qu'écrit la feuille, par `font` ou par `font-size`, en `rem` (16 px) ou en
-  // pixels ; d'un `clamp`, toutes ses bornes. Le numéro d'un repère de schéma est la seule sous
-  // 12 px : il se compte en unités de son dessin, pas en pixels de l'écran (U2-D22, U2-D23).
+  // pixels ; d'un `clamp`, toutes ses bornes (U2-D22). Le numéro d'un repère de schéma se compte
+  // en unités de son dessin, pas en pixels de l'écran : il en fait 14 (U2-D23).
   const declarations = [...STYLES.matchAll(/^\s*(font(?:-size)?:[^;]*;)/gm)].map(([, d]) => d);
   expect(declarations.length).toBeGreaterThan(70);
   const petites = declarations.filter((declaration) =>
@@ -93,7 +93,8 @@ it('aucune_taille_de_texte_ne_descend_sous_12_px_hors_du_numero_d_un_repere', ()
       ([, nombre, unite]) => Number(nombre) * (unite === 'rem' ? 16 : 1) < 12,
     ),
   );
-  expect(petites).toStrictEqual(['font: 700 10px var(--f-mono);']);
+  expect(petites).toStrictEqual([]);
+  expect(/\n\.mk text \{([^}]*)\}/.exec(STYLES)?.[1]).toContain('font: 700 14px var(--f-mono);');
   // Une taille écrite autrement échapperait à ce compte : la feuille n'emploie que `rem` et `px`,
   // et `vw` entre les deux bornes d'un `clamp`. Ni `em`, ni `pt`, ni `%`, ni mot-clé.
   const horsMesure = declarations.filter((declaration) => {

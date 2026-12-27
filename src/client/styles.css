@@ -2293,8 +2293,9 @@ details.rythme > label {
   stroke-width: 2;
 }
 
+/* Le numéro d'un repère, en unités de son dessin et non en pixels de l'écran (U2-D23). */
 .mk text {
-  font: 700 10px var(--f-mono);
+  font: 700 14px var(--f-mono);
   fill: var(--ink);
   text-anchor: middle;
 }

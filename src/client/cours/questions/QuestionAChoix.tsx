@@ -15,13 +15,16 @@ import {
   optionsDeLElement,
   reponseDeLElement,
 } from '../../../domaine/seances/feuilles.js';
+import { useBlocDeQuestion } from '../bloc-de-question.js';
 import { useTouches } from '../clavier.js';
 import {
+  BarreDeReponse,
   classeDeLaQuestion,
   Enonce,
   focaliser,
   libelleDOption,
   Options,
+  useQuestionPosee,
 } from '../composants-cours.js';
 import { useCours } from '../contexte-cours.js';
 import { AideDeLElement, MarqueDeRebelle } from './AideEtMarque.js';
@@ -93,6 +96,7 @@ export function QuestionAChoix(props: {
 }) {
   const { question, libelleSuivante, sansFaute, onChoix, onSuivante, rebelle, aide, qcm } = props;
   const { t } = useCours();
+  useQuestionPosee();
   // Ce qui décrit le bouton de suite : le verdict, ou, au pré-test, la seule bonne option (L1-D6).
   const idVerdict = useId();
 
@@ -110,6 +114,7 @@ export function QuestionAChoix(props: {
     NUMEROS_D_OPTIONS.map((numero, i) => [numero, () => repondre(i)]),
   );
   useTouches(touches, question.choisie === null);
+  const bloc = useBlocDeQuestion(question.id, `${question.choisie !== null}`);
 
   // La même décision pour l'aide et pour l'explication : une seule fois (M10).
   const montrer =
@@ -118,56 +123,60 @@ export function QuestionAChoix(props: {
 
   return (
     <>
-      {rebelle === true && <MarqueDeRebelle bloc />}
-      <div class="card" style={{ minHeight: '160px' }}>
-        {question.enonce.type === 'carte' ? (
-          <Enonce unite={question.enonce.unite} avecChapitre={false} />
-        ) : (
-          <span class={classeDeLaQuestion(question.enonce.texte)}>{question.enonce.texte}</span>
+      <div class="bloc-question" ref={bloc}>
+        {rebelle === true && <MarqueDeRebelle bloc />}
+        <div class="card" style={{ minHeight: '160px' }}>
+          {question.enonce.type === 'carte' ? (
+            <Enonce unite={question.enonce.unite} avecChapitre={false} />
+          ) : (
+            <span class={classeDeLaQuestion(question.enonce.texte)}>{question.enonce.texte}</span>
+          )}
+        </div>
+        <Options
+          options={question.options.map(libelle)}
+          choisir={repondre}
+          sansFaute={sansFaute}
+          idDeLaBonne={sansFaute === true ? idVerdict : undefined}
+          repondu={
+            question.choisie === null
+              ? undefined
+              : { choisie: question.choisie, reponse: libelle(question.reponse) }
+          }
+        />
+        {question.choisie !== null && sansFaute !== true && (
+          <HorsEcran id={idVerdict}>
+            {phraseDuVerdict(
+              t,
+              question.options[question.choisie] === question.reponse,
+              libelle(question.reponse),
+            )}
+          </HorsEcran>
+        )}
+        {question.choisie !== null && aide !== undefined && montrer && (
+          <AideDeLElement aide={{ texte: aide }} />
+        )}
+        {question.choisie !== null && qcm !== undefined && (
+          <Explication
+            annonce
+            {...explicationsApresLeChoix(qcm, question.options[question.choisie], montrer)}
+          />
         )}
       </div>
-      <Options
-        options={question.options.map(libelle)}
-        choisir={repondre}
-        sansFaute={sansFaute}
-        idDeLaBonne={sansFaute === true ? idVerdict : undefined}
-        repondu={
-          question.choisie === null
-            ? undefined
-            : { choisie: question.choisie, reponse: libelle(question.reponse) }
-        }
-      />
-      {question.choisie !== null && sansFaute !== true && (
-        <HorsEcran id={idVerdict}>
-          {phraseDuVerdict(
-            t,
-            question.options[question.choisie] === question.reponse,
-            libelle(question.reponse),
-          )}
-        </HorsEcran>
-      )}
-      {question.choisie !== null && aide !== undefined && montrer && (
-        <AideDeLElement aide={{ texte: aide }} />
-      )}
-      {question.choisie !== null && qcm !== undefined && (
-        <Explication
-          annonce
-          {...explicationsApresLeChoix(qcm, question.options[question.choisie], montrer)}
-        />
-      )}
       {question.choisie === null ? (
         <p class="kbd">{t.quiz_touches}</p>
       ) : (
         <>
-          <button
-            type="button"
-            class="primary"
-            aria-describedby={idVerdict}
-            ref={focaliser}
-            onClick={onSuivante}
-          >
-            {libelleSuivante}
-          </button>
+          <BarreDeReponse contenu="suite">
+            <button
+              type="button"
+              class="primary"
+              aria-describedby={idVerdict}
+              ref={focaliser}
+              onClick={onSuivante}
+            >
+              {libelleSuivante}
+            </button>
+          </BarreDeReponse>
           <Signaler
             element={'unite' in question.enonce ? question.enonce.unite.carte : question.id}
           />

@@ -14,8 +14,15 @@ import type { ModuleServiDe } from '../../../domaine/cours/prepare.js';
 import type { Hasard } from '../../../domaine/hasard.js';
 import type { ModeDeReponse } from '../../../domaine/journal/evenement.js';
 import { motBienForme, optionsDeSens, tuilesDuMot } from '../../../domaine/seances/mots.js';
+import { useBlocDeQuestion } from '../bloc-de-question.js';
 import { useTouches } from '../clavier.js';
-import { enGras, focaliser, Options } from '../composants-cours.js';
+import {
+  BarreDeReponse,
+  enGras,
+  focaliser,
+  Options,
+  useQuestionPosee,
+} from '../composants-cours.js';
 import { useCours } from '../contexte-cours.js';
 import { formater } from '../textes-cours.js';
 import { MarqueDeRebelle } from './AideEtMarque.js';
@@ -83,6 +90,7 @@ export function QuestionMot(props: {
 }) {
   const { module, tache, onTache, onSuivante, rebelle } = props;
   const { t, hasard } = useCours();
+  useQuestionPosee();
   const idAnnonce = useId();
   const idMot = useId();
   const libelleSuivante = props.libelleSuivante ?? t.mots_naechstes;
@@ -149,152 +157,162 @@ export function QuestionMot(props: {
     NUMEROS_D_OPTIONS.map((numero, i) => [numero, () => choisirUnePartie(i)]),
   );
   useTouches(touches, tache.mode === 'zerlegen' && !tache.fini);
+  // L'étape dit aussi la fin d'un mot à décomposer : elle vaut alors le nombre de ses parties. Les
+  // deux exercices n'ont aucun état commun : un nombre pour l'un, un booléen pour l'autre.
+  const bloc = useBlocDeQuestion(
+    tache.mot.id,
+    tache.mode === 'zerlegen' ? `${tache.etape}` : `${tache.verifie !== null}`,
+  );
 
   return (
     <>
-      {rebelle === true && <MarqueDeRebelle bloc />}
-      {tache.mode === 'zerlegen' ? (
-        <>
-          <div class="card">
-            <span class="kind">
-              {formater(t.mots_zerlegen_partie, {
-                n: Math.min(tache.etape + 1, tache.mot.segments.length),
-                total: tache.mot.segments.length,
-              })}
-            </span>
-            <div class="word">
-              {tache.mot.segments.map((segment, i) => {
-                const resultat = tache.resultats[i];
-                const etat =
-                  i === tache.etape && !tache.fini
-                    ? 'cur'
-                    : resultat === undefined
-                      ? ''
-                      : resultat
-                        ? 'ok'
-                        : 'ko';
-                return (
-                  <span key={i} class={['seg', etat].filter(Boolean).join(' ')}>
-                    {segment.texte}
-                    {resultat !== undefined && <small>{morpheme(segment.morpheme).sens}</small>}
-                  </span>
-                );
-              })}
-            </div>
-            {tache.fini ? (
-              <p class="back" id={idMot}>
-                <b>{tache.mot.mot}</b> = {tache.mot.sens}
-              </p>
-            ) : (
-              <p>
-                {enGras(
-                  formater(t.mots_was_bedeutet, {
-                    categorie:
-                      categories[morpheme(tache.mot.segments[tache.etape].morpheme).categorie],
-                  }),
-                  { forme: morpheme(tache.mot.segments[tache.etape].morpheme).forme },
-                  'mono',
-                )}
-              </p>
-            )}
-          </div>
-          <Annonce id={idAnnonce} etape={tache.resultats.length} texte={verdictDeLaPartie()} />
-          {tache.fini ? (
-            <NaechstesWort
-              libelle={libelleSuivante}
-              decritPar={`${idAnnonce} ${idMot}`}
-              onClick={onSuivante}
-            />
-          ) : (
-            <Options options={tache.options} choisir={choisirUnePartie} />
-          )}
-        </>
-      ) : (
-        <>
-          <div class="card">
-            <span class="kind">{t.mots_bilden}</span>
-            <span class="front long">«{tache.mot.sens}»</span>
-            <div class="slots">
-              {tache.choisies.length === 0 ? (
-                <span class="hint">{t.mots_indice_tuiles}</span>
+      <div class="bloc-question" ref={bloc}>
+        {rebelle === true && <MarqueDeRebelle bloc />}
+        {tache.mode === 'zerlegen' ? (
+          <>
+            <div class="card">
+              <span class="kind">
+                {formater(t.mots_zerlegen_partie, {
+                  n: Math.min(tache.etape + 1, tache.mot.segments.length),
+                  total: tache.mot.segments.length,
+                })}
+              </span>
+              <div class="word">
+                {tache.mot.segments.map((segment, i) => {
+                  const resultat = tache.resultats[i];
+                  const etat =
+                    i === tache.etape && !tache.fini
+                      ? 'cur'
+                      : resultat === undefined
+                        ? ''
+                        : resultat
+                          ? 'ok'
+                          : 'ko';
+                  return (
+                    <span key={i} class={['seg', etat].filter(Boolean).join(' ')}>
+                      {segment.texte}
+                      {resultat !== undefined && <small>{morpheme(segment.morpheme).sens}</small>}
+                    </span>
+                  );
+                })}
+              </div>
+              {tache.fini ? (
+                <p class="back" id={idMot}>
+                  <b>{tache.mot.mot}</b> = {tache.mot.sens}
+                </p>
               ) : (
-                tache.choisies.map((id) => (
-                  <span key={id} class="tile" data-t={morpheme(id).categorie}>
-                    {morpheme(id).forme}
-                  </span>
-                ))
+                <p>
+                  {enGras(
+                    formater(t.mots_was_bedeutet, {
+                      categorie:
+                        categories[morpheme(tache.mot.segments[tache.etape].morpheme).categorie],
+                    }),
+                    { forme: morpheme(tache.mot.segments[tache.etape].morpheme).forme },
+                    'mono',
+                  )}
+                </p>
               )}
             </div>
-            {tache.verifie !== null && (
-              <div id={idMot} class={`verdict ${tache.verifie.juste ? 'ok' : 'ko'}`}>
-                <span>{tache.verifie.juste ? t.verdict_juste : t.mots_nicht_ganz}</span>
-                {!tache.verifie.juste && <Repere de="bonne" />}
-                <b>{tache.mot.segments.map((segment) => segment.texte).join('·')}</b>
-                <span class="muted">
-                  {tache.mot.segments
-                    .map(
-                      (segment) =>
-                        `${morpheme(segment.morpheme).forme} = ${morpheme(segment.morpheme).sens}`,
-                    )
-                    .join(' · ')}
-                </span>
-              </div>
+            <Annonce id={idAnnonce} etape={tache.resultats.length} texte={verdictDeLaPartie()} />
+            {tache.fini ? (
+              <NaechstesWort
+                libelle={libelleSuivante}
+                decritPar={`${idAnnonce} ${idMot}`}
+                onClick={onSuivante}
+              />
+            ) : (
+              <Options options={tache.options} choisir={choisirUnePartie} />
             )}
-          </div>
-          {tache.verifie !== null ? (
-            <NaechstesWort libelle={libelleSuivante} decritPar={idMot} onClick={onSuivante} />
-          ) : (
-            <>
-              <div class="tiles">
-                {tache.tuiles.map((id) => (
-                  <button
-                    key={id}
-                    type="button"
-                    class="tile"
-                    data-t={morpheme(id).categorie}
-                    disabled={tache.choisies.includes(id)}
-                    onClick={() => poser(id)}
-                  >
-                    {morpheme(id).forme}
-                  </button>
-                ))}
+          </>
+        ) : (
+          <>
+            <div class="card">
+              <span class="kind">{t.mots_bilden}</span>
+              <span class="front long">«{tache.mot.sens}»</span>
+              <div class="slots">
+                {tache.choisies.length === 0 ? (
+                  <span class="hint">{t.mots_indice_tuiles}</span>
+                ) : (
+                  tache.choisies.map((id) => (
+                    <span key={id} class="tile" data-t={morpheme(id).categorie}>
+                      {morpheme(id).forme}
+                    </span>
+                  ))
+                )}
               </div>
-              <div class="controls">
-                <button
-                  type="button"
-                  class="ghost"
-                  disabled={tache.choisies.length === 0}
-                  onClick={retirerLeDernier}
-                >
-                  {t.mots_retirer}
-                </button>
-                <button
-                  type="button"
-                  class="primary"
-                  disabled={tache.choisies.length === 0}
-                  onClick={verifier}
-                >
-                  {t.pruefen}
-                </button>
-              </div>
-            </>
-          )}
-          <div class="legend">
-            <span>
-              <i style={{ background: 'var(--box3)' }} />
-              {categories.p}
-            </span>
-            <span>
-              <i style={{ background: 'var(--warn)' }} />
-              {categories.s}
-            </span>
-            <span>
-              <i style={{ background: 'var(--bad)' }} />
-              {categories.x}
-            </span>
-          </div>
-        </>
-      )}
+              {tache.verifie !== null && (
+                <div id={idMot} class={`verdict ${tache.verifie.juste ? 'ok' : 'ko'}`}>
+                  <span>{tache.verifie.juste ? t.verdict_juste : t.mots_nicht_ganz}</span>
+                  {!tache.verifie.juste && <Repere de="bonne" />}
+                  <b>{tache.mot.segments.map((segment) => segment.texte).join('·')}</b>
+                  <span class="muted">
+                    {tache.mot.segments
+                      .map(
+                        (segment) =>
+                          `${morpheme(segment.morpheme).forme} = ${morpheme(segment.morpheme).sens}`,
+                      )
+                      .join(' · ')}
+                  </span>
+                </div>
+              )}
+            </div>
+            {tache.verifie !== null ? (
+              <NaechstesWort libelle={libelleSuivante} decritPar={idMot} onClick={onSuivante} />
+            ) : (
+              <>
+                <div class="tiles">
+                  {tache.tuiles.map((id) => (
+                    <button
+                      key={id}
+                      type="button"
+                      class="tile"
+                      data-t={morpheme(id).categorie}
+                      disabled={tache.choisies.includes(id)}
+                      onClick={() => poser(id)}
+                    >
+                      {morpheme(id).forme}
+                    </button>
+                  ))}
+                </div>
+                <BarreDeReponse contenu="assembler">
+                  <div class="controls">
+                    <button
+                      type="button"
+                      class="ghost"
+                      disabled={tache.choisies.length === 0}
+                      onClick={retirerLeDernier}
+                    >
+                      {t.mots_retirer}
+                    </button>
+                    <button
+                      type="button"
+                      class="primary"
+                      disabled={tache.choisies.length === 0}
+                      onClick={verifier}
+                    >
+                      {t.pruefen}
+                    </button>
+                  </div>
+                </BarreDeReponse>
+              </>
+            )}
+            <div class="legend">
+              <span>
+                <i style={{ background: 'var(--box3)' }} />
+                {categories.p}
+              </span>
+              <span>
+                <i style={{ background: 'var(--warn)' }} />
+                {categories.s}
+              </span>
+              <span>
+                <i style={{ background: 'var(--bad)' }} />
+                {categories.x}
+              </span>
+            </div>
+          </>
+        )}
+      </div>
       {(tache.mode === 'zerlegen' ? tache.fini : tache.verifie !== null) && (
         <Signaler element={tache.mot.id} />
       )}
@@ -303,17 +321,22 @@ export function QuestionMot(props: {
   );
 }
 
-/** Le bouton de la suite (« Nächstes Wort » dans l'onglet), qui a le focus dès qu'il paraît (H:1884). */
+/**
+ * Le bouton de la suite (« Nächstes Wort » dans l'onglet), qui a le focus dès qu'il paraît (H:1884),
+ * dans la barre de réponse (U2-D13).
+ */
 function NaechstesWort(props: { libelle: string; decritPar: string; onClick(): void }) {
   return (
-    <button
-      type="button"
-      class="primary"
-      aria-describedby={props.decritPar}
-      ref={focaliser}
-      onClick={props.onClick}
-    >
-      {props.libelle}
-    </button>
+    <BarreDeReponse contenu="suite">
+      <button
+        type="button"
+        class="primary"
+        aria-describedby={props.decritPar}
+        ref={focaliser}
+        onClick={props.onClick}
+      >
+        {props.libelle}
+      </button>
+    </BarreDeReponse>
   );
 }

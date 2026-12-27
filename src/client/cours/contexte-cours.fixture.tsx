@@ -103,6 +103,22 @@ export function contexteDeTest(
   };
 }
 
+/** Le contexte de `dansLeCours`, bâti une fois : un rendu de plus ne change pas le cours. */
+let contexteCommun: ContexteCours | undefined;
+
+/**
+ * `noeud` dans le cours de test, l'encart des nouveautés refermé ou, avec `encartOuvert`, encore
+ * ouvert : pour `render` puis `rerender`, quand un test remplace ce qu'il a rendu.
+ */
+export function dansLeCours(noeud: ComponentChild, encartOuvert = false) {
+  contexteCommun ??= contexteDeTest();
+  return (
+    <ContexteDuCours.Provider value={{ ...contexteCommun, encartOuvert }}>
+      {noeud}
+    </ContexteDuCours.Provider>
+  );
+}
+
 /** Affiche un onglet dans ce contexte. */
 export function rendreDansLeCours(onglet: ComponentChild, contexte: ContexteCours) {
   return render(<ContexteDuCours.Provider value={contexte}>{onglet}</ContexteDuCours.Provider>);

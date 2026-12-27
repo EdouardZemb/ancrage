@@ -4,6 +4,12 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { coursServiDeTest } from '../../../domaine/cours/cours.fixture.js';
 import { APRES_LE_THEME_S, AVANT_S, POUR_REPONDRE_S } from '../../../domaine/ecoute/montage.js';
 import { seanceEnCours } from '../../seance.js';
+import {
+  barres,
+  boutonsDeLaBarre,
+  garderUnePlace,
+  placeGardee,
+} from '../barre-de-reponse.fixture.js';
 import { contexteDeTest, rendreDansLeCours, reponseDeTest } from '../contexte-cours.fixture.js';
 import type { ContexteCours } from '../contexte-cours.js';
 import { Heute } from '../onglets/Heute.js';
@@ -167,15 +173,32 @@ it('la_page_porte_les_memes_gestes_et_s_arrete_quand_on_veut', async () => {
   // juste (U1, partie C). Après elle, ils les prennent.
   const classe = (nom: string) => screen.getByRole('button', { name: nom }).className;
   expect([classe(t.ecoute_repeter), classe(t.ecoute_reponse)]).toEqual(['neutre', 'neutre']);
+  // Les deux boutons sont dans la barre de réponse (U2-D13) ; « Beenden » n'y est pas.
+  const [barre] = barres();
+  expect(barres()).toHaveLength(1);
+  expect(boutonsDeLaBarre()).toEqual([t.ecoute_repeter, t.ecoute_reponse]);
+  expect(barre.firstElementChild?.className).toBe('answer');
+  // Le délai de son arrivée passé, la barre écoute le doigt.
+  barre.removeAttribute('data-sourde');
   presser(t.ecoute_repeter);
   expect(position()).toBe(0);
+  // Les mêmes boutons, sans changer de nom : elle ne redevient pas sourde.
+  expect(barre.hasAttribute('data-sourde')).toBe(false);
   presser(t.ecoute_reponse);
+  // La même barre, dont les boutons changent de nom : elle n'écoute pas le doigt un instant (U2-D15).
+  expect(barres()).toEqual([barre]);
+  expect(boutonsDeLaBarre()).toEqual([t.cartes_pas_su, t.cartes_su]);
+  expect(barre.hasAttribute('data-sourde')).toBe(true);
   await screen.findByRole('button', { name: t.cartes_su });
   expect([classe(t.cartes_pas_su), classe(t.cartes_su)]).toEqual(['no', 'yes']);
   fireEvent.click(screen.getByRole('button', { name: t.cartes_su }));
   expect(ctx.enregistrer).toHaveBeenCalledWith(A, true, 'retournee');
+  garderUnePlace();
   presser(t.ecoute_beenden);
   await screen.findByText('1 gewusst · 0 nicht gewusst');
+  // La fin de l'écoute n'est pas une question : ni barre, ni place gardée (U2-D14).
+  expect(barres()).toHaveLength(0);
+  expect(placeGardee()).toBe('');
   expect(ctx.finDeSeance).toHaveBeenCalledTimes(1);
 });
 

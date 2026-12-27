@@ -3,7 +3,9 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, it } from 'vitest';
 
-const PAGE = readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'index.html'), 'utf8');
+const DOSSIER = dirname(fileURLToPath(import.meta.url));
+const PAGE = readFileSync(join(DOSSIER, 'index.html'), 'utf8');
+const STYLES = readFileSync(join(DOSSIER, 'styles.css'), 'utf8');
 
 it('la_page_dit_que_le_clavier_du_telephone_la_redimensionne', () => {
   // Sous `interactive-widget=resizes-content`, un navigateur qui connaît la déclaration réduit la
@@ -16,4 +18,12 @@ it('la_page_dit_que_le_clavier_du_telephone_la_redimensionne', () => {
     'viewport-fit=cover',
     'interactive-widget=resizes-content',
   ]);
+});
+
+it('la_page_n_ecrit_que_sa_marge_de_defilement_du_bas', () => {
+  // La marge de défilement du haut est au relais du staging, qui la pose pour sa bande fixe : la
+  // page n'écrit que celle du bas, la place gardée à la barre de réponse (U2-D14). Le raccourci
+  // `scroll-padding` écraserait celle du haut.
+  const marges = [...STYLES.matchAll(/scroll-padding[a-z-]*\s*:[^;]*;/g)].map(([regle]) => regle);
+  expect(marges).toStrictEqual(['scroll-padding-bottom: var(--place-barre, 0px);']);
 });

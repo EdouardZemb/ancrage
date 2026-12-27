@@ -6,6 +6,18 @@ import { coursServiDeTest } from '../../../domaine/cours/cours.fixture.js';
 import { FAUX, VRAI } from '../../../domaine/feuilles/correction.js';
 import { hasardDeterministe } from '../../../domaine/hasard.js';
 import { elementsTirables, GENRES_FERMES } from '../../../domaine/seances/feuilles.js';
+import {
+  barres,
+  boutonsDeLaBarre,
+  garderUnePlace,
+  placeGardee,
+} from '../barre-de-reponse.fixture.js';
+import {
+  blocs,
+  ecranOuToutDepasse,
+  elementsDuBloc,
+  poserPuisRemplacer,
+} from '../bloc-de-question.fixture.js';
 import { contexteDeTest, rendreDansLeCours } from '../contexte-cours.fixture.js';
 import { boutons, texteDe, touche } from '../onglets/onglets.fixture.js';
 import { TEXTES_COURS } from '../textes-cours.js';
@@ -237,5 +249,84 @@ describe('QuestionAChoix', () => {
     poser(vraiFaux(1), vi.fn(), vi.fn(), false, { aide: CORRECTION });
     expect(boutons().map((b) => b.className)).toEqual(['', 'right']);
     expect(screen.queryByText(CORRECTION)).toBeNull();
+  });
+
+  it('les_propositions_ne_sont_pas_dans_la_barre_de_reponse', () => {
+    poser(question());
+
+    expect(boutons().length).toBeGreaterThan(1);
+    expect(barres()).toHaveLength(0);
+  });
+
+  it('la_suite_d_une_question_a_choix_est_dans_la_barre_et_elle_seule', () => {
+    poser(question(1), vi.fn(), vi.fn(), false, { aide: AIDE, qcm: QCM });
+
+    expect(barres()).toHaveLength(1);
+    expect(boutonsDeLaBarre()).toEqual(['Weiter']);
+    const suite = screen.getByRole('button', { name: 'Weiter' });
+    expect(suite.className).toBe('primary');
+    expect(document.getElementById(suite.getAttribute('aria-describedby') ?? '')).not.toBeNull();
+    expect(document.activeElement).toBe(suite);
+  });
+
+  it('au_pre_test_la_suite_est_aussi_dans_la_barre', () => {
+    poser(question(1), vi.fn(), vi.fn(), true);
+
+    expect(boutonsDeLaBarre()).toEqual(['Weiter']);
+  });
+
+  it('la_place_gardee_a_la_barre_s_en_va_avec_la_question', () => {
+    garderUnePlace();
+    poser(question());
+    expect(placeGardee()).not.toBe('');
+
+    cleanup();
+
+    expect(placeGardee()).toBe('');
+  });
+
+  it('le_bloc_d_une_question_a_choix_porte_sa_carte_ses_propositions_son_aide_et_son_explication', () => {
+    poser(question());
+    expect(blocs()).toHaveLength(1);
+    // La ligne des touches suit le bloc.
+    expect(elementsDuBloc()).toEqual(['card', 'options']);
+    expect(document.querySelector('.kbd')?.closest('.bloc-question')).toBeNull();
+    cleanup();
+
+    poser(question(0), vi.fn(), vi.fn(), false, { aide: AIDE, rebelle: true, qcm: QCM });
+    expect(elementsDuBloc().slice(0, 3)).toEqual(['rebelle', 'card', 'options']);
+    expect(blocs()[0].querySelector('.aide')).not.toBeNull();
+    expect(blocs()[0].textContent).toContain(EXPLICATION);
+    // La suite est dans la barre, hors du bloc, et le signalement la suit dans la page.
+    expect(blocs()[0].querySelector('.barre-reponse, .signaler')).toBeNull();
+    expect(blocs()[0].nextElementSibling?.classList.contains('barre-reponse')).toBe(true);
+    expect(document.querySelector('.signaler')).not.toBeNull();
+  });
+
+  it('la_question_a_choix_se_place_a_son_arrivee_a_son_verdict_et_a_la_question_suivante', () => {
+    const defiler = ecranOuToutDepasse();
+    const rendue = (q: QuestionDeChoix) => (
+      <QuestionAChoix
+        question={q}
+        libelleSuivante="Weiter"
+        onChoix={vi.fn()}
+        onSuivante={vi.fn()}
+      />
+    );
+    const remplacer = poserPuisRemplacer(rendue(question()), contexteDeTest());
+    expect(defiler).toHaveBeenCalledTimes(1);
+
+    remplacer(rendue(question(0)));
+    expect(defiler).toHaveBeenCalledTimes(2);
+
+    remplacer(rendue({ ...question(), id: 'c1000002' }));
+    expect(defiler).toHaveBeenCalledTimes(3);
+
+    remplacer(rendue({ ...question(), id: 'c1000002' }));
+    expect(defiler).toHaveBeenCalledTimes(3);
+
+    // Une autre question sans réponse, comme au changement de chapitre : elle se place aussi.
+    remplacer(rendue({ ...question(), id: 'c1000003' }));
+    expect(defiler).toHaveBeenCalledTimes(4);
   });
 });

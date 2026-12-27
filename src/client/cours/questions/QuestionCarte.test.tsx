@@ -4,6 +4,18 @@ import { useState } from 'preact/hooks';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { type UniteDeCarte, unitesDeCartes } from '../../../domaine/cartes/unites.js';
 import { coursServiDeTest } from '../../../domaine/cours/cours.fixture.js';
+import {
+  barres,
+  boutonsDeLaBarre,
+  garderUnePlace,
+  placeGardee,
+} from '../barre-de-reponse.fixture.js';
+import {
+  blocs,
+  ecranOuToutDepasse,
+  elementsDuBloc,
+  poserPuisRemplacer,
+} from '../bloc-de-question.fixture.js';
 import { contexteDeTest, rendreDansLeCours } from '../contexte-cours.fixture.js';
 import { touche } from '../onglets/onglets.fixture.js';
 import { TEXTES_COURS } from '../textes-cours.js';
@@ -325,5 +337,121 @@ describe('QuestionCarte', () => {
     expect(screen.getByText(t.cartes_fausse)).toBeTruthy();
     expect(screen.getByText(/Nicht verwechseln mit:/)).toBeTruthy();
     expect(screen.getByText(HERZ.question)).toBeTruthy();
+  });
+
+  it('la_paire_d_une_carte_retournee_est_dans_la_barre_de_reponse_et_elle_seule', () => {
+    rendreDansLeCours(<Posee unite={HERZ} onReponse={vi.fn()} />, contexteDeTest());
+    // La carte se touche pour se retourner : elle n'a pas de barre.
+    expect(barres()).toHaveLength(0);
+
+    fireEvent.click(screen.getByRole('button', { name: t.cartes_retourner }));
+
+    // Ni le signalement, ni la carte : les deux boutons qui jugent, dans leur ordre.
+    expect(barres()).toHaveLength(1);
+    expect(boutonsDeLaBarre()).toEqual([t.cartes_pas_su, t.cartes_su]);
+    expect(barres()[0].firstElementChild?.className).toBe('answer');
+  });
+
+  it('pruefen_d_une_carte_a_saisir_est_dans_la_barre_et_reste_dans_son_formulaire', () => {
+    rendreDansLeCours(<Posee unite={HERZ_INVERSE} saisie onReponse={vi.fn()} />, contexteDeTest());
+
+    expect(barres()).toHaveLength(1);
+    expect(boutonsDeLaBarre()).toEqual([t.cartes_verifier]);
+    const [barre] = barres();
+    expect(barre.parentElement?.matches('form.typed')).toBe(true);
+    // Après le champ, comme aujourd'hui : l'ordre du focus ne change pas.
+    expect(barre.previousElementSibling?.tagName).toBe('INPUT');
+    expect(barre.querySelector('button')?.getAttribute('type')).toBe('submit');
+  });
+
+  it('la_suite_d_une_saisie_est_dans_la_barre_dans_sa_carte_sans_le_bouton_qui_corrige', () => {
+    rendreDansLeCours(<Posee unite={HERZ_INVERSE} saisie onReponse={vi.fn()} />, contexteDeTest());
+    fireEvent.input(screen.getByLabelText(t.cartes_saisie_etiquette), { target: { value: 'Xyz' } });
+    fireEvent.click(screen.getByRole('button', { name: t.cartes_verifier }));
+
+    // « Meine Antwort war auch richtig » reste dans son verdict, le signalement après la carte.
+    expect(screen.getByRole('button', { name: t.cartes_aussi_juste })).toBeTruthy();
+    expect(barres()).toHaveLength(1);
+    expect(boutonsDeLaBarre()).toEqual([t.cartes_suivante]);
+    const [barre] = barres();
+    expect(barre.parentElement?.className).toBe('card');
+    expect(barre.previousElementSibling?.className).toContain('verdict');
+    const suite = screen.getByRole('button', { name: t.cartes_suivante });
+    expect(suite.className).toBe('primary');
+    expect(document.getElementById(suite.getAttribute('aria-describedby') ?? '')).not.toBeNull();
+    expect(document.activeElement).toBe(suite);
+  });
+
+  it('deux_touches_du_clavier_de_suite_comptent_sans_attendre_la_barre', () => {
+    const onReponse = vi.fn();
+    rendreDansLeCours(<Posee unite={HERZ} onReponse={onReponse} />, contexteDeTest());
+
+    touche(' ');
+    // La barre vient de paraître : elle n'écoute pas encore le doigt (U2-D15), mais le clavier si.
+    expect(barres()[0].hasAttribute('data-sourde')).toBe(true);
+    touche('2');
+
+    expect(onReponse).toHaveBeenCalledWith(true, 'retournee');
+  });
+
+  it('la_place_gardee_a_la_barre_s_en_va_avec_la_carte', () => {
+    garderUnePlace();
+    rendreDansLeCours(<Posee unite={HERZ} onReponse={vi.fn()} />, contexteDeTest());
+    expect(placeGardee()).not.toBe('');
+
+    cleanup();
+
+    expect(placeGardee()).toBe('');
+  });
+
+  it('le_bloc_d_une_carte_retournee_porte_sa_marque_sa_carte_et_son_aide_et_rien_d_autre', () => {
+    rendreDansLeCours(<Posee unite={AVEC_AIDE} rebelle onReponse={vi.fn()} />, contexteDeTest());
+    fireEvent.click(screen.getByRole('button', { name: t.cartes_retourner }));
+
+    // Ni la paire, qui est dans la barre, ni le signalement, ni la ligne des touches (U2-D17).
+    expect(blocs()).toHaveLength(1);
+    expect(elementsDuBloc()).toEqual(['rebelle', 'card flip', 'hors-ecran', 'aide']);
+    expect(blocs()[0].querySelector('.barre-reponse, .signaler, .kbd')).toBeNull();
+    expect(document.querySelector('.signaler')).not.toBeNull();
+  });
+
+  it('le_bloc_d_une_carte_a_saisir_porte_sa_carte_entiere', () => {
+    rendreDansLeCours(<Posee unite={AVEC_AIDE} saisie onReponse={vi.fn()} />, contexteDeTest());
+    saisir('x');
+
+    // Le verdict, l'aide et la suite sont dans la carte ; le signalement et les touches la suivent.
+    expect(elementsDuBloc()).toEqual(['card']);
+    expect(blocs()[0].querySelector('.verdict')).not.toBeNull();
+    expect(blocs()[0].querySelector('.aide')).not.toBeNull();
+    expect(blocs()[0].querySelector('.signaler, .kbd')).toBeNull();
+  });
+
+  it('la_carte_se_place_a_son_arrivee_quand_elle_se_retourne_et_a_la_carte_suivante', () => {
+    const defiler = ecranOuToutDepasse();
+    const remplacer = poserPuisRemplacer(
+      <Posee unite={HERZ} onReponse={vi.fn()} />,
+      contexteDeTest(),
+    );
+    expect(defiler).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByRole('button', { name: t.cartes_retourner }));
+    expect(defiler).toHaveBeenCalledTimes(2);
+
+    // La carte suivante arrive dans le même composant, sans le remonter.
+    remplacer(<Posee unite={LONG} onReponse={vi.fn()} />);
+    expect(defiler).toHaveBeenCalledTimes(3);
+
+    // Un rendu de plus de la même carte ne déplace rien.
+    remplacer(<Posee unite={LONG} onReponse={vi.fn()} />);
+    expect(defiler).toHaveBeenCalledTimes(3);
+  });
+
+  it('la_carte_a_saisir_se_place_quand_son_verdict_parait', () => {
+    const defiler = ecranOuToutDepasse();
+    rendreDansLeCours(<Posee unite={LONG} saisie onReponse={vi.fn()} />, contexteDeTest());
+    expect(defiler).toHaveBeenCalledTimes(1);
+
+    saisir('x');
+    expect(defiler).toHaveBeenCalledTimes(2);
   });
 });

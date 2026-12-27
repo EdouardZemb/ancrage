@@ -7,6 +7,18 @@ import type { Mot } from '../../../domaine/contenu/modele.js';
 import type { ModuleServiDe } from '../../../domaine/cours/prepare.js';
 import { hasardDeterministe } from '../../../domaine/hasard.js';
 import type { ModeDeReponse } from '../../../domaine/journal/evenement.js';
+import {
+  barres,
+  boutonsDeLaBarre,
+  garderUnePlace,
+  placeGardee,
+} from '../barre-de-reponse.fixture.js';
+import {
+  blocs,
+  ecranOuToutDepasse,
+  elementsDuBloc,
+  poserPuisRemplacer,
+} from '../bloc-de-question.fixture.js';
 import { contexteDeTest, rendreDansLeCours } from '../contexte-cours.fixture.js';
 import { boutons, texteDe, touche } from '../onglets/onglets.fixture.js';
 import { TEXTES_COURS } from '../textes-cours.js';
@@ -159,5 +171,108 @@ describe('QuestionMot', () => {
     expect(onTache).toHaveBeenCalledTimes(2);
     expect(onTache.mock.calls[1]).toHaveLength(1);
     expect(onTache.mock.calls[1][0]).toMatchObject({ choisies: [] });
+  });
+
+  it('assembler_un_mot_met_ses_deux_boutons_dans_la_barre_et_pas_ses_briques', () => {
+    poser('bilden');
+
+    expect(barres()).toHaveLength(1);
+    expect(boutonsDeLaBarre()).toEqual([t.mots_retirer, t.pruefen]);
+    expect(barres()[0].firstElementChild?.className).toBe('controls');
+    // Entre les briques et la légende des couleurs, comme aujourd'hui.
+    expect(barres()[0].previousElementSibling?.className).toBe('tiles');
+    expect(barres()[0].nextElementSibling?.className).toBe('legend');
+  });
+
+  it('la_suite_d_un_mot_bati_remplace_ses_deux_boutons_dans_la_barre', () => {
+    poser('bilden');
+    fireEvent.click(tuile('-itis'));
+    fireEvent.click(screen.getByRole('button', { name: t.pruefen }));
+
+    expect(barres()).toHaveLength(1);
+    expect(boutonsDeLaBarre()).toEqual([t.mots_naechstes]);
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: t.mots_naechstes }));
+  });
+
+  it('decomposer_un_mot_n_a_de_barre_qu_a_sa_suite', () => {
+    poser('zerlegen');
+    expect(barres()).toHaveLength(0);
+
+    choisir(sens('s0000001'));
+    expect(barres()).toHaveLength(0);
+    choisir(sens('x0000001'));
+
+    expect(barres()).toHaveLength(1);
+    expect(boutonsDeLaBarre()).toEqual([t.mots_naechstes]);
+  });
+
+  it('la_place_gardee_a_la_barre_s_en_va_avec_le_mot', () => {
+    garderUnePlace();
+    poser('bilden');
+    expect(placeGardee()).not.toBe('');
+
+    cleanup();
+
+    expect(placeGardee()).toBe('');
+  });
+
+  it('le_bloc_d_un_mot_porte_sa_carte_ses_briques_et_leur_legende', () => {
+    poser('bilden');
+    expect(blocs()).toHaveLength(1);
+    // Les deux boutons de l'assemblage sont rendus entre les briques et la légende, dans la barre.
+    expect(elementsDuBloc()).toEqual(['card', 'tiles', 'barre-reponse au-bas', 'legend']);
+    expect(document.querySelector('.kbd')?.closest('.bloc-question')).toBeNull();
+    cleanup();
+
+    poser('zerlegen');
+    expect(elementsDuBloc()).toEqual(['card', 'hors-ecran', 'options']);
+  });
+
+  it('le_mot_se_place_a_son_arrivee_a_chaque_partie_et_a_son_verdict', () => {
+    const defiler = ecranOuToutDepasse();
+    poser('zerlegen');
+    expect(defiler).toHaveBeenCalledTimes(1);
+
+    // La première partie jugée, la question de la deuxième arrive ; puis le verdict du mot.
+    choisir(sens('s0000001'));
+    expect(defiler).toHaveBeenCalledTimes(2);
+    choisir(sens('x0000001'));
+    expect(defiler).toHaveBeenCalledTimes(3);
+  });
+
+  it('un_mot_a_batir_se_place_a_son_arrivee_et_a_son_verdict_pas_a_chaque_brique', () => {
+    const defiler = ecranOuToutDepasse();
+    poser('bilden');
+    expect(defiler).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(tuile('gastr'));
+    expect(defiler).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole('button', { name: t.pruefen }));
+    expect(defiler).toHaveBeenCalledTimes(2);
+  });
+
+  it('un_autre_mot_sans_reponse_se_place_dans_les_deux_exercices', () => {
+    const autre = module.mots.find(({ id }) => id !== gastritis.id);
+    if (autre === undefined) throw new Error('cours de test changé');
+    for (const mode of ['zerlegen', 'bilden'] as const) {
+      const defiler = ecranOuToutDepasse();
+      const question = (mot: Mot) => (
+        <QuestionMot
+          module={module}
+          tache={tacheDeMot(mot, mode, module, hasardDeterministe(1))}
+          onTache={vi.fn()}
+          onSuivante={vi.fn()}
+        />
+      );
+      const remplacer = poserPuisRemplacer(question(gastritis), contexteDeTest());
+      expect(defiler).toHaveBeenCalledTimes(1);
+
+      // Comme au changement de chapitre : le mot change, sans qu'aucun n'ait reçu de réponse.
+      remplacer(question(autre));
+      expect(defiler).toHaveBeenCalledTimes(2);
+      remplacer(question(autre));
+      expect(defiler).toHaveBeenCalledTimes(2);
+      cleanup();
+    }
   });
 });

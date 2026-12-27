@@ -3,7 +3,8 @@
  * allemand : un compte neuf n'en voit rien ; le même, vieilli dans la base et sans marque sur
  * l'appareil, comme un compte d'avant la mise à jour, le voit, hors ligne aussi, et une seule fois.
  * Dans un cours, il est sous la barre d'onglets, qui ne bouge pas, et le champ d'une question à
- * taper ne prend le focus qu'une fois l'encart refermé (lot U2, U2-D2 et U2-D3).
+ * taper ne prend le focus qu'une fois l'encart refermé (lot U2, U2-D2 et U2-D3) ; le bouton de la
+ * question ne va au bas de l'écran qu'alors (U2-D13).
  *
  * Il tourne avec les tests des deux versions (`pnpm e2e:mise-a-jour`), sur son compte et sa base.
  */
@@ -98,9 +99,22 @@ test('un_compte_d_avant_la_mise_a_jour_voit_les_nouveautes_une_fois', async ({ p
   const barreHorsLigne = await encartSousLaBarreDOnglets(page, encart);
   await compris.tap();
   await expect(encart).toHaveCount(0);
-  // L'encart refermé, le champ prend le focus, et la barre d'onglets n'a pas bougé.
+  // L'encart refermé, le champ prend le focus, et la barre d'onglets n'a pas bougé. Le bouton de la
+  // question, resté à sa place sous l'encart, va au bas de l'écran, qui lui garde sa place (U2-D13).
   await expect(champ).toBeFocused();
   expect((await onglets.boundingBox())?.y, "haut de la barre d'onglets").toBe(barreHorsLigne);
+  // Hors ligne, le pied de page n'a pas de version : la barre se mesure ici sans le geste commun.
+  const reponse = page.locator('.barre-reponse');
+  await expect(reponse).toHaveCSS('position', 'fixed');
+  await expect(reponse.getByRole('button', { name: deCours.pruefen })).toBeVisible();
+  await expect(async () => {
+    const boite = await reponse.boundingBox();
+    expect((boite?.y ?? 0) + (boite?.height ?? 0), 'bas de la barre de réponse').toBe(640);
+    const place = await page.evaluate(() =>
+      document.documentElement.style.getPropertyValue('--place-barre'),
+    );
+    expect(place, 'place gardée à la barre').toBe(`${Math.ceil(boite?.height ?? 0)}px`);
+  }).toPass();
   await page.reload();
   await expect(onglets).toBeVisible();
   await expect(encart).toHaveCount(0);

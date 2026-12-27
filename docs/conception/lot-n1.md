@@ -2,7 +2,7 @@
 
 Le lot N1 est la première étape de la piste [« comprendre une notion »](piste-comprendre.md) : un
 cours écrit qu'une carte en emploie d'autres, et la CLI de contenu contrôle ces liens. L'application
-n'en reçoit rien. Son plan, à tâches et sans tranches, a été supprimé à la clôture ; ce document en
+n'en recevait rien : elle reçoit `emploie` depuis le lot N2 (N1-D8). Son plan, à tâches et sans tranches, a été supprimé à la clôture ; ce document en
 garde les décisions sous leurs libellés, auxquels le code renvoie. **Le comportement est fixé par le
 code et les tests**, et le format par `docs/format-des-contenus.md` (« Les notions »). Le plan est
 ancrage#151, l'implémentation et sa revue finale ancrage#157.
@@ -43,6 +43,8 @@ ancrage#151, l'implémentation et sa revue finale ancrage#157.
   un outil du poste. Un cours sans aucun lien tient en une ligne.
 - **N1-D8. Rien n'est servi.** `versCoursServi` recopie clé par clé et ne nomme pas les trois clés.
   Le lot « ordre et aide » de la piste servira `emploie` quand l'application s'en servira.
+  Remplacée pour `emploie` par N2-D1 (ancrage#287) : il est servi ; `public` et `acquis` ne le sont
+  toujours pas.
 - **N1-D9. L'instantané de référence** gagne une section `notions` (le public, les acquis, les
   liens), présente seulement si le cours porte l'une des clés : la relecture d'une PR de contenu voit
   un lien changer.

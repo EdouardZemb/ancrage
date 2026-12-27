@@ -2,12 +2,12 @@
  * Ce que les onglets se partagent : les deux listes de choix des cartes (chapitre et sens,
  * H:1703-1705), l'énoncé d'une carte (son type, son sens, sa question, H:1705-1706), le focus d'un
  * bouton qui apparaît, un libellé dont les valeurs sont en gras, le libellé et les boutons des
- * options d'une question à choix, le champ où l'on tape une réponse, la barre d'avancement d'une
- * ligne de liste et son bouton d'ouverture, la barre des boîtes d'un chapitre et le compte à rebours
- * avant l'examen.
+ * options d'une question à choix, le champ où l'on tape une réponse, la barre de réponse d'une
+ * question et la place que la page lui garde, la barre d'avancement d'une ligne de liste et son
+ * bouton d'ouverture, la barre des boîtes d'un chapitre et le compte à rebours avant l'examen.
  */
 import type { ComponentChildren } from 'preact';
-import { useMemo } from 'preact/hooks';
+import { useLayoutEffect, useMemo, useRef } from 'preact/hooks';
 import type { UniteDeCarte } from '../../domaine/cartes/unites.js';
 import {
   type Division,
@@ -243,6 +243,110 @@ export function focaliser(element: HTMLElement | null): void {
   element?.focus();
 }
 
+/** La propriété de la racine de la page qui porte la place gardée à la barre de réponse (U2-D14). */
+export const PLACE_DE_LA_BARRE = '--place-barre';
+
+/**
+ * Le temps pendant lequel une barre dont le contenu vient de changer, ou la place d'une barre qui
+ * vient de partir, n'écoute pas le doigt (U2-D15).
+ */
+const SURDITE_DE_LA_BARRE_MS = 400;
+
+/** La minuterie de la place sourde d'une barre partie : une seule pour la page, qui n'a qu'une barre. */
+let minuterieDeLaBarrePartie: ReturnType<typeof setTimeout> | undefined;
+
+/** La place de la barre écoute de nouveau le doigt. */
+function rendreLaPlaceAuDoigt(): void {
+  clearTimeout(minuterieDeLaBarrePartie);
+  minuterieDeLaBarrePartie = undefined;
+  delete document.documentElement.dataset.barrePartie;
+}
+
+/**
+ * Une barre s'en va. Si la page lui garde sa place, la question est encore posée, et ce qui la suit
+ * peut être dans la page, sous le doigt qui vient de toucher la barre : pendant 400 ms, la feuille
+ * de style pose sur cette place un socle qui garde le toucher (U2-D15).
+ */
+function assourdirLaPlaceDeLaBarre(): void {
+  const racine = document.documentElement;
+  if (racine.style.getPropertyValue(PLACE_DE_LA_BARRE) === '') return;
+  clearTimeout(minuterieDeLaBarrePartie);
+  racine.dataset.barrePartie = '';
+  minuterieDeLaBarrePartie = setTimeout(rendreLaPlaceAuDoigt, SURDITE_DE_LA_BARRE_MS);
+}
+
+/** Garde à la barre de réponse `element` la place de sa hauteur, au pixel du dessus. */
+function garderLaPlaceDe(element: HTMLElement): void {
+  const hauteur = Math.ceil(element.getBoundingClientRect().height);
+  document.documentElement.style.setProperty(PLACE_DE_LA_BARRE, `${hauteur}px`);
+}
+
+/**
+ * La barre de réponse (U2-D13) : elle entoure, là où ils sont dans le document, les boutons qui font
+ * avancer une question. Sur un écran tactile sans souris, la feuille de style la fixe au bas de
+ * l'écran ; ailleurs elle n'a pas de boîte, et rien ne change. Tant que l'encart des nouveautés est
+ * ouvert, elle ne porte pas la marque `au-bas` et reste à sa place dans la page : le début de
+ * l'onglet se voit sous l'encart (U2-D2), sur une page retenue en haut (U2-D3).
+ *
+ * La page lui garde sa place (U2-D14) : sa hauteur, lue dès son rendu puis à chaque changement, va
+ * sur la racine de la page, d'où la feuille de style la reporte sur la marge du bas. La barre qui
+ * s'en va ne retire rien : la place reste tant que la question est posée (`useQuestionPosee`).
+ *
+ * `contenu` nomme ce que la barre porte. Quand il change, comme quand la barre paraît, elle n'écoute
+ * pas le doigt pendant 400 ms (U2-D15) : un second toucher au même endroit ne répond pas à la
+ * question d'après. Quand elle s'en va et que la question reste, sa place n'écoute pas le doigt
+ * pendant ce même temps : le second toucher ne choisit pas une réponse de la page. Les touches du
+ * clavier ne passent pas par elle, et ne sont pas retenues.
+ */
+export function BarreDeReponse(props: { contenu: string; children: ComponentChildren }) {
+  const { encartOuvert } = useCours();
+  const barre = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const element = barre.current;
+    if (element === null) return;
+    // Sa boîte entière : sa marge intérieure du bas suit le bord sûr de l'écran.
+    const observateur = new ResizeObserver(() => garderLaPlaceDe(element));
+    observateur.observe(element, { box: 'border-box' });
+    return () => {
+      observateur.disconnect();
+      assourdirLaPlaceDeLaBarre();
+    };
+  }, []);
+  // Dès qu'elle paraît, et dès que l'encart des nouveautés se referme et la laisse venir au bas de
+  // l'écran : sans attendre l'observateur, qui passe après le défilement de la question (U2-D17).
+  useLayoutEffect(() => {
+    if (barre.current !== null) garderLaPlaceDe(barre.current);
+  }, [encartOuvert]);
+  // À chaque contenu neuf, sans le lire : c'est son changement qui rend la barre sourde.
+  useLayoutEffect(() => {
+    const element = barre.current;
+    if (element === null) return;
+    element.dataset.sourde = '';
+    const minuterie = setTimeout(() => delete element.dataset.sourde, SURDITE_DE_LA_BARRE_MS);
+    return () => clearTimeout(minuterie);
+  }, [props.contenu]);
+  return (
+    <div class={encartOuvert ? 'barre-reponse' : 'barre-reponse au-bas'} ref={barre}>
+      {props.children}
+    </div>
+  );
+}
+
+/**
+ * À appeler par ce qui pose une question dont des boutons vont dans la barre de réponse : tant que
+ * la question est posée, la page garde la place de sa dernière barre, même entre deux barres ; la
+ * question partie, la page retrouve sa marge (U2-D14).
+ */
+export function useQuestionPosee(): void {
+  useLayoutEffect(
+    () => () => {
+      document.documentElement.style.removeProperty(PLACE_DE_LA_BARRE);
+      rendreLaPlaceAuDoigt();
+    },
+    [],
+  );
+}
+
 /**
  * Le `ref` d'un champ qui prend le focus à son montage, sauf sous l'encart des nouveautés (U2-D3) :
  * le focus ferait défiler la page jusqu'au champ, et l'encart ne serait pas vu. Il vaut pour chaque
@@ -351,17 +455,25 @@ export function Touche({ rang }: { rang: number }) {
  * la graphie tapée est celle qui est jugée. `etiquette` remplace le nom accessible du champ
  * (`t.exercices_antwort` par défaut). Le champ prend le focus en apparaissant, sauf avec
  * `sansFocus` (plusieurs champs sur un même écran) et sous l'encart des nouveautés
- * (`useFocusAuMontage`).
+ * (`useFocusAuMontage`). Avec `dansLaBarre`, pour une question seule à l'écran, « Prüfen » est dans
+ * la barre de réponse, sans quitter son formulaire (U2-D13) ; une fiche, qui en porte plusieurs, ne
+ * le demande pas.
  */
 export function SaisieDeLaReponse(props: {
   onVerifier(saisie: string): void;
   etiquette?: string;
   sansFocus?: boolean;
+  dansLaBarre?: boolean;
   /** Le texte pas encore vérifié, gardé par l'appelant : le champ le retrouve en revenant. */
   brouillon?: { texte: string; garder(texte: string): void };
 }) {
   const { t } = useCours();
   const focus = useFocusAuMontage();
+  const verifier = (
+    <button type="submit" class="small-btn">
+      {t.pruefen}
+    </button>
+  );
   return (
     <form
       class="typed"
@@ -384,9 +496,11 @@ export function SaisieDeLaReponse(props: {
         defaultValue={props.brouillon?.texte}
         onInput={(e) => props.brouillon?.garder(e.currentTarget.value)}
       />
-      <button type="submit" class="small-btn">
-        {t.pruefen}
-      </button>
+      {props.dansLaBarre ? (
+        <BarreDeReponse contenu="verifier">{verifier}</BarreDeReponse>
+      ) : (
+        verifier
+      )}
     </form>
   );
 }

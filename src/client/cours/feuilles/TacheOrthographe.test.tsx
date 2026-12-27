@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, screen } from '@testing-library/preact';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Tache } from '../../../domaine/contenu/modele.js';
+import { barres } from '../barre-de-reponse.fixture.js';
 import { contexteDeTest, rendreDansLeCours } from '../contexte-cours.fixture.js';
 import { TacheOrthographe } from './TacheOrthographe.js';
 
@@ -35,6 +36,12 @@ describe('TacheOrthographe', () => {
       expect(champ.getAttribute('autocapitalize')).toBe('off');
       // Chaque champ nomme la touche du clavier du téléphone qui vérifie (U2-D16).
       expect(champ.getAttribute('enterkeyhint')).toBe('done');
+    }
+    // Une fiche porte plusieurs « Prüfen » : aucun n'est dans une barre de réponse (U2-D13), et
+    // chacun reste dans son formulaire, après son champ.
+    expect(barres()).toHaveLength(0);
+    for (const bouton of screen.getAllByRole('button', { name: 'Prüfen' })) {
+      expect(bouton.parentElement?.matches('form.typed')).toBe(true);
     }
   });
 

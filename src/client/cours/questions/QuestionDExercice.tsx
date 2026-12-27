@@ -9,8 +9,16 @@ import { useId } from 'preact/hooks';
 import type { Exercice, FamilleExercices } from '../../../domaine/contenu/modele.js';
 import { egalStrict } from '../../../domaine/correction.js';
 import type { ModeDeReponse } from '../../../domaine/journal/evenement.js';
+import { useBlocDeQuestion } from '../bloc-de-question.js';
 import { useTouches } from '../clavier.js';
-import { classeDeLaQuestion, focaliser, Options, SaisieDeLaReponse } from '../composants-cours.js';
+import {
+  BarreDeReponse,
+  classeDeLaQuestion,
+  focaliser,
+  Options,
+  SaisieDeLaReponse,
+  useQuestionPosee,
+} from '../composants-cours.js';
 import { useCours } from '../contexte-cours.js';
 import { MarqueDeRebelle } from './AideEtMarque.js';
 import { Signaler } from './Signaler.js';
@@ -47,6 +55,7 @@ export function QuestionDExercice(props: {
 }) {
   const { famille, exercice, reponse, onReponse, onSuivante, rebelle } = props;
   const { t } = useCours();
+  useQuestionPosee();
   const idVerdict = useId();
   const idRegle = useId();
   const options = exercice.options;
@@ -66,53 +75,58 @@ export function QuestionDExercice(props: {
       .map((option, i) => [String(i + 1), () => repondre(option)]),
   );
   useTouches(touches, options !== undefined && reponse === null);
+  const bloc = useBlocDeQuestion(exercice.id, `${reponse !== null}`);
 
   return (
     <>
-      {rebelle === true && <MarqueDeRebelle bloc />}
-      <div class="card exercice" style={{ minHeight: '180px' }}>
-        <span class="kind">{famille.libelle}</span>
-        <span class={classeDeLaQuestion(exercice.invite)}>{exercice.invite}</span>
-        {options === undefined && reponse === null && (
-          <>
-            <SaisieDeLaReponse onVerifier={repondre} />
-            <span class="hint">{t.cartes_saisie_indice}</span>
-          </>
-        )}
-        {reponse !== null && (
-          <>
-            <div id={idVerdict} class={`verdict ${reponse.juste ? 'ok' : 'ko'}`}>
-              <span>{reponse.juste ? t.verdict_juste : t.verdict_fausse}</span>
-              {!reponse.juste && reponse.donnee.trim() !== '' && (
-                <>
-                  <Repere de="donnee" />
-                  <s>{reponse.donnee}</s>
-                </>
-              )}
-              {!reponse.juste && <Repere de="bonne" />}
-              <b>{reponseMontree(exercice)}</b>
-            </div>
-            {exercice.regle ? (
-              <p class="rule" id={idRegle}>
-                {exercice.regle}
-              </p>
-            ) : null}
-          </>
+      <div class="bloc-question" ref={bloc}>
+        {rebelle === true && <MarqueDeRebelle bloc />}
+        <div class="card exercice" style={{ minHeight: '180px' }}>
+          <span class="kind">{famille.libelle}</span>
+          <span class={classeDeLaQuestion(exercice.invite)}>{exercice.invite}</span>
+          {options === undefined && reponse === null && (
+            <>
+              <SaisieDeLaReponse dansLaBarre onVerifier={repondre} />
+              <span class="hint">{t.cartes_saisie_indice}</span>
+            </>
+          )}
+          {reponse !== null && (
+            <>
+              <div id={idVerdict} class={`verdict ${reponse.juste ? 'ok' : 'ko'}`}>
+                <span>{reponse.juste ? t.verdict_juste : t.verdict_fausse}</span>
+                {!reponse.juste && reponse.donnee.trim() !== '' && (
+                  <>
+                    <Repere de="donnee" />
+                    <s>{reponse.donnee}</s>
+                  </>
+                )}
+                {!reponse.juste && <Repere de="bonne" />}
+                <b>{reponseMontree(exercice)}</b>
+              </div>
+              {exercice.regle ? (
+                <p class="rule" id={idRegle}>
+                  {exercice.regle}
+                </p>
+              ) : null}
+            </>
+          )}
+        </div>
+        {options !== undefined && reponse === null && (
+          <Options options={options} choisir={(i) => repondre(options[i])} />
         )}
       </div>
-      {options !== undefined && reponse === null && (
-        <Options options={options} choisir={(i) => repondre(options[i])} />
-      )}
       {reponse !== null && (
-        <button
-          type="button"
-          class="primary"
-          aria-describedby={exercice.regle ? `${idVerdict} ${idRegle}` : idVerdict}
-          ref={focaliser}
-          onClick={onSuivante}
-        >
-          {t.suivante}
-        </button>
+        <BarreDeReponse contenu="suite">
+          <button
+            type="button"
+            class="primary"
+            aria-describedby={exercice.regle ? `${idVerdict} ${idRegle}` : idVerdict}
+            ref={focaliser}
+            onClick={onSuivante}
+          >
+            {t.suivante}
+          </button>
+        </BarreDeReponse>
       )}
       {reponse !== null && <Signaler element={exercice.id} />}
       {/* La consigne ne vaut que pour une réponse tapée : des options ne s'écrivent pas (U1). */}

@@ -113,10 +113,68 @@ export async function optionsSurUneLigne(page: Page, legende: string): Promise<v
 }
 
 /**
+ * La barre de réponse (U2-D13), sous un doigt : une seule, qui porte les boutons `noms`, dans cet
+ * ordre. Elle va d'un bord à l'autre de l'écran, son bas est celui de l'écran, et elle n'en prend pas
+ * plus de la moitié. Ses boutons tiennent dans la colonne de la page, à 16 px des bords, au-dessus
+ * de `margeSure` (le bord sûr du bas de l'écran, quand le test en pose un) : un seul prend la
+ * largeur, deux se la partagent. La page lui garde sa place, dans sa marge du bas (U2-D14), et rien
+ * ne défile de côté. La mesure se reprend le temps que la page suive un changement de taille. Rend
+ * le haut et le bas de la barre.
+ */
+export async function barreDeReponseAuBas(
+  page: Page,
+  noms: readonly string[],
+  margeSure = 0,
+): Promise<{ haut: number; bas: number }> {
+  const barre = page.locator('.barre-reponse');
+  await expect(barre, 'une seule barre de réponse').toHaveCount(1);
+  await expect(barre.getByRole('button')).toHaveText([...noms]);
+  let place = { haut: 0, bas: 0 };
+  await expect(async () => {
+    const mesure = await barre.evaluate((element) => {
+      const boite = (e: Element) => {
+        const { left, right, top, bottom } = e.getBoundingClientRect();
+        return { gauche: left, droite: right, haut: top, bas: bottom };
+      };
+      return {
+        largeur: document.documentElement.clientWidth,
+        hauteur: window.innerHeight,
+        barre: boite(element),
+        boutons: [...element.querySelectorAll('button')].map(boite),
+        margeDeLaPage: Number.parseFloat(getComputedStyle(document.body).paddingBottom),
+      };
+    });
+    const { largeur, hauteur, boutons } = mesure;
+    expect(mesure.barre.gauche, 'bord gauche de la barre').toBe(0);
+    expect(mesure.barre.droite, 'bord droit de la barre').toBe(largeur);
+    expect(Math.abs(mesure.barre.bas - hauteur), 'bas de la barre').toBeLessThan(1);
+    const hauteurDeLaBarre = mesure.barre.bas - mesure.barre.haut;
+    expect(hauteurDeLaBarre, 'hauteur de la barre').toBeLessThanOrEqual(hauteur / 2);
+    const colonne = largeur - 2 * 16;
+    const part = (colonne - 10 * (boutons.length - 1)) / boutons.length;
+    for (const bouton of boutons) {
+      expect(bouton.gauche, 'bord gauche d’un bouton').toBeGreaterThanOrEqual(16);
+      expect(bouton.droite, 'bord droit d’un bouton').toBeLessThanOrEqual(largeur - 16);
+      expect(bouton.haut, 'haut d’un bouton').toBeGreaterThanOrEqual(mesure.barre.haut);
+      expect(bouton.bas, 'bas d’un bouton').toBeLessThanOrEqual(hauteur - Math.max(10, margeSure));
+      expect(bouton.droite - bouton.gauche, 'largeur d’un bouton').toBeGreaterThanOrEqual(part - 1);
+    }
+    expect(mesure.margeDeLaPage, 'marge du bas de la page').toBe(
+      Math.max(48, margeSure) + Math.ceil(hauteurDeLaBarre),
+    );
+    place = { haut: mesure.barre.haut, bas: mesure.barre.bas };
+  }).toPass({ timeout: 3000 });
+  await sansDefilementHorizontal(page);
+  return place;
+}
+
+/**
  * Un bloc (l'aide d'une carte, l'explication d'une question) est dans l'écran, avec le bouton qui le
  * suit : son bord droit tient dans la largeur, rien ne défile à l'horizontale, son bas est entre 0 et
  * la hauteur de l'écran, et le bas du bouton est dans la hauteur. La borne basse est nécessaire : un
- * bloc sorti par le haut passerait sinon « bas ≤ hauteur ». Les mesures sont notées en annotation.
+ * bloc sorti par le haut passerait sinon « bas ≤ hauteur ». Quand le bouton est dans une barre de
+ * réponse fixée au bas de l'écran (U2-D13), le bas du bloc est au-dessus du haut de la barre ; dans
+ * une fiche, qui n'a pas de barre, la mesure ne change pas. Les mesures sont notées en annotation.
  */
 export async function blocEtBoutonDansLEcran(
   page: Page,
@@ -144,7 +202,13 @@ export async function blocEtBoutonDansLEcran(
     description: JSON.stringify({ bloc: boite, suivante, hauteur }),
   });
   const basDuBloc = (boite?.y ?? 0) + (boite?.height ?? 0);
-  expect(basDuBloc, `bas de ${nom}`).toBeLessThanOrEqual(hauteur);
+  const hautDeLaBarre = await bouton.evaluate((element) => {
+    const barre = element.closest('.barre-reponse');
+    return barre !== null && getComputedStyle(barre).position === 'fixed'
+      ? barre.getBoundingClientRect().top
+      : null;
+  });
+  expect(basDuBloc, `bas de ${nom}`).toBeLessThanOrEqual(hautDeLaBarre ?? hauteur);
   expect(basDuBloc, `bas de ${nom} (borne basse)`).toBeGreaterThan(0);
   expect((suivante?.y ?? 0) + (suivante?.height ?? 0), 'bas de « Weiter »').toBeLessThanOrEqual(
     hauteur,

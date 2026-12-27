@@ -667,8 +667,9 @@ de plus.
 
 Une définition emploie d'autres notions. Trois clés facultatives permettent de l'écrire et de le
 contrôler (lot N1, `docs/conception/piste-comprendre.md`) : `emploie` sur une carte, `public` et
-`acquis` dans `cours.yaml`. Elles servent à la personne qui écrit le cours : l'application ne les
-reçoit pas.
+`acquis` dans `cours.yaml`. `public` et `acquis` servent à la personne qui écrit le cours :
+l'application ne les reçoit pas. Elle reçoit `emploie`, lu sans rigueur, pour proposer après une carte
+manquée les notions qu'elle suppose (lot N2).
 
 - `emploie` : une liste non vide d'identifiants de cartes du cours, de n'importe quel module, celles
   qu'il faut comprendre avant celle-ci. Le lien est orienté, à la différence de `confondu_avec`, qui

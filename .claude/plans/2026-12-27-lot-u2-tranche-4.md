@@ -303,6 +303,9 @@ Plan maître : `.claude/plans/2026-12-27-lot-u2.md`
 - [x] Relire le diff contre les deux premiers critères de la tranche C et U2-D19, par une autre
       session ; corriger ; la CI verte, puis la fusion.
 
+- [x] Les liens de l'en-tête d'un cours gardent 32 px à l'œil, pour 44 px au doigt : cet écart au
+      premier critère de la tranche C est accepté le 27/12/2026, et la PR de clôture le déclare.
+
 ### Tâche 3 : des champs de 16 px, sans correction automatique (U2-D20, U2-D21)
 
 - [x] Tests d'abord, l'accesseur `autocorrect` posé sur le prototype : chacun des six champs porte
@@ -349,7 +352,7 @@ accepté.
       22 unités l'un de l'autre et les textes écrits dans un dessin, avant et après. La PR de
       contenu qui écarte les repères, au dépôt de données, relue sur le dessin rendu.
 - [x] Dans les nouveautés : des numéros de schéma plus lisibles.
-- [ ] Les mêmes contrôles, puis relire le diff contre U2-D23, par une autre session ; corriger ;
+- [x] Les mêmes contrôles, puis relire le diff contre U2-D23, par une autre session ; corriger ;
       la CI verte, puis la fusion.
 
 ### Tâche 5 : le bord de la barre d'onglets (U2-D24)
@@ -378,8 +381,8 @@ accepté.
 
 ### Tâche 6 : l'essai sur le staging
 
-- [ ] Essayer d'abord soi-même ce qui s'essaie sans téléphone.
-- [ ] Dire à Edouard ce qu'il regarde au téléphone : un onglet et une liste déroulante sous le
+- [x] Essayer d'abord soi-même ce qui s'essaie sans téléphone.
+- [x] Dire à Edouard ce qu'il regarde au téléphone : un onglet et une liste déroulante sous le
       pouce ; une carte à saisir, dont le clavier ne corrige plus ; la recherche, de même ; les
       compteurs de la séance ; les numéros d'un schéma, dans une question ; le bord de la barre
       d'onglets ; la liste des chapitres de l'examen, plus longue ; et, sur un iPhone, une liste

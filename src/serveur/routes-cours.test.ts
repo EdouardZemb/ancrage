@@ -905,6 +905,17 @@ describe('contenu inchangé (en-tête x-ancrage-empreinte)', () => {
 
     const change = { ...COURS_SOURCE, titre: 'Quellenkurs, neu' };
     expect(await empreinteServie(creerAppDeTest([change]), jeton)).not.toBe(avant);
+
+    // Un appareil qui garde le cours sans ses liens le recharge (N2-D10).
+    const sansLiens: Cours = {
+      ...COURS_SOURCE,
+      modules: COURS_SOURCE.modules.map((module) =>
+        module.type === 'cartes'
+          ? { ...module, cartes: module.cartes.map(({ emploie: _liens, ...carte }) => carte) }
+          : module,
+      ),
+    };
+    expect(await empreinteServie(creerAppDeTest([sansLiens]), jeton)).not.toBe(avant);
   });
 
   it('le_contenu_se_prepare_une_seule_fois', async () => {

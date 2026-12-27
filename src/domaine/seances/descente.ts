@@ -46,14 +46,11 @@ export function notionsSupposees(
   etats: ReadonlyMap<string, EtatUnite>,
   exclues: ReadonlySet<string>,
 ): UniteDeCarte[] {
-  return (
-    cartesEmployees(unite)
-      // L'identifiant d'une carte est celui de son unité directe.
-      .flatMap((id) => unites.filter((u) => u.id === id))
-      .filter(({ id }) => id !== unite.carte && !exclues.has(id))
-      .sort((a, b) => etatDe(etats, a.id).boite - etatDe(etats, b.id).boite)
-      .slice(0, NOTIONS_PAR_HALTE)
-  );
+  return cartesEmployees(unite)
+    .flatMap((id) => unites.filter((u) => u.sens === 'direct' && u.id === id))
+    .filter(({ id }) => id !== unite.carte && !exclues.has(id))
+    .sort((a, b) => etatDe(etats, a.id).boite - etatDe(etats, b.id).boite)
+    .slice(0, NOTIONS_PAR_HALTE);
 }
 
 /** La descente d'une carte manquée ; `null` si rien n'est à proposer : la séance continue (N2-D3). */

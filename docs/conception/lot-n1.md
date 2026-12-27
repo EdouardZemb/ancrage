@@ -2,7 +2,7 @@
 
 Le lot N1 est la première étape de la piste [« comprendre une notion »](piste-comprendre.md) : un
 cours écrit qu'une carte en emploie d'autres, et la CLI de contenu contrôle ces liens. L'application
-n'en reçoit rien. Son plan, à tâches et sans tranches, a été supprimé à la clôture ; ce document en
+n'en recevait rien : elle reçoit `emploie` depuis le lot N2 (N1-D8). Son plan, à tâches et sans tranches, a été supprimé à la clôture ; ce document en
 garde les décisions sous leurs libellés, auxquels le code renvoie. **Le comportement est fixé par le
 code et les tests**, et le format par `docs/format-des-contenus.md` (« Les notions »). Le plan est
 ancrage#151, l'implémentation et sa revue finale ancrage#157.

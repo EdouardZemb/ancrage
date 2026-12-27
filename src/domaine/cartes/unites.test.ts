@@ -242,6 +242,19 @@ describe('aide_des_unites', () => {
     }
   });
 
+  it('les_deux_sens_portent_les_cartes_employees_et_pas_sans_elles', () => {
+    const [directe, inverse, ...sans] = unitesDeCartes([
+      moduleDeCartes('mod00001', 1, [
+        avecAide('aaaaaaa1', { emploie: ['bbbbbbb1'] }),
+        avecAide('aaaaaaa2', {}),
+      ]),
+    ]);
+    expect(directe.emploie).toEqual(['bbbbbbb1']);
+    expect(inverse).toMatchObject({ sens: 'inverse', emploie: ['bbbbbbb1'] });
+    expect(sans).toHaveLength(2);
+    for (const unite of sans) expect(unite).not.toHaveProperty('emploie');
+  });
+
   it('les_deux_sens_portent_l_aide_et_le_confondu_avec_et_pas_sans_eux', () => {
     const unites = lesUnites();
 

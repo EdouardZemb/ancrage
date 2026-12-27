@@ -106,7 +106,14 @@ it('ni_la_carte_elle_meme_ni_les_exclues_ni_un_double', () => {
 });
 
 it('une_valeur_illisible_ou_un_lien_perdu_ne_proposent_rien', () => {
-  for (const illisible of [undefined, null, 42, 'oeuf', { 0: 'oeuf' }, [null, 7, 'disparue']]) {
+  for (const illisible of [
+    undefined,
+    null,
+    42,
+    'oeuf',
+    { 0: 'oeuf' },
+    [null, 7, 'disparue', 'oeuf:inverse'],
+  ]) {
     expect(notionsSupposees(carte('x', illisible), COURS, NEUF, RIEN)).toEqual([]);
   }
 });

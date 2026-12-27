@@ -10,7 +10,9 @@ import {
 } from '../barre-de-reponse.fixture.js';
 import {
   blocs,
+  ecranOuLeHautEstSorti,
   ecranOuToutDepasse,
+  ecranOuToutTient,
   elementsDuBloc,
   poserPuisRemplacer,
 } from '../bloc-de-question.fixture.js';
@@ -28,8 +30,21 @@ const AIDE = 'Eine Notiz zum Testen.';
 
 const TACHE: TacheDeSchema = { cible: 1, options: [3, 1, 0, 2], choisi: null };
 
+type Mode = 'benennen' | 'zeigen';
+
+/** La question d'une tâche, à rendre puis à remplacer : ses réponses ne sont pas observées. */
+const laQuestion = (mode: Mode, tache: TacheDeSchema) => (
+  <QuestionDeSchema
+    schema={schema}
+    mode={mode}
+    tache={tache}
+    repondre={vi.fn()}
+    suivante={vi.fn()}
+  />
+);
+
 function poser(
-  mode: 'benennen' | 'zeigen',
+  mode: Mode,
   tache: TacheDeSchema = TACHE,
   extra: { aide?: string; rebelle?: boolean } = {},
 ) {
@@ -163,15 +178,7 @@ describe('QuestionDeSchema', () => {
 
   it('le_schema_se_place_a_son_arrivee_a_son_verdict_et_a_la_question_suivante', () => {
     const defiler = ecranOuToutDepasse();
-    const question = (tache: TacheDeSchema, mode: 'benennen' | 'zeigen' = 'zeigen') => (
-      <QuestionDeSchema
-        schema={schema}
-        mode={mode}
-        tache={tache}
-        repondre={vi.fn()}
-        suivante={vi.fn()}
-      />
-    );
+    const question = (tache: TacheDeSchema, mode: Mode = 'zeigen') => laQuestion(mode, tache);
     const remplacer = poserPuisRemplacer(question(TACHE), contexteDeTest());
     expect(defiler).toHaveBeenCalledTimes(1);
 
@@ -189,5 +196,90 @@ describe('QuestionDeSchema', () => {
     expect(defiler).toHaveBeenCalledTimes(4);
     remplacer(question(TACHE, 'benennen'));
     expect(defiler).toHaveBeenCalledTimes(5);
+  });
+
+  it('le_bloc_d_un_schema_porte_sa_marque_et_celle_des_noms_a_ranger_en_benennen', () => {
+    // La feuille de style y retire les marges hautes de la carte, et range les noms sur deux
+    // colonnes sous un doigt (U2-D18).
+    poser('benennen');
+    expect(blocs()[0].className).toBe('bloc-question schema a-nommer');
+    cleanup();
+
+    poser('zeigen');
+    expect(blocs()[0].className).toBe('bloc-question schema');
+  });
+
+  it('le_verdict_d_un_schema_trop_haut_pour_l_ecran_se_montre_a_la_fin_du_bloc', () => {
+    for (const mode of ['benennen', 'zeigen'] as const) {
+      const defiler = ecranOuToutDepasse();
+      const question = (tache: TacheDeSchema) => laQuestion(mode, tache);
+      const remplacer = poserPuisRemplacer(question(TACHE), contexteDeTest());
+      // À l'arrivée, le haut du bloc, à 100 px du haut de l'écran.
+      expect(defiler.mock.calls).toEqual([[0, 100]]);
+
+      // Le verdict remplace les noms ou suit la carte : la page va jusqu'à la fin du bloc, à
+      // 5 000, au-dessus de la barre de la suite, haute de 4 900 comme tout sur cet écran.
+      remplacer(question({ ...TACHE, choisi: 3 }));
+      expect(defiler.mock.calls[1]).toEqual([0, 5000 - (window.innerHeight - 4900)]);
+
+      // Le hasard repose le même repère, quand la page a suivi le verdict et que le haut du bloc
+      // est sorti de 50 px : sa question arrive, et la page remonte à son haut.
+      ecranOuLeHautEstSorti();
+      remplacer(question(TACHE));
+      expect(defiler.mock.calls[2]).toEqual([0, -50]);
+
+      // De même quand la question tient, son dessin rétréci : son haut revient à l'écran. Pour le
+      // repère reposé encore, après un verdict, comme pour un autre repère.
+      ecranOuLeHautEstSorti(200);
+      remplacer(question({ ...TACHE, choisi: 3 }));
+      expect(defiler).toHaveBeenCalledTimes(3);
+      remplacer(question(TACHE));
+      expect(defiler.mock.calls[3]).toEqual([0, -50]);
+      remplacer(question({ ...TACHE, cible: 2 }));
+      expect(defiler.mock.calls[4]).toEqual([0, -50]);
+      cleanup();
+    }
+  });
+
+  it('le_dessin_d_un_schema_a_nommer_retrecit_a_l_arrivee_et_garde_sa_taille_au_verdict', () => {
+    // La largeur du dessin au moment où la page défile : la question se place sur un dessin rétréci.
+    const largeursAuDefilement: string[] = [];
+    ecranOuToutDepasse().mockImplementation(() => {
+      largeursAuDefilement.push(dessin().style.maxWidth);
+    });
+    const question = (tache: TacheDeSchema) => laQuestion('benennen', tache);
+    const dessin = () => document.querySelector('.sv') as SVGElement;
+    const remplacer = poserPuisRemplacer(question(TACHE), contexteDeTest());
+    // Le bloc dépasse de bien plus du quart du dessin, large de 300 px : il en garde les trois quarts.
+    expect(dessin().style.maxWidth).toBe('225px');
+    expect(largeursAuDefilement).toEqual(['225px']);
+
+    // Désormais tout tient : au verdict, le dessin garde pourtant la taille de son arrivée.
+    ecranOuToutTient();
+    remplacer(question({ ...TACHE, choisi: 3 }));
+    expect(dessin().style.maxWidth).toBe('225px');
+
+    // À la question suivante, la mesure est refaite : il retrouve sa taille.
+    remplacer(question({ ...TACHE, cible: 2 }));
+    expect(dessin().style.maxWidth).toBe('');
+
+    // Le même repère reposé, ses noms tirés de nouveau, est une question qui arrive : sur l'écran
+    // où tout dépasse, son dessin rétrécit, sans attendre un autre repère.
+    ecranOuToutDepasse();
+    remplacer(question({ ...TACHE, cible: 2, options: [0, 1, 2, 3] }));
+    expect(dessin().style.maxWidth).toBe('225px');
+  });
+
+  it('le_dessin_d_un_schema_a_montrer_ne_perd_que_le_dixieme_de_sa_taille', () => {
+    // Ses repères se touchent : même quand le bloc dépasse de beaucoup, il garde 270 px sur 300.
+    ecranOuToutDepasse();
+    poser('zeigen');
+    expect((document.querySelector('.sv') as SVGElement).style.maxWidth).toBe('270px');
+    cleanup();
+
+    // Un bloc qui tient laisse le dessin à sa taille.
+    ecranOuToutTient();
+    poser('zeigen');
+    expect((document.querySelector('.sv') as SVGElement).style.maxWidth).toBe('');
   });
 });

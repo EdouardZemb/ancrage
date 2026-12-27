@@ -1358,6 +1358,24 @@ progress.avance {
   }
 
   /*
+   * Une question de schéma tient dans l'écran (U2-D18) : sa carte perd ses marges hautes et sa
+   * hauteur minimale ; les noms à choisir se rangent sur deux colonnes, et un nom seul sur sa ligne,
+   * le troisième de trois, la prend entière. Le dessin rétrécit au besoin (`useDessinDansLEcran`).
+   */
+  .bloc-question.schema > .card {
+    min-height: 0;
+    padding-block: 12px;
+  }
+
+  .bloc-question.a-nommer > .options {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .bloc-question.a-nommer > .options > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+
+  /*
    * La barre partie, la question encore posée : sa place garde le toucher pendant le même temps, pour
    * qu'il ne choisisse pas une réponse de la page (U2-D15). Sous la barre, si une autre l'a remplacée.
    */

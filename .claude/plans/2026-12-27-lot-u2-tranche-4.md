@@ -88,10 +88,12 @@ Plan maître : `.claude/plans/2026-12-27-lot-u2.md`
   change, quand le cours change d'onglets et quand les polices sont arrivées ; il s'écrit sur elle,
   et la feuille de style en fait un masque. L'onglet choisi n'entre pas dans un bord estompé :
   ramené dans la barre, il s'arrête à 24 px du côté où des onglets restent, et au bord même du
-  côté où il n'en reste pas. Pendant qu'un onglet a le focus du clavier, la barre n'estompe rien :
-  l'anneau du focus se voit entier. Une barre qui tient entière n'a aucun bord estompé. La barre
-  d'un cours aux douze onglets déborde aussi sur un grand écran, où la page est bornée à 760 px :
-  son bord s'y estompe de même.
+  côté où il n'en reste pas. Il y revient quand la barre change de taille (un téléphone tourné) et
+  quand les polices sont arrivées. Pendant qu'un onglet a le focus du clavier, la barre n'estompe
+  rien, et cet onglet est ramené comme l'onglet choisi — un navigateur le laisse rogné s'il est en
+  partie visible : l'anneau du focus se voit entier. Une barre qui tient entière n'a aucun bord
+  estompé. La barre d'un cours aux douze onglets déborde aussi sur un grand écran, où la page est
+  bornée à 760 px : son bord s'y estompe de même.
 
 ## Mécanismes annoncés
 
@@ -345,14 +347,17 @@ Plan maître : `.claude/plans/2026-12-27-lot-u2.md`
       au bord du côté où il n'en reste pas, et ne bouge pas un onglet déjà hors des bords
       estompés ; l'état du bord pour une barre au début, au milieu, à la fin, à un demi-pixel de
       chaque bout, et qui tient entière ; il suit le défilement, la taille de la barre, le nombre
-      d'onglets, leur texte et l'arrivée des polices ; une barre partie n'écoute plus rien ; le
+      d'onglets, leur texte et l'arrivée des polices ; l'onglet choisi revient quand la taille de
+      la barre change et quand les polices arrivent, et un onglet qui prend le focus revient de
+      même ; une barre partie n'écoute plus rien, et une barre remontée est suivie de nouveau ; le
       masque de la feuille de style a la largeur que compte le défilement.
 - [x] Bout en bout, à 360 × 640 : à l'arrivée, le bord droit est estompé et le gauche net ; le
       dernier onglet ouvert, l'inverse ; un onglet du milieu ouvert par son adresse, puis des
       onglets pris dans chaque bord ouverts par un toucher : les deux bords estompés, et l'onglet
-      choisi hors des 24 px de chacun ; un onglet atteint au clavier : aucun masque, et l'onglet
-      entier dans la barre ; à 1 400 px de large, la barre déborde encore et son bord droit est
-      estompé.
+      choisi hors des 24 px de chacun ; la barre défilée au doigt, son bord suit ; quatre onglets
+      atteints au clavier, dont un que la barre rognait : aucun masque, et chacun entier dans la
+      barre, son anneau avec lui ; à 1 400 px de large, la barre déborde encore et son bord droit
+      est estompé ; l'écran rétréci à 360 px, l'onglet choisi revient dans la barre.
 - [x] L'état du bord et le défilement dans `barre-d-onglets.ts`, leur emploi dans l'écran d'un
       cours, le masque dans `styles.css`.
 - [x] Dans les nouveautés : le bord de la barre d'onglets montre qu'elle continue.

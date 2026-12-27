@@ -2,8 +2,9 @@
  * Le bord de la barre d'onglets (lot U2, U2-D24), de bout en bout, à 360 × 640, sur le cours
  * d'exemple. Tant que des onglets restent hors de vue d'un côté, la barre s'y estompe sur 24 px :
  * c'est le masque que le navigateur a calculé qui se lit, pas l'état écrit sur la barre. L'onglet
- * choisi, ouvert par son adresse ou par un toucher, n'entre pas dans un bord estompé. Pendant
- * qu'un onglet a le focus du clavier, la barre n'a plus de masque.
+ * choisi, ouvert par son adresse ou par un toucher, n'entre pas dans un bord estompé, et y revient
+ * quand l'écran change de largeur. Pendant qu'un onglet a le focus du clavier, la barre n'a plus de
+ * masque, et cet onglet est entier dans la barre.
  *
  * Il tourne avec les tests des deux versions (`pnpm e2e:mise-a-jour`), sur son compte et sa base :
  * le lien du propriétaire ne sert qu'une fois.
@@ -141,6 +142,8 @@ test('le_bord_de_la_barre_d_onglets_dit_qu_elle_continue', async ({ page }) => {
   test.setTimeout(120_000);
   serveur = await compteNeufSurHeute(page, test.info().outputPath('ancrage.sqlite'));
   const onglets = page.locator('.cours .tabs [role="tab"]');
+  // L'adresse du cours vient avant son contenu : la barre s'attend.
+  await expect(onglets.first()).toBeVisible();
   const noms = await onglets.evaluateAll((tous) => tous.map((onglet) => onglet.id));
   const cours = /\/cours\/([0-9a-z]{8})\//.exec(page.url())?.[1];
   expect(noms.length, 'onglets du cours d’exemple').toBeGreaterThan(6);
@@ -187,18 +190,53 @@ test('le_bord_de_la_barre_d_onglets_dit_qu_elle_continue', async ({ page }) => {
     }
   });
 
-  await test.step('un onglet atteint au clavier : aucun masque, et l’onglet entier', async () => {
-    await page.keyboard.press('Tab');
-    const atteint = page.locator('.cours .tabs [role="tab"]:focus-visible');
-    await expect(atteint).toHaveCount(1);
-    await masqueDeLaBarre(page, 'aucun');
-    const barre = await lireLaBarre(page);
-    const cadre = await atteint.boundingBox();
-    if (!barre || !cadre) throw new Error('la barre ou l’onglet atteint manque');
-    expect(cadre.x).toBeGreaterThanOrEqual(barre.gauche);
-    expect(cadre.x + cadre.width).toBeLessThanOrEqual(barre.droite);
+  await test.step('un onglet rouvert par le retour du navigateur revient dans la barre', async () => {
+    // Ni adresse chargée, ni toucher : seul le choix de l'onglet change. Le premier des deux
+    // onglets touchés, à droite, dépasse de la barre depuis que le second y a été ramené.
+    await page.goBack();
+    await barreAuBord(page, 'debut fin', noms[milieu + 1]);
+  });
+
+  await test.step('des onglets atteints au clavier : aucun masque, chacun entier', async () => {
+    // Avant le clavier : les onglets qui dépassent de la barre, ou qui en sont sortis.
+    const rognes = await onglets.evaluateAll((tous) => {
+      const barre = document.querySelector('.cours .tabs')?.getBoundingClientRect();
+      if (!barre) throw new Error('la barre manque');
+      return tous
+        .filter((onglet) => {
+          const cadre = onglet.getBoundingClientRect();
+          return cadre.left < barre.left || cadre.right > barre.right;
+        })
+        .map((onglet) => onglet.id);
+    });
+    const atteints: string[] = [];
+    for (let pas = 0; pas < 4; pas += 1) {
+      await page.keyboard.press('Tab');
+      const atteint = page.locator('.cours .tabs [role="tab"]:focus-visible');
+      await expect(atteint).toHaveCount(1);
+      await masqueDeLaBarre(page, 'aucun');
+      const nom = (await atteint.getAttribute('id')) ?? '';
+      atteints.push(nom);
+      // Le navigateur laisse rogné un onglet en partie visible : c'est la barre qui le ramène.
+      await expect
+        .poll(
+          async () => {
+            const barre = await lireLaBarre(page);
+            const cadre = await atteint.boundingBox();
+            if (!barre || !cadre) return 'la barre ou l’onglet manque';
+            if (cadre.x < barre.gauche) return `son début est à ${cadre.x}`;
+            if (cadre.x + cadre.width > barre.droite)
+              return `sa fin est à ${cadre.x + cadre.width}`;
+            return 'entier';
+          },
+          { message: `${nom}, atteint au clavier` },
+        )
+        .toBe('entier');
+    }
+    // Le pas ne vaut que si le clavier a atteint un onglet que la barre rognait.
+    expect(atteints.filter((nom) => rognes.includes(nom)).length).toBeGreaterThan(0);
     // Le focus parti, le bord s'estompe de nouveau.
-    await page.locator('#onglet-courant').tap();
+    await page.locator('.cours .titre-cours').tap();
     await masqueDeLaBarre(page, 'debut fin');
   });
 
@@ -207,5 +245,15 @@ test('le_bord_de_la_barre_d_onglets_dit_qu_elle_continue', async ({ page }) => {
     await page.goto(adresse(noms[0]));
     const barre = await barreAuBord(page, 'fin', noms[0]);
     expect(barre.resteADroite).toBeGreaterThan(BORD_ESTOMPE);
+  });
+
+  await test.step('l’écran rétréci, l’onglet choisi revient dans la barre', async () => {
+    // Sur une barre de 760 px, l'onglet du milieu se voit sans qu'elle défile.
+    await page.goto(adresse(noms[milieu]));
+    const large = await barreAuBord(page, 'fin', noms[milieu]);
+    expect(large.resteAGauche).toBe(0);
+    // Un téléphone tourné : la barre n'a plus que 328 px, et cet onglet en est sorti.
+    await page.setViewportSize({ width: 360, height: 640 });
+    await barreAuBord(page, 'debut fin', noms[milieu]);
   });
 });

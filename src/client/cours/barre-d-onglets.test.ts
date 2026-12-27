@@ -4,7 +4,8 @@ import {
   BORD_ESTOMPE,
   bordDeLaBarre,
   defilementPourVoir,
-  suivreLeBord,
+  ramenerLOngletChoisi,
+  suivreLaBarre,
 } from './barre-d-onglets.js';
 
 /*
@@ -114,6 +115,14 @@ describe('defilementPourVoir', () => {
     expect(defilementPourVoir(barre(0), onglet(300, 260))).toBe(276);
     // Entier au début de la barre, où un seul bord s'estompe, il ne bouge pas.
     expect(defilementPourVoir(barre(0), onglet(0, 170))).toBe(0);
+    // À la fin de même : il finit où la barre finit, sans bord de ce côté.
+    expect(defilementPourVoir(barre(600), onglet(640, 160))).toBe(600);
+  });
+
+  // 152 px tiennent tout juste entre les deux bords : l'onglet vient par sa fin, pas par son début.
+  it('onglet_qui_tient_tout_juste_entre_les_bords_vient_par_sa_fin', () => {
+    expect(defilementPourVoir(barre(0), onglet(25, 152))).toBe(1);
+    expect(defilementPourVoir(barre(0), onglet(623, 152))).toBe(600);
   });
 
   // Mesuré au sous-pixel près, l'onglet ramené n'entre pas d'une fraction dans le bord estompé.
@@ -131,16 +140,31 @@ describe('defilementPourVoir', () => {
   });
 });
 
-describe('suivreLeBord', () => {
+describe('suivreLaBarre', () => {
   /** Une barre dont la géométrie se règle à la main : happy-dom n'en calcule aucune. */
   function barreMesuree(scrollLeft: number, scrollWidth = CONTENU) {
     const element = document.createElement('div');
     const mesures = { scrollLeft, clientWidth: LARGEUR, scrollWidth };
-    for (const nom of ['scrollLeft', 'clientWidth', 'scrollWidth'] as const) {
+    for (const nom of ['clientWidth', 'scrollWidth'] as const) {
       Object.defineProperty(element, nom, { get: () => mesures[nom] });
     }
+    Object.defineProperty(element, 'scrollLeft', {
+      get: () => mesures.scrollLeft,
+      set: (valeur: number) => {
+        mesures.scrollLeft = valeur;
+      },
+    });
     document.body.append(element);
-    return { element, mesures };
+    /** Un onglet de la barre, à `debut` du début de ses onglets, large de 80 px. */
+    const ongletMesure = (debut: number, choisi = false) => {
+      const bouton = document.createElement('button');
+      bouton.setAttribute('aria-selected', String(choisi));
+      bouton.getBoundingClientRect = () =>
+        ({ left: debut - mesures.scrollLeft, width: 80 }) as DOMRect;
+      element.append(bouton);
+      return bouton;
+    };
+    return { element, mesures, ongletMesure };
   }
 
   let observateurs: { rappel: () => void; arrete: boolean; cible?: Element }[] = [];
@@ -185,19 +209,19 @@ describe('suivreLeBord', () => {
 
   it('le_bord_s_ecrit_sur_la_barre_des_le_depart', () => {
     const { element } = barreMesuree(0);
-    suivreLeBord(element);
+    suivreLaBarre(element);
     expect(element.dataset.estompe).toBe('fin');
   });
 
   it('une_barre_qui_tient_entiere_ne_porte_rien', () => {
     const { element } = barreMesuree(0, LARGEUR);
-    suivreLeBord(element);
+    suivreLaBarre(element);
     expect(element.hasAttribute('data-estompe')).toBe(false);
   });
 
   it('le_bord_suit_le_defilement', () => {
     const { element, mesures } = barreMesuree(0);
-    suivreLeBord(element);
+    suivreLaBarre(element);
     mesures.scrollLeft = 300;
     element.dispatchEvent(new Event('scroll'));
     expect(element.dataset.estompe).toBe('debut fin');
@@ -208,7 +232,7 @@ describe('suivreLeBord', () => {
 
   it('le_bord_suit_la_taille_de_la_barre', () => {
     const { element, mesures } = barreMesuree(0);
-    suivreLeBord(element);
+    suivreLaBarre(element);
     expect(observateurs.map(({ cible }) => cible)).toStrictEqual([element]);
     mesures.clientWidth = CONTENU;
     observateurs[0].rappel();
@@ -220,7 +244,7 @@ describe('suivreLeBord', () => {
     const premier = document.createElement('button');
     premier.textContent = 'un';
     element.append(premier);
-    suivreLeBord(element);
+    suivreLaBarre(element);
     expect(element.hasAttribute('data-estompe')).toBe(false);
 
     mesures.scrollWidth = CONTENU;
@@ -238,7 +262,7 @@ describe('suivreLeBord', () => {
   // la barre change.
   it('le_bord_se_relit_a_l_arrivee_des_polices', async () => {
     const { element, mesures } = barreMesuree(0, LARGEUR);
-    suivreLeBord(element);
+    suivreLaBarre(element);
     mesures.scrollWidth = CONTENU;
     polices();
     await laisserPasser();
@@ -248,14 +272,72 @@ describe('suivreLeBord', () => {
   it('un_navigateur_sans_polices_a_attendre_suit_quand_meme_le_bord', () => {
     Reflect.deleteProperty(document, 'fonts');
     const { element } = barreMesuree(300);
-    suivreLeBord(element);
+    suivreLaBarre(element);
     expect(element.dataset.estompe).toBe('debut fin');
   });
 
+  // Un onglet atteint au clavier n'est pas ramené par le navigateur s'il est en partie visible : la
+  // barre le ramène, et son anneau se voit entier.
+  it('l_onglet_qui_prend_le_focus_revient_dans_la_barre', () => {
+    const { element, mesures, ongletMesure } = barreMesuree(0);
+    const atteint = ongletMesure(150);
+    suivreLaBarre(element);
+    atteint.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+    expect(mesures.scrollLeft).toBe(54);
+  });
+
+  it('le_focus_de_la_barre_meme_ne_la_fait_pas_defiler', () => {
+    const { element, mesures } = barreMesuree(300);
+    suivreLaBarre(element);
+    element.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+    expect(mesures.scrollLeft).toBe(300);
+  });
+
+  // Un téléphone tourné rétrécit la barre : l'onglet choisi ne reste pas hors de vue.
+  it('l_onglet_choisi_revient_quand_la_taille_de_la_barre_change', () => {
+    const { element, mesures, ongletMesure } = barreMesuree(0);
+    ongletMesure(0);
+    ongletMesure(400, true);
+    suivreLaBarre(element);
+    expect(mesures.scrollLeft).toBe(0);
+    observateurs[0].rappel();
+    expect(mesures.scrollLeft).toBe(304);
+    expect(element.dataset.estompe).toBe('debut fin');
+  });
+
+  it('l_onglet_choisi_revient_a_l_arrivee_des_polices', async () => {
+    const { element, mesures, ongletMesure } = barreMesuree(0);
+    ongletMesure(400, true);
+    suivreLaBarre(element);
+    polices();
+    await laisserPasser();
+    expect(mesures.scrollLeft).toBe(304);
+    expect(element.dataset.estompe).toBe('debut fin');
+  });
+
+  it('une_barre_sans_onglet_choisi_ne_defile_pas', () => {
+    const { element, mesures, ongletMesure } = barreMesuree(0);
+    ongletMesure(400);
+    suivreLaBarre(element);
+    observateurs[0].rappel();
+    ramenerLOngletChoisi(element);
+    expect(mesures.scrollLeft).toBe(0);
+  });
+
+  it('l_onglet_choisi_se_ramene_a_la_demande', () => {
+    const { element, mesures, ongletMesure } = barreMesuree(300);
+    ongletMesure(40, true);
+    ramenerLOngletChoisi(element);
+    expect(mesures.scrollLeft).toBe(16);
+  });
+
   it('une_barre_partie_n_ecoute_plus_rien', async () => {
-    const { element, mesures } = barreMesuree(0);
-    const arreter = suivreLeBord(element);
+    const { element, mesures, ongletMesure } = barreMesuree(0);
+    const atteint = ongletMesure(150);
+    const arreter = suivreLaBarre(element);
     arreter();
+    atteint.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+    expect(mesures.scrollLeft).toBe(0);
     // Un observateur arrêté ne rappelle plus.
     expect(observateurs[0].arrete).toBe(true);
 

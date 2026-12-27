@@ -43,7 +43,7 @@ import {
   listeLocale,
 } from '../stockage/cours-local.js';
 import { titreDePage, useTitreDePage } from '../titre-de-page.js';
-import { defilementPourVoir, placeDansLaBarre, suivreLeBord } from './barre-d-onglets.js';
+import { useBarreDOnglets } from './barre-d-onglets.js';
 import {
   CLE_EXAMEN,
   CLE_SEANCE_IMPOSEE,
@@ -283,18 +283,9 @@ function CoursOuvert(props: {
   // Le titre de la page : l'onglet, puis le cours (U1, partie E).
   useTitreDePage(titreDePage(libelleDOnglet(onglet, cours, t), cours.cours.titre));
   // L'onglet choisi, ramené dans la barre qui défile, par son seul défilement (R40) : ni
-  // `scrollIntoView` ni `focus()`, le point de départ du clavier ne bouge pas.
-  const barre = useRef<HTMLDivElement>(null);
-  // Le bord de la barre dit qu'elle continue (U2-D24). Posé avant le défilement vers l'onglet
-  // choisi, qui lit où la barre s'estompe.
-  useEffect(() => (barre.current ? suivreLeBord(barre.current) : undefined), []);
-  useEffect(() => {
-    const element = barre.current;
-    const choisi = element?.querySelector<HTMLElement>('[aria-selected="true"]');
-    if (element && choisi) {
-      element.scrollLeft = defilementPourVoir(element, placeDansLaBarre(element, choisi));
-    }
-  }, [onglet]);
+  // `scrollIntoView` ni `focus()`, le point de départ du clavier ne bouge pas. La barre est suivie
+  // tant qu'elle est montée : son bord dit qu'elle continue (U2-D24).
+  const tenirLaBarre = useBarreDOnglets(onglet);
   useEffect(() => {
     if (onglet !== props.onglet) naviguer(cheminDuCours(id), { remplacer: true });
   }, [onglet, props.onglet, id]);
@@ -458,7 +449,7 @@ function CoursOuvert(props: {
           {t.erreur_enregistrement}
         </p>
       )}
-      <div class="tabs" role="tablist" aria-label={cours.cours.titre} ref={barre}>
+      <div class="tabs" role="tablist" aria-label={cours.cours.titre} ref={tenirLaBarre}>
         {onglets.map((chacun) => (
           <button
             key={chacun}

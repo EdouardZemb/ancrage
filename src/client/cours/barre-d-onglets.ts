@@ -7,8 +7,9 @@
  *
  * Tant que des onglets restent hors de vue d'un côté, la barre s'y estompe (U2-D24) : son état se
  * lit ici, s'écrit sur elle dans `data-estompe`, et la feuille de style en fait un masque. L'onglet
- * choisi n'entre pas dans un bord estompé.
+ * choisi n'entre pas dans un bord estompé, ni celui qui prend le focus.
  */
+import { useCallback, useEffect, useRef } from 'preact/hooks';
 
 /**
  * La largeur du bord estompé, en pixels : celle du masque de la feuille de style, qu'un test tient
@@ -85,23 +86,49 @@ export function defilementPourVoir(barre: BarreQuiDefile, onglet: PlaceDeLOnglet
   return vers >= dernier - A_UN_PIXEL_PRES ? dernier : vers;
 }
 
+/** Ramène `onglet` dans la barre, hors de ses bords estompés, par le seul défilement de la barre. */
+function ramener(barre: HTMLElement, onglet: HTMLElement): void {
+  barre.scrollLeft = defilementPourVoir(barre, placeDansLaBarre(barre, onglet));
+}
+
+/** Ramène dans la barre son onglet choisi, si elle en a un. */
+export function ramenerLOngletChoisi(barre: HTMLElement): void {
+  const choisi = barre.querySelector<HTMLElement>('[aria-selected="true"]');
+  if (choisi) ramener(barre, choisi);
+}
+
 /**
- * Tient à jour sur la barre le côté où elle s'estompe : `data-estompe` vaut « debut », « fin » ou
- * « debut fin », et manque quand rien n'est hors de vue. L'état se relit quand la barre défile,
- * quand sa taille change, quand ses onglets changent (leur nombre, leur texte), et quand les
- * polices sont arrivées, qui élargissent les onglets sans que rien d'autre ne le dise. Rend de quoi
- * tout arrêter.
+ * Suit la barre tant qu'elle est à l'écran. Rend de quoi tout arrêter.
+ *
+ * Le côté où elle s'estompe s'écrit sur elle : `data-estompe` vaut « debut », « fin » ou
+ * « debut fin », et manque quand rien n'est hors de vue. Il se relit quand la barre défile et quand
+ * ses onglets changent (leur nombre, leur texte).
+ *
+ * Quand sa taille change (un téléphone tourné) et quand les polices sont arrivées, qui élargissent
+ * les onglets sans que rien d'autre ne le dise, l'onglet choisi n'est plus où il a été ramené : il
+ * l'est de nouveau, puis le bord se relit.
+ *
+ * Un onglet qui prend le focus est ramené de même : atteint au clavier, le navigateur le laisse
+ * rogné s'il est en partie visible, et son anneau avec lui.
  */
-export function suivreLeBord(barre: HTMLElement): () => void {
+export function suivreLaBarre(barre: HTMLElement): () => void {
   const relire = (): void => {
     const { debut, fin } = bordDeLaBarre(barre);
     const etat = [debut ? 'debut' : '', fin ? 'fin' : ''].filter((cote) => cote !== '').join(' ');
     if (etat === '') barre.removeAttribute('data-estompe');
     else barre.dataset.estompe = etat;
   };
+  const replacer = (): void => {
+    ramenerLOngletChoisi(barre);
+    relire();
+  };
+  const voirLeFocus = ({ target }: FocusEvent): void => {
+    if (target instanceof HTMLElement && target !== barre) ramener(barre, target);
+  };
   relire();
   barre.addEventListener('scroll', relire, { passive: true });
-  const taille = new ResizeObserver(relire);
+  barre.addEventListener('focusin', voirLeFocus);
+  const taille = new ResizeObserver(replacer);
   taille.observe(barre);
   const onglets = new MutationObserver(relire);
   onglets.observe(barre, { childList: true, subtree: true, characterData: true });
@@ -109,12 +136,32 @@ export function suivreLeBord(barre: HTMLElement): () => void {
   // ne s'annule pas : elle regarde si la barre est encore suivie.
   let suivie = true;
   void (document.fonts as FontFaceSet | undefined)?.ready.then(() => {
-    if (suivie) relire();
+    if (suivie) replacer();
   });
   return () => {
     suivie = false;
     barre.removeEventListener('scroll', relire);
+    barre.removeEventListener('focusin', voirLeFocus);
     taille.disconnect();
     onglets.disconnect();
   };
+}
+
+/**
+ * La barre d'un écran : rend la référence à poser sur elle. Elle est suivie tant qu'elle est
+ * montée, et son onglet choisi y est ramené quand `choisi` change. Par sa référence et non par un
+ * effet : une barre démontée puis remontée (un droit retiré, puis rendu) est suivie de nouveau.
+ */
+export function useBarreDOnglets(choisi: string): (barre: HTMLElement | null) => void {
+  const barre = useRef<HTMLElement | null>(null);
+  const arreter = useRef<(() => void) | undefined>(undefined);
+  // `choisi` déclenche : c'est sur la barre que l'onglet choisi se lit.
+  useEffect(() => {
+    if (barre.current) ramenerLOngletChoisi(barre.current);
+  }, [choisi]);
+  return useCallback((element: HTMLElement | null) => {
+    arreter.current?.();
+    arreter.current = element ? suivreLaBarre(element) : undefined;
+    barre.current = element;
+  }, []);
 }

@@ -642,8 +642,11 @@ header.app h1 {
   color: var(--accent);
 }
 
+/* Le lien du compte, hors d'un cours : une cible de 44 px (U2-D19). */
 header.app a {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
   padding: 10px 0;
   font: 700 0.95rem var(--f-display);
   font-stretch: 105%;
@@ -785,6 +788,8 @@ body.dans-un-cours .retour-cours::after,
   background: none;
   border: 0;
   color: var(--muted);
+  /* Une cible de 44 px (U2-D19) : la marge intérieure seule en donnait 39. */
+  min-height: 2.75rem;
   padding: 10px 12px;
   border-bottom: 3px solid transparent;
   cursor: pointer;
@@ -1087,7 +1092,8 @@ body.dans-un-cours .retour-cours::after,
 .cours select {
   display: inline-block;
   width: auto;
-  min-height: 0;
+  /* La hauteur d'un champ, 44 px (U2-D19) ; sa largeur reste celle de son texte. */
+  min-height: 2.75rem;
   font: 600 0.92rem var(--f-body);
   padding: 6px 8px;
   border: 1px solid var(--line);
@@ -1107,10 +1113,12 @@ body.dans-un-cours .retour-cours::after,
   font-weight: inherit;
 }
 
+/* Une case avec son libellé : une cible de 44 px de haut (U2-D19). */
 .cours label.inline {
   display: inline-flex;
   gap: 6px;
   align-items: center;
+  min-height: 2.75rem;
   font-size: 0.92rem;
 }
 
@@ -1244,6 +1252,8 @@ progress.avance {
 .primary {
   background: var(--accent);
   color: var(--surface);
+  /* Une cible de 44 px (U2-D19) : la marge intérieure seule en donnait 41. */
+  min-height: 2.75rem;
   padding: 12px 20px;
 }
 
@@ -1586,6 +1596,11 @@ p.muted > .linkbtn {
   min-height: 2.75rem;
 }
 
+/* Le lien qui conteste une réponse refusée : une cible de 44 px (U2-D19). */
+.verdict > .linkbtn {
+  min-height: 2.75rem;
+}
+
 .options {
   display: grid;
   gap: 8px;
@@ -1724,6 +1739,12 @@ p.muted > .linkbtn {
 .tile:disabled {
   opacity: 0.35;
   cursor: default;
+}
+
+/* Une brique à choisir est une cible de 44 px, en hauteur comme en largeur (U2-D19). */
+.tiles .tile {
+  min-width: 2.75rem;
+  min-height: 2.75rem;
 }
 
 .slots .tile {

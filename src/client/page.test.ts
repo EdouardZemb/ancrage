@@ -27,3 +27,13 @@ it('la_page_n_ecrit_que_sa_marge_de_defilement_du_bas', () => {
   const marges = [...STYLES.matchAll(/scroll-padding[a-z-]*\s*:[^;]*;/g)].map(([regle]) => regle);
   expect(marges).toStrictEqual(['scroll-padding-bottom: var(--place-barre, 0px);']);
 });
+
+it('un_lien_ecrit_comme_un_bouton_ne_recoit_pas_de_hauteur_a_lui', () => {
+  // La cible de 44 px est donnée lien par lien, là où il est seul sur sa ligne : dans une phrase,
+  // un lien de 44 px écarterait les lignes (U2-D19). Le lien qui conteste une réponse refusée a sa
+  // règle, sous un verdict.
+  const regle = /\n\.linkbtn \{([^}]*)\}/.exec(STYLES)?.[1] ?? 'absente';
+  expect(regle).toContain('padding: 2px;');
+  expect(regle).not.toContain('height');
+  expect(STYLES).toContain('.verdict > .linkbtn {\n  min-height: 2.75rem;\n}');
+});

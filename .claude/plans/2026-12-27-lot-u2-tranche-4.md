@@ -32,11 +32,13 @@ Plan maître : `.claude/plans/2026-12-27-lot-u2.md`
   de l'assemblage), une brique à choisir, le lien qui conteste une réponse refusée, et le lien du
   compte hors d'un cours. Une brique à choisir fait aussi 44 px de large au moins ; une brique
   posée dans le mot n'est pas une cible, et garde sa taille. Le libellé d'un bouton radio fait déjà
-  44 px, et les boutons d'une barre de réponse 48 (U2-D13) : la tranche les mesure, sans y toucher.
-  Dans un cours, le lien du compte, celui de la recherche et le retour aux cours gardent leurs
-  32 px à l'écran et leur surface de 44 px, posée au lot U1 : la tranche ne la change pas, elle la
-  mesure là où le doigt se pose, à 5 px au-dessus et au-dessous du lien. L'en-tête d'un cours
-  grandit des 5 px de sa barre d'onglets, et de rien d'autre. Le lien qui conteste reste à 8 px au
+  44 px, et les boutons d'une barre de réponse 48 sous un doigt (U2-D13) : la tranche les mesure,
+  sans y toucher. Dans un cours, le lien du compte, celui de la recherche et le retour aux cours
+  gardent leurs 32 px à l'écran et leur surface de 44 px, posée au lot U1 : la tranche ne la
+  change pas, elle la mesure là où le doigt se pose, au bord d'une cible de 44 px centrée sur le
+  lien. Le premier critère écrit « font au moins 44 px de haut » : tenir ces trois liens pour
+  conformes par leur surface est une lecture, qui se fait accepter ; sans accord, leur boîte passe
+  à 44 px. L'en-tête d'un cours grandit des 5 px de sa barre d'onglets, et de rien d'autre. Le lien qui conteste reste à 8 px au
   moins du bouton de la suite, sous un doigt comme sans écran tactile. Restent sous 44 px, hors du
   critère : un repère à toucher sur un schéma, une pastille et un trou d'une fiche (40 px environ), et les
   liens écrits comme des boutons dans une phrase.
@@ -112,7 +114,7 @@ Plan maître : `.claude/plans/2026-12-27-lot-u2.md`
 - `e2e/aide-mise-en-page.ts:274` — `toBeLessThanOrEqual(34);` — un parcours garde déjà les 32 px de
   l'en-tête d'un cours.
 - `src/client/styles.css:647` — `padding: 10px 0;` — hors d'un cours, le lien du compte n'a que sa
-  marge intérieure : 37 px par le calcul.
+  marge intérieure : 36 px.
 - `src/client/cours/questions/QuestionMot.tsx:268` — `class="tile"` — une brique à choisir, un
   bouton.
 - `src/client/cours/questions/QuestionMot.tsx:237` — `<span key={id} class="tile"` — une brique
@@ -184,8 +186,8 @@ Plan maître : `.claude/plans/2026-12-27-lot-u2.md`
   l'attribut — le parcours lit les deux, et un iPhone s'essaie sur le staging.
 - Playwright — `click` et `tap` défilent jusqu'à leur cible et la touchent en son centre : une cible
   trop basse ne se voit pas à un toucher réussi — le parcours lit la boîte de chaque cible ; pour
-  les liens de l'en-tête d'un cours, il lit l'élément que le navigateur trouve à 5 px au-dessus et
-  au-dessous de leur boîte, puis y touche et lit l'adresse.
+  les liens de l'en-tête d'un cours, il lit l'élément que le navigateur trouve à 22 px au-dessus et
+  au-dessous de leur milieu, puis y touche et lit l'adresse.
 - CSS — une hauteur minimale ne joue pas sur un élément en ligne, et un bouton ne centre pas son
   texte comme un lien — le parcours lit la boîte de chaque cible, pas son style.
 - iOS — Safari zoome sur un champ de moins de 16 px à la prise du focus ; Chromium ne le fait pas —
@@ -217,25 +219,27 @@ Plan maître : `.claude/plans/2026-12-27-lot-u2.md`
   d'onglets qui se réduit d'autant, jamais l'assertion.
 - Les listes déroulantes plus hautes et plus larges (U2-D19, U2-D20) — les lignes de réglages des
   cartes, des schémas, de l'examen et des fiches, qui passent à la ligne plus tôt à 360 px et
-  poussent la question — le parcours mesure qu'à 360 px deux listes tiennent encore sur une ligne
-  dans les cartes, et les parcours des questions passent.
+  poussent la question. À 360 px, les réglages des cartes sont déjà sur deux lignes : la liste des
+  chapitres, puis celle du sens et sa case — le parcours lit qu'ils y restent, et les parcours des
+  questions passent.
 - Le libellé d'une case à 44 px (U2-D19) — la liste des chapitres de l'examen, dans son panneau
-  replié : une case par chapitre, sur une colonne à 360 px, de 26 à 44 px par ligne une fois
-  l'écart entre deux lignes retiré. Sur un cours à cinquante chapitres, le panneau ouvert passe de
-  1 300 à 2 200 px — le parcours de l'examen passe ; c'est le prix du critère, à regarder au
-  téléphone à la tâche 6.
+  replié : une case par chapitre, sur une colonne à 360 px, de 26 à 48 px par ligne avec l'écart
+  de 4 px, qui reste. Sur un cours à cinquante chapitres, le panneau ouvert passe de 1 300 à
+  2 400 px — le parcours de l'examen passe ; c'est le prix du critère, à regarder au téléphone à
+  la tâche 6.
 - Le bouton plein (U2-D19) — tous les boutons pleins, dont ceux d'une barre de réponse, de 48 px
   déjà — leur hauteur ne baisse pas ; le parcours de la barre passe.
 - Les briques à choisir plus hautes (U2-D19) — le bloc d'un mot à assembler, plus haut d'un rang de
   briques à l'autre, et la rangée du mot, dont les briques posées gardent leur taille — le parcours
-  de la question qui se place passe pour un mot, et lit la hauteur d'une brique posée.
+  de la question qui se place passe pour un mot, et celui des cibles lit la hauteur d'une brique
+  posée.
 - Le lien qui conteste (U2-D19) — le verdict d'une carte refusée, plus haut de 19 px, et la page
   qui le suit ; les autres liens écrits comme des boutons (le signalement, la séance, la descente,
   les fautes d'un examen) — le parcours de la question qui se place passe « après une faute » ; la
-  règle ne vise que le lien du verdict, et un parcours lit qu'une ligne de la séance garde sa
-  hauteur.
+  règle ne vise que le lien du verdict : un test lit dans la feuille de style que le lien écrit
+  comme un bouton n'a pas de hauteur à lui.
 - Le lien du compte hors d'un cours (U2-D19) — l'en-tête de l'accueil, du compte et de
-  l'administration, plus haut de 7 px — leurs parcours passent ; aucun ne lit de place sous lui.
+  l'administration, plus haut de 8 px — leurs parcours passent ; aucun ne lit de place sous lui.
 - La correction coupée (U2-D21) — les autres états du clavier de ces champs (la touche de
   validation de ceux qui en ont une, U2-D16 ; les majuscules ; la saisie automatique) — le lieu
   unique ne porte que la correction et l'orthographe ; les tests de la touche de validation
@@ -275,20 +279,22 @@ Plan maître : `.claude/plans/2026-12-27-lot-u2.md`
 
 ### Tâche 2 : des cibles de 44 px (U2-D19)
 
-- [ ] Bout en bout d'abord, à 360 × 640 sous un doigt puis sans écran tactile, sur le cours
+- [x] Bout en bout d'abord, à 360 × 640 sous un doigt puis sans écran tactile, sur le cours
       d'exemple et son voisin : la boîte de chaque onglet, de chaque liste déroulante, du libellé
       de chaque case et de chaque bouton radio, de « Prüfung starten », d'une brique à choisir, du
       « Prüfen » de l'assemblage, des boutons de la suite d'un quiz, d'une carte et d'un mot, du
       lien qui conteste, et du lien du compte hors d'un cours, fait 44 px de haut au moins ; une
       brique à choisir fait 44 px de large, une brique posée garde sa hauteur ; le lien qui
-      conteste est à 8 px au moins du bouton de la suite ; à 5 px au-dessus et au-dessous du lien
-      du compte, de celui de la recherche et du retour aux cours, c'est le lien que le navigateur
-      trouve, et un toucher à cet endroit ouvre sa page ; l'en-tête d'un cours garde ses 32 px ;
-      deux listes tiennent sur une ligne dans les cartes ; une ligne de la séance qui porte un lien
-      garde sa hauteur.
-- [ ] Les règles dans `styles.css`.
-- [ ] Dans les nouveautés, dans les deux langues : des zones plus grandes sous le doigt.
-- [ ] `lint`, `types`, `duplication`, `test`, `build`, `e2e`, `e2e:mise-a-jour`.
+      conteste est à 8 px au moins du bouton de la suite ; au bord d'une cible de 44 px centrée sur
+      le lien du compte, sur celui de la recherche et sur le retour aux cours, au-dessus comme
+      au-dessous, c'est le lien que le navigateur trouve, et un toucher à cet endroit ouvre sa
+      page ; leur boîte et l'en-tête d'un cours gardent leurs 32 px ; un onglet fait 44 px, pas un
+      de plus ; les réglages des cartes restent sur deux lignes. Aucune brique de l'exemple n'est
+      étroite : le parcours en pose une d'une lettre.
+- [x] Un test de la feuille de style : le lien écrit comme un bouton n'a pas de hauteur à lui.
+- [x] Les règles dans `styles.css`.
+- [x] Dans les nouveautés, dans les deux langues : des zones plus grandes sous le doigt.
+- [x] `lint`, `types`, `duplication`, `test`, `build`, `e2e`, `e2e:mise-a-jour`.
 - [ ] Relire le diff contre les deux premiers critères de la tranche C et U2-D19, par une autre
       session ; corriger ; la CI verte, puis la fusion.
 

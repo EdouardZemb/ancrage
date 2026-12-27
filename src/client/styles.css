@@ -1292,6 +1292,16 @@ progress.avance {
 }
 
 /*
+ * Le bloc d'une question (U2-D17) : ce qu'elle rend au-dessus de la barre, sans le signalement ni
+ * la ligne des touches. Il n'a pas de boîte : la mise en page est celle de ses éléments, et la page
+ * le mesure par eux, une barre rendue parmi eux mise à part, pour le tenir entre le haut de l'écran
+ * et la barre.
+ */
+.bloc-question {
+  display: contents;
+}
+
+/*
  * Sous un doigt, sans souris, elle est fixée au bas de l'écran, sur le fond de la page, d'un bord à
  * l'autre. Ses boutons tiennent dans la colonne de la page, à l'écart des bords sûrs de l'écran : un
  * seul prend la largeur, deux se la partagent. Elle ne dépasse pas la moitié de l'écran : au-delà,
@@ -1337,6 +1347,14 @@ progress.avance {
     padding: 12px 14px;
     border-radius: 10px;
     font-size: 1rem;
+  }
+
+  /*
+   * La page vient de défiler pour placer la question (U2-D17) : le dessin d'un schéma à toucher,
+   * amené sous le doigt qui vient de toucher un onglet, ne l'écoute pas pendant ce temps (U2-D15).
+   */
+  .bloc-question[data-deplace] .sv.clickable {
+    pointer-events: none;
   }
 
   /*

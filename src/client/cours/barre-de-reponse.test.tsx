@@ -1,22 +1,9 @@
 // @vitest-environment happy-dom
 import { act, cleanup, render } from '@testing-library/preact';
-import type { ComponentChild } from 'preact';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { barres, placeGardee } from './barre-de-reponse.fixture.js';
 import { BarreDeReponse, PLACE_DE_LA_BARRE, useQuestionPosee } from './composants-cours.js';
-import { contexteDeTest } from './contexte-cours.fixture.js';
-import { ContexteDuCours } from './contexte-cours.js';
-
-const contexte = contexteDeTest();
-
-/** `noeud` dans un cours, l'encart des nouveautés refermé ou, avec `encartOuvert`, encore ouvert. */
-function dans(noeud: ComponentChild, encartOuvert = false) {
-  return (
-    <ContexteDuCours.Provider value={{ ...contexte, encartOuvert }}>
-      {noeud}
-    </ContexteDuCours.Provider>
-  );
-}
+import { dansLeCours as dans } from './contexte-cours.fixture.js';
 
 /** La hauteur que le navigateur donnerait à la barre : happy-dom n'en calcule aucune. */
 let hauteur = 0;

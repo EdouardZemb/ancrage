@@ -9,6 +9,7 @@ import { useId } from 'preact/hooks';
 import type { Exercice, FamilleExercices } from '../../../domaine/contenu/modele.js';
 import { egalStrict } from '../../../domaine/correction.js';
 import type { ModeDeReponse } from '../../../domaine/journal/evenement.js';
+import { useBlocDeQuestion } from '../bloc-de-question.js';
 import { useTouches } from '../clavier.js';
 import {
   BarreDeReponse,
@@ -74,43 +75,46 @@ export function QuestionDExercice(props: {
       .map((option, i) => [String(i + 1), () => repondre(option)]),
   );
   useTouches(touches, options !== undefined && reponse === null);
+  const bloc = useBlocDeQuestion(exercice.id, `${reponse !== null}`);
 
   return (
     <>
-      {rebelle === true && <MarqueDeRebelle bloc />}
-      <div class="card exercice" style={{ minHeight: '180px' }}>
-        <span class="kind">{famille.libelle}</span>
-        <span class={classeDeLaQuestion(exercice.invite)}>{exercice.invite}</span>
-        {options === undefined && reponse === null && (
-          <>
-            <SaisieDeLaReponse dansLaBarre onVerifier={repondre} />
-            <span class="hint">{t.cartes_saisie_indice}</span>
-          </>
-        )}
-        {reponse !== null && (
-          <>
-            <div id={idVerdict} class={`verdict ${reponse.juste ? 'ok' : 'ko'}`}>
-              <span>{reponse.juste ? t.verdict_juste : t.verdict_fausse}</span>
-              {!reponse.juste && reponse.donnee.trim() !== '' && (
-                <>
-                  <Repere de="donnee" />
-                  <s>{reponse.donnee}</s>
-                </>
-              )}
-              {!reponse.juste && <Repere de="bonne" />}
-              <b>{reponseMontree(exercice)}</b>
-            </div>
-            {exercice.regle ? (
-              <p class="rule" id={idRegle}>
-                {exercice.regle}
-              </p>
-            ) : null}
-          </>
+      <div class="bloc-question" ref={bloc}>
+        {rebelle === true && <MarqueDeRebelle bloc />}
+        <div class="card exercice" style={{ minHeight: '180px' }}>
+          <span class="kind">{famille.libelle}</span>
+          <span class={classeDeLaQuestion(exercice.invite)}>{exercice.invite}</span>
+          {options === undefined && reponse === null && (
+            <>
+              <SaisieDeLaReponse dansLaBarre onVerifier={repondre} />
+              <span class="hint">{t.cartes_saisie_indice}</span>
+            </>
+          )}
+          {reponse !== null && (
+            <>
+              <div id={idVerdict} class={`verdict ${reponse.juste ? 'ok' : 'ko'}`}>
+                <span>{reponse.juste ? t.verdict_juste : t.verdict_fausse}</span>
+                {!reponse.juste && reponse.donnee.trim() !== '' && (
+                  <>
+                    <Repere de="donnee" />
+                    <s>{reponse.donnee}</s>
+                  </>
+                )}
+                {!reponse.juste && <Repere de="bonne" />}
+                <b>{reponseMontree(exercice)}</b>
+              </div>
+              {exercice.regle ? (
+                <p class="rule" id={idRegle}>
+                  {exercice.regle}
+                </p>
+              ) : null}
+            </>
+          )}
+        </div>
+        {options !== undefined && reponse === null && (
+          <Options options={options} choisir={(i) => repondre(options[i])} />
         )}
       </div>
-      {options !== undefined && reponse === null && (
-        <Options options={options} choisir={(i) => repondre(options[i])} />
-      )}
       {reponse !== null && (
         <BarreDeReponse contenu="suite">
           <button

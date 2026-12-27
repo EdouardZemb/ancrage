@@ -9,6 +9,12 @@ import {
   garderUnePlace,
   placeGardee,
 } from '../barre-de-reponse.fixture.js';
+import {
+  blocs,
+  ecranOuToutDepasse,
+  elementsDuBloc,
+  poserPuisRemplacer,
+} from '../bloc-de-question.fixture.js';
 import { contexteDeTest, rendreDansLeCours } from '../contexte-cours.fixture.js';
 import { boutons, texteDe, touche } from '../onglets/onglets.fixture.js';
 import { TEXTES_COURS } from '../textes-cours.js';
@@ -128,7 +134,7 @@ describe('QuestionDExercice', () => {
     expect(barres()).toHaveLength(1);
     expect(boutonsDeLaBarre()).toEqual([t.suivante]);
     // Après la carte, comme aujourd'hui, et décrite par le verdict.
-    expect(barres()[0].previousElementSibling?.className).toContain('card');
+    expect(barres()[0].previousElementSibling?.lastElementChild?.className).toContain('card');
     const suite = screen.getByRole('button', { name: t.suivante });
     expect(suite.className).toBe('primary');
     expect(document.getElementById(suite.getAttribute('aria-describedby') ?? '')).not.toBeNull();
@@ -143,5 +149,47 @@ describe('QuestionDExercice', () => {
     cleanup();
 
     expect(placeGardee()).toBe('');
+  });
+
+  it('le_bloc_d_un_exercice_porte_sa_carte_et_ses_options_et_rien_d_autre', () => {
+    poser(ARTICLES, A_OPTIONS);
+    expect(blocs()).toHaveLength(1);
+    expect(elementsDuBloc()).toEqual(['card exercice', 'options']);
+    cleanup();
+
+    poser(PLURAL, A_SAISIE, { juste: false, donnee: 'x' });
+    // Le verdict est dans la carte ; la suite, le signalement et la consigne sont hors du bloc.
+    expect(elementsDuBloc()).toEqual(['card exercice']);
+    expect(blocs()[0].querySelector('.verdict')).not.toBeNull();
+    expect(document.querySelector('.signaler')).not.toBeNull();
+    expect(document.querySelector('.consigne-exacte')?.closest('.bloc-question')).toBeNull();
+  });
+
+  it('l_exercice_se_place_a_son_arrivee_a_son_verdict_et_a_l_exercice_suivant', () => {
+    const defiler = ecranOuToutDepasse();
+    const question = (exercice: Exercice, reponse: ReponseDExercice | null) => (
+      <QuestionDExercice
+        famille={PLURAL}
+        exercice={exercice}
+        reponse={reponse}
+        onReponse={vi.fn()}
+        onSuivante={vi.fn()}
+      />
+    );
+    const remplacer = poserPuisRemplacer(question(A_SAISIE, null), contexteDeTest());
+    expect(defiler).toHaveBeenCalledTimes(1);
+
+    remplacer(question(A_SAISIE, { juste: false, donnee: 'x' }));
+    expect(defiler).toHaveBeenCalledTimes(2);
+
+    remplacer(question(PLURAL.exercices[1], null));
+    expect(defiler).toHaveBeenCalledTimes(3);
+
+    remplacer(question(PLURAL.exercices[1], null));
+    expect(defiler).toHaveBeenCalledTimes(3);
+
+    // Un autre exercice sans réponse, comme au changement de famille : il se place aussi.
+    remplacer(question(A_SAISIE, null));
+    expect(defiler).toHaveBeenCalledTimes(4);
   });
 });

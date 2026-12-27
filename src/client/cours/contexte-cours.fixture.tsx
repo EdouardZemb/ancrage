@@ -212,6 +212,11 @@ export function AllerRetour(props: { children: ComponentChild }) {
   );
 }
 
+/** Les unités d'un module du cours du contexte : ses cartes, dans leurs deux sens. */
+export function unitesDe(contexte: ContexteCours, module: string): string[] {
+  return contexte.cours.unites.filter((unite) => unite.module === module).map(({ id }) => id);
+}
+
 const sur2 = (n: number): string => String(n).padStart(2, '0');
 
 /**
@@ -253,4 +258,11 @@ export function examenDeTest(n: number, note: number, jour: string): Evenement {
     appareil: APPAREIL_DE_TEST,
     v: 1,
   };
+}
+
+/** Quatre réponses justes de suite, le 10/10/2026 : les unités données sont en boîte 4, donc sûres. */
+export function sures(depart: number, ids: string[]): Evenement[] {
+  return ids.flatMap((id, n) =>
+    [0, 1, 2, 3].map((k) => reponseDeTest(depart + n * 4 + k, id, true, '2026-10-10')),
+  );
 }

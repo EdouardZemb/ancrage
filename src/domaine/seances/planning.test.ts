@@ -5,6 +5,7 @@ import type { CoursServi } from '../cours/servi.js';
 import { examenRemisDeTest, reponseDeTest } from '../evenements.fixture.js';
 import {
   departDuPlanning,
+  groupeEnCours,
   joursAvantExamen,
   lirePlanning,
   modulesFermes,
@@ -12,6 +13,7 @@ import {
   parEtape,
   planningDuCours,
   premierDeLEtapeEnCours,
+  rangementParEtape,
 } from './planning.js';
 
 /* Données factices, écrites à la main (invariant 7). */
@@ -270,17 +272,36 @@ it('par_etape_range_dans_l_ordre_des_etapes_et_garde_le_reste_a_la_fin', () => {
     ],
   };
   // La liste garde son ordre dans chaque groupe ; `m9`, qu'aucune étape ne cite, vient à la fin.
+  const [woche1, , woche2] = planning.etapes;
   const groupes = parEtape(planning, DEPART, '2030-03-10', ids(['m3', 'm9', 'm2', 'm1']));
   expect(groupes).toEqual([
-    { titre: 'Woche 1', ouverte: true, elements: ids(['m3', 'm1']) },
-    { titre: 'Woche 2', ouverte: false, elements: ids(['m2']) },
+    { etape: woche1, ouverte: true, elements: ids(['m3', 'm1']) },
+    { etape: woche2, ouverte: false, elements: ids(['m2']) },
     { ouverte: true, elements: ids(['m9']) },
   ]);
+  // Un groupe porte l'étape même du planning, pas une copie : qui range deux listes par le même
+  // planning reconnaît l'étape d'un groupe dans l'autre (U2-D6).
+  expect(groupes[0].etape).toBe(woche1);
+  expect(groupes[1].etape).toBe(woche2);
+  // Le reste n'a pas d'étape, pas même une clé vide.
+  expect('etape' in groupes[2]).toBe(false);
   // Le jour de la séance, l'étape est ouverte.
   expect(parEtape(planning, DEPART, '2030-03-11', ids(['m2']))).toEqual([
-    { titre: 'Woche 2', ouverte: true, elements: ids(['m2']) },
+    { etape: woche2, ouverte: true, elements: ids(['m2']) },
   ]);
   expect(parEtape(planning, DEPART, '2030-03-10', [])).toEqual([]);
+});
+
+it('le_rangement_par_etape_manque_sans_planning_ou_sans_element_cite', () => {
+  const liste = ids(['m1', 'm2', 'm9']);
+  expect(rangementParEtape(PLANNING_DATE, DEPART, DEPART, liste)).toEqual(
+    parEtape(PLANNING_DATE, DEPART, DEPART, liste),
+  );
+  expect(rangementParEtape(PLANNING_DATE, DEPART, DEPART, liste)?.length).toBeGreaterThan(1);
+  // Sans planning, ou quand aucune étape ne cite un élément : la liste garde son rangement.
+  expect(rangementParEtape(undefined, DEPART, DEPART, liste)).toBeUndefined();
+  expect(rangementParEtape(PLANNING_DATE, DEPART, DEPART, ids(['m9']))).toBeUndefined();
+  expect(rangementParEtape(PLANNING_DATE, DEPART, DEPART, [])).toBeUndefined();
 });
 
 it('par_etape_d_un_planning_relatif_suit_le_depart', () => {
@@ -290,24 +311,28 @@ it('par_etape_d_un_planning_relatif_suit_le_depart', () => {
   expect(groupes('2030-03-18').every(Boolean)).toBe(true);
 });
 
-it('le_premier_de_l_etape_en_cours_est_celui_de_la_derniere_etape_ouverte', () => {
+it('le_groupe_en_cours_est_celui_de_la_derniere_etape_ouverte', () => {
   const groupe = (titre: string | undefined, ouverte: boolean, liste: string[]) => ({
-    ...(titre === undefined ? {} : { titre }),
+    ...(titre === undefined
+      ? {}
+      : { etape: { titre, semaine: 1, genre: 'cours' as const, modules: liste } }),
     ouverte,
     elements: ids(liste),
   });
-  expect(
-    premierDeLEtapeEnCours([
-      groupe('Woche 0', true, ['m0']),
-      groupe('Woche 1', true, ['m1']),
-      groupe('Woche 2', true, ['m2', 'm3']),
-      groupe('Woche 3', false, ['m4']),
-      // Le reste, sans titre, n'est pas une étape.
-      groupe(undefined, true, ['m9']),
-    ]),
-  ).toEqual({ id: 'm2' });
+  const woche2 = groupe('Woche 2', true, ['m2', 'm3']);
+  const groupes = [
+    groupe('Woche 0', true, ['m0']),
+    groupe('Woche 1', true, ['m1']),
+    woche2,
+    groupe('Woche 3', false, ['m4']),
+    // Le reste, sans étape, n'est pas une étape.
+    groupe(undefined, true, ['m9']),
+  ];
+  expect(groupeEnCours(groupes)).toBe(woche2);
+  expect(premierDeLEtapeEnCours(groupes)).toEqual({ id: 'm2' });
   // Aucune étape ouverte, ou aucune étape : rien.
-  expect(premierDeLEtapeEnCours([groupe('Woche 3', false, ['m4'])])).toBeUndefined();
-  expect(premierDeLEtapeEnCours([groupe(undefined, true, ['m9'])])).toBeUndefined();
-  expect(premierDeLEtapeEnCours([])).toBeUndefined();
+  for (const sans of [[groupe('Woche 3', false, ['m4'])], [groupe(undefined, true, ['m9'])], []]) {
+    expect(groupeEnCours(sans)).toBeUndefined();
+    expect(premierDeLEtapeEnCours(sans)).toBeUndefined();
+  }
 });

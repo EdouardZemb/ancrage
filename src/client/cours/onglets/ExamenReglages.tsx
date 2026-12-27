@@ -90,7 +90,7 @@ export function Reglages(props: {
   const parEtapes = useParEtape(cours.chapitres);
   const rangees =
     parEtapes?.map((groupe) => ({
-      titre: groupe.titre ?? t.liste_autres,
+      titre: groupe.etape?.titre ?? t.liste_autres,
       chapitres: groupe.elements,
     })) ??
     divisionsDuCours(cours)

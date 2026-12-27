@@ -4,8 +4,8 @@ import { memoireDuCours } from '../../domaine/cours/servi.js';
 import {
   departDuPlanning,
   type GroupeDEtape,
-  parEtape,
   planningDuCours,
+  rangementParEtape,
 } from '../../domaine/seances/planning.js';
 import { useCours } from './contexte-cours.js';
 
@@ -39,9 +39,8 @@ export function useParEtape<T extends { id: string }>(
 ): GroupeDEtape<T>[] | undefined {
   const { aujourdhui } = useCours();
   const { planning, depart } = usePlanningDuCours();
-  return useMemo(() => {
-    if (planning === undefined) return undefined;
-    const groupes = parEtape(planning, depart, aujourdhui, elements);
-    return groupes.some((groupe) => groupe.titre !== undefined) ? groupes : undefined;
-  }, [planning, depart, aujourdhui, elements]);
+  return useMemo(
+    () => rangementParEtape(planning, depart, aujourdhui, elements),
+    [planning, depart, aujourdhui, elements],
+  );
 }

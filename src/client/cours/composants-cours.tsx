@@ -56,7 +56,7 @@ export function OptionsParEtape<T extends { id: string }>(props: {
     ));
   if (groupes === undefined) return props.sinon?.(options) ?? options(props.elements);
   return groupes.map((groupe) => (
-    <optgroup key={groupe.titre ?? ''} label={groupe.titre ?? t.liste_autres}>
+    <optgroup key={groupe.etape?.titre ?? ''} label={groupe.etape?.titre ?? t.liste_autres}>
       {options(groupe.elements)}
     </optgroup>
   ));

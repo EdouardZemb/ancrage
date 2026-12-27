@@ -5,7 +5,13 @@ import { CHAPITRE_1, CHAPITRE_2, coursServiDeTest } from '../../../domaine/cours
 import type { CoursServi } from '../../../domaine/cours/servi.js';
 import type { Evenement } from '../../../domaine/journal/evenement.js';
 import type { SensChoisi } from '../../../domaine/seances/cartes.js';
-import { contexteDeTest, rendreDansLeCours, reponseDeTest } from '../contexte-cours.fixture.js';
+import {
+  contexteDeTest,
+  rendreDansLeCours,
+  reponseDeTest,
+  sures,
+  unitesDe,
+} from '../contexte-cours.fixture.js';
 import { type ContexteCours, ContexteDuCours } from '../contexte-cours.js';
 import { TEXTES_COURS } from '../textes-cours.js';
 import { Apercu } from './Apercu.js';
@@ -30,17 +36,6 @@ const DEPART = reponseDeTest(0, 'zz000000', true, '2026-10-10');
 
 function coursAvec(champs: { planning?: unknown; memoire?: unknown } = { planning: PLAN }) {
   return { ...coursServiDeTest(), ...champs } as CoursServi;
-}
-
-function unitesDe(contexte: ContexteCours, module: string): string[] {
-  return contexte.cours.unites.filter((unite) => unite.module === module).map(({ id }) => id);
-}
-
-/** Quatre réponses justes de suite : les unités données sont en boîte 4, donc sûres. */
-function sures(depart: number, ids: string[]): Evenement[] {
-  return ids.flatMap((id, n) =>
-    [0, 1, 2, 3].map((k) => reponseDeTest(depart + n * 4 + k, id, true, '2026-10-10')),
-  );
 }
 
 function rendre(
@@ -441,12 +436,18 @@ describe('Planning', () => {
       cartes: { ...direct.preferences.cartes, sens: 'direct' },
     };
     rendreDansLeCours(<Apercu />, direct);
+    // L'aperçu range ses chapitres par étape (U2-D6) : l'en-tête de « Woche 1 », replié, porte le
+    // compte de l'étape, et sa ligne, une fois le groupe ouvert, celui du chapitre.
+    const entete = screen.getByRole('button', { name: /^Woche 1/ });
+    const deLEntete = entete.querySelector('.meta')?.textContent;
+    fireEvent.click(entete);
     const chapitre = screen
       .getAllByRole('listitem')
       .find((li) => li.textContent?.includes('Anfangskapitel'));
     const delUebersicht = /(\d+\/\d+) sicher/.exec(chapitre?.textContent ?? '')?.[1];
 
     expect(duLernplan).toBe('2/15');
+    expect(deLEntete).toBe(duLernplan);
     expect(delUebersicht).toBe(duLernplan);
   });
 

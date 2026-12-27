@@ -87,9 +87,9 @@ export function etatsDesUnites(
     const { juste, niveau } = evenement.resultat;
     const jour = jourDe(evenement.repondu_a);
     const avant = etatDe(etats, unite);
-    const dernier = derniers.get(unite);
-    const autreJour = dernier !== undefined && jour > dernier;
-    if (dernier === undefined || autreJour) derniers.set(unite, jour);
+    const dernier = derniers.get(unite) ?? jour;
+    const autreJour = jour > dernier;
+    derniers.set(unite, autreJour ? jour : dernier);
     const memoire = () => {
       const boite = juste ? Math.min(BOITE_MAX, avant.boite + 1) : 1;
       return { boite, echeance: juste ? ajouterJours(jour, leitner.intervalles[boite]) : jour };

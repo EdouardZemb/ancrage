@@ -161,6 +161,7 @@ export function horsDesRevisions(evenement: Evenement): boolean {
  */
 export function estUneFauteHaute(evenement: Evenement): boolean {
   return (
+    // Stryker disable next-line ConditionalExpression: équivalent, le résultat d'un examen n'a pas de niveau : la condition ne sert que le typage
     evenement.type === 'reponse' &&
     evenement.resultat.niveau !== undefined &&
     !evenement.resultat.juste

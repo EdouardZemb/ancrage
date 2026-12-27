@@ -201,7 +201,8 @@ export function etatsFsrs(
     let etat = ETAT_NEUF;
     jours.forEach((jour, rang) => {
       const juste = justes[rang] === true;
-      const autreJour = rang > 0 && jours[rang - 1] < jour;
+      // La première réponse n'a pas de jour d'avant : la comparaison à `undefined` est fausse.
+      const autreJour = jours[rang - 1] < jour;
       etat = apresReponse(etat, { jour, juste, niveau: niveaux[rang], autreJour }, crans, () => {
         const revue = reviserFsrs(planificateur, unite, carte, jour, juste, reglages.examen);
         carte = revue.carte;

@@ -19,7 +19,7 @@ import type { ModuleServiDe } from '../../../domaine/cours/prepare.js';
 import type { ModeDeReponse } from '../../../domaine/journal/evenement.js';
 import { reussis } from '../../../domaine/progression/statistiques.js';
 import { choisirExercice } from '../../../domaine/seances/exercices.js';
-import { ChoixDeMode } from '../composants-cours.js';
+import { ChoixDeMode, Morceaux } from '../composants-cours.js';
 import { useCours } from '../contexte-cours.js';
 import { QuestionDExercice, type ReponseDExercice } from '../questions/QuestionDExercice.js';
 import { serieCommencee } from '../seances-en-cours.js';
@@ -107,9 +107,12 @@ function ExercicesDuModule(props: { module: ModuleServiDe<'exercices'> }) {
           onChoix={(famille) => changerPreferences({ ...preferences, exercices: { famille } })}
         />
         <span class="progressline">
-          {formater(t.serie_resultat, { justes: serie.justes, faites: serie.faites })}
-          {' · '}
-          {formater(t.exercices_gekonnt, { n: acquis, total: exercices.length })}
+          <Morceaux
+            morceaux={[
+              formater(t.serie_resultat, { justes: serie.justes, faites: serie.faites }),
+              formater(t.exercices_gekonnt, { n: acquis, total: exercices.length }),
+            ]}
+          />
         </span>
       </div>
 

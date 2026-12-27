@@ -326,7 +326,9 @@ describe('Heute, les rebelles', () => {
       dues: attendu.dues,
       neues: attendu.boites[0],
     });
-    expect(screen.getByText(ligne)).toBeTruthy();
+    // La ligne est faite de morceaux insécables : c'est son texte entier qui se lit.
+    const lignes = [...document.querySelectorAll('li.chap .meta')].map((m) => m.textContent);
+    expect(lignes).toContain(ligne);
     // Alors que le compte du jour, lui, a écarté Herz.
     expect(compteDuJour()).toBe('0');
   });

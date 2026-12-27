@@ -15,7 +15,7 @@ import type { ModuleServiDe } from '../../../domaine/cours/prepare.js';
 import type { ModeDeReponse } from '../../../domaine/journal/evenement.js';
 import { reussis } from '../../../domaine/progression/statistiques.js';
 import { choisirMot } from '../../../domaine/seances/mots.js';
-import { ChoixDeMode } from '../composants-cours.js';
+import { ChoixDeMode, Morceaux } from '../composants-cours.js';
 import { useCours } from '../contexte-cours.js';
 import type { Preferences } from '../preferences.js';
 import { QuestionMot, type TacheDeMot, tacheDeMot } from '../questions/QuestionMot.js';
@@ -106,9 +106,12 @@ function MotsDuModule(props: { module: ModuleServiDe<'morphologie'> }) {
           }
         />
         <span class="progressline">
-          {formater(t.serie_resultat, { justes: serie.justes, faites: serie.faites })}
-          {' · '}
-          {formater(t.mots_geschafft, { n: motsReussis, total: module.mots.length })}
+          <Morceaux
+            morceaux={[
+              formater(t.serie_resultat, { justes: serie.justes, faites: serie.faites }),
+              formater(t.mots_geschafft, { n: motsReussis, total: module.mots.length }),
+            ]}
+          />
         </span>
       </div>
 

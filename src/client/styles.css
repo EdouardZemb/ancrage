@@ -1012,6 +1012,11 @@ body.dans-un-cours .retour-cours::after,
   color: var(--muted);
 }
 
+/* Les nombres de l'aperçu sont des compteurs : 14 px (U2-D22). Les autres `.meta` ne changent pas. */
+.meta.nombres {
+  font-size: 0.875rem;
+}
+
 /*
  * La ligne qui ouvre (U2-D4). Son bouton d'ouverture n'est pas positionné : sa zone à toucher,
  * `::after`, se mesure à la ligne (`.chap`, ou un résultat de la recherche), qui en est le repère,
@@ -1162,9 +1167,10 @@ body.dans-un-cours .retour-cours::after,
   font-size: 0.92rem;
 }
 
+/* Un compteur se lit d'un coup d'œil : 14 px (U2-D22). */
 .progressline,
 .examenline {
-  font: 500 0.8rem var(--f-mono);
+  font: 500 0.875rem var(--f-mono);
   color: var(--muted);
 }
 
@@ -1221,7 +1227,7 @@ progress.avance {
 }
 
 .kind {
-  font: 700 0.72rem var(--f-mono);
+  font: 700 0.75rem var(--f-mono);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--accent);
@@ -2071,7 +2077,7 @@ p.muted > .linkbtn {
   display: grid;
   grid-template-columns: repeat(14, 1fr);
   gap: 4px;
-  font: 500 0.65rem var(--f-mono);
+  font: 500 0.75rem var(--f-mono);
   color: var(--muted);
   text-align: center;
 }

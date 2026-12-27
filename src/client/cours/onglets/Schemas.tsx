@@ -13,7 +13,7 @@ import type { ModuleServiDe } from '../../../domaine/cours/prepare.js';
 import type { ModeDeReponse } from '../../../domaine/journal/evenement.js';
 import { reussis } from '../../../domaine/progression/statistiques.js';
 import { tacheDeSchema } from '../../../domaine/seances/schemas.js';
-import { OptionsParEtape } from '../composants-cours.js';
+import { Morceaux, OptionsParEtape } from '../composants-cours.js';
 import { useCours } from '../contexte-cours.js';
 import { DessinSchema } from '../DessinSchema.js';
 import type { Preferences } from '../preferences.js';
@@ -122,9 +122,14 @@ function SchemaChoisi(props: { schema: ModuleServiDe<'schema'> }) {
           <option value="lernen">{t.schemas_lernansicht}</option>
         </select>
         <span class="progressline">
-          {mode !== 'lernen' &&
-            `${formater(t.serie_resultat, { justes: serie.justes, faites: serie.faites })} · `}
-          {acquis}
+          <Morceaux
+            morceaux={[
+              ...(mode !== 'lernen'
+                ? [formater(t.serie_resultat, { justes: serie.justes, faites: serie.faites })]
+                : []),
+              acquis,
+            ]}
+          />
         </span>
       </div>
       <p class="muted" style={{ fontSize: '.88rem' }}>

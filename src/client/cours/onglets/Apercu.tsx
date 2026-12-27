@@ -30,7 +30,14 @@ import {
   rangementParEtape,
 } from '../../../domaine/seances/planning.js';
 import { chapitreDeLEtape } from '../../../domaine/seances/semestre.js';
-import { Avancement, Barre, COULEUR_DES_BOITES, enGras, Ouvrir } from '../composants-cours.js';
+import {
+  Avancement,
+  Barre,
+  COULEUR_DES_BOITES,
+  enGras,
+  Morceaux,
+  Ouvrir,
+} from '../composants-cours.js';
 import { useCours } from '../contexte-cours.js';
 import {
   CLE_REBELLES_REPONDUS,
@@ -121,13 +128,15 @@ function LigneDeChapitre(props: { chapitre: Chapitre; avecUnit: boolean; plein?:
           </>
         )}
         <br />
-        <span class="meta">
-          {formater(t.apercu_chapitre, {
-            sures: st.sures,
-            total: st.total,
-            dues: st.dues,
-            neues: st.boites[0],
-          })}
+        <span class="meta nombres">
+          <Morceaux
+            morceaux={formater(t.apercu_chapitre, {
+              sures: st.sures,
+              total: st.total,
+              dues: st.dues,
+              neues: st.boites[0],
+            }).split(' · ')}
+          />
         </span>
       </span>
       <Ouvrir nom={t.apercu_lernen} plein={plein} ouvrir={() => ouvrirLesCartes(chapitre.id)} />
@@ -147,7 +156,7 @@ function LigneDExercice(props: { exercice: AutreExercice }) {
       <span class="title">
         {exercice.nom}
         <br />
-        <span class="meta">
+        <span class="meta nombres">
           {[exercice.sousTitre, `${exercice.faits}/${exercice.total}`]
             .filter((morceau) => morceau !== undefined && morceau !== '')
             .join(' · ')}
@@ -192,7 +201,7 @@ function GroupeDeChapitres(props: {
           onClick={basculer}
         >
           <span class="title">{titre}</span>
-          <span class="meta">
+          <span class="meta nombres">
             {sures}/{total}
           </span>
           {/* Ce que compte le chiffre, pour qui ne voit pas les lignes : hors de l'écran. */}

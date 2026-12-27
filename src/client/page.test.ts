@@ -81,3 +81,49 @@ it('pendant_le_focus_du_clavier_la_barre_d_onglets_n_a_plus_de_masque', () => {
     STYLES.indexOf('.tabs[data-estompe="debut fin"] {'),
   );
 });
+
+it('aucune_taille_de_texte_ne_descend_sous_12_px_hors_du_numero_d_un_repere', () => {
+  // Chaque taille qu'écrit la feuille, par `font` ou par `font-size`, en `rem` (16 px) ou en
+  // pixels ; d'un `clamp`, toutes ses bornes. Le numéro d'un repère de schéma est la seule sous
+  // 12 px : il se compte en unités de son dessin, pas en pixels de l'écran (U2-D22, U2-D23).
+  const declarations = [...STYLES.matchAll(/^\s*(font(?:-size)?:[^;]*;)/gm)].map(([, d]) => d);
+  expect(declarations.length).toBeGreaterThan(70);
+  const petites = declarations.filter((declaration) =>
+    [...declaration.matchAll(/(\d*\.?\d+)(rem|px)/g)].some(
+      ([, nombre, unite]) => Number(nombre) * (unite === 'rem' ? 16 : 1) < 12,
+    ),
+  );
+  expect(petites).toStrictEqual(['font: 700 10px var(--f-mono);']);
+  // Une taille écrite autrement échapperait à ce compte : la feuille n'emploie que `rem` et `px`,
+  // et `vw` entre les deux bornes d'un `clamp`. Ni `em`, ni `pt`, ni `%`, ni mot-clé.
+  const horsMesure = declarations.filter((declaration) => {
+    const sansVariables = declaration.replace(/var\([^)]*\)/g, '');
+    const unites = [...sansVariables.matchAll(/\d([a-z%]+)/g)].map(([, unite]) => unite);
+    return (
+      /\b(?:x{1,2}-small|small|smaller)\b/.test(sansVariables) ||
+      unites.some(
+        (unite) =>
+          unite !== 'rem' && unite !== 'px' && !(unite === 'vw' && declaration.includes('clamp(')),
+      )
+    );
+  });
+  expect(horsMesure).toStrictEqual([]);
+});
+
+it('un_compteur_n_a_qu_une_taille_et_elle_fait_14_px', () => {
+  // Onze écrans portent `.progressline` : une seule règle lui donne sa taille, 0,875 rem, avec la
+  // ligne de l'examen ; les nombres de l'aperçu ont la leur, de même taille (U2-D22).
+  const sansCommentaires = STYLES.replace(/\/\*[\s\S]*?\*\//g, '');
+  const regles = [...sansCommentaires.matchAll(/\n([^{}\n][^{}]*?)\s*\{([^}]*)\}/g)]
+    .map(([, selecteur, corps]) => ({ selecteur: selecteur.replace(/\s+/g, ' '), corps }))
+    .filter(({ corps }) => /^\s*font(?:-size)?:/m.test(corps));
+  const tailles = (nom: string) =>
+    regles
+      .filter(({ selecteur }) => selecteur.includes(nom))
+      .map(({ selecteur, corps }) => [selecteur, /^\s*(font(?:-size)?:[^;]*;)/m.exec(corps)?.[1]]);
+  expect(tailles('.progressline')).toStrictEqual([
+    ['.progressline, .examenline', 'font: 500 0.875rem var(--f-mono);'],
+  ]);
+  expect(tailles('.examenline')).toStrictEqual(tailles('.progressline'));
+  expect(tailles('.nombres')).toStrictEqual([['.meta.nombres', 'font-size: 0.875rem;']]);
+});

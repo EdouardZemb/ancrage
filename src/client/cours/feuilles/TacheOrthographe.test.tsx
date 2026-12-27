@@ -33,6 +33,8 @@ describe('TacheOrthographe', () => {
     expect(champs).toHaveLength(2);
     for (const champ of champs) {
       expect(champ.getAttribute('autocapitalize')).toBe('off');
+      // Chaque champ nomme la touche du clavier du téléphone qui vérifie (U2-D16).
+      expect(champ.getAttribute('enterkeyhint')).toBe('done');
     }
   });
 

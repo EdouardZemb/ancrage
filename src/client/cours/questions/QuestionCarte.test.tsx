@@ -108,6 +108,18 @@ describe('QuestionCarte', () => {
     expect(onReponse).toHaveBeenCalledWith(true, 'corrigee');
   });
 
+  it('le_champ_d_une_carte_a_saisir_nomme_la_touche_qui_verifie', () => {
+    // Là où le clavier du téléphone recouvre « Prüfen », sa touche de validation vérifie (U2-D16).
+    rendreDansLeCours(<Posee unite={HERZ_INVERSE} saisie onReponse={vi.fn()} />, contexteDeTest());
+    const champ = screen.getByLabelText(t.cartes_saisie_etiquette);
+    expect(champ.getAttribute('enterkeyhint')).toBe('done');
+
+    // La touche envoie le formulaire du champ, comme Entrée : la saisie est jugée.
+    fireEvent.input(champ, { target: { value: 'Xyz' } });
+    fireEvent.submit(champ.closest('form') as HTMLFormElement);
+    expect(screen.getByText(t.cartes_fausse)).toBeTruthy();
+  });
+
   it('une_saisie_fausse_puis_suivante_repond_faux', () => {
     const onReponse = vi.fn();
     rendreDansLeCours(

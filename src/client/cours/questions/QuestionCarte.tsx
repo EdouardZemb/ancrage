@@ -200,7 +200,10 @@ export function QuestionCarte(props: {
   );
 }
 
-/** Le champ où l'on tape le terme, et son bouton (H:1768-1770). */
+/**
+ * Le champ où l'on tape le terme, et son bouton (H:1768-1770). Le champ nomme la touche de
+ * validation du clavier d'un téléphone, qui envoie le formulaire comme Entrée (U2-D16).
+ */
 function SaisieDuTerme(props: { onVerifier(saisie: string): void }) {
   const { t } = useCours();
   const focus = useFocusAuMontage();
@@ -222,6 +225,7 @@ function SaisieDuTerme(props: { onVerifier(saisie: string): void }) {
           placeholder={t.cartes_saisie_modele}
           spellcheck={false}
           autocapitalize="off"
+          enterkeyhint="done"
         />
         <button type="submit" class="small-btn">
           {t.cartes_verifier}

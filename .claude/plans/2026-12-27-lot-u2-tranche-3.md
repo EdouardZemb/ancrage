@@ -298,12 +298,13 @@ Plan maître : `.claude/plans/2026-12-27-lot-u2.md`
 
 ### Tâche 2 : la déclaration du clavier (U2-D16)
 
-- [ ] Tests d'abord : la page déclare `interactive-widget=resizes-content` ; le champ d'une carte,
+- [x] Tests d'abord : la page déclare `interactive-widget=resizes-content` ; le champ d'une carte,
       celui d'un exercice et d'une tâche de fiche, et celui de l'examen nomment la touche de
       validation ; Entrée envoie toujours chaque formulaire.
-- [ ] Le code, dans `src/client/index.html`, `QuestionCarte.tsx`, `composants-cours.tsx` et
-      `Examen.tsx`.
-- [ ] `lint`, `types`, `test`, `build`, `e2e`, `e2e:mise-a-jour`.
+- [x] Le code, dans `src/client/index.html`, `QuestionCarte.tsx`, `composants-cours.tsx` et
+      `Examen.tsx`. Le champ de l'examen, dont l'envoi passe à la question suivante, nomme la
+      touche « suite » ; les autres, « terminé ».
+- [x] `lint`, `types`, `test`, `build`, `e2e`, `e2e:mise-a-jour`.
 - [ ] Relire le diff contre U2-D16, par une autre session ; corriger ; la CI verte, puis la fusion.
 
 ### Tâche 3 : la barre de réponse, sa place gardée et le second toucher (U2-D13, U2-D14, U2-D15)

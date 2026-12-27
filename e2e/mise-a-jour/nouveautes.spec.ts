@@ -6,19 +6,21 @@
  * Il tourne avec les tests des deux versions (`pnpm e2e:mise-a-jour`), sur son compte et sa base.
  */
 import { expect } from '@playwright/test';
-import Database from 'better-sqlite3';
+import { TEXTES_COURS } from '../../src/client/cours/textes-cours.js';
 import { NOUVEAUTES } from '../../src/client/nouveautes.js';
 import { textes } from '../../src/client/textes.js';
+import { ouvrirOnglet } from '../aide-cours.js';
 import { test } from '../aide-csp.js';
 import { pageControlee } from '../aide-hors-ligne.js';
 import { sansDefilementHorizontal } from '../aide-mise-en-page.js';
 import type { VersionServie } from './aide-versions.js';
-import { compteNeufSurHeute } from './compte-neuf.js';
+import { compteNeufSurHeute, encartSousLaBarreDOnglets, vieillirLeCompte } from './compte-neuf.js';
 
 // Les écrans en allemand, comme sur le téléphone de l'apprenante.
 test.use({ locale: 'de-DE' });
 
 const de = textes.de;
+const deCours = TEXTES_COURS.de;
 
 let serveur: VersionServie | undefined;
 
@@ -36,27 +38,39 @@ test('un_compte_d_avant_la_mise_a_jour_voit_les_nouveautes_une_fois', async ({ p
   await expect(onglets).toBeVisible();
   await expect(encart).toHaveCount(0);
 
+  // Un petit téléphone, et un onglet dont la question se tape : l'onglet des exercices tire la
+  // sienne au hasard, sauf dans la famille dont toutes les questions se tapent.
+  await page.setViewportSize({ width: 360, height: 640 });
+  await ouvrirOnglet(page, 'exercices');
+  await page.getByLabel(deCours.choix_exercice).selectOption('plural');
+  const champ = page.getByLabel(deCours.exercices_antwort);
+  // Sans encart, le champ prend le focus dès l'affichage.
+  await expect(champ).toBeFocused();
+
   // Le compte devient celui d'une personne d'avant la mise à jour.
-  const base = new Database(fichier);
-  base.prepare("UPDATE personne SET cree_le = '2026-10-12T08:00:00.000Z'").run();
-  base.close();
-  await page.evaluate(() => {
-    for (const cle of Object.keys(localStorage)) {
-      if (cle.startsWith('ancrage.nouveautes.')) localStorage.removeItem(cle);
-    }
-  });
+  await vieillirLeCompte(page, fichier);
 
   await pageControlee(page);
   await page.reload();
   await expect(encart).toBeVisible();
+  // L'encart ouvert, rien ne déplace la page (U2-D3) : le champ est là, sans le focus, et la page
+  // est en haut. L'encart est sous la barre d'onglets, court : le début de l'onglet se voit (U2-D2).
+  await expect(champ).toBeVisible();
+  await expect(champ).not.toBeFocused();
+  const barreAvant = await encartSousLaBarreDOnglets(page, encart);
+  // De même sur un onglet sans question.
+  await ouvrirOnglet(page, 'apercu');
+  expect(await encartSousLaBarreDOnglets(page, encart)).toBe(barreAvant);
+  await ouvrirOnglet(page, 'exercices');
+  await expect(champ).not.toBeFocused();
   await sansDefilementHorizontal(page);
   const compris = encart.getByRole('button', { name: de.nouveautes_compris });
   // Une cible de 44 px au moins, pour le pouce.
   expect((await compris.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
 
-  // La suite, repliée si la version a plus de trois lignes : dépliée d'un toucher, elle tient dans la
-  // largeur (A1-D9).
-  if ((NOUVEAUTES.at(-1)?.lignes.de.length ?? 0) > 3) {
+  // La suite, repliée dès que la version a plus d'une ligne : dépliée d'un toucher, elle tient dans
+  // la largeur (A1-D9, U2-D2).
+  if ((NOUVEAUTES.at(-1)?.lignes.de.length ?? 0) > 1) {
     const repliee = encart.locator('details li').first();
     await expect(repliee).toBeHidden();
     const deplier = encart.locator('summary');
@@ -75,8 +89,14 @@ test('un_compte_d_avant_la_mise_a_jour_voit_les_nouveautes_une_fois', async ({ p
   await context.setOffline(true);
   await page.reload();
   await expect(encart).toBeVisible();
+  await expect(champ).not.toBeFocused();
+  // Hors ligne, le bandeau de la session est au-dessus du cours : la barre se mesure de nouveau.
+  const barreHorsLigne = await encartSousLaBarreDOnglets(page, encart);
   await compris.tap();
   await expect(encart).toHaveCount(0);
+  // L'encart refermé, le champ prend le focus, et la barre d'onglets n'a pas bougé.
+  await expect(champ).toBeFocused();
+  expect((await onglets.boundingBox())?.y, "haut de la barre d'onglets").toBe(barreHorsLigne);
   await page.reload();
   await expect(onglets).toBeVisible();
   await expect(encart).toHaveCount(0);

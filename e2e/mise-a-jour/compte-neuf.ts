@@ -3,7 +3,8 @@
  * compte à eux : le lien du propriétaire ne sert qu'une fois, et la suite principale consomme le
  * sien pour son parcours de compte. Une seule copie du bloc, que jscpd refuserait recopié.
  */
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page, test } from '@playwright/test';
+import Database from 'better-sqlite3';
 import { type Langue, textes } from '../../src/client/textes.js';
 import { ajouterAuthentificateur } from '../aide-webauthn.js';
 import { lienDuProprietaire } from '../amorcage.js';
@@ -43,4 +44,46 @@ export async function compteNeufSurHeute(
     throw erreur;
   }
   return serveur;
+}
+
+/**
+ * Le compte devient celui d'une personne d'avant la mise à jour : vieilli dans la base, et sans
+ * marque des nouveautés sur l'appareil. L'encart se montre au chargement suivant.
+ */
+export async function vieillirLeCompte(page: Page, base: string): Promise<void> {
+  const ouverte = new Database(base);
+  ouverte.prepare("UPDATE personne SET cree_le = '2026-10-12T08:00:00.000Z'").run();
+  ouverte.close();
+  await page.evaluate(() => {
+    for (const cle of Object.keys(localStorage)) {
+      if (cle.startsWith('ancrage.nouveautes.')) localStorage.removeItem(cle);
+    }
+  });
+}
+
+/**
+ * La place de l'encart des nouveautés d'un cours (U2-D2), mesurée dans la fenêtre : la page est en
+ * haut, l'encart est sous la barre d'onglets, son bouton et le début de l'onglet sont dans l'écran.
+ * Rend le haut de la barre d'onglets, pour le comparer une fois l'encart refermé.
+ */
+export async function encartSousLaBarreDOnglets(page: Page, encart: Locator): Promise<number> {
+  const hauteur = page.viewportSize()?.height ?? 0;
+  expect(await page.evaluate(() => window.scrollY), 'défilement de la page').toBe(0);
+  const barre = await page.getByRole('tablist').boundingBox();
+  const boite = await encart.boundingBox();
+  const bouton = await encart.getByRole('button').boundingBox();
+  const onglet = await page.locator('#onglet-courant').boundingBox();
+  test.info().annotations.push({
+    type: "place de l'encart des nouveautés",
+    description: JSON.stringify({ hauteur, barre, boite, bouton, onglet }),
+  });
+  expect(boite?.y ?? 0, "haut de l'encart").toBeGreaterThanOrEqual(
+    (barre?.y ?? 0) + (barre?.height ?? 0),
+  );
+  expect(
+    (bouton?.y ?? hauteur) + (bouton?.height ?? 0),
+    'bas du bouton de l’encart',
+  ).toBeLessThanOrEqual(hauteur);
+  expect(onglet?.y ?? hauteur, "haut de l'onglet").toBeLessThan(hauteur);
+  return barre?.y ?? -1;
 }

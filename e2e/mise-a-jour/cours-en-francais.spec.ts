@@ -15,11 +15,12 @@ import { cpSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, type Page } from '@playwright/test';
 import { TEXTES_COURS } from '../../src/client/cours/textes-cours.js';
+import { textes } from '../../src/client/textes.js';
 import { ouvrirOnglet } from '../aide-cours.js';
 import { test } from '../aide-csp.js';
-import { enTeteDuCoursEnUneLigne } from '../aide-mise-en-page.js';
+import { enTeteDuCoursEnUneLigne, sansDefilementHorizontal } from '../aide-mise-en-page.js';
 import { DOSSIER_DU_DEPOT, type VersionServie } from './aide-versions.js';
-import { compteNeufSurHeute } from './compte-neuf.js';
+import { compteNeufSurHeute, encartSousLaBarreDOnglets, vieillirLeCompte } from './compte-neuf.js';
 
 test.use({ locale: 'fr-FR' });
 
@@ -101,5 +102,16 @@ test('un_cours_en_francais_s_affiche_en_francais', async ({ page }) => {
     // « Chercher » et « Compte » sont plus longs que « Suchen » et « Konto » (U2-D1).
     await enTeteDuCoursEnUneLigne(page);
     await enTeteDuCoursEnUneLigne(page, 320);
+  });
+
+  await test.step('6. l’encart des nouveautés tient à 320 px, en français', async () => {
+    // La plus petite largeur et la langue la plus longue : « Compris » reste dans l'écran (U2-D2).
+    await vieillirLeCompte(page, test.info().outputPath('ancrage.sqlite'));
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.reload();
+    const encart = page.getByRole('region', { name: textes.fr.nouveautes_titre });
+    await expect(encart).toBeVisible();
+    await encartSousLaBarreDOnglets(page, encart);
+    await sansDefilementHorizontal(page);
   });
 });

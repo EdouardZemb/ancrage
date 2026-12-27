@@ -175,20 +175,20 @@ Plan maître : `.claude/plans/2026-12-27-lot-u2.md`
 
 ### Tâche 3 : l'encart court, et jamais sauté (U2-D2, U2-D3)
 
-- [ ] Tests d'abord, dans `src/client/EncartNouveautes.test.tsx` : dans un cours, une ligne montrée et
+- [x] Tests d'abord, dans `src/client/EncartNouveautes.test.tsx` : dans un cours, une ligne montrée et
       les autres repliées ; à l'accueil, trois. Dans les tests des cartes, des exercices, de l'examen,
       de la recherche et du plan : encart ouvert, le champ ne prend pas le focus et le plan ne défile
       pas ; `le_champ_prend_le_focus_quand_l_encart_se_ferme`.
-- [ ] L'écran du cours tient l'état de l'encart, le rend sous la barre d'onglets, et le passe au
+- [x] L'écran du cours tient l'état de l'encart, le rend sous la barre d'onglets, et le passe au
       contexte ; les quatre champs et le plan le lisent.
-- [ ] Bout en bout, dans `e2e/mise-a-jour/nouveautes.spec.ts`, à 360 × 640, d'abord vu échouer : la
+- [x] Bout en bout, dans `e2e/mise-a-jour/nouveautes.spec.ts`, à 360 × 640, d'abord vu échouer : la
       famille d'exercices à taper choisie, encart ouvert, le champ n'a pas le focus, la page est en
       haut, la barre d'onglets est à sa place et le début de l'onglet est dans l'écran ; l'encart
       refermé, le champ a le focus et la barre n'a pas bougé. La même mesure sur un onglet sans
       question. Dans `e2e/mise-a-jour/cours-en-francais.spec.ts`, à 320 px : « Compris » dans l'écran.
-- [ ] Les textes : les commentaires de `src/client/nouveautes.ts` et de `src/domaine/nouveautes.ts` qui
+- [x] Les textes : les commentaires de `src/client/nouveautes.ts` et de `src/domaine/nouveautes.ts` qui
       disent les trois lignes en tête.
-- [ ] `lint`, `types`, `duplication`, `test`, `build`, `e2e`, `e2e:mise-a-jour`.
+- [x] `lint`, `types`, `duplication`, `test`, `build`, `e2e`, `e2e:mise-a-jour`.
 - [ ] Relire le diff contre les deux critères de l'issue et contre U2-D2 et U2-D3, par une autre
       session ; corriger ; la CI verte, puis la fusion. La PR déclare un écart : le reste des
       nouveautés se déplie sur place, là où l'issue dit « un lien ».

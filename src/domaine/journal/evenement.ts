@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { FORMAT_IDENTIFIANT } from '../contenu/identifiants.js';
+import { NIVEAUX_HAUTS, type NiveauHaut } from '../niveaux.js';
 import { estDateIso, horodatage, joursEntre } from './temps.js';
 
 /*
@@ -74,6 +75,11 @@ export interface ResultatReponse {
   juste: boolean;
   /** Absent des réponses d'avant l'ADR-0013, et de toute réponse que l'appareil n'a pas qualifiée. */
   mode?: ModeDeReponse;
+  /**
+   * Le niveau de la question posée (ADR-0020), quand elle est au-dessus de la définition. Absent : la
+   * définition, donc toute réponse d'avant. Cette version l'accepte et ne l'émet pas (invariant 8).
+   */
+  niveau?: NiveauHaut;
 }
 
 export interface ResultatExamen {
@@ -196,6 +202,7 @@ const commun = {
 const resultatReponse = z.strictObject({
   juste: z.boolean(),
   mode: z.enum(MODES_DE_REPONSE).optional(),
+  niveau: z.enum(NIVEAUX_HAUTS).optional(),
 });
 
 const resultatExamen = z

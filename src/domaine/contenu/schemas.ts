@@ -99,6 +99,41 @@ const distracteursDeCarte = z
     error: 'Attendu recto, verso ou les deux.',
   });
 
+const aideDeCarte = texteDeCarte.max(LONGUEUR_MAXIMALE_D_UNE_AIDE, {
+  error: `L'aide dépasse ${LONGUEUR_MAXIMALE_D_UNE_AIDE} caractères.`,
+});
+
+const liens = z.array(identifiant).min(1, { error: 'La liste est vide.' });
+
+const communDeQuestion = {
+  id: identifiant,
+  question: texteDeCarte,
+  aide: aideDeCarte.optional(),
+  emploie: liens.optional(),
+};
+
+const POINTS_MINIMUM = 2;
+
+/** Une question d'un niveau haut (ADR-0020) : une réponse à juger, ou des points à cocher. */
+const questionDeCarte = z.discriminatedUnion(
+  'niveau',
+  [
+    z.strictObject({
+      ...communDeQuestion,
+      niveau: z.literal('discerner'),
+      reponse: texteDeCarte,
+    }),
+    z.strictObject({
+      ...communDeQuestion,
+      niveau: z.enum(['expliquer', 'transferer']),
+      points: z
+        .array(texteDeCarte)
+        .min(POINTS_MINIMUM, { error: `Attendu au moins ${POINTS_MINIMUM} points.` }),
+    }),
+  ],
+  { error: 'Niveau inconnu : attendu « discerner », « expliquer » ou « transferer ».' },
+);
+
 const carte = z
   .strictObject({
     id: identifiant,
@@ -109,14 +144,11 @@ const carte = z
       .array(z.string().min(1, { error: 'Le texte est vide.' }))
       .min(1, { error: 'La liste est vide.' })
       .optional(),
-    aide: texteDeCarte
-      .max(LONGUEUR_MAXIMALE_D_UNE_AIDE, {
-        error: `L'aide dépasse ${LONGUEUR_MAXIMALE_D_UNE_AIDE} caractères.`,
-      })
-      .optional(),
+    aide: aideDeCarte.optional(),
     confondu_avec: identifiant.optional(),
     distracteurs: distracteursDeCarte.optional(),
-    emploie: z.array(identifiant).min(1, { error: 'La liste est vide.' }).optional(),
+    emploie: liens.optional(),
+    questions: z.array(questionDeCarte).min(1, { error: 'La liste est vide.' }).optional(),
     ...etatFacultatif,
   })
   .superRefine(controlerStatut);

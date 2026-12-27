@@ -20,11 +20,43 @@ cartes:
     recto: "dünsten"
     verso: "in wenig Brühe sanft garen"
     emploie: ["p2e39sd4"]
+    questions:
+      - id: "1t1v321y"
+        niveau: "discerner"
+        question: "Die Rüebli schwimmen in sprudelndem Wasser. Dünstest du sie?"
+        reponse: "Nein: Dünsten braucht nur wenig Flüssigkeit und eine sanfte Hitze."
+      - id: "7w59zc10"
+        niveau: "transferer"
+        question: "Dein Lauch ist beim Dünsten angebrannt. Was machst du nächstes Mal anders?"
+        points:
+          - "die Hitze kleiner stellen"
+          - "rechtzeitig etwas Brühe nachgiessen"
+          - "den Deckel aufsetzen, damit der Dampf bleibt"
   - id: "jhv7tnjb"
     type: "t"
     recto: "schmoren"
     verso: "kräftig anbraten und dann zugedeckt garen"
     emploie: ["q14fsvzw", "jdd4axcc"]
+    questions:
+      - id: "w33medk7"
+        niveau: "discerner"
+        question: "Ein Braten gart drei Stunden zugedeckt, aber ohne Anbraten. Ist das geschmort?"
+        reponse: "Nein: Zum Schmoren gehört zuerst das kräftige Anbraten."
+      - id: "j6by0cpn"
+        niveau: "expliquer"
+        question: "Warum wird ein zähes Stück Fleisch beim Schmoren zart?"
+        points:
+          - "das lange, sanfte Garen löst das Bindegewebe"
+          - "der Deckel hält Dampf und Saft im Topf"
+        aide: "Denk an die Zeit und an den Deckel."
+      - id: "p7g7qdbv"
+        niveau: "transferer"
+        question: "Du hast nur eine Pfanne ohne Deckel und einen Ofen. Wie schmorst du trotzdem?"
+        points:
+          - "das Fleisch in der Pfanne kräftig anbraten"
+          - "etwas Flüssigkeit zugeben"
+          - "die Pfanne mit Alufolie oder einem Blech schliessen"
+        emploie: ["jdd4axcc"]
   - id: "b84vqc1e"
     type: "t"
     recto: "abschmecken"

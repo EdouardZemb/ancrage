@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 import { absenceDeTest, reponseDeTest } from '../evenements.fixture.js';
+import { NIVEAUX_HAUTS } from '../niveaux.js';
 import {
   comparerPositions,
   creerIdEvenement,
@@ -131,6 +132,25 @@ it('le_mode_d_une_reponse_est_facultatif_et_ferme', () => {
   ]);
   // Le format n'a pas changé : un serveur d'avant refuserait tout autre `v`.
   expect(accepte(reponse({ v: 2, resultat: { juste: true, mode: 'saisie' } }))).toBe(false);
+});
+
+it('le_niveau_d_une_reponse_est_facultatif_et_ferme', () => {
+  expect(NIVEAUX_HAUTS).toEqual(['discerner', 'expliquer', 'transferer']);
+  // Absent, c'est la définition : la clé ne s'invente pas.
+  expect(schemaEvenement.parse(REPONSE)).toEqual(REPONSE);
+  for (const niveau of NIVEAUX_HAUTS) {
+    const evenement = reponse({ resultat: { juste: true, mode: 'montree', niveau } });
+    expect(schemaEvenement.parse(evenement)).toEqual(evenement);
+  }
+  toutRefuse([
+    [
+      'la définition, qui ne s’écrit pas',
+      reponse({ resultat: { juste: true, niveau: 'retenir' } }),
+    ],
+    ['un niveau inconnu', reponse({ resultat: { juste: true, niveau: 'savoir' } })],
+    ['un niveau en nombre', reponse({ resultat: { juste: true, niveau: 2 } })],
+    ["un niveau dans le résultat d'un examen", examen({ niveau: 'expliquer' })],
+  ]);
 });
 
 it('une_reponse_pretest_est_acceptee_et_conservee_juste_comme_fausse', () => {

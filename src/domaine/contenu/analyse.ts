@@ -483,6 +483,13 @@ function resoudreCartes(
         'Type de carte inconnu : absent de types_de_carte dans cours.yaml.',
       );
     }
+    carte.questions?.forEach((question, n) => {
+      const lieu = `cartes[${rang}].questions[${n}]`;
+      noterIdentifiant(analyse, question.id, fichier, `${lieu}.id`);
+      if ('points' in question && aDesDoublons(question.points.map(canonique))) {
+        signaler(analyse, fichier, `${lieu}.points`, 'Points en double.');
+      }
+    });
     return {
       id: carte.id,
       type: carte.type,
@@ -493,6 +500,7 @@ function resoudreCartes(
       ...(carte.confondu_avec === undefined ? {} : { confonduAvec: carte.confondu_avec }),
       ...(carte.distracteurs === undefined ? {} : { distracteurs: carte.distracteurs }),
       ...(carte.emploie === undefined ? {} : { emploie: carte.emploie }),
+      ...(carte.questions === undefined ? {} : { questions: carte.questions }),
       ...etatHerite(carte, parent),
     };
   });

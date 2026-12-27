@@ -7,6 +7,7 @@
 import * as z from 'zod';
 import { FORMAT_IDENTIFIANT } from './contenu/identifiants.js';
 import type { Module, Tache } from './contenu/modele.js';
+import { lignesDeReponse } from './contenu/questions-de-carte.js';
 
 /** Les motifs, dans l'ordre où l'écran les propose. On en ajoute, on n'en renomme pas. Un motif
  * ajouté entre au serveur une version avant l'écran : un serveur qui l'ignore répond 400, et le
@@ -71,7 +72,10 @@ function lignesDeLaTache(tache: Tache): Ligne[] {
 function lignesDuModule(module: Module): Ligne[] {
   switch (module.type) {
     case 'cartes':
-      return module.cartes.map(({ id, recto, verso }) => [id, recto, verso]);
+      return module.cartes.flatMap(({ id, recto, verso, questions = [] }): Ligne[] => [
+        [id, recto, verso],
+        ...questions.map((q): Ligne => [q.id, q.question, lignesDeReponse(q).join(' · ')]),
+      ]);
     case 'morphologie':
       return module.mots.map(({ id, mot, sens }) => [id, mot, sens]);
     case 'schema':

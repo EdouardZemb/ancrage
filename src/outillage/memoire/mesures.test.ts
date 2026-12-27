@@ -8,6 +8,7 @@ import {
   estActive,
   MINIMUM_D_UNE_CASE,
   mesures,
+  reponsesDansLaFenetre,
   reussiteObservee,
   sommerMesures,
 } from './mesures.js';
@@ -285,4 +286,62 @@ test('les_fautes_par_module_s_additionnent_indice_par_indice_meme_de_longueurs_d
     { ...vide, fautesParModule: { a: [10] } },
   ]);
   expect(somme.fautesParModule).toEqual({ a: [11, 2, 3], b: [4], c: [5, 1] });
+});
+
+/** Le petit journal, puis deux réponses hautes à A et une définition. */
+function journalMonte(): Evenement[] {
+  const haute = (jour: number, juste: boolean): Evenement => ({
+    ...reponse(jour, 10, 0, 0, A, juste),
+    type: 'reponse',
+    resultat: { juste, mode: 'montree', niveau: 'expliquer' },
+  });
+  return [
+    ...petitJournal(),
+    haute(8, true),
+    haute(9, false),
+    reponse(9, 11, 0, 0, A, true, 'saisie'),
+  ];
+}
+
+test('une_reponse_haute_se_compte_a_part_et_dans_la_charge_du_jour', () => {
+  const avant = mesures(petitJournal(), cours, '2026-01-09');
+  const m = mesures(journalMonte(), cours, '2026-01-09');
+  expect(m.niveaux).toEqual({
+    discerner: { reponses: 0, justes: 0 },
+    expliquer: { reponses: 2, justes: 1 },
+    transferer: { reponses: 0, justes: 0 },
+  });
+  expect(m.reponses).toBe(9);
+  expect(m.parJour['2026-01-09']).toEqual({ reponses: 2, decouvertes: 0 });
+  expect(m.modes.montree).toEqual({ reponses: 0, justes: 0 });
+  // La définition du 9 suit une haute du même jour, qui n'en fait pas une reprise : elle vient avant
+  // l'échéance, que la faute haute a mise au 10.
+  expect(m.delais['meme-jour']).toEqual(avant.delais['meme-jour']);
+  expect(m.delais['avant-echeance'].reponses).toBe(avant.delais['avant-echeance'].reponses + 1);
+  expect(m.reprises).toEqual(
+    mesures([...petitJournal(), reponse(9, 11, 0, 0, A, true, 'saisie')], cours, '2026-01-09')
+      .reprises,
+  );
+  expect(reponsesDansLaFenetre(m)).toBe(9);
+});
+
+test('la_fenetre_et_la_somme_comptent_les_niveaux', () => {
+  const journal = journalMonte();
+  const m = mesures(journal, cours, '2026-01-09', '2026-01-09');
+  expect(m.niveaux.expliquer).toEqual({ reponses: 1, justes: 0 });
+  expect(reponsesDansLaFenetre(m)).toBe(2);
+  const deux = sommerMesures([mesures(journal, cours, '2026-01-09'), m]);
+  expect(deux.niveaux.expliquer).toEqual({ reponses: 3, justes: 1 });
+});
+
+test('une_faute_haute_n_est_pas_la_decouverte_d_une_notion_jamais_repondue', () => {
+  const haute: Evenement = {
+    ...reponse(8, 10, 0, 0, A, false),
+    type: 'reponse',
+    resultat: { juste: false, niveau: 'discerner' },
+  };
+  const m = mesures([haute, reponse(9, 10, 0, 0, A, true)], cours, '2026-01-09');
+  expect(m.parJour['2026-01-08']).toEqual({ reponses: 1, decouvertes: 0 });
+  expect(m.parJour['2026-01-09']).toEqual({ reponses: 1, decouvertes: 1 });
+  expect(m.delais.premiere).toEqual({ reponses: 1, justes: 1 });
 });

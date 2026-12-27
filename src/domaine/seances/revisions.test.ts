@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import type { Planning } from '../contenu/modele.js';
 import { CHAPITRE_1, CHAPITRE_2, coursServiDeTest } from '../cours/cours.fixture.js';
 import { preparerCours } from '../cours/prepare.js';
-import { pretestDeTest, reponseDeTest } from '../evenements.fixture.js';
+import { pretestDeTest, reponseDeTest, reponseHauteDeTest } from '../evenements.fixture.js';
 import { hasardDeterministe } from '../hasard.js';
 import type { Evenement } from '../journal/evenement.js';
 import { etatsDesUnites } from '../progression/etat.js';
@@ -274,6 +274,12 @@ it('un_pretest_ne_rend_rien_revisable_et_ne_compte_pas', () => {
     .slice(10, 30)
     .map(({ id }) => pretestDeTest(++compteur, id, true, a10h(AUJOURDHUI)));
   expect(revisions([...vu('c1000002'), ...pretestsDuJour], planning)).toEqual(['c1000002']);
+});
+
+it('une_faute_a_un_niveau_haut_ne_rend_pas_revisable_une_carte_neuve', () => {
+  const { planning } = toutLeCours();
+  const haute = reponseHauteDeTest(++compteur, 'c1000001', 'discerner', false, a10h('2026-10-10'));
+  expect(revisions([haute], planning)).toEqual([]);
 });
 
 /** La séance de test : cette file, rien de plus. */

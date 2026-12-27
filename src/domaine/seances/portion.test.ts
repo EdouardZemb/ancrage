@@ -2,7 +2,12 @@ import { expect, it, vi } from 'vitest';
 import type { Planning } from '../contenu/modele.js';
 import { CHAPITRE_1, CHAPITRE_2, coursServiDeTest } from '../cours/cours.fixture.js';
 import { preparerCours } from '../cours/prepare.js';
-import { examenRemisDeTest, pretestDeTest, reponseDeTest } from '../evenements.fixture.js';
+import {
+  examenRemisDeTest,
+  pretestDeTest,
+  reponseDeTest,
+  reponseHauteDeTest,
+} from '../evenements.fixture.js';
 import type { Evenement } from '../journal/evenement.js';
 import { ajouterJours } from '../journal/temps.js';
 import { type EtatUnite, etatsDesUnites } from '../progression/etat.js';
@@ -94,6 +99,15 @@ it('jours_actifs_avant_aujourd_hui_avec_leurs_decouvertes', () => {
   ).toEqual([
     [['a', 'a', 'b'], 2],
     [['a', 'c'], 1],
+  ]);
+});
+
+it('jours_actifs_une_faute_a_un_niveau_haut_compte_comme_effort_et_non_comme_decouverte', () => {
+  const haute = reponseHauteDeTest(900, 'a', 'discerner', false, a('2026-10-14', 20));
+  const jours = joursActifs([haute, reponse('a', '2026-10-15')], AUJOURDHUI);
+  expect(jours.map(({ reponses, decouverts }) => [reponses.length, decouverts])).toEqual([
+    [1, 0],
+    [1, 1],
   ]);
 });
 

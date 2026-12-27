@@ -4,6 +4,7 @@
  * Exclu de la construction, comme tout `*.fixture.ts`.
  */
 import type { Absence, Evenement, ReglageDAbsence } from './journal/evenement.js';
+import type { NiveauHaut } from './niveaux.js';
 
 export const APPAREIL_DE_TEST = '4b3f0a52-7c1e-4d68-9a21-5e8f6c0d3b17';
 
@@ -45,6 +46,21 @@ export function reponseDeTest(
     repondu_a: reponduA,
     appareil: APPAREIL_DE_TEST,
     v: 1,
+  };
+}
+
+/** Une réponse à la question d'un niveau haut (ADR-0020), donnée à l'instant `reponduA`. */
+export function reponseHauteDeTest(
+  n: number,
+  unite: string,
+  niveau: NiveauHaut,
+  juste: boolean,
+  reponduA: string,
+): Evenement {
+  return {
+    ...reponseDeTest(n, unite, juste, reponduA),
+    type: 'reponse',
+    resultat: { juste, mode: 'montree', niveau },
   };
 }
 

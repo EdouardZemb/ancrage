@@ -49,6 +49,16 @@ function journalDeLaBorne(): Evenement[] {
   ];
 }
 
+/** Le journal de la borne, où deux réponses hautes se glissent entre des définitions (ADR-0020). */
+function journalAvecDesHautes(): Evenement[] {
+  const haute = (jour: number, heure: number, juste: boolean): Evenement => ({
+    ...r(jour, heure, 30, A, juste),
+    type: 'reponse',
+    resultat: { juste, niveau: 'discerner' },
+  });
+  return [...journalDeLaBorne(), haute(5, 9, true), haute(6, 9, false), r(6, 18, 0, A, true)];
+}
+
 /** A répond faux au 05 local, juste au 04 local (plus tard dans le temps), puis juste au 07. */
 function journalQuiRecule(): Evenement[] {
   rangCourant += 3;
@@ -220,6 +230,7 @@ test('dans_la_fenetre_les_reprises_font_la_case_meme_jour_et_l_apres_faute_reste
     [deuxSemaines ?? [], JOUR_DES_REPRISES, '2026-01-06'],
     [simule, '2026-12-31', duMilieu],
     [journalDeLaBorne(), JOUR_DES_REPRISES, DEPUIS_DES_REPRISES],
+    [journalAvecDesHautes(), JOUR_DES_REPRISES, DEPUIS_DES_REPRISES],
     [journalQuiRecule(), JOUR_DES_REPRISES, DEPUIS_DES_REPRISES],
   ];
   let reprisesVues = 0;
@@ -231,7 +242,9 @@ test('dans_la_fenetre_les_reprises_font_la_case_meme_jour_et_l_apres_faute_reste
       expect(sommeDes(table)).toEqual(memeJour);
     }
     expect(somme(Object.values(m.reprises.repartition).flatMap((c) => Object.values(c)))).toBe(
-      reponsesDansLaFenetre(m) - memeJour.reponses,
+      reponsesDansLaFenetre(m) -
+        memeJour.reponses -
+        somme(Object.values(m.niveaux).map(({ reponses }) => reponses)),
     );
     for (const cle of CLES_APRES_UNE_FAUTE) {
       const mesure = m.reprises.apresUnJourDeFaute[cle].reponses;

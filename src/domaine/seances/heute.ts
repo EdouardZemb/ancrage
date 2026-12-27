@@ -2,7 +2,7 @@ import type { UniteDeCarte } from '../cartes/unites.js';
 import type { Exercice, FamilleExercices, Mot } from '../contenu/modele.js';
 import type { CoursPrepare, ModuleServiDe } from '../cours/prepare.js';
 import { type Hasard, melanger } from '../hasard.js';
-import type { Evenement } from '../journal/evenement.js';
+import { type Evenement, estUneFauteHaute } from '../journal/evenement.js';
 import { jourDe } from '../journal/temps.js';
 import { type EtatUnite, estDue, etatDe, journalDesRevisions } from '../progression/etat.js';
 import { type ElementFerme, elementsTirables, GENRES_FERMES, idDeLElement } from './feuilles.js';
@@ -81,7 +81,7 @@ export function cartesNeuves(
  * est de ce jour (local), où qu'elle ait été donnée. La première est la plus ancienne, dans l'ordre
  * du journal sans doublon, et non la première arrivée. Une réponse à une autre unité, un
  * événement d'examen ou une réponse de pré-test (ADR-0014) ne compte pas : la première vraie
- * réponse d'une carte pré-testée est sa découverte.
+ * réponse d'une carte pré-testée est sa découverte. Une faute à un niveau haut non plus.
  */
 export function decouvertesLe(
   evenements: readonly Evenement[],
@@ -92,7 +92,7 @@ export function decouvertesLe(
   let decouvertes = 0;
   for (const evenement of journalDesRevisions(evenements)) {
     if (evenement.type !== 'reponse' || !cartes.has(evenement.unite)) continue;
-    if (vues.has(evenement.unite)) continue;
+    if (vues.has(evenement.unite) || estUneFauteHaute(evenement)) continue;
     vues.add(evenement.unite);
     if (jourDe(evenement.repondu_a) === jour) decouvertes++;
   }

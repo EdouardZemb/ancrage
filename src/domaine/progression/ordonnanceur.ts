@@ -2,6 +2,7 @@ import type { ReglagesLeitner, ReglagesMemoire } from '../contenu/modele.js';
 import type { Evenement } from '../journal/evenement.js';
 import { type EtatUnite, etatsDesUnites } from './etat.js';
 import { etatsFsrs, type ReglagesFsrs } from './fsrs.js';
+import type { CransDe } from './niveaux.js';
 
 /*
  * Le choix de l'algorithme de mémoire d'un cours (ADR-0012) : le manifeste dit, par `memoire`, si
@@ -18,6 +19,8 @@ export interface ReglagesDOrdonnanceur {
   leitner: ReglagesLeitner;
   memoire?: ReglagesMemoire;
   chapitreDe?: (unite: string) => string | undefined;
+  /** Les niveaux hauts de chaque unité (ADR-0020) ; sans lui, aucune unité n'a de cran. */
+  cransDe?: CransDe;
 }
 
 /** Ce que le rejeu par unité lit d'un cours (M11) : son ordonnanceur, et la part de chaque unité. */
@@ -41,10 +44,10 @@ export interface Rejeu {
  *   aucune unité n'a deux états.
  */
 export function ordonnanceurDe(reglages: ReglagesDOrdonnanceur): Ordonnanceur {
-  const { leitner, memoire, chapitreDe } = reglages;
+  const { leitner, memoire, chapitreDe, cransDe } = reglages;
   if (memoire?.algorithme === 'fsrs') {
     const fsrs = reglagesFsrs(memoire);
-    return (evenements) => etatsFsrs(evenements, fsrs);
+    return (evenements) => etatsFsrs(evenements, fsrs, cransDe);
   }
   if (memoire?.algorithme === 'par-chapitre' && chapitreDe !== undefined) {
     const fsrs = reglagesFsrs(memoire);
@@ -54,14 +57,16 @@ export function ordonnanceurDe(reglages: ReglagesDOrdonnanceur): Ordonnanceur {
         ...etatsFsrs(
           evenements.filter((evenement) => enFsrs(evenement.unite)),
           fsrs,
+          cransDe,
         ),
         ...etatsDesUnites(
           evenements.filter((evenement) => !enFsrs(evenement.unite)),
           leitner,
+          cransDe,
         ),
       ]);
   }
-  return (evenements) => etatsDesUnites(evenements, leitner);
+  return (evenements) => etatsDesUnites(evenements, leitner, cransDe);
 }
 
 /** L'unité suit FSRS : son chapitre est l'un des `chapitres` du manifeste (`par-chapitre`). */

@@ -373,3 +373,15 @@ it('rejeu_de_rend_l_ordonnanceur_des_memes_reglages', () => {
     );
   }
 });
+
+it('les_crans_du_cours_arrivent_a_chaque_algorithme', () => {
+  const cransDe = (unite: string) => (unite.startsWith('mot') ? [] : (['discerner'] as const));
+  for (const memoire of [undefined, FSRS_90, PAR_CHAPITRE_CH1]) {
+    const etats = rejeuDe({ leitner: LEITNER, memoire, chapitreDe, cransDe }).ordonnanceur(
+      journalMele(),
+    );
+    expect(etats.get('a1')?.notion?.niveau).toBeDefined();
+    expect(etats.get('b1')?.notion?.niveau).toBeDefined();
+    expect(etats.get('mot1')).not.toHaveProperty('notion');
+  }
+});

@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest';
+import type { Evenement } from '../../domaine/journal/evenement.js';
 import { chapitresAAjuster, garderLesCartes, modulesDeCartes } from './cartes-a-ajuster.js';
 import { coursDExemple } from './cours-exemple.fixture.js';
 import { reponseInventee } from './ecrire-journal.fixture.js';
@@ -121,4 +122,27 @@ test('une_reponse_anticipee_est_ecartee_et_comptee_comme_un_pretest', () => {
   const avecChapitres = garderLesCartes([journal], parChapitre, new Set([PREMIER]));
   expect(avecChapitres.ecartees).toBe(2);
   expect(avecChapitres.journaux).toEqual([[journal[0]]]);
+});
+
+test('la_suite_d_une_notion_s_arrete_a_sa_premiere_reponse_haute', () => {
+  const a = (rang: number, unite: string) =>
+    reponseInventee(Date.UTC(2026, 0, rang, 10), rang, unite, true, sansChapitres.cours.id);
+  const haute: Evenement = {
+    ...a(3, 'c1000001'),
+    type: 'reponse',
+    resultat: { juste: true, niveau: 'discerner' },
+  };
+  const [un, deux, quatre, autre] = [
+    a(1, 'c1000001'),
+    a(2, 'c1000001'),
+    a(4, 'c1000001'),
+    a(5, 'c1000002'),
+  ];
+  // Le journal arrive dans le désordre : la suite se coupe à la date, non à l'arrivée.
+  const resultat = garderLesCartes(
+    [[quatre, haute, autre, deux, un], [quatre]],
+    sansChapitres,
+    null,
+  );
+  expect(resultat).toEqual({ journaux: [[un, deux, autre], [quatre]], ecartees: 2 });
 });

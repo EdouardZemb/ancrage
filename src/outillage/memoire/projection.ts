@@ -3,9 +3,10 @@ import { memoireDuCours } from '../../domaine/cours/servi.js';
 import { type Hasard, hasardDeterministe } from '../../domaine/hasard.js';
 import type { Evenement } from '../../domaine/journal/evenement.js';
 import { ajouterJours, joursEntre } from '../../domaine/journal/temps.js';
-import { etatsDesUnites } from '../../domaine/progression/etat.js';
+import { etatDe, etatsDesUnites } from '../../domaine/progression/etat.js';
 import {
   type CarteFsrs,
+  etatsFsrs,
   ordonnanceurFsrs,
   reviserFsrs,
   revuesDuJournal,
@@ -158,7 +159,8 @@ function algorithmeFsrs(cours: CoursPrepare, plusTard: Calendrier): Algorithme {
   const memoire = memoireDuCours(cours.cours);
   const retention = memoire?.retention ?? RETENTION_PAR_DEFAUT;
   const examen = memoire?.examen;
-  const planificateur = ordonnanceurFsrs({ retention, parametres: memoire?.parametres, examen });
+  const reglages = { retention, parametres: memoire?.parametres, examen };
+  const planificateur = ordonnanceurFsrs(reglages);
   const reviser = (
     unite: string,
     suivi: Suivi | undefined,
@@ -183,13 +185,17 @@ function algorithmeFsrs(cours: CoursPrepare, plusTard: Calendrier): Algorithme {
   return {
     depart: (journal, ids) => {
       const depart = new Map<string, Suivi>();
-      for (const { unite, jours, justes } of revuesDuJournal(journal)) {
+      // L'échéance est celle du rejeu : une faute à un niveau haut la change sans toucher la mémoire.
+      const etats = etatsFsrs(journal, reglages);
+      for (const { unite, jours, justes, niveaux } of revuesDuJournal(journal)) {
         if (!ids.has(unite)) continue;
         let suivi: Suivi | undefined;
         jours.forEach((jour, rang) => {
-          suivi = reviser(unite, suivi, jour, justes[rang] === true);
+          const juste = justes[rang] === true;
+          if (juste || niveaux[rang] === undefined) suivi = reviser(unite, suivi, jour, juste);
         });
-        if (suivi !== undefined) depart.set(unite, suivi);
+        const { echeance } = etatDe(etats, unite);
+        if (suivi !== undefined && echeance !== null) depart.set(unite, { ...suivi, echeance });
       }
       return depart;
     },

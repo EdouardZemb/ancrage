@@ -660,3 +660,37 @@ test('le_rapport_dit_que_les_reponses_de_pretest_et_anticipees_sont_ecartees_et_
   expect(html).toMatch(/<strong>Une réponse<\/strong>[^<]*pré-test ou une réponse anticipée/);
   expect(html).toMatch(/Les réponses de pré-test et les réponses anticipées[^.]*sont écartées/);
 });
+
+/** Trois personnes actives, dont chacune a répondu `n` fois à une explication, juste deux fois sur trois. */
+function troisQuiMontent(combien: readonly number[]): Evenement[][] {
+  return troisActives().map((journal, i) => [
+    ...journal,
+    ...Array.from(
+      { length: combien[i] ?? 0 },
+      (_, rang): Evenement => ({
+        ...reponseAu('2026-02-27', rang, 'xyv4pn7g', true),
+        type: 'reponse',
+        resultat: { juste: rang % 3 !== 0, mode: 'montree', niveau: 'expliquer' },
+      }),
+    ),
+  ]);
+}
+const TITRE_DES_NIVEAUX = 'Selon le niveau de la question';
+
+test('la_reussite_par_niveau_se_montre_sous_la_regle_des_autres_cases', () => {
+  const html = rapport(troisQuiMontent([9, 9, 9]));
+  expect(html).toContain(TITRE_DES_NIVEAUX);
+  expect(html).toContain(`Expliquer</th><td>${pourcent(2 / 3)}</td>`);
+  expect(html).toContain('<th scope="col">Niveau</th>');
+  // Une personne y fait plus de 70 % des réponses : la case se tait.
+  const refusee = rapport(troisQuiMontent([30, 1, 1]));
+  expect(refusee).toContain(TITRE_DES_NIVEAUX);
+  expect(refusee).not.toContain('>Expliquer<');
+  expect(refusee).toContain('Ce tableau est omis : aucune ligne ne passe la règle.');
+});
+
+test('sans_reponse_haute_le_rapport_ne_parle_pas_des_niveaux', () => {
+  expect(rapportDeTrois()).not.toContain(TITRE_DES_NIVEAUX);
+  const [seule = []] = troisQuiMontent([3]);
+  expect(rapport([seule], { accord: '25/02/2026' })).toContain(TITRE_DES_NIVEAUX);
+});

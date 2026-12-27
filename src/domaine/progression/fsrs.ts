@@ -7,7 +7,9 @@ import { FSRS6_DEFAULT_WEIGHTS, FSRS6Model } from 'ts-fsrs/models/fsrs-6';
 import { entier, graineDe, hasardDeterministe } from '../hasard.js';
 import type { Evenement } from '../journal/evenement.js';
 import { ajouterJours, jourDe, joursEntre } from '../journal/temps.js';
+import type { NiveauHaut } from '../niveaux.js';
 import { ETAT_NEUF, type EtatUnite, journalDesRevisions } from './etat.js';
+import { apresReponse, type CransDe, SANS_CRAN } from './niveaux.js';
 
 /*
  * L'état d'apprentissage dérivé du journal par FSRS-6 (ADR-0012, M1-D2 à M1-D4), à côté de la
@@ -80,19 +82,30 @@ export function ordonnanceurFsrs({ retention, parametres }: ReglagesFsrs) {
 /** Le jour local, porté à midi UTC : l'heure de la réponse ne compte pas. */
 export const midiUtc = (jour: string): Date => new Date(`${jour}T12:00:00.000Z`);
 
+/** Les révisions d'une unité, un rang par réponse. */
+export interface SuiteDeRevues {
+  unite: string;
+  jours: string[];
+  justes: boolean[];
+  niveaux: (NiveauHaut | undefined)[];
+}
+
 /**
  * La suite des révisions de chaque unité, telle que le rejeu la lit (M3-P10) : une révision par
  * réponse, dans l'ordre du journal sans doublon, avec le jour que le rejeu retient (le jour local,
- * qui ne recule jamais pour une unité) et le verdict. Les unités viennent dans l'ordre de leur
+ * qui ne recule jamais pour une unité), le verdict et le niveau (absent pour une définition). Les unités viennent dans l'ordre de leur
  * première réponse ; un examen n'y entre pas. C'est aussi ce que l'ajustement des paramètres lit.
  */
-export function revuesDuJournal(
-  evenements: readonly Evenement[],
-): { unite: string; jours: string[]; justes: boolean[] }[] {
-  const revues = new Map<string, { unite: string; jours: string[]; justes: boolean[] }>();
+export function revuesDuJournal(evenements: readonly Evenement[]): SuiteDeRevues[] {
+  const revues = new Map<string, SuiteDeRevues>();
   for (const evenement of journalDesRevisions(evenements)) {
     if (evenement.type !== 'reponse') continue;
-    const suite = revues.get(evenement.unite) ?? { unite: evenement.unite, jours: [], justes: [] };
+    const suite = revues.get(evenement.unite) ?? {
+      unite: evenement.unite,
+      jours: [],
+      justes: [],
+      niveaux: [],
+    };
     revues.set(evenement.unite, suite);
     // Le journal est trié par instant, le jour est local : il peut reculer (changement de fuseau,
     // deux appareils). Le jour d'une unité ne recule jamais dans le rejeu.
@@ -102,6 +115,7 @@ export function revuesDuJournal(
     const recule = dernier > local;
     suite.jours.push(recule ? dernier : local);
     suite.justes.push(evenement.resultat.juste);
+    suite.niveaux.push(evenement.resultat.niveau);
   }
   return [...revues.values()];
 }
@@ -168,6 +182,8 @@ export function reviserFsrs(
  *   bibliothèque, en jours entiers et d'au moins un jour, sauf la dernière révision d'avant l'examen
  *   (`intervalleAvantExamen`) ; la `boite` se dérive de la stabilité.
  * - Une réponse fausse renvoie en boîte 1, à revoir le jour même (M1-D3).
+ * - Une réponse à un niveau haut, et une notion qui a des `crans`, suivent `apresReponse` : une faute
+ *   haute n'arrive pas à la bibliothèque.
  * - Un examen n'y entre pas : ses questions ont chacune produit une réponse.
  *
  * Une unité absente du résultat n'a jamais été répondue (`etatDe`).
@@ -175,22 +191,26 @@ export function reviserFsrs(
 export function etatsFsrs(
   evenements: readonly Evenement[],
   reglages: ReglagesFsrs,
+  cransDe: CransDe = SANS_CRAN,
 ): ReadonlyMap<string, EtatUnite> {
   const planificateur = ordonnanceurFsrs(reglages);
   const etats = new Map<string, EtatUnite>();
-  for (const { unite, jours, justes } of revuesDuJournal(evenements)) {
+  for (const { unite, jours, justes, niveaux } of revuesDuJournal(evenements)) {
+    const crans = cransDe(unite);
     let carte: CarteFsrs | undefined;
     let etat = ETAT_NEUF;
     jours.forEach((jour, rang) => {
       const juste = justes[rang] === true;
-      const revue = reviserFsrs(planificateur, unite, carte, jour, juste, reglages.examen);
-      carte = revue.carte;
-      etat = {
-        boite: juste ? boiteDeStabilite(revue.carte.stability) : 1,
-        echeance: juste ? ajouterJours(jour, revue.intervalle) : jour,
-        justes: etat.justes + (juste ? 1 : 0),
-        fausses: etat.fausses + (juste ? 0 : 1),
-      };
+      // La première réponse n'a pas de jour d'avant : la comparaison à `undefined` est fausse.
+      const autreJour = jours[rang - 1] < jour;
+      etat = apresReponse(etat, { jour, juste, niveau: niveaux[rang], autreJour }, crans, () => {
+        const revue = reviserFsrs(planificateur, unite, carte, jour, juste, reglages.examen);
+        carte = revue.carte;
+        return {
+          boite: juste ? boiteDeStabilite(revue.carte.stability) : 1,
+          echeance: juste ? ajouterJours(jour, revue.intervalle) : jour,
+        };
+      });
     });
     etats.set(unite, etat);
   }

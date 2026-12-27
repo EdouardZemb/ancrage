@@ -155,6 +155,19 @@ export function horsDesRevisions(evenement: Evenement): boolean {
   return mode === MODE_PRETEST || mode === MODE_ANTICIPEE;
 }
 
+/**
+ * Une faute à la question d'un niveau haut (ADR-0020) : elle ne dit rien de la définition. Elle laisse
+ * neuve une notion jamais répondue, et n'est pas sa découverte.
+ */
+export function estUneFauteHaute(evenement: Evenement): boolean {
+  return (
+    // Stryker disable next-line ConditionalExpression: équivalent, le résultat d'un examen n'a pas de niveau : la condition ne sert que le typage
+    evenement.type === 'reponse' &&
+    evenement.resultat.niveau !== undefined &&
+    !evenement.resultat.juste
+  );
+}
+
 const SUFFIXE_INVERSE = ':inverse';
 
 const FORMAT_ID_EVENEMENT = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;

@@ -1,12 +1,13 @@
 import { expect, it } from 'vitest';
 import type { ReglagesLeitner } from '../contenu/modele.js';
+import { reponseDeTest, reponseHauteDeTest } from '../evenements.fixture.js';
 import { entier, hasardDeterministe, melanger } from '../hasard.js';
 import { type Evenement, estPretest } from '../journal/evenement.js';
 import { jourDe } from '../journal/temps.js';
 import { journalDesRevisions, journalSansDoublon } from './etat.js';
 import { apresNouveaux, type EtatTenu, etatTenu } from './etat-tenu.js';
 import { journalInvente } from './journal-invente.js';
-import { chapitreTire, journalTire } from './journal-tire.fixture.js';
+import { chapitreTire, cransTires, journalTire } from './journal-tire.fixture.js';
 import { type Rejeu, rejeuDe } from './ordonnanceur.js';
 import { fautesDuJournal } from './rebelles.js';
 
@@ -19,15 +20,17 @@ import { fautesDuJournal } from './rebelles.js';
  */
 
 const LEITNER: ReglagesLeitner = { intervalles: [0, 1, 2, 4, 8, 16], nouvellesParSeance: 15 };
-const LEITNER_SEUL = rejeuDe({ leitner: LEITNER });
+const LEITNER_SEUL = rejeuDe({ leitner: LEITNER, cransDe: cransTires });
 const FSRS_TIRE = rejeuDe({
   leitner: LEITNER,
   memoire: { algorithme: 'fsrs', retention: 0.9, examen: '2026-03-20' },
+  cransDe: cransTires,
 });
 const PAR_CHAPITRE_TIRE = rejeuDe({
   leitner: LEITNER,
   memoire: { algorithme: 'par-chapitre', retention: 0.9, examen: '2026-03-20', chapitres: ['ch'] },
   chapitreDe: chapitreTire,
+  cransDe: cransTires,
 });
 const REJEUX: [string, Rejeu][] = [
   ['Leitner', LEITNER_SEUL],
@@ -87,6 +90,10 @@ it('les_journaux_tires_portent_chaque_cas', () => {
     const tous = lots.flat();
     expect(new Set(tous.map((e) => e.appareil)).size, message).toBe(2);
     expect(tous.some(estPretest), message).toBe(true);
+    const hautes = tous.filter((e) => e.type === 'reponse' && e.resultat.niveau !== undefined);
+    expect(new Set(hautes.map((e) => e.type === 'reponse' && e.resultat.juste)).size, message).toBe(
+      2,
+    );
 
     const examens = tous.filter((e) => e.type === 'examen');
     expect(new Set(examens.map((e) => e.id)).size, message).toBe(1);
@@ -201,5 +208,29 @@ it('une_premiere_synchronisation_egale_le_rejeu_complet', () => {
     const { tenu, recalculees } = apresNouveaux(etatTenu([], rejeu), [...j].reverse());
     egaleLeRejeuComplet(tenu, rejeu, j, nom);
     expect(recalculees, nom).toEqual(unites);
+  }
+});
+
+it('une_notion_qui_monte_egale_le_rejeu_complet_meme_quand_une_haute_arrive_en_retard', () => {
+  const le = (jour: string) => `2026-03-${jour}T12:00:00.000+01:00`;
+  // Les échéances de Leitner, puis une question tranchée à son échéance.
+  const suite = ['01', '02', '04', '08'].map((jour, n) =>
+    reponseDeTest(n + 1, 't0', true, le(jour)),
+  );
+  const montee = [...suite, reponseHauteDeTest(5, 't0', 'discerner', true, le('16'))];
+  const enRetard = reponseHauteDeTest(6, 't0', 'discerner', false, le('12'));
+  for (const [nom, rejeu] of REJEUX) {
+    let tenu = etatTenu([], rejeu);
+    const arrives: Evenement[] = [];
+    const niveaux: unknown[] = [];
+    for (const evenement of [...montee, enRetard]) {
+      tenu = apresNouveaux(tenu, [evenement]).tenu;
+      arrives.push(evenement);
+      egaleLeRejeuComplet(tenu, rejeu, arrives, nom);
+      niveaux.push(tenu.etats.get('t0')?.notion?.niveau);
+    }
+    expect(niveaux, nom).toContain('discerner');
+    // La faute du 12, connue après coup, ramène à la définition la notion que le 16 avait trouvée.
+    expect(tenu.etats.get('t0')?.notion?.niveau, nom).toBe('retenir');
   }
 });

@@ -45,15 +45,19 @@ export function etatDeRebelle(jours: readonly string[], justes: readonly boolean
   return { fautes, suite };
 }
 
-/** Une entrée par unité qui a au moins une réponse ; le seuil n'entre pas dans le rejeu. */
+/**
+ * Une entrée par unité qui a au moins une réponse ; le seuil n'entre pas dans le rejeu. Une faute à un
+ * niveau haut est ignorée, et ne coupe pas la suite des justes ; une réussite haute y compte (N3-D9).
+ */
 export function fautesDuJournal(
   evenements: readonly Evenement[],
 ): ReadonlyMap<string, EtatDeRebelle> {
   return new Map(
-    revuesDuJournal(evenements).map(({ unite, jours, justes }) => [
-      unite,
-      etatDeRebelle(jours, justes),
-    ]),
+    revuesDuJournal(evenements).map(({ unite, jours, justes, niveaux }) => {
+      const compte = (_: unknown, rang: number): boolean =>
+        justes[rang] === true || niveaux[rang] === undefined;
+      return [unite, etatDeRebelle(jours.filter(compte), justes.filter(compte))];
+    }),
   );
 }
 

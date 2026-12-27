@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 import type { ReglagesLeitner } from '../contenu/modele.js';
+import { reponseDeTest, reponseHauteDeTest } from '../evenements.fixture.js';
 import { type Evenement, type ResultatExamen, rangerLeJournal } from '../journal/evenement.js';
 import { ajouterJours } from '../journal/temps.js';
 import {
@@ -579,4 +580,52 @@ it('serie_un_jour_libre_sans_reponse_ne_la_coupe_pas_et_ne_l_allonge_pas', () =>
   // Hier et aujourd'hui libres : la série d'avant tient. Rien que des jours libres : aucune série.
   expect(serie(new Map([['2026-10-15', 1]]), auj, libre(auj, '2026-10-16'))).toBe(1);
   expect(serie(new Map(), auj, libre(auj, '2026-10-16'))).toBe(0);
+});
+
+it('leitner_une_notion_monte_a_la_boite_4_et_une_faute_haute_la_garde', () => {
+  const crans = () => ['discerner'] as const;
+  const a = (n: number, jour: string, juste = true) =>
+    reponseDeTest(n, U1, juste, `${jour}T12:00:00.000+02:00`);
+  const haute = (n: number, jour: string, juste: boolean) =>
+    reponseHauteDeTest(n, U1, 'discerner', juste, `${jour}T12:00:00.000+02:00`);
+  // Intervalles 1, 2, 4, 8 : boîte 4 au quatrième rendez-vous.
+  const montee = [a(1, '2026-10-01'), a(2, '2026-10-02'), a(3, '2026-10-04'), a(4, '2026-10-08')];
+  const etat = (journal: Evenement[]) => etatDe(etatsDesUnites(journal, LEITNER, crans), U1);
+  expect(etat(montee.slice(0, 3)).notion?.niveau).toBe('retenir');
+  expect(etat(montee)).toMatchObject({
+    boite: 4,
+    echeance: '2026-10-16',
+    notion: { niveau: 'discerner', reussi: false },
+  });
+  const manquee = [...montee, haute(5, '2026-10-16', false)];
+  const attendu = { boite: 4, echeance: '2026-10-17', justes: 4, fausses: 0 };
+  expect(etat(manquee)).toMatchObject({ ...attendu, notion: { niveau: 'retenir' } });
+  // Le cours n'a plus la question : même mémoire, même lendemain, aucun cran.
+  expect(etatDe(etatsDesUnites(manquee, LEITNER), U1)).toStrictEqual(attendu);
+  // La reprise du jour même ne fait pas monter ; celle du lendemain, si.
+  expect(etat([...manquee, a(6, '2026-10-16')]).notion?.niveau).toBe('retenir');
+  expect(etat([...manquee, a(6, '2026-10-17')]).notion?.niveau).toBe('discerner');
+});
+
+it('leitner_un_jour_local_qui_recule_n_est_pas_un_autre_jour', () => {
+  const crans = () => ['discerner'] as const;
+  const etat = (...suite: [string, boolean][]) =>
+    etatDe(
+      etatsDesUnites(
+        suite.map(([instant, juste], rang) => reponseDeTest(rang + 1, U1, juste, instant)),
+        { ...LEITNER, intervalles: [0, 0, 0, 0, 0, 0] },
+        crans,
+      ),
+      U1,
+    ).notion?.niveau;
+  const trois: [string, boolean][] = [
+    ['2026-10-01T10:00:00.000+02:00', true],
+    ['2026-10-02T10:00:00.000+02:00', true],
+    ['2026-10-05T10:00:00.000+02:00', true],
+  ];
+  // Un second appareil, à l'heure d'un autre fuseau : le 4, puis de nouveau le 5.
+  const recul: [string, boolean] = ['2026-10-04T23:00:00.000-12:00', true];
+  expect(etat(...trois, recul)).toBe('retenir');
+  expect(etat(...trois, recul, ['2026-10-05T14:00:00.000+02:00', true])).toBe('retenir');
+  expect(etat(...trois, recul, ['2026-10-06T14:00:00.000+02:00', true])).toBe('discerner');
 });

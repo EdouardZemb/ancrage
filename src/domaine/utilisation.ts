@@ -40,6 +40,8 @@ export interface LigneDUsage {
   type: 'reponse' | 'examen';
   /** Nul si la réponse n'en porte pas (ADR-0013), et pour un examen. */
   mode: string | null;
+  /** Le niveau haut de la question (ADR-0020) ; nul pour une définition, et pour un examen. */
+  niveau: string | null;
   /** Le jour local de l'appareil, `AAAA-MM-JJ`. */
   jour: string;
   nombre: number;
@@ -68,9 +70,12 @@ function grouper<T, C>(elements: readonly T[], cleDe: (element: T) => C): Map<C,
 const personnesDe = (lignes: readonly LigneDUsage[]): number =>
   new Set(lignes.map(({ personne }) => personne)).size;
 
-/** Une réponse qui compte comme une révision : ni un pré-test, ni une réponse anticipée. */
-function estUneRevision({ type, mode }: LigneDUsage): boolean {
-  return type === 'reponse' && mode !== MODE_PRETEST && mode !== MODE_ANTICIPEE;
+/**
+ * Une réponse qui compte comme une révision : ni un pré-test, ni une réponse anticipée, ni une réponse à
+ * un niveau haut, dont la question n'est pas celle que l'élément montre (N3-D14).
+ */
+function estUneRevision({ type, mode, niveau }: LigneDUsage): boolean {
+  return type === 'reponse' && mode !== MODE_PRETEST && mode !== MODE_ANTICIPEE && niveau === null;
 }
 
 /** La moyenne des taux de réussite de chaque personne : chacune compte autant (AD4-D3). */

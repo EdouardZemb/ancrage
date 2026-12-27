@@ -204,3 +204,49 @@ test('le_calendrier_ne_calcule_chaque_jour_qu_une_fois', () => {
   }
   expect(calculs).toEqual(['2026-02-27+2', '2026-02-27+0', '2026-12-31+2']);
 });
+
+const haute = (jour: number, mois: number, rang: number): Evenement => ({
+  ...reponse(jour, mois, rang, false),
+  type: 'reponse',
+  resultat: { juste: false, niveau: 'discerner' },
+});
+
+test('une_faute_haute_revient_le_lendemain_et_garde_sa_memoire_dans_les_deux_algorithmes', () => {
+  const sue = [reponse(1, 2, 1, true), reponse(3, 2, 2, true)];
+  const journal = [...sue, haute(16, 2, 3)];
+  for (const [cours, algorithme] of [
+    [leitner, 'leitner'],
+    [fsrs, 'fsrs'],
+  ] as const) {
+    const enCours = (en: Evenement[]) =>
+      projeter(
+        en,
+        cours,
+        options({
+          algorithme,
+          aujourdhui: '2026-02-16',
+          jusquau: '2026-02-19',
+          nouvellesParJour: 0,
+        }),
+      );
+    const p = enCours(journal);
+    expect(p.chargeParJour[0], algorithme).toBe(0);
+    expect(p.chargeParJour[1], algorithme).toBeGreaterThanOrEqual(1);
+    // Une notion jamais répondue reste à découvrir.
+    expect(enCours([haute(16, 2, 3)]).partVue, algorithme).toBe(0);
+  }
+  // Sûre pour FSRS avant la faute haute, elle l'est encore après.
+  const sures = (en: Evenement[]) =>
+    projeter(
+      en,
+      fsrs,
+      options({
+        algorithme: 'fsrs',
+        aujourdhui: '2026-02-16',
+        jusquau: '2026-02-16',
+        nouvellesParJour: 0,
+      }),
+    ).partSure;
+  expect(sures(sue)).toBe(1 / 80);
+  expect(sures(journal)).toBe(1 / 80);
+});

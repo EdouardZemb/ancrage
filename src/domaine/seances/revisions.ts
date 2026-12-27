@@ -52,10 +52,13 @@ export function revisionsDuJour(
   const revisable = (p: Posable): boolean => {
     const etat = etatDe(etats, p.id);
     const jour = derniere.get(p.id);
-    // Sans réponse au journal des révisions, l'unité est neuve (boîte 0) : jamais révisable.
-    if (jour === undefined || estDue(etat, aujourdhui) || repondues.has(p.id)) return false;
-    // Une unité répondue a une échéance : le repli ne sert que le typage.
-    return 2 * joursEntre(jour, aujourdhui) >= joursEntre(jour, etat.echeance ?? aujourdhui);
+    // Une unité neuve n'a pas d'échéance : jamais révisable, même après une faute à un niveau haut.
+    if (etat.echeance === null || estDue(etat, aujourdhui) || repondues.has(p.id)) return false;
+    // Une échéance vient d'une réponse : le repli ne sert que le typage.
+    return (
+      2 * joursEntre(jour ?? aujourdhui, aujourdhui) >=
+      joursEntre(jour ?? aujourdhui, etat.echeance)
+    );
   };
 
   // Chaque étape ouverte prend ses révisables, les plus fragiles d'abord : la boîte croissante,

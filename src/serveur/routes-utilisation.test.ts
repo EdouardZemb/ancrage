@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { Evenement } from '../domaine/journal/evenement.js';
 import type { Utilisation } from '../domaine/utilisation.js';
 import type { Base } from './base/base.js';
 import type { Depot, PersonneEnregistree } from './comptes/depot.js';
@@ -101,6 +102,25 @@ describe('GET /api/admin/utilisation', () => {
     expect(lu.etapes[0]).toMatchObject({ personnes: 5, reussite: 0 });
     // L'autre cours, que personne n'a.
     expect(duCours(await lire(chef.jeton), ID_A_VERIFIER)).toMatchObject({ personnes: 0 });
+  });
+
+  it('une_reponse_a_un_niveau_haut_ne_rate_pas_la_definition_mais_compte_dans_l_activite', async () => {
+    horloge.maintenant = LE_JOUR;
+    const chef = proprietaire();
+    for (const { id } of classe(5)) {
+      const haute: Evenement = {
+        ...reponseDeTest(ID_SOURCE, 1, false),
+        unite: CARTE.id,
+        type: 'reponse',
+        resultat: { juste: false, niveau: 'discerner' },
+      };
+      creerDepotJournal(base).ajouter(id, [haute], RECU_A);
+    }
+
+    const lu = duCours(await lire(chef.jeton));
+
+    expect(lu).toMatchObject({ activite: [5, 0, 0, 0], ratees: [] });
+    expect(lu.etapes).toEqual([]);
   });
 
   it('masque_une_petite_classe', async () => {

@@ -1,5 +1,10 @@
 import { expect, it } from 'vitest';
-import { examenRemisDeTest, pretestDeTest, reponseDeTest } from '../evenements.fixture.js';
+import {
+  examenRemisDeTest,
+  pretestDeTest,
+  reponseDeTest,
+  reponseHauteDeTest,
+} from '../evenements.fixture.js';
 import {
   aReprendre,
   estRebelle,
@@ -252,4 +257,23 @@ it('a_reprendre_omet_le_non_rebelle_le_module_sans_rebelle_et_range_un_module_in
 it('a_reprendre_ignore_un_posable_sans_module', () => {
   const liste = aReprendre([{ id: 'a' }], new Map(), ['m'], lesFautes(['a', 5]), 3);
   expect(liste).toEqual([]);
+});
+
+it('une_faute_haute_est_ignoree_sans_couper_la_suite_et_une_reussite_haute_y_compte', () => {
+  const a = (n: number, juste: boolean) =>
+    reponseDeTest(n, 'u1', juste, `2026-10-${10 + n}T12:00:00.000+02:00`);
+  const haute = (n: number, juste: boolean) =>
+    reponseHauteDeTest(n, 'u1', 'discerner', juste, `2026-10-${10 + n}T12:00:00.000+02:00`);
+  const rebelle = [a(1, true), a(2, false)];
+  const etat = (...suite: ReturnType<typeof a>[]) => fautesDuJournal(suite).get('u1');
+  expect(etat(...rebelle, a(3, true), haute(4, false))).toEqual({ fautes: 1, suite: 1 });
+  expect(etat(...rebelle, a(3, true), haute(4, false), a(5, true), haute(6, true))).toEqual({
+    fautes: 0,
+    suite: 3,
+  });
+  // Les jours suivent les verdicts gardés : deux fautes d'un même jour n'en font qu'une.
+  const memeJour = reponseDeTest(4, 'u1', false, '2026-10-13T18:00:00.000+02:00');
+  expect(etat(a(1, true), haute(2, false), a(3, false), memeJour)).toEqual({ fautes: 1, suite: 0 });
+  // L'unité reste au rejeu, même sans aucune définition : la copie tenue compte sur son entrée.
+  expect(etat(haute(1, false))).toEqual({ fautes: 0, suite: 0 });
 });

@@ -90,6 +90,8 @@ const DITS: readonly (readonly [ecrit: string, dit: string])[] = [
   ['nach dem 30. Tag', 'nach dem dreißigsten Tag.'],
   ['Die 8. Kelle', 'Die achte Kelle.'],
   ['Herde (7. Jh.) aus Ton', 'Herde, siebtes Jahrhundert, aus Ton.'],
+  ['Herde (12. Jh.) aus Ton', 'Herde, zwölftes Jahrhundert, aus Ton.'],
+  ['im  5. Topf', 'im fünften Topf.'],
   ['Menge: 1. Wort gross', 'Menge: erstes Wort groß.'],
   ['1. roh 2. gar', 'erstens: roh zweitens: gar.'],
   ['1. roh, 12. gar', 'erstens: roh, zwölftens: gar.'],
@@ -175,8 +177,10 @@ it.each([
   'Topf T. rund',
   'Pfann. / Töpf.',
   'Pfann. rund',
+  'Abb. Topf',
   // Un nombre suivi d'un point, sans rien qui dise comment le décliner.
   'Topf 5. Rang',
+  'Stufe 1. kochen',
   'Wasser: 2. kalt',
   'ein Tel. am Herd',
   // Un signe qui ne se dit pas.

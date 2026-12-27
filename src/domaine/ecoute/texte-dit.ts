@@ -142,19 +142,18 @@ function unitesDites(texte: string): string {
     );
 }
 
-const JUSQU_A_DOUZE =
-  ' erst zweit dritt viert fünft sechst siebt acht neunt zehnt elft zwölft'.split(' ');
-const UNITES_DU_NOMBRE = ' ein zwei drei vier fünf sechs sieben acht neun'.split(' ');
-const DIZAINES = '  zwanzig dreißig vierzig fünfzig sechzig siebzig achtzig neunzig'.split(' ');
-
 /** Un ordinal de 1 à 99, sans sa terminaison : « fünft », « vierundzwanzigst ». */
 function ordinal(chiffres: string): string {
+  const jusquADouze =
+    ' erst zweit dritt viert fünft sechst siebt acht neunt zehnt elft zwölft'.split(' ');
+  const unites = ' ein zwei drei vier fünf sechs sieben acht neun'.split(' ');
+  const dizaines = '  zwanzig dreißig vierzig fünfzig sechzig siebzig achtzig neunzig'.split(' ');
   const nombre = Number(chiffres);
-  if (nombre < JUSQU_A_DOUZE.length) return JUSQU_A_DOUZE[nombre];
-  const unite = UNITES_DU_NOMBRE[nombre % 10];
+  if (nombre < jusquADouze.length) return jusquADouze[nombre];
+  const unite = unites[nombre % 10];
   // « sechzehnt » et « siebzehnt » perdent la fin de leur unité.
   if (nombre < 20) return `${unite.replace(/(?<=sech)s|(?<=sieb)en/, '')}zehnt`;
-  return `${unite === '' ? '' : `${unite}und`}${DIZAINES[Math.floor(nombre / 10)]}st`;
+  return `${unite === '' ? '' : `${unite}und`}${dizaines[Math.floor(nombre / 10)]}st`;
 }
 
 /** Les ordinaux qui suivent un mot, à la suite : « im 3. bis 2. Jahrhundert ». */
@@ -164,18 +163,17 @@ const ordinauxApres = (mots: string): RegExp =>
     'giu',
   );
 
-const DECLINAISONS: readonly (readonly [RegExp, string])[] = [
-  [ordinauxApres('im|am|zum|zur|vom|beim|dem|den|der|des'), 'en'],
-  [ordinauxApres('die|das'), 'e'],
-  [/(?<![\d.])([1-9]\d?)\.(?=\s(?:Jahrhundert|Wort)(?!\p{L}))/gu, 'es'],
-];
-
 /**
  * Le point d'un ordinal arrêterait la voix (« im 5. Jahrhundert ») : l'ordinal se dit en toutes
  * lettres, décliné après son article. Une liste numérotée se dit « erstens, … zweitens, … ».
  */
 function ordinauxDits(texte: string): string {
-  const declines = DECLINAISONS.reduce(
+  const declinaisons: readonly (readonly [RegExp, string])[] = [
+    [ordinauxApres('im|am|zum|zur|vom|beim|dem|den|der|des'), 'en'],
+    [ordinauxApres('die|das'), 'e'],
+    [/(?<![\d.])([1-9]\d?)\.(?=\s(?:Jahrhundert|Wort)(?!\p{L}))/gu, 'es'],
+  ];
+  const declines = declinaisons.reduce(
     (dit, [motif, fin]) => dit.replace(motif, (_tout, n: string) => ordinal(n) + fin),
     texte,
   );
@@ -225,7 +223,6 @@ export function texteDit(texte: string, langue: string): string | undefined {
   dit = ordinauxDits(dit.replace(/\s+/g, ' '));
   dit = dit
     .replace(/[\p{L}\d]+/gu, motDit)
-    .replace(/\s+/g, ' ')
     .replace(/\s(?=[,;:.?!])/g, '')
     .replace(/[,;]{2,}/g, (suite) => (suite.includes(';') ? ';' : ','))
     .replace(/^[,;\s]+|[,;:\s]+$/g, '')

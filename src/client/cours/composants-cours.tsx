@@ -6,7 +6,7 @@
  * question et la place que la page lui garde, la barre d'avancement d'une ligne de liste et son
  * bouton d'ouverture, la barre des boîtes d'un chapitre et le compte à rebours avant l'examen.
  */
-import type { ComponentChildren } from 'preact';
+import { type ComponentChildren, Fragment } from 'preact';
 import { useLayoutEffect, useMemo, useRef } from 'preact/hooks';
 import type { UniteDeCarte } from '../../domaine/cartes/unites.js';
 import {
@@ -197,6 +197,23 @@ export function Enonce(props: { unite: UniteDeCarte; avecChapitre: boolean }) {
 }
 
 /** La barre d'une ligne de liste (`.chap`) : la part réussie, `faits` sur `total`. */
+/**
+ * Une ligne faite de morceaux que sépare un « · » : chacun est insécable, la ligne ne se coupe
+ * donc qu'entre deux, sans laisser un mot seul (U2-D12). Les morceaux d'une ligne diffèrent.
+ */
+export function Morceaux({ morceaux }: { morceaux: readonly string[] }) {
+  return (
+    <>
+      {morceaux.map((morceau, rang) => (
+        <Fragment key={morceau}>
+          {rang > 0 && ' · '}
+          <span class="morceau">{morceau}</span>
+        </Fragment>
+      ))}
+    </>
+  );
+}
+
 export function Avancement(props: { faits: number; total: number }) {
   const { faits, total } = props;
   return (

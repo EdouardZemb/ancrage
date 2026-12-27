@@ -30,7 +30,14 @@ import {
   rangementParEtape,
 } from '../../../domaine/seances/planning.js';
 import { chapitreDeLEtape } from '../../../domaine/seances/semestre.js';
-import { Avancement, Barre, COULEUR_DES_BOITES, enGras, Ouvrir } from '../composants-cours.js';
+import {
+  Avancement,
+  Barre,
+  COULEUR_DES_BOITES,
+  enGras,
+  Morceaux,
+  Ouvrir,
+} from '../composants-cours.js';
 import { useCours } from '../contexte-cours.js';
 import {
   CLE_REBELLES_REPONDUS,
@@ -122,12 +129,14 @@ function LigneDeChapitre(props: { chapitre: Chapitre; avecUnit: boolean; plein?:
         )}
         <br />
         <span class="meta nombres">
-          {formater(t.apercu_chapitre, {
-            sures: st.sures,
-            total: st.total,
-            dues: st.dues,
-            neues: st.boites[0],
-          })}
+          <Morceaux
+            morceaux={formater(t.apercu_chapitre, {
+              sures: st.sures,
+              total: st.total,
+              dues: st.dues,
+              neues: st.boites[0],
+            }).split(' · ')}
+          />
         </span>
       </span>
       <Ouvrir nom={t.apercu_lernen} plein={plein} ouvrir={() => ouvrirLesCartes(chapitre.id)} />

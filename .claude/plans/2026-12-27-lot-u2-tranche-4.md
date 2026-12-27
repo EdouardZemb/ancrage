@@ -332,6 +332,9 @@ accepté.
       moins de 12 px, hors des dessins.
 - [x] Les tailles et la classe des nombres de l'aperçu dans `styles.css` et `Apercu.tsx`.
 - [x] Dans les nouveautés : des compteurs plus lisibles.
+- [x] Un compteur que sa taille fait passer sur deux lignes à 360 px (les mots, les schémas, les
+      exercices, la ligne d'un chapitre de l'aperçu) ne se coupe qu'à un « · », entre deux
+      morceaux insécables, comme la ligne du jour (U2-D12).
 - [x] `lint`, `types`, `duplication`, `test`, `build`, `e2e`, `e2e:mise-a-jour`.
 - [ ] Relire le diff contre le cinquième critère de la tranche C et U2-D22, par une autre
       session ; corriger ; la CI verte, puis la fusion.

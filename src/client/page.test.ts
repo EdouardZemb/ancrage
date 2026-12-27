@@ -94,4 +94,36 @@ it('aucune_taille_de_texte_ne_descend_sous_12_px_hors_du_numero_d_un_repere', ()
     ),
   );
   expect(petites).toStrictEqual(['font: 700 10px var(--f-mono);']);
+  // Une taille écrite autrement échapperait à ce compte : la feuille n'emploie que `rem` et `px`,
+  // et `vw` entre les deux bornes d'un `clamp`. Ni `em`, ni `pt`, ni `%`, ni mot-clé.
+  const horsMesure = declarations.filter((declaration) => {
+    const sansVariables = declaration.replace(/var\([^)]*\)/g, '');
+    const unites = [...sansVariables.matchAll(/\d([a-z%]+)/g)].map(([, unite]) => unite);
+    return (
+      /\b(?:x{1,2}-small|small|smaller)\b/.test(sansVariables) ||
+      unites.some(
+        (unite) =>
+          unite !== 'rem' && unite !== 'px' && !(unite === 'vw' && declaration.includes('clamp(')),
+      )
+    );
+  });
+  expect(horsMesure).toStrictEqual([]);
+});
+
+it('un_compteur_n_a_qu_une_taille_et_elle_fait_14_px', () => {
+  // Onze écrans portent `.progressline` : une seule règle lui donne sa taille, 0,875 rem, avec la
+  // ligne de l'examen ; les nombres de l'aperçu ont la leur, de même taille (U2-D22).
+  const sansCommentaires = STYLES.replace(/\/\*[\s\S]*?\*\//g, '');
+  const regles = [...sansCommentaires.matchAll(/\n([^{}\n][^{}]*?)\s*\{([^}]*)\}/g)]
+    .map(([, selecteur, corps]) => ({ selecteur: selecteur.replace(/\s+/g, ' '), corps }))
+    .filter(({ corps }) => /^\s*font(?:-size)?:/m.test(corps));
+  const tailles = (nom: string) =>
+    regles
+      .filter(({ selecteur }) => selecteur.includes(nom))
+      .map(({ selecteur, corps }) => [selecteur, /^\s*(font(?:-size)?:[^;]*;)/m.exec(corps)?.[1]]);
+  expect(tailles('.progressline')).toStrictEqual([
+    ['.progressline, .examenline', 'font: 500 0.875rem var(--f-mono);'],
+  ]);
+  expect(tailles('.examenline')).toStrictEqual(tailles('.progressline'));
+  expect(tailles('.nombres')).toStrictEqual([['.meta.nombres', 'font-size: 0.875rem;']]);
 });

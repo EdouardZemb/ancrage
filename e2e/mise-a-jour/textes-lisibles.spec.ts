@@ -5,6 +5,9 @@
  * groupe. Aucun texte visible ne fait moins de 12 px. C'est la taille que le navigateur a calculée
  * qui se lit.
  *
+ * Un compteur plus grand passe plus tôt sur deux lignes : il ne se coupe alors qu'à un « · », entre
+ * deux morceaux, sans laisser un mot seul (U2-D12).
+ *
  * Le numéro d'un repère de schéma se compte en unités de son dessin (U2-D23) : il n'est pas lu ici.
  *
  * Il tourne avec les tests des deux versions (`pnpm e2e:mise-a-jour`), sur son compte et sa base :
@@ -75,6 +78,30 @@ function textesTropPetits(page: Page): Promise<Texte[]> {
   }, TEXTE);
 }
 
+/**
+ * Les morceaux des lignes que désigne `selecteur` : il y en a `auMoins`, et aucun n'est coupé. Un
+ * morceau coupé par un retour à la ligne a deux boîtes.
+ */
+async function morceauxEntiers(page: Page, selecteur: string, auMoins: number, nom: string) {
+  await expect(page.locator(`${selecteur} .morceau`).first(), nom).toBeVisible();
+  const lus = await page.evaluate(
+    (choix) =>
+      [...document.querySelectorAll<HTMLElement>(`${choix} .morceau`)]
+        .filter((morceau) => morceau.getClientRects().length > 0)
+        .map((morceau) => ({
+          texte: (morceau.textContent ?? '').trim(),
+          boites: morceau.getClientRects().length,
+          droite: Math.ceil(morceau.getBoundingClientRect().right),
+        })),
+    selecteur,
+  );
+  expect(lus.length, nom).toBeGreaterThanOrEqual(auMoins);
+  for (const { texte, boites, droite } of lus) {
+    expect(boites, `${nom} : « ${texte} » est coupé`).toBe(1);
+    expect(droite, `${nom} : « ${texte} » sort de l’écran`).toBeLessThanOrEqual(360);
+  }
+}
+
 let serveur: VersionServie | undefined;
 
 test.afterEach(async () => {
@@ -108,8 +135,19 @@ test('un_compteur_fait_14_px_et_aucun_texte_ne_descend_sous_12_px', async ({ pag
     // Chaque ligne de nombres de l'aperçu, quelle qu'elle soit.
     const nombres = await compteurs(page, '.cours .meta', 'les nombres de l’aperçu');
     expect(nombres.length).toBeGreaterThan(3);
+    // Les trois nombres d'un chapitre : la ligne ne se coupe qu'entre deux.
+    await morceauxEntiers(page, '.cours li.chap .meta', 3, 'les nombres d’un chapitre');
     expect(await textesTropPetits(page)).toStrictEqual([]);
   });
+
+  for (const onglet of ['mots', 'schemas', 'exercices']) {
+    await test.step(`${onglet} : son compteur, en deux morceaux entiers`, async () => {
+      await ouvrirOnglet(page, onglet);
+      await compteurs(page, '.cours .progressline', `le compteur de ${onglet}`);
+      await morceauxEntiers(page, '.cours .progressline', 2, `le compteur de ${onglet}`);
+      expect(await textesTropPetits(page)).toStrictEqual([]);
+    });
+  }
 
   await test.step('le plan : ses dates gardent leur taille', async () => {
     await ouvrirOnglet(page, 'planning');

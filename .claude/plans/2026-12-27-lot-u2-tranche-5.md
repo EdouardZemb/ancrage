@@ -83,10 +83,10 @@ Plan maître : `.claude/plans/2026-12-27-lot-u2.md`
   code de l'appareil. L'apparence, autre choix de l'appareil, s'efface à la déconnexion ; cette clé
   reste, parce que le critère veut que la ligne ne revienne pas sur l'appareil. Elle ne dit rien de
   la personne. La notice l'ajoute aux deux phrases qui disent ce qui reste, dans les deux langues.
-  `NOTICE_VERSION` est la date de la fusion et ne recule jamais : `main` est déjà au 28/12/2026,
-  qu'aucune étiquette ne porte, et que la dernière entrée des nouveautés annonce ; fusionnée le 27 ou
-  le 28, la tâche garde cette version. Si une étiquette publie l'entrée 7 avant cette tâche, elle
-  prend une date d'après le 28/12 et une entrée 8, qui l'annonce.
+  `NOTICE_VERSION` est la date de la fusion et ne recule jamais. `main` est au 28/12/2026, que
+  l'entrée 7 des nouveautés annonce, et la version qui suit la `v0.31.0` se prépare sur le commit de
+  la fin de la tranche 4, qui les porte toutes deux : la notice de cette tâche prend donc une date
+  d'après le 28/12/2026, et l'entrée 8 l'annonce par son champ `notice`.
 
 ## Mécanismes annoncés
 
@@ -205,8 +205,10 @@ Plan maître : `.claude/plans/2026-12-27-lot-u2.md`
   sa CI compare au code, les tests du gabarit, qui figent sa version et ses deux phrases, et
   l'encart, qui l'annonce — les tests suivent le texte ; une PR de données régénère l'instantané par
   `contenus:reference` dès la fusion du code, et la session la fusionne, tous les contrôles verts.
-- Chaque tâche complète la dernière entrée des nouveautés — douze lignes au plus, dans les deux
-  langues — une phrase s'ajoute à une ligne du même écran, ou deux lignes se fondent.
+- Chaque tâche complète l'entrée 8 des nouveautés, que la tâche 2 ouvre — douze lignes au plus,
+  dans les deux langues, et la première est la seule que montre l'encart d'un cours — la ligne la
+  plus utile de la tranche passe en tête à chaque tâche ; le parcours des nouveautés ne mesure la
+  suite repliée qu'à partir de deux lignes, et le dit quand il la saute.
 
 ## Revues
 
@@ -220,21 +222,25 @@ Plan maître : `.claude/plans/2026-12-27-lot-u2.md`
 
 ### Tâche 1 : la revue du plan
 
-- [ ] Relire chaque mécanisme et chaque effet dans le code, par une autre session ; corriger.
+- [x] Relire chaque mécanisme et chaque effet dans le code, par une autre session ; corriger.
 
 ### Tâche 2 : la confirmation d'un examen (U2-D25)
 
-- [ ] Tests d'abord, dans `Examen.test.tsx` : la confirmation dit le nombre de questions sans
+- [x] Tests d'abord, dans `Examen.test.tsx` : la confirmation dit le nombre de questions sans
       réponse et qu'elles comptent comme fausses, au singulier pour une seule, et garde sa phrase
       quand toutes ont une réponse ; le nombre est juste quand « Abgeben » est pressé avant la
       dernière question, et après la relecture d'un examen gardé ; son bouton pour continuer porte
       son mot, et ramène à la question.
-- [ ] Bout en bout, à 360 × 640 : la confirmation d'un examen de l'exemple, une question sautée,
+- [x] Bout en bout, à 360 × 640 : la confirmation d'un examen de l'exemple, une question sautée,
       tient dans l'écran, ses deux boutons font 44 px de haut.
-- [ ] Les textes, dans les deux langues, et l'écran.
-- [ ] Dans les nouveautés : la confirmation compte ce qui manque.
-- [ ] `lint`, `types`, `duplication`, `test`, `build`, `e2e`, `e2e:mise-a-jour`.
-- [ ] Relire le diff contre le dernier critère de la tranche E et U2-D25, par une autre session ;
+- [x] Les textes, dans les deux langues, et l'écran.
+- [x] Dans les nouveautés : la confirmation compte ce qui manque.
+      Les phrases de la tranche vont dans une entrée 8 : la version qui suit la `v0.31.0` est
+      prévue au commit de la fin de la tranche 4, avec l'entrée 7 telle qu'elle y est. L'encart ne
+      montre que l'entrée la plus récente : si cette version n'est pas partie à la clôture du lot,
+      l'entrée 8 rejoint la 7 avant l'étiquette.
+- [x] `lint`, `types`, `duplication`, `test`, `build`, `e2e`, `e2e:mise-a-jour`.
+- [x] Relire le diff contre le dernier critère de la tranche E et U2-D25, par une autre session ;
       corriger ; la CI verte, puis la fusion.
 
 ### Tâche 3 : les deux langues (U2-D26, U2-D27)

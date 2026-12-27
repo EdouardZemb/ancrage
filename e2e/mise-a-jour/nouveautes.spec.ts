@@ -83,6 +83,12 @@ test('un_compte_d_avant_la_mise_a_jour_voit_les_nouveautes_une_fois', async ({ p
     await deplier.tap();
     await expect(repliee).toBeVisible();
     await sansDefilementHorizontal(page);
+  } else {
+    // Une entrée d'une seule ligne n'a pas de suite : le rapport dit que rien n'en est mesuré.
+    test.info().annotations.push({
+      type: 'non mesuré',
+      description: 'la dernière nouveauté n’a qu’une ligne : la suite repliée n’est pas lue',
+    });
   }
 
   // La notice, puis le retour : l'encart attend encore « Verstanden ».

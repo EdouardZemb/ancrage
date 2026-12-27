@@ -161,6 +161,15 @@ export const NOUVEAUTES: readonly Nouveaute[] = [
       ],
     },
   },
+  {
+    // La 7 part telle quelle avec la version qui suit la v0.31.0 : la tranche 5 du lot U2 écrit ici.
+    numero: 8,
+    comptesAvant: '2027-02-15',
+    lignes: {
+      de: ['Vor dem Abgeben einer Prüfung siehst du, wie viele Fragen noch ohne Antwort sind.'],
+      fr: ['Avant de rendre un examen blanc, tu vois combien de questions restent sans réponse.'],
+    },
+  },
 ];
 
 const PREFIXE = 'ancrage.nouveautes.';

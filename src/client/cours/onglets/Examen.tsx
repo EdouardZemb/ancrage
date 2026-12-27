@@ -113,6 +113,10 @@ function Epreuve(props: { passage: Passage; changer(passage: Passage): void; rem
   const reponse = reponses[indice];
   const enonce = enonceDe(question, t);
   const options = question.options;
+  const donnees = reponses.filter((x) => x !== undefined).length;
+  // Ce qui manque part du nombre de questions : la liste des réponses est courte tant que la
+  // dernière question n'est pas atteinte, et pleine après un rechargement (U2-D25).
+  const sansReponse = examen.questions.length - donnees;
 
   /** Après une réponse, ou en sautant : la question suivante, ou la confirmation à la dernière. */
   const avancer = (suivantes: ReponseExamen[]) =>
@@ -140,23 +144,28 @@ function Epreuve(props: { passage: Passage; changer(passage: Passage): void; rem
           {formater(t.examen_frage, {
             n: indice + 1,
             total: examen.questions.length,
-            beantwortet: reponses.filter((x) => x !== undefined).length,
+            beantwortet: donnees,
           })}
         </span>
         {passage.echeance !== null && <Minuteur echeance={passage.echeance} remettre={remettre} />}
         <span style={{ flex: 1 }} />
         {passage.confirmer ? (
           <span class="confirm">
-            {t.examen_jetzt_abgeben}{' '}
+            {sansReponse === 0
+              ? t.examen_jetzt_abgeben
+              : sansReponse === 1
+                ? t.examen_ohne_antwort_1
+                : formater(t.examen_ohne_antwort_n, { n: sansReponse })}{' '}
             <button type="button" class="ghost" onClick={remettre}>
               {t.examen_abgeben}
             </button>
+            {/* Un mot à lui : « Weiter » est le passage à la question suivante (U2-D25). */}
             <button
               type="button"
               class="ghost"
               onClick={() => changer({ ...passage, confirmer: false })}
             >
-              {t.suivante}
+              {t.examen_weiter_beantworten}
             </button>
           </span>
         ) : (

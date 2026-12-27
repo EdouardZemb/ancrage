@@ -25,8 +25,8 @@ export interface SeanceAEcouter {
 const CARTES_A_LA_FOIS = 6;
 
 /**
- * Charge les premières `cartes` qui ont leurs deux sons, jusqu'à `minutes`. `undefined` si aucune n'en
- * a. `surAvance` reçoit la part chargée, de 0 à 1.
+ * Charge les premières `cartes` qui ont leurs deux sons, jusqu'à `minutes`, avec le thème de chacune
+ * s'il se dit. `undefined` si aucune n'en a. `surAvance` reçoit la part chargée, de 0 à 1.
  */
 export async function chargerLaSeance(
   cartes: readonly CarteAEcouter[],
@@ -38,13 +38,22 @@ export async function chargerLaSeance(
   const retenues: { carte: CarteAEcouter; sons: SonsDeCarte }[] = [];
   let duree = 0;
 
+  // Un chapitre n'a qu'un thème : il ne se charge qu'une fois, par une carte qui se dit. Le serveur ne
+  // le connaît pas pour les autres.
+  const themes = new Map<string, Promise<Uint8Array | undefined>>();
+  const lireLeTheme = ({ id, unite }: CarteAEcouter) => {
+    const theme = themes.get(unite.module) ?? lireSon(id, 'theme');
+    themes.set(unite.module, theme);
+    return theme;
+  };
+
   const lire = async (carte: CarteAEcouter) => {
     const [question, reponse] = await Promise.all([
       lireSon(carte.id, 'question'),
       lireSon(carte.id, 'reponse'),
     ]);
     if (question === undefined || reponse === undefined) return undefined;
-    return { carte, sons: { question, reponse } };
+    return { carte, sons: { theme: await lireLeTheme(carte), question, reponse } };
   };
 
   for (let i = 0; i < cartes.length && duree < voulue; i += CARTES_A_LA_FOIS) {

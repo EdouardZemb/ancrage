@@ -27,7 +27,7 @@ import path from 'node:path';
 import type { FastifyPluginAsync } from 'fastify';
 import type { Cours } from '../domaine/contenu/modele.js';
 import { versCoursServi } from '../domaine/cours/servi.js';
-import { type Cote, cheminDuSon, sonsParUnite } from '../domaine/ecoute/sons.js';
+import { COTES, type Cote, cheminDuSon, sonsParUnite } from '../domaine/ecoute/sons.js';
 import { coursAutorise, coursVisiblesPour, INTROUVABLE } from './acces/index.js';
 import { AUTRE_PERSONNE, autrePersonneNommee } from './entete-personne.js';
 
@@ -36,6 +36,8 @@ const SANS_CACHE = 'no-store';
 
 /** L'empreinte d'un contenu : celle de la copie dans la requête, celle du serveur dans la réponse. */
 const ENTETE_EMPREINTE = 'x-ancrage-empreinte';
+
+const estUnCote = (cote: string): cote is Cote => (COTES as readonly string[]).includes(cote);
 
 /** Ce que la liste dit d'un cours. */
 function resume(cours: Cours) {
@@ -76,10 +78,10 @@ export const routesCours: FastifyPluginAsync<OptionsDesCours> = async (
   const clesDesSons = new WeakMap<Cours, ReturnType<typeof sonsParUnite>>();
   /** La clé d'un son que le cours a ; `undefined` sinon. */
   const cleDuSonServi = (cours: Cours, unite: string, cote: string): string | undefined => {
-    if (cours.sons === undefined || (cote !== 'question' && cote !== 'reponse')) return undefined;
+    if (cours.sons === undefined || !estUnCote(cote)) return undefined;
     const cles = clesDesSons.get(cours) ?? sonsParUnite(cours);
     clesDesSons.set(cours, cles);
-    const cle = cles.get(unite)?.[cote satisfies Cote];
+    const cle = cles.get(unite)?.[cote];
     return cle !== undefined && cours.sons.has(cle) ? cle : undefined;
   };
 

@@ -978,6 +978,14 @@ describe('GET /api/cours/:id/sons/:unite/:cote (ADR-0017)', () => {
     expect(reponse.rawPayload.equals(fs.readFileSync(fichier))).toBe(true);
   });
 
+  it('le_theme_de_la_carte_sort_comme_ses_deux_autres_sons', async () => {
+    const { id, jeton } = lecteur();
+    const theme = `/api/cours/${exemple.id}/sons/${encodeURIComponent(unite)}/theme`;
+    const reponse = await demanderPour(creerApp(), theme, jeton, id);
+    const fichier = path.join(DOSSIER_EXEMPLE, cheminDuSon(exemple.dossier, String(cles.theme)));
+    expect(reponse.rawPayload.equals(fs.readFileSync(fichier))).toBe(true);
+  });
+
   it('sans_droit_comme_un_cours_inexistant_et_sans_session_401', async () => {
     const app = creerApp();
     const jeton = connecter(creerPersonne('Ohne Recht Test'));

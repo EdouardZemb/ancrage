@@ -1288,7 +1288,8 @@ mis en cache par la version précédente n'en a pas. Absent, il vaut `exercice`.
 
 ## Les sons
 
-`<cours>/sons/<clé>.mp3` : ce que la voix dit de la question et de la réponse de chaque carte
+`<cours>/sons/<clé>.mp3` : ce que la voix dit de la question et de la réponse de chaque carte,
+et du thème qui l'annonce : le début du titre de son chapitre, avant « · » ou « / »
 (ADR-0017). La clé, 16 chiffres hexadécimaux, est l'empreinte du texte dit et de la voix
 (`src/domaine/ecoute/sons.ts`) : elle ne s'écrit jamais à la main. Un son qui manque n'est pas une
 erreur, sa carte ne s'écoute pas. Tout autre fichier du dossier est refusé.

@@ -15,6 +15,8 @@ et ancrage#229 (l'écoute) ; les sons du cours de l'instance sont EdouardZemb/an
   soit refait (ADR-0017).
 - **E1-D2. Un texte écrit n'est pas un texte dit** (`src/domaine/ecoute/texte-dit.ts`). Un texte que la
   voix dirait mal, ou un cours qui n'est pas en allemand, n'a pas de son : sa carte ne s'écoute pas.
+  Depuis EdouardZemb/ancrage-donnees#327, le tiret d'un affixe ne s'annonce plus par « Endung » ou
+  « Vorsilbe », un ordinal se dit en toutes lettres, et le thème de la carte se dit avant sa question.
 - **E1-D3. Un seul son par séance, assemblé sur le téléphone** : enchaîner deux fichiers écran
   verrouillé est fragile. Les MP3 se mettent bout à bout, et un octet y vaut toujours la même durée.
 - **E1-D4. Les sons ne sortent que par l'API**, après le même contrôle que le cours, sans cache. Un son

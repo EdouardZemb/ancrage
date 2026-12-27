@@ -20,8 +20,11 @@ import {
   seanceDansLaMemoire,
 } from '../contexte-cours.js';
 import { Feuilles } from '../onglets/Feuilles.js';
+import { avecLaProprieteAutocorrect, correctionDe } from '../sans-correction.fixture.js';
 import { TEXTES_COURS } from '../textes-cours.js';
 import { useSaisies } from '../useSaisies.js';
+
+avecLaProprieteAutocorrect();
 
 /*
  * Le remplissage d'une fiche à venir (F4-E10), dans l'onglet des fiches, avec les vraies saisies de
@@ -152,6 +155,9 @@ it('chaque_genre_se_saisit_se_range_aussitot_et_se_retrouve_apres_un_nouveau_mon
   // Trous sans liste : un champ par trou. La phrase n'a qu'un trou : son rang n'apprend rien, et
   // ne se lit que dans le nom accessible du champ (U1-D2).
   expect(screen.queryByText('Lücke 1')).toBeNull();
+  // Le clavier ne corrige pas une réponse, courte ou longue (U2-D21) ; ses majuscules restent.
+  expect(correctionDe(champ('Lücke 1'))).toBe('off');
+  expect(champ('Lücke 1').getAttribute('autocapitalize')).toBeNull();
   fireEvent.input(champ('Lücke 1'), { target: { value: 'tachy-' } });
   await rangee('fb000011', ['tachy-']);
   weiter();
@@ -160,6 +166,7 @@ it('chaque_genre_se_saisit_se_range_aussitot_et_se_retrouve_apres_un_nouveau_mon
   await rangee('fb000012', 'Tachykardie');
   weiter();
   // Question ouverte : un champ long.
+  expect(correctionDe(champ('Wozu dient die Leber?'))).toBe('off');
   fireEvent.input(champ('Wozu dient die Leber?'), { target: { value: 'Sie entgiftet.' } });
   await rangee('fb000013', 'Sie entgiftet.');
   weiter();

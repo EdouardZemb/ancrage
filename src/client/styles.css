@@ -1094,8 +1094,10 @@ body.dans-un-cours .retour-cours::after,
   width: auto;
   /* La hauteur d'un champ, 44 px (U2-D19) ; sa largeur reste celle de son texte. */
   min-height: 2.75rem;
-  font: 600 0.92rem var(--f-body);
-  padding: 6px 8px;
+  /* Le texte d'un champ, 16 px : en dessous, un iPhone zoome à la prise du focus (U2-D20). */
+  font: 600 1rem var(--f-body);
+  /* 6 px de côté, et non 8 : à 360 px, la liste du sens et sa case tiennent encore sur une ligne. */
+  padding: 6px;
   border: 1px solid var(--line);
   border-radius: 6px;
   background: var(--surface);

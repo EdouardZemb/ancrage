@@ -5,8 +5,11 @@ import { CHAPITRE_1, coursServiDeTest } from '../../../domaine/cours/cours.fixtu
 import type { CoursServi } from '../../../domaine/cours/servi.js';
 import { contexteDeTest, rendreDansLeCours } from '../contexte-cours.fixture.js';
 import { ContexteDuCours } from '../contexte-cours.js';
+import { avecLaProprieteAutocorrect, correctionDe } from '../sans-correction.fixture.js';
 import { formater, TEXTES_COURS } from '../textes-cours.js';
 import { Recherche } from './Recherche.js';
+
+avecLaProprieteAutocorrect();
 
 afterEach(cleanup);
 
@@ -74,6 +77,12 @@ it('encart_ouvert_le_champ_attend_et_prend_le_focus_quand_il_se_ferme', () => {
     </ContexteDuCours.Provider>,
   );
   expect(document.activeElement).toBe(champ());
+});
+
+it('le_clavier_ne_corrige_pas_la_recherche', () => {
+  // U2-D21 : écrit en propriété, « off » était une chaîne non vide, que le navigateur lisait vraie.
+  rendre();
+  expect(correctionDe(champ())).toBe('off');
 });
 
 it('dit_quoi_faire_avant_deux_lettres_puis_cherche_au_fil_de_la_frappe', () => {

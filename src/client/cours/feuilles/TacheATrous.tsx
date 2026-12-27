@@ -25,6 +25,7 @@ import { Explication } from '../questions/Explication.js';
 import { montrerLAide } from '../questions/montrer-l-aide.js';
 import { Signaler } from '../questions/Signaler.js';
 import { VerdictCache } from '../questions/Verdict.js';
+import { SANS_CORRECTION } from '../sans-correction.js';
 import { formater, phraseLue } from '../textes-cours.js';
 import {
   CLE_FEUILLES,
@@ -179,7 +180,7 @@ function PhraseAvecTrous(props: {
         aria-label={etiquette(rang)}
         value={saisie[rang]}
         disabled={jugee}
-        spellcheck={false}
+        {...SANS_CORRECTION}
         autocapitalize="off"
         autocomplete="off"
         onInput={(e) => ecrire(rang, e.currentTarget.value)}

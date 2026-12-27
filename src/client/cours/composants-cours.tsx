@@ -20,6 +20,7 @@ import { reussis } from '../../domaine/progression/statistiques.js';
 import type { SensChoisi } from '../../domaine/seances/cartes.js';
 import { useCours } from './contexte-cours.js';
 import { useParEtape } from './planning-du-cours.js';
+import { SANS_CORRECTION } from './sans-correction.js';
 import { type CleTexteCours, formater } from './textes-cours.js';
 
 /** La question en plus petit au-delà de cette longueur (H:1706). */
@@ -489,7 +490,7 @@ export function SaisieDeLaReponse(props: {
         ref={props.sansFocus ? undefined : focus}
         aria-label={props.etiquette ?? t.exercices_antwort}
         placeholder={t.exercices_antwort_modele}
-        spellcheck={false}
+        {...SANS_CORRECTION}
         autocapitalize="off"
         // La touche de validation du clavier d'un téléphone, qui envoie le formulaire (U2-D16).
         enterkeyhint="done"

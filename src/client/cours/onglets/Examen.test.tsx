@@ -36,9 +36,12 @@ import {
 } from '../contexte-cours.fixture.js';
 import { CLE_SEANCE_IMPOSEE, type ContexteCours, ContexteDuCours } from '../contexte-cours.js';
 import type { Preferences } from '../preferences.js';
+import { avecLaProprieteAutocorrect, correctionDe } from '../sans-correction.fixture.js';
 import { TEXTES_COURS } from '../textes-cours.js';
 import { Examen } from './Examen.js';
 import { progression, texteDe } from './onglets.fixture.js';
+
+avecLaProprieteAutocorrect();
 
 afterEach(() => {
   cleanup();
@@ -997,6 +1000,8 @@ describe('Examen', () => {
 
       // Le champ nomme la touche du clavier du téléphone qui passe à la suite (U2-D16).
       expect(screen.getByLabelText(t.examen_antwort).getAttribute('enterkeyhint')).toBe('next');
+      // Le clavier n'y corrige rien (U2-D21).
+      expect(correctionDe(screen.getByLabelText(t.examen_antwort))).toBe('off');
       // L'examen n'a pas de barre de réponse (U2-D13) : son bouton reste à droite du champ.
       expect(barres()).toHaveLength(0);
       // Rien, puis des espaces : la question reste sans réponse, et l'examen continue.

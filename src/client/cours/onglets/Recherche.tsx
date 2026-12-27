@@ -17,6 +17,7 @@ import { Ouvrir } from '../composants-cours.js';
 import { useCours } from '../contexte-cours.js';
 import { useOuvrirLesCartes } from '../ouvrir-les-cartes.js';
 import { AideDeLElement } from '../questions/AideEtMarque.js';
+import { SANS_CORRECTION } from '../sans-correction.js';
 import { formater } from '../textes-cours.js';
 
 /** Le nombre de résultats montrés (M14-D4). */
@@ -94,8 +95,7 @@ export function Recherche() {
             enterkeyhint="search"
             autocomplete="off"
             autocapitalize="off"
-            autocorrect="off"
-            spellcheck={false}
+            {...SANS_CORRECTION}
             value={saisie}
             onInput={(evenement) => setSaisie(evenement.currentTarget.value)}
           />

@@ -281,24 +281,24 @@ Plan maître : `.claude/plans/2026-12-27-lot-u2.md`
 
 ### Tâche 5 : l'invitation à installer (U2-D29, U2-D30)
 
-- [ ] Tests d'abord, du module : l'évènement retenu, lancé une fois ; `appinstalled` ;
+- [x] Tests d'abord, du module : l'évènement retenu, lancé une fois ; `appinstalled` ;
       l'application installée, par l'affichage et par la propriété de Safari ; la clé de
       l'appareil, lue et écrite, et le stockage refusé ; le geste à dire, d'après le navigateur.
-- [ ] Tests d'abord, de l'écran : la ligne sur l'écran de la séance arrêtée et sur celui d'une série
+- [x] Tests d'abord, de l'écran : la ligne sur l'écran de la séance arrêtée et sur celui d'une série
       faite, avec le bouton quand l'évènement est retenu et la phrase du geste sinon, dans la langue
       de la personne ; absente sur la portion faite dès le montage, à la fin de l'écoute, quand il
       n'y a rien à faire, pendant une série, dans l'application installée et une fois refermée ;
       refermée, elle ne revient pas à la fin de la série suivante ni après un nouveau montage ; la
       déconnexion, le changement de personne et la suppression du compte gardent la clé.
-- [ ] Bout en bout, à 360 × 640 : à la fin de la séance d'un compte neuf, la ligne paraît, son
+- [x] Bout en bout, à 360 × 640 : à la fin de la séance d'un compte neuf, la ligne paraît, son
       bouton de fermeture fait 44 px ; refermée, la clé de l'appareil est posée, et elle y est
       encore après une déconnexion ; avec l'évènement factice, le bouton lance l'installation ; au
       rechargement de la page, aucune invitation.
-- [ ] Le module, l'écoute dès `main.tsx`, l'écran, les textes dans les deux langues, vérifiés sur la
+- [x] Le module, l'écoute dès `main.tsx`, l'écran, les textes dans les deux langues, vérifiés sur la
       documentation des systèmes.
-- [ ] La notice, dans les deux langues, ses tests, sa version d'après U2-D30, et son annonce dans
+- [x] La notice, dans les deux langues, ses tests, sa version d'après U2-D30, et son annonce dans
       la dernière entrée des nouveautés ; la ligne des nouveautés.
-- [ ] `lint`, `types`, `duplication`, `test`, `build`, `e2e`, `e2e:mise-a-jour`.
+- [x] `lint`, `types`, `duplication`, `test`, `build`, `e2e`, `e2e:mise-a-jour`.
 - [ ] Relire le diff contre les critères de la tranche D, U2-D29 et U2-D30, par une autre session ;
       corriger ; la CI verte, puis la fusion.
 - [ ] La PR de données qui régénère `references/notice.json`, aussitôt après, fusionnée par la

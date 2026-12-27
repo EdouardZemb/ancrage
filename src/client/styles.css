@@ -1463,6 +1463,19 @@ progress.avance {
   justify-items: start;
 }
 
+/* L'invitation à installer, tout en bas d'un écran de fin (U2-D29). */
+.installer {
+  display: grid;
+  gap: 8px;
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.installer p {
+  margin: 0;
+}
+
 /* Les jours de suite, sous le titre d'un écran de fin (U2-D28). */
 .done .serie {
   margin: 0;

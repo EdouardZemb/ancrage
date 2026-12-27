@@ -3,9 +3,14 @@ import './zod-sans-jit.js';
 import { render } from 'preact';
 import { App } from './App.js';
 import { enregistrerSw } from './enregistrer-sw.js';
+import { ecouterLInstallation } from './installation.js';
 import { installerMiseAJour } from './mise-a-jour.js';
 // Les polices du prototype, hébergées par l'application (décision 26).
 import './polices.css';
+
+// Dès l'évaluation, avant le chargement : le navigateur n'offre l'installation qu'une fois, tôt, et
+// l'invitation ne vient qu'à la fin d'une séance (U2-D29).
+ecouterLInstallation();
 
 const racine = document.getElementById('racine');
 if (!racine) {

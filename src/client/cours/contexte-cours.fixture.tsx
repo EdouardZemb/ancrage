@@ -70,6 +70,8 @@ export function contexteDeTest(
     cours,
     // Les libellés dans la langue du cours, comme `EcranCours` (décision 3).
     t: textesDuCours(cours.cours.langue),
+    // Par défaut, la personne a la langue du cours de test.
+    langueDeLaPersonne: 'de',
     evenements,
     etats: tenu.etats,
     aujourdhui,

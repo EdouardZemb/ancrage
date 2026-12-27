@@ -107,6 +107,7 @@ import { pretestDuJour } from '../../../domaine/seances/pretest.js';
 import { avecRevisions, revisionsDuJour } from '../../../domaine/seances/revisions.js';
 import { optionsDuPoint } from '../../../domaine/seances/schemas.js';
 import { etapeEnCours, modulesDesPosables } from '../../../domaine/seances/semestre.js';
+import { InvitationAInstaller } from '../../InvitationAInstaller.js';
 import { ligneDExamen, ligneDeSerie } from '../composants-cours.js';
 import { useCours } from '../contexte-cours.js';
 import {
@@ -252,6 +253,7 @@ export function Heute() {
   const {
     cours,
     t,
+    langueDeLaPersonne,
     etats,
     evenements,
     aujourdhui,
@@ -758,6 +760,11 @@ export function Heute() {
           dues={restantes}
         />
         <AbsenceReglages />
+        {/* Tout en bas, et seulement après une séance faite dans la page : l'écran de la portion
+            faite paraît dès l'ouverture, il n'invite à rien (U2-D29). */}
+        {(etat.arretee !== undefined || seance.faites > 0) && (
+          <InvitationAInstaller langue={langueDeLaPersonne} />
+        )}
       </section>
     );
   }

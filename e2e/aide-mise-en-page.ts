@@ -20,6 +20,38 @@ export async function sansDefilementHorizontal(page: Page): Promise<void> {
 }
 
 /**
+ * La ligne du jour de « Heute » (U2-D12), à 360 puis à 320 px de large : chacun de ses morceaux,
+ * entre deux « · », tient sur une seule ligne, si bien qu'aucun mot ne reste seul après une coupure ;
+ * rien ne dépasse l'écran. La fenêtre reprend sa taille ensuite.
+ */
+export async function ligneDuJourSansMotSeul(page: Page): Promise<void> {
+  const fenetre = page.viewportSize();
+  if (fenetre === null) throw new Error('la page n’a pas de fenêtre');
+  const morceaux = page.locator('#onglet-courant .progressline .morceau');
+  for (const width of [360, 320]) {
+    await page.setViewportSize({ width, height: fenetre.height });
+    const mesures = await morceaux.evaluateAll((elements) =>
+      elements.map((element) => ({
+        texte: element.textContent,
+        lignes: element.getClientRects().length,
+        coupure: getComputedStyle(element).whiteSpace,
+      })),
+    );
+    test.info().annotations.push({
+      type: `ligne du jour à ${width} px`,
+      description: JSON.stringify(mesures),
+    });
+    expect(mesures.length, 'des morceaux').toBeGreaterThan(1);
+    expect(
+      mesures.filter(({ lignes, coupure }) => lignes !== 1 || coupure !== 'nowrap'),
+      'aucun morceau coupé',
+    ).toEqual([]);
+    await sansDefilementHorizontal(page);
+  }
+  await page.setViewportSize(fenetre);
+}
+
+/**
  * Un bloc (l'aide d'une carte, l'explication d'une question) est dans l'écran, avec le bouton qui le
  * suit : son bord droit tient dans la largeur, rien ne défile à l'horizontale, son bas est entre 0 et
  * la hauteur de l'écran, et le bas du bouton est dans la hauteur. La borne basse est nécessaire : un

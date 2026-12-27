@@ -1822,6 +1822,20 @@ describe('les_revisions', () => {
     expect(new Set(desRevisions(m))).toEqual(new Set([HERZ, 'c2000001']));
   });
 
+  it('chaque_morceau_de_la_ligne_du_jour_est_insecable_dans_son_span', () => {
+    // U2-D12 : la ligne se coupe à un « · », jamais avant le dernier mot. Son texte ne change pas.
+    rendre(SIX);
+
+    const morceaux = [...document.querySelectorAll('.progressline .morceau')].map(
+      (morceau) => morceau.textContent,
+    );
+    expect(morceaux).toHaveLength(3);
+    expect(morceaux.at(-1)).toBe(formater(t.heute_revisions, { n: SIX.length }));
+    expect(morceaux.slice(0, 2).join(' · ')).toMatch(/^\d+ fällig · \d+ neu$/);
+    const enGras = document.querySelector('.progressline strong')?.textContent;
+    expect(progression()).toBe([enGras, ...morceaux].join(' · '));
+  });
+
   it('la_ligne_de_compte_dit_les_revisions_et_l_etape', () => {
     rendre(SIX);
 

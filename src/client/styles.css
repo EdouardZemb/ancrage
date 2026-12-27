@@ -1451,7 +1451,9 @@ ol.chapters .title {
   hyphens: auto;
 }
 
-ol.chapters .meta .morceau {
+/* Un morceau d'une ligne faite de morceaux séparés par « · » (une étape du plan, la ligne du
+   jour) : la ligne se coupe entre deux morceaux, jamais dans l'un (U2-D12). */
+.morceau {
   white-space: nowrap;
 }
 

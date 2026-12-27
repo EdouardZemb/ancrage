@@ -33,6 +33,12 @@ test('une_carte_vue_s_ecoute_et_se_juge_sans_reseau', async ({ page, context }) 
     await expect.poll(async () => (await compteDeHeute(page)).dues).toBe(0);
     await expect(bouton(t.ecoute_ouvrir)).toHaveCount(0);
     await repondreALaTete(page);
+    // Le bouton de l'écoute est discret, sans fond : le bouton plein de l'écran est celui de la
+    // réponse (U2-D10).
+    await expect(bouton(t.ecoute_ouvrir)).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    await expect(page.locator('#onglet-courant .controls :is(.small-btn, .primary)')).toHaveCount(
+      0,
+    );
     await bouton(t.ecoute_ouvrir).click();
   });
 

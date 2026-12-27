@@ -72,6 +72,7 @@
  * ne touche ni le journal ni la préférence, et se perd au rechargement.
  */
 
+import { Fragment } from 'preact';
 import { useMemo, useRef, useState } from 'preact/hooks';
 import type { CoursPrepare } from '../../../domaine/cours/prepare.js';
 import { estAEcouter } from '../../../domaine/ecoute/seance.js';
@@ -390,7 +391,7 @@ export function Heute() {
   // l'arrête : son état n'est qu'ici.
   const [ecoute, setEcoute] = useState(false);
   const versLEcoute = cours.cours.sons === true && posables.some((p) => estAEcouter(p, etats)) && (
-    <button type="button" class="small-btn" onClick={() => setEcoute(true)}>
+    <button type="button" class="ghost" onClick={() => setEcoute(true)}>
       {t.ecoute_ouvrir}
     </button>
   );
@@ -697,6 +698,12 @@ export function Heute() {
       ) : null
     ) : null;
 
+  // Les morceaux de la ligne du jour, après la progression : chacun est insécable, et la ligne ne se
+  // coupe qu'à un « · », sans laisser un mot seul (U2-D12).
+  const morceauxDuCompte = [
+    ...formater(t.heute_compte, { dues: dues.length, neues: neuves }).split(' · '),
+    ...(aRafraichir > 0 ? [formater(t.heute_revisions, { n: aRafraichir })] : []),
+  ];
   return (
     <section>
       {/* L'accueil, avant la toute première réponse (M13-D6) : le journal le dit, rien n'est gardé. */}
@@ -740,9 +747,12 @@ export function Heute() {
               restantes: seance.file.length,
             })}
           </strong>
-          {' · '}
-          {formater(t.heute_compte, { dues: dues.length, neues: neuves })}
-          {aRafraichir > 0 && ` · ${formater(t.heute_revisions, { n: aRafraichir })}`}
+          {morceauxDuCompte.map((morceau) => (
+            <Fragment key={morceau}>
+              {' · '}
+              <span class="morceau">{morceau}</span>
+            </Fragment>
+          ))}
         </span>
         {compteARebours}
         {versLEcoute}

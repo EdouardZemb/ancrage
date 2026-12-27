@@ -328,15 +328,15 @@ Plan maître : `.claude/plans/2026-12-27-lot-u2.md`
 
 ### Tâche 5 : la séance, un bouton d'écoute discret et une ligne du jour sans mot seul (U2-D10, U2-D12)
 
-- [ ] Tests d'abord : dans `src/client/cours/ecoute/EcouteDeHeute.test.tsx`, le bouton de l'écoute
+- [x] Tests d'abord : dans `src/client/cours/ecoute/EcouteDeHeute.test.tsx`, le bouton de l'écoute
       n'a plus la classe du bouton plein, pendant la séance et à sa fin ; dans `Heute.test.tsx`,
       chaque morceau de la ligne du jour est dans son `.morceau`, et le texte de la ligne ne change
       pas, avec des nombres à trois chiffres aussi.
-- [ ] Le code, dans `Heute.tsx` ; la règle `.morceau` de `styles.css`, sortie du seul plan.
-- [ ] Bout en bout, à 360 et à 320 px, en allemand et en français : la ligne du jour ne finit pas par
-      un mot seul sur sa ligne, et rien ne défile de côté ; dans l'onglet, hors de la question et de
-      l'offre du premier jour, aucun bouton plein.
-- [ ] `lint`, `types`, `duplication`, `test`, `build`, `e2e`, `e2e:mise-a-jour`.
+- [x] Le code, dans `Heute.tsx` ; la règle `.morceau` de `styles.css`, sortie du seul plan.
+- [x] Bout en bout, à 360 et à 320 px, en allemand et en français : la ligne du jour ne finit pas par
+      un mot seul sur sa ligne, et rien ne défile de côté ; dans la barre de la séance, au-dessus de
+      la question, aucun bouton plein, et le bouton de l'écoute est sans fond.
+- [x] `lint`, `types`, `duplication`, `test`, `build`, `e2e`, `e2e:mise-a-jour`.
 - [ ] Relire le diff contre le sixième critère de la tranche A, le second critère ajouté, et U2-D10
       et U2-D12, par une autre session ; corriger ; la CI verte, puis la fusion.
 

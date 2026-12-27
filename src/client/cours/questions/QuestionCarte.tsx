@@ -12,6 +12,7 @@ import { jugerLaCarte, plier } from '../../../domaine/cartes/saisie.js';
 import { aideDeLUnite, type UniteDeCarte } from '../../../domaine/cartes/unites.js';
 import type { ModeDeReponse } from '../../../domaine/journal/evenement.js';
 import { etatDe } from '../../../domaine/progression/etat.js';
+import { useBlocDeQuestion } from '../bloc-de-question.js';
 import { useTouches } from '../clavier.js';
 import {
   BarreDeReponse,
@@ -64,6 +65,7 @@ export function QuestionCarte(props: {
   const idVerdict = useId();
   // La saisie ne vaut que pour une inverse (H:1767).
   const saisieAttendue = unite.sens === 'inverse' && saisie;
+  const bloc = useBlocDeQuestion(unite.id, `${etat.retournee}:${etat.verdict !== null}`);
 
   const retourner = () => {
     if (!etat.retournee) onEtat({ ...etat, retournee: true });
@@ -110,54 +112,62 @@ export function QuestionCarte(props: {
       plier(canonique(verdict.donnee)) !== plier(canonique(unite.reponse));
     return (
       <>
-        {marque}
-        <div class="card">
-          <Enonce unite={unite} avecChapitre />
-          {etat.verdict === null ? (
-            <SaisieDuTerme onVerifier={verifier} />
-          ) : (
-            <>
-              <div
-                class={`verdict ${etat.verdict.juste ? 'ok' : etat.verdict.presque ? 'near' : 'ko'}`}
-              >
-                {/* Le bouton qui déclare la saisie juste reste hors de ce que lit la suite (L1-D5). */}
-                <div class="enveloppe" id={idVerdict}>
-                  <span>
-                    {etat.verdict.frappe
-                      ? t.cartes_frappe
-                      : etat.verdict.juste
-                        ? t.cartes_juste
-                        : etat.verdict.presque
-                          ? t.cartes_presque
-                          : t.cartes_fausse}
-                  </span>
-                  {(barree || autrement) && <Repere de="donnee" />}
-                  {barree && <s>{etat.verdict.donnee}</s>}
-                  {autrement && <span>{etat.verdict.donnee}</span>}
-                  {(!etat.verdict.juste || barree) && <Repere de="bonne" />}
-                  <b>{unite.reponse}</b>
-                </div>
-                {!etat.verdict.juste && (
-                  <button type="button" class="linkbtn" onClick={() => onReponse(true, 'corrigee')}>
-                    {t.cartes_aussi_juste}
-                  </button>
-                )}
-              </div>
-              {montrerLAide(rebelle === true, etat.verdict.juste) && <AideDeLElement aide={aide} />}
-              <BarreDeReponse contenu="suite">
-                <button
-                  type="button"
-                  class="primary"
-                  aria-describedby={idVerdict}
-                  ref={focaliser}
-                  onClick={() => onReponse(etat.verdict?.juste ?? false, 'saisie')}
+        <div class="bloc-question" ref={bloc}>
+          {marque}
+          <div class="card">
+            <Enonce unite={unite} avecChapitre />
+            {etat.verdict === null ? (
+              <SaisieDuTerme onVerifier={verifier} />
+            ) : (
+              <>
+                <div
+                  class={`verdict ${etat.verdict.juste ? 'ok' : etat.verdict.presque ? 'near' : 'ko'}`}
                 >
-                  {t.cartes_suivante}
-                </button>
-              </BarreDeReponse>
-            </>
-          )}
-          {meta}
+                  {/* Le bouton qui déclare la saisie juste reste hors de ce que lit la suite (L1-D5). */}
+                  <div class="enveloppe" id={idVerdict}>
+                    <span>
+                      {etat.verdict.frappe
+                        ? t.cartes_frappe
+                        : etat.verdict.juste
+                          ? t.cartes_juste
+                          : etat.verdict.presque
+                            ? t.cartes_presque
+                            : t.cartes_fausse}
+                    </span>
+                    {(barree || autrement) && <Repere de="donnee" />}
+                    {barree && <s>{etat.verdict.donnee}</s>}
+                    {autrement && <span>{etat.verdict.donnee}</span>}
+                    {(!etat.verdict.juste || barree) && <Repere de="bonne" />}
+                    <b>{unite.reponse}</b>
+                  </div>
+                  {!etat.verdict.juste && (
+                    <button
+                      type="button"
+                      class="linkbtn"
+                      onClick={() => onReponse(true, 'corrigee')}
+                    >
+                      {t.cartes_aussi_juste}
+                    </button>
+                  )}
+                </div>
+                {montrerLAide(rebelle === true, etat.verdict.juste) && (
+                  <AideDeLElement aide={aide} />
+                )}
+                <BarreDeReponse contenu="suite">
+                  <button
+                    type="button"
+                    class="primary"
+                    aria-describedby={idVerdict}
+                    ref={focaliser}
+                    onClick={() => onReponse(etat.verdict?.juste ?? false, 'saisie')}
+                  >
+                    {t.cartes_suivante}
+                  </button>
+                </BarreDeReponse>
+              </>
+            )}
+            {meta}
+          </div>
         </div>
         {etat.verdict !== null && <Signaler element={unite.carte} />}
         <p class="kbd">{t.cartes_touches_saisie}</p>
@@ -167,32 +177,34 @@ export function QuestionCarte(props: {
 
   return (
     <>
-      {marque}
-      {/* biome-ignore lint/a11y/useSemanticElements: le bloc de la carte garde la mise en page du prototype (H:1789). */}
-      {/* biome-ignore lint/a11y/useKeyWithClickEvents: Espace et Enter retournent la carte, pour tout l'écran (useTouches). */}
-      <div
-        class="card flip"
-        role="button"
-        tabIndex={0}
-        aria-label={t.cartes_retourner}
-        aria-describedby={idQuestion}
-        onClick={retourner}
-      >
-        <div class="enveloppe" id={idQuestion}>
-          <Enonce unite={unite} avecChapitre />
+      <div class="bloc-question" ref={bloc}>
+        {marque}
+        {/* biome-ignore lint/a11y/useSemanticElements: le bloc de la carte garde la mise en page du prototype (H:1789). */}
+        {/* biome-ignore lint/a11y/useKeyWithClickEvents: Espace et Enter retournent la carte, pour tout l'écran (useTouches). */}
+        <div
+          class="card flip"
+          role="button"
+          tabIndex={0}
+          aria-label={t.cartes_retourner}
+          aria-describedby={idQuestion}
+          onClick={retourner}
+        >
+          <div class="enveloppe" id={idQuestion}>
+            <Enonce unite={unite} avecChapitre />
+          </div>
+          {etat.retournee ? (
+            <span class="back">{unite.reponse}</span>
+          ) : (
+            <span class="hint">{t.cartes_indice}</span>
+          )}
+          {meta}
         </div>
-        {etat.retournee ? (
-          <span class="back">{unite.reponse}</span>
-        ) : (
-          <span class="hint">{t.cartes_indice}</span>
-        )}
-        {meta}
+        {/* Hors de la carte : un lecteur d'écran ne lit pas les enfants d'un bouton (L1-D7). */}
+        <Annonce
+          texte={etat.retournee ? `${t.verdict_richtige_antwort} ${unite.reponse}` : undefined}
+        />
+        {etat.retournee && <AideDeLElement aide={aide} />}
       </div>
-      {/* Hors de la carte : un lecteur d'écran ne lit pas les enfants d'un bouton (L1-D7). */}
-      <Annonce
-        texte={etat.retournee ? `${t.verdict_richtige_antwort} ${unite.reponse}` : undefined}
-      />
-      {etat.retournee && <AideDeLElement aide={aide} />}
       {etat.retournee && (
         <BarreDeReponse contenu="paire">
           <div class="answer">

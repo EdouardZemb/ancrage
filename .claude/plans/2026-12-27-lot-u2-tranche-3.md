@@ -77,9 +77,12 @@ Plan maître : `.claude/plans/2026-12-27-lot-u2.md`
   quand l'encart des nouveautés se referme, si ce bloc dépasse sous la barre ou sous l'écran, la
   page défile juste assez pour qu'il tienne ; s'il est plus haut que la place, son haut vient en
   haut de l'écran, sous la marge de défilement du haut de la page. S'il tient déjà, la page ne bouge
-  pas. C'est la page qui défile, comme pour le plan : jamais `scrollIntoView` ni `focus()`, et
-  jamais sous l'encart des nouveautés (U2-D3). Un texte à lire n'est pas un bloc : ses propositions
-  suivent le texte, comme aujourd'hui.
+  pas. Si le haut d'un bloc plus haut que la place est déjà sorti par le haut, parce que la personne
+  a défilé pour lire sa fin, la page n'y revient qu'à l'arrivée d'une question : au retournement et
+  au verdict, elle reste où la personne l'a mise. La page suit encore le bloc pendant 400 ms : ce
+  qui se charge après coup au-dessus de lui le pousse de quelques pixels. C'est la page qui défile,
+  comme pour le plan : jamais `scrollIntoView` ni `focus()`, et jamais sous l'encart des nouveautés
+  (U2-D3). Un texte à lire n'est pas un bloc : ses propositions suivent le texte, comme aujourd'hui.
 - **U2-D18. Une question de schéma tient dans l'écran.** Sur un écran tactile, en « Benennen », les
   quatre noms se rangent sur deux colonnes, et la carte du dessin perd ses marges hautes. Si le bloc
   dépasse encore la hauteur de l'écran, lue à l'arrivée de la question, le dessin rétrécit, jamais
@@ -193,8 +196,8 @@ Plan maître : `.claude/plans/2026-12-27-lot-u2.md`
   écran tactile en regard du même cas avec.
 - Preact — il lance les effets d'un enfant avant ceux de son parent, et retire une barre avant d'en
   poser une autre dans le même rendu — un test rend « Prüfen » puis « Weiter » et lit que la place
-  gardée ne retombe pas à zéro entre les deux ; un parcours, sur une page plus courte que l'écran,
-  vérifie que le bloc finit au-dessus de la barre dès le premier défilement.
+  gardée ne retombe pas à zéro entre les deux ; un test rend une question et sa barre dans le même
+  rendu, et lit que le premier défilement compte déjà la hauteur de la barre.
 - Chromium — `env(safe-area-inset-bottom)` y vaut zéro : « au-dessus de la marge de sécurité »
   passerait sans le code — le parcours pose une marge par `Emulation.setSafeAreaInsetsOverride` et
   mesure le bas des boutons ; si ce Chromium ne connaît pas la commande, la règle se garde par une
@@ -275,8 +278,8 @@ Plan maître : `.claude/plans/2026-12-27-lot-u2.md`
   parcours de l'encart.
 - La question qui se place (U2-D17) — l'arrivée dans un onglet, que le routeur ouvre en haut — la
   page défile juste après, et la barre d'onglets peut sortir de l'écran ; un second toucher au même
-  endroit tombe sur le dessin, que U2-D15 rend sourd un instant ; un parcours touche deux fois
-  l'onglet des schémas en « Zeigen ».
+  endroit peut tomber sur le dessin, que U2-D15 rend sourd un instant ; un parcours ouvre l'onglet
+  des schémas en « Zeigen » et touche un repère pendant ce délai, puis après lui.
 - La question qui se place (U2-D17) — la bande « TEST » du staging, fixe en haut — le haut d'un
   bloc s'arrête sous la marge de défilement du haut ; un test la pose et lit le défilement.
 - La question qui se place (U2-D17) — le plan, qui s'ouvre sur son étape et offre le retour en haut
@@ -312,7 +315,7 @@ Plan maître : `.claude/plans/2026-12-27-lot-u2.md`
       `Examen.tsx`. Le champ de l'examen, dont l'envoi passe à la question suivante, nomme la
       touche « suite » ; les autres, « terminé ».
 - [x] `lint`, `types`, `test`, `build`, `e2e`, `e2e:mise-a-jour`.
-- [ ] Relire le diff contre U2-D16, par une autre session ; corriger ; la CI verte, puis la fusion.
+- [x] Relire le diff contre U2-D16, par une autre session ; corriger ; la CI verte, puis la fusion.
 
 ### Tâche 3 : la barre de réponse, sa place gardée et le second toucher (U2-D13, U2-D14, U2-D15)
 
@@ -353,26 +356,31 @@ Plan maître : `.claude/plans/2026-12-27-lot-u2.md`
       à 360 px, en allemand et en français, et la plus haute. Les chiffres vont dans la PR.
 - [x] Une ligne des nouveautés, dans les deux langues.
 - [x] `lint`, `types`, `duplication`, `test`, `build`, `e2e`, `e2e:mise-a-jour`.
-- [ ] Relire le diff contre le deuxième, le troisième, le quatrième et le sixième critères de la
+- [x] Relire le diff contre le deuxième, le troisième, le quatrième et le sixième critères de la
       tranche B, U2-D13, U2-D14 et U2-D15, par une autre session ; corriger ; la CI verte, puis la
       fusion.
 
 ### Tâche 4 : une question qui se place (U2-D17)
 
-- [ ] Tests d'abord, chaque cas avec et sans écran tactile : le défilement part quand le bloc
+- [x] Tests d'abord, chaque cas avec et sans écran tactile : le défilement part quand le bloc
       dépasse sous la barre ou sous l'écran, à l'arrivée, à la question suivante rendue sans
       remontage, au retournement, au verdict et à la fermeture de l'encart ; il ne part pas quand
       le bloc tient, ni sous l'encart ; un bloc plus haut que la place vient en haut de l'écran,
-      sous la marge de défilement du haut ; un texte long ne défile pas ; le dessin d'un schéma à
-      toucher est sourd un instant après un défilement.
-- [ ] Le bloc d'une question et son défilement, communs aux cinq questions, après la lecture de la
+      sous la marge de défilement du haut, et la page n'y revient qu'à l'arrivée d'une question ;
+      l'encart refermé, la hauteur de la barre est lue avant le défilement ; un texte long ne
+      défile pas ; le dessin d'un schéma à toucher est sourd un instant après un défilement.
+- [x] Le bloc d'une question et son défilement, communs aux cinq questions, après la lecture de la
       hauteur de la barre.
-- [ ] Bout en bout, à 360 × 640 et à 320 × 568 : sur la première carte d'un compte neuf, la carte
+- [x] Bout en bout, à 360 × 640 et à 320 × 568 : sur la première carte d'un compte neuf, la carte
       retournée et son aide finissent au-dessus de la barre ; après une faute, le verdict et l'aide
-      aussi ; sur une page plus courte que l'écran, dès le premier défilement ; une question qui
-      tient ne déplace pas la page ; deux touchers sur l'onglet des schémas, en « Zeigen », ne
-      répondent à rien.
-- [ ] `lint`, `types`, `duplication`, `test`, `build`, `e2e`, `e2e:mise-a-jour`.
+      aussi, tant que le bloc tient dans la place ; plus haut qu'elle, sur le plus petit écran,
+      c'est son haut qui se voit ; une question qui tient ne déplace pas la page ; à l'arrivée
+      dans l'onglet des schémas, en « Zeigen », un repère touché pendant le délai ne répond à
+      rien, et répond après lui, le temps de la page arrêté. Une page plus courte que l'écran ne
+      peut pas porter un bloc qui dépasse sous la barre : ce qui suit le bloc (la marge de la page,
+      son pied) est plus haut que la barre. L'ordre des lectures se garde par le test unitaire de
+      la question et de sa barre rendues ensemble.
+- [x] `lint`, `types`, `duplication`, `test`, `build`, `e2e`, `e2e:mise-a-jour`.
 - [ ] Relire le diff contre le troisième critère de la tranche B et U2-D17, par une autre session ;
       corriger ; la CI verte, puis la fusion.
 

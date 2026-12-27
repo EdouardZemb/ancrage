@@ -12,6 +12,12 @@ import {
   garderUnePlace,
   placeGardee,
 } from '../barre-de-reponse.fixture.js';
+import {
+  blocs,
+  ecranOuToutDepasse,
+  elementsDuBloc,
+  poserPuisRemplacer,
+} from '../bloc-de-question.fixture.js';
 import { contexteDeTest, rendreDansLeCours } from '../contexte-cours.fixture.js';
 import { boutons, texteDe, touche } from '../onglets/onglets.fixture.js';
 import { TEXTES_COURS } from '../textes-cours.js';
@@ -277,5 +283,50 @@ describe('QuestionAChoix', () => {
     cleanup();
 
     expect(placeGardee()).toBe('');
+  });
+
+  it('le_bloc_d_une_question_a_choix_porte_sa_carte_ses_propositions_son_aide_et_son_explication', () => {
+    poser(question());
+    expect(blocs()).toHaveLength(1);
+    // La ligne des touches suit le bloc.
+    expect(elementsDuBloc()).toEqual(['card', 'options']);
+    expect(document.querySelector('.kbd')?.closest('.bloc-question')).toBeNull();
+    cleanup();
+
+    poser(question(0), vi.fn(), vi.fn(), false, { aide: AIDE, rebelle: true, qcm: QCM });
+    expect(elementsDuBloc().slice(0, 3)).toEqual(['rebelle', 'card', 'options']);
+    expect(blocs()[0].querySelector('.aide')).not.toBeNull();
+    expect(blocs()[0].textContent).toContain(EXPLICATION);
+    // La suite est dans la barre, hors du bloc, et le signalement la suit dans la page.
+    expect(blocs()[0].querySelector('.barre-reponse, .signaler')).toBeNull();
+    expect(blocs()[0].nextElementSibling?.classList.contains('barre-reponse')).toBe(true);
+    expect(document.querySelector('.signaler')).not.toBeNull();
+  });
+
+  it('la_question_a_choix_se_place_a_son_arrivee_a_son_verdict_et_a_la_question_suivante', () => {
+    const defiler = ecranOuToutDepasse();
+    const rendue = (q: QuestionDeChoix) => (
+      <QuestionAChoix
+        question={q}
+        libelleSuivante="Weiter"
+        onChoix={vi.fn()}
+        onSuivante={vi.fn()}
+      />
+    );
+    const remplacer = poserPuisRemplacer(rendue(question()), contexteDeTest());
+    expect(defiler).toHaveBeenCalledTimes(1);
+
+    remplacer(rendue(question(0)));
+    expect(defiler).toHaveBeenCalledTimes(2);
+
+    remplacer(rendue({ ...question(), id: 'c1000002' }));
+    expect(defiler).toHaveBeenCalledTimes(3);
+
+    remplacer(rendue({ ...question(), id: 'c1000002' }));
+    expect(defiler).toHaveBeenCalledTimes(3);
+
+    // Une autre question sans réponse, comme au changement de chapitre : elle se place aussi.
+    remplacer(rendue({ ...question(), id: 'c1000003' }));
+    expect(defiler).toHaveBeenCalledTimes(4);
   });
 });

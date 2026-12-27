@@ -1180,6 +1180,13 @@ body.dans-un-cours .retour-cours::after,
   color: var(--muted);
 }
 
+/* Les jours de suite, sous le titre d'un écran de fin (U2-D28). */
+.done .serie {
+  margin: 0;
+  font-weight: 600;
+  color: var(--accent);
+}
+
 .progressline strong {
   color: var(--ink);
   font-weight: 600;

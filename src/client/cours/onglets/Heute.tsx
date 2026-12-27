@@ -85,7 +85,7 @@ import type { CoursPrepare } from '../../../domaine/cours/prepare.js';
 import { estAEcouter } from '../../../domaine/ecoute/seance.js';
 import type { Hasard } from '../../../domaine/hasard.js';
 import type { ModeDeReponse } from '../../../domaine/journal/evenement.js';
-import { etatDe, reponsesParJour } from '../../../domaine/progression/etat.js';
+import { etatDe, reponsesParJour, serie } from '../../../domaine/progression/etat.js';
 import { reponduesLe } from '../../../domaine/progression/rebelles.js';
 import {
   apresReponseDuJour,
@@ -107,7 +107,7 @@ import { pretestDuJour } from '../../../domaine/seances/pretest.js';
 import { avecRevisions, revisionsDuJour } from '../../../domaine/seances/revisions.js';
 import { optionsDuPoint } from '../../../domaine/seances/schemas.js';
 import { etapeEnCours, modulesDesPosables } from '../../../domaine/seances/semestre.js';
-import { ligneDExamen } from '../composants-cours.js';
+import { ligneDExamen, ligneDeSerie } from '../composants-cours.js';
 import { useCours } from '../contexte-cours.js';
 import {
   apresUneFaute,
@@ -367,10 +367,8 @@ export function Heute() {
   // Les réponses du jour données avant cette séance, dans cet onglet ou ailleurs : le compte de la
   // ligne ne repart pas de zéro après un rechargement (U1, partie D). Il suit le journal tant que
   // la séance n'a jugé aucune réponse, puis c'est elle qui compte.
-  const reponduCeJour = useMemo(
-    () => reponsesParJour(evenements).get(aujourdhui) ?? 0,
-    [evenements, aujourdhui],
-  );
+  const parJour = useMemo(() => reponsesParJour(evenements), [evenements]);
+  const reponduCeJour = parJour.get(aujourdhui) ?? 0;
   const [deja, setDeja] = useEtatDOnglet<number>('heute/deja', () => reponduCeJour);
   if (courante.seance.faites === 0 && !verdictAffiche(courante) && deja !== reponduCeJour) {
     setDeja(reponduCeJour);
@@ -542,6 +540,9 @@ export function Heute() {
     ({ id }) => revisionsRetenues.has(id) && !duesDuMoment.has(id),
   ).length;
   const compteARebours = ligneDExamen(joursAvantExamen(examen, aujourdhui), t);
+  // Les jours de suite, comptés comme dans l'aperçu et la progression, jours libres compris : les
+  // trois écrans de fin les disent sous leur titre (U2-D28).
+  const joursDeSuite = ligneDeSerie(serie(parJour, aujourdhui, joursLibres), t);
   // Le lien vers la liste de Fortschritt, quand il y a des rebelles (T2-D11).
   const lienDesRebelles =
     rebelles.size > 0 ? (
@@ -665,6 +666,7 @@ export function Heute() {
         {etat.arretee !== undefined ? (
           <div class="done">
             <h2>{t.heute_arretee}</h2>
+            {joursDeSuite}
             {compteARebours}
             {decouvertes}
             <p class="muted">
@@ -684,6 +686,7 @@ export function Heute() {
         ) : seance.faites > 0 ? (
           <div class="done">
             <h2>{t.heute_fin}</h2>
+            {joursDeSuite}
             {compteARebours}
             {decouvertes}
             <p class="muted">
@@ -711,6 +714,7 @@ export function Heute() {
         ) : portionFaite ? (
           <div class="done">
             <h2>{t.heute_fin}</h2>
+            {joursDeSuite}
             {compteARebours}
             {finDePortion}
             {lienDesRebelles}

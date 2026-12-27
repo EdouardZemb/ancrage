@@ -268,13 +268,13 @@ Plan maître : `.claude/plans/2026-12-27-lot-u2.md`
 
 ### Tâche 4 : les jours de suite en fin de séance (U2-D28)
 
-- [ ] Tests d'abord, dans les tests de « Heute » : la ligne sur l'écran de la séance arrêtée, d'une
+- [x] Tests d'abord, dans les tests de « Heute » : la ligne sur l'écran de la séance arrêtée, d'une
       série faite et de la portion faite, avec le compte du jour, au singulier pour un jour ;
       absente à zéro, pendant une série, quand il n'y a rien à faire, et à la fin de l'écoute.
-- [ ] Bout en bout : au bout de la séance d'un compte neuf, la ligne dit un jour.
-- [ ] L'écran, avec les textes de la progression.
-- [ ] Dans les nouveautés : la fin de la séance dit les jours de suite.
-- [ ] `lint`, `types`, `duplication`, `test`, `build`, `e2e`, `e2e:mise-a-jour`.
+- [x] Bout en bout : au bout de la séance d'un compte neuf, la ligne dit un jour.
+- [x] L'écran, avec les textes de la progression.
+- [x] Dans les nouveautés : la fin de la séance dit les jours de suite.
+- [x] `lint`, `types`, `duplication`, `test`, `build`, `e2e`, `e2e:mise-a-jour`.
 - [ ] Relire le diff contre le troisième critère de la tranche D et U2-D28, par une autre session ;
       corriger ; la CI verte, puis la fusion.
 

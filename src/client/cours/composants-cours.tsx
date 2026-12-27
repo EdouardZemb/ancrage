@@ -555,6 +555,16 @@ export function Barre(props: { boites: number[]; total: number }) {
   );
 }
 
+/**
+ * Les jours de suite, sous le titre d'un écran de fin de la séance du jour (U2-D28), avec les mots
+ * de la progression ; rien à zéro.
+ */
+export function ligneDeSerie(jours: number, t: Record<CleTexteCours, string>) {
+  if (jours === 0) return null;
+  const texte = jours === 1 ? t.progression_serie_1 : formater(t.progression_serie, { n: jours });
+  return <p class="serie">{texte}</p>;
+}
+
 /** Le compte à rebours avant l'examen (A1-D8) ; rien sans examen ou après lui. */
 export function ligneDExamen(jours: number | undefined, t: Record<CleTexteCours, string>) {
   if (jours === undefined) return null;

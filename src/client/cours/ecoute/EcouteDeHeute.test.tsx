@@ -199,6 +199,8 @@ it('la_page_porte_les_memes_gestes_et_s_arrete_quand_on_veut', async () => {
   // La fin de l'écoute n'est pas une question : ni barre, ni place gardée (U2-D14).
   expect(barres()).toHaveLength(0);
   expect(placeGardee()).toBe('');
+  // Ni les jours de suite, que disent les écrans de fin de la séance du jour (U2-D28).
+  expect(document.querySelector('.serie')).toBeNull();
   expect(ctx.finDeSeance).toHaveBeenCalledTimes(1);
 });
 

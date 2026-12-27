@@ -45,6 +45,7 @@ const ligne = (personne: number, reste: Partial<LigneDUsage> = {}): LigneDUsage 
   unite: 'a',
   type: 'reponse',
   mode: 'retournee',
+  niveau: null,
   jour: JOUR,
   nombre: 1,
   justes: 1,
@@ -118,6 +119,7 @@ it('ni_un_pretest_ni_une_fiche_a_venir_ni_un_examen_ne_rate_une_question', () =>
   const lignes = [
     ...pour(5, { justes: 0, mode: 'pretest' }),
     ...pour(5, { justes: 0, mode: 'anticipee' }),
+    ...pour(5, { justes: 0, niveau: 'discerner' }),
     ...pour(5, { justes: 0, type: 'examen', mode: null }),
   ];
   expect(questionsRatees(lignes, MODULES)).toEqual([]);
@@ -160,6 +162,7 @@ it('les_etapes_ouvertes_disent_combien_les_ont_commencees_et_leur_reussite', () 
     ...pour(6, { unite: 'a', nombre: 4, justes: 3 }),
     ...pour(4, { unite: 'c:inverse' }),
     ...pour(9, { unite: 'c', mode: 'pretest' }),
+    ...pour(9, { unite: 'c', niveau: 'expliquer' }),
   ];
   expect(avancer(lignes)).toEqual([
     { titre: 'Deux', enCours: false, personnes: null, reussite: null },

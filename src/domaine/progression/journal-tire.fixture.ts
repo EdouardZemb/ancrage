@@ -4,10 +4,16 @@
  * à la main (invariant 7), sans aucun texte de cours. Exclu de la construction, comme tout
  * `*.fixture.ts`.
  */
-import { examenRemisDeTest, pretestDeTest, reponseDeTest } from '../evenements.fixture.js';
+import {
+  examenRemisDeTest,
+  pretestDeTest,
+  reponseDeTest,
+  reponseHauteDeTest,
+} from '../evenements.fixture.js';
 import { entier, type Hasard, hasardDeterministe, melanger } from '../hasard.js';
 import type { Evenement } from '../journal/evenement.js';
 import { horodatage } from '../journal/temps.js';
+import { NIVEAUX_HAUTS, type NiveauHaut } from '../niveaux.js';
 
 /** Les unités des journaux tirés : six cartes et leurs sens inverses. `t6`, hors de la liste, n'est répondue que par le cas (v). */
 export const UNITES_TIREES: readonly string[] = Array.from({ length: 6 }, (_, rang) => [
@@ -33,6 +39,14 @@ const MINUTES = 10 * 24 * 60;
 const MS_PAR_MINUTE = 60_000;
 const REPONSES_TIREES = 30;
 const PRETESTS = new Set([5, 11, 17, 23, 29]);
+/** Une réponse tirée sur trois est à un niveau haut, sur une unité du chapitre ou non (ADR-0020). */
+const PERIODE_DES_HAUTES = 3;
+
+/** Les niveaux hauts des unités tirées : trois pour `t0` et `t1`, deux pour `t2`, aucun pour les autres. */
+export function cransTires(unite: string): readonly NiveauHaut[] {
+  if (unite === 't0' || unite === 't1') return NIVEAUX_HAUTS;
+  return unite === 't2' ? ['discerner', 'transferer'] : [];
+}
 
 /** Une réponse (ou un examen) avant que son `id` soit tiré. */
 interface Brouillon {
@@ -41,6 +55,7 @@ interface Brouillon {
   instant: number;
   juste: boolean;
   pretest?: boolean;
+  niveau?: NiveauHaut | undefined;
   examen?: boolean;
 }
 
@@ -66,6 +81,10 @@ function brouillonsTires(hasard: Hasard): {
       instant: instantTire(hasard),
       juste: hasard() < 0.7,
       pretest: PRETESTS.has(rang),
+      niveau:
+        rang % PERIODE_DES_HAUTES === 0
+          ? NIVEAUX_HAUTS[(rang / PERIODE_DES_HAUTES) % NIVEAUX_HAUTS.length]
+          : undefined,
     };
     instants.push(brouillon.instant);
     if (appareil === 'A') a.push([brouillon]);
@@ -133,7 +152,9 @@ export function journalTire(graine: number): Evenement[][] {
       ? examenRemisDeTest('cm5r8t23', n, reponduA)
       : brouillon.pretest
         ? pretestDeTest(n, brouillon.unite, brouillon.juste, reponduA)
-        : reponseDeTest(n, brouillon.unite, brouillon.juste, reponduA);
+        : brouillon.niveau !== undefined
+          ? reponseHauteDeTest(n, brouillon.unite, brouillon.niveau, brouillon.juste, reponduA)
+          : reponseDeTest(n, brouillon.unite, brouillon.juste, reponduA);
     evenementDe.set(brouillon, {
       ...base,
       appareil: brouillon.appareil === 'A' ? APPAREIL_A : APPAREIL_B,

@@ -1,6 +1,6 @@
 /*
  * Ce que l'administration lit du journal pour ses chiffres de classe (AD4-D2) : les réponses et les
- * examens d'un cours, groupés par personne, unité, manière et jour. La base additionne : une année de
+ * examens d'un cours, groupés par personne, unité, manière, niveau et jour. La base additionne : une année de
  * réponses ne se relit pas ligne à ligne. Les points et la note d'un examen ne sont pas lus.
  */
 import type { LigneDUsage } from '../../domaine/utilisation.js';
@@ -11,11 +11,12 @@ export function lireUsage({ sqlite }: Base, cours: string): LigneDUsage[] {
   return sqlite
     .prepare<[string], LigneDUsage>(
       `select personne, unite, type, json_extract(resultat, '$.mode') as mode,
+              json_extract(resultat, '$.niveau') as niveau,
               substr(repondu_a, 1, 10) as jour, count(*) as nombre,
               coalesce(sum(json_extract(resultat, '$.juste')), 0) as justes
          from evenement
         where cours = ? and type in ('reponse', 'examen')
-        group by personne, unite, type, mode, jour`,
+        group by personne, unite, type, mode, niveau, jour`,
     )
     .all(cours);
 }

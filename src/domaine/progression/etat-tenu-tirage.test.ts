@@ -6,7 +6,7 @@ import { jourDe } from '../journal/temps.js';
 import { journalDesRevisions, journalSansDoublon } from './etat.js';
 import { apresNouveaux, type EtatTenu, etatTenu } from './etat-tenu.js';
 import { journalInvente } from './journal-invente.js';
-import { chapitreTire, journalTire } from './journal-tire.fixture.js';
+import { chapitreTire, cransTires, journalTire } from './journal-tire.fixture.js';
 import { type Rejeu, rejeuDe } from './ordonnanceur.js';
 import { fautesDuJournal } from './rebelles.js';
 
@@ -19,15 +19,17 @@ import { fautesDuJournal } from './rebelles.js';
  */
 
 const LEITNER: ReglagesLeitner = { intervalles: [0, 1, 2, 4, 8, 16], nouvellesParSeance: 15 };
-const LEITNER_SEUL = rejeuDe({ leitner: LEITNER });
+const LEITNER_SEUL = rejeuDe({ leitner: LEITNER, cransDe: cransTires });
 const FSRS_TIRE = rejeuDe({
   leitner: LEITNER,
   memoire: { algorithme: 'fsrs', retention: 0.9, examen: '2026-03-20' },
+  cransDe: cransTires,
 });
 const PAR_CHAPITRE_TIRE = rejeuDe({
   leitner: LEITNER,
   memoire: { algorithme: 'par-chapitre', retention: 0.9, examen: '2026-03-20', chapitres: ['ch'] },
   chapitreDe: chapitreTire,
+  cransDe: cransTires,
 });
 const REJEUX: [string, Rejeu][] = [
   ['Leitner', LEITNER_SEUL],
@@ -87,6 +89,10 @@ it('les_journaux_tires_portent_chaque_cas', () => {
     const tous = lots.flat();
     expect(new Set(tous.map((e) => e.appareil)).size, message).toBe(2);
     expect(tous.some(estPretest), message).toBe(true);
+    const hautes = tous.filter((e) => e.type === 'reponse' && e.resultat.niveau !== undefined);
+    expect(new Set(hautes.map((e) => e.type === 'reponse' && e.resultat.juste)).size, message).toBe(
+      2,
+    );
 
     const examens = tous.filter((e) => e.type === 'examen');
     expect(new Set(examens.map((e) => e.id)).size, message).toBe(1);

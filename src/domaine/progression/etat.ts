@@ -8,6 +8,7 @@ import {
   type ResultatExamen,
 } from '../journal/evenement.js';
 import { ajouterJours, jourDe } from '../journal/temps.js';
+import { apresReponse, type CransDe, type EtatDeNotion, SANS_CRAN } from './niveaux.js';
 
 /*
  * L'état d'apprentissage dérivé du journal (ADR-0004, invariant 5), repris du prototype (`record`,
@@ -48,6 +49,8 @@ export interface EtatUnite {
   echeance: string | null;
   justes: number;
   fausses: number;
+  /** Le cran de la notion (ADR-0020) ; absent pour une unité qui n'a pas de question. */
+  notion?: EtatDeNotion;
 }
 
 /** L'état d'une unité sans aucune réponse. */
@@ -64,6 +67,7 @@ export const ETAT_NEUF: EtatUnite = Object.freeze({
  * - Une réponse juste monte d'une boîte (au plus la 5e) et fixe l'échéance au jour de la réponse
  *   plus l'intervalle de la nouvelle boîte.
  * - Une réponse fausse renvoie en boîte 1, à revoir le jour même.
+ * - Une réponse à un niveau haut, et une notion qui a des `crans`, suivent `apresReponse`.
  * - Un examen n'y entre pas : ses questions ont chacune produit une réponse.
  *
  * Une unité absente du résultat n'a jamais été répondue (`etatDe`) ; une unité que le cours ne
@@ -72,28 +76,28 @@ export const ETAT_NEUF: EtatUnite = Object.freeze({
 export function etatsDesUnites(
   evenements: readonly Evenement[],
   leitner: ReglagesLeitner,
+  cransDe: CransDe = SANS_CRAN,
 ): ReadonlyMap<string, EtatUnite> {
   const etats = new Map<string, EtatUnite>();
+  /** Le dernier jour répondu de chaque unité : le jour local peut reculer, lui non. */
+  const derniers = new Map<string, string>();
   for (const evenement of journalDesRevisions(evenements)) {
     if (evenement.type !== 'reponse') continue;
+    const { unite } = evenement;
+    const { juste, niveau } = evenement.resultat;
     const jour = jourDe(evenement.repondu_a);
-    const avant = etatDe(etats, evenement.unite);
-    if (evenement.resultat.juste) {
-      const boite = Math.min(BOITE_MAX, avant.boite + 1);
-      etats.set(evenement.unite, {
-        boite,
-        echeance: ajouterJours(jour, leitner.intervalles[boite]),
-        justes: avant.justes + 1,
-        fausses: avant.fausses,
-      });
-    } else {
-      etats.set(evenement.unite, {
-        boite: 1,
-        echeance: jour,
-        justes: avant.justes,
-        fausses: avant.fausses + 1,
-      });
-    }
+    const avant = etatDe(etats, unite);
+    const dernier = derniers.get(unite);
+    const autreJour = dernier !== undefined && jour > dernier;
+    if (dernier === undefined || autreJour) derniers.set(unite, jour);
+    const memoire = () => {
+      const boite = juste ? Math.min(BOITE_MAX, avant.boite + 1) : 1;
+      return { boite, echeance: juste ? ajouterJours(jour, leitner.intervalles[boite]) : jour };
+    };
+    etats.set(
+      unite,
+      apresReponse(avant, { jour, juste, niveau, autreJour }, cransDe(unite), memoire),
+    );
   }
   return etats;
 }

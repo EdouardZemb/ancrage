@@ -194,6 +194,6 @@ test('trop_peu_de_revisions_le_message_nomme_aussi_les_pretests', async () => {
 
   expect(resultat.code).toBe(2);
   expect(resultat.erreurs).toContain(
-    '3 réponse(s) écartée(s), pré-tests et réponses anticipées compris',
+    '3 réponse(s) écartée(s), pré-tests, réponses anticipées et suites montées de niveau compris',
   );
 }, 60_000);

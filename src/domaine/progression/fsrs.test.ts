@@ -1,8 +1,15 @@
 import { FSRS6_DEFAULT_WEIGHTS } from 'ts-fsrs/models/fsrs-6';
 import { expect, it, vi } from 'vitest';
-import { examenRemisDeTest, pretestDeTest, reponseDeTest } from '../evenements.fixture.js';
+import {
+  examenRemisDeTest,
+  pretestDeTest,
+  reponseDeTest,
+  reponseHauteDeTest,
+} from '../evenements.fixture.js';
 import type { Evenement } from '../journal/evenement.js';
 import { ajouterJours } from '../journal/temps.js';
+import { NIVEAUX_HAUTS, type NiveauHaut } from '../niveaux.js';
+import { type EtatUnite, etatDe } from './etat.js';
 import {
   boiteDeStabilite,
   type CarteFsrs,
@@ -13,6 +20,7 @@ import {
   reviserFsrs,
   revuesDuJournal,
 } from './fsrs.js';
+import type { Cran } from './niveaux.js';
 
 /*
  * NE PAS METTRE DE `describe` DANS CE FICHIER : voir le commentaire de `../acces.test.ts` (Stryker
@@ -478,7 +486,12 @@ it('revues_du_journal_saute_une_reponse_de_pretest', () => {
 
   // Une unité répondue en pré-test seulement (`u2`) n'a pas de suite de révisions.
   expect(revuesDuJournal(journal)).toEqual([
-    { unite: 'u1', jours: [J0, ajouterJours(J0, 2)], justes: [true, false] },
+    {
+      unite: 'u1',
+      jours: [J0, ajouterJours(J0, 2)],
+      justes: [true, false],
+      niveaux: [undefined, undefined],
+    },
   ]);
 });
 
@@ -504,4 +517,102 @@ it('l_etat_fsrs_d_un_journal_avec_pretests_est_celui_du_meme_journal_sans_eux', 
 
   expect(etats).toEqual(etatsFsrs(vrai, { retention: 0.9 }));
   expect(etats.has('u3')).toBe(false);
+});
+
+const TROIS_NIVEAUX = () => NIVEAUX_HAUTS;
+const hauteAMidi = (n: number, unite: string, niveau: NiveauHaut, juste: boolean, jour: string) =>
+  reponseHauteDeTest(n, unite, niveau, juste, `${jour}T12:00:00.000+01:00`);
+
+/** Répond à l'échéance, `combien` fois, à la question du cran : le journal et l'état d'après chaque réponse. */
+function justesAuCran(combien: number, examen?: string) {
+  const journal: Evenement[] = [];
+  const etats: EtatUnite[] = [];
+  const jours: string[] = [];
+  let jour = J0;
+  let niveau: Cran = 'retenir';
+  for (let n = 1; n <= combien; n++) {
+    jours.push(jour);
+    journal.push(
+      niveau === 'retenir'
+        ? repAMidi(n, 'u1', true, jour)
+        : hauteAMidi(n, 'u1', niveau, true, jour),
+    );
+    const etat = etatDe(etatsFsrs(journal, { retention: 0.9, examen }, TROIS_NIVEAUX), 'u1');
+    etats.push(etat);
+    niveau = etat.notion?.niveau ?? 'retenir';
+    jour = etat.echeance ?? '';
+  }
+  return { journal, etats, jours };
+}
+
+it('fsrs_une_carte_toujours_sue_monte_les_quatre_niveaux_a_trois_semaines_au_plus', () => {
+  const { etats, jours, journal } = justesAuCran(5);
+  expect(etats.map(({ notion }) => [notion?.niveau, notion?.reussi])).toEqual([
+    ['retenir', false],
+    ['discerner', false],
+    ['expliquer', false],
+    ['transferer', false],
+    ['transferer', true],
+  ]);
+  expect(jours.map((jour) => ecart(J0, jour))).toEqual([0, 2, 13, 34, 55]);
+  // La dernière question réussie, l'échéance est celle de la mémoire seule, qui n'a pas été bornée.
+  const seule = etatDe(etatsFsrs(journal, { retention: 0.9 }), 'u1');
+  expect(etats[4].echeance).toBe(seule.echeance);
+  expect(ecart(jours[4], seule.echeance ?? '')).toBeGreaterThan(21);
+  expect(seule).not.toHaveProperty('notion');
+});
+
+it('fsrs_le_meme_journal_avec_et_sans_questions_garde_memoire_boite_et_comptes', () => {
+  const { journal, jours } = justesAuCran(4);
+  const suite = [...journal, hauteAMidi(9, 'u1', 'transferer', false, ajouterJours(jours[3], 21))];
+  const avec = etatDe(etatsFsrs(suite, { retention: 0.9 }, TROIS_NIVEAUX), 'u1');
+  const sans = etatDe(etatsFsrs(suite, { retention: 0.9 }), 'u1');
+  const { notion, ...memoire } = avec;
+  expect(notion?.niveau).toBe('expliquer');
+  expect(memoire).toStrictEqual(sans);
+  expect(sans.echeance).toBe(ajouterJours(jours[3], 22));
+  expect(sans.fausses).toBe(0);
+});
+
+it('fsrs_une_faute_haute_n_arrive_pas_a_la_bibliotheque', () => {
+  const definitions = justesALEcheance('u1', 3).journal;
+  const apres = repAMidi(9, 'u1', true, '2026-04-20');
+  const manquee = hauteAMidi(8, 'u1', 'discerner', false, '2026-04-10');
+  expect(etatsFsrs([...definitions, manquee, apres], { retention: 0.9 })).toEqual(
+    etatsFsrs([...definitions, apres], { retention: 0.9 }),
+  );
+});
+
+it('fsrs_une_reprise_du_jour_meme_ne_fait_pas_monter_une_notion_longtemps_sue', () => {
+  const { journal, jours } = justesALEcheance('u1', 6);
+  const jour = ajouterJours(jours[5], 1);
+  const manquee = [...journal, repAMidi(20, 'u1', false, jour)];
+  const reprise = [...manquee, repAMidi(21, 'u1', true, jour)];
+  const etat = etatDe(etatsFsrs(reprise, { retention: 0.9 }, TROIS_NIVEAUX), 'u1');
+  // Sa seule stabilité la ferait monter : elle est restée haute malgré la faute.
+  expect(etat.boite).toBeGreaterThanOrEqual(4);
+  expect(etat.notion?.niveau).toBe('retenir');
+});
+
+it('fsrs_la_plus_proche_de_la_borne_et_de_la_derniere_revision_l_emporte', () => {
+  const { journal, etats, jours } = justesAuCran(4);
+  const borne = ajouterJours(jours[3], 21);
+  expect(etats[3].echeance).toBe(borne);
+  const avec = (examen: string, crans?: typeof TROIS_NIVEAUX) =>
+    etatDe(etatsFsrs(journal, { retention: 0.9, examen }, crans), 'u1').echeance ?? '';
+  // L'examen proche ramène la révision avant la borne ; loin, la borne passe la première.
+  const proche = ajouterJours(jours[3], 22);
+  expect(avec(proche) < borne).toBe(true);
+  expect(avec(proche, TROIS_NIVEAUX)).toBe(avec(proche));
+  const loin = ajouterJours(jours[3], 60);
+  expect(avec(loin) > borne).toBe(true);
+  expect(avec(loin, TROIS_NIVEAUX)).toBe(borne);
+});
+
+it('revues_du_journal_dit_le_niveau_de_chaque_reponse', () => {
+  const journal = [
+    repAMidi(1, 'u1', true, J0),
+    hauteAMidi(2, 'u1', 'expliquer', false, ajouterJours(J0, 1)),
+  ];
+  expect(revuesDuJournal(journal)[0].niveaux).toEqual([undefined, 'expliquer']);
 });

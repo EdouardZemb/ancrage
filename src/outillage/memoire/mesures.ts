@@ -6,6 +6,7 @@ import {
   type ModeDeRevision,
 } from '../../domaine/journal/evenement.js';
 import { ajouterJours, jourDe } from '../../domaine/journal/temps.js';
+import { NIVEAUX_HAUTS, type NiveauHaut } from '../../domaine/niveaux.js';
 import { estDue, journalDesRevisions } from '../../domaine/progression/etat.js';
 import { fautesDuJournal } from '../../domaine/progression/rebelles.js';
 import { posablesDuCours } from '../../domaine/seances/heute.js';
@@ -46,6 +47,11 @@ export interface Mesures {
   parJour: Record<string, { reponses: number; decouvertes: number }>;
   delais: Record<CleDeDelai, Cellule>;
   modes: Record<CleDeMode, Cellule>;
+  /**
+   * Les réponses à un niveau haut (N3-D14), sorties des moments, des modes et des reprises : une
+   * situation neuve manquée ne dit pas que la définition est oubliée.
+   */
+  niveaux: Record<NiveauHaut, Cellule>;
   /** Les reprises du jour (M7) : rang, espacement, mode, répartition, autre jour après une faute. */
   reprises: MesuresDeReprises;
   /** Les éléments du cours par boîte, de 0 (jamais vus) à 5, d'après l'état du jour. */
@@ -116,6 +122,7 @@ function mesuresVides(): Mesures {
     parJour: {},
     delais: cellules(CLES_DE_DELAI),
     modes: cellules(CLES_DE_MODE),
+    niveaux: cellules(NIVEAUX_HAUTS),
     reprises: reprisesVides(),
     boites: [0, 0, 0, 0, 0, 0],
     elements: 0,
@@ -141,7 +148,10 @@ function caseDuJour(parJour: Mesures['parJour'], jour: string): Mesures['parJour
   return neuve;
 }
 
-type Reponse = Evenement & { type: 'reponse'; resultat: { mode?: ModeDeRevision } };
+type Reponse = Evenement & {
+  type: 'reponse';
+  resultat: { mode?: ModeDeRevision; niveau?: NiveauHaut };
+};
 
 /** Les réponses du journal, sans doublon et sans les pré-tests (B-D9), dans l'ordre du journal. */
 function reponsesDe(journal: readonly Evenement[]): Reponse[] {
@@ -199,7 +209,10 @@ export function mesures(
     const duJour = caseDuJour(resultat.parJour, jour);
     duJour.reponses += 1;
     const dedans = dansLaFenetre(jour, depuis);
-    if (dedans) {
+    const { niveau } = reponse.resultat;
+    if (dedans && niveau !== undefined) {
+      compter(resultat.niveaux[niveau], reponse.resultat.juste);
+    } else if (dedans) {
       compter(resultat.modes[reponse.resultat.mode ?? 'sans-mode'], reponse.resultat.juste);
     }
 
@@ -212,6 +225,10 @@ export function mesures(
 
     const avant = parUnite.get(reponse.unite) ?? [];
     parUnite.set(reponse.unite, avant);
+    if (niveau !== undefined) {
+      avant.push(reponse);
+      continue;
+    }
     const delai = delaiDe(reponse, avant, ordonnanceur);
     if (delai === 'premiere') duJour.decouvertes += 1;
     if (dedans) compter(resultat.delais[delai], reponse.resultat.juste);
@@ -253,9 +270,12 @@ export function mesures(
   return resultat;
 }
 
-/** Les réponses que comptent les moments, donc la fenêtre : la somme des cases de moment. */
+/** Les réponses de la fenêtre : la somme des cases de moment, et de celles des niveaux hauts. */
 export function reponsesDansLaFenetre(m: Mesures): number {
-  return CLES_DE_DELAI.reduce((somme, cle) => somme + m.delais[cle].reponses, 0);
+  return [...Object.values(m.delais), ...Object.values(m.niveaux)].reduce(
+    (somme, cellule) => somme + cellule.reponses,
+    0,
+  );
 }
 
 /** La somme de plusieurs mesures : les comptes s'additionnent, les écarts se mêlent. */
@@ -292,6 +312,7 @@ export function sommerMesures(liste: readonly Mesures[]): Mesures {
     }
     for (const cle of CLES_DE_DELAI) ajouterCellule(somme.delais[cle], m.delais[cle]);
     for (const cle of CLES_DE_MODE) ajouterCellule(somme.modes[cle], m.modes[cle]);
+    for (const cle of NIVEAUX_HAUTS) ajouterCellule(somme.niveaux[cle], m.niveaux[cle]);
     ajouterReprises(somme.reprises, m.reprises);
     m.boites.forEach((nombre, rang) => {
       somme.boites[rang] = (somme.boites[rang] ?? 0) + nombre;

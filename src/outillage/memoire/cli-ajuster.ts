@@ -106,7 +106,7 @@ export async function executer(argv: readonly string[], sortie: Sortie): Promise
   }
   if (!ajustement.ajuste) {
     sortie.err(
-      `${ajustement.revues} révisions exploitables, moins de ${MINIMUM_DE_REVUES} : aucun paramètre écrit (${ecartees} réponse(s) écartée(s), pré-tests et réponses anticipées compris)`,
+      `${ajustement.revues} révisions exploitables, moins de ${MINIMUM_DE_REVUES} : aucun paramètre écrit (${ecartees} réponse(s) écartée(s), pré-tests, réponses anticipées et suites montées de niveau compris)`,
     );
     return SORTIE_TROP_PEU;
   }
@@ -119,8 +119,8 @@ export async function executer(argv: readonly string[], sortie: Sortie): Promise
   sortie.out(`${ajustement.revues} révisions exploitables, tous comptes confondus.`);
   sortie.out(
     choisis.chapitres === null
-      ? `Appris sur tout le cours (FSRS le planifie en entier) ; ${ecartees} réponse(s) écartée(s) (pré-tests, réponses anticipées).`
-      : `Appris sur les cartes de ${choisis.chapitres.size} module(s) ; ${ecartees} réponse(s) écartée(s) (autres modules, mots, points, exercices, fiches, pré-tests, réponses anticipées).`,
+      ? `Appris sur tout le cours (FSRS le planifie en entier) ; ${ecartees} réponse(s) écartée(s) (pré-tests, réponses anticipées, suites montées de niveau).`
+      : `Appris sur les cartes de ${choisis.chapitres.size} module(s) ; ${ecartees} réponse(s) écartée(s) (autres modules, mots, points, exercices, fiches, pré-tests, réponses anticipées, suites montées de niveau).`,
   );
   sortie.out('');
   ecrireQualite('Avant (poids par défaut)', ajustement.avant, sortie);

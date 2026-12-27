@@ -454,8 +454,12 @@ describe('la descente de « Heute »', () => {
     await waitFor(() => expect(contexte.finDeSeance).toHaveBeenCalledTimes(1));
   });
 
-  it('une_notion_manquee_hors_de_la_file_est_due_a_l_ecran_de_fin', () => {
-    poserHeute([HERZ]);
+  it.each([
+    ['hors_de_la_file', [HERZ]],
+    ['deja_sue_dans_la_file', [NIERE, HERZ]],
+  ])('une_notion_manquee_%s_est_due_a_l_ecran_de_fin', (_, ids) => {
+    poserHeute(ids);
+    if (enonce() === 'Niere') repondre(t.cartes_su);
     repondre(t.cartes_pas_su);
     cliquer('Niere');
     repondre(t.cartes_pas_su);
@@ -466,20 +470,6 @@ describe('la descente de « Heute »', () => {
       formater(t.heute_reste, { n: 1 }),
     );
     expect(screen.getByRole('button', { name: t.heute_encore })).toBeTruthy();
-  });
-
-  it('une_carte_sue_dans_la_file_puis_manquee_en_descendant_est_due_a_l_ecran_de_fin', () => {
-    poserHeute([NIERE, HERZ]);
-    repondre(t.cartes_su);
-    repondre(t.cartes_pas_su);
-    cliquer('Niere');
-    repondre(t.cartes_pas_su);
-    cliquer(t.descente_weiter);
-    repondre(t.cartes_su);
-
-    expect(document.querySelector('.done')?.textContent).toContain(
-      formater(t.heute_reste, { n: 1 }),
-    );
   });
 
   it('avec_une_portion_la_notion_manquee_hors_d_elle_s_ajoute_au_reste', () => {

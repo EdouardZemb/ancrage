@@ -240,7 +240,7 @@ describe('Planning', () => {
 
   describe('l_ouverture sur l’étape en cours', () => {
     /** Place l'étape en cours à cette hauteur ; la fenêtre a 800 px, défilée de 50. */
-    function ouvrirAvecLEtapeA(top: number, evenements = [DEPART]) {
+    function ouvrirAvecLEtapeA(top: number, evenements = [DEPART], encartOuvert = false) {
       vi.stubGlobal('innerHeight', 800);
       vi.stubGlobal('scrollY', 50);
       const defiler = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
@@ -250,13 +250,26 @@ describe('Planning', () => {
         const enCours = this.getAttribute('aria-current') === 'step';
         return new DOMRect(0, enCours ? top : 0, 400, enCours ? 100 : 0);
       });
-      const contexte = contexteDeTest({ cours: coursAvec(), evenements });
+      const contexte = { ...contexteDeTest({ cours: coursAvec(), evenements }), encartOuvert };
       const vue = rendreDansLeCours(<Planning />, contexte);
       return { defiler, vue, contexte };
     }
     afterEach(() => {
       vi.unstubAllGlobals();
       vi.restoreAllMocks();
+    });
+
+    it('encart_ouvert_la_page_reste_en_haut_puis_va_a_l_etape_quand_il_se_ferme', () => {
+      // U2-D3 : le plan ne défile pas sous l'encart des nouveautés ; refermé, il va à l'étape.
+      const { defiler, vue, contexte } = ouvrirAvecLEtapeA(1700, [DEPART], true);
+      expect(defiler).not.toHaveBeenCalled();
+
+      vue.rerender(
+        <ContexteDuCours.Provider value={{ ...contexte, encartOuvert: false }}>
+          <Planning />
+        </ContexteDuCours.Provider>,
+      );
+      expect(defiler).toHaveBeenCalledExactlyOnceWith(0, 1400);
     });
 
     it('hors_de_l_ecran_elle_vient_au_milieu_une_seule_fois', () => {

@@ -47,14 +47,16 @@ function AutresEcritures(props: { unite: UniteDeCarte }) {
 }
 
 export function Recherche() {
-  const { cours, t, useEtatDOnglet } = useCours();
+  const { cours, t, useEtatDOnglet, encartOuvert } = useCours();
   const [saisie, setSaisie] = useEtatDOnglet('recherche', () => '');
   const ouvrirLesCartes = useOuvrirLesCartes();
   const champ = useRef<HTMLInputElement>(null);
-  // Le clavier s'ouvre avec l'écran, sauf au retour sur des résultats, qu'il cacherait.
+  // Le clavier s'ouvre avec l'écran, sauf au retour sur des résultats, qu'il cacherait, et sous
+  // l'encart des nouveautés, que le défilement jusqu'au champ ôterait de la vue (U2-D3) : il
+  // s'ouvre alors quand l'encart se referme.
   useLayoutEffect(() => {
-    if (champ.current?.value === '') champ.current.focus();
-  }, []);
+    if (!encartOuvert && champ.current?.value === '') champ.current.focus();
+  }, [encartOuvert]);
 
   const index = useMemo(() => indexerPourRecherche(cours.unites), [cours]);
   const lieux = useMemo(() => lieuxDesModules(cours), [cours]);

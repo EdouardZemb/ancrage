@@ -13,7 +13,7 @@ import { aideDeLUnite, type UniteDeCarte } from '../../../domaine/cartes/unites.
 import type { ModeDeReponse } from '../../../domaine/journal/evenement.js';
 import { etatDe } from '../../../domaine/progression/etat.js';
 import { useTouches } from '../clavier.js';
-import { Enonce, focaliser } from '../composants-cours.js';
+import { Enonce, focaliser, useFocusAuMontage } from '../composants-cours.js';
 import { useCours } from '../contexte-cours.js';
 import { formater } from '../textes-cours.js';
 import { AideDeLElement, MarqueDeRebelle } from './AideEtMarque.js';
@@ -203,6 +203,7 @@ export function QuestionCarte(props: {
 /** Le champ où l'on tape le terme, et son bouton (H:1768-1770). */
 function SaisieDuTerme(props: { onVerifier(saisie: string): void }) {
   const { t } = useCours();
+  const focus = useFocusAuMontage();
   return (
     <>
       <form
@@ -216,7 +217,7 @@ function SaisieDuTerme(props: { onVerifier(saisie: string): void }) {
       >
         <input
           name="saisie"
-          ref={focaliser}
+          ref={focus}
           aria-label={t.cartes_saisie_etiquette}
           placeholder={t.cartes_saisie_modele}
           spellcheck={false}

@@ -99,6 +99,7 @@ export function contexteDeTest(
     lireSon: vi.fn(async () => undefined),
     useEtatDOnglet: etatDOngletSur(memoire),
     oublierEtatDOnglet: vi.fn(oublier),
+    encartOuvert: false,
   };
 }
 

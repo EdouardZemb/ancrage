@@ -840,6 +840,46 @@ describe('EcranCours', () => {
     expect(document.body.classList.contains('dans-un-cours')).toBe(false);
   });
 
+  it('le_champ_prend_le_focus_quand_l_encart_se_ferme', async () => {
+    // Un compte d'avant la mise à jour, sans marque sur l'appareil : l'encart des nouveautés est
+    // ouvert. Il est sous la barre d'onglets, après le titre du cours (U2-D2), et la carte à saisir
+    // ne prend le focus qu'une fois l'encart refermé (U2-D3) : la page ne s'ouvre pas sous lui.
+    preferer('cartes', {
+      chapitre: CHAPITRE_1,
+      sens: 'inverse',
+      saisie: true,
+      saisieChoisie: false,
+    });
+    const ancien: Moi = { ...MOI, creeLe: '2026-10-12T08:00:00.000Z' };
+    render(
+      dansLApp(
+        <EcranCours cours={ID} onglet="cartes" />,
+        contexteAppDeTest({ langue: 'fr', moi: ancien, definirMoi }),
+      ),
+    );
+    const champ = await screen.findByLabelText(t.cartes_saisie_etiquette);
+    // Dans la langue du cours.
+    const encart = screen.getByRole('region', { name: textes.de.nouveautes_titre });
+    const suit = (avant: Element, apres: Element) =>
+      (avant.compareDocumentPosition(apres) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+    expect(suit(screen.getByRole('tablist'), encart)).toBe(true);
+    expect(suit(screen.getByRole('heading', { level: 1 }), encart)).toBe(true);
+    expect(suit(encart, screen.getByRole('tabpanel'))).toBe(true);
+    // Une seule ligne hors du pli.
+    const pli = encart.querySelector('details');
+    expect(
+      [...encart.querySelectorAll('li')].filter((ligne) => !pli?.contains(ligne)),
+    ).toHaveLength(1);
+    expect(document.activeElement).not.toBe(champ);
+
+    fireEvent.click(screen.getByRole('button', { name: textes.de.nouveautes_compris }));
+
+    expect(screen.queryByRole('region', { name: textes.de.nouveautes_titre })).toBeNull();
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByLabelText(t.cartes_saisie_etiquette)),
+    );
+  });
+
   it('sans_en_tete_de_cours_l_en_tete_de_l_application_reste', async () => {
     // La marque suit l'en-tête du cours (U2-D1). Un cours qui ne s'ouvre pas, ou dont le droit est
     // retiré, n'a pas cet en-tête : sans celui de l'application, il n'aurait plus de lien vers le

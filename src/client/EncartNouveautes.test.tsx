@@ -3,7 +3,12 @@ import { cleanup, fireEvent, screen, within } from '@testing-library/preact';
 import { afterEach, expect, it, vi } from 'vitest';
 import type { Moi } from './api.js';
 import { contexteAppDeTest, dansLApp, rendreDansLApp } from './contexte.fixture.js';
-import { EncartNouveautes, ToutesLesNouveautes } from './EncartNouveautes.js';
+import {
+  EncartNouveautes,
+  EncartNouveautesTenu,
+  ToutesLesNouveautes,
+  useEncartNouveautes,
+} from './EncartNouveautes.js';
 import { textes } from './textes.js';
 
 /** Les lignes que la seconde nouveauté porte en plus de la première. */
@@ -60,6 +65,41 @@ it('au_dela_de_trois_lignes_l_encart_replie_la_suite_et_le_compte_montre_tout', 
   rendreDansLApp(<ToutesLesNouveautes />, contexteAppDeTest({ moi: MOI }));
   expect(screen.getAllByRole('listitem')).toHaveLength(6);
   expect(document.querySelectorAll('details')).toHaveLength(1);
+});
+
+it('dans_un_cours_une_ligne_est_en_tete_et_les_autres_sont_repliees', () => {
+  // U2-D2 : l'écran d'un cours tient l'état de l'encart, et n'en montre qu'une ligne.
+  plus.push('b', 'c');
+  const etats: boolean[] = [];
+  function DansUnCours() {
+    const etat = useEncartNouveautes();
+    etats.push(etat.aMontrer !== undefined);
+    return <EncartNouveautesTenu langue="de" etat={etat} lignesEnTete={1} />;
+  }
+  rendreDansLApp(<DansUnCours />, contexteAppDeTest({ moi: MOI }));
+
+  const suite = screen.getByText('Weitere Neuerungen (2)').closest('details');
+  expect(suite?.open).toBe(false);
+  const lignes = screen.getAllByRole('listitem');
+  expect(lignes.filter((ligne) => !suite?.contains(ligne)).map((l) => l.textContent)).toEqual([
+    'Neuheit 2',
+  ]);
+  expect(lignes.filter((ligne) => suite?.contains(ligne)).map((l) => l.textContent)).toEqual([
+    'b',
+    'c',
+  ]);
+  // La notice manquée reste dite, hors du pli.
+  expect(suite?.contains(screen.getByRole('link', { name: de.nouveautes_lire_la_notice }))).toBe(
+    false,
+  );
+
+  // « Verstanden » : l'écran apprend que l'encart est fermé, et l'appareil garde la marque.
+  fireEvent.click(screen.getByRole('button', { name: de.nouveautes_compris }));
+  expect(screen.queryByRole('region')).toBeNull();
+  expect(etats.at(0)).toBe(true);
+  expect(etats.at(-1)).toBe(false);
+  // La marque est le dernier numéro de la vraie liste, que ce test ne remplace qu'à l'affichage.
+  expect(localStorage.getItem(`ancrage.nouveautes.${MOI.id}`)).not.toBeNull();
 });
 
 it('jusqu_a_trois_lignes_rien_n_est_replie', () => {

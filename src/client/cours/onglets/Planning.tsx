@@ -102,17 +102,20 @@ function LigneDEtape(props: { etape: EtapeDuSemestre; rang: number }) {
 /**
  * Amène l'étape en cours au milieu de l'écran, à l'ouverture, si elle n'y est pas déjà en entier.
  * Par le défilement de la page, jamais par `scrollIntoView` ni `focus()` : le point de départ du
- * clavier ne bouge pas (comme la barre des onglets, R40).
+ * clavier ne bouge pas (comme la barre des onglets, R40). Sous l'encart des nouveautés, la page
+ * reste en haut (U2-D3) : elle ne défile qu'une fois l'encart refermé.
  */
 function useOuvertureSurLEtapeEnCours() {
   const liste = useRef<HTMLOListElement>(null);
+  const { encartOuvert } = useCours();
   useLayoutEffect(() => {
+    if (encartOuvert) return;
     const courante = liste.current?.querySelector('[aria-current="step"]');
     if (!courante) return;
     const { top, bottom, height } = courante.getBoundingClientRect();
     if (top >= 0 && bottom <= window.innerHeight) return;
     window.scrollTo(0, window.scrollY + top - (window.innerHeight - height) / 2);
-  }, []);
+  }, [encartOuvert]);
   return liste;
 }
 

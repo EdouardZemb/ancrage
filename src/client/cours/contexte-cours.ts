@@ -101,6 +101,11 @@ export interface ContexteCours {
    * sont oubliées avec elle.
    */
   oublierEtatDOnglet(cle: string): void;
+  /**
+   * L'encart des nouveautés est ouvert, sous la barre d'onglets (U2-D3). Tant qu'il l'est, rien ne
+   * déplace la page au montage d'un onglet : un champ ne prend pas le focus, le plan ne défile pas.
+   */
+  encartOuvert: boolean;
 }
 
 /**

@@ -39,7 +39,7 @@ import {
 } from '../../../domaine/seances/examen.js';
 import type { Passage, Remis } from '../../../domaine/seances/examen-garde.js';
 import { useTouches } from '../clavier.js';
-import { classeDeLaQuestion, focaliser, Touche } from '../composants-cours.js';
+import { classeDeLaQuestion, Touche, useFocusAuMontage } from '../composants-cours.js';
 import { CLE_EXAMEN, CLE_SEANCE_IMPOSEE, useCours } from '../contexte-cours.js';
 import { DessinSchema } from '../DessinSchema.js';
 import { Signaler } from '../questions/Signaler.js';
@@ -106,6 +106,7 @@ function ExamenDuModule(props: { module: ModuleServiDe<'examen'> }) {
 function Epreuve(props: { passage: Passage; changer(passage: Passage): void; remettre(): void }) {
   const { passage, changer, remettre } = props;
   const { cours, t } = useCours();
+  const focus = useFocusAuMontage();
   const { examen, indice, reponses } = passage;
   const question = examen.questions[indice];
   const reponse = reponses[indice];
@@ -191,7 +192,7 @@ function Epreuve(props: { passage: Passage; changer(passage: Passage): void; rem
           >
             <input
               name="saisie"
-              ref={focaliser}
+              ref={focus}
               aria-label={t.examen_antwort}
               placeholder={t.examen_antwort_modele}
               spellcheck={false}

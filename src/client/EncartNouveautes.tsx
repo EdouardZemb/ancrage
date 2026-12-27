@@ -1,12 +1,15 @@
 import { useState } from 'preact/hooks';
-import { nouveautesAMontrer } from '../domaine/nouveautes.js';
+import { type NouveautesAMontrer, nouveautesAMontrer } from '../domaine/nouveautes.js';
 import { LienInterne } from './composants.js';
 import { useApp } from './contexte.js';
 import { formater } from './cours/textes-cours.js';
 import { marquerLesNouveautesVues, NOUVEAUTES, nouveauteVue } from './nouveautes.js';
 import { type Langue, textes } from './textes.js';
 
-/** Ce que l'encart montre sans rien déplier (A1-D9) : « Verstanden » reste sous le pouce. */
+/**
+ * Ce que l'encart montre sans rien déplier (A1-D9) : « Verstanden » reste sous le pouce. Dans un
+ * cours, une seule ligne (U2-D2) : le début de l'onglet se voit sous lui.
+ */
 const LIGNES_EN_TETE = 3;
 
 function Lignes(props: { lignes: readonly string[] }) {
@@ -30,31 +33,53 @@ function NoticeChangee(props: { langue: Langue }) {
   );
 }
 
+/** Ce qu'un encart montre, ou `undefined` s'il est fermé, et le geste qui le ferme. */
+export interface EtatDeLEncart {
+  aMontrer: NouveautesAMontrer | undefined;
+  /** « Verstanden » : ferme l'encart, et pose la marque de l'appareil. */
+  fermer(): void;
+}
+
 /**
- * L'encart des nouveautés après une mise à jour (A1-D6), dans `langue`, celle de l'écran qui le
- * porte. Il se décide une seule fois, au montage : il ne surgit jamais au milieu d'une séance.
- * « Verstanden » le ferme et pose la marque de l'appareil ; suivre le lien de la notice ne la pose
- * pas, et l'encart est encore là au retour.
+ * L'état de l'encart des nouveautés, pour l'écran qui le porte. Il se décide une seule fois, au
+ * montage : il ne surgit jamais au milieu d'une séance.
  */
-export function EncartNouveautes(props: { langue: Langue }) {
+export function useEncartNouveautes(): EtatDeLEncart {
   const { moi } = useApp();
   const [aMontrer, setAMontrer] = useState(() =>
     moi === undefined
       ? undefined
       : nouveautesAMontrer(NOUVEAUTES, moi.creeLe, nouveauteVue(moi.id)),
   );
-  if (moi === undefined || aMontrer === undefined) return null;
-  const t = textes[props.langue];
-  const lignes = aMontrer.derniere.lignes[props.langue];
-  const suite = lignes.slice(LIGNES_EN_TETE);
   const fermer = () => {
-    marquerLesNouveautesVues(moi.id);
+    if (moi !== undefined) marquerLesNouveautesVues(moi.id);
     setAMontrer(undefined);
   };
+  return { aMontrer: moi === undefined ? undefined : aMontrer, fermer };
+}
+
+/**
+ * L'encart des nouveautés après une mise à jour (A1-D6), dans `langue`, celle de l'écran qui le
+ * porte, d'après un état que cet écran tient (`useEncartNouveautes`) : l'écran d'un cours sait ainsi
+ * s'il est ouvert (U2-D3). « Verstanden » le ferme et pose la marque de l'appareil ; suivre le lien
+ * de la notice ne la pose pas, et l'encart est encore là au retour.
+ */
+export function EncartNouveautesTenu(props: {
+  langue: Langue;
+  etat: EtatDeLEncart;
+  /** Le nombre de lignes montrées sans déplier : trois, sauf dans un cours. */
+  lignesEnTete?: number;
+}) {
+  const { aMontrer, fermer } = props.etat;
+  if (aMontrer === undefined) return null;
+  const t = textes[props.langue];
+  const enTete = props.lignesEnTete ?? LIGNES_EN_TETE;
+  const lignes = aMontrer.derniere.lignes[props.langue];
+  const suite = lignes.slice(enTete);
   return (
     <section class="nouveautes" aria-labelledby="titre-nouveautes" lang={props.langue}>
       <h2 id="titre-nouveautes">{t.nouveautes_titre}</h2>
-      <Lignes lignes={lignes.slice(0, LIGNES_EN_TETE)} />
+      <Lignes lignes={lignes.slice(0, enTete)} />
       {suite.length > 0 && (
         <details>
           <summary>{formater(t.nouveautes_suite, { n: suite.length })}</summary>
@@ -67,6 +92,11 @@ export function EncartNouveautes(props: { langue: Langue }) {
       </button>
     </section>
   );
+}
+
+/** L'encart qui tient son propre état : celui de l'accueil, avec trois lignes en tête. */
+export function EncartNouveautes(props: { langue: Langue }) {
+  return <EncartNouveautesTenu langue={props.langue} etat={useEncartNouveautes()} />;
 }
 
 /** Toutes les nouveautés, la plus récente d'abord, dans un bloc replié de « Compte » (A1-D7). */

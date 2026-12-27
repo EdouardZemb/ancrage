@@ -212,6 +212,15 @@ export function focaliser(element: HTMLElement | null): void {
 }
 
 /**
+ * Le `ref` d'un champ qui prend le focus à son montage, sauf sous l'encart des nouveautés (U2-D3) :
+ * le focus ferait défiler la page jusqu'au champ, et l'encart ne serait pas vu. L'encart refermé, le
+ * `ref` passe d'absent à `focaliser`, et Preact l'appelle : le champ prend alors le focus.
+ */
+export function useFocusAuMontage(): typeof focaliser | undefined {
+  return useCours().encartOuvert ? undefined : focaliser;
+}
+
+/**
  * Le modèle avec ses repères `{nom}` remplacés par les valeurs en gras, comme le prototype les
  * montre. Un repère sans valeur reste tel quel, et une valeur n'est jamais relue comme un modèle.
  * `classe` va sur chaque `<b>`.
@@ -318,6 +327,7 @@ export function SaisieDeLaReponse(props: {
   brouillon?: { texte: string; garder(texte: string): void };
 }) {
   const { t } = useCours();
+  const focus = useFocusAuMontage();
   return (
     <form
       class="typed"
@@ -330,7 +340,7 @@ export function SaisieDeLaReponse(props: {
     >
       <input
         name="saisie"
-        ref={props.sansFocus ? undefined : focaliser}
+        ref={props.sansFocus ? undefined : focus}
         aria-label={props.etiquette ?? t.exercices_antwort}
         placeholder={t.exercices_antwort_modele}
         spellcheck={false}

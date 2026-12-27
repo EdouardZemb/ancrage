@@ -4,6 +4,7 @@ import { afterEach, expect, it } from 'vitest';
 import { CHAPITRE_1, coursServiDeTest } from '../../../domaine/cours/cours.fixture.js';
 import type { CoursServi } from '../../../domaine/cours/servi.js';
 import { contexteDeTest, rendreDansLeCours } from '../contexte-cours.fixture.js';
+import { ContexteDuCours } from '../contexte-cours.js';
 import { formater, TEXTES_COURS } from '../textes-cours.js';
 import { Recherche } from './Recherche.js';
 
@@ -57,6 +58,20 @@ function rendre(cours: CoursServi = coursDe(CARTES), memoire = new Map<string, u
 const champ = () => screen.getByLabelText(t.recherche_champ) as HTMLInputElement;
 const taper = (value: string) => fireEvent.input(champ(), { target: { value } });
 const resultats = () => screen.queryAllByRole('listitem');
+
+it('encart_ouvert_le_champ_attend_et_prend_le_focus_quand_il_se_ferme', () => {
+  // U2-D3 : la recherche rechargée sous l'encart des nouveautés n'ouvre pas le clavier.
+  const contexte = { ...contexteDeTest({ cours: coursDe(CARTES) }), encartOuvert: true };
+  const vue = rendreDansLeCours(<Recherche />, contexte);
+  expect(document.activeElement).toBe(document.body);
+
+  vue.rerender(
+    <ContexteDuCours.Provider value={{ ...contexte, encartOuvert: false }}>
+      <Recherche />
+    </ContexteDuCours.Provider>,
+  );
+  expect(document.activeElement).toBe(champ());
+});
 
 it('dit_quoi_faire_avant_deux_lettres_puis_cherche_au_fil_de_la_frappe', () => {
   rendre();

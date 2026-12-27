@@ -117,6 +117,14 @@ function suivant(): HTMLElement {
 }
 
 describe('Exercices', () => {
+  it('encart_ouvert_le_champ_ne_prend_pas_le_focus', () => {
+    // U2-D3 : le focus ferait défiler la page sous l'encart des nouveautés.
+    rendreDansUnCoursVivant(<Exercices />, { ...contexteDe('schreib'), encartOuvert: true });
+
+    expect(screen.getByLabelText(t.exercices_antwort)).toBeTruthy();
+    expect(document.activeElement).toBe(document.body);
+  });
+
   it('saisie_stricte', () => {
     const contexte = contexteDe('schreib');
     rendreDansUnCoursVivant(<Exercices />, contexte);

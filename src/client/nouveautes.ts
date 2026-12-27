@@ -120,6 +120,21 @@ export const NOUVEAUTES: readonly Nouveaute[] = [
         'Du lernst an einem Wochentag nie, oder du fährst weg? Unter «Freier Tag und Pause» in «Heute» trägst du es ein: Die neuen Karten verteilen sich auf die anderen Tage, und deine Tage in Folge bleiben erhalten.',
         '«Heute» bringt so viele neue Karten, dass du bei jedem Kurstag auf dem Stand bist. Unter «Ziel und Zeit pro Tag» kannst du auch Früheres aufholen und festlegen, wie lange du höchstens lernst.',
         'Ein neues Arbeitsblatt füllst du zuerst ganz aus. Nach dem Abgeben siehst du die Korrektur. Was du nicht weisst, markierst du mit «Weiss ich nicht».',
+      ],
+      fr: [
+        'Tu ne révises jamais un certain jour, ou tu pars quelque temps ? Note-le dans « Jour libre et pause », dans « Aujourd’hui » : les nouvelles cartes se répartissent sur les autres jours, et tes jours d’affilée sont gardés.',
+        '« Aujourd’hui » donne assez de nouvelles cartes pour être à jour à chaque cours. Dans « But et temps par jour », tu peux aussi rattraper ce qui précède, et choisir ton temps maximum.',
+        'Une nouvelle fiche se remplit d’abord en entier. Une fois rendue, tu vois sa correction. Ce que tu ne sais pas, marque-le par « Je ne sais pas ».',
+      ],
+    },
+  },
+  {
+    // Elle reprend les lignes du lot U1, entrées dans la 6 après le commit que porte la v0.31.0.
+    numero: 7,
+    comptesAvant: '2027-02-08',
+    notice: '2026-12-28',
+    lignes: {
+      de: [
         'In den Arbeitsblättern wählst du das Wort für eine Lücke aus einer Liste: Die Seite ist viel kürzer. Unter «Ziel und Zeit pro Tag» siehst du, was deine Wahl heute bringt.',
         'Vor einer Frage ist die Kopfzeile klein: Die Frage und ihre Antworten haben mehr Platz. Die Reiter bleiben.',
         'Die Korrektur eines Arbeitsblatts zeigt bei jedem Schritt die Zahl der Fehler, auf Wunsch nur die Fehler, und «Fehler wiederholen» steht gleich oben.',
@@ -127,9 +142,6 @@ export const NOUVEAUTES: readonly Nouveaute[] = [
         'Wer die App betreut, sieht neu Zahlen zur ganzen Klasse, zum Beispiel die schwierigsten Fragen, und welche Konten schon länger nicht lernen. Deine Noten und Fehler zeigt die App nicht. Mehr dazu unter «Datenschutz».',
       ],
       fr: [
-        'Tu ne révises jamais un certain jour, ou tu pars quelque temps ? Note-le dans « Jour libre et pause », dans « Aujourd’hui » : les nouvelles cartes se répartissent sur les autres jours, et tes jours d’affilée sont gardés.',
-        '« Aujourd’hui » donne assez de nouvelles cartes pour être à jour à chaque cours. Dans « But et temps par jour », tu peux aussi rattraper ce qui précède, et choisir ton temps maximum.',
-        'Une nouvelle fiche se remplit d’abord en entier. Une fois rendue, tu vois sa correction. Ce que tu ne sais pas, marque-le par « Je ne sais pas ».',
         'Dans les fiches, le mot d’un trou se choisit dans une liste : la page est bien plus courte. Dans « But et temps par jour », tu vois ce que ton choix donne aujourd’hui.',
         'Devant une question, l’en-tête se fait petit : la question et ses réponses ont plus de place. Les onglets restent.',
         'La correction d’une fiche dit les fautes de chaque étape, peut ne montrer qu’elles, et « Revoir les fautes » est tout en haut.',

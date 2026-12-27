@@ -49,6 +49,12 @@
  * réponse et l'aide. La séance le retient en mémoire : rien n'est écrit, et une ronde neuve repart
  * de rien.
  *
+ * La descente (lot N2) : une carte manquée qui en emploie d'autres s'arrête sur une halte, qui propose
+ * ses notions, avant la question suivante. La file a déjà avancé quand elle s'ouvre : la halte et la
+ * carte d'une notion se montrent à la place de la question de tête, sans la juger. Une notion sue
+ * sort de la file si elle y attendait, une notion manquée n'y change rien. Le bilan de la file ne
+ * bouge pas : ces réponses s'y disent à part, et la progression les ajoute.
+ *
  * « Anhören » (E1) ouvre la séance à écouter (`EcouteDeHeute`), quand le cours a des sons et que la
  * personne a déjà vu une carte.
  *
@@ -74,11 +80,12 @@
 
 import { Fragment } from 'preact';
 import { useMemo, useRef, useState } from 'preact/hooks';
+import type { UniteDeCarte } from '../../../domaine/cartes/unites.js';
 import type { CoursPrepare } from '../../../domaine/cours/prepare.js';
 import { estAEcouter } from '../../../domaine/ecoute/seance.js';
 import type { Hasard } from '../../../domaine/hasard.js';
 import type { ModeDeReponse } from '../../../domaine/journal/evenement.js';
-import { reponsesParJour } from '../../../domaine/progression/etat.js';
+import { etatDe, reponsesParJour } from '../../../domaine/progression/etat.js';
 import { reponduesLe } from '../../../domaine/progression/rebelles.js';
 import {
   apresReponseDuJour,
@@ -90,6 +97,7 @@ import {
   type Posable,
   posablesDuCours,
   type SeanceDuJour,
+  sansLaNotionSue,
   sansLesEcartes,
   TAILLE_DE_SEANCE,
 } from '../../../domaine/seances/heute.js';
@@ -102,6 +110,12 @@ import { etapeEnCours, modulesDesPosables } from '../../../domaine/seances/semes
 import { ligneDExamen } from '../composants-cours.js';
 import { useCours } from '../contexte-cours.js';
 import {
+  apresUneFaute,
+  apresUneNotion,
+  SANS_DESCENTE,
+  type SuiviDeDescente,
+} from '../descente-en-cours.js';
+import {
   avecRepondu,
   CLE_REBELLES_REPONDUS,
   ecartesDuMoment,
@@ -110,6 +124,7 @@ import {
 import { EcouteDeHeute } from '../ecoute/EcouteDeHeute.js';
 import { usePlanningDuCours } from '../planning-du-cours.js';
 import { useNeuvesDuCours, usePortionDuCours } from '../portion-du-cours.js';
+import { BilanDeDescente, EcranDeDescente } from '../questions/EcranDeDescente.js';
 import { LigneDElement } from '../questions/LigneDElement.js';
 import {
   QuestionAChoix,
@@ -165,6 +180,8 @@ export interface EtatDeHeute {
    * l'arrêt n'en laisse aucun. `composer()` ne le pose jamais.
    */
   arretee?: number;
+  /** La descente et ce qu'elle a compté (lot N2) ; absent tant que la séance n'en a ouvert aucune. */
+  descente?: SuiviDeDescente;
 }
 
 /**
@@ -378,13 +395,17 @@ export function Heute() {
   let etat = courante;
   // Une carte à saisir vérifiée est déjà un geste : son verdict reste sous les yeux.
   const avantLePremierGeste = courante.seance.faites === 0 && !verdictAffiche(courante);
-  const dUnAutreJour = !courante.cle.startsWith(`${aujourdhui}|`) && !verdictAffiche(courante);
+  // Une descente ouverte se finit, elle aussi, avant de changer de jour (N2-D9).
+  const dUnAutreJour =
+    !courante.cle.startsWith(`${aujourdhui}|`) &&
+    !verdictAffiche(courante) &&
+    (courante.descente?.ouverte ?? null) === null;
   if ((courante.cle !== cle && avantLePremierGeste) || dUnAutreJour) {
     etat = composer();
   }
   if (etat !== courante) setCourante(etat);
 
-  const { seance, question, repondue } = etat;
+  const { seance, question, repondue, descente = SANS_DESCENTE } = etat;
   const tete = seance.file[0];
 
   // La séance à écouter (E1), à la place de la séance du jour, qui reste gardée. Quitter l'onglet
@@ -401,7 +422,9 @@ export function Heute() {
   const ranger = (id: string, juste: boolean, mode: ModeDeReponse) => {
     rangement.current = enregistrer(id, juste, mode);
     // Le journal ne la montre qu'une fois rangée : l'écran de fin ne compte plus cet élément dû.
+    // Réussi dans la file, il peut être manqué ensuite en descendant : il est dû de nouveau (N2-D7).
     if (juste) reussis.current.add(id);
+    else reussis.current.delete(id);
   };
   const finir = (suivante: SeanceDuJour) => {
     if (suivante.file.length === 0) void rangement.current.then(() => finDeSeance());
@@ -409,18 +432,40 @@ export function Heute() {
 
   /**
    * L'état après la question de tête, juste ou non : la file avance, la question d'après se tire.
-   * `sansRetour` : la tête était rebelle, manquée, elle sort sans revenir (T2-D3).
+   * `sansRetour` : la tête était rebelle, manquée, elle sort sans revenir (T2-D3). Une carte manquée
+   * peut ouvrir la descente : la séance ne finit alors qu'à sa sortie (N2-D9).
    */
   const avancer = (juste: boolean, sansRetour: boolean): EtatDeHeute => {
     const suivante = apresReponseDuJour(seance, juste, sansRetour);
-    finir(suivante);
+    const suivi =
+      !juste && tete?.genre === 'carte'
+        ? apresUneFaute(descente, tete.unite, { unites: cours.unites, etats, ecartes })
+        : descente;
+    if (suivi.ouverte === null) finir(suivante);
     const { rebelle: _verdict, ...base } = etat;
     return {
       ...base,
       seance: suivante,
       question: questionDe(suivante.file[0], cours, hasard),
       repondue: null,
+      ...(suivi === SANS_DESCENTE ? {} : { descente: suivi }),
     };
+  };
+  /** La réponse à une notion de la descente : une réponse ordinaire, à part de la file (N2-D6). */
+  const repondreALaNotion = (notion: UniteDeCarte, juste: boolean) => {
+    const { id } = notion;
+    ranger(id, juste, 'retournee');
+    if (rebelles.has(id)) setRepondus(avecRepondu(repondus, id, aujourdhui));
+    const suite = juste ? sansLaNotionSue(seance, id) : seance;
+    const decouverte = etatDe(etats, id).boite === 0 && !(etat.neuves ?? []).includes(id);
+    setCourante({
+      ...etat,
+      seance: suite,
+      // Sue, la notion pouvait être la question d'après, déjà tirée.
+      question: suite.file[0] === tete ? question : questionDe(suite.file[0], cours, hasard),
+      ...(decouverte ? { neuves: [...(etat.neuves ?? []), id] } : {}),
+      descente: apresUneNotion(descente, id, juste, { unites: cours.unites, etats, ecartes }),
+    });
   };
   // Un geste de plus sur la question de tête, sans la juger.
   const poser = (suivante: QuestionDeTete) => setCourante({ ...etat, question: suivante });
@@ -464,10 +509,10 @@ export function Heute() {
     const apres = juste === null ? seance : apresReponseDuJour(seance, juste, rebelle);
     const arretee = arreterLaSeance(apres);
     finir(arretee);
-    // Une carte neuve encore dans la file sans avoir été manquée n'a pas été vue.
-    const pasVues = new Set(
-      apres.file.filter(({ id }) => !apres.manques.includes(id)).map(({ id }) => id),
-    );
+    // Une carte neuve encore dans la file sans avoir été manquée, ni revue en descendant, n'a pas
+    // été vue.
+    const vues = new Set([...apres.manques, ...descente.revues]);
+    const pasVues = new Set(apres.file.filter(({ id }) => !vues.has(id)).map(({ id }) => id));
     const { rebelle: _verdict, arretee: _laisses, ...base } = etat;
     setCourante({
       ...base,
@@ -530,6 +575,46 @@ export function Heute() {
     return <PretestDeHeute etat={pretestCourant} changer={setPretest} />;
   }
 
+  // La ligne du jour : les réponses de la descente y comptent, la file n'en sait rien (N2-D8).
+  const faites = deja + seance.faites + descente.reponses;
+  // Ses morceaux, après la progression : chacun est insécable. Après la progression, la ligne ne se
+  // coupe donc qu'à un « · », sans laisser un mot seul (U2-D12).
+  const morceauxDuCompte = [
+    ...formater(t.heute_compte, { dues: dues.length, neues: neuves }).split(' · '),
+    ...(aRafraichir > 0 ? [formater(t.heute_revisions, { n: aRafraichir })] : []),
+  ];
+  const ligneDuJour = (
+    <span class="progressline">
+      <strong>{formater(t.heute_progression, { faites, restantes: seance.file.length })}</strong>
+      {morceauxDuCompte.map((morceau) => (
+        <Fragment key={morceau}>
+          {' · '}
+          <span class="morceau">{morceau}</span>
+        </Fragment>
+      ))}
+    </span>
+  );
+  const avance = (
+    <progress class="avance" aria-hidden="true" max={faites + seance.file.length} value={faites} />
+  );
+
+  if (descente.ouverte !== null) {
+    return (
+      <section>
+        <div class="controls">{ligneDuJour}</div>
+        {avance}
+        <EcranDeDescente
+          ouverte={descente.ouverte}
+          onChemin={(ouverte) => {
+            if (ouverte === null) finir(seance);
+            setCourante({ ...etat, descente: { ...descente, ouverte } });
+          }}
+          onReponse={repondreALaNotion}
+        />
+      </section>
+    );
+  }
+
   // L'offre : jamais en pleine séance, avant le premier geste, ou quand la file est vide (B-D14).
   const offre =
     propose !== undefined && (tete === undefined || question === null || avantLePremierGeste) ? (
@@ -588,6 +673,7 @@ export function Heute() {
                 ? t.heute_laisses_1
                 : formater(t.heute_laisses_n, { n: etat.arretee })}
             </p>
+            <BilanDeDescente revues={descente.revues} />
             <div class="controls">
               <button type="button" class="primary" onClick={encore}>
                 {t.heute_encore}
@@ -605,6 +691,7 @@ export function Heute() {
               {restantes > 0 && ` ${formater(t.heute_reste, { n: restantes })}`}
               {neuvesRestantes > 0 && ` ${formater(t.heute_reste_neues, { n: neuvesRestantes })}`}
             </p>
+            <BilanDeDescente revues={descente.revues} />
             {restantes + neuvesRestantes > 0 ? (
               <div class="controls">
                 <button type="button" class="primary" onClick={encore}>
@@ -698,12 +785,6 @@ export function Heute() {
       ) : null
     ) : null;
 
-  // Les morceaux de la ligne du jour, après la progression : chacun est insécable. Après la
-  // progression, la ligne ne se coupe donc qu'à un « · », sans laisser un mot seul (U2-D12).
-  const morceauxDuCompte = [
-    ...formater(t.heute_compte, { dues: dues.length, neues: neuves }).split(' · '),
-    ...(aRafraichir > 0 ? [formater(t.heute_revisions, { n: aRafraichir })] : []),
-  ];
   return (
     <section>
       {/* L'accueil, avant la toute première réponse (M13-D6) : le journal le dit, rien n'est gardé. */}
@@ -740,29 +821,11 @@ export function Heute() {
         </p>
       )}
       <div class="controls">
-        <span class="progressline">
-          <strong>
-            {formater(t.heute_progression, {
-              faites: deja + seance.faites,
-              restantes: seance.file.length,
-            })}
-          </strong>
-          {morceauxDuCompte.map((morceau) => (
-            <Fragment key={morceau}>
-              {' · '}
-              <span class="morceau">{morceau}</span>
-            </Fragment>
-          ))}
-        </span>
+        {ligneDuJour}
         {compteARebours}
         {versLEcoute}
       </div>
-      <progress
-        class="avance"
-        aria-hidden="true"
-        max={deja + seance.faites + seance.file.length}
-        value={deja + seance.faites}
-      />
+      {avance}
       {aRafraichir > 0 && etapeDeRevision !== undefined && (
         <p class="muted">{formater(t.heute_revision, { etape: etapeDeRevision })}</p>
       )}

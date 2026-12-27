@@ -19,6 +19,8 @@ import { ORIGINE } from './e2e/mise-a-jour/aide-versions.js';
 // compte.
 // Celui de deux cours (`plusieurs-cours.spec.ts`, lot P1) y est aussi : son serveur sert le cours
 // d'exemple et son voisin inventé (`e2e/voisin/`).
+// Celui de la descente vers les notions supposées (`descente.spec.ts`, lot N2) y est aussi, sur ses
+// comptes, avec une variante du cours d'exemple aux textes longs.
 // Celui des nouveautés (`nouveautes.spec.ts`, lot A1) y est aussi : il vieillit son compte dans sa base.
 export default defineConfig({
   testDir: './e2e/mise-a-jour',

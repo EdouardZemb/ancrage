@@ -470,6 +470,16 @@ const de = {
   signaler_echec: 'Das konnte nicht gespeichert werden. Versuch es nochmals.',
   signaler_termes: 'Fehler bei einem Begriff melden',
 
+  // La descente (N2) : après une carte manquée, les notions qu'elle suppose.
+  descente_depart: 'Deine Ausgangskarte',
+  descente_cran_1: 'Eine Stufe tiefer',
+  descente_cran_2: 'Zwei Stufen tiefer',
+  descente_titre: 'Diese Karte setzt voraus',
+  descente_weiter: 'Weiter',
+  descente_zurueck: 'Zurück zu «{carte}»',
+  descente_bilan_1: 'Unterwegs 1 vorausgesetzten Begriff wiederholt.',
+  descente_bilan_n: 'Unterwegs {n} vorausgesetzte Begriffe wiederholt.',
+
   // Fortschritt (H:2200-2216), sans « Neu anfangen » (décision 2). Les totaux d'un module que le
   // cours n'a pas manquent, ils ne valent pas zéro. Le titre d'un module est un texte du
   // cours : il vient de l'API, et la phrase le cite sans l'accorder (P1-D5).
@@ -913,6 +923,15 @@ const fr: Record<CleTexteCours, string> = {
   signaler_merci: 'Merci, c’est signalé.',
   signaler_echec: 'Impossible de l’enregistrer. Réessaie.',
   signaler_termes: 'Signaler une erreur sur un terme',
+
+  descente_depart: 'Ta carte de départ',
+  descente_cran_1: 'Un cran plus bas',
+  descente_cran_2: 'Deux crans plus bas',
+  descente_titre: 'Cette carte suppose',
+  descente_weiter: 'Continuer',
+  descente_zurueck: 'Revenir à « {carte} »',
+  descente_bilan_1: 'En chemin, tu as revu 1 notion.',
+  descente_bilan_n: 'En chemin, tu as revu {n} notions.',
 
   progression_dues: 'À revoir aujourd’hui, en tout : {n}.',
   progression_jours: '14 derniers jours',

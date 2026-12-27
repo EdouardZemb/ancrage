@@ -1445,6 +1445,63 @@ form.typed input {
   padding: 2px;
 }
 
+/*
+ * La halte de la descente (N2-D4) : la carte manquée, à relire, sans la hauteur d'une carte qui se
+ * retourne, puis les notions, une par ligne. Un terme trop long s'arrête à la deuxième ligne.
+ */
+p.cran {
+  margin: 0 0 6px;
+}
+
+.card.halte {
+  min-height: 0;
+  padding: 10px 12px;
+  gap: 4px;
+}
+
+.halte .front {
+  font-size: 1.1rem;
+}
+
+.halte .front.long,
+.halte .back {
+  font-size: 1rem;
+}
+
+.halte .back {
+  max-width: none;
+  line-height: 1.4;
+}
+
+.halte ~ h3 {
+  margin: 0 0 -8px;
+  font-size: 1rem;
+}
+
+.notions {
+  list-style: none;
+  margin: 0 0 14px;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.notions .ghost {
+  width: 100%;
+  padding: 5px 12px;
+  line-height: 1.25;
+  text-align: left;
+}
+
+.deux-lignes {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
 /* L'étiquette d'un rebelle (M6) sur sa question ; l'aide d'un élément, une fois répondu. */
 p.rebelle {
   margin: 0 0 4px;

@@ -138,7 +138,7 @@ export const NOUVEAUTES: readonly Nouveaute[] = [
       de: [
         'In den Arbeitsblättern wählst du das Wort für eine Lücke aus einer Liste: Die Seite ist viel kürzer. Unter «Ziel und Zeit pro Tag» siehst du, was deine Wahl heute bringt.',
         'Im Kurs ist die Kopfzeile überall nur noch eine Zeile: Die Reiter stehen immer an derselben Stelle, und der Inhalt hat mehr Platz. «Konto» steht oben rechts, neben der Suche.',
-        'Auf dem Handy stehen die Knöpfe, mit denen du eine Antwort prüfst, eine Karte bewertest und weitergehst, jetzt unten am Bildschirm, unter dem Daumen: an derselben Stelle, egal wie lang die Karte ist.',
+        'Auf dem Handy stehen die Knöpfe, mit denen du eine Antwort prüfst, eine Karte bewertest und weitergehst, jetzt unten am Bildschirm, unter dem Daumen: an derselben Stelle, egal wie lang die Karte ist. Bei einem Schema stehen die Zeichnung und die Namen zur Auswahl zusammen auf dem Bildschirm.',
         'Eine Karte sitzt nicht? Setzt sie andere Begriffe voraus, zeigt dir die App bis zu drei davon: Wiederhole einen, oder geh mit «Weiter» zur nächsten Karte. Das gibt es nur in Kursen, deren Karten verknüpft sind.',
         'In «Lernplan», «Übersicht», «Arbeitsblätter» und in der Suche kannst du die ganze Zeile antippen, nicht nur den Knopf. Pro Liste gibt es höchstens noch einen farbigen Knopf: den für den nächsten Schritt.',
         'Beim «Anhören» sagt die Stimme vor jeder Frage das Thema. Endungen wie «-heit» und Angaben wie «im 5. Jh.» klingen jetzt richtig.',
@@ -150,7 +150,7 @@ export const NOUVEAUTES: readonly Nouveaute[] = [
       fr: [
         'Dans les fiches, le mot d’un trou se choisit dans une liste : la page est bien plus courte. Dans « But et temps par jour », tu vois ce que ton choix donne aujourd’hui.',
         'Dans un cours, l’en-tête tient partout en une ligne : les onglets restent toujours au même endroit, et le contenu a plus de place. « Compte » est en haut à droite, à côté de la recherche.',
-        'Sur le téléphone, les boutons pour vérifier une réponse, noter une carte et passer à la suite sont maintenant en bas de l’écran, sous le pouce : au même endroit, quelle que soit la longueur de la carte.',
+        'Sur le téléphone, les boutons pour vérifier une réponse, noter une carte et passer à la suite sont maintenant en bas de l’écran, sous le pouce : au même endroit, quelle que soit la longueur de la carte. Pour un schéma, le dessin et les noms à choisir tiennent ensemble à l’écran.',
         'Une carte ne passe pas ? Si elle suppose d’autres notions, l’application t’en montre jusqu’à trois : revois-en une, ou passe à la carte suivante par « Continuer ». Cela n’existe que dans les cours dont les cartes sont liées.',
         'Dans « Programme », « Vue d’ensemble », « Fiches » et la recherche, toute la ligne se touche, pas seulement le bouton. Une liste garde au plus un bouton coloré, celui de la suite.',
         'À l’écoute, la voix annonce le thème avant chaque question. Les suffixes comme « -heit » et les dates comme « im 5. Jh. » se disent maintenant correctement.',

@@ -77,22 +77,28 @@ Plan maître : `.claude/plans/2026-12-27-lot-u2.md`
   quand l'encart des nouveautés se referme, si ce bloc dépasse sous la barre ou sous l'écran, la
   page défile juste assez pour qu'il tienne ; s'il est plus haut que la place, son haut vient en
   haut de l'écran, sous la marge de défilement du haut de la page. S'il tient déjà, la page ne bouge
-  pas. Si le haut d'un bloc plus haut que la place est déjà sorti par le haut, parce que la personne
-  a défilé pour lire sa fin, la page n'y revient qu'à l'arrivée d'une question : au retournement et
-  au verdict, elle reste où la personne l'a mise. La page suit encore le bloc pendant 400 ms : ce
+  pas. Si le haut d'un bloc est déjà sorti par le haut, parce que la personne a défilé pour lire sa
+  fin ou que la page a suivi le verdict de la question d'avant, la page n'y revient qu'à l'arrivée
+  d'une question, que le bloc tienne ou non : au retournement et au verdict, elle reste où elle
+  est. Une question de schéma fait exception au
+  verdict : il paraît à la fin du bloc, sous le dessin, et la page va jusqu'à lui, le haut du dessin
+  dût-il sortir de l'écran ; le même repère reposé aussitôt est une question qui arrive. La page
+  suit encore le bloc pendant 400 ms : ce
   qui se charge après coup au-dessus de lui le pousse de quelques pixels. C'est la page qui défile,
   comme pour le plan : jamais `scrollIntoView` ni `focus()`, et jamais sous l'encart des nouveautés
   (U2-D3). Un texte à lire n'est pas un bloc : ses propositions suivent le texte, comme aujourd'hui.
-- **U2-D18. Une question de schéma tient dans l'écran.** Sur un écran tactile, en « Benennen », les
-  quatre noms se rangent sur deux colonnes, et la carte du dessin perd ses marges hautes. Si le bloc
-  dépasse encore la hauteur de l'écran, lue à l'arrivée de la question, le dessin rétrécit, jamais
-  sous les trois quarts de sa taille : un repère garde les trois quarts de la sienne. Cette taille
-  est fixée à l'arrivée, et ne change pas avant la question suivante, verdict compris. En
-  « Zeigen », où les repères se touchent, le dessin ne rétrécit pas : sa carte tient déjà. À
-  360 × 640, à la première question comme aux suivantes, dans l'onglet comme dans la séance, la
-  question et ses réponses se voient avec le dessin, sans défiler. Un schéma qui ne tiendrait pas
-  même ainsi garde son haut en haut de l'écran (U2-D17) : la mesure de l'atelier dit s'il en existe
-  un, et ce serait un écart au cinquième critère, à faire accepter avant la fusion.
+- **U2-D18. Une question de schéma tient dans l'écran.** Sur un écran tactile, la carte du dessin
+  perd ses marges hautes dans les deux exercices, et en « Benennen » les noms se rangent sur deux
+  colonnes ; le troisième de trois prend sa ligne entière. Si le bloc dépasse encore la place de la
+  question (U2-D17 : entre la marge du haut et la barre encore gardée), lue à son arrivée, le
+  dessin rétrécit de ce qui dépasse. En « Benennen », où les repères se lisent, jamais sous les
+  trois quarts de sa taille : un repère garde les trois quarts de la sienne. En « Zeigen », où ils
+  se touchent, jamais sous les neuf dixièmes. Cette taille est fixée à l'arrivée, et ne change pas
+  avant la question suivante, verdict compris. À 360 × 640, à la première question comme aux
+  suivantes, dans l'onglet comme dans la séance, la question et ses réponses se voient avec le
+  dessin, sans défiler. Un schéma qui ne tiendrait pas même ainsi montre son haut à l'arrivée
+  (U2-D17) : la mesure de l'atelier dit s'il en existe un, et ce serait un écart au cinquième
+  critère, à faire accepter avant la fusion.
 
 ## Mécanismes annoncés
 
@@ -285,6 +291,9 @@ Plan maître : `.claude/plans/2026-12-27-lot-u2.md`
 - La question qui se place (U2-D17) — le plan, qui s'ouvre sur son étape et offre le retour en haut
   (U2-D9), et un texte à lire — ils ne rendent aucun bloc : leur défilement ne change pas ; leurs
   tests passent, et un test rend un texte long sans défilement.
+- Le verdict d'un schéma, que la page suit (U2-D17) — la question suivante, de schéma ou non, qui
+  tient et dont le haut resterait hors de l'écran — à son arrivée, la page revient au haut d'un bloc
+  sorti, qu'il tienne ou non ; un test, et le parcours le lit dans l'onglet et dans la séance.
 - Le schéma (U2-D18) — la vue d'étude d'un schéma et l'examen, qui rendent le même dessin, et les
   autres listes de propositions — les règles ne valent que dans le bloc d'une question de schéma ;
   le parcours mesure le dessin de la vue d'étude, et les propositions d'un quiz restent en colonne.
@@ -381,26 +390,30 @@ Plan maître : `.claude/plans/2026-12-27-lot-u2.md`
       son pied) est plus haut que la barre. L'ordre des lectures se garde par le test unitaire de
       la question et de sa barre rendues ensemble.
 - [x] `lint`, `types`, `duplication`, `test`, `build`, `e2e`, `e2e:mise-a-jour`.
-- [ ] Relire le diff contre le troisième critère de la tranche B et U2-D17, par une autre session ;
+- [x] Relire le diff contre le troisième critère de la tranche B et U2-D17, par une autre session ;
       corriger ; la CI verte, puis la fusion.
 
 ### Tâche 5 : une question de schéma dans l'écran (U2-D18)
 
-- [ ] Tests d'abord : en « Benennen », le bloc porte la marque qui range ses noms sur deux colonnes ;
+- [x] Tests d'abord : en « Benennen », le bloc porte la marque qui range ses noms sur deux colonnes ;
       la taille du dessin, fixée à l'arrivée, est la même après la réponse, et change à la question
-      suivante ; en « Zeigen », aucune taille n'est posée.
-- [ ] Les règles du bloc d'un schéma dans `styles.css`, et la taille du dessin, lue à l'arrivée.
-- [ ] Bout en bout, à 360 × 640 et à 320 × 568, sur la variante au schéma haut : à l'arrivée dans
+      suivante ; en « Zeigen », le dessin ne perd que le dixième de sa taille ; le verdict d'un
+      schéma plus haut que la place se montre à la fin du bloc, et le même repère reposé montre son
+      haut, la page y remontant ; une question qui tient et dont le haut est sorti y revient à son
+      arrivée, et pas ensuite.
+- [x] Les règles du bloc d'un schéma dans `styles.css`, et la taille du dessin, lue à l'arrivée.
+- [x] Bout en bout, à 360 × 640 et à 320 × 568, sur la variante au schéma haut : à l'arrivée dans
       l'onglet, à la question suivante et dans la séance, la place de la question et de chaque nom
       est lue avant tout toucher, et tient dans l'écran avec le dessin ; un repère garde les trois
-      quarts de sa taille, et la même avant et après la réponse ; en « Zeigen », le dessin garde sa
-      taille, et tient dans l'écran avec sa question ; la vue d'étude garde son dessin, et les
-      propositions d'un quiz leur colonne.
-- [ ] Mesurer à l'atelier, sur le cours de l'instance, sans rien en citer : pour chaque schéma, à
+      quarts de sa taille, et la même avant et après la réponse ; en « Zeigen », le dessin de la
+      variante, qui tient, garde sa taille ; après un verdict que la page a suivi, la question
+      suivante arrive à son haut, dans l'onglet et dans la séance ; la vue d'étude garde son dessin,
+      et les propositions d'un quiz leur colonne.
+- [x] Mesurer à l'atelier, sur le cours de l'instance, sans rien en citer : pour chaque schéma, à
       360 × 640, la taille du dessin dans une question et la place du dernier nom. Les chiffres
       vont dans la PR ; un schéma qui ne tient pas est un écart à faire accepter avant la fusion.
-- [ ] Une ligne des nouveautés, dans les deux langues, ou la ligne de la tâche 3 complétée.
-- [ ] `lint`, `types`, `duplication`, `test`, `build`, `e2e`, `e2e:mise-a-jour`.
+- [x] Une ligne des nouveautés, dans les deux langues, ou la ligne de la tâche 3 complétée.
+- [x] `lint`, `types`, `duplication`, `test`, `build`, `e2e`, `e2e:mise-a-jour`.
 - [ ] Relire le diff contre le cinquième critère de la tranche B et U2-D18, par une autre session ;
       corriger ; la CI verte, puis la fusion.
 

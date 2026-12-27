@@ -8,7 +8,13 @@ import { useId } from 'preact/hooks';
 import type { ModuleServiDe } from '../../../domaine/cours/prepare.js';
 import type { ModeDeReponse } from '../../../domaine/journal/evenement.js';
 import { useTouches } from '../clavier.js';
-import { enGras, focaliser, Options } from '../composants-cours.js';
+import {
+  BarreDeReponse,
+  enGras,
+  focaliser,
+  Options,
+  useQuestionPosee,
+} from '../composants-cours.js';
 import { useCours } from '../contexte-cours.js';
 import { DessinSchema } from '../DessinSchema.js';
 import { formater } from '../textes-cours.js';
@@ -45,6 +51,7 @@ export function QuestionDeSchema(props: {
 }) {
   const { schema, mode, tache, repondre, suivante, rebelle, aide } = props;
   const { t } = useCours();
+  useQuestionPosee();
   const idVerdict = useId();
   const point = schema.points[tache.cible];
   const repondue = tache.choisi !== null;
@@ -84,15 +91,17 @@ export function QuestionDeSchema(props: {
       {aide !== undefined && montrerLAide(rebelle === true, juste) && (
         <AideDeLElement aide={{ texte: aide }} />
       )}
-      <button
-        type="button"
-        class="primary"
-        aria-describedby={idVerdict}
-        ref={focaliser}
-        onClick={suivante}
-      >
-        {t.suivante}
-      </button>
+      <BarreDeReponse contenu="suite">
+        <button
+          type="button"
+          class="primary"
+          aria-describedby={idVerdict}
+          ref={focaliser}
+          onClick={suivante}
+        >
+          {t.suivante}
+        </button>
+      </BarreDeReponse>
       <Signaler element={point.id} />
     </>
   );

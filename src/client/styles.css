@@ -108,12 +108,22 @@
   box-sizing: border-box;
 }
 
+/*
+ * La place gardée à la barre de réponse (U2-D14) borne aussi le défilement vers un champ qui prend le
+ * focus. La page n'écrit que la marge de défilement du bas : celle du haut est au relais du staging,
+ * qui y pose sa bande.
+ */
 html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
+  scroll-padding-bottom: var(--place-barre, 0px);
 }
 
-/* Les marges suivent les bords sûrs de l'écran (encoche, coins arrondis). */
+/*
+ * Les marges suivent les bords sûrs de l'écran (encoche, coins arrondis). Celle du bas compte en
+ * plus la place de la barre de réponse, que `BarreDeReponse` pose sur la racine : la fin de la page
+ * se lit au-dessus d'elle.
+ */
 body {
   margin: 0;
   background: var(--bg);
@@ -122,7 +132,7 @@ body {
   padding-left: max(16px, env(safe-area-inset-left, 0px));
   padding-right: max(16px, env(safe-area-inset-right, 0px));
   padding-top: env(safe-area-inset-top, 0px);
-  padding-bottom: max(48px, env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(max(48px, env(safe-area-inset-bottom, 0px)) + var(--place-barre, 0px));
   overflow-wrap: anywhere;
 }
 
@@ -1270,6 +1280,82 @@ progress.avance {
   .kbd,
   .options .touche {
     display: none;
+  }
+}
+
+/*
+ * La barre de réponse (U2-D13) entoure les boutons qui font avancer une question. Elle n'a pas de
+ * boîte : chaque bouton garde sa place dans la page.
+ */
+.barre-reponse {
+  display: contents;
+}
+
+/*
+ * Sous un doigt, sans souris, elle est fixée au bas de l'écran, sur le fond de la page, d'un bord à
+ * l'autre. Ses boutons tiennent dans la colonne de la page, à l'écart des bords sûrs de l'écran : un
+ * seul prend la largeur, deux se la partagent. Elle ne dépasse pas la moitié de l'écran : au-delà,
+ * c'est elle qui défile (U2-D14). Tant qu'elle porte la marque `data-sourde`, ses boutons n'écoutent
+ * pas le doigt (U2-D15). Sans la marque `au-bas`, sous l'encart des nouveautés, elle reste sans
+ * boîte.
+ */
+@media (hover: none) and (pointer: coarse) {
+  .barre-reponse.au-bas {
+    position: fixed;
+    z-index: 3;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    display: flex;
+    gap: 10px;
+    max-height: 50%;
+    overflow-y: auto;
+    padding: 10px max(16px, env(safe-area-inset-right, 0px), calc(50% - 380px))
+      max(10px, env(safe-area-inset-bottom, 0px))
+      max(16px, env(safe-area-inset-left, 0px), calc(50% - 380px));
+    background: var(--bg);
+    border-top: 1px solid var(--line);
+  }
+
+  .barre-reponse.au-bas .answer,
+  .barre-reponse.au-bas .controls {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .barre-reponse.au-bas > *,
+  .barre-reponse.au-bas .answer > *,
+  .barre-reponse.au-bas .controls > * {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .barre-reponse.au-bas button {
+    min-height: 48px;
+    padding: 12px 14px;
+    border-radius: 10px;
+    font-size: 1rem;
+  }
+
+  /*
+   * La barre partie, la question encore posée : sa place garde le toucher pendant le même temps, pour
+   * qu'il ne choisisse pas une réponse de la page (U2-D15). Sous la barre, si une autre l'a remplacée.
+   */
+  html[data-barre-partie] body::after {
+    content: "";
+    position: fixed;
+    z-index: 2;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: var(--place-barre, 0px);
+  }
+
+  /* La barre garde le toucher pour elle : il ne tombe pas sur la page, qui défile dessous. */
+  .barre-reponse.au-bas[data-sourde] > * {
+    pointer-events: none;
   }
 }
 

@@ -5,6 +5,12 @@ import type { Jeton, TexteAnnote } from '../../../domaine/contenu/modele.js';
 import { coursServiDeTest } from '../../../domaine/cours/cours.fixture.js';
 import type { ModuleServiDe } from '../../../domaine/cours/prepare.js';
 import type { CoursServi } from '../../../domaine/cours/servi.js';
+import {
+  barres,
+  boutonsDeLaBarre,
+  garderUnePlace,
+  placeGardee,
+} from '../barre-de-reponse.fixture.js';
 import { AllerRetour, contexteDeTest, rendreDansUnCoursVivant } from '../contexte-cours.fixture.js';
 import type { ContexteCours } from '../contexte-cours.js';
 import { TEXTES_COURS } from '../textes-cours.js';
@@ -289,8 +295,19 @@ describe('Textes', () => {
     repondre(QUESTION_1.reponse, true);
     expect(contexte.enregistrer).toHaveBeenCalledTimes(1);
 
+    // Les deux boutons du bilan sont dans la barre de réponse (U2-D13), dans leur ordre ; ni une
+    // proposition du texte, ni un signalement n'y entrent.
+    expect(barres()).toHaveLength(1);
+    expect(boutonsDeLaBarre()).toEqual([t.textes_naechster, t.textes_nochmals]);
+    expect(barres()[0].firstElementChild?.className).toBe('controls');
+    expect(barres()[0].closest('.done')).not.toBeNull();
+    garderUnePlace();
+
     // « Nochmals » : le même texte, repris au premier terme, sans rien journaliser de plus.
     fireEvent.click(screen.getByRole('button', { name: t.textes_nochmals }));
+    // Un texte à lire n'a pas de barre, et la page ne garde plus la place de celle du bilan.
+    expect(barres()).toHaveLength(0);
+    expect(placeGardee()).toBe('');
     expect(titre()).toBe('Bericht 1');
     expect(document.querySelector('.done')).toBeNull();
     expect(termes().map((x) => x.className)).toEqual(['tk cur', 'tk']);

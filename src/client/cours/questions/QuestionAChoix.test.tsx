@@ -6,6 +6,12 @@ import { coursServiDeTest } from '../../../domaine/cours/cours.fixture.js';
 import { FAUX, VRAI } from '../../../domaine/feuilles/correction.js';
 import { hasardDeterministe } from '../../../domaine/hasard.js';
 import { elementsTirables, GENRES_FERMES } from '../../../domaine/seances/feuilles.js';
+import {
+  barres,
+  boutonsDeLaBarre,
+  garderUnePlace,
+  placeGardee,
+} from '../barre-de-reponse.fixture.js';
 import { contexteDeTest, rendreDansLeCours } from '../contexte-cours.fixture.js';
 import { boutons, texteDe, touche } from '../onglets/onglets.fixture.js';
 import { TEXTES_COURS } from '../textes-cours.js';
@@ -237,5 +243,39 @@ describe('QuestionAChoix', () => {
     poser(vraiFaux(1), vi.fn(), vi.fn(), false, { aide: CORRECTION });
     expect(boutons().map((b) => b.className)).toEqual(['', 'right']);
     expect(screen.queryByText(CORRECTION)).toBeNull();
+  });
+
+  it('les_propositions_ne_sont_pas_dans_la_barre_de_reponse', () => {
+    poser(question());
+
+    expect(boutons().length).toBeGreaterThan(1);
+    expect(barres()).toHaveLength(0);
+  });
+
+  it('la_suite_d_une_question_a_choix_est_dans_la_barre_et_elle_seule', () => {
+    poser(question(1), vi.fn(), vi.fn(), false, { aide: AIDE, qcm: QCM });
+
+    expect(barres()).toHaveLength(1);
+    expect(boutonsDeLaBarre()).toEqual(['Weiter']);
+    const suite = screen.getByRole('button', { name: 'Weiter' });
+    expect(suite.className).toBe('primary');
+    expect(document.getElementById(suite.getAttribute('aria-describedby') ?? '')).not.toBeNull();
+    expect(document.activeElement).toBe(suite);
+  });
+
+  it('au_pre_test_la_suite_est_aussi_dans_la_barre', () => {
+    poser(question(1), vi.fn(), vi.fn(), true);
+
+    expect(boutonsDeLaBarre()).toEqual(['Weiter']);
+  });
+
+  it('la_place_gardee_a_la_barre_s_en_va_avec_la_question', () => {
+    garderUnePlace();
+    poser(question());
+    expect(placeGardee()).not.toBe('');
+
+    cleanup();
+
+    expect(placeGardee()).toBe('');
   });
 });

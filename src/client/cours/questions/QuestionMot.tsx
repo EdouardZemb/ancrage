@@ -15,7 +15,13 @@ import type { Hasard } from '../../../domaine/hasard.js';
 import type { ModeDeReponse } from '../../../domaine/journal/evenement.js';
 import { motBienForme, optionsDeSens, tuilesDuMot } from '../../../domaine/seances/mots.js';
 import { useTouches } from '../clavier.js';
-import { enGras, focaliser, Options } from '../composants-cours.js';
+import {
+  BarreDeReponse,
+  enGras,
+  focaliser,
+  Options,
+  useQuestionPosee,
+} from '../composants-cours.js';
 import { useCours } from '../contexte-cours.js';
 import { formater } from '../textes-cours.js';
 import { MarqueDeRebelle } from './AideEtMarque.js';
@@ -83,6 +89,7 @@ export function QuestionMot(props: {
 }) {
   const { module, tache, onTache, onSuivante, rebelle } = props;
   const { t, hasard } = useCours();
+  useQuestionPosee();
   const idAnnonce = useId();
   const idMot = useId();
   const libelleSuivante = props.libelleSuivante ?? t.mots_naechstes;
@@ -259,24 +266,26 @@ export function QuestionMot(props: {
                   </button>
                 ))}
               </div>
-              <div class="controls">
-                <button
-                  type="button"
-                  class="ghost"
-                  disabled={tache.choisies.length === 0}
-                  onClick={retirerLeDernier}
-                >
-                  {t.mots_retirer}
-                </button>
-                <button
-                  type="button"
-                  class="primary"
-                  disabled={tache.choisies.length === 0}
-                  onClick={verifier}
-                >
-                  {t.pruefen}
-                </button>
-              </div>
+              <BarreDeReponse contenu="assembler">
+                <div class="controls">
+                  <button
+                    type="button"
+                    class="ghost"
+                    disabled={tache.choisies.length === 0}
+                    onClick={retirerLeDernier}
+                  >
+                    {t.mots_retirer}
+                  </button>
+                  <button
+                    type="button"
+                    class="primary"
+                    disabled={tache.choisies.length === 0}
+                    onClick={verifier}
+                  >
+                    {t.pruefen}
+                  </button>
+                </div>
+              </BarreDeReponse>
             </>
           )}
           <div class="legend">
@@ -303,17 +312,22 @@ export function QuestionMot(props: {
   );
 }
 
-/** Le bouton de la suite (« Nächstes Wort » dans l'onglet), qui a le focus dès qu'il paraît (H:1884). */
+/**
+ * Le bouton de la suite (« Nächstes Wort » dans l'onglet), qui a le focus dès qu'il paraît (H:1884),
+ * dans la barre de réponse (U2-D13).
+ */
 function NaechstesWort(props: { libelle: string; decritPar: string; onClick(): void }) {
   return (
-    <button
-      type="button"
-      class="primary"
-      aria-describedby={props.decritPar}
-      ref={focaliser}
-      onClick={props.onClick}
-    >
-      {props.libelle}
-    </button>
+    <BarreDeReponse contenu="suite">
+      <button
+        type="button"
+        class="primary"
+        aria-describedby={props.decritPar}
+        ref={focaliser}
+        onClick={props.onClick}
+      >
+        {props.libelle}
+      </button>
+    </BarreDeReponse>
   );
 }

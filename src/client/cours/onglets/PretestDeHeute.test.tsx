@@ -9,6 +9,7 @@ import {
 import { preparerCours } from '../../../domaine/cours/prepare.js';
 import { hasardDeterministe } from '../../../domaine/hasard.js';
 import { type PretestPropose, questionsDuPretest } from '../../../domaine/seances/pretest.js';
+import { barres } from '../barre-de-reponse.fixture.js';
 import { contexteDeTest, rendreDansLeCours } from '../contexte-cours.fixture.js';
 import { formater, TEXTES_COURS } from '../textes-cours.js';
 import { boutons, texteDe } from './onglets.fixture.js';
@@ -171,6 +172,8 @@ describe('PretestDeHeute', () => {
     expect(screen.getByText(formater(t.heute_pretest_fertig, { etape: 'Woche 2' }))).toBeTruthy();
     expect(boutons()).toHaveLength(0);
     expect(screen.getByRole('heading', { level: 2 }).textContent).toBe(t.heute_pretest_fin);
+    // La fin du pré-test n'est pas une question : son bouton n'est pas dans une barre (U2-D13).
+    expect(barres()).toHaveLength(0);
     expect(document.body.textContent).not.toMatch(/\d\s*(von|\/)\s*5/);
     fireEvent.click(screen.getByRole('button', { name: t.heute_pretest_zurueck }));
     expect(changer).toHaveBeenCalledWith(null);

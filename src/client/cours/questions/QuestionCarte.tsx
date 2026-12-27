@@ -13,7 +13,13 @@ import { aideDeLUnite, type UniteDeCarte } from '../../../domaine/cartes/unites.
 import type { ModeDeReponse } from '../../../domaine/journal/evenement.js';
 import { etatDe } from '../../../domaine/progression/etat.js';
 import { useTouches } from '../clavier.js';
-import { Enonce, focaliser, useFocusAuMontage } from '../composants-cours.js';
+import {
+  BarreDeReponse,
+  Enonce,
+  focaliser,
+  useFocusAuMontage,
+  useQuestionPosee,
+} from '../composants-cours.js';
 import { useCours } from '../contexte-cours.js';
 import { formater } from '../textes-cours.js';
 import { AideDeLElement, MarqueDeRebelle } from './AideEtMarque.js';
@@ -53,6 +59,7 @@ export function QuestionCarte(props: {
 }) {
   const { unite, saisie, etat, onEtat, onReponse, rebelle } = props;
   const { cours, t, etats } = useCours();
+  useQuestionPosee();
   const idQuestion = useId();
   const idVerdict = useId();
   // La saisie ne vaut que pour une inverse (H:1767).
@@ -137,15 +144,17 @@ export function QuestionCarte(props: {
                 )}
               </div>
               {montrerLAide(rebelle === true, etat.verdict.juste) && <AideDeLElement aide={aide} />}
-              <button
-                type="button"
-                class="primary"
-                aria-describedby={idVerdict}
-                ref={focaliser}
-                onClick={() => onReponse(etat.verdict?.juste ?? false, 'saisie')}
-              >
-                {t.cartes_suivante}
-              </button>
+              <BarreDeReponse contenu="suite">
+                <button
+                  type="button"
+                  class="primary"
+                  aria-describedby={idVerdict}
+                  ref={focaliser}
+                  onClick={() => onReponse(etat.verdict?.juste ?? false, 'saisie')}
+                >
+                  {t.cartes_suivante}
+                </button>
+              </BarreDeReponse>
             </>
           )}
           {meta}
@@ -185,14 +194,16 @@ export function QuestionCarte(props: {
       />
       {etat.retournee && <AideDeLElement aide={aide} />}
       {etat.retournee && (
-        <div class="answer">
-          <button type="button" class="no" onClick={() => onReponse(false, 'retournee')}>
-            {t.cartes_pas_su}
-          </button>
-          <button type="button" class="yes" onClick={() => onReponse(true, 'retournee')}>
-            {t.cartes_su}
-          </button>
-        </div>
+        <BarreDeReponse contenu="paire">
+          <div class="answer">
+            <button type="button" class="no" onClick={() => onReponse(false, 'retournee')}>
+              {t.cartes_pas_su}
+            </button>
+            <button type="button" class="yes" onClick={() => onReponse(true, 'retournee')}>
+              {t.cartes_su}
+            </button>
+          </div>
+        </BarreDeReponse>
       )}
       {etat.retournee && <Signaler element={unite.carte} />}
       <p class="kbd">{t.cartes_touches}</p>
@@ -227,9 +238,11 @@ function SaisieDuTerme(props: { onVerifier(saisie: string): void }) {
           autocapitalize="off"
           enterkeyhint="done"
         />
-        <button type="submit" class="small-btn">
-          {t.cartes_verifier}
-        </button>
+        <BarreDeReponse contenu="verifier">
+          <button type="submit" class="small-btn">
+            {t.cartes_verifier}
+          </button>
+        </BarreDeReponse>
       </form>
       <span class="hint">{t.cartes_saisie_indice}</span>
     </>

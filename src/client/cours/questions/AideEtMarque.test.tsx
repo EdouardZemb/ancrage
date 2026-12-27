@@ -97,7 +97,7 @@ describe('QuestionCarte, la marque et l_aide d_un rebelle', () => {
     expect(carte.nextElementSibling?.getAttribute('role')).toBe('status');
     expect(carte.nextElementSibling?.nextElementSibling).toBe(aide);
     // La paire est dans la barre de réponse, qui suit l'aide (U2-D13).
-    expect(aide?.nextElementSibling?.className).toBe('barre-reponse');
+    expect(aide?.nextElementSibling?.classList.contains('barre-reponse')).toBe(true);
     expect(aide?.nextElementSibling?.firstElementChild?.className).toBe('answer');
   });
 });

@@ -344,7 +344,7 @@ test.describe('sous un doigt', () => {
       await page.touchscreen.tap(x, y);
       // La barre de la question suivante vient de paraître : c'est elle qui reçoit le toucher, ni
       // son bouton, ni la page qui défile dessous.
-      expect(await sousLeDoigt()).toBe('DIV.barre-reponse');
+      expect(await sousLeDoigt()).toBe('DIV.barre-reponse au-bas');
       await page.waitForTimeout(SURDITE_MS + 50);
       expect(await sousLeDoigt()).toBe('BUTTON.small-btn');
     });

@@ -138,6 +138,7 @@ export const NOUVEAUTES: readonly Nouveaute[] = [
       de: [
         'In den Arbeitsblättern wählst du das Wort für eine Lücke aus einer Liste: Die Seite ist viel kürzer. Unter «Ziel und Zeit pro Tag» siehst du, was deine Wahl heute bringt.',
         'Im Kurs ist die Kopfzeile überall nur noch eine Zeile: Die Reiter stehen immer an derselben Stelle, und der Inhalt hat mehr Platz. «Konto» steht oben rechts, neben der Suche.',
+        'Auf dem Handy stehen die Knöpfe zum Antworten und für die nächste Frage jetzt immer unten am Bildschirm, unter dem Daumen: an derselben Stelle, egal wie lang die Karte ist.',
         'In «Lernplan», «Übersicht», «Arbeitsblätter» und in der Suche kannst du die ganze Zeile antippen, nicht nur den Knopf. Pro Liste gibt es höchstens noch einen farbigen Knopf: den für den nächsten Schritt.',
         'Die «Übersicht» ordnet die Kapitel nach den Etappen des Lernplans: Die aktuelle ist aufgeklappt, die anderen öffnest du mit einem Tipp. Ganz oben steht, wie weit du in der aktuellen Etappe bist.',
         'Die Korrektur eines Arbeitsblatts zeigt bei jedem Schritt die Zahl der Fehler, auf Wunsch nur die Fehler, und «Fehler wiederholen» steht gleich oben.',
@@ -147,6 +148,7 @@ export const NOUVEAUTES: readonly Nouveaute[] = [
       fr: [
         'Dans les fiches, le mot d’un trou se choisit dans une liste : la page est bien plus courte. Dans « But et temps par jour », tu vois ce que ton choix donne aujourd’hui.',
         'Dans un cours, l’en-tête tient partout en une ligne : les onglets restent toujours au même endroit, et le contenu a plus de place. « Compte » est en haut à droite, à côté de la recherche.',
+        'Sur le téléphone, les boutons pour répondre et pour passer à la suite sont maintenant toujours en bas de l’écran, sous le pouce : au même endroit, quelle que soit la longueur de la carte.',
         'Dans « Programme », « Vue d’ensemble », « Fiches » et la recherche, toute la ligne se touche, pas seulement le bouton. Une liste garde au plus un bouton coloré, celui de la suite.',
         'La « Vue d’ensemble » range les chapitres par étape du programme : celle en cours est ouverte, les autres s’ouvrent d’un toucher. Tout en haut, tu vois où tu en es dans l’étape en cours.',
         'La correction d’une fiche dit les fautes de chaque étape, peut ne montrer qu’elles, et « Revoir les fautes » est tout en haut.',

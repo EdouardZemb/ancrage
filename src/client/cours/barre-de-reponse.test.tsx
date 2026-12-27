@@ -1,8 +1,22 @@
 // @vitest-environment happy-dom
 import { act, cleanup, render } from '@testing-library/preact';
+import type { ComponentChild } from 'preact';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { barres, placeGardee } from './barre-de-reponse.fixture.js';
 import { BarreDeReponse, PLACE_DE_LA_BARRE, useQuestionPosee } from './composants-cours.js';
+import { contexteDeTest } from './contexte-cours.fixture.js';
+import { ContexteDuCours } from './contexte-cours.js';
+
+const contexte = contexteDeTest();
+
+/** `noeud` dans un cours, l'encart des nouveautés refermé ou, avec `encartOuvert`, encore ouvert. */
+function dans(noeud: ComponentChild, encartOuvert = false) {
+  return (
+    <ContexteDuCours.Provider value={{ ...contexte, encartOuvert }}>
+      {noeud}
+    </ContexteDuCours.Provider>
+  );
+}
 
 /** La hauteur que le navigateur donnerait à la barre : happy-dom n'en calcule aucune. */
 let hauteur = 0;
@@ -61,7 +75,7 @@ function Question(props: { etape: Etape }) {
 }
 
 it('la_barre_entoure_ses_boutons_la_ou_ils_sont_dans_le_document', () => {
-  render(<Question etape="verifier" />);
+  render(dans(<Question etape="verifier" />));
 
   const bouton = document.querySelector('button');
   expect(barres()).toHaveLength(1);
@@ -71,13 +85,13 @@ it('la_barre_entoure_ses_boutons_la_ou_ils_sont_dans_le_document', () => {
 
 it('la_page_garde_la_hauteur_de_la_barre_des_son_rendu_arrondie_au_pixel_du_dessus', () => {
   hauteur = 63.2;
-  render(<Question etape="verifier" />);
+  render(dans(<Question etape="verifier" />));
 
   expect(placeGardee()).toBe('64px');
 });
 
 it('la_place_gardee_suit_la_hauteur_de_la_barre', () => {
-  render(<Question etape="verifier" />);
+  render(dans(<Question etape="verifier" />));
   expect(observees).toHaveLength(1);
 
   hauteur = 112;
@@ -87,13 +101,13 @@ it('la_place_gardee_suit_la_hauteur_de_la_barre', () => {
 });
 
 it('une_barre_qui_en_remplace_une_autre_ne_fait_pas_retomber_la_place', () => {
-  const { rerender } = render(<Question etape="verifier" />);
+  const { rerender } = render(dans(<Question etape="verifier" />));
   const racine = document.documentElement.style;
   const ecrites = vi.spyOn(racine, 'setProperty');
   const retirees = vi.spyOn(racine, 'removeProperty');
   hauteur = 80;
 
-  rerender(<Question etape="suite" />);
+  rerender(dans(<Question etape="suite" />));
 
   expect(retirees).not.toHaveBeenCalled();
   expect(ecrites.mock.calls).toEqual([[PLACE_DE_LA_BARRE, '80px']]);
@@ -103,9 +117,9 @@ it('une_barre_qui_en_remplace_une_autre_ne_fait_pas_retomber_la_place', () => {
 });
 
 it('la_question_garde_la_place_de_sa_derniere_barre_puis_la_rend_en_partant', () => {
-  const { rerender, unmount } = render(<Question etape="suite" />);
+  const { rerender, unmount } = render(dans(<Question etape="suite" />));
 
-  rerender(<Question etape="sans-barre" />);
+  rerender(dans(<Question etape="sans-barre" />));
   expect(barres()).toHaveLength(0);
   expect(placeGardee()).toBe('64px');
 
@@ -115,7 +129,7 @@ it('la_question_garde_la_place_de_sa_derniere_barre_puis_la_rend_en_partant', ()
 
 it('la_barre_est_sourde_au_doigt_400_ms_quand_elle_parait', () => {
   vi.useFakeTimers();
-  render(<Question etape="verifier" />);
+  render(dans(<Question etape="verifier" />));
   const [barre] = barres();
 
   expect(barre.hasAttribute('data-sourde')).toBe(true);
@@ -136,14 +150,14 @@ function Ecoute(props: { dite: boolean }) {
 
 it('la_barre_redevient_sourde_quand_son_contenu_change_et_pas_a_un_simple_rendu', () => {
   vi.useFakeTimers();
-  const { rerender } = render(<Ecoute dite={false} />);
+  const { rerender } = render(dans(<Ecoute dite={false} />));
   const [barre] = barres();
   vi.advanceTimersByTime(400);
 
-  rerender(<Ecoute dite={false} />);
+  rerender(dans(<Ecoute dite={false} />));
   expect(barre.hasAttribute('data-sourde')).toBe(false);
 
-  rerender(<Ecoute dite />);
+  rerender(dans(<Ecoute dite />));
   expect(barres()[0]).toBe(barre);
   expect(barre.hasAttribute('data-sourde')).toBe(true);
   vi.advanceTimersByTime(400);
@@ -152,9 +166,22 @@ it('la_barre_redevient_sourde_quand_son_contenu_change_et_pas_a_un_simple_rendu'
 
 it('une_barre_partie_avant_la_fin_du_delai_ne_laisse_aucune_minuterie', () => {
   vi.useFakeTimers();
-  const { unmount } = render(<Ecoute dite={false} />);
+  const { unmount } = render(dans(<Ecoute dite={false} />));
 
   unmount();
 
   expect(vi.getTimerCount()).toBe(0);
+});
+
+it('sous_l_encart_des_nouveautes_la_barre_reste_a_sa_place_puis_va_au_bas_de_l_ecran', () => {
+  // L'encart ouvert, la page ne bouge pas et le début de l'onglet se voit sous lui (U2-D2) : la
+  // barre n'a pas la marque que la feuille de style fixe au bas de l'écran.
+  const { rerender } = render(dans(<Question etape="verifier" />, true));
+  const [barre] = barres();
+  expect(barre.className).toBe('barre-reponse');
+
+  rerender(dans(<Question etape="verifier" />));
+
+  expect(barres()).toEqual([barre]);
+  expect(barre.className).toBe('barre-reponse au-bas');
 });

@@ -1296,10 +1296,11 @@ progress.avance {
  * l'autre. Ses boutons tiennent dans la colonne de la page, à l'écart des bords sûrs de l'écran : un
  * seul prend la largeur, deux se la partagent. Elle ne dépasse pas la moitié de l'écran : au-delà,
  * c'est elle qui défile (U2-D14). Tant qu'elle porte la marque `data-sourde`, ses boutons n'écoutent
- * pas le doigt (U2-D15).
+ * pas le doigt (U2-D15). Sans la marque `au-bas`, sous l'encart des nouveautés, elle reste sans
+ * boîte.
  */
 @media (hover: none) and (pointer: coarse) {
-  .barre-reponse {
+  .barre-reponse.au-bas {
     position: fixed;
     z-index: 3;
     left: 0;
@@ -1316,30 +1317,30 @@ progress.avance {
     border-top: 1px solid var(--line);
   }
 
-  /* La barre garde le toucher pour elle : il ne tombe pas sur la page, qui défile dessous. */
-  .barre-reponse[data-sourde] > * {
-    pointer-events: none;
-  }
-
-  .barre-reponse .answer,
-  .barre-reponse .controls {
+  .barre-reponse.au-bas .answer,
+  .barre-reponse.au-bas .controls {
     display: flex;
     flex-wrap: nowrap;
     gap: 10px;
   }
 
-  .barre-reponse > *,
-  .barre-reponse .answer > *,
-  .barre-reponse .controls > * {
+  .barre-reponse.au-bas > *,
+  .barre-reponse.au-bas .answer > *,
+  .barre-reponse.au-bas .controls > * {
     flex: 1 1 0;
     min-width: 0;
   }
 
-  .barre-reponse button {
+  .barre-reponse.au-bas button {
     min-height: 48px;
     padding: 12px 14px;
     border-radius: 10px;
     font-size: 1rem;
+  }
+
+  /* La barre garde le toucher pour elle : il ne tombe pas sur la page, qui défile dessous. */
+  .barre-reponse.au-bas[data-sourde] > * {
+    pointer-events: none;
   }
 }
 

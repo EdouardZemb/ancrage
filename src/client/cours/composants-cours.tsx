@@ -252,7 +252,9 @@ const SURDITE_DE_LA_BARRE_MS = 400;
 /**
  * La barre de réponse (U2-D13) : elle entoure, là où ils sont dans le document, les boutons qui font
  * avancer une question. Sur un écran tactile sans souris, la feuille de style la fixe au bas de
- * l'écran ; ailleurs elle n'a pas de boîte, et rien ne change.
+ * l'écran ; ailleurs elle n'a pas de boîte, et rien ne change. Tant que l'encart des nouveautés est
+ * ouvert, elle ne porte pas la marque `au-bas` et reste à sa place dans la page : le début de
+ * l'onglet se voit sous l'encart (U2-D2), et la question n'attend pas encore de réponse (U2-D3).
  *
  * La page lui garde sa place (U2-D14) : sa hauteur, lue dès son rendu puis à chaque changement, va
  * sur la racine de la page, d'où la feuille de style la reporte sur la marge du bas. La barre qui
@@ -263,6 +265,7 @@ const SURDITE_DE_LA_BARRE_MS = 400;
  * question d'après. Les touches du clavier ne passent pas par elle, et ne sont pas retenues.
  */
 export function BarreDeReponse(props: { contenu: string; children: ComponentChildren }) {
+  const { encartOuvert } = useCours();
   const barre = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const element = barre.current;
@@ -286,7 +289,7 @@ export function BarreDeReponse(props: { contenu: string; children: ComponentChil
     return () => clearTimeout(minuterie);
   }, [props.contenu]);
   return (
-    <div class="barre-reponse" ref={barre}>
+    <div class={encartOuvert ? 'barre-reponse' : 'barre-reponse au-bas'} ref={barre}>
       {props.children}
     </div>
   );

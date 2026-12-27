@@ -11,7 +11,8 @@ import type { CoursServi } from '../../../domaine/cours/servi.js';
 import type { Evenement } from '../../../domaine/journal/evenement.js';
 import type { SeanceCartes } from '../../../domaine/seances/cartes.js';
 import { posablesDuCours, type SeanceDuJour } from '../../../domaine/seances/heute.js';
-import { boutonsDeLaBarre, placeGardee } from '../barre-de-reponse.fixture.js';
+import { barres, boutonsDeLaBarre, placeGardee } from '../barre-de-reponse.fixture.js';
+import { ecranOuToutDepasse, elementsDuBloc } from '../bloc-de-question.fixture.js';
 import {
   AllerRetour,
   AUJOURDHUI_DE_TEST,
@@ -69,6 +70,7 @@ function coursLie(liens = LIENS): CoursServi {
 type Options = Parameters<typeof contexteDeTest>[0] & {
   saisie?: boolean;
   seance?: Partial<SeanceDuJour>;
+  neuves?: string[];
 };
 
 /**
@@ -93,6 +95,7 @@ function poserHeute(ids: string[], options: Options = {}) {
     seance: { file, revenus: [], manques: [], faites: 1, justes: 1, ...options.seance },
     question: questionDe(file[0], contexte.cours, contexte.hasard),
     repondue: null,
+    ...(options.neuves === undefined ? {} : { neuves: options.neuves }),
   } satisfies EtatDeHeute);
   const etat = () => memoire.get('heute') as EtatDeHeute;
   rendreDansUnCoursVivant(<Heute />, contexte);
@@ -157,6 +160,8 @@ describe.each(ONGLETS)('la descente dans %s', (_, poser) => {
 
     expect(halte()).toBeNull();
     expect(enonce()).toBe('tachy-');
+    // La carte suivante n'a pas encore de barre : la place de celle de la halte est rendue.
+    expect(placeGardee()).toBe('');
     expect(contexte.enregistrer).toHaveBeenCalledExactlyOnceWith(HERZ, false, 'retournee');
   });
 
@@ -286,6 +291,43 @@ describe.each(ONGLETS)('la descente dans %s', (_, poser) => {
     expect(notions()).toEqual(['Magen', 'Herz']);
   });
 
+  it('une_notion_sue_plus_tot_ne_revient_pas_non_plus_au_cran_du_dessous', () => {
+    poser([HERZ, TACHY]);
+    repondre(t.cartes_pas_su);
+    cliquer('Milz');
+    repondre(t.cartes_su);
+    cliquer(t.descente_weiter);
+    repondre(t.cartes_su);
+    expect(enonce()).toBe('Herz');
+    repondre(t.cartes_pas_su);
+    cliquer('Leber');
+    repondre(t.cartes_pas_su);
+
+    expect(notions()).toEqual(['Magen']);
+  });
+
+  it('la_barre_de_la_halte_ou_l_on_remonte_n_ecoute_pas_un_second_toucher', () => {
+    poser([HERZ, TACHY]);
+    repondre(t.cartes_pas_su);
+    cliquer('Leber');
+    repondre(t.cartes_pas_su);
+    // Le délai de la barre du premier cran est passé.
+    (barres()[0] as HTMLElement).removeAttribute('data-sourde');
+    cliquer(retourA('Herz'));
+
+    expect(boutonsDeLaBarre()).toEqual([t.descente_weiter]);
+    expect(barres()[0]?.hasAttribute('data-sourde')).toBe(true);
+  });
+
+  it('la_halte_se_place_au_dessus_de_la_barre_avec_ses_notions', () => {
+    const defiler = ecranOuToutDepasse();
+    poser([HERZ, TACHY]);
+    repondre(t.cartes_pas_su);
+    // La carte à son arrivée, sa réponse, puis la halte.
+    expect(defiler).toHaveBeenCalledTimes(3);
+    expect(elementsDuBloc()).toEqual(['card halte', '', 'notions']);
+  });
+
   it('une_notion_sue_qui_attendait_sort_de_la_file_meme_si_elle_etait_la_suivante', () => {
     poser([HERZ, NIERE, TACHY]);
     repondre(t.cartes_pas_su);
@@ -410,6 +452,28 @@ describe('la descente de « Heute »', () => {
     expect(etat().neuves).toEqual([MILZ]);
     expect(screen.getByText(t.heute_neues_1)).toBeTruthy();
     expect(screen.getByText(formater(t.descente_bilan_n, { n: 2 }))).toBeTruthy();
+  });
+
+  it('une_carte_neuve_de_la_file_repondue_en_descendant_ne_se_decouvre_qu_une_fois', () => {
+    const { etat } = poserHeute([HERZ, MILZ, TACHY], { neuves: [HERZ, MILZ, TACHY] });
+    repondre(t.cartes_pas_su);
+    cliquer('Milz');
+    repondre(t.cartes_su);
+
+    expect(etat().neuves).toEqual([HERZ, MILZ, TACHY]);
+  });
+
+  it('un_element_rebelle_ecarte_n_est_pas_propose_au_cran_du_dessous', () => {
+    const evenements: Evenement[] = [4, 5, 6, 7, 8, 9].map((jour, n) =>
+      reponseDeTest(n, MILZ, n === 0, `2026-10-0${jour}`),
+    );
+    poserHeute([MILZ, HERZ, TACHY], { evenements });
+    repondre(t.cartes_su);
+    repondre(t.cartes_pas_su);
+    cliquer('Leber');
+    repondre(t.cartes_pas_su);
+
+    expect(notions()).toEqual(['Magen']);
   });
 
   it('un_element_rebelle_repondu_en_descendant_est_ecarte_pour_aujourd_hui', () => {

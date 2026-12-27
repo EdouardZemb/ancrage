@@ -12,6 +12,7 @@ import {
   remonter,
   revenirAuDepart,
 } from '../../../domaine/seances/descente.js';
+import { useBlocDeQuestion } from '../bloc-de-question.js';
 import {
   BarreDeReponse,
   classeDeLaQuestion,
@@ -75,7 +76,8 @@ export function EcranDeDescente(props: {
 /**
  * La halte (N2-D4) : la carte manquée et sa réponse, à relire sans la rejuger, les notions qu'il
  * reste à proposer, et le bouton qui quitte le cran. Il prend le focus : Entrée continue, et un
- * lecteur d'écran dit avec lui la réponse et ce que la carte suppose.
+ * lecteur d'écran dit avec lui la réponse et ce que la carte suppose. Elle se place au-dessus de la
+ * barre comme une question (U2-D17).
  */
 function Halte(props: { chemin: Descente; repere: string; aller(suite: Descente | null): void }) {
   const { chemin, repere, aller } = props;
@@ -84,37 +86,40 @@ function Halte(props: { chemin: Descente; repere: string; aller(suite: Descente 
   const idReponse = useId();
   const idTitre = useId();
   const ici = chemin.haltes.at(-1);
+  const bloc = useBlocDeQuestion(ici?.unite.id ?? '', '');
   if (ici === undefined) return null;
   const { unite, notions } = ici;
   const dOuLOnVient = chemin.haltes.at(-2);
   const suppose = notions.length > 0;
   return (
     <>
-      <div class="card halte">
-        <span class="meta">{repere}</span>
-        <span class={classeDeLaQuestion(unite.question)}>{unite.question}</span>
-        <span class="back" id={idReponse}>
-          {unite.reponse}
-        </span>
+      <div class="bloc-question" ref={bloc}>
+        <div class="card halte">
+          <span class="meta">{repere}</span>
+          <span class={classeDeLaQuestion(unite.question)}>{unite.question}</span>
+          <span class="back" id={idReponse}>
+            {unite.reponse}
+          </span>
+        </div>
+        {suppose && (
+          <>
+            <h3 id={idTitre}>{t.descente_titre}</h3>
+            <ul class="notions" aria-labelledby={idTitre}>
+              {notions.map((notion) => (
+                <li key={notion.id}>
+                  <button
+                    type="button"
+                    class="ghost"
+                    onClick={() => aller(poserLaNotion(chemin, notion))}
+                  >
+                    <span class="deux-lignes">{notion.question}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
       </div>
-      {suppose && (
-        <>
-          <h3 id={idTitre}>{t.descente_titre}</h3>
-          <ul class="notions" aria-labelledby={idTitre}>
-            {notions.map((notion) => (
-              <li key={notion.id}>
-                <button
-                  type="button"
-                  class="ghost"
-                  onClick={() => aller(poserLaNotion(chemin, notion))}
-                >
-                  <span class="deux-lignes">{notion.question}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
       <BarreDeReponse contenu="halte">
         <button
           type="button"

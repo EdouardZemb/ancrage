@@ -238,7 +238,8 @@ Plan maître : `.claude/plans/2026-12-27-lot-u2.md`
       Les phrases de la tranche vont dans une entrée 8 : la version qui suit la `v0.31.0` est
       prévue au commit de la fin de la tranche 4, avec l'entrée 7 telle qu'elle y est. L'encart ne
       montre que l'entrée la plus récente : si cette version n'est pas partie à la clôture du lot,
-      l'entrée 8 rejoint la 7 avant l'étiquette.
+      l'entrée 8 rejoint la 7 avant l'étiquette. La `v0.32.0` est partie le 27/12/2026, sur ce
+      commit : l'entrée 7 est publiée, et l'entrée 8 reste.
 - [x] `lint`, `types`, `duplication`, `test`, `build`, `e2e`, `e2e:mise-a-jour`.
 - [x] Relire le diff contre le dernier critère de la tranche E et U2-D25, par une autre session ;
       corriger ; la CI verte, puis la fusion.
@@ -275,7 +276,7 @@ Plan maître : `.claude/plans/2026-12-27-lot-u2.md`
 - [x] L'écran, avec les textes de la progression.
 - [x] Dans les nouveautés : la fin de la séance dit les jours de suite.
 - [x] `lint`, `types`, `duplication`, `test`, `build`, `e2e`, `e2e:mise-a-jour`.
-- [ ] Relire le diff contre le troisième critère de la tranche D et U2-D28, par une autre session ;
+- [x] Relire le diff contre le troisième critère de la tranche D et U2-D28, par une autre session ;
       corriger ; la CI verte, puis la fusion.
 
 ### Tâche 5 : l'invitation à installer (U2-D29, U2-D30)

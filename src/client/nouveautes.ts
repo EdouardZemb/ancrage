@@ -175,7 +175,7 @@ export const NOUVEAUTES: readonly Nouveaute[] = [
         'Unter «Konto» steht bei der Sprache neu, dass ein Kurs in seiner eigenen Sprache bleibt.',
       ],
       fr: [
-        'À la fin d’« Aujourd’hui », tu vois depuis combien de jours d’affilée tu apprends.',
+        'Dans « Aujourd’hui », la fin de la séance dit depuis combien de jours d’affilée tu révises.',
         'Avant de rendre un examen blanc, tu vois combien de questions restent sans réponse.',
         'Dans « Compte », le choix de la langue dit maintenant qu’un cours garde la sienne.',
       ],

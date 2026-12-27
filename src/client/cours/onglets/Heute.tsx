@@ -540,9 +540,19 @@ export function Heute() {
     ({ id }) => revisionsRetenues.has(id) && !duesDuMoment.has(id),
   ).length;
   const compteARebours = ligneDExamen(joursAvantExamen(examen, aujourdhui), t);
+  // La ligne du jour : les réponses de la descente y comptent, la file n'en sait rien (N2-D8).
+  const faites = deja + seance.faites + descente.reponses;
   // Les jours de suite, comptés comme dans l'aperçu et la progression, jours libres compris : les
-  // trois écrans de fin les disent sous leur titre (U2-D28).
-  const joursDeSuite = ligneDeSerie(serie(parJour, aujourdhui, joursLibres), t);
+  // trois écrans de fin les disent sous leur titre (U2-D28). Le journal ne montre une réponse qu'une
+  // fois rangée : celles que la séance vient de juger comptent déjà pour aujourd'hui.
+  const joursDeSuite = ligneDeSerie(
+    serie(
+      faites > 0 && reponduCeJour === 0 ? new Map(parJour).set(aujourdhui, faites) : parJour,
+      aujourdhui,
+      joursLibres,
+    ),
+    t,
+  );
   // Le lien vers la liste de Fortschritt, quand il y a des rebelles (T2-D11).
   const lienDesRebelles =
     rebelles.size > 0 ? (
@@ -576,10 +586,8 @@ export function Heute() {
     return <PretestDeHeute etat={pretestCourant} changer={setPretest} />;
   }
 
-  // La ligne du jour : les réponses de la descente y comptent, la file n'en sait rien (N2-D8).
-  const faites = deja + seance.faites + descente.reponses;
-  // Ses morceaux, après la progression : chacun est insécable. Après la progression, la ligne ne se
-  // coupe donc qu'à un « · », sans laisser un mot seul (U2-D12).
+  // Les morceaux de la ligne du jour, après la progression : chacun est insécable. Après la
+  // progression, la ligne ne se coupe donc qu'à un « · », sans laisser un mot seul (U2-D12).
   const morceauxDuCompte = [
     ...formater(t.heute_compte, { dues: dues.length, neues: neuves }).split(' · '),
     ...(aRafraichir > 0 ? [formater(t.heute_revisions, { n: aRafraichir })] : []),

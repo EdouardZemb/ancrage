@@ -2,6 +2,7 @@
 import { cleanup, render, screen } from '@testing-library/preact';
 import { afterEach, expect, it } from 'vitest';
 import { coursServiDeTest } from '../../../domaine/cours/cours.fixture.js';
+import type { CoursServi } from '../../../domaine/cours/servi.js';
 import { ligneDeSerie } from '../composants-cours.js';
 import {
   contexteDeTest,
@@ -29,6 +30,19 @@ function sousLeTitre(titre: string): string | null | undefined {
   return screen.getByRole('heading', { name: titre }).nextElementSibling?.textContent;
 }
 
+/**
+ * Les classes des deux éléments qui suivent le titre `titre` : la ligne des jours de suite, puis le
+ * compte à rebours de l'examen quand le cours en a un.
+ */
+function apresLeTitre(titre: string): (string | undefined)[] {
+  const premier = screen.getByRole('heading', { name: titre }).nextElementSibling;
+  return [premier?.className, premier?.nextElementSibling?.className];
+}
+
+/** Un cours dont l'examen est dans dix jours : les écrans de fin ont leur compte à rebours. */
+const AVEC_EXAMEN = { memoire: { algorithme: 'fsrs', retention: 0.9, examen: '2026-10-27' } };
+const LIGNE_PUIS_EXAMEN = ['serie', 'examenline'];
+
 /** La ligne des jours de suite, où qu'elle soit. */
 const ligne = () => document.querySelector('.serie');
 
@@ -49,7 +63,11 @@ function finirLaSerie() {
 function contexteAvecDesJours(vues: number, jours: string[]): ContexteCours {
   const contexte = contexteVu(vues);
   const autres = contexte.cours.unites.slice(vues);
-  const enPlus = jours.map((jour, i) => reponseDeTest(900 + i, autres[i]?.id ?? '', true, jour));
+  const enPlus = jours.map((jour, i) => {
+    const unite = autres[i];
+    if (unite === undefined) throw new Error(`Pas d'unité pour le ${jour}`);
+    return reponseDeTest(900 + i, unite.id, true, jour);
+  });
   const { evenements, etats } = contexteDeTest({
     cours: coursServiDeTest(),
     evenements: [...contexte.evenements, ...enPlus],
@@ -80,6 +98,37 @@ it('une_serie_faite_dit_un_jour_de_suite_sous_son_titre', () => {
 
   expect(sousLeTitre(t.heute_fin)).toBe('1 Tag in Folge');
   expect(document.querySelectorAll('.serie')).toHaveLength(1);
+});
+
+it('la_ligne_est_entre_le_titre_et_le_compte_a_rebours_d_une_serie_faite', () => {
+  rendreDansUnCoursVivant(<Heute />, contexteVu(3, AVEC_EXAMEN));
+
+  finirLaSerie();
+
+  expect(apresLeTitre(t.heute_fin)).toEqual(LIGNE_PUIS_EXAMEN);
+});
+
+it('une_serie_faite_qui_laisse_du_retard_dit_aussi_les_jours_de_suite', () => {
+  // Vingt-trois dues : la portion du jour en donne vingt, trois restent.
+  rendreDansUnCoursVivant(<Heute />, contexteVu(23));
+
+  finirLaSerie();
+
+  expect(screen.getByText(t.heute_portion_fertig)).toBeTruthy();
+  expect(sousLeTitre(t.heute_fin)).toBe('1 Tag in Folge');
+});
+
+it('la_reponse_que_le_journal_n_a_pas_encore_rangee_compte_pour_aujourd_hui', () => {
+  // Un journal qui ne bouge pas : c'est l'instant où la dernière réponse part, avant son écriture.
+  // Sans réponse d'avant, la séance fait le premier jour ; avec une réponse la veille, le second.
+  rendreDansLeCours(<Heute />, contexteVu(3));
+  finirLaSerie();
+  expect(sousLeTitre(t.heute_fin)).toBe('1 Tag in Folge');
+  cleanup();
+
+  rendreDansLeCours(<Heute />, contexteAvecDesJours(3, ['2026-10-16']));
+  finirLaSerie();
+  expect(sousLeTitre(t.heute_fin)).toBe('2 Tage in Folge');
 });
 
 it('une_serie_faite_compte_les_jours_d_avant', () => {
@@ -126,6 +175,15 @@ it('la_seance_arretee_dit_les_jours_de_suite', () => {
   expect(sousLeTitre(t.heute_arretee)).toBe('2 Tage in Folge');
 });
 
+it('la_ligne_est_entre_le_titre_et_le_compte_a_rebours_de_la_seance_arretee', () => {
+  rendreDansUnCoursVivant(<Heute />, contexteVu(8, AVEC_EXAMEN));
+  repondreJuste();
+
+  cliquer(t.heute_arreter);
+
+  expect(apresLeTitre(t.heute_arretee)).toEqual(LIGNE_PUIS_EXAMEN);
+});
+
 it('la_portion_faite_ailleurs_dit_les_jours_de_suite_des_l_ouverture', () => {
   // Les vingt premières des vingt-trois dues, répondues aujourd'hui dans un autre onglet : la
   // portion du jour est faite, et l'écran le dit sans aucune réponse donnée ici.
@@ -141,6 +199,34 @@ it('la_portion_faite_ailleurs_dit_les_jours_de_suite_des_l_ouverture', () => {
 
   expect(screen.getByText(t.heute_portion_fertig)).toBeTruthy();
   expect(sousLeTitre(t.heute_fin)).toBe('1 Tag in Folge');
+});
+
+/**
+ * Tout le cours répondu juste la veille, sous la mémoire du cours à examen : rien n'est dû, rien
+ * n'est neuf. Avec `courte`, la journée est une petite séance, déjà faite : c'est l'écran de la
+ * portion faite, sans réponse du jour.
+ */
+function toutVuHier(courte: boolean): ContexteCours {
+  const cours = { ...coursServiDeTest(), ...AVEC_EXAMEN } as CoursServi;
+  const hier = contexteVu(0).cours.unites.map(({ id }, i) =>
+    reponseDeTest(700 + i, id, true, '2026-10-16'),
+  );
+  const memoire = new Map<string, unknown>(courte ? [['heute/courte', '2026-10-17']] : []);
+  return contexteDeTest({ cours, evenements: hier, memoire });
+}
+
+it('la_portion_faite_sans_reponse_du_jour_dit_la_suite_d_hier_sous_le_titre', () => {
+  rendreDansLeCours(<Heute />, toutVuHier(true));
+
+  expect(screen.getByText(t.heute_portion_fertig)).toBeTruthy();
+  expect(sousLeTitre(t.heute_fin)).toBe('1 Tag in Folge');
+  expect(apresLeTitre(t.heute_fin)).toEqual(LIGNE_PUIS_EXAMEN);
+  cleanup();
+
+  // La même journée sans la petite séance : rien à faire, et pas de ligne.
+  rendreDansLeCours(<Heute />, toutVuHier(false));
+  expect(screen.getByRole('heading', { name: t.heute_rien })).toBeTruthy();
+  expect(ligne()).toBeNull();
 });
 
 it('sans_rien_a_faire_l_ecran_ne_dit_pas_les_jours_de_suite', () => {

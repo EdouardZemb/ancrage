@@ -67,7 +67,8 @@ function contexte(sons = true): ContexteCours {
       cours: sons ? { ...servi, sons: true } : servi,
       evenements: [
         reponseDeTest(0, A, false, '2026-10-08'),
-        reponseDeTest(1, B, false, '2026-10-10'),
+        // La veille du jour de test : la suite de jours n'est pas à zéro.
+        reponseDeTest(1, B, false, '2026-10-16'),
       ],
     }),
     lireSon: vi.fn(async () => new Uint8Array(4000)),
@@ -199,7 +200,8 @@ it('la_page_porte_les_memes_gestes_et_s_arrete_quand_on_veut', async () => {
   // La fin de l'écoute n'est pas une question : ni barre, ni place gardée (U2-D14).
   expect(barres()).toHaveLength(0);
   expect(placeGardee()).toBe('');
-  // Ni les jours de suite, que disent les écrans de fin de la séance du jour (U2-D28).
+  // Ni les jours de suite, que disent les écrans de fin de la séance du jour (U2-D28) : la suite
+  // en compte pourtant deux, hier et aujourd'hui.
   expect(document.querySelector('.serie')).toBeNull();
   expect(ctx.finDeSeance).toHaveBeenCalledTimes(1);
 });

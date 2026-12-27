@@ -95,9 +95,9 @@ export async function champsSousLeursLibelles(
  * affiché : le titre s'y lit encore, et l'état calme de l'enregistrement ne passe pas les liens à la
  * ligne (U2-D1).
  */
-export async function enTeteDuCoursEnUneLigne(page: Page): Promise<void> {
+export async function enTeteDuCoursEnUneLigne(page: Page, largeur = 360): Promise<void> {
   const taille = page.viewportSize();
-  await page.setViewportSize({ width: 360, height: taille?.height ?? 740 });
+  await page.setViewportSize({ width: largeur, height: taille?.height ?? 740 });
   const enTete = page.locator('.cours header.top');
   await expect(enTete).toBeVisible();
   // L'état calme se tait : c'est lui qui ôtait le titre et passait les liens à la ligne.
@@ -105,11 +105,18 @@ export async function enTeteDuCoursEnUneLigne(page: Page): Promise<void> {
   await expect(enTete.locator('.save.calme')).toHaveCount(1);
   const ligne = await enTete.boundingBox();
   const titre = await enTete.locator('.titre-cours').boundingBox();
+  const police = await enTete
+    .locator('.titre-cours')
+    .evaluate((element) => Number.parseFloat(getComputedStyle(element).fontSize));
   test.info().annotations.push({
     type: "mesure de l'en-tête du cours",
-    description: JSON.stringify({ ligne, titre }),
+    description: JSON.stringify({ largeur, ligne, titre, police }),
   });
-  expect(ligne?.height ?? 0, "hauteur de l'en-tête du cours").toBeLessThanOrEqual(40);
+  // Les liens font 32 px : au-delà, quelque chose est passé à la ligne. Le titre, lui, tient en une
+  // ligne de texte à la taille des liens : deux lignes de 19 px, ou l'ancien 1,6 rem, dépassent.
+  expect(ligne?.height ?? 0, "hauteur de l'en-tête du cours").toBeLessThanOrEqual(34);
+  expect(titre?.height ?? 0, 'hauteur du titre du cours').toBeLessThanOrEqual(24);
+  expect(police, 'taille du titre du cours, en px').toBeLessThanOrEqual(16);
   expect(titre?.width ?? 0, 'largeur du titre du cours').toBeGreaterThanOrEqual(60);
   await sansDefilementHorizontal(page);
   if (taille) await page.setViewportSize(taille);
@@ -117,22 +124,30 @@ export async function enTeteDuCoursEnUneLigne(page: Page): Promise<void> {
 
 /**
  * La barre d'onglets ne change pas de place d'un onglet à l'autre (U2-D1) : à 360 px, elle est à la
- * même hauteur de la page sur chacun des onglets donnés, à question ou non, sous un en-tête d'une
- * ligne. La page n'y montre qu'un titre de niveau 1, celui du cours : celui de l'application est
- * caché par la feuille de style, ce qu'un test sans mise en page ne voit pas. Finit sur le dernier.
+ * même hauteur de la page sur chaque onglet du cours, à question ou non, sous un en-tête d'une
+ * ligne. La page n'y montre qu'un titre de niveau 1, celui du cours : l'en-tête de l'application est
+ * caché par la feuille de style, ce qu'un test sans mise en page ne voit pas. Finit sur `dernier`.
  */
 export async function barreDOngletsALaMemePlace(
   page: Page,
   cours: string,
-  onglets: readonly string[],
+  dernier: string,
 ): Promise<void> {
   const taille = page.viewportSize();
   await page.setViewportSize({ width: 360, height: taille?.height ?? 740 });
+  const tous = await page
+    .getByRole('tab')
+    .evaluateAll((boutons) => boutons.map((bouton) => bouton.id.replace('onglet-', '')));
+  const onglets = [...tous.filter((onglet) => onglet !== dernier), dernier];
   const places: number[] = [];
   for (const onglet of onglets) {
     const bouton = page.locator(`#onglet-${onglet}`);
     await bouton.click();
     await expect(bouton).toHaveAttribute('aria-selected', 'true');
+    // Le quiz pose sa question dès l'ouverture : c'est l'onglet à question de la mesure.
+    if (onglet === 'quiz')
+      await expect(page.locator('.cours .options button').first()).toBeVisible();
+    await expect(page.locator('header.app')).toBeHidden();
     const titres = page.getByRole('heading', { level: 1 });
     await expect(titres).toHaveCount(1);
     await expect(titres).toHaveText(cours);
@@ -148,20 +163,31 @@ export async function barreDOngletsALaMemePlace(
     type: "place de la barre d'onglets",
     description: JSON.stringify({ onglets, places }),
   });
+  expect(onglets, 'les onglets mesurés').toContain('quiz');
   expect(new Set(places).size, `place de la barre d'onglets, par onglet : ${places}`).toBe(1);
   if (taille) await page.setViewportSize(taille);
 }
 
 /**
- * Ce qui attend la personne reste écrit et visible dans l'en-tête du cours (U2-D1), à 360 px :
- * `toHaveText` lit aussi un élément caché, et ne le dirait pas.
+ * Ce qui attend la personne reste écrit et visible dans l'en-tête du cours (U2-D1), à 360 px, sur
+ * une ligne à part : sous les liens, sans leur prendre de place ni ôter le titre. `toHaveText` lit
+ * aussi un élément caché, et ne le dirait pas.
  */
-export async function etatEnAttenteVisible(page: Page): Promise<void> {
+export async function etatEnAttenteVisible(page: Page, texte: string): Promise<void> {
   const taille = page.viewportSize();
   await page.setViewportSize({ width: 360, height: taille?.height ?? 740 });
-  const etat = page.locator('.cours header.top .save');
+  const enTete = page.locator('.cours header.top');
+  const etat = enTete.locator('.save');
   await expect(etat).toBeVisible();
+  await expect(etat).toHaveText(texte);
   await expect(etat).not.toHaveClass(/calme/);
+  const place = await etat.boundingBox();
+  const lien = await enTete.locator('a').last().boundingBox();
+  const titre = await enTete.locator('.titre-cours').boundingBox();
+  expect(place?.y ?? 0, "haut de l'état en attente").toBeGreaterThanOrEqual(
+    (lien?.y ?? 0) + (lien?.height ?? 0),
+  );
+  expect(titre?.width ?? 0, 'largeur du titre du cours').toBeGreaterThanOrEqual(60);
   // Hors ligne, le pied de page n'a pas de version à attendre : la largeur se lit telle quelle.
   const largeur = await page.evaluate(() => document.documentElement.scrollWidth);
   expect(largeur, 'largeur de la page, en px').toBeLessThanOrEqual(360);

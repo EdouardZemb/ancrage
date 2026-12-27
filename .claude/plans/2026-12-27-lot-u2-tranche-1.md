@@ -124,7 +124,7 @@ Plan maître : `.claude/plans/2026-12-27-lot-u2.md`
   des titres de niveau 2 et 3 — un seul titre de niveau 1 visible dans un cours ; le parcours de bout
   en bout, sur deux onglets.
 - Le titre à la taille de la ligne (U2-D1) — le parcours qui le voulait en grand sur l'aperçu — il
-  part, avec son appel ; `enTeteReduitEnUneLigne` mesure la ligne sur un onglet sans question.
+  part, avec son appel ; `enTeteDuCoursEnUneLigne` mesure la ligne sur un onglet sans question.
 - L'encart sous la barre d'onglets (U2-D2) — la barre d'onglets, encart ouvert puis refermé — elle
   garde sa place ; le parcours de `e2e/mise-a-jour/nouveautes.spec.ts`.
 - L'encart court (U2-D2) — l'accueil, qui porte le même composant — il y garde trois lignes ; le test
@@ -164,8 +164,8 @@ Plan maître : `.claude/plans/2026-12-27-lot-u2.md`
 - [x] Bout en bout, dans `e2e/parcours-compte.spec.ts`, à 360 px : la barre d'onglets a la même place
       sur un onglet à question et sur un onglet sans ; un seul titre de niveau 1, celui du cours, sur
       deux onglets ; l'état en attente est visible sur un onglet sans question. Retirer
-      `titreDuCoursEnGrand` et son appel ; `enTeteReduitEnUneLigne` cherche la ligne sans la classe
-      disparue.
+      `titreDuCoursEnGrand` et son appel ; `enTeteDuCoursEnUneLigne`, qui remplace
+      `enTeteReduitEnUneLigne`, cherche la ligne sans la classe disparue.
 - [ ] Les textes : la ligne des nouveautés sur l'en-tête, dans les deux langues ; « Lire un problème de
       synchronisation » de `docs/exploitation.md` ; les commentaires qui décrivent U1-D5 dans
       `EcranCours.tsx`, `styles.css` et `e2e/aide-mise-en-page.ts`.

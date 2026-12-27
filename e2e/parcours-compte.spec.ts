@@ -231,6 +231,8 @@ async function anneauDeFocusDesOngletsEntier(page: Page): Promise<void> {
 async function ouvrirLeCompte(page: Page, libelle: string, origine: string): Promise<void> {
   await page.getByRole('link', { name: libelle, exact: true }).click();
   await expect(page).toHaveURL(`${origine}/compte`);
+  // Hors d'un cours, l'en-tête de l'application est là : dans un cours, il s'efface (U2-D1).
+  await expect(page.locator('header.app')).toBeVisible();
 }
 
 /** Le nombre d'entrées de l'historique de navigation de la page. */
@@ -811,7 +813,7 @@ parcours('invitation_passkey_reconnexion_et_lien_de_secours', async ({ telephone
     await repondreGewusst(lernende, 3);
     // Devant une question du quiz comme sur l'aperçu, qui n'en a pas : la barre d'onglets est à la
     // même place, sous un en-tête d'une ligne (U2-D1).
-    await barreDOngletsALaMemePlace(lernende, COURS, ['quiz', 'apercu']);
+    await barreDOngletsALaMemePlace(lernende, COURS, 'apercu');
     await expect.poll(() => reponsesDuJour(lernende), { message: 'réponses du jour' }).toBe(3);
     // Les trois sont parties ensemble, 3 s après la dernière : la file est vide. Ces 3 s laissent
     // peu de marge dans les 5 s par défaut d'`expect`, sur un runner lent.
@@ -851,7 +853,7 @@ parcours('invitation_passkey_reconnexion_et_lien_de_secours', async ({ telephone
       await deuxReponsesEnAttente(page);
       // Sur un onglet sans question aussi, ce qui attend reste écrit, et se voit.
       await ouvrirOnglet(page, 'apercu');
-      await etatEnAttenteVisible(page);
+      await etatEnAttenteVisible(page, formater(deCours.synchro_en_attente, { n: 2 }));
     }
   });
 

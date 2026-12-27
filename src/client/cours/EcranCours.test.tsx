@@ -807,8 +807,8 @@ describe('EcranCours', () => {
 
   it('l_en_tete_d_un_cours_tient_en_une_ligne_sur_tous_les_onglets', async () => {
     // U2-D1 : la ligne ne tient plus à l'onglet affiché. Sur un onglet sans question comme devant
-    // une carte, le titre, la recherche et le compte sont dans l'en-tête du cours, et la barre
-    // d'onglets ne change pas de place.
+    // une carte, le titre, la recherche et le compte sont dans l'en-tête du cours. La place de la
+    // barre d'onglets, elle, se mesure de bout en bout : ici, rien n'a de mise en page.
     cartesDirectes();
     const { ouvrir, unmount } = afficher('apercu');
     // L'en-tête de l'application s'efface dans un cours : le titre du cours est celui de la page.
@@ -844,11 +844,17 @@ describe('EcranCours', () => {
     // La marque suit l'en-tête du cours (U2-D1). Un cours qui ne s'ouvre pas, ou dont le droit est
     // retiré, n'a pas cet en-tête : sans celui de l'application, il n'aurait plus de lien vers le
     // compte.
-    vi.mocked(lireCours).mockRejectedValueOnce(new ErreurApi(404, 'introuvable'));
-    afficher();
-    expect(await screen.findByText(textes.fr.cours_introuvable)).toBeTruthy();
-    expect(document.body.classList.contains('dans-un-cours')).toBe(false);
-    cleanup();
+    const echecs = [
+      [new ErreurApi(404, 'introuvable'), textes.fr.cours_introuvable],
+      [new ErreurApi(0, 'reseau'), textes.fr.erreur_reseau],
+    ] as const;
+    for (const [echec, message] of echecs) {
+      vi.mocked(lireCours).mockRejectedValueOnce(echec);
+      afficher();
+      expect(await screen.findByText(message)).toBeTruthy();
+      expect(document.body.classList.contains('dans-un-cours')).toBe(false);
+      cleanup();
+    }
 
     // Le droit retiré pendant que le cours est ouvert : la marque tombe avec l'en-tête.
     let finir: (etat: { etat: 'indisponible'; enAttente: number }) => void = () => {};
@@ -932,6 +938,8 @@ describe('EcranCours', () => {
     const etat = screen.getByTestId('etat-synchro');
     await waitFor(() => expect(etat.textContent).toBe(t.synchro_stockage_indisponible));
     expect(etat.textContent).not.toBe(t.synchro_a_jour);
+    // Ce n'est pas un état calme : l'en-tête du cours le montre (U2-D1).
+    expect(etat.className).toBe('save');
   });
 
   it('contenu_lu_apres_le_demontage_n_est_pas_range', async () => {

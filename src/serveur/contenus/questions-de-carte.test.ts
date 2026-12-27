@@ -207,9 +207,13 @@ it('le_cours_servi_les_porte_et_le_sens_direct_seul_les_recoit', () => {
   expect(deLaCarte.map(({ sens }) => sens)).toEqual(['direct', 'inverse']);
   expect(deLaCarte[0]?.questions).toEqual(ecrites);
   expect(deLaCarte[1]).not.toHaveProperty('questions');
-  // Un cours sans question part à l'octet près comme avant.
+  // Une carte sans question part sans la clé.
   const [sans] = analyserContenus(exempleDeCours()).cours;
-  expect(JSON.stringify(versCoursServi(sans))).not.toContain('"questions":[{"id":"aa');
+  const cartes = versCoursServi(sans).modules.flatMap((module) =>
+    module.type === 'cartes' ? module.cartes : [],
+  );
+  expect(cartes).not.toHaveLength(0);
+  for (const carte of cartes) expect(carte).not.toHaveProperty('questions');
 });
 
 it('une_question_illisible_est_ignoree_et_sa_carte_reste', () => {

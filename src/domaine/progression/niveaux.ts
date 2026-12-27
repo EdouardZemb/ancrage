@@ -60,12 +60,18 @@ export function cransDesQuestions(
   return NIVEAUX_HAUTS.filter((niveau) => questions.some((question) => question.niveau === niveau));
 }
 
-/** La question à poser au cran de la notion : celles d'un même niveau alternent (N3-D8). */
+/**
+ * La question à poser au cran de la notion, sans dépasser `auPlus`, le cran où la séance l'a trouvée :
+ * montée depuis, elle attend son rendez-vous suivant. Celles d'un même niveau alternent (N3-D8).
+ */
 export function questionDuCran<Q extends { niveau: NiveauHaut }>(
   notion: EtatDeNotion,
   questions: readonly Q[],
+  auPlus: Cran = notion.niveau,
 ): Q | undefined {
-  const { niveau, poses } = notion;
+  const { poses } = notion;
+  // Stryker disable next-line EqualityOperator: équivalent, à rang égal les deux crans sont le même
+  const niveau = rangDe(auPlus) < rangDe(notion.niveau) ? auPlus : notion.niveau;
   // Stryker disable next-line ConditionalExpression,StringLiteral: équivalent, aucune question n'est de ce niveau, et la liste vide rend `undefined` : la garde ne sert que le typage
   if (niveau === 'retenir') return undefined;
   const siennes = questions.filter((question) => question.niveau === niveau);

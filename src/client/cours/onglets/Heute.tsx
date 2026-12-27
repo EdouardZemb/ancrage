@@ -55,6 +55,12 @@
  * sort de la file si elle y attendait, une notion manquée n'y change rien. Le bilan de la file ne
  * bouge pas : ces réponses s'y disent à part, et la progression les ajoute.
  *
+ * La carte qui grandit (lot N3) : une notion dont la carte porte des questions pose celle de son cran, un
+ * cas, une explication ou une situation neuve, et sa réponse part avec ce niveau. La question suit le
+ * cran tant qu'aucun geste n'y est fait, sans dépasser celui que la séance a trouvé. Manquée à un niveau
+ * haut, elle sort sans revenir. La réponse d'une explication ou d'une situation se montre en points à
+ * cocher : montrés, ils tiennent la question sous les yeux comme un verdict.
+ *
  * « Anhören » (E1) ouvre la séance à écouter (`EcouteDeHeute`), quand le cours a des sons et que la
  * personne a déjà vu une carte.
  *
@@ -211,13 +217,17 @@ export function verdictAffiche(etat: Pick<EtatDeHeute, 'question' | 'repondue'>)
   return question?.genre === 'carte' && (question.etat.verdict !== null || pointsMontres(question));
 }
 
-/** La question du cran d'une notion, si elle est montée (N3-D10). */
+/**
+ * La question du cran d'une notion, si elle est montée (N3-D10). Montée depuis que la séance l'a
+ * trouvée à `crans`, dans un autre onglet, elle garde ce jour-là la question d'alors.
+ */
 function hauteDe(
   unite: UniteDeCarte,
   etats: ReadonlyMap<string, EtatUnite>,
+  crans: EtatDeHeute['crans'],
 ): QuestionDeCarte | undefined {
   const notion = etats.get(unite.id)?.notion;
-  return notion === undefined ? undefined : questionDuCran(notion, unite.questions ?? []);
+  return notion && questionDuCran(notion, unite.questions ?? [], crans?.[unite.id]);
 }
 
 /**
@@ -249,11 +259,12 @@ export function questionDe(
   cours: CoursPrepare,
   hasard: Hasard,
   etats: ReadonlyMap<string, EtatUnite>,
+  crans?: EtatDeHeute['crans'],
 ): QuestionDeTete | null {
   if (tete === undefined) return null;
   switch (tete.genre) {
     case 'carte': {
-      const haute = hauteDe(tete.unite, etats);
+      const haute = hauteDe(tete.unite, etats, crans);
       return {
         genre: 'carte',
         etat: ETAT_DE_CARTE_NEUF,
@@ -390,7 +401,7 @@ export function Heute() {
     return {
       cle,
       seance,
-      question: questionDe(seance.file[0], cours, hasard, etats),
+      question: questionDe(seance.file[0], cours, hasard, etats, crans),
       repondue: null,
       ...(Object.keys(crans).length === 0 ? {} : { crans }),
       neuves: cartesNeuves(seance.file, etats).map(({ id }) => id),
@@ -434,7 +445,9 @@ export function Heute() {
   // recompose. Un verdict affiché reste sous les yeux jusqu'à sa suite.
   let etat = courante;
   // Une carte à saisir vérifiée est déjà un geste : son verdict reste sous les yeux.
-  const avantLePremierGeste = courante.seance.faites === 0 && !verdictAffiche(courante);
+  // L'arrêt aussi, même sur les points d'une première question, qui ne rangent rien (N3-D11).
+  const avantLePremierGeste =
+    courante.seance.faites === 0 && !verdictAffiche(courante) && courante.arretee === undefined;
   // Une descente ouverte se finit, elle aussi, avant de changer de jour (N2-D9).
   const dUnAutreJour =
     !courante.cle.startsWith(`${aujourdhui}|`) &&
@@ -449,9 +462,10 @@ export function Heute() {
     etat.question?.genre === 'carte' &&
     etat.question.etat === ETAT_DE_CARTE_NEUF &&
     etat.seance.file[0]?.genre === 'carte' &&
-    hauteDe(etat.seance.file[0].unite, etats)?.id !== etat.question.haute?.id
+    hauteDe(etat.seance.file[0].unite, etats, etat.crans)?.id !== etat.question.haute?.id
   ) {
-    etat = { ...etat, question: questionDe(etat.seance.file[0], cours, hasard, etats) };
+    const { file } = etat.seance;
+    etat = { ...etat, question: questionDe(file[0], cours, hasard, etats, etat.crans) };
   }
   if (etat !== courante) setCourante(etat);
 
@@ -487,8 +501,8 @@ export function Heute() {
   /**
    * L'état après la question de tête, juste ou non : la file avance, la question d'après se tire.
    * `sansRetour` : la tête était rebelle, ou posée à un niveau haut ; manquée, elle sort sans revenir
-   * (T2-D3, N3-D6). Une carte manquée
-   * peut ouvrir la descente : la séance ne finit alors qu'à sa sortie (N2-D9).
+   * (T2-D3, N3-D6). Une carte manquée peut ouvrir la descente : la séance ne finit alors qu'à sa
+   * sortie (N2-D9).
    */
   const avancer = (juste: boolean, sansRetour: boolean): EtatDeHeute => {
     const suivante = apresReponseDuJour(seance, juste, sansRetour);
@@ -501,7 +515,7 @@ export function Heute() {
     return {
       ...base,
       seance: suivante,
-      question: questionDe(suivante.file[0], cours, hasard, etats),
+      question: questionDe(suivante.file[0], cours, hasard, etats, etat.crans),
       repondue: null,
       ...(juste || haute === undefined || tete === undefined
         ? {}
@@ -520,7 +534,12 @@ export function Heute() {
       ...etat,
       seance: suite,
       // Sue, la notion pouvait être la question d'après, déjà tirée.
-      question: suite.file[0] === tete ? question : questionDe(suite.file[0], cours, hasard, etats),
+      question:
+        suite.file[0] === tete
+          ? question
+          : questionDe(suite.file[0], cours, hasard, etats, etat.crans),
+      // Hors de la file, elle peut monter aussi : son cran d'avant la réponse se retient (N3-D13).
+      crans: { ...cransDesNotions([notion], etats), ...etat.crans },
       ...(decouverte ? { neuves: [...(etat.neuves ?? []), id] } : {}),
       descente: apresUneNotion(descente, id, juste, { unites: cours.unites, etats, ecartes }),
     });
@@ -692,7 +711,7 @@ export function Heute() {
       </p>
     );
     const resultat = [
-      formater(t.heute_resultat, { justes: premiers, faites: elements }),
+      ...(elements > 0 ? [formater(t.heute_resultat, { justes: premiers, faites: elements })] : []),
       ...(repris > 0 ? [formater(t.heute_repris, { n: repris })] : []),
     ].join(' ');
     // La portion est faite, et il reste du retard : la journée est finie, continuer reste possible.
@@ -739,7 +758,7 @@ export function Heute() {
             {compteARebours}
             {decouvertes}
             <p class="muted">
-              {resultat}{' '}
+              {resultat && `${resultat} `}
               {etat.arretee === 1
                 ? t.heute_laisses_1
                 : formater(t.heute_laisses_n, { n: etat.arretee })}

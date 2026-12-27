@@ -18,7 +18,7 @@ import {
 } from '../composants-cours.js';
 import { useCours } from '../contexte-cours.js';
 import { formater } from '../textes-cours.js';
-import { AideDeLElement } from './AideEtMarque.js';
+import { AideDeLElement, MarqueDeRebelle } from './AideEtMarque.js';
 import { type EtatDeCarte, QuestionCarte } from './QuestionCarte.js';
 import { Signaler } from './Signaler.js';
 
@@ -52,6 +52,7 @@ export function QuestionHaute(props: {
         coches={etat.coches ?? []}
         onCoches={(coches) => onEtat({ ...etat, coches })}
         onReponse={(juste) => onReponse(juste, 'montree')}
+        rebelle={rebelle}
       />
     );
   }
@@ -76,8 +77,9 @@ function PointsACocher(props: {
   coches: readonly number[];
   onCoches(coches: readonly number[]): void;
   onReponse(juste: boolean): void;
+  rebelle: boolean | undefined;
 }) {
-  const { question, coches, onCoches, onReponse } = props;
+  const { question, coches, onCoches, onReponse, rebelle } = props;
   const { t } = useCours();
   useQuestionPosee();
   const idCompte = useId();
@@ -95,6 +97,7 @@ function PointsACocher(props: {
       >
         <div class="bloc-question" ref={bloc}>
           <div class="card en-points">
+            {rebelle === true && <MarqueDeRebelle bloc />}
             <span class="meta">{t[`niveau_${question.niveau}`]}</span>
             <span class={classeDeLaQuestion(question.question)}>{question.question}</span>
           </div>

@@ -237,6 +237,21 @@ it('les_questions_d_un_niveau_alternent_au_rang_de_ses_reponses', () => {
   expect(posee('transferer')).toBeUndefined();
 });
 
+it('la_question_posee_ne_depasse_pas_le_cran_donne', () => {
+  const questions = [
+    { id: 'd1', niveau: 'discerner' },
+    { id: 'e1', niveau: 'expliquer' },
+  ] as const;
+  const posee = (niveau: Cran, auPlus: Cran) =>
+    questionDuCran(notion(niveau), questions, auPlus)?.id;
+  expect(posee('discerner', 'retenir')).toBeUndefined();
+  expect(posee('expliquer', 'discerner')).toBe('d1');
+  expect(posee('expliquer', 'expliquer')).toBe('e1');
+  // Un cran perdu depuis se suit : la question redescend avec lui.
+  expect(posee('discerner', 'expliquer')).toBe('d1');
+  expect(posee('retenir', 'expliquer')).toBeUndefined();
+});
+
 it('chaque_reponse_haute_compte_une_pose_juste_ou_non', () => {
   const une = apresReponse(solide('discerner'), juste({ niveau: 'discerner' }), TOUS, memoire());
   const deux = apresReponse(une, faute({ niveau: 'discerner' }), TOUS, interdite);

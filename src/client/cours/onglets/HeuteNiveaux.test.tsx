@@ -6,6 +6,7 @@
  */
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/preact';
 import { afterEach, expect, it } from 'vitest';
+import type { UniteDeCarte } from '../../../domaine/cartes/unites.js';
 import type { QuestionDeCarte } from '../../../domaine/contenu/modele.js';
 import { coursServiDeTest } from '../../../domaine/cours/cours.fixture.js';
 import type { CoursServi } from '../../../domaine/cours/servi.js';
@@ -14,10 +15,13 @@ import type { NiveauHaut } from '../../../domaine/niveaux.js';
 import { boutonsDeLaBarre } from '../barre-de-reponse.fixture.js';
 import {
   contexteDeTest,
+  rendreDansLeCours,
   rendreDansUnCoursNavigable,
   reponseDeTest,
 } from '../contexte-cours.fixture.js';
 import { useCours } from '../contexte-cours.js';
+import { ETAT_DE_CARTE_NEUF } from '../questions/QuestionCarte.js';
+import { QuestionHaute } from '../questions/QuestionHaute.js';
 import { heuteEnCours } from '../seances-en-cours.js';
 import { formater, TEXTES_COURS } from '../textes-cours.js';
 import { type EtatDeHeute, Heute } from './Heute.js';
@@ -77,19 +81,37 @@ const solide = (unite: string) =>
 const auCas = () => solide(HERZ);
 const auPourquoi = () => [...solide(HERZ), reponse(HERZ, '2026-09-04', 'discerner')];
 
-/** Un autre onglet, où la définition de « Herz » est manquée. */
+/** Un autre onglet, où l'on répond à la définition de « Herz » ou de « Leber ». */
 function Ailleurs() {
   const { enregistrer } = useCours();
-  return (
-    <button type="button" onClick={() => void enregistrer(HERZ, false, 'choix')}>
-      manquer
+  const bouton = (nom: string, unite: string, juste: boolean) => (
+    <button type="button" onClick={() => void enregistrer(unite, juste, 'choix')}>
+      {nom}
     </button>
   );
+  return (
+    <>
+      {bouton('manquer Herz', HERZ, false)}
+      {bouton('savoir Herz', HERZ, true)}
+      {bouton('savoir Leber', LEBER, true)}
+    </>
+  );
+}
+/** Un détour par cet autre onglet, le temps d'un geste. */
+function ailleurs(aller: (onglet: 'heute' | 'apercu') => void, geste: string): void {
+  aller('apercu');
+  cliquer(geste);
+  aller('heute');
 }
 
-function poser(evenements: Evenement[], questions?: QuestionDeCarte[]) {
+function poser(
+  evenements: Evenement[],
+  options: { cours?: CoursServi; hasard?: () => number } = {},
+) {
   const memoire = new Map<string, unknown>();
-  const contexte = contexteDeTest({ cours: coursAQuestions(questions), evenements, memoire });
+  const { cours = coursAQuestions(), hasard } = options;
+  const contexte = contexteDeTest({ cours, evenements, memoire });
+  if (hasard !== undefined) contexte.hasard = hasard;
   // Aucune carte neuve : la file ne porte que ce qui est dû.
   contexte.cours.cours.leitner = { ...contexte.cours.cours.leitner, nouvellesParSeance: 0 };
   const rendu = rendreDansUnCoursNavigable(
@@ -97,7 +119,7 @@ function poser(evenements: Evenement[], questions?: QuestionDeCarte[]) {
     'heute',
     contexte,
   );
-  return { contexte, ...rendu, etat: () => memoire.get('heute') as EtatDeHeute };
+  return { contexte, memoire, ...rendu, etat: () => memoire.get('heute') as EtatDeHeute };
 }
 
 const enonce = () => document.querySelector('.card .front')?.textContent ?? '';
@@ -222,8 +244,8 @@ it('un_cas_manque_propose_les_notions_de_la_carte_a_defaut_des_siennes', () => {
   ).toEqual(['Leber']);
 });
 
-it('une_definition_manquee_en_descendant_remplace_la_question_haute', () => {
-  // En descendant : « Leber » est manquée d'abord, sa notion « Herz » l'est ensuite.
+/** Le cours où c'est « Leber » qui emploie « Herz », et un hasard qui la pose en premier. */
+function versHerz() {
   const servi = coursAQuestions();
   const cours: CoursServi = {
     ...servi,
@@ -238,13 +260,11 @@ it('une_definition_manquee_en_descendant_remplace_la_question_haute', () => {
         : module,
     ),
   };
-  const contexte = contexteDeTest({
-    cours,
-    evenements: [reponse(LEBER, '2026-08-01'), ...auCas()],
-  });
-  contexte.cours.cours.leitner = { ...contexte.cours.cours.leitner, nouvellesParSeance: 0 };
-  contexte.hasard = () => 0.99;
-  rendreDansUnCoursNavigable({ heute: () => <Heute /> }, 'heute', contexte);
+  return { cours, hasard: () => 0.99 };
+}
+
+it('une_definition_manquee_en_descendant_remplace_la_question_haute', () => {
+  const { contexte } = poser([reponse(LEBER, '2026-08-01'), ...auCas()], versHerz());
   expect(enonce()).toBe('Leber');
   cliquer(t.cartes_retourner);
   cliquer(t.cartes_pas_su);
@@ -255,6 +275,64 @@ it('une_definition_manquee_en_descendant_remplace_la_question_haute', () => {
   cliquer(t.cartes_pas_su);
   expect(contexte.enregistrer).toHaveBeenLastCalledWith(HERZ, false, 'retournee');
   cliquer(t.descente_weiter);
+  expect(enonce()).toBe('Herz');
+  expect(etiquette()).toContain(t.niveau_retenir);
+});
+
+it('une_notion_sue_en_descendant_sort_de_la_file_sans_monter', () => {
+  const { contexte, etat } = poser([reponse(LEBER, '2026-08-01'), ...auCas()], versHerz());
+  cliquer(t.cartes_retourner);
+  cliquer(t.cartes_pas_su);
+  cliquer('Herz');
+  cliquer(t.cartes_retourner);
+  cliquer(t.cartes_su);
+  expect(contexte.enregistrer).toHaveBeenLastCalledWith(HERZ, true, 'retournee');
+  cliquer(t.descente_weiter);
+  expect(etat().seance.file.map(({ id }) => id)).toEqual([LEBER]);
+  cliquer(t.cartes_retourner);
+  cliquer(t.cartes_su);
+  expect(screen.getByRole('heading', { name: t.heute_fin })).toBeTruthy();
+  expect(screen.queryByText(t.niveau_montee_1)).toBeNull();
+});
+
+it('une_notion_hors_de_la_file_qui_monte_en_descendant_se_compte_a_la_fin', () => {
+  // « Herz » est sur le point d'être solide, et la file composée ne la porte pas.
+  const { contexte, memoire, etat, aller } = poser(
+    [reponse(LEBER, '2026-08-01'), ...solide(HERZ).slice(0, 3)],
+    versHerz(),
+  );
+  const { crans, seance, ...reste } = etat();
+  expect(crans).toEqual({ [HERZ]: 'retenir' });
+  aller('apercu');
+  memoire.set('heute', {
+    ...reste,
+    seance: { ...seance, file: seance.file.filter(({ id }) => id !== HERZ), faites: 1 },
+  } satisfies EtatDeHeute);
+  aller('heute');
+  cliquer(t.cartes_retourner);
+  cliquer(t.cartes_pas_su);
+  cliquer('Herz');
+  cliquer(t.cartes_retourner);
+  cliquer(t.cartes_su);
+  expect(contexte.enregistrer).toHaveBeenLastCalledWith(HERZ, true, 'retournee');
+  cliquer(t.descente_weiter);
+  cliquer(t.cartes_retourner);
+  cliquer(t.cartes_su);
+  expect(screen.getByText(t.niveau_montee_1)).toBeTruthy();
+});
+
+it('une_notion_montee_ailleurs_pendant_la_seance_garde_sa_definition_ce_jour_la', () => {
+  const { aller, etat } = poser(
+    [reponse(LEBER, '2026-08-01'), ...solide(HERZ).slice(0, 3)],
+    versHerz(),
+  );
+  expect(enonce()).toBe('Leber');
+  cliquer(t.cartes_retourner);
+  cliquer(t.cartes_su);
+  expect(enonce()).toBe('Herz');
+  ailleurs(aller, 'savoir Herz');
+  // Elle est montée : le cas attend le rendez-vous suivant, jamais dans la foulée.
+  expect(etat().seance.faites).toBe(1);
   expect(enonce()).toBe('Herz');
   expect(etiquette()).toContain(t.niveau_retenir);
 });
@@ -277,23 +355,64 @@ it('des_points_montres_sont_un_geste_et_l_arret_ne_les_range_pas', () => {
 });
 
 it('une_definition_manquee_dans_un_autre_onglet_change_la_question_sauf_apres_un_geste', () => {
-  const manquerAilleurs = (aller: ReturnType<typeof poser>['aller']) => {
-    aller('apercu');
-    cliquer('manquer');
-    aller('heute');
-  };
   const avant = poser(auPourquoi());
   expect(enonce()).toBe(POURQUOI.question);
-  manquerAilleurs(avant.aller);
+  ailleurs(avant.aller, 'manquer Herz');
   expect(enonce()).toBe('Herz');
   cleanup();
 
   // Les points sont montrés : la réponse est lue, la question reste jusqu'à son verdict.
   const apres = poser(auPourquoi());
   cliquer(t.cartes_retourner);
-  manquerAilleurs(apres.aller);
+  ailleurs(apres.aller, 'manquer Herz');
   expect(enonce()).toBe(POURQUOI.question);
   expect(point(P1)).toBeTruthy();
+});
+
+it('une_autre_carte_sue_ailleurs_laisse_la_question_et_ses_points', () => {
+  // « Leber » n'est plus due : avant tout geste, la séance se recomposerait.
+  const { aller, etat } = poser([...auPourquoi(), reponse(LEBER, '2026-08-01')], {
+    hasard: () => 0,
+  });
+  expect(enonce()).toBe(POURQUOI.question);
+  cliquer(t.cartes_retourner);
+  fireEvent.click(point(P2));
+  const { cle } = etat();
+  ailleurs(aller, 'savoir Leber');
+  expect(etat().cle).toBe(cle);
+  expect(enonce()).toBe(POURQUOI.question);
+  expect((point(P2) as HTMLInputElement).checked).toBe(true);
+});
+
+it('l_arret_sur_les_points_de_la_premiere_question_tient_et_ne_dit_aucun_resultat', () => {
+  const { aller } = poser([...auPourquoi(), reponse(LEBER, '2026-08-01')], { hasard: () => 0 });
+  cliquer(t.cartes_retourner);
+  cliquer(t.heute_arreter);
+  const zero = formater(t.heute_resultat, { justes: 0, faites: 0 });
+  expect(document.body.textContent).toContain(formater(t.heute_laisses_n, { n: 2 }));
+  expect(document.body.textContent).not.toContain(zero);
+  ailleurs(aller, 'savoir Leber');
+  expect(screen.getByRole('heading', { name: t.heute_arretee })).toBeTruthy();
+});
+
+it('les_points_d_une_notion_rebelle_gardent_son_etiquette', () => {
+  const contexte = contexteDeTest({ cours: coursAQuestions() });
+  const unite = contexte.cours.unites.find(({ id }) => id === HERZ) as UniteDeCarte;
+  for (const rebelle of [true, false]) {
+    rendreDansLeCours(
+      <QuestionHaute
+        unite={unite}
+        question={POURQUOI}
+        etat={{ ...ETAT_DE_CARTE_NEUF, retournee: true }}
+        onEtat={() => {}}
+        onReponse={() => {}}
+        rebelle={rebelle}
+      />,
+      contexte,
+    );
+    expect(screen.queryByText(t.rebelle_marque) !== null).toBe(rebelle);
+    cleanup();
+  }
 });
 
 it('le_signalement_vise_la_question_posee', () => {

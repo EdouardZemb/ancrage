@@ -176,8 +176,9 @@ export function sansLesEcartes(
 /**
  * La séance après une réponse à l'élément de tête. Juste : il sort. Faux : il va en fin de file une
  * fois ; manqué une seconde fois, il sort (M2-P3). Une file vide ne change pas. `sansRetour` : la
- * tête est un rebelle, manqué, elle sort sans revenir (T2-D3) ; le verdict « rebelle » est celui
- * du geste qui juge, lu avant que le journal ne range la réponse.
+ * tête est un rebelle, ou une question d'un niveau haut (N3-D6) ; manquée, elle sort sans revenir
+ * (T2-D3). Le verdict « rebelle » est celui du geste qui juge, lu avant que le journal ne range la
+ * réponse.
  */
 export function apresReponseDuJour(
   seance: SeanceDuJour,

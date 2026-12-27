@@ -22,6 +22,7 @@ import {
   useQuestionPosee,
 } from '../composants-cours.js';
 import { useCours } from '../contexte-cours.js';
+import { SANS_CORRECTION } from '../sans-correction.js';
 import { formater } from '../textes-cours.js';
 import { AideDeLElement, MarqueDeRebelle } from './AideEtMarque.js';
 import { montrerLAide } from './montrer-l-aide.js';
@@ -246,7 +247,7 @@ function SaisieDuTerme(props: { onVerifier(saisie: string): void }) {
           ref={focus}
           aria-label={t.cartes_saisie_etiquette}
           placeholder={t.cartes_saisie_modele}
-          spellcheck={false}
+          {...SANS_CORRECTION}
           autocapitalize="off"
           enterkeyhint="done"
         />

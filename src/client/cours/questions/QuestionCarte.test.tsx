@@ -18,8 +18,11 @@ import {
 } from '../bloc-de-question.fixture.js';
 import { contexteDeTest, rendreDansLeCours } from '../contexte-cours.fixture.js';
 import { touche } from '../onglets/onglets.fixture.js';
+import { avecLaProprieteAutocorrect, correctionDe } from '../sans-correction.fixture.js';
 import { TEXTES_COURS } from '../textes-cours.js';
 import { ETAT_DE_CARTE_NEUF, type EtatDeCarte, QuestionCarte } from './QuestionCarte.js';
+
+avecLaProprieteAutocorrect();
 
 afterEach(cleanup);
 
@@ -125,6 +128,8 @@ describe('QuestionCarte', () => {
     rendreDansLeCours(<Posee unite={HERZ_INVERSE} saisie onReponse={vi.fn()} />, contexteDeTest());
     const champ = screen.getByLabelText(t.cartes_saisie_etiquette);
     expect(champ.getAttribute('enterkeyhint')).toBe('done');
+    // Le clavier n'y corrige rien (U2-D21).
+    expect(correctionDe(champ)).toBe('off');
 
     // La touche envoie le formulaire du champ, comme Entrée : la saisie est jugée.
     fireEvent.input(champ, { target: { value: 'Xyz' } });

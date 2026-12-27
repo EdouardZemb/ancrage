@@ -28,6 +28,7 @@ import {
 } from '../../../domaine/feuilles/saisies.js';
 import { focaliser, Touche } from '../composants-cours.js';
 import { useCours } from '../contexte-cours.js';
+import { SANS_CORRECTION } from '../sans-correction.js';
 import { formater } from '../textes-cours.js';
 import { BarreDesEtapes, EtapesQuiRestent, PiedDEtape, useConsigneALire } from './Etapes.js';
 import { enOrdre } from './ordre.js';
@@ -157,7 +158,7 @@ function Champ(props: {
     defaultValue: valeur ?? '',
     disabled: figee,
     autoComplete: 'off',
-    spellcheck: false,
+    ...SANS_CORRECTION,
     onInput: (e: { currentTarget: HTMLInputElement | HTMLTextAreaElement }) =>
       ecrire(e.currentTarget.value),
   };

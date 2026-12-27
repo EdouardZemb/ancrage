@@ -17,8 +17,11 @@ import {
 } from '../bloc-de-question.fixture.js';
 import { contexteDeTest, rendreDansLeCours } from '../contexte-cours.fixture.js';
 import { boutons, texteDe, touche } from '../onglets/onglets.fixture.js';
+import { avecLaProprieteAutocorrect, correctionDe } from '../sans-correction.fixture.js';
 import { TEXTES_COURS } from '../textes-cours.js';
 import { QuestionDExercice, type ReponseDExercice } from './QuestionDExercice.js';
+
+avecLaProprieteAutocorrect();
 
 afterEach(cleanup);
 
@@ -90,6 +93,8 @@ describe('QuestionDExercice', () => {
     expect(boutons()).toHaveLength(0);
     // Le champ nomme la touche du clavier du téléphone qui vérifie (U2-D16).
     expect(screen.getByRole('textbox').getAttribute('enterkeyhint')).toBe('done');
+    // Et le clavier n'y corrige rien (U2-D21).
+    expect(correctionDe(screen.getByRole('textbox'))).toBe('off');
     repondreParSaisie('Musteris');
     expect(onReponse).toHaveBeenCalledTimes(1);
     expect(onReponse).toHaveBeenCalledWith({ juste: false, donnee: 'Musteris' }, 'saisie');

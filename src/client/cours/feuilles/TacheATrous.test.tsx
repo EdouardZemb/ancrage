@@ -4,7 +4,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Tache } from '../../../domaine/contenu/modele.js';
 import { contexteDeTest, rendreDansLeCours } from '../contexte-cours.fixture.js';
 import { ContexteDuCours } from '../contexte-cours.js';
+import { avecLaProprieteAutocorrect, correctionDe } from '../sans-correction.fixture.js';
 import { TacheATrous } from './TacheATrous.js';
+
+avecLaProprieteAutocorrect();
 
 afterEach(cleanup);
 
@@ -207,6 +210,8 @@ describe('TacheATrous', () => {
     expect(screen.queryByRole('button', { name: 'Herz' })).toBeNull();
     const champs = [case_(1)[0], case_(2)[0], case_(1)[1]] as HTMLInputElement[];
     expect(champs.every((champ) => champ.getAttribute('autocapitalize') === 'off')).toBe(true);
+    // Le clavier n'y corrige rien (U2-D21).
+    expect(champs.map(correctionDe)).toStrictEqual(['off', 'off', 'off']);
 
     // « herz » (casse) et « Zervix » (c et z) sont justes en canonique ; « Blutt » ne l'est pas.
     fireEvent.input(champs[0], { target: { value: 'herz' } });

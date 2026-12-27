@@ -192,10 +192,10 @@ Plan maître : `.claude/plans/2026-12-27-lot-u2.md`
   texte comme un lien — le parcours lit la boîte de chaque cible, pas son style.
 - iOS — Safari zoome sur un champ de moins de 16 px à la prise du focus ; Chromium ne le fait pas —
   le parcours lit la taille calculée de chaque champ ; le zoom s'essaie sur un iPhone, au staging.
-- Le cours d'exemple — son examen tire ses questions au hasard, et une saisie n'y vient pas à
-  chaque fois — le parcours lit cinq champs : une carte à saisir, un exercice, un trou d'une fiche
-  corrigée, une réponse d'une fiche à remplir, la recherche ; celui de l'examen se garde par son
-  test unitaire.
+- Le cours d'exemple — son examen tire ses questions au hasard, et le trou d'une fiche corrigée ne
+  paraît qu'après toute une fiche rendue — le parcours lit quatre champs : une carte à saisir, un
+  exercice, une réponse courte puis longue d'une fiche à remplir, la recherche ; la saisie de
+  l'examen et le trou se gardent par leur test unitaire.
 - Le cours d'exemple — il est seul, et le retour aux cours ne paraît qu'avec plusieurs cours ; ses
   schémas ont six points au plus — le parcours pose le cours voisin (`e2e/voisin/poser.ts`), et une
   variante écrite par le test porte un schéma à douze points.
@@ -220,8 +220,10 @@ Plan maître : `.claude/plans/2026-12-27-lot-u2.md`
 - Les listes déroulantes plus hautes et plus larges (U2-D19, U2-D20) — les lignes de réglages des
   cartes, des schémas, de l'examen et des fiches, qui passent à la ligne plus tôt à 360 px et
   poussent la question. À 360 px, les réglages des cartes sont déjà sur deux lignes : la liste des
-  chapitres, puis celle du sens et sa case — le parcours lit qu'ils y restent, et les parcours des
-  questions passent.
+  chapitres, puis celle du sens et sa case. En 16 px, la liste du sens fait 182 px, et la case
+  passait à une troisième ligne pour 2 px : la marge de côté d'une liste passe de 8 à 6 px — le
+  parcours des cibles lit que les réglages restent sur deux lignes, et les parcours des questions
+  passent.
 - Le libellé d'une case à 44 px (U2-D19) — la liste des chapitres de l'examen, dans son panneau
   replié : une case par chapitre, sur une colonne à 360 px, de 26 à 48 px par ligne avec l'écart
   de 4 px, qui reste. Sur un cours à cinquante chapitres, le panneau ouvert passe de 1 300 à
@@ -295,20 +297,21 @@ Plan maître : `.claude/plans/2026-12-27-lot-u2.md`
 - [x] Les règles dans `styles.css`.
 - [x] Dans les nouveautés, dans les deux langues : des zones plus grandes sous le doigt.
 - [x] `lint`, `types`, `duplication`, `test`, `build`, `e2e`, `e2e:mise-a-jour`.
-- [ ] Relire le diff contre les deux premiers critères de la tranche C et U2-D19, par une autre
+- [x] Relire le diff contre les deux premiers critères de la tranche C et U2-D19, par une autre
       session ; corriger ; la CI verte, puis la fusion.
 
 ### Tâche 3 : des champs de 16 px, sans correction automatique (U2-D20, U2-D21)
 
-- [ ] Tests d'abord, l'accesseur `autocorrect` posé sur le prototype : chacun des six champs porte
-      l'attribut `autocorrect="off"` sur son élément, et garde la touche de validation qu'il a.
-- [ ] Bout en bout : sur une carte à saisir, un exercice, un trou d'une fiche corrigée, une réponse
-      d'une fiche à remplir et la recherche, la propriété `autocorrect` du champ est fausse, son
-      attribut dit « off », son orthographe est coupée et ses majuscules sont celles d'avant ;
-      chaque champ et chaque liste déroulante visités ont un texte de 16 px au moins.
-- [ ] Le lieu unique, ses six emplois, et la taille des listes d'un cours.
-- [ ] Dans les nouveautés : le clavier ne corrige plus une réponse.
-- [ ] `lint`, `types`, `duplication`, `test`, `build`, `e2e`, `e2e:mise-a-jour`.
+- [x] Tests d'abord, l'accesseur `autocorrect` posé sur le prototype : chacun des six champs porte
+      l'attribut `autocorrect="off"` sur son élément, et garde la touche de validation qu'il a ;
+      une réponse d'une fiche à remplir garde ses majuscules.
+- [x] Bout en bout : sur une carte à saisir, un exercice, une réponse courte puis longue d'une
+      fiche à remplir et la recherche, la propriété `autocorrect` du champ est fausse, son attribut
+      dit « off », son orthographe est coupée et ses majuscules sont celles d'avant ; chaque champ
+      et chaque liste déroulante visités ont un texte de 16 px au moins.
+- [x] Le lieu unique, ses six emplois, la taille et la marge de côté des listes d'un cours.
+- [x] Dans les nouveautés : le clavier ne corrige plus une réponse.
+- [x] `lint`, `types`, `duplication`, `test`, `build`, `e2e`, `e2e:mise-a-jour`.
 - [ ] Relire le diff contre les troisième et quatrième critères de la tranche C, U2-D20 et U2-D21,
       par une autre session ; corriger ; la CI verte, puis la fusion.
 

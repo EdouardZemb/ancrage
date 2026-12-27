@@ -43,6 +43,7 @@ import { classeDeLaQuestion, Touche, useFocusAuMontage } from '../composants-cou
 import { CLE_EXAMEN, CLE_SEANCE_IMPOSEE, useCours } from '../contexte-cours.js';
 import { DessinSchema } from '../DessinSchema.js';
 import { Signaler } from '../questions/Signaler.js';
+import { SANS_CORRECTION } from '../sans-correction.js';
 import { examenEnCours } from '../seances-en-cours.js';
 import { formater, formatsDuCours } from '../textes-cours.js';
 import { Minuteur } from './ExamenMinuteur.js';
@@ -195,7 +196,7 @@ function Epreuve(props: { passage: Passage; changer(passage: Passage): void; rem
               ref={focus}
               aria-label={t.examen_antwort}
               placeholder={t.examen_antwort_modele}
-              spellcheck={false}
+              {...SANS_CORRECTION}
               autocapitalize="off"
               // La touche de validation du clavier d'un téléphone passe à la suite (U2-D16).
               enterkeyhint="next"

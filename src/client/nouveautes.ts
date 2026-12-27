@@ -168,16 +168,19 @@ export const NOUVEAUTES: readonly Nouveaute[] = [
     // La 7 part telle quelle avec la version qui suit la v0.31.0 : la tranche 5 du lot U2 écrit ici.
     numero: 8,
     comptesAvant: '2027-02-15',
+    notice: '2026-12-29',
     lignes: {
       de: [
         'Am Ende von «Heute» siehst du, wie viele Tage in Folge du schon gelernt hast.',
         'Vor dem Abgeben einer Prüfung siehst du, wie viele Fragen noch ohne Antwort sind.',
         'Unter «Konto» steht bei der Sprache neu, dass ein Kurs in seiner eigenen Sprache bleibt.',
+        'Wer die App betreut, sieht neu auch, wie viele Personen ihre Karten anhören. Mehr dazu unter «Datenschutz».',
       ],
       fr: [
         'Dans « Aujourd’hui », la fin de la séance dit depuis combien de jours d’affilée tu révises.',
         'Avant de rendre un examen blanc, tu vois combien de questions restent sans réponse.',
         'Dans « Compte », le choix de la langue dit maintenant qu’un cours garde la sienne.',
+        'La personne qui s’occupe de l’application voit maintenant aussi combien de personnes écoutent leurs cartes. Le détail est dans « Confidentialité ».',
       ],
     },
   },

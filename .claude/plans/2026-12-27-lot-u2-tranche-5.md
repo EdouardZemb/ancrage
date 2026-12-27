@@ -238,7 +238,8 @@ Plan maître : `.claude/plans/2026-12-27-lot-u2.md`
       Les phrases de la tranche vont dans une entrée 8 : la version qui suit la `v0.31.0` est
       prévue au commit de la fin de la tranche 4, avec l'entrée 7 telle qu'elle y est. L'encart ne
       montre que l'entrée la plus récente : si cette version n'est pas partie à la clôture du lot,
-      l'entrée 8 rejoint la 7 avant l'étiquette.
+      l'entrée 8 rejoint la 7 avant l'étiquette. La `v0.32.0` est partie le 27/12/2026, sur ce
+      commit : l'entrée 7 est publiée, et l'entrée 8 reste.
 - [x] `lint`, `types`, `duplication`, `test`, `build`, `e2e`, `e2e:mise-a-jour`.
 - [x] Relire le diff contre le dernier critère de la tranche E et U2-D25, par une autre session ;
       corriger ; la CI verte, puis la fusion.
@@ -268,14 +269,14 @@ Plan maître : `.claude/plans/2026-12-27-lot-u2.md`
 
 ### Tâche 4 : les jours de suite en fin de séance (U2-D28)
 
-- [ ] Tests d'abord, dans les tests de « Heute » : la ligne sur l'écran de la séance arrêtée, d'une
+- [x] Tests d'abord, dans les tests de « Heute » : la ligne sur l'écran de la séance arrêtée, d'une
       série faite et de la portion faite, avec le compte du jour, au singulier pour un jour ;
       absente à zéro, pendant une série, quand il n'y a rien à faire, et à la fin de l'écoute.
-- [ ] Bout en bout : au bout de la séance d'un compte neuf, la ligne dit un jour.
-- [ ] L'écran, avec les textes de la progression.
-- [ ] Dans les nouveautés : la fin de la séance dit les jours de suite.
-- [ ] `lint`, `types`, `duplication`, `test`, `build`, `e2e`, `e2e:mise-a-jour`.
-- [ ] Relire le diff contre le troisième critère de la tranche D et U2-D28, par une autre session ;
+- [x] Bout en bout : au bout de la séance d'un compte neuf, la ligne dit un jour.
+- [x] L'écran, avec les textes de la progression.
+- [x] Dans les nouveautés : la fin de la séance dit les jours de suite.
+- [x] `lint`, `types`, `duplication`, `test`, `build`, `e2e`, `e2e:mise-a-jour`.
+- [x] Relire le diff contre le troisième critère de la tranche D et U2-D28, par une autre session ;
       corriger ; la CI verte, puis la fusion.
 
 ### Tâche 5 : l'invitation à installer (U2-D29, U2-D30)

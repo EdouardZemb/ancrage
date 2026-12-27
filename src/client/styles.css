@@ -1463,6 +1463,13 @@ progress.avance {
   justify-items: start;
 }
 
+/* Les jours de suite, sous le titre d'un écran de fin (U2-D28). */
+.done .serie {
+  margin: 0;
+  font-weight: 600;
+  color: var(--accent);
+}
+
 form.typed {
   display: flex;
   gap: 8px;

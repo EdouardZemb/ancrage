@@ -170,10 +170,12 @@ export const NOUVEAUTES: readonly Nouveaute[] = [
     comptesAvant: '2027-02-15',
     lignes: {
       de: [
+        'Am Ende von «Heute» siehst du, wie viele Tage in Folge du schon gelernt hast.',
         'Vor dem Abgeben einer Prüfung siehst du, wie viele Fragen noch ohne Antwort sind.',
         'Unter «Konto» steht bei der Sprache neu, dass ein Kurs in seiner eigenen Sprache bleibt.',
       ],
       fr: [
+        'Dans « Aujourd’hui », la fin de la séance dit depuis combien de jours d’affilée tu révises.',
         'Avant de rendre un examen blanc, tu vois combien de questions restent sans réponse.',
         'Dans « Compte », le choix de la langue dit maintenant qu’un cours garde la sienne.',
       ],

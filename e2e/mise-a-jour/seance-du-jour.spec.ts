@@ -20,6 +20,7 @@ import {
   type GenreDeHeute,
   lePlanEstLisible,
   ouvrirOnglet,
+  passerLaHalte,
   repondreALaTete,
   resultatDeHeute,
 } from '../aide-cours.js';
@@ -118,6 +119,7 @@ async function fauteSurUneCarte(page: Page): Promise<void> {
   await expect(page.locator('.kbd')).toHaveCount(1);
   await expect(page.locator('.kbd')).toBeHidden();
   await page.getByRole('button', { name: deCours.cartes_pas_su, exact: true }).click();
+  await passerLaHalte(page);
 }
 
 /** Un mot bâti d'une seule tuile (« Wörter bilden ») : faux, sauf un mot d'un segment, et alors suivant. */

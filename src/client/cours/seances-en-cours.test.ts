@@ -35,6 +35,12 @@ describe('seances-en-cours', () => {
     expect(heuteEnCours({ seance: { faites: 0, file: [] }, repondue: true })).toBe(false);
   });
 
+  it('une_descente_ouverte_est_en_cours_meme_file_vide', () => {
+    const finie = { seance: { faites: 3, file: [] }, repondue: null };
+    expect(heuteEnCours({ ...finie, descente: { ouverte: {} } })).toBe(true);
+    expect(heuteEnCours({ ...finie, descente: { ouverte: null } })).toBe(false);
+  });
+
   it('pretest_en_cours_apres_une_reponse_tant_qu_une_question_reste', () => {
     const questions = ['a', 'b', 'c'];
     expect(pretestEnCours(null)).toBe(false);

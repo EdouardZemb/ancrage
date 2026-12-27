@@ -8,7 +8,10 @@ export function serieCommencee(s: { faites: number }): boolean {
   return s.faites > 0;
 }
 
-/** Karteikarten : au moins une carte faite, et la file n'est pas vide. */
+/**
+ * Karteikarten : au moins une carte faite, et la file n'est pas vide. Une descente n'y change rien :
+ * la carte manquée d'où elle part attend dans la file.
+ */
 export function cartesEnCours(s: {
   seance: { faites: number; file: readonly unknown[] };
 }): boolean {
@@ -18,12 +21,14 @@ export function cartesEnCours(s: {
 /**
  * « Heute » : la file n'est pas vide, et une réponse a été comptée ou attend sa suite. La file
  * n'avance qu'à la suite : sans `repondue`, la séance ne serait pas en cours pendant le verdict de
- * la première réponse.
+ * la première réponse. Une descente ouverte est en cours même quand la file est vide (N2-D9).
  */
 export function heuteEnCours(s: {
   seance: { faites: number; file: readonly unknown[] };
   repondue: boolean | null;
+  descente?: { ouverte: unknown };
 }): boolean {
+  if (s.descente !== undefined && s.descente.ouverte !== null) return true;
   return s.seance.file.length > 0 && (s.seance.faites > 0 || s.repondue !== null);
 }
 

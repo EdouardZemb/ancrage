@@ -10,18 +10,31 @@
  * La séance se construit une fois, au premier affichage et à chaque changement de chapitre ou de
  * sens, puis vit dans l'écran du cours (`useEtatDOnglet`) : les réponses qui arrivent au journal ne
  * la changent pas, et un détour par un autre onglet la retrouve telle quelle.
+ *
+ * La descente (lot N2) : une carte manquée qui en emploie d'autres propose ses notions avant la carte
+ * suivante, comme dans « Heute ». Une notion sue sort de la file ; la carte manquée, elle, y attend
+ * toujours : la série ne finit jamais en descendant.
  */
+import type { UniteDeCarte } from '../../../domaine/cartes/unites.js';
 import type { ModeDeReponse } from '../../../domaine/journal/evenement.js';
 import {
   apresReponse,
   construireSeance,
   type SeanceCartes,
+  sansLUnite,
   seanceDeNouvelles,
   unitesDuChoix,
 } from '../../../domaine/seances/cartes.js';
 import { ChoixDeCartes } from '../composants-cours.js';
 import { useCours } from '../contexte-cours.js';
+import {
+  apresUneFaute,
+  apresUneNotion,
+  SANS_DESCENTE,
+  type SuiviDeDescente,
+} from '../descente-en-cours.js';
 import type { Preferences } from '../preferences.js';
+import { BilanDeDescente, EcranDeDescente } from '../questions/EcranDeDescente.js';
 import type { EtatDeCarte } from '../questions/QuestionCarte.js';
 import { QuestionCarte } from '../questions/QuestionCarte.js';
 import { cartesEnCours } from '../seances-en-cours.js';
@@ -37,6 +50,7 @@ interface Serie {
   seance: SeanceCartes;
   retournee: boolean;
   verdict: EtatDeCarte['verdict'];
+  descente: SuiviDeDescente;
 }
 
 export function Cartes(props: {
@@ -76,6 +90,7 @@ export function Cartes(props: {
       construireSeance(unitesDuChoix(cours, chapitre, sens), etats, aujourdhui, nouvelles, hasard),
     retournee: false,
     verdict: null,
+    descente: SANS_DESCENTE,
   });
   const [courante, setCourante] = useEtatDOnglet<Serie>(
     'cartes',
@@ -88,7 +103,7 @@ export function Cartes(props: {
   else if (courante.cle !== cle) serie = demarrer(undefined);
   if (serie !== courante) setCourante(serie);
 
-  const { seance } = serie;
+  const { seance, descente } = serie;
   const unite = seance.file[0];
   const choisir = (suite: Partial<Preferences['cartes']>) =>
     changerPreferences({ ...preferences, cartes: { ...preferences.cartes, ...suite } });
@@ -96,10 +111,26 @@ export function Cartes(props: {
   const repondre = (juste: boolean, mode: ModeDeReponse) => {
     if (unite === undefined) return;
     const suivante = apresReponse(seance, juste);
-    setCourante({ ...serie, seance: suivante, retournee: false, verdict: null });
+    setCourante({
+      ...serie,
+      seance: suivante,
+      retournee: false,
+      verdict: null,
+      ...(juste
+        ? {}
+        : { descente: apresUneFaute(descente, unite, { unites: cours.unites, etats }) }),
+    });
     const rangee = enregistrer(unite.id, juste, mode);
     // La synchronisation lit la file : elle attend que cette dernière réponse y soit.
     if (suivante.file.length === 0) void rangee.then(() => finDeSeance());
+  };
+  const repondreALaNotion = ({ id }: UniteDeCarte, juste: boolean) => {
+    setCourante({
+      ...serie,
+      seance: juste ? sansLUnite(seance, id) : seance,
+      descente: apresUneNotion(descente, id, juste, { unites: cours.unites, etats }),
+    });
+    void enregistrer(id, juste, 'retournee');
   };
   const plusDeCartes = () =>
     setCourante({
@@ -107,6 +138,7 @@ export function Cartes(props: {
       seance: seanceDeNouvelles(unitesDuChoix(cours, chapitre, sens), etats, nouvelles, hasard),
       retournee: false,
       verdict: null,
+      descente: SANS_DESCENTE,
     });
   const versLeQuiz = () => {
     changerPreferences({ ...preferences, quiz: { ...preferences.quiz, chapitre } });
@@ -118,25 +150,36 @@ export function Cartes(props: {
   return (
     <section>
       <div class="controls">
-        <ChoixDeCartes chapitre={chapitre} sens={sens} choisir={choisir} />
-        <label class="inline">
-          <input
-            type="checkbox"
-            checked={saisie}
-            onChange={(e) => {
-              choisir({ saisie: e.currentTarget.checked, saisieChoisie: true });
-              setCourante({ ...serie, verdict: null });
-            }}
-          />{' '}
-          {t.cartes_saisie}
-        </label>
+        {/* En descendant, les choix de la série se taisent : la halte tient alors sur un petit écran. */}
+        {descente.ouverte === null && (
+          <>
+            <ChoixDeCartes chapitre={chapitre} sens={sens} choisir={choisir} />
+            <label class="inline">
+              <input
+                type="checkbox"
+                checked={saisie}
+                onChange={(e) => {
+                  choisir({ saisie: e.currentTarget.checked, saisieChoisie: true });
+                  setCourante({ ...serie, verdict: null });
+                }}
+              />{' '}
+              {t.cartes_saisie}
+            </label>
+          </>
+        )}
         <span class="progressline">
           {formater(t.cartes_progression, { faites: seance.faites, restantes: seance.file.length })}
           {seance.deLExamen && ` · ${t.cartes_de_l_examen}`}
         </span>
       </div>
 
-      {unite === undefined ? (
+      {descente.ouverte !== null ? (
+        <EcranDeDescente
+          ouverte={descente.ouverte}
+          onChemin={(ouverte) => setCourante({ ...serie, descente: { ...descente, ouverte } })}
+          onReponse={repondreALaNotion}
+        />
+      ) : unite === undefined ? (
         <div class="done">
           <h2>{seance.faites > 0 ? t.cartes_serie_finie : t.cartes_rien_a_reviser}</h2>
           <p class="muted">
@@ -144,6 +187,7 @@ export function Cartes(props: {
               `${formater(t.cartes_resultat, { justes: seance.justes, faites: seance.faites })} `}
             {t.cartes_retour_des_dues}
           </p>
+          <BilanDeDescente revues={descente.revues} />
           <div class="controls">
             <button type="button" class="primary" onClick={plusDeCartes}>
               {t.cartes_plus}

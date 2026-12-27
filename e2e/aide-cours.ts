@@ -140,6 +140,23 @@ export async function resultatDeHeute(
   return justes === undefined || faites === undefined ? undefined : { justes, faites };
 }
 
+/**
+ * Quitte la halte de la descente (lot N2), si la carte qu'on vient de manquer en a ouvert une : la
+ * carte est parfois tirée au hasard, et seules celles qui emploient d'autres cartes s'y arrêtent.
+ */
+export async function passerLaHalte(
+  page: Page,
+  t: (typeof TEXTES_COURS)['de' | 'fr'] = de,
+): Promise<void> {
+  const cours = ongletCourant(page);
+  // Ce qui suit la réponse : la halte, une question, ou l'écran de fin.
+  await expect(cours.locator('.card, .done').first()).toBeVisible();
+  if (await cours.locator('.card.halte').isVisible()) {
+    await cours.getByRole('button', { name: t.descente_weiter, exact: true }).click();
+    await expect(cours.locator('.card.halte')).toHaveCount(0);
+  }
+}
+
 /** Le genre de la question de tête de « Heute ». */
 export type GenreDeHeute = 'carte' | 'mot' | 'point' | 'exercice' | 'fermee';
 
@@ -148,8 +165,12 @@ export type GenreDeHeute = 'carte' | 'mot' | 'point' | 'exercice' | 'fermee';
  * une carte se retourne et se dit sue (ou, saisie, se vérifie à vide) ; un mot se décompose en
  * choisissant la première proposition, ou se bâtit d'une tuile ; un point, un exercice et une
  * question de fiche reçoivent la première proposition, ou une saisie quelconque. Rend le genre.
+ * `t` : les textes du cours, dans sa langue.
  */
-export async function repondreALaTete(page: Page): Promise<GenreDeHeute> {
+export async function repondreALaTete(
+  page: Page,
+  t: (typeof TEXTES_COURS)['de' | 'fr'] = de,
+): Promise<GenreDeHeute> {
   const cours = ongletCourant(page);
   const visible = (cible: Locator) => cible.isVisible();
   const bouton = (nom: string) => cours.getByRole('button', { name: nom, exact: true });
@@ -157,46 +178,47 @@ export async function repondreALaTete(page: Page): Promise<GenreDeHeute> {
   // La question est posée : une carte, ou l'écran de fin, que l'appelant a déjà écarté.
   await expect(cours.locator('.card').first()).toBeVisible();
 
-  const retourner = cours.getByRole('button', { name: de.cartes_retourner });
+  const retourner = cours.getByRole('button', { name: t.cartes_retourner });
   if (await visible(retourner)) {
     await retourner.click();
-    await bouton(de.cartes_su).click();
+    await bouton(t.cartes_su).click();
     return 'carte';
   }
-  if (await visible(cours.getByLabel(de.cartes_saisie_etiquette))) {
-    await bouton(de.cartes_verifier).click();
-    await bouton(de.cartes_suivante).click();
+  if (await visible(cours.getByLabel(t.cartes_saisie_etiquette))) {
+    await bouton(t.cartes_verifier).click();
+    await bouton(t.cartes_suivante).click();
+    await passerLaHalte(page, t);
     return 'carte';
   }
   if (await visible(cours.locator('.tiles'))) {
     await cours.locator('.tiles .tile:enabled').first().click();
-    await bouton(de.pruefen).click();
-    await bouton(de.suivante).click();
+    await bouton(t.pruefen).click();
+    await bouton(t.suivante).click();
     return 'mot';
   }
   if (await visible(cours.locator('.word'))) {
     // Une partie après l'autre, jusqu'au mot fini (un mot a quelques parties).
-    for (let partie = 0; partie < 8 && !(await visible(bouton(de.suivante))); partie++) {
+    for (let partie = 0; partie < 8 && !(await visible(bouton(t.suivante))); partie++) {
       await premiereProposition.click();
     }
-    await bouton(de.suivante).click();
+    await bouton(t.suivante).click();
     return 'mot';
   }
   if (await visible(cours.locator('svg.sv'))) {
     await premiereProposition.click();
-    await bouton(de.suivante).click();
+    await bouton(t.suivante).click();
     return 'point';
   }
-  if (await visible(cours.getByLabel(de.exercices_antwort))) {
-    await cours.getByLabel(de.exercices_antwort).fill('x');
-    await bouton(de.pruefen).click();
-    await bouton(de.suivante).click();
+  if (await visible(cours.getByLabel(t.exercices_antwort))) {
+    await cours.getByLabel(t.exercices_antwort).fill('x');
+    await bouton(t.pruefen).click();
+    await bouton(t.suivante).click();
     return 'exercice';
   }
   // Des propositions : un exercice à options (sa carte le dit), sinon une question de fiche.
   const exercice = await visible(cours.locator('.card.exercice'));
   await premiereProposition.click();
-  await bouton(de.suivante).click();
+  await bouton(t.suivante).click();
   return exercice ? 'exercice' : 'fermee';
 }
 

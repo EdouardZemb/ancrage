@@ -19,10 +19,12 @@ cartes:
     type: "t"
     recto: "dünsten"
     verso: "in wenig Brühe sanft garen"
+    emploie: ["p2e39sd4"]
   - id: "jhv7tnjb"
     type: "t"
     recto: "schmoren"
     verso: "kräftig anbraten und dann zugedeckt garen"
+    emploie: ["q14fsvzw", "jdd4axcc"]
   - id: "b84vqc1e"
     type: "t"
     recto: "abschmecken"

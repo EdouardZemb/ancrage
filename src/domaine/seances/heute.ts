@@ -197,13 +197,13 @@ export function apresReponseDuJour(
 }
 
 /**
- * La séance après une notion répondue en descendant (N2-D7) : sue, elle sort de la file si elle y
- * attendait ; un rebelle manqué aussi, comme en tête (T2-D3). Si elle attendait son second passage,
- * elle quitte `revenus` : elle n'y a reçu qu'une réponse, et `bilanDuJour` la compte une fois. Déjà
- * reprise et sortie, elle y reste. Ni `faites` ni `manques` ne changent : le bilan est celui de la file.
+ * La séance après une notion sue en descendant (N2-D7) : elle sort de la file si elle y attendait.
+ * Si c'était son second passage, elle quitte `revenus` : elle n'a reçu qu'une réponse dans la file, et
+ * `bilanDuJour` la compte une fois. Déjà reprise et sortie, elle y reste. Ni `faites` ni `manques` ne
+ * changent : le bilan est celui de la file.
  */
-export function apresLaNotionDuJour(seance: SeanceDuJour, id: string, sort: boolean): SeanceDuJour {
-  if (!sort || !seance.file.some((p) => p.id === id)) return seance;
+export function sansLaNotionSue(seance: SeanceDuJour, id: string): SeanceDuJour {
+  if (!seance.file.some((p) => p.id === id)) return seance;
   return {
     ...seance,
     file: seance.file.filter((p) => p.id !== id),

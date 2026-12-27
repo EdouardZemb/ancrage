@@ -1,7 +1,9 @@
 /*
- * L'encart des nouveautés après une mise à jour (lot A1), de bout en bout, au Pixel 7 et en
+ * L'encart des nouveautés après une mise à jour (lot A1), de bout en bout, à 360 × 640 et en
  * allemand : un compte neuf n'en voit rien ; le même, vieilli dans la base et sans marque sur
  * l'appareil, comme un compte d'avant la mise à jour, le voit, hors ligne aussi, et une seule fois.
+ * Dans un cours, il est sous la barre d'onglets, qui ne bouge pas, et le champ d'une question à
+ * taper ne prend le focus qu'une fois l'encart refermé (lot U2, U2-D2 et U2-D3).
  *
  * Il tourne avec les tests des deux versions (`pnpm e2e:mise-a-jour`), sur son compte et sa base.
  */

@@ -190,6 +190,23 @@ describe('Cartes', () => {
     expect(document.activeElement).toBe(screen.getByLabelText(t.cartes_saisie_etiquette));
   });
 
+  it('encart_ouvert_le_champ_de_la_question_suivante_attend_aussi', () => {
+    // U2-D3 : l'issue ne rend le focus qu'une fois l'encart refermé. Une réponse donnée sous
+    // l'encart ne le rend pas au champ suivant ; « Weiter », touché par la personne, garde le sien.
+    const contexte = { ...contexteDe([HERZ, LEBER], { sens: 'inverse' }), encartOuvert: true };
+    rendreDansLeCours(<Cartes />, contexte);
+    const premier = screen.getByLabelText(t.cartes_saisie_etiquette);
+
+    taper('Herz');
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: t.cartes_suivante }));
+    repondre(t.cartes_suivante);
+
+    const suivant = screen.getByLabelText(t.cartes_saisie_etiquette) as HTMLInputElement;
+    expect(suivant.value).toBe('');
+    expect(suivant).not.toBe(document.activeElement);
+    expect(premier).not.toBe(document.activeElement);
+  });
+
   it('saisie_inverse_juste_presque_et_fausse', () => {
     const contexte = contexteDe([HERZ], { sens: 'inverse' });
     rendreDansLeCours(<Cartes />, contexte);

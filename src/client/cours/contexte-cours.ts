@@ -102,8 +102,10 @@ export interface ContexteCours {
    */
   oublierEtatDOnglet(cle: string): void;
   /**
-   * L'encart des nouveautés est ouvert, sous la barre d'onglets (U2-D3). Tant qu'il l'est, rien ne
-   * déplace la page au montage d'un onglet : un champ ne prend pas le focus, le plan ne défile pas.
+   * L'encart des nouveautés est ouvert, sous la barre d'onglets (U2-D3). Tant qu'il l'est, un champ
+   * à taper (une carte, un exercice, l'examen, la recherche) ne prend pas le focus en apparaissant,
+   * à l'arrivée comme à la question suivante, et le plan ne défile pas jusqu'à l'étape en cours. Un
+   * bouton qui prend le focus après un geste de la personne (« Weiter » sous un verdict) le garde.
    */
   encartOuvert: boolean;
 }

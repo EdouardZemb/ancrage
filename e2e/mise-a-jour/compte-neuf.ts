@@ -1,7 +1,9 @@
 /*
  * Le compte neuf des tests de la suite des deux versions (`pnpm e2e:mise-a-jour`) qui veulent un
  * compte à eux : le lien du propriétaire ne sert qu'une fois, et la suite principale consomme le
- * sien pour son parcours de compte. Une seule copie du bloc, que jscpd refuserait recopié.
+ * sien pour son parcours de compte. Une seule copie du bloc, que jscpd refuserait recopié. Avec
+ * lui, ce que ces parcours partagent sur l'encart des nouveautés : le compte vieilli dans la base,
+ * qui le fait paraître, et la mesure de sa place dans un cours.
  */
 import { expect, type Locator, type Page, test } from '@playwright/test';
 import Database from 'better-sqlite3';
@@ -61,6 +63,9 @@ export async function vieillirLeCompte(page: Page, base: string): Promise<void> 
   });
 }
 
+/** Ce qui doit rester visible de l'onglet sous l'encart, en px : une zone à toucher. */
+const DEBUT_DE_L_ONGLET = 48;
+
 /**
  * La place de l'encart des nouveautés d'un cours (U2-D2), mesurée dans la fenêtre : la page est en
  * haut, l'encart est sous la barre d'onglets, son bouton et le début de l'onglet sont dans l'écran.
@@ -77,13 +82,13 @@ export async function encartSousLaBarreDOnglets(page: Page, encart: Locator): Pr
     type: "place de l'encart des nouveautés",
     description: JSON.stringify({ hauteur, barre, boite, bouton, onglet }),
   });
-  expect(boite?.y ?? 0, "haut de l'encart").toBeGreaterThanOrEqual(
-    (barre?.y ?? 0) + (barre?.height ?? 0),
-  );
-  expect(
-    (bouton?.y ?? hauteur) + (bouton?.height ?? 0),
-    'bas du bouton de l’encart',
-  ).toBeLessThanOrEqual(hauteur);
-  expect(onglet?.y ?? hauteur, "haut de l'onglet").toBeLessThan(hauteur);
-  return barre?.y ?? -1;
+  if (barre === null || boite === null || bouton === null || onglet === null) {
+    throw new Error("la barre d'onglets, l'encart, son bouton ou l'onglet n'a pas de boîte");
+  }
+  expect(barre.y, "haut de la barre d'onglets").toBeGreaterThanOrEqual(0);
+  expect(boite.y, "haut de l'encart").toBeGreaterThanOrEqual(barre.y + barre.height);
+  expect(bouton.y + bouton.height, 'bas du bouton de l’encart').toBeLessThanOrEqual(hauteur);
+  // Le début de l'onglet : une bande d'une zone à toucher au moins, pas un seul pixel.
+  expect(onglet.y, "haut de l'onglet").toBeLessThanOrEqual(hauteur - DEBUT_DE_L_ONGLET);
+  return barre.y;
 }

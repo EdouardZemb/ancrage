@@ -38,8 +38,10 @@ Plan maître : `.claude/plans/2026-12-27-lot-u2.md`
 - **U2-D3. Tant que l'encart est ouvert dans un cours, rien ne déplace la page au montage d'un
   onglet.** Le champ d'une carte à saisir, celui d'un exercice, celui de l'examen et celui de la
   recherche ne prennent pas le focus, et le plan ne défile pas jusqu'à l'étape en cours. Le refermer
-  rend le focus au champ, et fait défiler le plan. L'écran du cours sait si l'encart est ouvert, et le
-  dit aux onglets par le contexte du cours.
+  rend le focus au champ, et fait défiler le plan. Cela vaut pour chaque champ qui apparaît tant que
+  l'encart est ouvert, celui de la question suivante compris : l'issue ne rend le focus qu'une fois
+  l'encart refermé. L'écran du cours sait si l'encart est ouvert, et le dit aux onglets par le
+  contexte du cours.
 
 ## Mécanismes annoncés
 
@@ -133,7 +135,8 @@ Plan maître : `.claude/plans/2026-12-27-lot-u2.md`
   français, « Compris » reste dans l'écran ; `e2e/mise-a-jour/cours-en-francais.spec.ts`.
 - Le focus retenu (U2-D3) — la suite d'une série, où le champ de la question suivante prend le focus —
   sans encart, rien ne change ; le test `saisie_inverse_juste_presque_et_fausse` des cartes, qui garde
-  ce focus, et ceux des questions à saisir.
+  ce focus, et ceux des questions à saisir. Encart ouvert, ce champ attend lui aussi ; le test
+  `encart_ouvert_le_champ_de_la_question_suivante_attend_aussi`.
 - La ligne des nouveautés sur l'en-tête — l'encart, dans les deux langues — elle dit l'en-tête d'une
   ligne dans tout le cours, et où est le compte ; la relecture de la PR.
 

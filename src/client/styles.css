@@ -468,17 +468,14 @@ section > button.principal,
   font-weight: 700;
 }
 
-/* Ce que la dernière mise à jour apporte, en tête d'un cours ou de la liste des cours (A1-D6). */
+/* Ce que la dernière mise à jour apporte, en tête de la liste des cours ou sous la barre d'onglets
+   d'un cours (A1-D6, U2-D2). Dans un cours, `.cours section` lui retire sa marge : l'écart de la
+   colonne suffit. */
 .nouveautes {
   margin: 0 0 1rem;
   padding: 0.75rem;
   border-radius: 10px;
   background: var(--accent-soft);
-}
-
-/* Dans un cours, sous la barre d'onglets : l'écart de la colonne suffit (U2-D2). */
-.cours .nouveautes {
-  margin: 0;
 }
 
 .nouveautes h2 {

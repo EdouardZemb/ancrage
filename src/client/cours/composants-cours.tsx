@@ -213,8 +213,9 @@ export function focaliser(element: HTMLElement | null): void {
 
 /**
  * Le `ref` d'un champ qui prend le focus à son montage, sauf sous l'encart des nouveautés (U2-D3) :
- * le focus ferait défiler la page jusqu'au champ, et l'encart ne serait pas vu. L'encart refermé, le
- * `ref` passe d'absent à `focaliser`, et Preact l'appelle : le champ prend alors le focus.
+ * le focus ferait défiler la page jusqu'au champ, et l'encart ne serait pas vu. Il vaut pour chaque
+ * champ qui apparaît tant que l'encart est ouvert, celui de la question suivante compris. L'encart
+ * refermé, le `ref` passe d'absent à `focaliser`, et Preact l'appelle : le champ prend alors le focus.
  */
 export function useFocusAuMontage(): typeof focaliser | undefined {
   return useCours().encartOuvert ? undefined : focaliser;
@@ -317,7 +318,8 @@ export function Touche({ rang }: { rang: number }) {
  * Le champ où l'on tape la réponse, et son bouton (H:2176). Ni majuscule automatique ni correcteur :
  * la graphie tapée est celle qui est jugée. `etiquette` remplace le nom accessible du champ
  * (`t.exercices_antwort` par défaut). Le champ prend le focus en apparaissant, sauf avec
- * `sansFocus` (plusieurs champs sur un même écran).
+ * `sansFocus` (plusieurs champs sur un même écran) et sous l'encart des nouveautés
+ * (`useFocusAuMontage`).
  */
 export function SaisieDeLaReponse(props: {
   onVerifier(saisie: string): void;

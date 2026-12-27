@@ -22,7 +22,8 @@ export async function sansDefilementHorizontal(page: Page): Promise<void> {
 /**
  * Un groupe d'options (la langue, l'apparence, U2-D11), à 360 puis à 320 px de large : ses boutons
  * sont sur une ligne, tous à la même police et à la même taille, l'option choisie comme les autres,
- * et rien ne dépasse l'écran. La fenêtre reprend sa taille ensuite.
+ * aucun nom ne déborde de son bouton, et rien ne dépasse l'écran. La fenêtre reprend sa taille
+ * ensuite.
  */
 export async function optionsSurUneLigne(page: Page, legende: string): Promise<void> {
   const fenetre = page.viewportSize();
@@ -37,6 +38,7 @@ export async function optionsSurUneLigne(page: Page, legende: string): Promise<v
           haut: Math.round(element.getBoundingClientRect().top),
           police: `${fontWeight} ${fontSize} ${fontFamily}`,
           choisie: element.getAttribute('aria-pressed') === 'true',
+          deborde: element.scrollWidth > element.clientWidth,
         };
       }),
     );
@@ -51,6 +53,10 @@ export async function optionsSurUneLigne(page: Page, legende: string): Promise<v
     ).toHaveLength(1);
     expect(new Set(mesures.map(({ haut }) => haut)).size, 'une seule ligne').toBe(1);
     expect(new Set(mesures.map(({ police }) => police)).size, 'une seule police').toBe(1);
+    expect(
+      mesures.filter(({ deborde }) => deborde),
+      'aucun nom ne déborde',
+    ).toEqual([]);
     await sansDefilementHorizontal(page);
   }
   await page.setViewportSize(fenetre);

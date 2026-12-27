@@ -105,6 +105,9 @@ it('compte_l_option_choisie_a_la_classe_des_autres', () => {
 
   fireEvent.click(screen.getByRole('button', { name: t.apparence_dark }));
   expect(classes(t.apparence)).toEqual(['accole false', 'accole true', 'accole false']);
+
+  // Le réglage est celui de l'appareil : le test le rend comme il l'a trouvé.
+  fireEvent.click(screen.getByRole('button', { name: t.apparence_telephone }));
 });
 
 it('compte_dit_au_proprietaire_combien_d_erreurs_sont_signalees', async () => {

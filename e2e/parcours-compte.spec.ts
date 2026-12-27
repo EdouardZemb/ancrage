@@ -703,6 +703,10 @@ parcours('invitation_passkey_reconnexion_et_lien_de_secours', async ({ telephone
   await parcours.step('3. l’invitée crée son compte : elle arrive sur le cours', async () => {
     await lernende.goto(invitation);
     await expect(titre(lernende, de.invitation_titre)).toBeVisible();
+    // Le choix de la langue de l'invitation reste en boutons radio (U2-D11 ne le touche pas).
+    await expect(
+      lernende.getByRole('group', { name: de.langue_choix }).getByRole('radio'),
+    ).toHaveCount(2);
     await sansDefilementHorizontal(lernende);
 
     await lernende.getByLabel(de.nom_affiche).fill(LERNENDE);

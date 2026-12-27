@@ -278,6 +278,7 @@ input[type="radio"] {
   margin: 0;
   padding: 0.5rem 0.6rem;
   border: 1px solid var(--line);
+  border-radius: 0;
   background: none;
   color: var(--ink);
   font: 600 0.95rem var(--f-body);
@@ -307,6 +308,12 @@ input[type="radio"] {
 .accole:disabled {
   opacity: 0.4;
   cursor: default;
+}
+
+/* L'anneau de focus passe devant l'option voisine, choisie ou non : il reste entier. */
+.accole:focus-visible {
+  position: relative;
+  z-index: 1;
 }
 
 /* Les boutons des écrans de compte : `principal` comme `.primary`, `secondaire` comme `.ghost`. */

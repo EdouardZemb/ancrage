@@ -17,6 +17,7 @@ import { expect, type Page } from '@playwright/test';
 import { TEXTES_COURS } from '../../src/client/cours/textes-cours.js';
 import { ouvrirOnglet } from '../aide-cours.js';
 import { test } from '../aide-csp.js';
+import { enTeteDuCoursEnUneLigne } from '../aide-mise-en-page.js';
 import { DOSSIER_DU_DEPOT, type VersionServie } from './aide-versions.js';
 import { compteNeufSurHeute } from './compte-neuf.js';
 
@@ -94,5 +95,11 @@ test('un_cours_en_francais_s_affiche_en_francais', async ({ page }) => {
     await ouvrirOnglet(page, 'progression');
     await expect(page.getByRole('heading', { name: fr.progression_jours })).toBeVisible();
     await expect(page.locator('#onglet-courant')).toContainText(phrase(fr.progression_antworten));
+  });
+
+  await test.step('5. l’en-tête tient en une ligne, en français, à 360 px puis à 320 px', async () => {
+    // « Chercher » et « Compte » sont plus longs que « Suchen » et « Konto » (U2-D1).
+    await enTeteDuCoursEnUneLigne(page);
+    await enTeteDuCoursEnUneLigne(page, 320);
   });
 });

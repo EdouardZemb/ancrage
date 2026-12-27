@@ -49,7 +49,6 @@ import {
   CLE_SEANCE_IMPOSEE,
   type ContexteCours,
   ContexteDuCours,
-  enSeanceSur,
   etatDOngletSur,
   oubliDOngletSur,
   type PredicatsDeSeance,
@@ -114,8 +113,8 @@ export function texteDeSynchro(
 
 /**
  * L'état calme de l'enregistrement : tout est gardé, ou le sera sans que la personne fasse rien.
- * Il change à chaque réponse ; l'en-tête réduit d'une série le tait (U1-D5), pour tenir en une
- * ligne qui ne bouge pas. Ce qui attend la personne (hors ligne, sans stockage) n'est pas calme.
+ * Il change à chaque réponse ; l'en-tête du cours le tait (U2-D1), pour tenir en une ligne qui ne
+ * bouge pas. Ce qui attend la personne (hors ligne, sans stockage) n'est pas calme.
  */
 export function synchroCalme(
   progression: Pick<Progression, 'enAttente' | 'enCours' | 'stockageIndisponible' | 'synchro'>,
@@ -270,14 +269,6 @@ function CoursOuvert(props: {
       }),
     [memoireDesOnglets, predicatsDeSeance, personne, id],
   );
-  // Une série entamée dans l'onglet affiché réduit l'en-tête (U1-D5) ; `body` le sait aussi, pour
-  // l'en-tête de l'application, qui est hors du cours.
-  const [enSeance, setEnSeance] = useState(false);
-  const useEnSeance = useMemo(() => enSeanceSur(setEnSeance), []);
-  useLayoutEffect(() => {
-    document.body.classList.toggle('en-seance', enSeance);
-    return () => document.body.classList.remove('en-seance');
-  }, [enSeance]);
   const onglets = useMemo(() => ongletsDuCours(cours), [cours]);
   // Chercher un terme (M14) : dans les cartes, et pas pendant une Prüfung.
   const peutChercher =
@@ -377,7 +368,6 @@ function CoursOuvert(props: {
       lireSon: lireSonDuCours,
       useEtatDOnglet,
       oublierEtatDOnglet,
-      useEnSeance,
     }),
     [
       cours,
@@ -403,7 +393,6 @@ function CoursOuvert(props: {
       lireSonDuCours,
       useEtatDOnglet,
       oublierEtatDOnglet,
-      useEnSeance,
     ],
   );
 
@@ -413,15 +402,23 @@ function CoursOuvert(props: {
   useEffect(() => {
     if (retire) ecrirePassage(personne, id, null);
   }, [retire, personne, id]);
+  // L'en-tête du cours tient lieu de celui de l'application, qui s'efface (U2-D1) : `body` porte la
+  // marque tant que cet en-tête est rendu. Un cours au droit retiré n'en a pas, et garde l'autre.
+  useLayoutEffect(() => {
+    if (retire) return;
+    document.body.classList.add('dans-un-cours');
+    return () => document.body.classList.remove('dans-un-cours');
+  }, [retire]);
   if (retire) {
     return <p>{app.t.cours_introuvable}</p>;
   }
 
   return (
-    <div class={enSeance ? 'cours en-seance' : 'cours'} lang={cours.cours.langue}>
+    <div class="cours" lang={cours.cours.langue}>
       <EncartNouveautes langue={langueDuCours(cours.cours.langue)} />
       <header class="top">
-        <h2 class="titre-cours">{cours.cours.titre}</h2>
+        {/* Le titre de la page : celui de l'application n'est pas affiché dans un cours. */}
+        <h1 class="titre-cours">{cours.cours.titre}</h1>
         <span class="outils">
           <span
             class={synchroCalme(progression) ? 'save calme' : 'save'}
@@ -439,8 +436,11 @@ function CoursOuvert(props: {
               {t.recherche_ouvrir}
             </LienInterne>
           )}
-          {/* En série, l'en-tête de l'application s'efface : son lien vers le compte vient ici. */}
-          {enSeance && <LienInterne vers="/compte">{app.t.compte_lien}</LienInterne>}
+          {/* Le lien vers le compte, que portait l'en-tête de l'application : dans la langue de la
+              personne, sous un cours qui a la sienne. */}
+          <LienInterne vers="/compte" langue={app.langue}>
+            {app.t.compte_lien}
+          </LienInterne>
         </span>
       </header>
       {progression.erreurEnregistrement && (

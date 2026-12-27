@@ -124,7 +124,7 @@ Plan maître : `.claude/plans/2026-12-27-lot-u2.md`
   des titres de niveau 2 et 3 — un seul titre de niveau 1 visible dans un cours ; le parcours de bout
   en bout, sur deux onglets.
 - Le titre à la taille de la ligne (U2-D1) — le parcours qui le voulait en grand sur l'aperçu — il
-  part, avec son appel ; `enTeteReduitEnUneLigne` mesure la ligne sur un onglet sans question.
+  part, avec son appel ; `enTeteDuCoursEnUneLigne` mesure la ligne sur un onglet sans question.
 - L'encart sous la barre d'onglets (U2-D2) — la barre d'onglets, encart ouvert puis refermé — elle
   garde sa place ; le parcours de `e2e/mise-a-jour/nouveautes.spec.ts`.
 - L'encart court (U2-D2) — l'accueil, qui porte le même composant — il y garde trois lignes ; le test
@@ -152,25 +152,25 @@ Plan maître : `.claude/plans/2026-12-27-lot-u2.md`
 
 ### Tâche 2 : l'en-tête d'un cours en une ligne, partout (U2-D1)
 
-- [ ] Tests d'abord, dans `src/client/cours/EcranCours.test.tsx` : sur un onglet sans question, la
+- [x] Tests d'abord, dans `src/client/cours/EcranCours.test.tsx` : sur un onglet sans question, la
       ligne porte le titre, la recherche et le compte ; `body` porte la marque du cours, et la perd au
       démontage ; `sans_en_tete_de_cours_l_en_tete_de_l_application_reste`. Réécrire
       `en_seance_l_en_tete_se_reduit_et_garde_l_etat_de_l_enregistrement`, qui attend l'ancienne classe.
-- [ ] Retirer `useEnSeance` du contexte, de sa fixture, des huit onglets, et le test
+- [x] Retirer `useEnSeance` du contexte, de sa fixture, des huit onglets, et le test
       `src/client/cours/onglets/en-seance.test.tsx`, qui n'a plus d'objet.
-- [ ] Porter les règles de `.cours.en-seance` sur `.cours`, et celles de `body.en-seance` sur la marque
+- [x] Porter les règles de `.cours.en-seance` sur `.cours`, et celles de `body.en-seance` sur la marque
       du cours ; retirer celles de l'en-tête entier d'un cours qui ne servent plus. Le titre devient un
       titre de niveau 1, et le lien du compte dit sa langue.
-- [ ] Bout en bout, dans `e2e/parcours-compte.spec.ts`, à 360 px : la barre d'onglets a la même place
+- [x] Bout en bout, dans `e2e/parcours-compte.spec.ts`, à 360 px : la barre d'onglets a la même place
       sur un onglet à question et sur un onglet sans ; un seul titre de niveau 1, celui du cours, sur
       deux onglets ; l'état en attente est visible sur un onglet sans question. Retirer
-      `titreDuCoursEnGrand` et son appel ; `enTeteReduitEnUneLigne` cherche la ligne sans la classe
-      disparue.
-- [ ] Les textes : la ligne des nouveautés sur l'en-tête, dans les deux langues ; « Lire un problème de
+      `titreDuCoursEnGrand` et son appel ; `enTeteDuCoursEnUneLigne`, qui remplace
+      `enTeteReduitEnUneLigne`, cherche la ligne sans la classe disparue.
+- [x] Les textes : la ligne des nouveautés sur l'en-tête, dans les deux langues ; « Lire un problème de
       synchronisation » de `docs/exploitation.md` ; les commentaires qui décrivent U1-D5 dans
       `EcranCours.tsx`, `styles.css` et `e2e/aide-mise-en-page.ts`.
-- [ ] `lint`, `types`, `duplication`, `test`, `build`, `e2e`, `e2e:mise-a-jour`.
-- [ ] Relire le diff contre le critère de l'issue et contre U2-D1, par une autre session ; corriger ;
+- [x] `lint`, `types`, `duplication`, `test`, `build`, `e2e`, `e2e:mise-a-jour`.
+- [x] Relire le diff contre le critère de l'issue et contre U2-D1, par une autre session ; corriger ;
       la CI verte, puis la fusion.
 
 ### Tâche 3 : l'encart court, et jamais sauté (U2-D2, U2-D3)

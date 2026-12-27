@@ -13,7 +13,10 @@ import { TEXTES_COURS } from '../src/client/cours/textes-cours.js';
 
 const de = TEXTES_COURS.de;
 
-/** L'état de la synchronisation, en tête du cours (« Gespeichert in deinem Konto »…). */
+/**
+ * L'état de la synchronisation, en tête du cours (« Gespeichert in deinem Konto »…). Calme, il est
+ * caché par la feuille de style (U2-D1) : `toHaveText` le lit quand même.
+ */
 export function etatSynchro(page: Page): Locator {
   return page.getByTestId('etat-synchro');
 }

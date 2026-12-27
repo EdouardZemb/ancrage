@@ -621,31 +621,75 @@ footer p {
 .cours {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 24px;
+  gap: 12px;
 }
 
+/*
+ * L'en-tête d'un cours tient en une ligne, sur tous les onglets (U2-D1) : la barre d'onglets, qui le
+ * suit, ne change pas de place d'un onglet à l'autre. L'en-tête de l'application s'efface, et son
+ * lien vers le compte est dans cette ligne, avec la recherche ; le titre du cours, qui devient celui
+ * de la page, cède la place qu'il faut.
+ */
+body.dans-un-cours header.app {
+  display: none;
+}
+
+body.dans-un-cours main {
+  padding-top: 8px;
+}
+
+/*
+ * Une ligne : le titre, coupé s'il le faut, puis les liens. Les outils se défont dans la ligne
+ * (`display: contents`), pour que l'état de l'enregistrement puisse en prendre une à lui.
+ */
 header.top {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
-  gap: 8px 16px;
-}
-
-.save {
-  font: 500 0.75rem var(--f-mono);
-  color: var(--muted);
+  gap: 0 12px;
 }
 
 .top .outils {
-  display: flex;
-  align-items: baseline;
-  gap: 16px;
+  display: contents;
 }
 
-.top .chercher {
-  padding: 8px 0;
+/*
+ * Les liens de l'en-tête gardent 32 px à l'œil, pour la place, et 44 px au doigt : leur surface
+ * déborde de 6 px au-dessus et au-dessous. Le retour aux cours, au-dessus de lui, fait de même.
+ */
+body.dans-un-cours .retour-cours,
+.top .outils a {
+  position: relative;
+  padding: 4px 0;
+}
+
+body.dans-un-cours .retour-cours::after,
+.top .outils a::after {
+  position: absolute;
+  inset: -6px 0;
+  content: "";
+}
+
+.top .outils a {
   font-weight: 700;
+}
+
+/*
+ * L'état de l'enregistrement. Calme, il se tait : il change à chaque réponse, et sa largeur ôtait
+ * le titre, puis passait les liens à la ligne. Celui qui attend la personne reste écrit, sur sa
+ * ligne, sous le titre et les liens.
+ */
+.save {
+  flex: 0 0 100%;
+  order: 1;
+  font: 500 0.75rem var(--f-mono);
+  color: var(--muted);
+  text-align: right;
+}
+
+.save.calme {
+  display: none;
 }
 
 .top .chercher[aria-current] {
@@ -700,12 +744,17 @@ header.top {
   margin: 0;
 }
 
-/* Le titre du cours (un `h2`), comme le `h1` du prototype : après `.cours h2`, et plus précis. */
+/* Le titre du cours, le titre de niveau 1 de la page, à la taille de la ligne de l'en-tête. */
 .cours .titre-cours {
+  flex: 1 1 0;
+  min-width: 6rem;
   margin: 0;
-  font: 800 1.6rem / 1.1 var(--f-display);
+  overflow: hidden;
+  font: 800 1rem / 1.2 var(--f-display);
   font-stretch: 112%;
   letter-spacing: -0.01em;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .muted {
@@ -2235,82 +2284,4 @@ input.trou {
 
 .resultats .loesung {
   margin: 0 0 6px;
-}
-
-/* --- Une série entamée : l'en-tête en une ligne (U1-D5) --------------------------------------- */
-
-/*
- * L'onglet affiché a une série entamée : la question prend l'écran. L'en-tête de l'application
- * s'efface, et son lien vers le compte passe dans la ligne du cours, avec l'état de l'enregistrement
- * et la recherche ; le titre du cours cède la place qu'il faut. Le retour aux cours et la barre
- * d'onglets restent : rien de ce qu'on atteignait ne demande de quitter la série d'abord.
- */
-body.en-seance header.app {
-  display: none;
-}
-
-body.en-seance main {
-  padding-top: 8px;
-}
-
-/*
- * Les liens de l'en-tête réduit gardent 32 px à l'œil, pour la place, et 44 px au doigt : leur
- * surface déborde de 6 px au-dessus et au-dessous.
- */
-body.en-seance .retour-cours,
-.cours.en-seance .top .outils a {
-  position: relative;
-  padding: 4px 0;
-}
-
-body.en-seance .retour-cours::after,
-.cours.en-seance .top .outils a::after {
-  position: absolute;
-  inset: -6px 0;
-  content: "";
-}
-
-.cours.en-seance {
-  gap: 12px;
-}
-
-/*
- * Une ligne : le titre, coupé s'il le faut, puis les liens. Les outils se défont dans la ligne
- * (`display: contents`), pour que l'état de l'enregistrement puisse en prendre une à lui.
- */
-.cours.en-seance header.top {
-  align-items: center;
-  gap: 0 12px;
-}
-
-.cours.en-seance .top .outils {
-  display: contents;
-}
-
-.cours.en-seance .titre-cours {
-  flex: 1 1 0;
-  min-width: 6rem;
-  overflow: hidden;
-  font-size: 1rem;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-/*
- * L'état calme de l'enregistrement se tait : il change à chaque réponse, et sa largeur ôtait le
- * titre, puis passait les liens à la ligne. Celui qui attend la personne reste écrit, sur sa
- * ligne, sous le titre et les liens.
- */
-.cours.en-seance .save.calme {
-  display: none;
-}
-
-.cours.en-seance .save {
-  flex: 0 0 100%;
-  order: 1;
-  text-align: right;
-}
-
-.cours.en-seance .top .outils a {
-  font-weight: 700;
 }

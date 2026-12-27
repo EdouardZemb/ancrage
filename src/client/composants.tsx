@@ -15,6 +15,8 @@ export function LienInterne(props: {
   id?: string;
   /** Le lien de l'écran affiché : `aria-current`. */
   courant?: boolean;
+  /** La langue du libellé, quand ce n'est pas celle de ce qui l'entoure. */
+  langue?: string;
   children: ComponentChildren;
 }) {
   const suivre = (evenement: MouseEvent) => {
@@ -31,6 +33,7 @@ export function LienInterne(props: {
       href={props.vers}
       id={props.id}
       class={props.class}
+      lang={props.langue}
       aria-current={props.courant ? 'page' : undefined}
       onClick={suivre}
     >

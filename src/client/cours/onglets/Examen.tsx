@@ -68,8 +68,6 @@ function ExamenDuModule(props: { module: ModuleServiDe<'examen'> }) {
     examenEnCours,
     'retenue',
   );
-  const { useEnSeance } = useCours();
-  useEnSeance(examenEnCours(passage));
   // L'examen déjà remis. Un double clic, ou le chrono qui expire pendant une remise, repasse par
   // ici avec le même état de départ : seul cet objet, lu à l'instant même, les distingue.
   const remis = useRef<ExamenComposee | null>(null);

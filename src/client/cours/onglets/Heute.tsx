@@ -389,13 +389,6 @@ export function Heute() {
   // La séance à écouter (E1), à la place de la séance du jour, qui reste gardée. Quitter l'onglet
   // l'arrête : son état n'est qu'ici.
   const [ecoute, setEcoute] = useState(false);
-  // Une question à l'écran réduit l'en-tête dès l'ouverture : rien ne saute à la réponse (U1-D5).
-  // L'écoute et un écran de fin n'en montrent pas.
-  const { useEnSeance } = useCours();
-  const questionDuPretest =
-    pretestCourant !== null && pretestCourant.rang < pretestCourant.questions.length;
-  const questionDuJour = pretestCourant === null && tete !== undefined && question !== null;
-  useEnSeance(!ecoute && (questionDuPretest || questionDuJour));
   const versLEcoute = cours.cours.sons === true && posables.some((p) => estAEcouter(p, etats)) && (
     <button type="button" class="small-btn" onClick={() => setEcoute(true)}>
       {t.ecoute_ouvrir}

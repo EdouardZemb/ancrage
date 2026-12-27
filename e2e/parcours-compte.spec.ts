@@ -66,7 +66,12 @@ import {
   retourDuReseau,
   serviceWorkerActif,
 } from './aide-hors-ligne.js';
-import { enTeteReduitEnUneLigne, sansDefilementHorizontal } from './aide-mise-en-page.js';
+import {
+  barreDOngletsALaMemePlace,
+  enTeteDuCoursEnUneLigne,
+  etatEnAttenteVisible,
+  sansDefilementHorizontal,
+} from './aide-mise-en-page.js';
 import { ajouterAuthentificateur } from './aide-webauthn.js';
 
 const PROPRIETAIRE = 'Prüfer Test';
@@ -150,16 +155,14 @@ async function surLeCours(page: Page, origine: string, suite = '/heute'): Promis
 }
 
 /**
- * Le titre du cours a l'allure du titre du prototype (1,6 rem, graisse 800), et non celle d'un
- * intertitre (« Kapitel », 1,1 rem, graisse 700).
+ * Hors ligne, deux réponses : l'envoi part 3 s après la dernière, et échoue. La file les garde, et
+ * il n'y a plus d'envoi en attente : seul le retour du réseau en relancera un.
  */
-async function titreDuCoursEnGrand(page: Page): Promise<void> {
-  const { taille, graisse } = await titre(page, COURS).evaluate((element) => {
-    const style = getComputedStyle(element);
-    return { taille: Number.parseFloat(style.fontSize), graisse: Number(style.fontWeight) };
-  });
-  expect(taille, 'taille du titre du cours, en px').toBeGreaterThanOrEqual(24);
-  expect(graisse, 'graisse du titre du cours').toBeGreaterThanOrEqual(800);
+async function deuxReponsesEnAttente(page: Page): Promise<void> {
+  await Promise.all([envoiEchoue(page, DELAI_SYNCHRO_APRES_REPONSE_MS), repondreGewusst(page, 2)]);
+  await expect(etatSynchro(page)).toHaveText(
+    formater(TEXTES_COURS.de.synchro_en_attente, { n: 2 }),
+  );
 }
 
 /**
@@ -376,7 +379,7 @@ async function ongletsDeCartesDansLaMarge(page: Page): Promise<void> {
   await expect(page.locator('.cours .options button.right')).toHaveCount(1);
   await expect(page.getByRole('button', { name: de.quiz_suivante })).toBeVisible();
   await ongletDansLaMarge(page, `l'onglet ${de.onglet_quiz} (réponse)`);
-  await enTeteReduitEnUneLigne(page);
+  await enTeteDuCoursEnUneLigne(page);
 }
 
 /** Répond à la question en cours : le premier choix, ou une saisie. */
@@ -806,9 +809,9 @@ parcours('invitation_passkey_reconnexion_et_lien_de_secours', async ({ telephone
   await parcours.step('9. elle révise en ligne sur le premier téléphone', async () => {
     // Sa session y est restée ouverte (étape 8) : elle est sur le cours depuis l'étape 4.
     await repondreGewusst(lernende, 3);
-    await ouvrirOnglet(lernende, 'apercu');
-    // Sur un onglet sans question : devant une question, l'en-tête est réduit (U1-D5).
-    await titreDuCoursEnGrand(lernende);
+    // Devant une question du quiz comme sur l'aperçu, qui n'en a pas : la barre d'onglets est à la
+    // même place, sous un en-tête d'une ligne (U2-D1).
+    await barreDOngletsALaMemePlace(lernende, COURS, ['quiz', 'apercu']);
     await expect.poll(() => reponsesDuJour(lernende), { message: 'réponses du jour' }).toBe(3);
     // Les trois sont parties ensemble, 3 s après la dernière : la file est vide. Ces 3 s laissent
     // peu de marge dans les 5 s par défaut d'`expect`, sur un runner lent.
@@ -845,13 +848,10 @@ parcours('invitation_passkey_reconnexion_et_lien_de_secours', async ({ telephone
       // Le rechargement garde l'onglet : l'aperçu, qui dit les réponses du jour.
       await expect.poll(() => reponsesDuJour(page), { message: 'réponses du jour' }).toBe(3);
 
-      // L'envoi part 3 s après la dernière réponse, et échoue : la file garde les deux réponses.
-      // Il n'y a plus d'envoi en attente : seul le retour du réseau en relancera un.
-      await Promise.all([
-        envoiEchoue(page, DELAI_SYNCHRO_APRES_REPONSE_MS),
-        repondreGewusst(page, 2),
-      ]);
-      await expect(etatSynchro(page)).toHaveText(formater(deCours.synchro_en_attente, { n: 2 }));
+      await deuxReponsesEnAttente(page);
+      // Sur un onglet sans question aussi, ce qui attend reste écrit, et se voit.
+      await ouvrirOnglet(page, 'apercu');
+      await etatEnAttenteVisible(page);
     }
   });
 
@@ -1044,11 +1044,7 @@ parcours('invitation_passkey_reconnexion_et_lien_de_secours', async ({ telephone
       expect(evenementsAvant, 'événements du serveur avant l’abandon').toBeGreaterThanOrEqual(7);
       await page.context().setOffline(true);
       expect(await page.evaluate(essayerLaSante)).toBe('injoignable');
-      await Promise.all([
-        envoiEchoue(page, DELAI_SYNCHRO_APRES_REPONSE_MS),
-        repondreGewusst(page, 2),
-      ]);
-      await expect(etatSynchro(page)).toHaveText(formater(deCours.synchro_en_attente, { n: 2 }));
+      await deuxReponsesEnAttente(page);
 
       // Pendant ce temps, le propriétaire (son téléphone à lui) ferme les sessions de l'invitée,
       // sous son nouveau nom : l'administration relue le montre, avec sa passkey.

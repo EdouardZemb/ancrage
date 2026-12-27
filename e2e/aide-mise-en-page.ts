@@ -91,13 +91,14 @@ export async function champsSousLeursLibelles(
 }
 
 /**
- * En série, l'en-tête du cours tient en une ligne sur un téléphone étroit (360 px) : le titre s'y
- * lit encore, et l'état calme de l'enregistrement ne passe pas les liens à la ligne (U1-D5).
+ * L'en-tête d'un cours tient en une ligne sur un téléphone étroit (360 px), quel que soit l'onglet
+ * affiché : le titre s'y lit encore, et l'état calme de l'enregistrement ne passe pas les liens à la
+ * ligne (U2-D1).
  */
-export async function enTeteReduitEnUneLigne(page: Page): Promise<void> {
+export async function enTeteDuCoursEnUneLigne(page: Page): Promise<void> {
   const taille = page.viewportSize();
   await page.setViewportSize({ width: 360, height: taille?.height ?? 740 });
-  const enTete = page.locator('.cours.en-seance header.top');
+  const enTete = page.locator('.cours header.top');
   await expect(enTete).toBeVisible();
   // L'état calme se tait : c'est lui qui ôtait le titre et passait les liens à la ligne.
   await expect(enTete.locator('.save.calme')).toBeHidden();
@@ -105,11 +106,64 @@ export async function enTeteReduitEnUneLigne(page: Page): Promise<void> {
   const ligne = await enTete.boundingBox();
   const titre = await enTete.locator('.titre-cours').boundingBox();
   test.info().annotations.push({
-    type: "mesure de l'en-tête réduit",
+    type: "mesure de l'en-tête du cours",
     description: JSON.stringify({ ligne, titre }),
   });
-  expect(ligne?.height ?? 0, "hauteur de l'en-tête réduit").toBeLessThanOrEqual(40);
+  expect(ligne?.height ?? 0, "hauteur de l'en-tête du cours").toBeLessThanOrEqual(40);
   expect(titre?.width ?? 0, 'largeur du titre du cours').toBeGreaterThanOrEqual(60);
   await sansDefilementHorizontal(page);
+  if (taille) await page.setViewportSize(taille);
+}
+
+/**
+ * La barre d'onglets ne change pas de place d'un onglet à l'autre (U2-D1) : à 360 px, elle est à la
+ * même hauteur de la page sur chacun des onglets donnés, à question ou non, sous un en-tête d'une
+ * ligne. La page n'y montre qu'un titre de niveau 1, celui du cours : celui de l'application est
+ * caché par la feuille de style, ce qu'un test sans mise en page ne voit pas. Finit sur le dernier.
+ */
+export async function barreDOngletsALaMemePlace(
+  page: Page,
+  cours: string,
+  onglets: readonly string[],
+): Promise<void> {
+  const taille = page.viewportSize();
+  await page.setViewportSize({ width: 360, height: taille?.height ?? 740 });
+  const places: number[] = [];
+  for (const onglet of onglets) {
+    const bouton = page.locator(`#onglet-${onglet}`);
+    await bouton.click();
+    await expect(bouton).toHaveAttribute('aria-selected', 'true');
+    const titres = page.getByRole('heading', { level: 1 });
+    await expect(titres).toHaveCount(1);
+    await expect(titres).toHaveText(cours);
+    // La place dans la page, et non dans la fenêtre : un onglet peut avoir fait défiler la page.
+    places.push(
+      await page
+        .getByRole('tablist')
+        .evaluate((barre) => Math.round(barre.getBoundingClientRect().top + window.scrollY)),
+    );
+    await enTeteDuCoursEnUneLigne(page);
+  }
+  test.info().annotations.push({
+    type: "place de la barre d'onglets",
+    description: JSON.stringify({ onglets, places }),
+  });
+  expect(new Set(places).size, `place de la barre d'onglets, par onglet : ${places}`).toBe(1);
+  if (taille) await page.setViewportSize(taille);
+}
+
+/**
+ * Ce qui attend la personne reste écrit et visible dans l'en-tête du cours (U2-D1), à 360 px :
+ * `toHaveText` lit aussi un élément caché, et ne le dirait pas.
+ */
+export async function etatEnAttenteVisible(page: Page): Promise<void> {
+  const taille = page.viewportSize();
+  await page.setViewportSize({ width: 360, height: taille?.height ?? 740 });
+  const etat = page.locator('.cours header.top .save');
+  await expect(etat).toBeVisible();
+  await expect(etat).not.toHaveClass(/calme/);
+  // Hors ligne, le pied de page n'a pas de version à attendre : la largeur se lit telle quelle.
+  const largeur = await page.evaluate(() => document.documentElement.scrollWidth);
+  expect(largeur, 'largeur de la page, en px').toBeLessThanOrEqual(360);
   if (taille) await page.setViewportSize(taille);
 }

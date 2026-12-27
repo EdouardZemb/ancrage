@@ -805,35 +805,64 @@ describe('EcranCours', () => {
     expect(await screen.findByText('1 beantwortet · 7 übrig')).toBeTruthy();
   });
 
-  it('en_seance_l_en_tete_se_reduit_et_garde_l_etat_de_l_enregistrement', async () => {
-    // Une question dans l'onglet affiché : l'en-tête tient en une ligne (U1-D5). L'état de
-    // l'enregistrement et la barre d'onglets restent ; un onglet sans série rend l'en-tête entier.
+  it('l_en_tete_d_un_cours_tient_en_une_ligne_sur_tous_les_onglets', async () => {
+    // U2-D1 : la ligne ne tient plus à l'onglet affiché. Sur un onglet sans question comme devant
+    // une carte, le titre, la recherche et le compte sont dans l'en-tête du cours, et la barre
+    // d'onglets ne change pas de place.
     cartesDirectes();
-    const { ouvrir } = afficher('cartes');
-    const reduit = () => document.querySelector('.cours')?.classList.contains('en-seance');
-    // Dès la carte à l'écran, avant toute réponse : rien ne saute au premier geste.
-    await screen.findByRole('button', { name: t.cartes_retourner });
-    await waitFor(() => expect(reduit()).toBe(true));
-    fireEvent.click(screen.getByRole('button', { name: t.cartes_retourner }));
-    fireEvent.click(await screen.findByRole('button', { name: t.cartes_su }));
-    expect(reduit()).toBe(true);
-    expect(screen.getByTestId('etat-synchro').textContent).not.toBe('');
-    // Calme, il se tait dans la ligne réduite (la feuille de style) ; il reste dans la page.
+    const { ouvrir, unmount } = afficher('apercu');
+    // L'en-tête de l'application s'efface dans un cours : le titre du cours est celui de la page.
+    const titre = await screen.findByRole('heading', { level: 1, name: 'Übungskurs' });
+    expect(titre.className).toBe('titre-cours');
+    expect(document.body.classList.contains('dans-un-cours')).toBe(true);
+    // Son lien vers le compte passe dans la ligne du cours, dans la langue de la personne.
+    const compte = document.querySelector('.cours header.top a[href="/compte"]');
+    expect(compte?.textContent).toBe(textes.fr.compte_lien);
+    expect(compte?.getAttribute('lang')).toBe('fr');
+    expect(document.querySelector('.cours header.top #onglet-recherche')).not.toBeNull();
+    // Calme, l'état de l'enregistrement se tait (la feuille de style) ; il reste dans la page.
     await waitFor(() => expect(screen.getByTestId('etat-synchro').className).toBe('save calme'));
-    expect(screen.getByRole('tablist')).toBeTruthy();
-    // L'en-tête de l'application s'efface : le lien vers le compte passe dans la ligne du cours.
-    expect(document.querySelector('.cours header.top a[href="/compte"]')).not.toBeNull();
-    expect(document.body.classList.contains('en-seance')).toBe(true);
+    expect(screen.getByTestId('etat-synchro').textContent).not.toBe('');
+    // Le titre de la page suit l'onglet affiché (U1, partie E).
+    await waitFor(() => expect(document.title).toBe('Übersicht · Übungskurs · ancrage'));
 
-    expect(document.title).toBe('Karteikarten · Übungskurs · ancrage');
-
-    ouvrir('planning');
-    await waitFor(() => expect(reduit()).toBe(false));
-    // Le titre de la page suit l'onglet affiché (U1, partie E) : sans planning, c'est l'aperçu.
-    expect(document.title).toBe('Übersicht · Übungskurs · ancrage');
-    expect(document.body.classList.contains('en-seance')).toBe(false);
     ouvrir('cartes');
-    await waitFor(() => expect(reduit()).toBe(true));
+    await screen.findByRole('button', { name: t.cartes_retourner });
+    await waitFor(() => expect(document.title).toBe('Karteikarten · Übungskurs · ancrage'));
+    // Une question à l'écran ne change rien à l'en-tête : la même classe, la même marque.
+    expect(document.querySelector('.cours')?.className).toBe('cours');
+    expect(document.body.classList.contains('dans-un-cours')).toBe(true);
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+    expect(screen.getByRole('tablist')).toBeTruthy();
+
+    // Hors du cours, l'en-tête de l'application revient.
+    unmount();
+    expect(document.body.classList.contains('dans-un-cours')).toBe(false);
+  });
+
+  it('sans_en_tete_de_cours_l_en_tete_de_l_application_reste', async () => {
+    // La marque suit l'en-tête du cours (U2-D1). Un cours qui ne s'ouvre pas, ou dont le droit est
+    // retiré, n'a pas cet en-tête : sans celui de l'application, il n'aurait plus de lien vers le
+    // compte.
+    vi.mocked(lireCours).mockRejectedValueOnce(new ErreurApi(404, 'introuvable'));
+    afficher();
+    expect(await screen.findByText(textes.fr.cours_introuvable)).toBeTruthy();
+    expect(document.body.classList.contains('dans-un-cours')).toBe(false);
+    cleanup();
+
+    // Le droit retiré pendant que le cours est ouvert : la marque tombe avec l'en-tête.
+    let finir: (etat: { etat: 'indisponible'; enAttente: number }) => void = () => {};
+    vi.mocked(synchroniserCours).mockReturnValueOnce(
+      new Promise((resoudre) => {
+        finir = resoudre;
+      }),
+    );
+    afficher();
+    await screen.findByRole('heading', { level: 1, name: 'Übungskurs' });
+    expect(document.body.classList.contains('dans-un-cours')).toBe(true);
+    finir({ etat: 'indisponible', enAttente: 0 });
+    expect(await screen.findByText(textes.fr.cours_introuvable)).toBeTruthy();
+    expect(document.body.classList.contains('dans-un-cours')).toBe(false);
   });
 
   it('etat_de_synchronisation_en_tete', async () => {
@@ -872,8 +901,8 @@ describe('EcranCours', () => {
   });
 
   it('synchro_calme_tant_que_rien_n_attend_la_personne', () => {
-    // En série, l'en-tête réduit tait l'état calme : il change à chaque réponse, et un texte qui
-    // va et vient ferait passer la ligne à deux. Ce qui attend la personne, lui, reste écrit.
+    // L'en-tête du cours tait l'état calme : il change à chaque réponse, et un texte qui va et
+    // vient ferait passer la ligne à deux. Ce qui attend la personne, lui, reste écrit.
     const calme = (
       enAttente: number,
       enCours = false,

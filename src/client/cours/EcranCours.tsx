@@ -43,7 +43,7 @@ import {
   listeLocale,
 } from '../stockage/cours-local.js';
 import { titreDePage, useTitreDePage } from '../titre-de-page.js';
-import { defilementPourVoir, placeDansLaBarre } from './barre-d-onglets.js';
+import { defilementPourVoir, placeDansLaBarre, suivreLeBord } from './barre-d-onglets.js';
 import {
   CLE_EXAMEN,
   CLE_SEANCE_IMPOSEE,
@@ -285,6 +285,9 @@ function CoursOuvert(props: {
   // L'onglet choisi, ramené dans la barre qui défile, par son seul défilement (R40) : ni
   // `scrollIntoView` ni `focus()`, le point de départ du clavier ne bouge pas.
   const barre = useRef<HTMLDivElement>(null);
+  // Le bord de la barre dit qu'elle continue (U2-D24). Posé avant le défilement vers l'onglet
+  // choisi, qui lit où la barre s'estompe.
+  useEffect(() => (barre.current ? suivreLeBord(barre.current) : undefined), []);
   useEffect(() => {
     const element = barre.current;
     const choisi = element?.querySelector<HTMLElement>('[aria-selected="true"]');

@@ -314,7 +314,7 @@ Plan maître : `.claude/plans/2026-12-27-lot-u2.md`
 - [x] Le lieu unique, ses six emplois, la taille et la marge de côté des listes d'un cours.
 - [x] Dans les nouveautés : le clavier ne corrige plus une réponse.
 - [x] `lint`, `types`, `duplication`, `test`, `build`, `e2e`, `e2e:mise-a-jour`.
-- [ ] Relire le diff contre les troisième et quatrième critères de la tranche C, U2-D20 et U2-D21,
+- [x] Relire le diff contre les troisième et quatrième critères de la tranche C, U2-D20 et U2-D21,
       par une autre session ; corriger ; la CI verte, puis la fusion.
 
 ### Tâche 4 : des textes de 12 px au moins (U2-D22, U2-D23)
@@ -335,26 +335,28 @@ Plan maître : `.claude/plans/2026-12-27-lot-u2.md`
       22 unités l'un de l'autre et les textes écrits dans un dessin, avant et après. La PR de
       contenu qui écarte les repères, au dépôt de données, relue sur le dessin rendu.
 - [ ] Dans les nouveautés : des compteurs et des numéros plus lisibles.
-- [ ] `lint`, `types`, `duplication`, `test`, `build`, `e2e`, `e2e:mise-a-jour`.
+- [x] `lint`, `types`, `duplication`, `test`, `build`, `e2e`, `e2e:mise-a-jour`.
 - [ ] Relire le diff contre le cinquième critère de la tranche C, U2-D22 et U2-D23, par une autre
       session ; corriger ; la CI verte, puis la fusion.
 
 ### Tâche 5 : le bord de la barre d'onglets (U2-D24)
 
-- [ ] Tests d'abord : `defilementPourVoir` arrête l'onglet à 24 px du côté où des onglets restent,
+- [x] Tests d'abord : `defilementPourVoir` arrête l'onglet à 24 px du côté où des onglets restent,
       au bord du côté où il n'en reste pas, et ne bouge pas un onglet déjà hors des bords
       estompés ; l'état du bord pour une barre au début, au milieu, à la fin, à un demi-pixel de
       chaque bout, et qui tient entière ; il suit le défilement, la taille de la barre, le nombre
-      d'onglets et l'arrivée des polices ; une barre partie n'écoute plus rien.
-- [ ] Bout en bout, à 360 × 640 : à l'arrivée, le bord droit est estompé et le gauche net ; le
-      dernier onglet ouvert, l'inverse ; un onglet du milieu ouvert par son adresse, puis par un
-      toucher : les deux bords estompés, et l'onglet choisi hors des 24 px de chacun ; un onglet
-      atteint au clavier : aucun masque, et son anneau entier ; à 1 400 px de large, la barre
-      déborde encore et son bord droit est estompé.
-- [ ] L'état du bord et le défilement dans `barre-d-onglets.ts`, leur emploi dans l'écran d'un
+      d'onglets, leur texte et l'arrivée des polices ; une barre partie n'écoute plus rien ; le
+      masque de la feuille de style a la largeur que compte le défilement.
+- [x] Bout en bout, à 360 × 640 : à l'arrivée, le bord droit est estompé et le gauche net ; le
+      dernier onglet ouvert, l'inverse ; un onglet du milieu ouvert par son adresse, puis des
+      onglets pris dans chaque bord ouverts par un toucher : les deux bords estompés, et l'onglet
+      choisi hors des 24 px de chacun ; un onglet atteint au clavier : aucun masque, et l'onglet
+      entier dans la barre ; à 1 400 px de large, la barre déborde encore et son bord droit est
+      estompé.
+- [x] L'état du bord et le défilement dans `barre-d-onglets.ts`, leur emploi dans l'écran d'un
       cours, le masque dans `styles.css`.
-- [ ] Dans les nouveautés : le bord de la barre d'onglets montre qu'elle continue.
-- [ ] `lint`, `types`, `duplication`, `test`, `build`, `e2e`, `e2e:mise-a-jour`.
+- [x] Dans les nouveautés : le bord de la barre d'onglets montre qu'elle continue.
+- [x] `lint`, `types`, `duplication`, `test`, `build`, `e2e`, `e2e:mise-a-jour`.
 - [ ] Relire le diff contre le sixième critère de la tranche C et U2-D24, par une autre session ;
       corriger ; la CI verte, puis la fusion.
 

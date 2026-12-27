@@ -139,12 +139,14 @@ export function peuplerLesComptes(base: Base, cours: string): string {
   comptes.ajouterMembre(groupe, alice);
   comptes.autoriser({ cours, sujet: { type: 'personne', id: alice } });
   comptes.autoriser({ cours, sujet: { type: 'groupe', id: groupe } });
-  comptes.creerSession({
-    personne: alice,
-    empreinte: 'empreinte-de-test',
-    appareil: 'Android',
-    expireLe: '2026-12-01T00:00:00.000Z',
-  });
+  // En SQL, sur les seules colonnes de la migration 0001 : le dépôt nomme aussi `revision`
+  // (migration 0005), qu'une base d'avant n'a pas.
+  base.sqlite
+    .prepare(
+      `insert into session (id, empreinte, personne, appareil, cree_le, utilise_le, expire_le)
+       values ('session-de-test', 'empreinte-de-test', ?, 'Android', ?, ?, '2026-12-01T00:00:00.000Z')`,
+    )
+    .run(alice, INSTANT.toISOString(), INSTANT.toISOString());
   comptes.ajouterPasskey({
     id: 'passkey-de-test',
     personne: alice,

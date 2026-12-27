@@ -1,6 +1,6 @@
 /*
  * L'administration, en français seulement (décision 2) : un sommaire, les personnes, les invitations,
- * les groupes, les droits sur les cours et les erreurs signalées, en tête s'il y en a (AD2-D4).
+ * les groupes, les droits sur les cours, l'utilisation (AD4) et les erreurs signalées, en tête s'il y en a (AD2-D4).
  * Réservée au propriétaire : pour une autre personne, les routes de l'API n'existent pas (404). Chaque section a son propre état d'échec (pour les
  * personnes, chaque fiche), affiché près de ses boutons ; après chaque changement, toutes les
  * données sont relues, comme au retour sur la page. La section des personnes est dans `AdminPersonnes.tsx`, celle des
@@ -11,6 +11,7 @@
  */
 import { type ComponentChildren, Fragment } from 'preact';
 import { useEffect, useRef } from 'preact/hooks';
+import type { Utilisation } from '../../domaine/utilisation.js';
 import { appeler, type CoursResume } from '../api.js';
 import { LienInterne, MessageErreur } from '../composants.js';
 import { useChargement } from '../contexte.js';
@@ -20,6 +21,7 @@ import { SectionGroupes } from './AdminGroupes.js';
 import { SectionInvitation } from './AdminInvitations.js';
 import { SectionPersonnes } from './AdminPersonnes.js';
 import { SectionSignalements } from './AdminSignalements.js';
+import { SectionUtilisation } from './AdminUtilisation.js';
 import {
   type Donnees,
   type Droit,
@@ -35,15 +37,17 @@ import {
 } from './admin-commun.js';
 
 async function charger(): Promise<Donnees> {
-  const [personnes, groupes, droits, cours, signalements, invitations] = await Promise.all([
-    appeler<Personne[]>('GET', '/api/admin/personnes'),
-    appeler<Groupe[]>('GET', '/api/admin/groupes'),
-    appeler<Droit[]>('GET', '/api/admin/autorisations'),
-    // Pour le propriétaire, la liste des cours est celle de tous les cours chargés.
-    appeler<CoursResume[]>('GET', '/api/cours'),
-    lireSignalements(),
-    lireSiConnue<InvitationEnAttente>('/api/admin/invitations'),
-  ]);
+  const [personnes, groupes, droits, cours, signalements, invitations, utilisation] =
+    await Promise.all([
+      appeler<Personne[]>('GET', '/api/admin/personnes'),
+      appeler<Groupe[]>('GET', '/api/admin/groupes'),
+      appeler<Droit[]>('GET', '/api/admin/autorisations'),
+      // Pour le propriétaire, la liste des cours est celle de tous les cours chargés.
+      appeler<CoursResume[]>('GET', '/api/cours'),
+      lireSignalements(),
+      lireSiConnue<InvitationEnAttente[]>('/api/admin/invitations'),
+      lireSiConnue<Utilisation>('/api/admin/utilisation'),
+    ]);
   return {
     personnes: distinguer(personnes),
     groupes,
@@ -51,6 +55,7 @@ async function charger(): Promise<Donnees> {
     cours,
     signalements,
     invitations,
+    utilisation,
   };
 }
 
@@ -117,6 +122,13 @@ function sectionsDe(props: PropsSection, signalementsEnTete: boolean): SectionAd
     },
     { id: 'titre-droits', titre: T.droits_titre, contenu: <SectionDroits {...props} /> },
   ];
+  if (donnees.utilisation !== undefined) {
+    autres.push({
+      id: 'titre-utilisation',
+      titre: T.utilisation_titre,
+      contenu: <SectionUtilisation donnees={donnees} utilisation={donnees.utilisation} />,
+    });
+  }
   return signalementsEnTete ? [signalements, ...autres] : [...autres, signalements];
 }
 

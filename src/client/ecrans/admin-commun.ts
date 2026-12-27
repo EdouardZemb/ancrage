@@ -5,6 +5,7 @@
 
 import { memeNom } from '../../domaine/nom-affiche.js';
 import type { Motif } from '../../domaine/signalements.js';
+import type { Utilisation } from '../../domaine/utilisation.js';
 import { appeler, type CoursResume, ErreurApi, type PasskeyEnregistree } from '../api.js';
 import { formaterDate } from '../composants.js';
 import { formater } from '../cours/textes-cours.js';
@@ -73,10 +74,10 @@ export interface ElementSignale {
   motifs: Partial<Record<Motif, number>>;
 }
 
-/** Une liste, ou `undefined` devant un serveur d'avant, qui n'a pas la route (ADR-0008, §3). */
-export async function lireSiConnue<T>(chemin: string): Promise<T[] | undefined> {
+/** La réponse, ou `undefined` devant un serveur d'avant, qui n'a pas la route (ADR-0008, §3). */
+export async function lireSiConnue<T>(chemin: string): Promise<T | undefined> {
   try {
-    return await appeler<T[]>('GET', chemin);
+    return await appeler<T>('GET', chemin);
   } catch (erreur) {
     if (erreur instanceof ErreurApi && erreur.statut === 404) return undefined;
     throw erreur;
@@ -85,7 +86,7 @@ export async function lireSiConnue<T>(chemin: string): Promise<T[] | undefined> 
 
 /** Les erreurs signalées ; aucune devant un serveur d'avant. */
 export async function lireSignalements(): Promise<ElementSignale[]> {
-  return (await lireSiConnue<ElementSignale>('/api/admin/signalements')) ?? [];
+  return (await lireSiConnue<ElementSignale[]>('/api/admin/signalements')) ?? [];
 }
 
 /**
@@ -130,6 +131,8 @@ export interface Donnees {
    * renommer ni supprimer un groupe, et l'écran ne l'offre pas.
    */
   invitations: InvitationEnAttente[] | undefined;
+  /** Absente devant un serveur d'avant le lot AD4 : la section ne se montre pas. */
+  utilisation: Utilisation | undefined;
 }
 
 export interface PropsSection {

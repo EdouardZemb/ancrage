@@ -6,6 +6,7 @@
  */
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/preact';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Utilisation } from '../../domaine/utilisation.js';
 import type { Moi, PasskeyEnregistree } from '../api.js';
 import { formaterDate } from '../composants.js';
 import { contexteAppDeTest, rendreDansLApp } from '../contexte.fixture.js';
@@ -54,6 +55,8 @@ interface FauxServeur {
   octroi: unknown;
   /** Les éléments signalés ; `undefined` pour un serveur d'avant, qui n'a pas la route. */
   signalements: ElementSignale[] | undefined;
+  /** Les chiffres ; `undefined` pour un serveur d'avant, qui n'a pas la route. */
+  utilisation: Utilisation | undefined;
   /** Les écritures reçues, dans l'ordre. */
   appels: string[];
   /** La suppression d'un compte répond 409 `proprietaire`, quelle que soit la personne. */
@@ -127,6 +130,9 @@ function repondre(url: string, methode: string, corps: unknown): Response {
     }
     serveur.signalements = serveur.signalements.filter(({ element }) => element !== sous);
     return new Response(null, { status: 204 });
+  }
+  if (ressource === 'utilisation' && serveur.utilisation !== undefined) {
+    return json(serveur.utilisation);
   }
   if (ressource !== 'personnes') return json({ erreur: 'introuvable' }, 404);
 
@@ -244,6 +250,7 @@ beforeEach(() => {
     invitations: [],
     octroi: undefined,
     signalements: [],
+    utilisation: undefined,
     appels: [],
     refuseLesComptes: false,
     echecs: new Set(),
@@ -1023,5 +1030,121 @@ describe('les erreurs signalées', () => {
     expect(await screen.findByText(T.signalements_aucun)).toBeTruthy();
     expect(await fiche('Lernende Test')).toBeTruthy();
     expect(screen.queryByRole('alert')).toBeNull();
+  });
+});
+
+describe('Utilisation (AD4)', () => {
+  const UTILISATION: Utilisation = {
+    aRelancer: [
+      { id: LERNENDE, raison: 'sans_activite' },
+      { id: 'p-supprimee', raison: 'sans_reponse' },
+    ],
+    cours: [
+      {
+        cours: COURS,
+        titre: 'Cours Test',
+        personnes: 9,
+        activite: [6, null, 0, 7],
+        ratees: [
+          {
+            unite: 'abcd1234:inverse',
+            fichier: 'essai/cartes/01.yaml',
+            texte: 'Une question inventée',
+            reponse: 'Sa réponse',
+            erreur: 62,
+            personnes: 8,
+          },
+        ],
+        etapes: [
+          { titre: 'Étape 2', enCours: true, personnes: 5, reussite: 71 },
+          { titre: 'Étape 1', enCours: false, personnes: null, reussite: null },
+        ],
+        fonctions: [
+          { fonction: 'cartes', personnes: 8 },
+          { fonction: 'examen', personnes: null },
+        ],
+      },
+    ],
+    versions: { aJour: 5, ancienne: null, inconnue: 0 },
+  };
+  /** Le texte de chaque ligne d'une liste nommée. */
+  const lignes = (nom: string) =>
+    within(screen.getByRole('list', { name: nom }))
+      .getAllByRole('listitem')
+      .map((ligne) => ligne.textContent);
+
+  it('l_utilisation_dit_les_chiffres_de_la_classe_et_masque_les_petits', async () => {
+    serveur.utilisation = UTILISATION;
+    serveur.invitations = [{ id: 'i1', expireLe: '2027-01-01', groupes: [], cours: [] }];
+    serveur.personnes[1] = {
+      ...serveur.personnes[1],
+      derniereActivite: '2026-12-01T08:00:00.000Z',
+    };
+    afficher();
+    await screen.findByRole('heading', { name: T.utilisation_titre });
+
+    expect(lignes(T.relance_titre)).toEqual([
+      `Lernende Test${T.relance_sans_activite.replace('{date}', formaterDate('2026-12-01T08:00:00.000Z', 'fr'))}`,
+    ]);
+    expect(screen.getByText(/^Invitations pas encore ouvertes : 1\./)).toBeTruthy();
+    expect(lignes(T.activite_titre)).toEqual([
+      '7 derniers jours6',
+      'il y a 1 semainemoins de 5',
+      'il y a 2 semaines0',
+      'il y a 3 semaines7',
+    ]);
+    expect(screen.getByText('commencée par 5 · 71 % de réponses justes')).toBeTruthy();
+    expect(screen.getByText('commencée par moins de 5')).toBeTruthy();
+    expect(screen.getByText(/62 % de réponses fausses, 8 personnes/)).toBeTruthy();
+    expect(lignes(T.fonctions_titre)).toEqual(['Cartes et quiz8', 'Examen d’essaimoins de 5']);
+    expect(lignes(T.versions_titre)).toEqual([
+      `${T.versions_aJour}5`,
+      `${T.versions_ancienne}moins de 5`,
+      `${T.versions_inconnue}0`,
+    ]);
+  });
+
+  it('une_relance_dit_pourquoi_selon_ce_que_l_on_sait_du_compte', async () => {
+    serveur.utilisation = {
+      ...UTILISATION,
+      aRelancer: [
+        { id: LERNENDE, raison: 'sans_activite' },
+        { id: 'p-muette', raison: 'sans_reponse' },
+      ],
+    };
+    serveur.personnes = [
+      { ...serveur.personnes[1], derniereActivite: null },
+      {
+        ...serveur.personnes[1],
+        id: 'p-muette',
+        nomAffiche: 'Muette Test',
+        creeLe: '2026-12-01T08:00:00.000Z',
+      },
+    ];
+    afficher();
+    await screen.findByRole('heading', { name: T.utilisation_titre });
+    const date = formaterDate('2026-12-01T08:00:00.000Z', 'fr');
+    expect(lignes(T.relance_titre)).toEqual([
+      `Lernende Test${T.relance_sans_appareil}`,
+      `Muette Test${T.relance_sans_reponse.replace('{date}', date)}`,
+    ]);
+  });
+
+  it('une_classe_de_moins_de_cinq_personnes_n_a_pas_de_chiffres', async () => {
+    serveur.utilisation = {
+      ...UTILISATION,
+      aRelancer: [],
+      cours: UTILISATION.cours.map((cours) => ({ ...cours, personnes: null })),
+    };
+    afficher();
+    await screen.findByText(T.utilisation_trop_peu);
+    expect(screen.getByText(T.relance_personne)).toBeTruthy();
+    expect(screen.queryByRole('list', { name: T.activite_titre })).toBeNull();
+  });
+
+  it('sans_la_route_la_section_ne_se_montre_pas', async () => {
+    afficher();
+    await screen.findByTestId('liste-personnes');
+    expect(screen.queryByRole('heading', { name: T.utilisation_titre })).toBeNull();
   });
 });

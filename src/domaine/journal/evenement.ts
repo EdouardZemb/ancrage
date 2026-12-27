@@ -22,12 +22,19 @@ import { estDateIso, horodatage, joursEntre } from './temps.js';
 export const VERSION_EVENEMENT = 1;
 
 /**
+ * Le mode d'une carte révisée à l'écoute (ADR-0019). Cette version l'accepte et ne l'émet pas encore :
+ * l'écoute range `retournee` jusqu'à la version suivante (invariant 8).
+ */
+export const MODE_ECOUTEE = 'ecoutee';
+
+/**
  * Le geste par lequel une réponse a été donnée (ADR-0013), et non l'onglet où elle l'a été :
  * `retournee` (carte retournée, jugée par la personne), `saisie` (réponse tapée, jugée par
  * l'application), `corrigee` (saisie jugée fausse, puis déclarée juste par la personne), `choix`
  * (une proposition parmi plusieurs), `assemblage` (tuiles d'un mot), `pointage` (un point touché
  * sur un dessin), `association` (appariement, classement), `montree` (réponse montrée puis jugée
- * par la personne), `lecture` (le bilan d'un texte). Ce sont les modes d'une révision.
+ * par la personne), `lecture` (le bilan d'un texte), `ecoutee` (carte entendue, jugée par la personne,
+ * ADR-0019). Ce sont les modes d'une révision.
  */
 export const MODES_DE_REVISION = [
   'retournee',
@@ -39,6 +46,7 @@ export const MODES_DE_REVISION = [
   'association',
   'montree',
   'lecture',
+  MODE_ECOUTEE,
 ] as const;
 
 /** Le mode d'une réponse de pré-test (ADR-0014) : un choix, donné avant d'avoir appris. */

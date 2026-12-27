@@ -55,6 +55,9 @@ export const session = sqliteTable('session', {
   cree_le: text('cree_le').notNull(),
   utilise_le: text('utilise_le').notNull(),
   expire_le: text('expire_le').notNull(),
+  // La révision du code que l'application de cet appareil a dite à sa dernière ouverture (AD4-D5) ;
+  // nulle tant qu'elle est trop ancienne pour la dire.
+  revision: text('revision'),
 });
 
 // Un lien à usage unique, identifié par l'empreinte de son jeton. Une invitation n'a pas de

@@ -820,6 +820,7 @@ describe('GET /api/moi/export', () => {
           creeLe: '2026-10-16T08:00:00.000Z',
           utiliseLe: '2026-10-16T08:00:00.000Z',
           expireLe: '2026-10-17T08:00:00.000Z',
+          revision: null,
         },
       ],
       ...contenu,

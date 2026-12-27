@@ -55,6 +55,7 @@
     "src/domaine/cours-perdus.ts",
     "src/domaine/nouveautes.ts",
     "src/domaine/signalements.ts",
+    "src/domaine/utilisation.ts",
     "src/serveur/comptes/export.ts",
     "src/serveur/comptes/purge.ts",
     "src/serveur/comptes/suppression.ts"

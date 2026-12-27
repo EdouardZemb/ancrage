@@ -38,8 +38,11 @@ Plan maître : `.claude/plans/2026-12-27-lot-u2.md`
   page, d'un bord à l'autre ; ses boutons tiennent dans la colonne de la page, au-dessus et à
   l'écart des marges de sécurité de l'appareil ; un bouton seul y prend la largeur, deux se la
   partagent. Ailleurs, la barre n'a pas de boîte : chaque bouton garde sa place, ses touches et son
-  rang dans l'ordre du focus. Une question ne rend qu'une barre à la fois. Restent hors de la
-  barre : une liste de propositions, qui suit sa carte ; « Meine Antwort war auch richtig », qui
+  rang dans l'ordre du focus. Il en va de même tant que l'encart des nouveautés est ouvert : la
+  page est retenue en haut, son champ sans le focus (U2-D3), et le début de l'onglet se voit sous
+  l'encart (U2-D2) ; l'encart refermé, la barre va au bas de l'écran. Une question ne rend qu'une
+  barre à la fois. Restent hors de la barre : une liste de propositions, qui suit sa carte ;
+  « Meine Antwort war auch richtig », qui
   reste dans son verdict ; le signalement et la ligne des touches, qui suivent la question dans la
   page ; les écrans de fin d'une série et du pré-test, qui ne sont pas une question ; une fiche,
   dont l'écran porte plusieurs « Prüfen », et l'examen, dont l'écran est celui du lot U3.
@@ -244,9 +247,11 @@ Plan maître : `.claude/plans/2026-12-27-lot-u2.md`
 - La barre (U2-D13) — un lecteur d'écran, pour qui la suite est décrite par le verdict — les
   attributs des boutons ne changent pas ; les tests de `Verdict` passent tels quels.
 - La barre (U2-D13) — l'encart des nouveautés, qui promet le début de l'onglet sous lui à
-  360 × 640 (U2-D2), quand la question a une barre dès l'arrivée — `encartSousLaBarreDOnglets`
-  retranche la hauteur de la barre : le début de l'onglet se voit entre l'encart et elle ; le
-  parcours des nouveautés, sur un exercice à saisir.
+  360 × 640 (U2-D2), quand la question a une barre dès l'arrivée — tant que l'encart est ouvert,
+  la barre reste sans boîte, à sa place dans la page : mesuré à 360 × 640 sur un exercice à saisir,
+  l'encart, le début de l'onglet et une barre fixée ne tiennent pas ensemble, il manque 57 px ;
+  `encartSousLaBarreDOnglets` lit que la barre est sans boîte, et le parcours des nouveautés la lit
+  au bas de l'écran une fois l'encart refermé.
 - La place gardée (U2-D14) — les autres écrans, sans barre — la marge du bas de la page y est celle
   d'aujourd'hui ; un test la lit après le départ d'une question.
 - La place gardée (U2-D14) — la bande « TEST » du staging, dont le relais pose la marge de
@@ -309,21 +314,21 @@ Plan maître : `.claude/plans/2026-12-27-lot-u2.md`
 
 ### Tâche 3 : la barre de réponse, sa place gardée et le second toucher (U2-D13, U2-D14, U2-D15)
 
-- [ ] Tests d'abord, par question (`QuestionCarte`, `QuestionDExercice`, `QuestionDeSchema`,
+- [x] Tests d'abord, par question (`QuestionCarte`, `QuestionDExercice`, `QuestionDeSchema`,
       `QuestionAChoix`, `QuestionMot`), dans l'écoute et dans le bilan d'un texte : les boutons de
       U2-D13 sont dans la barre, et seulement eux (ni « Meine Antwort war auch richtig », ni le
       signalement, ni une proposition) ; l'ordre du document et les attributs des boutons sont ceux
       d'aujourd'hui ; « Prüfen » reste dans son formulaire ; une question ne rend qu'une barre ; une
       tâche de fiche, l'examen, la fin d'une série et celle du pré-test n'en rendent pas.
-- [ ] Tests d'abord, pour la place gardée : la hauteur lue arrive sur la racine de la page dès le
+- [x] Tests d'abord, pour la place gardée : la hauteur lue arrive sur la racine de la page dès le
       rendu de la barre, suit un changement de hauteur, ne retombe pas quand une barre en remplace
       une autre ni entre une carte retournée et la suivante, et s'en va avec la question.
-- [ ] Tests d'abord, pour le second toucher : la barre porte la marque qui la rend sourde quand son
+- [x] Tests d'abord, pour le second toucher : la barre porte la marque qui la rend sourde quand son
       contenu change, et la perd après 400 ms ; deux touches du clavier de suite comptent.
-- [ ] La barre, commune, dans `src/client/cours/composants-cours.tsx` ; ses règles dans
+- [x] La barre, commune, dans `src/client/cours/composants-cours.tsx` ; ses règles dans
       `styles.css`, sous la règle de l'écran tactile ; la marge du bas de la page et sa marge de
       défilement du bas.
-- [ ] Bout en bout, sur une variante écrite de l'exemple, à 360 × 640 et à 320 × 568, en allemand et
+- [x] Bout en bout, sur une variante écrite de l'exemple, à 360 × 640 et à 320 × 568, en allemand et
       en français : d'une carte courte à une carte longue, le bas de la paire ne bouge pas, et il
       est au bas de l'écran ; « Prüfen », puis la suite, y sont aussi, dans la séance, les cartes,
       un exercice à saisir, un schéma, un mot, l'écoute et le bilan d'un texte ; la barre va d'un
@@ -331,20 +336,21 @@ Plan maître : `.claude/plans/2026-12-27-lot-u2.md`
       fin de la page, signalement ouvert, se lit au-dessus de la barre, texte doublé compris, et la
       barre ne dépasse pas la moitié de l'écran ; la carte ne saute pas d'une carte retournée à la
       suivante ; rien ne défile de côté.
-- [ ] Bout en bout, le second toucher : deux touchers aux mêmes coordonnées sur « Prüfen » laissent
+- [x] Bout en bout, le second toucher : deux touchers aux mêmes coordonnées sur « Prüfen » laissent
       le verdict à l'écran ; deux sur « Weiter » ne jugent pas la saisie vide de la question
       suivante ; un toucher après le délai compte.
-- [ ] Bout en bout, la hauteur de l'écran réduite à ce que laisse un clavier, le focus rendu au
+- [x] Bout en bout, la hauteur de l'écran réduite à ce que laisse un clavier, le focus rendu au
       champ : le champ d'une carte à saisir et celui d'un exercice sont visibles au-dessus de la
       barre, et la barre est au bas de l'écran.
-- [ ] Bout en bout, sans écran tactile, à 1 280 px : les boutons sont à leur place d'aujourd'hui, et
+- [x] Bout en bout, sans écran tactile, à 1 280 px : les boutons sont à leur place d'aujourd'hui, et
       la marge du bas de la page aussi.
-- [ ] `blocEtBoutonDansLEcran` garde ses deux formes, et `encartSousLaBarreDOnglets` retranche la
-      barre.
-- [ ] Mesurer à l'atelier, sur le cours de l'instance, sans rien en citer : la hauteur de la barre
+- [x] `blocEtBoutonDansLEcran` garde ses deux formes, et `encartSousLaBarreDOnglets` lit que la
+      barre est sans boîte tant que l'encart est ouvert ; le parcours des nouveautés la lit au bas
+      de l'écran une fois l'encart refermé.
+- [x] Mesurer à l'atelier, sur le cours de l'instance, sans rien en citer : la hauteur de la barre
       à 360 px, en allemand et en français, et la plus haute. Les chiffres vont dans la PR.
-- [ ] Une ligne des nouveautés, dans les deux langues.
-- [ ] `lint`, `types`, `duplication`, `test`, `build`, `e2e`, `e2e:mise-a-jour`.
+- [x] Une ligne des nouveautés, dans les deux langues.
+- [x] `lint`, `types`, `duplication`, `test`, `build`, `e2e`, `e2e:mise-a-jour`.
 - [ ] Relire le diff contre le deuxième, le troisième, le quatrième et le sixième critères de la
       tranche B, U2-D13, U2-D14 et U2-D15, par une autre session ; corriger ; la CI verte, puis la
       fusion.

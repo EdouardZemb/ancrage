@@ -254,7 +254,7 @@ const SURDITE_DE_LA_BARRE_MS = 400;
  * avancer une question. Sur un écran tactile sans souris, la feuille de style la fixe au bas de
  * l'écran ; ailleurs elle n'a pas de boîte, et rien ne change. Tant que l'encart des nouveautés est
  * ouvert, elle ne porte pas la marque `au-bas` et reste à sa place dans la page : le début de
- * l'onglet se voit sous l'encart (U2-D2), et la question n'attend pas encore de réponse (U2-D3).
+ * l'onglet se voit sous l'encart (U2-D2), sur une page retenue en haut (U2-D3).
  *
  * La page lui garde sa place (U2-D14) : sa hauteur, lue dès son rendu puis à chaque changement, va
  * sur la racine de la page, d'où la feuille de style la reporte sur la marge du bas. La barre qui

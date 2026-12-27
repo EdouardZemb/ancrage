@@ -727,8 +727,8 @@ contrôle la clé et ne la montre pas.
 - Écrire d'un coup les questions d'une notion : un niveau ajouté plus tard, sous un niveau déjà réussi, se
   redemande. Une question ajoutée à une notion sue depuis longtemps avance son prochain rendez-vous.
 
-**Un cours monté ne reçoit `questions` qu'à partir de la version qui suit la première étiquette posée
-après la `v0.31.0`** : les schémas sont stricts, et l'image précédente la refuserait (invariant 8). Le
+**Un cours monté ne reçoit `questions` qu'à partir de la version qui suit la première étiquette qui porte
+le calcul du niveau** : les schémas sont stricts, et l'image précédente la refuserait (invariant 8). Le
 cours d'exemple, qui est dans l'image, l'écrit.
 
 ### Dérogation de diffusion
@@ -781,7 +781,8 @@ La liste imprimable de ces éléments, pour la relecture sur papier, se génère
 - Un élément qui a un `id` peut surcharger ce statut par `statut` (et `verifie_le`) : les cartes,
   les morphèmes, les mots, les textes annotés, les exercices et les éléments des tâches d'une
   feuille (paires, éléments à classer, questions, affirmations, phrases et mots). Les jetons, les
-  questions d'un texte annoté et les points de schéma héritent toujours de leur parent.
+  questions d'un texte annoté, celles d'une carte et les points de schéma héritent toujours de leur
+  parent.
 - Les tâches d'une feuille n'ont pas de statut, et la clé y est refusée : leurs éléments prennent
   directement celui de la feuille.
 - `vérifié` exige `verifie_le`, une date `AAAA-MM-JJ` qui existe. `verifie_le` est interdit sans

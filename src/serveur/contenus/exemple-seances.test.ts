@@ -6,6 +6,7 @@ import { ongletsDuCours, preparerCours } from '../../domaine/cours/prepare.js';
 import { coursServiUtilisable, memoireDuCours } from '../../domaine/cours/servi.js';
 import { hasardDeterministe } from '../../domaine/hasard.js';
 import { ajouterJours } from '../../domaine/journal/temps.js';
+import { NIVEAUX_HAUTS } from '../../domaine/niveaux.js';
 import { statistiquesDeChapitre } from '../../domaine/progression/statistiques.js';
 import { construireSeance, unitesDuChoix } from '../../domaine/seances/cartes.js';
 import { choisirExercice } from '../../domaine/seances/exercices.js';
@@ -21,7 +22,7 @@ import { optionsQcm, questionDeQuiz } from '../../domaine/seances/quiz.js';
 import { tacheDeSchema } from '../../domaine/seances/schemas.js';
 import { etapesDuSemestre, modulesDesPosables } from '../../domaine/seances/semestre.js';
 import { jetonsDuModule, optionsDeJeton, optionsDeQuestion } from '../../domaine/seances/textes.js';
-import { coursDExempleServi } from './exemple.disque.fixture.js';
+import { coursDExemple, coursDExempleServi } from './exemple.disque.fixture.js';
 
 /*
  * Les tirages des séances sur un cours entier, lu sur le disque : le cours d'exemple,
@@ -36,6 +37,17 @@ const GRAINES = [4242, 1, 99];
 const prepare = preparerCours(coursDExempleServi());
 
 const jetonsDuCours = prepare.textes === undefined ? [] : jetonsDuModule(prepare.textes);
+
+describe("cours d'exemple : les niveaux d'une notion (N3)", () => {
+  it('une_notion_a_les_quatre_niveaux_et_une_autre_en_saute_un', () => {
+    const cartes = coursDExemple().modules.flatMap((m) => (m.type === 'cartes' ? m.cartes : []));
+    const niveaux = cartes.flatMap(({ questions }) =>
+      questions === undefined ? [] : [questions.map(({ niveau }) => niveau)],
+    );
+    expect(niveaux).toContainEqual([...NIVEAUX_HAUTS]);
+    expect(niveaux).toContainEqual(['discerner', 'transferer']);
+  });
+});
 
 describe("cours d'exemple : cours préparé", () => {
   it('cours_prepare_a_tous_les_modules', () => {

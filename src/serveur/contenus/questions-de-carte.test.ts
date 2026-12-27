@@ -12,6 +12,7 @@ const PROTO = '4g84caqa';
 const KONTRA = 'rzbyrqna';
 const Q1 = 'aa1111aa';
 const Q2 = 'bb2222bb';
+const Q3 = 'ee5555ee';
 
 const DISCERNER = {
   id: Q1,
@@ -28,6 +29,13 @@ const EXPLIQUER = {
   emploie: [KONTRA],
 };
 
+const TRANSFERER = {
+  id: Q3,
+  niveau: 'transferer',
+  question: 'Wie nennst du ein ganz neues Muster?',
+  points: ['Man sucht die Vorsilbe', 'Man setzt sie vor das Wort'],
+};
+
 /** L'exemple, dont la carte « proto- » porte ces questions, écrites telles quelles. */
 function avecQuestions(questions: unknown): Map<string, string> {
   const fichiers = exempleDeCours();
@@ -37,7 +45,7 @@ function avecQuestions(questions: unknown): Map<string, string> {
     'verso: "erfunden, nur zur Übung"',
     `verso: "erfunden, nur zur Übung"\n    questions: ${JSON.stringify(questions)}`,
   );
-  const ids = [Q1, Q2].filter((id) => JSON.stringify(questions).includes(`"id":"${id}"`));
+  const ids = [Q1, Q2, Q3].filter((id) => JSON.stringify(questions).includes(`"id":"${id}"`));
   return modifier(fichiers, 'ids.lock', 'j5by5stz\n', `${['j5by5stz', ...ids].join('\n')}\n`);
 }
 
@@ -55,10 +63,14 @@ function lu(questions: unknown) {
 const INCONNUE = 'Ce terme ne désigne aucune carte de ce cours.';
 
 it('une_carte_porte_des_questions_recopiees_dans_le_modele', () => {
-  const cartes = lu([DISCERNER, EXPLIQUER]).modules.flatMap((m) =>
+  const cartes = lu([DISCERNER, EXPLIQUER, TRANSFERER]).modules.flatMap((m) =>
     m.type === 'cartes' ? m.cartes : [],
   );
-  expect(cartes.find(({ id }) => id === PROTO)?.questions).toEqual([DISCERNER, EXPLIQUER]);
+  expect(cartes.find(({ id }) => id === PROTO)?.questions).toEqual([
+    DISCERNER,
+    EXPLIQUER,
+    TRANSFERER,
+  ]);
   expect(cartes.find(({ id }) => id === KONTRA)).not.toHaveProperty('questions');
 });
 
@@ -84,6 +96,23 @@ it('une_question_mal_formee_est_refusee', () => {
   expect(refus([{ ...DISCERNER, question: ' Bord' }])).toEqual([
     'Q[0].question Le texte commence ou finit par un espace.',
   ]);
+  expect(refus([{ ...DISCERNER, aide: 'x'.repeat(300) }])).toEqual([]);
+  expect(refus([{ ...DISCERNER, aide: 'x'.repeat(301) }])).toEqual([
+    "Q[0].aide L'aide dépasse 300 caractères.",
+  ]);
+  expect(refus([{ ...EXPLIQUER, emploie: [] }])).toEqual(['Q[0].emploie La liste est vide.']);
+  const { niveau: _niveau, ...sansNiveau } = DISCERNER;
+  expect(refus([sansNiveau])).toEqual(['Q[0].niveau Champ obligatoire absent.']);
+  expect(refus(['x'])).toEqual(['Q[0] Attendu des clés et leurs valeurs, trouvé un texte.']);
+});
+
+it('une_erreur_dit_le_rang_de_sa_question', () => {
+  const seconde = { ...EXPLIQUER, points: ['Eins', 'eins'], emploie: [PROTO] };
+  expect(refus([DISCERNER, seconde])).toEqual([
+    'Q[1].points Points en double.',
+    "Q[1].emploie[0] Une carte ne peut pas s'employer elle-même.",
+  ]);
+  expect(refus([DISCERNER, { ...EXPLIQUER, id: Q1 }])[0]).toMatch(/^Q\[1\]\.id Identifiant/);
 });
 
 it('l_identifiant_d_une_question_est_unique_et_tenu_par_ids_lock', () => {
@@ -131,14 +160,14 @@ it('elle_se_signale_par_son_propre_identifiant', () => {
 });
 
 it('la_liste_a_relire_la_donne_avec_sa_carte', () => {
-  const cours = lu([DISCERNER, EXPLIQUER]);
+  const cours = lu([DISCERNER, EXPLIQUER, TRANSFERER]);
   for (const module of cours.modules) {
     if (module.type === 'cartes') for (const carte of module.cartes) carte.statut = 'à vérifier';
   }
   const champs = listeAVerifier(cours)
     .flatMap(({ elements }) => elements)
     .find(({ id }) => id === PROTO)?.champs;
-  expect(champs?.slice(-2)).toEqual([
+  expect(champs?.slice(-3)).toEqual([
     { libelle: 'Unterscheiden', valeur: [DISCERNER.question, `– ${DISCERNER.reponse}`] },
     {
       libelle: 'Erklären',
@@ -148,13 +177,18 @@ it('la_liste_a_relire_la_donne_avec_sa_carte', () => {
         `Merkhilfe: ${EXPLIQUER.aide}`,
       ],
     },
+    {
+      libelle: 'Übertragen',
+      valeur: [TRANSFERER.question, ...TRANSFERER.points.map((point) => `– ${point}`)],
+    },
   ]);
 });
 
 it('l_instantane_la_porte_et_reste_celui_d_avant_sans_question', () => {
-  expect(calculerReference(lu([DISCERNER, EXPLIQUER])).questions).toEqual([
+  expect(calculerReference(lu([DISCERNER, EXPLIQUER, TRANSFERER])).questions).toEqual([
     { carte: PROTO, ...DISCERNER },
     { carte: PROTO, ...EXPLIQUER },
+    { carte: PROTO, ...TRANSFERER },
   ]);
   const { cours } = analyserContenus(exempleDeCours());
   expect(calculerReference(cours[0])).not.toHaveProperty('questions');

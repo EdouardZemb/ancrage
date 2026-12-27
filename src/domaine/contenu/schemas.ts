@@ -131,7 +131,15 @@ const questionDeCarte = z.discriminatedUnion(
         .min(POINTS_MINIMUM, { error: `Attendu au moins ${POINTS_MINIMUM} points.` }),
     }),
   ],
-  { error: 'Niveau inconnu : attendu « discerner », « expliquer » ou « transferer ».' },
+  {
+    // Zod passe aussi ici ce qui n'est pas un objet, que son type ne dit pas : `enFrancais` le dit.
+    error: ({ code, input }) => {
+      if ((code as string) === 'invalid_type') return undefined;
+      return (input as { niveau?: unknown }).niveau === undefined
+        ? 'Champ obligatoire absent.'
+        : 'Niveau inconnu : attendu « discerner », « expliquer » ou « transferer ».';
+    },
+  },
 );
 
 const carte = z

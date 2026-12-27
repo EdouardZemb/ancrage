@@ -10,8 +10,8 @@ import type { Cours, Etat, Module, Statut } from './modele.js';
 
 /**
  * Les éléments qui portent un statut dans un module. Les points d'un schéma, les jetons et les
- * questions d'un texte n'en ont pas : ils prennent celui de leur parent, que le schéma ou le texte
- * porte déjà. Le schéma est son propre élément : son statut vaut pour tout le dessin. Les tâches
+ * questions d'un texte, les questions d'une carte n'en ont pas : ils prennent celui de leur parent, que le schéma, le texte ou
+ * la carte porte déjà. Le schéma est son propre élément : son statut vaut pour tout le dessin. Les tâches
  * d'une feuille n'ont pas de statut : chacun de leurs éléments a le sien (F1-D2). `undefined` pour un
  * module sans statut.
  */

@@ -260,22 +260,22 @@ Plan maître : `.claude/plans/2026-12-27-lot-u2.md`
 ### Tâche 2 : la ligne qui ouvre, dans l'aperçu, les fiches et la recherche (U2-D4, U2-D5)
 
 - [ ] Avant le code : faire accepter l'écart d'une fiche faite, dont la ligne ouvre « Ergebnis ».
-- [ ] Tests d'abord : dans chaque liste, la ligne a un bouton d'ouverture à son nom d'aujourd'hui,
+- [x] Tests d'abord : dans chaque liste, la ligne a un bouton d'ouverture à son nom d'aujourd'hui,
       qui ouvre ce qu'ouvrait le bouton plein ; une fiche aux saisies non lues reste éteinte ; une
       fiche corrigée ouvre ce que dit U2-D4 pour chaque état, et ses autres boutons sont discrets ;
       dans les fiches, le bouton plein est sur la première fiche à remplir non rendue, et nulle part
       quand toutes le sont ; dans l'aperçu et la recherche, aucun bouton plein.
-- [ ] Le bouton d'ouverture, commun aux listes, dans `src/client/cours/composants-cours.tsx` : le
+- [x] Le bouton d'ouverture, commun aux listes, dans `src/client/cours/composants-cours.tsx` : le
       signe sous une classe neuve, ou le mot quand il est le bouton plein de l'écran ; sa zone étirée
       sur la ligne ; les autres boutons d'une ligne remontés au-dessus d'elle.
-- [ ] L'employer dans `Apercu.tsx`, `Feuilles.tsx` et `Recherche.tsx`, la zone étirée sous
+- [x] L'employer dans `Apercu.tsx`, `Feuilles.tsx` et `Recherche.tsx`, la zone étirée sous
       `.recherche` pour celle-ci.
-- [ ] Bout en bout, à 360 et à 320 px, en allemand et en français : toucher le titre d'un chapitre
+- [x] Bout en bout, à 360 et à 320 px, en allemand et en français : toucher le titre d'un chapitre
       ouvre ses cartes ; toucher le titre d'une fiche l'ouvre, et un bouton secondaire d'une fiche
       corrigée ouvre le sien ; un résultat de recherche s'ouvre par sa ligne ; aucun défilement
       horizontal sur ces trois écrans ; dans l'onglet, au plus un bouton plein.
-- [ ] Une ligne des nouveautés, dans les deux langues, dans la dernière entrée pas encore publiée.
-- [ ] `lint`, `types`, `duplication`, `test`, `build`, `e2e`, `e2e:mise-a-jour`.
+- [x] Une ligne des nouveautés, dans les deux langues, dans la dernière entrée pas encore publiée.
+- [x] `lint`, `types`, `duplication`, `test`, `build`, `e2e`, `e2e:mise-a-jour`.
 - [ ] Relire le diff contre les deux premiers critères de la tranche A et contre U2-D4 et U2-D5, par
       une autre session ; corriger ; la CI verte, puis la fusion.
 
@@ -338,7 +338,7 @@ Plan maître : `.claude/plans/2026-12-27-lot-u2.md`
       un mot seul sur sa ligne, et rien ne défile de côté ; dans la barre de la séance, au-dessus de
       la question, aucun bouton plein, et le bouton de l'écoute est sans fond.
 - [x] `lint`, `types`, `duplication`, `test`, `build`, `e2e`, `e2e:mise-a-jour`.
-- [ ] Relire le diff contre le sixième critère de la tranche A, le second critère ajouté, et U2-D10
+- [x] Relire le diff contre le sixième critère de la tranche A, le second critère ajouté, et U2-D10
       et U2-D12, par une autre session ; corriger ; la CI verte, puis la fusion.
 
 ### Tâche 6 : des options à la même police, dans le compte et la notice (U2-D11)
@@ -352,7 +352,7 @@ Plan maître : `.claude/plans/2026-12-27-lot-u2.md`
       sur une ligne, à la même police et à la même taille, choisies ou non, sans défilement de côté ;
       l'invitation garde ses boutons radio.
 - [x] `lint`, `types`, `duplication`, `test`, `build`, `e2e`, `e2e:mise-a-jour`.
-- [ ] Relire le diff contre le septième critère de la tranche A, le second critère ajouté, et U2-D11,
+- [x] Relire le diff contre le septième critère de la tranche A, le second critère ajouté, et U2-D11,
       par une autre session ; corriger ; la CI verte, puis la fusion.
 
 ### Tâche 7 : l'essai sur le staging

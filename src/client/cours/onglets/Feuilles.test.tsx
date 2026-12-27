@@ -142,6 +142,13 @@ function score(ligne: HTMLElement): string {
   return ligne.querySelector('.meta')?.textContent ?? '';
 }
 
+/** Les noms des boutons d'une ligne : celui du signe d'ouverture est son `aria-label` (U2-D4). */
+function noms(ligne: HTMLElement): (string | null)[] {
+  return within(ligne)
+    .getAllByRole('button')
+    .map((b) => b.getAttribute('aria-label') ?? b.textContent);
+}
+
 function bouton(ligne: HTMLElement, libelle: string): HTMLElement | null {
   return within(ligne).queryByRole('button', { name: libelle });
 }
@@ -560,10 +567,10 @@ describe('Feuilles', () => {
     ] as [string, boolean][][]) {
       rendreDansUnCoursVivant(<Feuilles />, contexteDe(...reponses));
       const [unit2] = lignes();
-      expect(bouton(unit2, t.feuilles_ergebnis)).toBeTruthy();
-      expect(bouton(unit2, t.feuilles_ergebnis)?.className).toBe('ghost');
-      const boutons = within(unit2).getAllByRole('button');
-      expect(boutons[boutons.length - 1]?.textContent).toBe(t.feuilles_ergebnis);
+      // Entamée, « Ergebnis » est le dernier bouton discret ; faite, c'est la ligne qui l'ouvre.
+      const faite = reponses.length === 3;
+      expect(bouton(unit2, t.feuilles_ergebnis)?.className).toBe(faite ? 'ouvre' : 'ghost');
+      expect(noms(unit2).indexOf(t.feuilles_ergebnis)).toBe(faite ? 0 : noms(unit2).length - 1);
       cleanup();
     }
   });
@@ -756,8 +763,9 @@ describe('Feuilles', () => {
     expect(bouton(unit2, t.feuilles_bearbeiten)).toBeNull();
     expect(bouton(unit2, t.feuilles_weitermachen)).toBeNull();
     expect(bouton(unit2, t.feuilles_fehler)).toBeNull();
-    // « Neu beginnen » est alors le bouton principal.
-    expect(bouton(unit2, t.feuilles_neu_beginnen)?.className).toBe('small-btn');
+    // La ligne d'une fiche faite ouvre son résultat ; « Neu beginnen » est un bouton discret (U2-D4).
+    expect(bouton(unit2, t.feuilles_ergebnis)?.className).toBe('ouvre');
+    expect(bouton(unit2, t.feuilles_neu_beginnen)?.className).toBe('ghost');
 
     ouvrirLaUnit2(t.feuilles_neu_beginnen);
 
@@ -1156,11 +1164,7 @@ describe('Feuilles', () => {
       expect(unit2.textContent).toContain('Unit 2 – Übungsblatt');
       expect(unit1.textContent).toContain('Unit 1 – Übungsblatt');
       expect(score(unit1)).toBe(t.feuilles_vor_der_korrektur);
-      expect(
-        within(unit1)
-          .getAllByRole('button')
-          .map((b) => b.textContent),
-      ).toEqual([attendu]);
+      expect(noms(unit1)).toEqual([attendu]);
       expect(unit1.querySelector('.bar')).toBeNull();
       cleanup();
     }
@@ -1237,16 +1241,89 @@ describe('Feuilles', () => {
     expect(bouton(unit2, t.feuilles_fehler)).toBeTruthy();
   });
 
+  it('le_bouton_plein_est_sur_la_premiere_fiche_a_remplir_non_rendue', () => {
+    // U2-D5 : un seul bouton plein, celui de la suite ; les autres lignes s'ouvrent par leur signe.
+    const cours = coursAvecDeuxFeuilles();
+    const classes = () =>
+      lignes().map((ligne) => within(ligne).getAllByRole('button')[0].className);
+    const rendue = (...ids: string[]) =>
+      new Map(ids.map((id) => [id, { rendue: true, elements: {} }]));
+
+    // Aucune rendue : la première de la liste, la Unit 2.
+    rendreDansLeCours(<Feuilles />, contexteDeTest({ cours }));
+    expect(classes()).toEqual(['small-btn ouvre', 'ouvre']);
+    expect(lignes().map((ligne) => noms(ligne)[0])).toEqual([
+      t.feuilles_ausfuellen,
+      t.feuilles_ausfuellen,
+    ]);
+    cleanup();
+
+    // La Unit 2 rendue : le bouton plein passe à la Unit 1.
+    rendreDansLeCours(<Feuilles />, contexteDeTest({ cours, saisies: rendue('fe000002') }));
+    expect(classes()).toEqual(['ouvre', 'small-btn ouvre']);
+    cleanup();
+
+    // Toutes rendues : aucun bouton plein, et chaque ligne s'ouvre encore.
+    rendreDansLeCours(<Feuilles />, contexteDeTest({ cours, saisies: FICHES_RENDUES }));
+    expect(classes()).toEqual(['ouvre', 'ouvre']);
+    expect(document.querySelectorAll('.small-btn')).toHaveLength(0);
+  });
+
+  it('la_ligne_d_une_fiche_corrigee_ouvre_selon_son_etat_et_ses_autres_boutons_sont_discrets', () => {
+    // U2-D4 : neuve, « Bearbeiten » ; entamée, « Weitermachen » ; faite, « Ergebnis ».
+    const etats: [[string, boolean][], string, string[]][] = [
+      [[], t.feuilles_bearbeiten, []],
+      [
+        [['fb000021', true]],
+        t.feuilles_weitermachen,
+        [t.feuilles_neu_beginnen, t.feuilles_ergebnis],
+      ],
+      [
+        [
+          ['fb000021', true],
+          ['fb000022', true],
+          ['fb000023', false],
+        ],
+        t.feuilles_ergebnis,
+        [t.feuilles_neu_beginnen, t.feuilles_fehler],
+      ],
+    ];
+    for (const [reponses, ouverture, autres] of etats) {
+      rendreDansUnCoursVivant(<Feuilles />, contexteDe(...reponses));
+      const [unit2] = lignes();
+      const [premier, ...suite] = within(unit2).getAllByRole('button');
+      // Le bouton d'ouverture vient d'abord, pour le clavier ; les autres sont discrets.
+      expect(premier.className).toBe('ouvre');
+      expect(noms(unit2)).toEqual([ouverture, ...autres]);
+      expect(suite.map((b) => b.className)).toEqual(autres.map(() => 'ghost'));
+      cleanup();
+    }
+  });
+
+  it('la_ligne_d_une_fiche_faite_ouvre_son_resultat', () => {
+    rendreDansUnCoursVivant(
+      <Feuilles />,
+      contexteDe(['fb000021', true], ['fb000022', true], ['fb000023', true]),
+    );
+
+    ouvrirLaUnit2(t.feuilles_ergebnis);
+
+    // Le résultat, pas un déroulé qui recommence.
+    expect(document.querySelectorAll('.resultats li')).toHaveLength(3);
+    expect(screen.queryByText(/Schritt 1 von/)).toBeNull();
+
+    // Au retour, le focus revient sur le bouton d'ouverture de la ligne.
+    fireEvent.click(screen.getAllByRole('button', { name: t.feuilles_zurueck })[0] as HTMLElement);
+    expect(document.activeElement).toBe(bouton(lignes()[0], t.feuilles_ergebnis));
+    expect(document.activeElement?.className).toBe('ouvre');
+  });
+
   it('une_fiche_corrigee_jamais_commencee_ne_montre_ni_score_ni_correction', () => {
     rendreDansLeCours(<Feuilles />, contexteDeTest({ cours: coursAvecDeuxFeuilles() }));
     for (const ligne of lignes()) {
       expect(score(ligne)).toBe(t.feuilles_nicht_abgegeben);
       expect(ligne.querySelector('.bar')).toBeNull();
-      expect(
-        within(ligne)
-          .getAllByRole('button')
-          .map((b) => b.textContent),
-      ).toEqual([t.feuilles_ausfuellen]);
+      expect(noms(ligne)).toEqual([t.feuilles_ausfuellen]);
     }
     cleanup();
 

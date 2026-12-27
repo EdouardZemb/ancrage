@@ -18,7 +18,7 @@ import { examensPasses, reponsesParJour, serie } from '../../../domaine/progress
 import { reussis, statistiquesDeChapitre } from '../../../domaine/progression/statistiques.js';
 import { unitesDuChoix } from '../../../domaine/seances/cartes.js';
 import { duesDuJour, posablesDuCours, sansLesEcartes } from '../../../domaine/seances/heute.js';
-import { Avancement, Barre, COULEUR_DES_BOITES, enGras } from '../composants-cours.js';
+import { Avancement, Barre, COULEUR_DES_BOITES, enGras, Ouvrir } from '../composants-cours.js';
 import { useCours } from '../contexte-cours.js';
 import {
   CLE_REBELLES_REPONDUS,
@@ -87,9 +87,7 @@ function LigneDeChapitre(props: { chapitre: Chapitre; avecUnit: boolean }) {
           })}
         </span>
       </span>
-      <button type="button" class="small-btn" onClick={() => ouvrirLesCartes(chapitre.id)}>
-        {t.apercu_lernen}
-      </button>
+      <Ouvrir nom={t.apercu_lernen} ouvrir={() => ouvrirLesCartes(chapitre.id)} />
       <Barre boites={st.boites} total={st.total} />
     </li>
   );
@@ -112,9 +110,7 @@ function LigneDExercice(props: { exercice: AutreExercice }) {
             .join(' · ')}
         </span>
       </span>
-      <button type="button" class="small-btn" onClick={exercice.ouvrir}>
-        {t.apercu_ueben}
-      </button>
+      <Ouvrir nom={t.apercu_ueben} ouvrir={exercice.ouvrir} />
       <Avancement faits={exercice.faits} total={exercice.total} />
     </li>
   );

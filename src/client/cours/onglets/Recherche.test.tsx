@@ -58,6 +58,9 @@ function rendre(cours: CoursServi = coursDe(CARTES), memoire = new Map<string, u
 const champ = () => screen.getByLabelText(t.recherche_champ) as HTMLInputElement;
 const taper = (value: string) => fireEvent.input(champ(), { target: { value } });
 const resultats = () => screen.queryAllByRole('listitem');
+/** Les morceaux d'un résultat, dans l'ordre : ce que la ligne montre, sans son bouton d'ouverture. */
+const morceaux = (resultat: HTMLElement) =>
+  [...(resultat.querySelector('.corps')?.children ?? [])].map((morceau) => morceau.textContent);
 
 it('encart_ouvert_le_champ_attend_et_prend_le_focus_quand_il_se_ferme', () => {
   // U2-D3 : la recherche rechargée sous l'encart des nouveautés n'ouvre pas le clavier.
@@ -102,14 +105,13 @@ it('un_resultat_montre_le_terme_la_definition_l_aide_le_chapitre_et_l_etape', ()
 
   taper('schöpflöffel');
 
-  expect([...resultats()[0].children].map((ligne) => ligne.textContent)).toEqual([
+  expect(morceaux(resultats()[0])).toEqual([
     'Kellezum Schöpfen',
     // Le recto, repris parmi les réponses, ne se redit pas.
     'Schöpflöffel',
     `${t.aide_titre}reimt sich auf Welle${t.aide_confusion} Sieb – zum Trennen`,
     // La première étape qui nomme le chapitre.
     '7 · Küche · Woche 1',
-    t.apercu_lernen,
   ]);
 });
 
@@ -126,7 +128,14 @@ it('une_etape_que_le_chapitre_nomme_deja_ne_s_ecrit_qu_une_fois', () => {
 it('un_resultat_ouvre_son_chapitre_dans_les_cartes', () => {
   const contexte = rendre();
   taper('sieb');
-  fireEvent.click(screen.getByRole('button', { name: t.apercu_lernen }));
+  // U2-D4, U2-D5 : la ligne s'ouvre par un signe au nom de « Lernen », et la recherche ne porte
+  // aucun bouton plein.
+  const bouton = screen.getByRole('button', { name: t.apercu_lernen });
+  expect(bouton.className).toBe('ouvre');
+  expect(bouton.textContent).toBe('›');
+  expect(bouton.parentElement).toBe(resultats()[0]);
+  expect(document.querySelectorAll('.small-btn')).toHaveLength(0);
+  fireEvent.click(bouton);
   expect(contexte.changerPreferences).toHaveBeenCalledWith(
     expect.objectContaining({ cartes: expect.objectContaining({ chapitre: CHAPITRE_1 }) }),
   );
@@ -138,11 +147,7 @@ it('sans_planning_le_chapitre_seul_et_sans_aide_rien', () => {
 
   taper('sieb');
 
-  expect([...resultats()[0].children].map((ligne) => ligne.textContent)).toEqual([
-    'Siebzum Trennen',
-    '7 · Küche',
-    t.apercu_lernen,
-  ]);
+  expect(morceaux(resultats()[0])).toEqual(['Siebzum Trennen', '7 · Küche']);
 });
 
 it('au_dela_de_trente_dit_combien_il_en_reste', () => {

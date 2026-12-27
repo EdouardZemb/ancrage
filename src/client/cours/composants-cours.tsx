@@ -3,7 +3,8 @@
  * H:1703-1705), l'énoncé d'une carte (son type, son sens, sa question, H:1705-1706), le focus d'un
  * bouton qui apparaît, un libellé dont les valeurs sont en gras, le libellé et les boutons des
  * options d'une question à choix, le champ où l'on tape une réponse, la barre d'avancement d'une
- * ligne de liste, la barre des boîtes d'un chapitre et le compte à rebours avant l'examen.
+ * ligne de liste et son bouton d'ouverture, la barre des boîtes d'un chapitre et le compte à rebours
+ * avant l'examen.
  */
 import type { ComponentChildren } from 'preact';
 import { useMemo } from 'preact/hooks';
@@ -203,6 +204,35 @@ export function Avancement(props: { faits: number; total: number }) {
         style={{ width: `${total > 0 ? (faits / total) * 100 : 0}%`, background: 'var(--box4)' }}
       />
     </div>
+  );
+}
+
+/**
+ * Le bouton d'ouverture d'une ligne de liste (U2-D4) : un signe « › », au nom que portait le bouton
+ * plein, et dont la zone à toucher couvre toute la ligne (`.ouvre::after`, dans `styles.css`). Avec
+ * `plein`, c'est le bouton de la suite de l'écran, écrit avec son mot (U2-D5) : la ligne n'en porte
+ * pas un second. Éteint, il n'ouvre rien, et sa ligne non plus.
+ */
+export function Ouvrir(props: {
+  nom: string;
+  ouvrir(): void;
+  plein?: boolean;
+  eteint?: boolean;
+  /** Le `ref` du bouton, pour lui rendre le focus au retour de ce qu'il a ouvert. */
+  repere?: typeof focaliser;
+}) {
+  const { nom, ouvrir, plein = false, eteint = false, repere } = props;
+  return (
+    <button
+      type="button"
+      class={plein ? 'small-btn ouvre' : 'ouvre'}
+      aria-label={plein ? undefined : nom}
+      disabled={eteint}
+      ref={repere}
+      onClick={ouvrir}
+    >
+      {plein ? nom : <span aria-hidden="true">›</span>}
+    </button>
   );
 }
 

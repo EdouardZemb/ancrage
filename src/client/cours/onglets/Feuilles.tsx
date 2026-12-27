@@ -49,7 +49,7 @@ import { correctionFermee, ficheARemplir } from '../../../domaine/feuilles/premi
 import type { SaisiesDeFiche } from '../../../domaine/feuilles/saisies.js';
 import { planningDuCours } from '../../../domaine/seances/planning.js';
 import { useEtapeDHistorique } from '../../etape-dhistorique.js';
-import { Avancement, focaliser } from '../composants-cours.js';
+import { Avancement, focaliser, Ouvrir } from '../composants-cours.js';
 import { useCours } from '../contexte-cours.js';
 import { ErgebnisDeFeuille } from '../feuilles/ErgebnisDeFeuille.js';
 import {
@@ -306,22 +306,31 @@ export function Feuilles() {
   );
 }
 
-/** Les boutons d'une fiche selon son état (F1-R20) : le principal d'abord, « Fehler » à la fin. */
+/**
+ * Ce que la ligne d'une fiche corrigée ouvre, selon son état (U2-D4) : neuve, « Bearbeiten » ;
+ * entamée, « Weitermachen » ; faite, son résultat, « Ergebnis ».
+ */
+function ouvertureDeFeuille(
+  t: Record<CleTexteCours, string>,
+  etat: EtatDeFeuille,
+): { libelle: string; mode: ModeDeDeroule | 'resultat' } {
+  if (etat === 'neuve') return { libelle: t.feuilles_bearbeiten, mode: 'tout' };
+  if (etat === 'entamee') return { libelle: t.feuilles_weitermachen, mode: 'nouveaux' };
+  return { libelle: t.feuilles_ergebnis, mode: 'resultat' };
+}
+
+/**
+ * Les autres boutons d'une fiche corrigée (F1-R20), discrets : « Neu beginnen » dès qu'elle est
+ * commencée, puis « Fehler » si elle a des erreurs.
+ */
 function boutonsDeFeuille(
   t: Record<CleTexteCours, string>,
   etat: EtatDeFeuille,
   avecErreurs: boolean,
-): { libelle: string; mode: ModeDeDeroule; principal: boolean }[] {
-  const boutons: { libelle: string; mode: ModeDeDeroule; principal: boolean }[] = [];
-  if (etat === 'neuve')
-    boutons.push({ libelle: t.feuilles_bearbeiten, mode: 'tout', principal: true });
-  if (etat === 'entamee') {
-    boutons.push({ libelle: t.feuilles_weitermachen, mode: 'nouveaux', principal: true });
-    boutons.push({ libelle: t.feuilles_neu_beginnen, mode: 'tout', principal: false });
-  }
-  if (etat === 'faite')
-    boutons.push({ libelle: t.feuilles_neu_beginnen, mode: 'tout', principal: true });
-  if (avecErreurs) boutons.push({ libelle: t.feuilles_fehler, mode: 'erreurs', principal: false });
+): { libelle: string; mode: ModeDeDeroule }[] {
+  const boutons: { libelle: string; mode: ModeDeDeroule }[] = [];
+  if (etat !== 'neuve') boutons.push({ libelle: t.feuilles_neu_beginnen, mode: 'tout' });
+  if (avecErreurs) boutons.push({ libelle: t.feuilles_fehler, mode: 'erreurs' });
   return boutons;
 }
 
@@ -329,14 +338,16 @@ function boutonsDeFeuille(
  * La ligne d'une fiche à venir (F4-E9) : la marque « vor der Korrektur » à la place du score, et un
  * seul bouton, selon ses saisies : « Ausfüllen », « Weiter ausfüllen », ou « Ansehen » une fois
  * rendue. Une fiche corrigée jamais commencée a la même ligne, « noch nicht abgegeben » : la liste ne
- * montre d'elle ni score ni correction.
+ * montre d'elle ni score ni correction. `suite`, c'est la première fiche à remplir qui n'est pas
+ * rendue : son bouton est le seul bouton plein de la liste (U2-D5).
  */
 function LigneAVenir(props: {
   fiche: FicheAVenir;
   marque: string;
+  suite: boolean;
   remplir(fiche: FicheAVenir): void;
 }) {
-  const { fiche, marque, remplir } = props;
+  const { fiche, marque, suite, remplir } = props;
   const { t, saisies } = useCours();
   const siennes = saisies.fiches.get(fiche.id);
   let libelle = t.feuilles_ausfuellen;
@@ -349,17 +360,8 @@ function LigneAVenir(props: {
         <br />
         <span class="meta">{marque}</span>
       </span>
-      <span class="boutons-feuille">
-        {/* Ses saisies pas encore lues, la fiche ne s'ouvre pas : un champ vide les remplacerait. */}
-        <button
-          type="button"
-          class="small-btn"
-          disabled={!saisies.lues}
-          onClick={() => remplir(fiche)}
-        >
-          {libelle}
-        </button>
-      </span>
+      {/* Ses saisies pas encore lues, la fiche ne s'ouvre pas : un champ vide les remplacerait. */}
+      <Ouvrir nom={libelle} plein={suite} eteint={!saisies.lues} ouvrir={() => remplir(fiche)} />
     </li>
   );
 }
@@ -373,12 +375,18 @@ function ListeDesFeuilles(props: {
   vueQuittee: string | null;
 }) {
   const { dernieres, commencer, voir, fermee, remplir, vueQuittee } = props;
-  const { cours, t } = useCours();
+  const { cours, t, saisies } = useCours();
   // Les fiches corrigées et les fiches à venir, de la plus récente à la plus ancienne (F4-E9,
   // M17-D6).
   const fiches = rangerLesFiches(
     [...cours.feuilles, ...cours.fichesAVenir],
     planningDuCours(cours.cours),
+  );
+  const aRemplir = (fiche: (typeof fiches)[number]) =>
+    fiche.type === 'feuille-a-venir' || fermee(fiche);
+  // La suite (U2-D5) : la première fiche à remplir qui n'est pas rendue.
+  const suite = fiches.find(
+    (fiche) => aRemplir(fiche) && saisies.fiches.get(fiche.id)?.rendue !== true,
   );
   return (
     <section>
@@ -391,6 +399,7 @@ function ListeDesFeuilles(props: {
                 key={feuille.id}
                 fiche={corrigee ? ficheARemplir(feuille) : feuille}
                 marque={corrigee ? t.feuilles_nicht_abgegeben : t.feuilles_vor_der_korrektur}
+                suite={feuille === suite}
                 remplir={remplir}
               />
             );
@@ -398,6 +407,11 @@ function ListeDesFeuilles(props: {
           const { justes, total } = scoreDeFeuille(feuille, dernieres);
           const avecErreurs = aDesErreurs(feuille, dernieres);
           const etat = etatAffiche(feuille, dernieres);
+          const ouverture = ouvertureDeFeuille(t, etat);
+          const { mode } = ouverture;
+          const autres = boutonsDeFeuille(t, etat, avecErreurs);
+          // Au retour d'un résultat, le focus revient sur « Ergebnis », où qu'il soit sur la ligne.
+          const repere = feuille.id === vueQuittee ? focaliser : undefined;
           return (
             <li key={feuille.id} class="chap">
               <span class="title">
@@ -405,28 +419,30 @@ function ListeDesFeuilles(props: {
                 <br />
                 <span class="meta">{formater(t.feuilles_score, { justes, total })}</span>
               </span>
-              <span class="boutons-feuille">
-                {boutonsDeFeuille(t, etat, avecErreurs).map(({ libelle, mode, principal }) => (
-                  <button
-                    key={libelle}
-                    type="button"
-                    class={principal ? 'small-btn' : 'ghost'}
-                    onClick={() => commencer(feuille, mode)}
-                  >
-                    {libelle}
-                  </button>
-                ))}
-                {etat !== 'neuve' && (
-                  <button
-                    type="button"
-                    class="ghost"
-                    ref={feuille.id === vueQuittee ? focaliser : undefined}
-                    onClick={() => voir(feuille)}
-                  >
-                    {t.feuilles_ergebnis}
-                  </button>
-                )}
-              </span>
+              <Ouvrir
+                nom={ouverture.libelle}
+                repere={mode === 'resultat' ? repere : undefined}
+                ouvrir={() => (mode === 'resultat' ? voir(feuille) : commencer(feuille, mode))}
+              />
+              {etat !== 'neuve' && (
+                <span class="boutons-feuille">
+                  {autres.map((autre) => (
+                    <button
+                      key={autre.libelle}
+                      type="button"
+                      class="ghost"
+                      onClick={() => commencer(feuille, autre.mode)}
+                    >
+                      {autre.libelle}
+                    </button>
+                  ))}
+                  {mode !== 'resultat' && (
+                    <button type="button" class="ghost" ref={repere} onClick={() => voir(feuille)}>
+                      {t.feuilles_ergebnis}
+                    </button>
+                  )}
+                </span>
+              )}
               <Avancement faits={justes} total={total} />
             </li>
           );

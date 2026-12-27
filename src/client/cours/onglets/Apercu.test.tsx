@@ -122,9 +122,15 @@ describe('Apercu', () => {
     expect(chapitres[1].textContent).toContain(
       `0/${dans(CHAPITRE_2)} sicher · 1 fällig · ${dans(CHAPITRE_2) - 1} neu`,
     );
+    // U2-D4 : la ligne s'ouvre par un signe, au nom que portait le bouton plein.
     for (const chapitre of chapitres) {
-      expect(within(chapitre).getByRole('button').textContent).toBe('Lernen');
+      const bouton = within(chapitre).getByRole('button', { name: 'Lernen' });
+      expect(bouton.textContent).toBe('›');
     }
+    // U2-D5 : chaque ligne a son bouton d'ouverture, et l'aperçu ne porte aucun bouton plein.
+    const boutons = screen.getAllByRole('button');
+    expect(boutons.length).toBeGreaterThan(2);
+    expect(new Set(boutons.map((bouton) => bouton.className))).toEqual(new Set(['ouvre']));
     expect(screen.getByText('neu / Fach 1')).toBeTruthy();
     expect(screen.getByText('Fach 4 · sicher')).toBeTruthy();
   });

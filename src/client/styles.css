@@ -891,6 +891,8 @@ body.dans-un-cours .retour-cours::after,
 }
 
 .chap {
+  /* Le repère de la zone à toucher de son bouton d'ouverture (U2-D4). */
+  position: relative;
   display: grid;
   grid-template-columns: 2.6rem 1fr auto;
   gap: 4px 12px;
@@ -936,6 +938,34 @@ body.dans-un-cours .retour-cours::after,
 .meta {
   font: 500 0.78rem var(--f-mono);
   color: var(--muted);
+}
+
+/*
+ * La ligne qui ouvre (U2-D4). Son bouton d'ouverture n'est pas positionné : sa zone à toucher,
+ * `::after`, se mesure à la ligne (`.chap`, ou un résultat de la recherche), qui en est le repère,
+ * et la couvre. Le signe est sans fond ; le bouton plein de la suite (`.small-btn.ouvre`, U2-D5)
+ * garde sa règle, et la même zone.
+ */
+.ouvre::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.ouvre:not(.small-btn) {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: 400 1.7rem / 1 var(--f-body);
+  cursor: pointer;
+}
+
+.ouvre:disabled {
+  opacity: 0.4;
+  cursor: default;
 }
 
 /* Une cible tactile de 44 px au moins, comme les autres boutons d'action (U1, partie C). */
@@ -1647,6 +1677,23 @@ ol.chapters .title {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
 }
 
+/*
+ * Un résultat : ce qu'il montre à gauche, le signe qui ouvre son chapitre à droite ; la ligne est
+ * le repère de la zone à toucher du signe (U2-D4).
+ */
+.recherche .rebelles li {
+  position: relative;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 8px;
+}
+
+.recherche .rebelles .corps {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
 .fautes span::before {
   content: "✓";
   margin-right: 0.4em;
@@ -2021,9 +2068,18 @@ details.rythme > label {
 }
 
 /* Arbeitsblätter */
+/* Les boutons discrets d'une fiche corrigée, sous son titre, sur toute la largeur de la ligne. */
 .boutons-feuille {
-  display: grid;
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
   gap: 6px;
+}
+
+/* Ils passent au-dessus de la zone de la ligne, et se touchent seuls (U2-D4). */
+.boutons-feuille .ghost {
+  position: relative;
+  z-index: 1;
 }
 
 /* Les étapes d'une fiche : une ligne qui défile au doigt, chaque étape assez grande pour lui. */

@@ -10,7 +10,14 @@ import type { Exercice, FamilleExercices } from '../../../domaine/contenu/modele
 import { egalStrict } from '../../../domaine/correction.js';
 import type { ModeDeReponse } from '../../../domaine/journal/evenement.js';
 import { useTouches } from '../clavier.js';
-import { classeDeLaQuestion, focaliser, Options, SaisieDeLaReponse } from '../composants-cours.js';
+import {
+  BarreDeReponse,
+  classeDeLaQuestion,
+  focaliser,
+  Options,
+  SaisieDeLaReponse,
+  useQuestionPosee,
+} from '../composants-cours.js';
 import { useCours } from '../contexte-cours.js';
 import { MarqueDeRebelle } from './AideEtMarque.js';
 import { Signaler } from './Signaler.js';
@@ -47,6 +54,7 @@ export function QuestionDExercice(props: {
 }) {
   const { famille, exercice, reponse, onReponse, onSuivante, rebelle } = props;
   const { t } = useCours();
+  useQuestionPosee();
   const idVerdict = useId();
   const idRegle = useId();
   const options = exercice.options;
@@ -75,7 +83,7 @@ export function QuestionDExercice(props: {
         <span class={classeDeLaQuestion(exercice.invite)}>{exercice.invite}</span>
         {options === undefined && reponse === null && (
           <>
-            <SaisieDeLaReponse onVerifier={repondre} />
+            <SaisieDeLaReponse dansLaBarre onVerifier={repondre} />
             <span class="hint">{t.cartes_saisie_indice}</span>
           </>
         )}
@@ -104,15 +112,17 @@ export function QuestionDExercice(props: {
         <Options options={options} choisir={(i) => repondre(options[i])} />
       )}
       {reponse !== null && (
-        <button
-          type="button"
-          class="primary"
-          aria-describedby={exercice.regle ? `${idVerdict} ${idRegle}` : idVerdict}
-          ref={focaliser}
-          onClick={onSuivante}
-        >
-          {t.suivante}
-        </button>
+        <BarreDeReponse contenu="suite">
+          <button
+            type="button"
+            class="primary"
+            aria-describedby={exercice.regle ? `${idVerdict} ${idRegle}` : idVerdict}
+            ref={focaliser}
+            onClick={onSuivante}
+          >
+            {t.suivante}
+          </button>
+        </BarreDeReponse>
       )}
       {reponse !== null && <Signaler element={exercice.id} />}
       {/* La consigne ne vaut que pour une réponse tapée : des options ne s'écrivent pas (U1). */}

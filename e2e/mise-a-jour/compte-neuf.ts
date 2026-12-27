@@ -69,11 +69,16 @@ const DEBUT_DE_L_ONGLET = 48;
 /**
  * La place de l'encart des nouveautés d'un cours (U2-D2), mesurée dans la fenêtre : la page est en
  * haut, l'encart est sous la barre d'onglets, son bouton et le début de l'onglet sont dans l'écran.
- * Rend le haut de la barre d'onglets, pour le comparer une fois l'encart refermé.
+ * La barre de réponse de la question, s'il y en a une, n'est pas au bas de l'écran tant que l'encart
+ * est ouvert (U2-D13) : rien ne cache le début de l'onglet. Rend le haut de la barre d'onglets, pour
+ * le comparer une fois l'encart refermé.
  */
 export async function encartSousLaBarreDOnglets(page: Page, encart: Locator): Promise<number> {
   const hauteur = page.viewportSize()?.height ?? 0;
   expect(await page.evaluate(() => window.scrollY), 'défilement de la page').toBe(0);
+  for (const reponse of await page.locator('.barre-reponse').all()) {
+    await expect(reponse, 'la barre de réponse sous l’encart').toHaveCSS('display', 'contents');
+  }
   const barre = await page.getByRole('tablist').boundingBox();
   const boite = await encart.boundingBox();
   const bouton = await encart.getByRole('button').boundingBox();

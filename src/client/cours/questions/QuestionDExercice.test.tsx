@@ -3,6 +3,12 @@ import { cleanup, fireEvent, screen } from '@testing-library/preact';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Exercice, FamilleExercices } from '../../../domaine/contenu/modele.js';
 import type { ModuleServiDe } from '../../../domaine/cours/prepare.js';
+import {
+  barres,
+  boutonsDeLaBarre,
+  garderUnePlace,
+  placeGardee,
+} from '../barre-de-reponse.fixture.js';
 import { contexteDeTest, rendreDansLeCours } from '../contexte-cours.fixture.js';
 import { boutons, texteDe, touche } from '../onglets/onglets.fixture.js';
 import { TEXTES_COURS } from '../textes-cours.js';
@@ -99,5 +105,43 @@ describe('QuestionDExercice', () => {
     expect(onReponse).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: t.suivante }));
     expect(onSuivante).toHaveBeenCalledTimes(1);
+  });
+
+  it('pruefen_d_un_exercice_a_saisir_est_dans_la_barre_de_reponse_dans_son_formulaire', () => {
+    poser(PLURAL, A_SAISIE);
+
+    expect(barres()).toHaveLength(1);
+    expect(boutonsDeLaBarre()).toEqual([t.pruefen]);
+    expect(barres()[0].parentElement?.matches('form.typed')).toBe(true);
+    expect(barres()[0].previousElementSibling?.tagName).toBe('INPUT');
+  });
+
+  it('un_exercice_a_options_n_a_pas_de_barre_avant_la_reponse', () => {
+    poser(ARTICLES, A_OPTIONS);
+
+    expect(barres()).toHaveLength(0);
+  });
+
+  it('la_suite_d_un_exercice_est_dans_la_barre_et_elle_seule', () => {
+    poser(PLURAL, A_SAISIE, { juste: false, donnee: 'x' });
+
+    expect(barres()).toHaveLength(1);
+    expect(boutonsDeLaBarre()).toEqual([t.suivante]);
+    // Après la carte, comme aujourd'hui, et décrite par le verdict.
+    expect(barres()[0].previousElementSibling?.className).toContain('card');
+    const suite = screen.getByRole('button', { name: t.suivante });
+    expect(suite.className).toBe('primary');
+    expect(document.getElementById(suite.getAttribute('aria-describedby') ?? '')).not.toBeNull();
+    expect(document.activeElement).toBe(suite);
+  });
+
+  it('la_place_gardee_a_la_barre_s_en_va_avec_l_exercice', () => {
+    garderUnePlace();
+    poser(PLURAL, A_SAISIE);
+    expect(placeGardee()).not.toBe('');
+
+    cleanup();
+
+    expect(placeGardee()).toBe('');
   });
 });

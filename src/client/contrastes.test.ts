@@ -80,6 +80,8 @@ const TEXTES_PORTES: Record<string, string[]> = {
   '.accole[aria-pressed="true"]': ['--ink'],
   '.lien-genere': ['--ink'],
   '.stat': ['--ink', '--muted'],
+  // La barre de réponse, sur le fond de la page : le texte d'un bouton sans fond (« Nochmals »).
+  '.barre-reponse.au-bas': ['--ink'],
   '.card': [...TOUS_LES_TEXTES, '--good', '--bad'],
   '.pretest, .done': [...TOUS_LES_TEXTES, '--good', '--bad'],
   '.options button.right': ['--ink', '--muted'],

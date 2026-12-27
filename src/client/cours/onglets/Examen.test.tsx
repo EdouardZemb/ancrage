@@ -26,6 +26,7 @@ import {
   reponseAttendue,
 } from '../../../domaine/seances/examen.js';
 import { enAttente } from '../../attente.fixture.js';
+import { barres } from '../barre-de-reponse.fixture.js';
 import {
   AllerRetour,
   contexteDeTest,
@@ -996,6 +997,8 @@ describe('Examen', () => {
 
       // Le champ nomme la touche du clavier du téléphone qui passe à la suite (U2-D16).
       expect(screen.getByLabelText(t.examen_antwort).getAttribute('enterkeyhint')).toBe('next');
+      // L'examen n'a pas de barre de réponse (U2-D13) : son bouton reste à droite du champ.
+      expect(barres()).toHaveLength(0);
       // Rien, puis des espaces : la question reste sans réponse, et l'examen continue.
       saisir('');
       expect(progression()).toBe(`Frage ${rang + 2} / 20 · 0 beantwortet`);

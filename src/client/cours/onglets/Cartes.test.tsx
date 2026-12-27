@@ -13,6 +13,7 @@ import {
 import type { CoursServi } from '../../../domaine/cours/servi.js';
 import type { SeanceCartes } from '../../../domaine/seances/cartes.js';
 import { enAttente } from '../../attente.fixture.js';
+import { barres, placeGardee } from '../barre-de-reponse.fixture.js';
 import {
   AllerRetour,
   AUJOURDHUI_DE_TEST,
@@ -377,11 +378,19 @@ describe('Cartes', () => {
     const premiere = enonce();
 
     retourner();
+    // happy-dom ne calcule aucune hauteur : la barre de la paire garde une place de 0 px.
+    expect(placeGardee()).toBe('0px');
     repondre(t.cartes_pas_su);
+    // D'une carte retournée à la suivante, la page garde la place de la barre (U2-D14).
+    expect(barres()).toHaveLength(0);
+    expect(placeGardee()).toBe('0px');
     retourner();
     repondre(t.cartes_su);
 
     expect(screen.getByRole('heading', { name: t.cartes_serie_finie })).toBeTruthy();
+    // La fin d'une série n'est pas une question : ni barre, ni place gardée.
+    expect(barres()).toHaveLength(0);
+    expect(placeGardee()).toBe('');
     expect(screen.getByText(`1 von 2 richtig. ${t.cartes_retour_des_dues}`)).toBeTruthy();
     expect(progression()).toBe('2 beantwortet · 0 übrig');
     expect(screen.queryByRole('button', { name: t.cartes_retourner })).toBeNull();

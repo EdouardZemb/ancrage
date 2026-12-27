@@ -29,7 +29,13 @@ import {
   texteReussi,
 } from '../../../domaine/seances/textes.js';
 import { useTouches } from '../clavier.js';
-import { enGras, focaliser, Options } from '../composants-cours.js';
+import {
+  BarreDeReponse,
+  enGras,
+  focaliser,
+  Options,
+  useQuestionPosee,
+} from '../composants-cours.js';
 import { useCours } from '../contexte-cours.js';
 import { Signaler } from '../questions/Signaler.js';
 import { Annonce, verdictAvecSens } from '../questions/Verdict.js';
@@ -299,6 +305,7 @@ function Bilan(props: {
 }) {
   const { lecture, idAnnonce, suivant, recommencer } = props;
   const { t } = useCours();
+  useQuestionPosee();
   const idTitre = useId();
   const idChiffres = useId();
   const termesJustes = lecture.resultats.filter(Boolean).length;
@@ -324,20 +331,22 @@ function Bilan(props: {
           <Signaler element={question.id} quoi={question.question} />
         </div>
       ))}
-      <div class="controls">
-        <button
-          type="button"
-          class="primary"
-          aria-describedby={`${idAnnonce} ${idTitre} ${idChiffres}`}
-          ref={focaliser}
-          onClick={suivant}
-        >
-          {t.textes_naechster}
-        </button>
-        <button type="button" class="ghost" onClick={recommencer}>
-          {t.textes_nochmals}
-        </button>
-      </div>
+      <BarreDeReponse contenu="bilan">
+        <div class="controls">
+          <button
+            type="button"
+            class="primary"
+            aria-describedby={`${idAnnonce} ${idTitre} ${idChiffres}`}
+            ref={focaliser}
+            onClick={suivant}
+          >
+            {t.textes_naechster}
+          </button>
+          <button type="button" class="ghost" onClick={recommencer}>
+            {t.textes_nochmals}
+          </button>
+        </div>
+      </BarreDeReponse>
       <Signaler element={lecture.texte.id} quoi={lecture.texte.titre} />
       {lecture.jetons.length > 0 && (
         <details>

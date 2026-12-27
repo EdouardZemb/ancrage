@@ -22,6 +22,8 @@
     "scripts/avant-envoi.test.ts",
     "scripts/cours-absent.ts",
     "scripts/cours-absent.test.ts",
+    "scripts/nouveautes-publiees.ts",
+    "scripts/nouveautes-publiees.test.ts",
     "scripts/survivants.ts",
     "scripts/survivants.test.ts",
     "playwright.config.ts",

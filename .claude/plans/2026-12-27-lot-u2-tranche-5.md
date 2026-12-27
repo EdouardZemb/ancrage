@@ -220,20 +220,24 @@ Plan maître : `.claude/plans/2026-12-27-lot-u2.md`
 
 ### Tâche 1 : la revue du plan
 
-- [ ] Relire chaque mécanisme et chaque effet dans le code, par une autre session ; corriger.
+- [x] Relire chaque mécanisme et chaque effet dans le code, par une autre session ; corriger.
 
 ### Tâche 2 : la confirmation d'un examen (U2-D25)
 
-- [ ] Tests d'abord, dans `Examen.test.tsx` : la confirmation dit le nombre de questions sans
+- [x] Tests d'abord, dans `Examen.test.tsx` : la confirmation dit le nombre de questions sans
       réponse et qu'elles comptent comme fausses, au singulier pour une seule, et garde sa phrase
       quand toutes ont une réponse ; le nombre est juste quand « Abgeben » est pressé avant la
       dernière question, et après la relecture d'un examen gardé ; son bouton pour continuer porte
       son mot, et ramène à la question.
-- [ ] Bout en bout, à 360 × 640 : la confirmation d'un examen de l'exemple, une question sautée,
+- [x] Bout en bout, à 360 × 640 : la confirmation d'un examen de l'exemple, une question sautée,
       tient dans l'écran, ses deux boutons font 44 px de haut.
-- [ ] Les textes, dans les deux langues, et l'écran.
-- [ ] Dans les nouveautés : la confirmation compte ce qui manque.
-- [ ] `lint`, `types`, `duplication`, `test`, `build`, `e2e`, `e2e:mise-a-jour`.
+- [x] Les textes, dans les deux langues, et l'écran.
+- [x] Dans les nouveautés : la confirmation compte ce qui manque.
+      Les phrases de la tranche vont dans une entrée 8 : la version qui suit la `v0.31.0` est
+      prévue au commit de la fin de la tranche 4, avec l'entrée 7 telle qu'elle y est. L'encart ne
+      montre que l'entrée la plus récente : si cette version n'est pas partie à la clôture du lot,
+      l'entrée 8 rejoint la 7 avant l'étiquette.
+- [x] `lint`, `types`, `duplication`, `test`, `build`, `e2e`, `e2e:mise-a-jour`.
 - [ ] Relire le diff contre le dernier critère de la tranche E et U2-D25, par une autre session ;
       corriger ; la CI verte, puis la fusion.
 

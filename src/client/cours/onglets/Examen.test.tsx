@@ -25,6 +25,7 @@ import {
   type ReponseExamen,
   reponseAttendue,
 } from '../../../domaine/seances/examen.js';
+import type { Passage } from '../../../domaine/seances/examen-garde.js';
 import { enAttente } from '../../attente.fixture.js';
 import { barres } from '../barre-de-reponse.fixture.js';
 import {
@@ -34,10 +35,16 @@ import {
   rendreDansLeCours,
   rendreDansUnCoursVivant,
 } from '../contexte-cours.fixture.js';
-import { CLE_SEANCE_IMPOSEE, type ContexteCours, ContexteDuCours } from '../contexte-cours.js';
+import {
+  CLE_EXAMEN,
+  CLE_SEANCE_IMPOSEE,
+  type ContexteCours,
+  ContexteDuCours,
+  etatDOngletSur,
+} from '../contexte-cours.js';
 import type { Preferences } from '../preferences.js';
 import { avecLaProprieteAutocorrect, correctionDe } from '../sans-correction.fixture.js';
-import { TEXTES_COURS } from '../textes-cours.js';
+import { formater, TEXTES_COURS } from '../textes-cours.js';
 import { Examen } from './Examen.js';
 import { progression, texteDe } from './onglets.fixture.js';
 
@@ -234,6 +241,22 @@ function lignes(titre: string): HTMLElement[] {
   return Array.from(table.querySelectorAll<HTMLElement>(':scope > div'));
 }
 
+/** La phrase de la confirmation, sans ses boutons ; `null` quand elle n'est pas affichée. */
+function confirmation(): string | null {
+  const cadre = document.querySelector('.confirm');
+  if (cadre === null) return null;
+  return Array.from(cadre.childNodes)
+    .filter((noeud) => noeud.nodeType === Node.TEXT_NODE)
+    .map((noeud) => noeud.textContent)
+    .join('')
+    .trim();
+}
+
+/** La phrase de la confirmation quand `n` questions, plusieurs, sont sans réponse. */
+function sansReponse(n: number): string {
+  return formater(t.examen_ohne_antwort_n, { n });
+}
+
 function note(): string {
   return document.querySelector('.grade')?.textContent ?? '';
 }
@@ -309,9 +332,9 @@ describe('Examen', () => {
       }
       expect(screen.queryByRole('button', { name: t.examen_ueberspringen })).toBeNull();
       expect(screen.getByRole('button', { name: t.examen_zur_abgabe })).toBeTruthy();
-      expect(screen.queryByText(t.examen_jetzt_abgeben)).toBeNull();
+      expect(confirmation()).toBeNull();
       sauter();
-      expect(screen.getByText(t.examen_jetzt_abgeben)).toBeTruthy();
+      expect(confirmation()).toBe(sansReponse(20));
     });
 
     it('chapitres_chrono_et_modules_sont_gardes_dans_les_preferences', () => {
@@ -1113,19 +1136,21 @@ describe('Examen', () => {
       cliquer(t.examen_abgeben);
 
       // La confirmation remplace le bouton ; rien n'est encore remis.
-      expect(screen.getByText(t.examen_jetzt_abgeben)).toBeTruthy();
-      const confirmation = document.querySelector('.confirm') as HTMLElement;
+      expect(confirmation()).toBe(sansReponse(20));
+      const cadre = document.querySelector('.confirm') as HTMLElement;
+      // Son bouton pour continuer a son mot, qui n'est pas celui de la question suivante (U2-D25).
       expect(
-        within(confirmation)
+        within(cadre)
           .getAllByRole('button')
           .map((bouton) => bouton.textContent),
-      ).toEqual(['Abgeben', 'Weiter']);
+      ).toEqual(['Abgeben', 'Weiter beantworten']);
+      expect(t.examen_weiter_beantworten).not.toBe(t.suivante);
       expect(contexte.enregistrerExamen).not.toHaveBeenCalled();
       expect(note()).toBe('');
 
-      // « Weiter » revient à l'examen, à la même question.
-      fireEvent.click(within(confirmation).getByRole('button', { name: t.suivante }));
-      expect(screen.queryByText(t.examen_jetzt_abgeben)).toBeNull();
+      // « Weiter beantworten » revient à l'examen, à la même question.
+      cliquer(t.examen_weiter_beantworten);
+      expect(confirmation()).toBeNull();
       expect(progression()).toBe('Frage 2 / 20 · 0 beantwortet');
       expect(contexte.enregistrerExamen).not.toHaveBeenCalled();
 
@@ -1143,8 +1168,113 @@ describe('Examen', () => {
       demarrer();
       passer(attendue, (_, rang) => (rang < 19 ? 'sauter' : 'juste'));
 
-      expect(screen.getByText(t.examen_jetzt_abgeben)).toBeTruthy();
+      expect(confirmation()).toBe(sansReponse(19));
       expect(contexte.enregistrerExamen).not.toHaveBeenCalled();
+    });
+
+    it('la_confirmation_compte_les_questions_sans_reponse', () => {
+      // U2-D25 : le nombre, et qu'elles comptent comme fausses ; une seule, le singulier.
+      const contexte = contexteDe();
+      const attendue = composee(contexte);
+      rendreDansUnCoursVivant(<Examen />, contexte);
+      demarrer();
+      passer(attendue, (_, rang) => (rang === 7 ? 'sauter' : 'juste'));
+
+      expect(confirmation()).toBe(
+        'Jetzt abgeben? 1 Frage ist ohne Antwort und zählt als falsch. Was falsch ist, kommt in «Heute» wieder.',
+      );
+      expect(sansReponse(19)).toBe(
+        'Jetzt abgeben? 19 Fragen sind ohne Antwort und zählen als falsch. Was falsch ist, kommt in «Heute» wieder.',
+      );
+    });
+
+    it('sans_question_en_attente_la_confirmation_garde_sa_phrase', () => {
+      const contexte = contexteDe();
+      const attendue = composee(contexte);
+      rendreDansUnCoursVivant(<Examen />, contexte);
+      demarrer();
+      passer(attendue, () => 'fausse');
+
+      expect(confirmation()).toBe('Jetzt abgeben? Was falsch ist, kommt in «Heute» wieder.');
+    });
+
+    it('abgeben_presse_tot_compte_aussi_les_questions_pas_encore_vues', () => {
+      // La liste des réponses est courte tant que la dernière question n'est pas atteinte : le
+      // compte part du nombre de questions de l'examen.
+      const contexte = contexteDe();
+      const attendue = composee(contexte);
+      rendreDansUnCoursVivant(<Examen />, contexte);
+      demarrer();
+      repondre(attendue.questions[0], 'juste');
+      repondre(attendue.questions[1], 'fausse');
+      sauter();
+
+      cliquer(t.examen_abgeben);
+
+      expect(progression()).toBe('Frage 4 / 20 · 2 beantwortet');
+      expect(confirmation()).toBe(sansReponse(18));
+    });
+
+    it('un_examen_relu_apres_un_rechargement_compte_de_meme', () => {
+      // Un passage gardé revient avec une case par question, vide ou non (`relirePassage`).
+      const memoire = new Map<string, unknown>();
+      const contexte = { ...contexteDe(), useEtatDOnglet: etatDOngletSur(memoire) };
+      const examen = composee(contexte);
+      const reponses: ReponseExamen[] = examen.questions.map(() => undefined);
+      reponses[0] = reponseDe(examen.questions[0], 'juste');
+      reponses[4] = reponseDe(examen.questions[4], 'fausse');
+      reponses[9] = reponseDe(examen.questions[9], 'juste');
+      const passage: Passage = {
+        examen,
+        reponses,
+        indice: 10,
+        debut: Date.now(),
+        echeance: null,
+        confirmer: true,
+        resultat: null,
+      };
+      memoire.set(CLE_EXAMEN, passage);
+
+      rendreDansUnCoursVivant(<Examen />, contexte);
+
+      expect(progression()).toBe('Frage 11 / 20 · 3 beantwortet');
+      expect(confirmation()).toBe(sansReponse(17));
+    });
+
+    it('en_francais_la_confirmation_compte_et_son_bouton_a_son_mot', () => {
+      const cours = { ...coursServiDeTest(), langue: 'fr' };
+      const contexte = contexteDe({ cours });
+      const attendue = composee(contexte);
+      rendreDansUnCoursVivant(<Examen />, contexte);
+      fireEvent.click(screen.getByRole('button', { name: contexte.t.examen_starten }));
+      const passerEnFrancais = (plan: Plan) =>
+        attendue.questions.forEach((question, rang) => {
+          const reponse = reponseDe(question, plan(question, rang));
+          if (reponse === undefined) {
+            fireEvent.click(
+              screen.getByRole('button', {
+                name: (nom) =>
+                  nom === contexte.t.examen_ueberspringen || nom === contexte.t.examen_zur_abgabe,
+              }),
+            );
+          } else if (typeof reponse === 'number') fireEvent.click(boutonsDOptions()[reponse]);
+          else saisir(reponse);
+        });
+      passerEnFrancais((_, rang) => (rang < 2 ? 'sauter' : 'juste'));
+
+      expect(confirmation()).toBe(
+        'Rendre maintenant ? 2 questions sont sans réponse et comptent comme fausses. Ce qui est faux revient dans « Aujourd’hui ».',
+      );
+      expect(contexte.t.examen_ohne_antwort_1).toBe(
+        'Rendre maintenant ? 1 question est sans réponse et compte comme fausse. Ce qui est faux revient dans « Aujourd’hui ».',
+      );
+      const cadre = document.querySelector('.confirm') as HTMLElement;
+      expect(
+        within(cadre)
+          .getAllByRole('button')
+          .map((bouton) => bouton.textContent),
+      ).toEqual(['Rendre', 'Continuer l’examen']);
+      expect(contexte.t.examen_weiter_beantworten).not.toBe(contexte.t.suivante);
     });
 
     it('une_faute_se_signale_sous_l_identifiant_de_sa_carte', async () => {

@@ -706,6 +706,31 @@ le cours écrit l'une de ces clés : la relecture d'une PR de contenu y voit un 
 posée après la `v0.26.0`** : les schémas sont stricts, et l'image précédente les refuserait
 (invariant 8). Le cours d'exemple, qui est dans l'image, écrit `emploie` et `public`.
 
+### Les niveaux d'une notion
+
+Une carte vérifie qu'on retient une définition. La clé facultative `questions` lui en donne d'autres, une
+fois la définition solide (lot N3, ADR-0020) : `discerner` (trancher un cas), `expliquer` (dire pourquoi),
+`transferer` (s'en servir dans une situation neuve). La carte garde une seule échéance. Cette version
+contrôle la clé et ne la montre pas.
+
+- `questions` est une liste non vide, sur n'importe quelle carte. Chaque question a un `id`, tiré et
+  verrouillé comme celui d'une carte, un `niveau` et une `question`.
+- `discerner` a une `reponse`, un texte que la personne juge su ou pas su. `expliquer` et `transferer` ont
+  des `points`, deux au moins et distincts : la personne coche ceux qu'elle avait dits.
+- `aide` suit la règle de celle d'une carte. `emploie` nomme les cartes que la question fait travailler :
+  des cartes du cours, chacune une fois, jamais la sienne. Ces liens n'entrent ni dans la recherche des
+  cycles, ni dans les avertissements d'ordre : une situation peut employer une notion qui vient après.
+- Un niveau peut manquer : il se saute. Un niveau peut avoir plusieurs questions : elles alternent.
+- Une question n'a pas de `statut` : elle suit celui de sa carte. Ses textes sont des textes du cours :
+  ils sont dans la liste à relire, dans ce que `contenus:client` cherche, et dans l'instantané, sous
+  `questions`.
+- Écrire d'un coup les questions d'une notion : un niveau ajouté plus tard, sous un niveau déjà réussi, se
+  redemande. Une question ajoutée à une notion sue depuis longtemps avance son prochain rendez-vous.
+
+**Un cours monté ne reçoit `questions` qu'à partir de la version qui suit la première étiquette qui porte
+le calcul du niveau** : les schémas sont stricts, et l'image précédente la refuserait (invariant 8). Le
+cours d'exemple, qui est dans l'image, l'écrit.
+
 ### Dérogation de diffusion
 
 Un cours qui contient au moins un élément `à vérifier` (voir « Statuts ») ne peut être ouvert à un
@@ -756,7 +781,8 @@ La liste imprimable de ces éléments, pour la relecture sur papier, se génère
 - Un élément qui a un `id` peut surcharger ce statut par `statut` (et `verifie_le`) : les cartes,
   les morphèmes, les mots, les textes annotés, les exercices et les éléments des tâches d'une
   feuille (paires, éléments à classer, questions, affirmations, phrases et mots). Les jetons, les
-  questions d'un texte annoté et les points de schéma héritent toujours de leur parent.
+  questions d'un texte annoté, celles d'une carte et les points de schéma héritent toujours de leur
+  parent.
 - Les tâches d'une feuille n'ont pas de statut, et la clé y est refusée : leurs éléments prennent
   directement celui de la feuille.
 - `vérifié` exige `verifie_le`, une date `AAAA-MM-JJ` qui existe. `verifie_le` est interdit sans
@@ -817,6 +843,18 @@ cartes:
     #   verso:
     #     - "…"
     # emploie: ["<id d'une carte à comprendre avant>"]   # voir « Les notions »
+    # questions:             # voir « Les niveaux d'une notion »
+    #   - id: "<8 caractères>"
+    #     niveau: "discerner"
+    #     question: "…"
+    #     reponse: "…"
+    #   - id: "<8 caractères>"
+    #     niveau: "expliquer"    # ou "transferer"
+    #     question: "…"
+    #     points:            # deux au moins
+    #       - "…"
+    #       - "…"
+    #     aide: "…"            # facultatif, comme `emploie`
 ```
 
 Règles des cartes :

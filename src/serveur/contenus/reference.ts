@@ -15,6 +15,7 @@ import type {
   ModuleMorphologie,
   ModuleSchema,
   ModuleTexteAnnote,
+  QuestionDeCarte,
   Tache,
   TacheAVenir,
   TirageExamen,
@@ -82,6 +83,8 @@ export interface Reference {
     acquis?: string[];
     liens: { carte: string; emploie: string[] }[];
   };
+  /** Les questions des niveaux hauts (ADR-0020), seulement si une carte en a. */
+  questions?: ({ carte: string } & QuestionDeCarte)[];
   /** `manuel`, `chapitre` et `unit` ne sont écrits que si le module les porte. */
   chapitres: {
     module: string;
@@ -248,6 +251,13 @@ function notionsDeReference(
   };
 }
 
+function questionsDeReference(modules: readonly ModuleCartes[]): Pick<Reference, 'questions'> {
+  const questions = modules.flatMap((module) =>
+    module.cartes.flatMap(({ id, questions = [] }) => questions.map((q) => ({ carte: id, ...q }))),
+  );
+  return questions.length === 0 ? {} : { questions };
+}
+
 /** Calcule la référence d'un cours dont l'analyse n'a donné aucune erreur. */
 export function calculerReference(cours: Cours): Reference {
   const modules = modulesParType(cours);
@@ -302,6 +312,7 @@ export function calculerReference(cours: Cours): Reference {
       }),
     },
     ...notionsDeReference(cours, cartes),
+    ...questionsDeReference(cartes),
     chapitres: cartes.map((module) => ({
       module: module.id,
       numero: module.numero,

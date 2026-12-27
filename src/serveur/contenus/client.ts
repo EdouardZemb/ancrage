@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { ErreurContenu } from '../../domaine/contenu/erreurs.js';
 import type { Cours, Tache, TacheAVenir } from '../../domaine/contenu/modele.js';
+import { lignesDeReponse } from '../../domaine/contenu/questions-de-carte.js';
 import type { ValeursDeNotice } from '../../domaine/notice.js';
 import { estUnDossier, LienSymboliqueRefuse, listerFichiers } from './chargeur.js';
 
@@ -49,6 +50,11 @@ export function textesDuCours(cours: Cours): string[] {
           if (carte.aide !== undefined) ajouter(carte.aide);
           carte.distracteurs?.recto?.forEach(ajouter);
           carte.distracteurs?.verso?.forEach(ajouter);
+          for (const question of carte.questions ?? []) {
+            ajouter(question.question);
+            lignesDeReponse(question).forEach(ajouter);
+            if (question.aide !== undefined) ajouter(question.aide);
+          }
         }
         break;
       case 'morphologie':

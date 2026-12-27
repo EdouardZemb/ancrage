@@ -35,19 +35,30 @@ function liensQuiFermentUnCycle(liens: Liens): { carte: string; vers: string }[]
   return fermants;
 }
 
-/** `emploie` nomme d'autres cartes du cours, chacune une fois, sans cycle (N1-D1, N1-D2). */
+/**
+ * `emploie` nomme d'autres cartes du cours, chacune une fois, sans cycle (N1-D1, N1-D2). Les liens d'une
+ * question suivent la même règle, sauf le cycle : une situation peut employer une notion qui emploie la
+ * sienne (N3-D1).
+ */
 function controlerEmplois(analyse: Analyse, cartes: readonly CarteSituee[]): void {
   const parId = new Map(cartes.map((situee) => [situee.carte.id, situee]));
-  const refuser = ({ fichier, rang }: CarteSituee, n: number, message: string): void =>
-    signaler(analyse, fichier, `cartes[${rang}].emploie[${n}]`, message);
+  const refuser = ({ fichier, rang }: CarteSituee, n: number, message: string, dans = ''): void =>
+    signaler(analyse, fichier, `cartes[${rang}]${dans}.emploie[${n}]`, message);
+  const controler = (situee: CarteSituee, emploie: readonly string[] = [], dans?: string): void =>
+    emploie.forEach((employee, n) => {
+      if (employee === situee.carte.id) {
+        refuser(situee, n, "Une carte ne peut pas s'employer elle-même.", dans);
+      } else if (!parId.has(employee)) {
+        refuser(situee, n, 'Ce terme ne désigne aucune carte de ce cours.', dans);
+      } else if (emploie.indexOf(employee) < n) {
+        refuser(situee, n, 'Carte employée deux fois.', dans);
+      }
+    });
 
   for (const situee of cartes) {
-    const { id, emploie = [] } = situee.carte;
-    emploie.forEach((employee, n) => {
-      if (employee === id) refuser(situee, n, "Une carte ne peut pas s'employer elle-même.");
-      else if (!parId.has(employee)) {
-        refuser(situee, n, 'Ce terme ne désigne aucune carte de ce cours.');
-      } else if (emploie.indexOf(employee) < n) refuser(situee, n, 'Carte employée deux fois.');
+    controler(situee, situee.carte.emploie);
+    situee.carte.questions?.forEach((question, n) => {
+      controler(situee, question.emploie, `.questions[${n}]`);
     });
   }
 

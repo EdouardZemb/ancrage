@@ -1,4 +1,12 @@
-import type { Cours, Etat, Module, QuestionAChoix, Tache } from '../../domaine/contenu/modele.js';
+import type {
+  Cours,
+  Etat,
+  Module,
+  QuestionAChoix,
+  QuestionDeCarte,
+  Tache,
+} from '../../domaine/contenu/modele.js';
+import { lignesDeReponse } from '../../domaine/contenu/questions-de-carte.js';
 import { explicationDuDistracteur } from '../../domaine/feuilles/explications.js';
 
 /*
@@ -60,6 +68,23 @@ function champExplicationsDistracteurs(question: QuestionAChoix): ChampAVerifier
     return texte === undefined ? [] : [`${d} – ${texte}`];
   });
   return lignes.length === 0 ? [] : [champ('Erklärungen zu falschen Antworten', lignes)];
+}
+
+const NIVEAUX: Record<QuestionDeCarte['niveau'], string> = {
+  discerner: 'Unterscheiden',
+  expliquer: 'Erklären',
+  transferer: 'Übertragen',
+};
+
+/** Les questions d'une carte (ADR-0020), chacune sous son niveau : l'énoncé, la réponse, l'aide. */
+function champsDesQuestions(questions: readonly QuestionDeCarte[] = []): ChampAVerifier[] {
+  return questions.map((q) =>
+    champ(NIVEAUX[q.niveau], [
+      q.question,
+      ...lignesDeReponse(q).map((ligne) => `– ${ligne}`),
+      ...(q.aide === undefined ? [] : [`Merkhilfe: ${q.aide}`]),
+    ]),
+  );
 }
 
 function elementsDeFeuille(tache: Tache): ElementAVerifier[] {
@@ -163,6 +188,7 @@ function elementsAVerifier(
           ...(c.distracteurs?.verso === undefined
             ? []
             : [champ('Falsche Rückseiten', c.distracteurs.verso)]),
+          ...champsDesQuestions(c.questions),
         ],
       }));
     case 'morphologie':

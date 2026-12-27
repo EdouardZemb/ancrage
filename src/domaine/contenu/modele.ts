@@ -1,3 +1,4 @@
+import type { NiveauHaut } from '../niveaux.js';
 import type { ValeursDeNotice } from '../notice.js';
 import type { ErreurContenu } from './erreurs.js';
 
@@ -28,7 +29,24 @@ export interface Carte extends Etat {
   distracteurs?: DistracteursDeCarte;
   /** Les cartes du cours qu'il faut comprendre avant celle-ci (N1-D1), servies depuis le lot N2. */
   emploie?: string[];
+  /** Les questions des niveaux au-dessus de la définition (ADR-0020), dans l'ordre du fichier. */
+  questions?: QuestionDeCarte[];
 }
+
+interface CommunDeQuestion {
+  id: string;
+  question: string;
+  aide?: string;
+  /** Les cartes que cette question fait travailler : hors du graphe des notions (N3-D1). */
+  emploie?: string[];
+}
+
+/** Une question d'un niveau haut. « Discerner » a une réponse, les deux autres des points à cocher. */
+export type QuestionDeCarte = CommunDeQuestion &
+  (
+    | { niveau: 'discerner'; reponse: string }
+    | { niveau: Exclude<NiveauHaut, 'discerner'>; points: string[] }
+  );
 
 /** `recto` : de faux termes, pour le sens inverse. `verso` : de fausses définitions. */
 export interface DistracteursDeCarte {

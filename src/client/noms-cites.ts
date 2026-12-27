@@ -59,6 +59,11 @@ export const AUTRES_NOMS: Record<Langue, readonly string[]> = {
   fr: ['suivant', 'précédent', '-heit', 'im 5. Jh.'],
 };
 
+/** `nom`, écrit en `langue`, a une clé écrite à la main. */
+export function estUneCleChoisie(nom: string, langue: Langue): boolean {
+  return Object.hasOwn(CLES_CHOISIES[langue], nom);
+}
+
 /** Un nom entre guillemets, collés en allemand («Nom»), espacés en français (« Nom »). */
 const NOM_CITE = /«( ?)([^«»]+?)( ?)»/g;
 
@@ -77,8 +82,8 @@ function autre(langue: Langue): Langue {
  * traduisent autrement ; `undefined` quand aucun écran ne porte ce nom.
  */
 export function classerUnNom(nom: string, langue: Langue): CleDUnNom | 'ambigu' | undefined {
-  const choisie = CLES_CHOISIES[langue][nom];
-  if (choisie !== undefined) return choisie;
+  // `Object.hasOwn` : un nom comme « constructor » ne lit pas le prototype de la table.
+  if (estUneCleChoisie(nom, langue)) return CLES_CHOISIES[langue][nom];
   for (const dictionnaire of ['cours', 'application'] as const) {
     const ici = DICTIONNAIRES[dictionnaire][langue];
     const ailleurs = DICTIONNAIRES[dictionnaire][autre(langue)];

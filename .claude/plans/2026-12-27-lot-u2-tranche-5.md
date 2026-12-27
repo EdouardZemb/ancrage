@@ -259,9 +259,11 @@ Plan maître : `.claude/plans/2026-12-27-lot-u2.md`
       qu'elle ne cite aucun nom d'un cours, il le note à son rapport, et l'accueil est gardé par un
       test de l'écran, sur une entrée inventée.
 - [x] La fonction, la table, l'encart, l'accueil, le compte.
-- [x] Dans les nouveautés : le compte dit qu'un cours garde sa langue, à la suite d'une ligne.
+- [x] Dans les nouveautés : le compte dit qu'un cours garde sa langue. Que l'encart nomme un
+      bouton comme l'écran ne s'annonce pas : la liste du compte, elle, garde la langue de la
+      personne, et qui a la même langue des deux côtés n'y verrait rien.
 - [x] `lint`, `types`, `duplication`, `test`, `build`, `e2e`, `e2e:mise-a-jour`.
-- [ ] Relire le diff contre les troisième et quatrième critères de la tranche E, U2-D26 et U2-D27,
+- [x] Relire le diff contre les troisième et quatrième critères de la tranche E, U2-D26 et U2-D27,
       par une autre session ; corriger ; la CI verte, puis la fusion.
 
 ### Tâche 4 : les jours de suite en fin de séance (U2-D28)

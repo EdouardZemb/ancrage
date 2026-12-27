@@ -32,13 +32,7 @@ import { Accueil } from './Accueil.js';
 // Une liste inventée : la vraie change à chaque version. Seul un compte daté la voit.
 vi.mock('../nouveautes.js', async (original) => ({
   ...(await original<typeof import('../nouveautes.js')>()),
-  NOUVEAUTES: [
-    {
-      numero: 1,
-      comptesAvant: '2027-01-11',
-      lignes: { de: ['In «Heute» steht «Konto».'], fr: ['Dans « Aujourd’hui », « Compte ».'] },
-    },
-  ],
+  NOUVEAUTES: (await import('../nouveautes.fixture.js')).NOUVEAUTES_QUI_CITENT,
 }));
 
 const page = vi.hoisted(() => ({ base: undefined as BaseLocale | undefined }));

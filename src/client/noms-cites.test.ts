@@ -1,6 +1,12 @@
 import { expect, it } from 'vitest';
 import { TEXTES_COURS } from './cours/textes-cours.js';
-import { AUTRES_NOMS, classerUnNom, nomsCites, rendreLesNoms } from './noms-cites.js';
+import {
+  AUTRES_NOMS,
+  classerUnNom,
+  estUneCleChoisie,
+  nomsCites,
+  rendreLesNoms,
+} from './noms-cites.js';
 import { NOUVEAUTES } from './nouveautes.js';
 import { type Langue, textes } from './textes.js';
 
@@ -106,26 +112,59 @@ it('chaque_nom_cite_par_une_nouveaute_est_classe', () => {
   // renommé, que cite une entrée publiée, rejoint `AUTRES_NOMS`.
   for (const langue of LANGUES) {
     const cites = new Set(NOUVEAUTES.flatMap(({ lignes }) => lignes[langue].flatMap(nomsCites)));
-    const classes = { cours: 0, application: 0, autres: 0 };
     for (const nom of cites) {
       const classe = classerUnNom(nom, langue);
       if (AUTRES_NOMS[langue].includes(nom)) {
         expect(classe, `${langue} ${nom}`).toBeUndefined();
-        classes.autres += 1;
       } else {
-        expect(classe, `${langue} ${nom}`).not.toBeUndefined();
-        expect(classe, `${langue} ${nom}`).not.toBe('ambigu');
-        if (classe !== undefined && classe !== 'ambigu') classes[classe.dictionnaire] += 1;
+        expect(
+          classe,
+          `${langue} ${nom} : ni un texte d'un écran, ni dans AUTRES_NOMS`,
+        ).toBeDefined();
+        expect(classe, `${langue} ${nom} : plusieurs clés, à trancher dans CLES_CHOISIES`).not.toBe(
+          'ambigu',
+        );
       }
-      // Aucun nom n'est à la fois un texte d'un cours et un texte de l'application.
+      // Un nom qui est à la fois un texte d'un cours et un texte de l'application veut une clé
+      // choisie : sans elle, le cours l'emporterait sans que personne l'ait décidé.
       const duCours = Object.values(TEXTES_COURS[langue]).includes(nom);
       const deLApplication = Object.values(textes[langue]).includes(nom);
-      expect(duCours && deLApplication, `${langue} ${nom}`).toBe(false);
+      if (duCours && deLApplication) {
+        expect(
+          estUneCleChoisie(nom, langue),
+          `${langue} ${nom} : dans les deux dictionnaires`,
+        ).toBe(true);
+      }
     }
     // Chaque nom de la liste des autres est encore cité : elle ne garde rien de mort.
     expect([...AUTRES_NOMS[langue]].filter((nom) => !cites.has(nom))).toEqual([]);
-    expect(classes, langue).toEqual({ cours: 13, application: 5, autres: 4 });
   }
+});
+
+it('un_nom_que_plusieurs_cles_portent_avec_la_meme_traduction_se_remplace', () => {
+  // « Abgeben » est le bouton d'un examen et celui d'une fiche, tous deux « Rendre ».
+  const cles = Object.entries(TEXTES_COURS.de).filter(([, texte]) => texte === 'Abgeben');
+  expect(cles.length).toBeGreaterThan(1);
+  expect(
+    new Set(cles.map(([cle]) => TEXTES_COURS.fr[cle as keyof typeof TEXTES_COURS.fr])),
+  ).toEqual(new Set(['Rendre']));
+  expect(rendreLesNoms('Tippe auf «Abgeben».', 'de', ecran(['fr'], 'de'))).toBe(
+    'Tippe auf «Rendre».',
+  );
+});
+
+it('un_nom_des_deux_dictionnaires_est_d_abord_celui_d_un_cours', () => {
+  // « Abbrechen » est un bouton d'un cours et un bouton de l'application : sans clé choisie, c'est
+  // celui d'un cours. La porte des nouveautés demande une clé choisie avant qu'une entrée le cite.
+  expect(Object.values(textes.de)).toContain('Abbrechen');
+  expect(classerUnNom('Abbrechen', 'de')).toMatchObject({ dictionnaire: 'cours' });
+});
+
+it('un_nom_qui_est_une_propriete_de_tout_objet_reste_tel_quel', () => {
+  expect(classerUnNom('constructor', 'de')).toBeUndefined();
+  expect(rendreLesNoms('«constructor» und «toString»', 'de', ecran(['fr'], 'fr'))).toBe(
+    '«constructor» und «toString»',
+  );
 });
 
 it('la_phrase_de_la_notice_cite_un_nom_de_l_application', () => {

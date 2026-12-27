@@ -7,7 +7,10 @@
  * ne change plus : on en ajoute une, au numéro suivant. Toutes les nouveautés visibles y sont, douze
  * lignes au plus, les trois plus utiles en tête : l'encart replie les autres (A1-D9). Dans un cours,
  * il n'en montre qu'une (U2-D2) : la première ligne est la plus utile de toutes. `comptesAvant` se
- * choisit une à deux semaines après la mise en ligne prévue. Un `NOTICE_VERSION` neuf s'annonce par
+ * choisit une à deux semaines après la mise en ligne prévue. Un nom entre guillemets est le texte
+ * exact d'un bouton ou d'un onglet : l'encart le rend dans la langue de l'écran qui le porte
+ * (U2-D26). Un nom qu'aucun écran ne porte, ou que plusieurs clés portent avec des traductions
+ * différentes, se déclare dans `noms-cites.ts` (`AUTRES_NOMS`, `CLES_CHOISIES`) : un test le demande. Un `NOTICE_VERSION` neuf s'annonce par
  * `notice` : un test le demande (A1-D8). Aucun texte d'un cours ici (invariant 3).
  *
  * La marque est rangée par personne dans `localStorage`, comme les préférences d'un cours : elle se
@@ -168,11 +171,11 @@ export const NOUVEAUTES: readonly Nouveaute[] = [
     lignes: {
       de: [
         'Vor dem Abgeben einer Prüfung siehst du, wie viele Fragen noch ohne Antwort sind.',
-        'Unter «Konto» steht bei der Sprache neu, dass ein Kurs in seiner eigenen Sprache bleibt. Diese Hinweise nennen Knöpfe jetzt so, wie sie bei dir heissen.',
+        'Unter «Konto» steht bei der Sprache neu, dass ein Kurs in seiner eigenen Sprache bleibt.',
       ],
       fr: [
         'Avant de rendre un examen blanc, tu vois combien de questions restent sans réponse.',
-        'Dans « Compte », le choix de la langue dit maintenant qu’un cours garde la sienne. Ces nouveautés nomment désormais les boutons comme ton écran les affiche.',
+        'Dans « Compte », le choix de la langue dit maintenant qu’un cours garde la sienne.',
       ],
     },
   },

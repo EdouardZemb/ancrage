@@ -136,6 +136,11 @@ test('l_encart_nomme_un_bouton_comme_l_ecran_qui_le_porte', async ({ page }) => 
       expect(lignes, `«${nom.de}» dans le cours`).toContain(`«${attendu}»`);
       if (attendu !== nom.de) expect(lignes).not.toContain(`«${nom.de}»`);
     }
+    // La phrase de la notice nomme la page comme le pied de page, en français.
+    await expect(encart).toContainText(`«${textes.fr.notice_lien}»`);
+    await expect(
+      page.getByRole('link', { name: textes.fr.notice_lien, exact: true }),
+    ).toBeVisible();
     if (!noms.some((nom) => nom.dictionnaire === 'application' && nom.de !== nom.fr)) {
       nonMesure('la dernière nouveauté ne cite aucun nom de l’application : rien à lire au cours');
     }

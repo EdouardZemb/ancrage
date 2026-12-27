@@ -46,8 +46,10 @@ test('un_compte_d_avant_la_mise_a_jour_voit_les_nouveautes_une_fois', async ({ p
   await ouvrirOnglet(page, 'exercices');
   await page.getByLabel(deCours.choix_exercice).selectOption('plural');
   const champ = page.getByLabel(deCours.exercices_antwort);
-  // Sans encart, le champ prend le focus dès l'affichage.
+  // Sans encart, le champ prend le focus dès l'affichage. Il nomme la touche du clavier du
+  // téléphone qui vérifie (U2-D16).
   await expect(champ).toBeFocused();
+  await expect(champ).toHaveJSProperty('enterKeyHint', 'done');
 
   // Le compte devient celui d'une personne d'avant la mise à jour.
   await vieillirLeCompte(page, fichier);

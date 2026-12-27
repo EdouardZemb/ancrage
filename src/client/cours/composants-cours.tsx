@@ -379,6 +379,8 @@ export function SaisieDeLaReponse(props: {
         placeholder={t.exercices_antwort_modele}
         spellcheck={false}
         autocapitalize="off"
+        // La touche de validation du clavier d'un téléphone, qui envoie le formulaire (U2-D16).
+        enterkeyhint="done"
         defaultValue={props.brouillon?.texte}
         onInput={(e) => props.brouillon?.garder(e.currentTarget.value)}
       />

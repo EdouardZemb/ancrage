@@ -994,6 +994,8 @@ describe('Examen', () => {
       for (let i = 0; i < rang; i++) sauter();
       const question = attendue.questions[rang];
 
+      // Le champ nomme la touche du clavier du téléphone qui passe à la suite (U2-D16).
+      expect(screen.getByLabelText(t.examen_antwort).getAttribute('enterkeyhint')).toBe('next');
       // Rien, puis des espaces : la question reste sans réponse, et l'examen continue.
       saisir('');
       expect(progression()).toBe(`Frage ${rang + 2} / 20 · 0 beantwortet`);

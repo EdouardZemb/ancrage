@@ -63,8 +63,16 @@ test('l_aide_d_une_carte_se_voit_apres_une_faute', async ({ page }) => {
   const vues = new Set<string>();
   let mesure = false;
   for (let rang = 0; rang < CARTES_DU_MODULE; rang++) {
-    await page.getByLabel(deCours.cartes_saisie_etiquette).fill('x');
-    await page.getByRole('button', { name: deCours.cartes_verifier }).click();
+    const champ = page.getByLabel(deCours.cartes_saisie_etiquette);
+    await champ.fill('x');
+    if (rang === 0) {
+      // Le champ nomme la touche du clavier du téléphone qui vérifie, et Entrée, comme elle, envoie
+      // la saisie (U2-D16).
+      await expect(champ).toHaveJSProperty('enterKeyHint', 'done');
+      await champ.press('Enter');
+    } else {
+      await page.getByRole('button', { name: deCours.cartes_verifier }).click();
+    }
     // Le verdict d'abord : une absence ne se constate qu'une fois la réponse jugée.
     await expect(cours.locator('.verdict.ko')).toBeVisible();
     const terme = (await cours.locator('.verdict b').textContent()) ?? '';

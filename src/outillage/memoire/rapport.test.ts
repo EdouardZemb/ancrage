@@ -27,7 +27,7 @@ function troisActives(): Evenement[][] {
 
 const rapport = (
   journaux: readonly (readonly Evenement[])[],
-  en: { jusquau?: string; accord?: string } = {},
+  en: { jusquau?: string; accord?: string; cours?: typeof cours } = {},
 ) => construireRapport({ cours, journaux, aujourdhui: AUJOURDHUI, jusquau: EXAMEN, ...en });
 
 /** Un rapport que plusieurs tests lisent, construit une seule fois : `construireRapport` est pure. */
@@ -676,21 +676,35 @@ function troisQuiMontent(combien: readonly number[]): Evenement[][] {
   ]);
 }
 const TITRE_DES_NIVEAUX = 'Selon le niveau de la question';
+/** Le cours d'exemple avec ses questions : c'est lui, et non le journal, qui ouvre la section. */
+const AVEC_QUESTIONS = { cours: coursDExemple(undefined, true) };
 
 test('la_reussite_par_niveau_se_montre_sous_la_regle_des_autres_cases', () => {
-  const html = rapport(troisQuiMontent([9, 9, 9]));
+  const html = rapport(troisQuiMontent([9, 9, 9]), AVEC_QUESTIONS);
   expect(html).toContain(TITRE_DES_NIVEAUX);
   expect(html).toContain(`Expliquer</th><td>${pourcent(2 / 3)}</td>`);
   expect(html).toContain('<th scope="col">Niveau</th>');
   // Une personne y fait plus de 70 % des réponses : la case se tait.
-  const refusee = rapport(troisQuiMontent([30, 1, 1]));
+  const refusee = rapport(troisQuiMontent([30, 1, 1]), AVEC_QUESTIONS);
   expect(refusee).toContain(TITRE_DES_NIVEAUX);
   expect(refusee).not.toContain('>Expliquer<');
   expect(refusee).toContain('Ce tableau est omis : aucune ligne ne passe la règle.');
 });
 
-test('sans_reponse_haute_le_rapport_ne_parle_pas_des_niveaux', () => {
-  expect(rapportDeTrois()).not.toContain(TITRE_DES_NIVEAUX);
+test('le_cours_decide_de_la_section_des_niveaux_et_jamais_les_reponses', () => {
+  // Muette, la section ne dit pas si personne n'a répondu ou si la règle refuse.
+  const muet = rapport(troisActives(), AVEC_QUESTIONS);
+  expect(muet).toContain(TITRE_DES_NIVEAUX);
+  expect(muet).toContain('Ce tableau est omis : aucune ligne ne passe la règle.');
+  expect(muet).toContain('Elle ne simule pas non plus les niveaux');
+  // Le rapport d'une personne ne montre que ses lignes.
   const [seule = []] = troisQuiMontent([3]);
-  expect(rapport([seule], { accord: '25/02/2026' })).toContain(TITRE_DES_NIVEAUX);
+  const personnel = rapport([seule], { accord: '25/02/2026', ...AVEC_QUESTIONS });
+  expect(personnel).toContain('>Expliquer<');
+  expect(personnel).not.toContain('>Trancher un cas<');
+  // Un cours sans question n'en parle pas, même si des réponses hautes restent au journal.
+  for (const sans of [rapportDeTrois(), rapport(troisQuiMontent([9, 9, 9]))]) {
+    expect(sans).not.toContain(TITRE_DES_NIVEAUX);
+    expect(sans).not.toContain('Elle ne simule pas non plus les niveaux');
+  }
 });

@@ -1,3 +1,4 @@
+import { cransDesUnites } from '../../domaine/cartes/questions.js';
 import type { CoursPrepare } from '../../domaine/cours/prepare.js';
 import { memoireDuCours } from '../../domaine/cours/servi.js';
 import { type Hasard, hasardDeterministe } from '../../domaine/hasard.js';
@@ -27,6 +28,8 @@ import type { ReussiteObservee } from './mesures.js';
  * - Une faute se redonne une fois le même jour, avec la réussite observée des réponses redonnées le
  *   même jour. Une seconde faute remet l'élément au lendemain. Limite : les éléments rebelles (M6),
  *   qui ne se redonnent pas le même jour, ne sont pas modélisés : la charge est surestimée d'autant.
+ * - Une notion dont la carte porte des questions (ADR-0020) part de l'échéance du rejeu, puis se simule
+ *   comme une définition : ni montée de niveau, ni borne de trois semaines. Le rapport le dit.
  * Une fonction pure : ni horloge, ni hasard caché.
  */
 
@@ -128,7 +131,7 @@ function algorithmeLeitner(
   return {
     depart: (journal, ids) =>
       new Map(
-        [...etatsDesUnites(journal, cours.cours.leitner)]
+        [...etatsDesUnites(journal, cours.cours.leitner, cransDesUnites(cours.unites))]
           .filter(([unite, etat]) => ids.has(unite) && etat.echeance !== null)
           .map(([unite, etat]) => [
             unite,
@@ -185,8 +188,9 @@ function algorithmeFsrs(cours: CoursPrepare, plusTard: Calendrier): Algorithme {
   return {
     depart: (journal, ids) => {
       const depart = new Map<string, Suivi>();
-      // L'échéance est celle du rejeu : une faute à un niveau haut la change sans toucher la mémoire.
-      const etats = etatsFsrs(journal, reglages);
+      // L'échéance est celle du rejeu : une faute à un niveau haut, ou une question qui attend, la
+      // changent sans toucher la mémoire.
+      const etats = etatsFsrs(journal, reglages, cransDesUnites(cours.unites));
       for (const { unite, jours, justes, niveaux } of revuesDuJournal(journal)) {
         if (!ids.has(unite)) continue;
         let suivi: Suivi | undefined;

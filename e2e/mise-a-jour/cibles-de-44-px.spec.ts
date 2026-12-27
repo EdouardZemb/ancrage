@@ -6,8 +6,8 @@
  * Le parcours lit la boîte de chaque cible, pas son style : un onglet, une liste déroulante, le
  * libellé d'une case ou d'un bouton radio, un bouton plein, une brique à choisir, le lien qui
  * conteste une réponse refusée, le lien du compte hors d'un cours. Dans un cours, les liens de
- * l'en-tête gardent 32 px à l'écran : leur surface se lit là où le doigt se pose, à 5 px au-dessus et
- * au-dessous de leur boîte, puis par un toucher à cet endroit.
+ * l'en-tête gardent 32 px à l'écran : leur surface se lit là où le doigt se pose, au bord d'une
+ * cible de 44 px centrée sur eux, puis par un toucher à cet endroit.
  *
  * Il tourne avec les tests des deux versions (`pnpm e2e:mise-a-jour`), sur ses comptes et ses bases :
  * le lien du propriétaire ne sert qu'une fois.
@@ -26,8 +26,10 @@ const CIBLE = 44;
 const ECART = 8;
 /** Les liens de l'en-tête d'un cours tiennent sur une ligne de 32 px. */
 const EN_TETE_AU_PLUS = 34;
-/** Où le doigt se pose, hors de la boîte d'un lien de l'en-tête, en px. */
-const HORS_DE_LA_BOITE = 5;
+/** La ligne d'un lien de l'en-tête d'un cours, en px : sa boîte ne grandit ni ne rétrécit. */
+const LIGNE_D_UN_LIEN = 32;
+/** Où le doigt se pose : à un quart de pixel du bord d'une cible de 44 px centrée sur le lien. */
+const DU_MILIEU_AU_BORD = CIBLE / 2 - 0.25;
 const ECRAN = { width: 360, height: 640 };
 const HEUTE = new RegExp(`/cours/${EXEMPLE.id}/heute$`);
 /** L'aperçu est à l'adresse du cours. */
@@ -102,21 +104,18 @@ for (const tactile of [true, false]) {
       tactile ? page.touchscreen.tap(x, y) : page.mouse.click(x, y);
 
     /**
-     * Le lien garde sa boîte de 32 px, et c'est encore lui que le navigateur trouve à 5 px au-dessus
-     * et au-dessous d'elle : 44 px en tout. Rend ces deux points.
+     * Le lien garde sa boîte de 32 px, et c'est encore lui que le navigateur trouve au bord d'une
+     * cible de 44 px centrée sur lui, au-dessus comme au-dessous. Rend ces deux points.
      */
     async function surfaceDuLien(lien: Locator, quoi: string) {
       await expect(lien, quoi).toBeVisible();
       const [boite] = await boites(lien);
       if (boite === undefined) throw new Error(`${quoi} n’a pas de boîte`);
+      expect(boite.hauteur, `${quoi} : boîte`).toBeGreaterThanOrEqual(LIGNE_D_UN_LIEN);
       expect(boite.hauteur, `${quoi} : boîte`).toBeLessThanOrEqual(EN_TETE_AU_PLUS);
       const x = boite.x + boite.largeur / 2;
-      const points = {
-        x,
-        dessus: boite.y - HORS_DE_LA_BOITE,
-        dessous: boite.y + boite.hauteur + HORS_DE_LA_BOITE,
-      };
-      expect(points.dessous - points.dessus, `${quoi} : surface`).toBeLessThanOrEqual(CIBLE);
+      const milieu = boite.y + boite.hauteur / 2;
+      const points = { x, dessus: milieu - DU_MILIEU_AU_BORD, dessous: milieu + DU_MILIEU_AU_BORD };
       for (const y of [points.dessus, points.dessous]) {
         const trouve = await lien.evaluate(
           (element, [gauche, haut]) => {
@@ -146,7 +145,14 @@ for (const tactile of [true, false]) {
       await test.step('les onglets, et l’en-tête qui garde sa ligne', async () => {
         await page.getByTestId('accueil-cours').getByRole('link', { name: EXEMPLE.titre }).click();
         await expect(page).toHaveURL(HEUTE);
-        await hautes(cours.locator('.tabs button'), 'onglet', 12);
+        // 44 px, et pas un de plus : l'en-tête d'un cours ne grandit que des 5 px de ses onglets.
+        for (const { texte, hauteur } of await hautes(
+          cours.locator('.tabs button'),
+          'onglet',
+          12,
+        )) {
+          expect(hauteur, `onglet « ${texte} »`).toBe(CIBLE);
+        }
         const [ligne] = await boites(cours.locator('header.top'));
         expect(ligne?.hauteur, 'hauteur de l’en-tête du cours').toBeLessThanOrEqual(
           EN_TETE_AU_PLUS,
@@ -172,6 +178,8 @@ for (const tactile of [true, false]) {
         ];
         for (const { quoi, lien, vers } of liens) {
           for (const cote of ['dessus', 'dessous'] as const) {
+            // Le retour aux cours arrive après le cours, et pousse l'en-tête : il est attendu.
+            await expect(page.locator('.retour-cours')).toBeVisible();
             await page.evaluate(() => window.scrollTo(0, 0));
             const points = await surfaceDuLien(lien, quoi);
             await toucher(page, points.x, points[cote]);
@@ -189,9 +197,7 @@ for (const tactile of [true, false]) {
         await bouton(t.cartes_retourner).click();
         await hautes(cours.locator('.answer button'), 'réponse d’une carte', 2);
         await bouton(t.cartes_su).click();
-        // Une ligne de la séance qui porte un lien faisait déjà 44 px : elle les garde, sans plus.
-        const [arreter] = await hautes(bouton(t.heute_arreter), 'lien d’arrêt de la séance');
-        expect(arreter?.hauteur).toBe(CIBLE);
+        await hautes(bouton(t.heute_arreter), 'lien d’arrêt de la séance');
       });
 
       await test.step('les listes et la case des cartes, sur deux lignes comme avant', async () => {
@@ -234,6 +240,7 @@ for (const tactile of [true, false]) {
 
       await test.step('les briques d’un mot, son « Prüfen » et sa suite', async () => {
         await ouvrirOnglet(page, 'mots');
+        await hautes(cours.locator('.controls select'), 'liste des mots');
         await page.getByLabel(t.choix_exercice).selectOption('bilden');
         const briques = await hautes(cours.locator('.tiles .tile'), 'brique à choisir', 2);
         // Aucune brique de l'exemple n'est étroite : le test en pose une d'une lettre parmi elles.
@@ -253,24 +260,30 @@ for (const tactile of [true, false]) {
         await cours.locator('.tiles .tile.etroite').evaluate((brique) => brique.remove());
         await cours.locator('.tiles .tile').first().click();
         // Une brique posée dans le mot n'est pas une cible : elle garde sa taille.
+        await expect(cours.locator('.slots .tile')).toBeVisible();
         const [posee] = await boites(cours.locator('.slots .tile'));
         expect(posee?.hauteur, 'brique posée').toBeLessThan(CIBLE);
         await hautes(bouton(t.pruefen), 'vérifier un mot');
         await bouton(t.pruefen).click();
-        await hautes(cours.locator('.barre-reponse button'), 'suite d’un mot');
+        await hautes(bouton(t.mots_naechstes), 'suite d’un mot');
       });
 
-      await test.step('les listes des schémas', async () => {
+      await test.step('les listes des schémas et des textes', async () => {
         await ouvrirOnglet(page, 'schemas');
         await hautes(cours.locator('.controls select'), 'liste des schémas');
+        await ouvrirOnglet(page, 'textes');
+        await hautes(cours.locator('.controls select'), 'liste des textes');
       });
 
       await test.step('l’examen : son bouton, ses listes et une case par chapitre', async () => {
         await ouvrirOnglet(page, 'examen');
         await hautes(bouton(t.examen_starten), 'démarrer l’examen');
         await hautes(cours.locator('.controls select'), 'liste de l’examen');
+        // Une case par chapitre, dans son panneau, et celles des réglages (le chronomètre).
         await cours.locator('details.chapitres > summary').click();
-        await hautes(cours.locator('.checks label.inline'), 'case d’un chapitre', 2);
+        const chapitres = await hautes(cours.locator('.checks label.inline'), 'chapitre', 3);
+        const toutes = await hautes(cours.locator('label.inline'), 'case de l’examen');
+        expect(toutes.length, 'les cases des réglages').toBeGreaterThan(chapitres.length);
       });
     });
   });

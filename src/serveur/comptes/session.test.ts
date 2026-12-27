@@ -244,6 +244,7 @@ describe('session', () => {
         creeLe: T0.toISOString(),
         utiliseLe: T0.toISOString(),
         expireLe: plus(T0, CENT_QUATRE_VINGTS_JOURS).toISOString(),
+        revision: null,
       },
     ]);
     expect(personneDe(await moi(app, jeton))?.id).toBe(personne.id);

@@ -65,6 +65,8 @@ export interface ExportPersonne {
     creeLe: string;
     utiliseLe: string;
     expireLe: string;
+    /** La révision de l'application de cet appareil ; nulle si elle ne l'a pas dite. */
+    revision: string | null;
   }[];
   /** Les noms des groupes dont la personne est membre. */
   groupes: string[];
@@ -156,6 +158,7 @@ export function exporterPersonne(
       creeLe: session.creeLe,
       utiliseLe: session.utiliseLe,
       expireLe: session.expireLe,
+      revision: session.revision,
     })),
     // `groupes()` est trié par nom.
     groupes: depot

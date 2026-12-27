@@ -98,6 +98,8 @@ it('export_contient_profil_appareils_et_journal', () => {
   journal.ajouter(lernende.id, [reponseDeTest(COURS_A, 1), examenDeTest(COURS_A, 2)], RECU_A);
   journal.ajouter(lernende.id, [reponseDeTest(COURS_B, 3, false)], RECU_A);
 
+  for (const { id } of depot.sessionsDe(lernende.id)) depot.noterRevision(id, 'abcdef0');
+
   const donnees = exporter(lernende.id, [
     { id: COURS_A, titre: TITRE_A },
     { id: COURS_B, titre: TITRE_B },
@@ -143,6 +145,7 @@ it('export_contient_profil_appareils_et_journal', () => {
         creeLe: '2026-10-18T08:00:00.000Z',
         utiliseLe: '2026-10-18T08:00:00.000Z',
         expireLe: '2026-11-17T08:00:00.000Z',
+        revision: 'abcdef0',
       },
     ],
     groupes: ['Klasse Test'],

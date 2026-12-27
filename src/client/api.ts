@@ -304,10 +304,21 @@ export function lireAppareils(
   );
 }
 
-/** La personne connectée, ou `undefined` sans session valide. */
-export async function lireMoi(recuperer: typeof fetch = fetch): Promise<Moi | undefined> {
+/** L'en-tête par lequel l'application dit la révision de son code (AD4-D5). */
+const ENTETE_REVISION = 'x-ancrage-revision';
+
+/**
+ * La personne connectée, ou `undefined` sans session valide. C'est la requête de chaque ouverture :
+ * elle dit au serveur quelle version cet appareil fait tourner (`revision`).
+ */
+export async function lireMoi(
+  revision: string,
+  recuperer: typeof fetch = fetch,
+): Promise<Moi | undefined> {
   try {
-    return await appeler<Moi>('GET', '/api/moi', undefined, recuperer);
+    return await appeler<Moi>('GET', '/api/moi', undefined, recuperer, {
+      [ENTETE_REVISION]: revision,
+    });
   } catch (erreur) {
     if (erreur instanceof ErreurApi && erreur.code === 'non_connecte') {
       return undefined;

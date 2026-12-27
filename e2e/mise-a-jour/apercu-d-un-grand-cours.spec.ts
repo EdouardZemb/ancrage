@@ -152,13 +152,24 @@ test('l_apercu_d_un_grand_cours_tient_en_quatre_ecrans', async ({ page }) => {
     // Un en-tête replié reste une zone à toucher : 44 px de haut au moins, sur toute la largeur.
     const boites = await entetes.evaluateAll((boutons) =>
       boutons.map((bouton) => {
-        const { width, height } = bouton.getBoundingClientRect();
-        return { width, height, largeur: bouton.parentElement?.getBoundingClientRect().width };
+        const { width, height, top } = bouton.getBoundingClientRect();
+        const largeur = bouton.parentElement?.getBoundingClientRect().width;
+        const suivant = bouton.closest('.groupe')?.nextElementSibling?.querySelector('.entete');
+        // Le pas jusqu'à l'en-tête du groupe suivant de la même section, si ce groupe-ci est replié.
+        const replie = bouton.getAttribute('aria-expanded') === 'false';
+        const pas = replie && suivant ? suivant.getBoundingClientRect().top - top : undefined;
+        return { width, height, largeur, pas };
       }),
     );
     for (const { width, height, largeur } of boites) {
       expect(height, 'la hauteur d’un en-tête').toBeGreaterThanOrEqual(44);
       expect(width, 'la largeur d’un en-tête').toBe(largeur);
+    }
+    // Deux groupes d'une section se suivent sans écart : un en-tête replié, son trait, le suivant.
+    const suivis = boites.filter((boite) => boite.pas !== undefined);
+    expect(suivis.length, 'des groupes repliés qui se suivent').toBeGreaterThanOrEqual(ETAPES - 4);
+    for (const { height, pas } of suivis) {
+      expect(pas, 'le pas de deux groupes').toBeLessThanOrEqual(height + 1);
     }
   });
 

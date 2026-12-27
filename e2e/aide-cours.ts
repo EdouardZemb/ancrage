@@ -279,9 +279,9 @@ async function lApercuEstRangeParEtape(page: Page): Promise<Locator> {
   const titre = await entete.locator('.title').innerText();
   await expect(enCours.getByRole('list', { name: titre, exact: true })).toBeVisible();
   // La première tuile : le titre de l'étape, sur toute la largeur, et le compte de son en-tête.
-  const tuile = courant.locator('.stats .stat').first();
+  const tuile = courant.locator('.stat').first();
   await expect(tuile).toHaveClass('stat etape');
-  await expect(tuile.locator('.nom')).toHaveText(titre);
+  await expect(tuile.locator('.de-l-etape')).toHaveText(titre);
   expect(compteLu(await tuile.locator('b').innerText())).toStrictEqual(
     compteLu(await entete.locator('.meta').innerText()),
   );

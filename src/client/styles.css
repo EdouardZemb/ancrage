@@ -865,18 +865,17 @@ body.dans-un-cours .retour-cours::after,
 }
 
 /*
- * La tuile de l'étape en cours, la première, sur toute la largeur : son titre, puis, sur une ligne,
- * son compte et ce qu'il compte (U2-D7). Elle est plus basse que les autres : elle s'ajoute à elles.
+ * La tuile de l'étape en cours, avant la grille des chiffres du cours, sur toute la largeur : son
+ * titre, puis son compte et ce qu'il compte, sur une ligne tant qu'ils y tiennent (U2-D7).
  */
 .stat.etape {
-  grid-column: 1 / -1;
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   gap: 0 10px;
 }
 
-.stat.etape .nom {
+.stat.etape .de-l-etape {
   flex-basis: 100%;
   font-size: 0.95rem;
   font-weight: 600;
@@ -992,15 +991,17 @@ body.dans-un-cours .retour-cours::after,
 /*
  * L'aperçu par étape (U2-D6) : les chapitres d'une étape sous un en-tête qui les replie. L'en-tête
  * garde la hauteur d'une zone à toucher sans s'étaler : son signe est étroit et son compte court,
- * pour qu'un titre courant tienne sur une ligne à 360 px ; vingt étapes repliées font alors un
- * écran et quart. Ses lignes, dont le numéro est plus large que le signe, sont en retrait du titre.
+ * pour qu'un titre courant tienne sur une ligne à 360 px. Les groupes d'une section se suivent
+ * dans un seul bloc (`.par-etape`), sans l'écart des blocs de l'écran : vingt étapes repliées font
+ * alors un écran et quart. Ses lignes, dont le numéro est plus large que le signe, sont en retrait
+ * du titre.
  */
-.groupe {
-  border-bottom: 1px solid var(--line);
+.par-etape {
+  border-top: 1px solid var(--line);
 }
 
-h2 + .groupe {
-  border-top: 1px solid var(--line);
+.groupe {
+  border-bottom: 1px solid var(--line);
 }
 
 .groupe h3 {
@@ -1045,14 +1046,9 @@ h2 + .groupe {
   white-space: nowrap;
 }
 
-/* Un trait par bord : la dernière ligne d'un groupe laisse le sien au groupe, et la liste qui suit
-   les groupes ne double pas le leur. */
+/* Un trait par bord : la dernière ligne d'un groupe laisse le sien au groupe. */
 .groupe .chap:last-child {
   border-bottom: 0;
-}
-
-.groupe + .chapters {
-  border-top: 0;
 }
 
 /* Une cible tactile de 44 px au moins, comme les autres boutons d'action (U1, partie C). */

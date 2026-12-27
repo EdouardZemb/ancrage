@@ -52,15 +52,20 @@ Plan maître : `.claude/plans/2026-12-27-lot-u2.md`
   étapes y remplace l'ordre du livre, et une étape à cheval sur deux sections a un groupe dans
   chacune. Une section dont aucun chapitre n'est cité reste à plat. Le groupe ouvert est celui de
   l'étape en cours ; si elle ne cite aucun chapitre (une révision sans module), c'est celui de la
-  dernière étape ouverte qui en cite ; avant la première étape, aucun. Les autres groupes sont
+  dernière étape ouverte qui en cite ; avant la première étape, aucun. Une fois le plan fini, ce
+  groupe reste celui de la dernière étape ouverte, comme dans les listes déroulantes, alors que le
+  plan n'a plus d'étape en cours. Les autres groupes sont
   repliés, et un groupe replié ne rend pas ses lignes. L'en-tête d'un groupe dit le titre de l'étape
   et le compte des cartes de ses chapitres, la somme de ses lignes, écrit court (« sûres/total »,
   comme une ligne d'exercice) pour qu'un titre courant tienne sur une ligne à 360 px. Le choix des groupes ouverts se
   garde le temps de l'écran du cours, comme les autres états d'onglet : revenir des cartes retrouve
-  le groupe ouvert à la main.
+  le groupe ouvert à la main. Il se garde par rang d'étape dans le plan, et non par titre : deux
+  étapes au même titre s'ouvrent chacune pour elle, et une étape à cheval sur deux sections s'ouvre
+  et se replie dans les deux d'un seul geste.
 - **U2-D7. La première tuile de l'aperçu dit l'étape du groupe ouvert.** Une tuile sur toute la
   largeur dit, sous le titre de l'étape, les cartes sûres de ses chapitres sur leur total : le même
-  compte que l'en-tête de son groupe et que la tuile du cours, qui suit. Le plan, lui, compte aussi
+  compte que l'en-tête de son groupe et que la tuile du cours, qui suit. Pour une étape à cheval sur
+  deux sections, la tuile compte l'étape entière : la somme de ses deux en-têtes. Le plan, lui, compte aussi
   les schémas et les mots de l'étape : les deux chiffres peuvent différer. Sans groupe ouvert, ou si
   ce total est nul, pas de tuile.
 - **U2-D8. Dans le plan, le texte d'une étape a la largeur de la ligne.** Les pastilles passent sous

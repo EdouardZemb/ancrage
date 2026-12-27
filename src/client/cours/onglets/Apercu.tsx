@@ -45,26 +45,28 @@ import { formater, formatsDuCours } from '../textes-cours.js';
 const SANS_NOTE = '–';
 
 /**
- * Les groupes ouverts ou repliés à la main, par titre d'étape, `''` pour ce qu'aucune étape ne
- * cite : gardés le temps de l'écran du cours, comme les autres états d'onglet (U2-D6). Un groupe
- * qui n'y est pas suit le plan : ouvert s'il est celui de l'étape en cours.
+ * Les groupes ouverts ou repliés à la main : gardés le temps de l'écran du cours, comme les autres
+ * états d'onglet (U2-D6). La clé d'un groupe est le rang de son étape dans le planning, que deux
+ * étapes au même titre ne partagent pas ; celle de ce qu'aucune étape ne cite, l'`id` de sa section.
+ * Une étape à cheval sur deux sections s'y ouvre et s'y replie d'un seul geste. Un groupe qui n'y
+ * est pas suit le plan : ouvert s'il est celui de la dernière étape ouverte. L'écran du cours remet
+ * cette mémoire à zéro quand le contenu change : un rang ne désigne pas une autre étape.
  */
 type GroupesChoisis = Readonly<Record<string, boolean>>;
 const CLE_GROUPES = 'apercu/groupes';
 
-/** Ce que les sections lisent du plan : leurs groupes, l'étape ouverte d'office, les choix. */
+/** Ce que les sections lisent du plan : leurs groupes, ceux qui sont ouverts, le bouton plein. */
 interface Rangement {
   /**
    * Des chapitres rangés par étape, ou `undefined` si le plan n'en cite aucun. Toutes les sections
    * passent par le même planning lu : l'étape d'un groupe se reconnaît de l'une à l'autre.
    */
   ranger(chapitres: readonly Chapitre[]): GroupeDEtape<Chapitre>[] | undefined;
-  /** L'étape du groupe ouvert d'office ; aucune avant la première étape, ou sans plan. */
-  enCours: EtapeDePlanning | undefined;
-  /** Le chapitre que le plan ouvrirait pour elle : sa ligne porte le bouton plein (U2-D5). */
+  /** Le groupe est ouvert : à la main, ou d'office s'il est celui de la dernière étape ouverte. */
+  estOuvert(groupe: GroupeDEtape<Chapitre>, section: string): boolean;
+  basculer(groupe: GroupeDEtape<Chapitre>, section: string): void;
+  /** Le chapitre que le plan ouvrirait pour cette étape : sa ligne porte le bouton plein (U2-D5). */
   suite: string | undefined;
-  choisis: GroupesChoisis;
-  choisir(choisis: GroupesChoisis): void;
 }
 
 /** Les questions des chapitres donnés, les deux sens comptés : la somme de leurs lignes. */
@@ -166,14 +168,14 @@ function GroupeDeChapitres(props: {
   id: string;
   groupe: GroupeDEtape<Chapitre>;
   avecUnit: boolean;
-  rangement: Rangement;
+  ouvert: boolean;
+  basculer(): void;
+  /** Le chapitre au bouton plein, s'il est de ce groupe. */
+  suite: string | undefined;
 }) {
-  const { id, groupe, avecUnit, rangement } = props;
+  const { id, groupe, avecUnit, ouvert, basculer, suite } = props;
   const { cours, t, etats, aujourdhui } = useCours();
   const titre = groupe.etape?.titre ?? t.liste_autres;
-  const cle = groupe.etape?.titre ?? '';
-  const ouvert =
-    rangement.choisis[cle] ?? (groupe.etape !== undefined && groupe.etape === rangement.enCours);
   const { sures, total } = statistiquesDeChapitre(
     questionsDe(cours, groupe.elements),
     etats,
@@ -187,12 +189,14 @@ function GroupeDeChapitres(props: {
           class="entete"
           aria-expanded={ouvert}
           aria-controls={ouvert ? id : undefined}
-          onClick={() => rangement.choisir({ ...rangement.choisis, [cle]: !ouvert })}
+          onClick={basculer}
         >
           <span class="title">{titre}</span>
           <span class="meta">
             {sures}/{total}
           </span>
+          {/* Ce que compte le chiffre, pour qui ne voit pas les lignes : hors de l'écran. */}
+          <span class="hors-ecran"> {t.apercu_sures}</span>
         </button>
       </h3>
       {ouvert && (
@@ -202,7 +206,7 @@ function GroupeDeChapitres(props: {
               key={chapitre.id}
               chapitre={chapitre}
               avecUnit={avecUnit}
-              plein={chapitre.id === rangement.suite}
+              plein={chapitre.id === suite}
             />
           ))}
         </ul>
@@ -220,16 +224,23 @@ function SectionDeLApercu(props: { section: Section; avecUnit: boolean; rangemen
   return (
     <>
       <h2 id={section.id}>{section.titre}</h2>
-      {groupes?.map((groupe, rang) => (
-        <GroupeDeChapitres
-          // Le rang : deux étapes peuvent porter le même titre.
-          key={`${rang}-${groupe.etape?.titre ?? ''}`}
-          id={`${section.id}-etape-${rang}`}
-          groupe={groupe}
-          avecUnit={avecUnit}
-          rangement={rangement}
-        />
-      ))}
+      {groupes !== undefined && (
+        // Un seul bloc pour les groupes : ils se suivent sans l'écart des blocs de l'écran.
+        <div class="par-etape">
+          {groupes.map((groupe, rang) => (
+            <GroupeDeChapitres
+              // Le rang : deux étapes peuvent porter le même titre.
+              key={`${rang}-${groupe.etape?.titre ?? ''}`}
+              id={`${section.id}-etape-${rang}`}
+              groupe={groupe}
+              avecUnit={avecUnit}
+              ouvert={rangement.estOuvert(groupe, section.id)}
+              basculer={() => rangement.basculer(groupe, section.id)}
+              suite={rangement.suite}
+            />
+          ))}
+        </div>
+      )}
       {aPlat.length + section.exercices.length > 0 && (
         <ul class="chapters" aria-labelledby={section.id}>
           {aPlat.map((chapitre) => (
@@ -303,21 +314,28 @@ export function Apercu() {
   const { morphologie, textes, exercices, feuilles } = cours;
 
   // Le groupe ouvert d'office : celui de la dernière étape ouverte qui cite un chapitre du cours,
-  // toutes sections confondues (U2-D6). Sa tuile compte tous ses chapitres (U2-D7).
+  // toutes sections confondues, même une fois le plan fini (U2-D6). Sa tuile compte tous ses
+  // chapitres (U2-D7).
   const [choisis, choisir] = useEtatDOnglet<GroupesChoisis>(CLE_GROUPES, () => ({}));
   const { planning, depart } = usePlanningDuCours();
   const ranger = (chapitres: readonly Chapitre[]) =>
     rangementParEtape(planning, depart, aujourdhui, chapitres);
   const enCours = groupeEnCours(ranger(cours.chapitres) ?? []);
+  const etapes: readonly EtapeDePlanning[] = planning?.etapes ?? [];
+  const cleDe = ({ etape }: GroupeDEtape<Chapitre>, section: string): string =>
+    etape === undefined ? section : String(etapes.indexOf(etape));
+  const estOuvert = (groupe: GroupeDEtape<Chapitre>, section: string): boolean =>
+    choisis[cleDe(groupe, section)] ??
+    (groupe.etape !== undefined && groupe.etape === enCours?.etape);
   const rangement: Rangement = {
     ranger,
-    enCours: enCours?.etape,
+    estOuvert,
+    basculer: (groupe, section) =>
+      choisir({ ...choisis, [cleDe(groupe, section)]: !estOuvert(groupe, section) }),
     suite:
       enCours?.etape === undefined
         ? undefined
         : chapitreDeLEtape(cours, enCours.etape, etats, preferences.cartes.sens),
-    choisis,
-    choisir,
   };
   const deLEtape = statistiquesDeChapitre(
     questionsDe(cours, enCours?.elements ?? []),
@@ -451,17 +469,18 @@ export function Apercu() {
 
   return (
     <section>
+      {enCours?.etape !== undefined && deLEtape.total > 0 && (
+        // Avant la grille des chiffres du cours, et non dedans : elle a la largeur de l'écran.
+        <div class="stat etape">
+          <span class="de-l-etape">{enCours.etape.titre}</span>
+          <b>
+            {deLEtape.sures}
+            <span class="muted sur"> / {deLEtape.total}</span>
+          </b>
+          <span>{t.apercu_sures_etape}</span>
+        </div>
+      )}
       <div class="stats">
-        {enCours?.etape !== undefined && deLEtape.total > 0 && (
-          <div class="stat etape">
-            <span class="nom">{enCours.etape.titre}</span>
-            <b>
-              {deLEtape.sures}
-              <span class="muted sur"> / {deLEtape.total}</span>
-            </b>
-            <span>{t.apercu_sures_etape}</span>
-          </div>
-        )}
         <Chiffre valeur={tout.sures} sur={tout.total} libelle={t.apercu_sures} />
         <Chiffre valeur={dues} libelle={t.apercu_dues} />
         {morphologie !== undefined && (

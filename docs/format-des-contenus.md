@@ -385,11 +385,14 @@ Quand l'ouverture a fait défiler la page, l'étape en cours offre le retour en 
 du planning, et ceux qu'aucune ne cite forment un dernier groupe, « Weitere ». Chaque groupe a un
 en-tête, le titre de l'étape et le compte de ses chapitres (les questions sûres sur leur total),
 qui le replie ou l'ouvre. Le groupe de la dernière étape ouverte qui cite un chapitre est ouvert,
-les autres repliés ; avant la première étape, tous le sont. Un choix fait à la main tient le temps
-de l'écran du cours. Une première tuile dit cette étape et le même compte, avant le total du cours,
+les autres repliés ; avant la première étape, tous le sont, et une fois le planning fini, le groupe
+de sa dernière étape reste ouvert. Un choix fait à la main tient le temps de l'écran du cours. Une
+première tuile dit cette étape et le compte de tous ses chapitres, avant le total du cours,
 et la ligne du chapitre que le Lernplan ouvrirait pour elle écrit « Lernen » : c'est le seul bouton
 plein de l'écran. Dans un cours à manuels, chaque division range ses chapitres ainsi, l'ordre des
-étapes y remplace l'ordre du livre, et une division dont aucun chapitre n'est cité reste à plat.
+étapes y remplace l'ordre du livre, et une division dont aucun chapitre n'est cité reste à plat ;
+une étape à cheval sur deux divisions a un groupe dans chacune, qui compte ses chapitres de la
+division, et les deux s'ouvrent et se replient ensemble.
 Sans planning, ou si aucune étape ne cite un chapitre, l'aperçu garde sa liste.
 
 **Les révisions.** Tant que l'étape en cours est une étape `revision`, « Heute » mêle aux dues et

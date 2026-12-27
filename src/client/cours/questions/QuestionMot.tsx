@@ -157,10 +157,11 @@ export function QuestionMot(props: {
     NUMEROS_D_OPTIONS.map((numero, i) => [numero, () => choisirUnePartie(i)]),
   );
   useTouches(touches, tache.mode === 'zerlegen' && !tache.fini);
+  // L'étape dit aussi la fin d'un mot à décomposer : elle vaut alors le nombre de ses parties. Les
+  // deux exercices n'ont aucun état commun : un nombre pour l'un, un booléen pour l'autre.
   const bloc = useBlocDeQuestion(
-    tache.mode === 'zerlegen'
-      ? `${tache.mot.id}:zerlegen:${tache.etape}:${tache.fini}`
-      : `${tache.mot.id}:bilden:${tache.verifie !== null}`,
+    tache.mot.id,
+    tache.mode === 'zerlegen' ? `${tache.etape}` : `${tache.verifie !== null}`,
   );
 
   return (

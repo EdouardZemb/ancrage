@@ -13,7 +13,12 @@ import {
   garderUnePlace,
   placeGardee,
 } from '../barre-de-reponse.fixture.js';
-import { blocs, ecranOuToutDepasse, elementsDuBloc } from '../bloc-de-question.fixture.js';
+import {
+  blocs,
+  ecranOuToutDepasse,
+  elementsDuBloc,
+  poserPuisRemplacer,
+} from '../bloc-de-question.fixture.js';
 import { contexteDeTest, rendreDansLeCours } from '../contexte-cours.fixture.js';
 import { boutons, texteDe, touche } from '../onglets/onglets.fixture.js';
 import { TEXTES_COURS } from '../textes-cours.js';
@@ -244,5 +249,30 @@ describe('QuestionMot', () => {
     expect(defiler).toHaveBeenCalledTimes(1);
     fireEvent.click(screen.getByRole('button', { name: t.pruefen }));
     expect(defiler).toHaveBeenCalledTimes(2);
+  });
+
+  it('un_autre_mot_sans_reponse_se_place_dans_les_deux_exercices', () => {
+    const autre = module.mots.find(({ id }) => id !== gastritis.id);
+    if (autre === undefined) throw new Error('cours de test changé');
+    for (const mode of ['zerlegen', 'bilden'] as const) {
+      const defiler = ecranOuToutDepasse();
+      const question = (mot: Mot) => (
+        <QuestionMot
+          module={module}
+          tache={tacheDeMot(mot, mode, module, hasardDeterministe(1))}
+          onTache={vi.fn()}
+          onSuivante={vi.fn()}
+        />
+      );
+      const remplacer = poserPuisRemplacer(question(gastritis), contexteDeTest());
+      expect(defiler).toHaveBeenCalledTimes(1);
+
+      // Comme au changement de chapitre : le mot change, sans qu'aucun n'ait reçu de réponse.
+      remplacer(question(autre));
+      expect(defiler).toHaveBeenCalledTimes(2);
+      remplacer(question(autre));
+      expect(defiler).toHaveBeenCalledTimes(2);
+      cleanup();
+    }
   });
 });

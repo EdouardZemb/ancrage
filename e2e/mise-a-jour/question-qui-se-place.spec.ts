@@ -148,34 +148,36 @@ test('le_dessin_qu_amene_la_page_n_ecoute_pas_le_doigt_un_instant', async ({ pag
   await page.getByLabel(t.choix_exercice).selectOption('zeigen');
   await expect(cours.locator('.sv.clickable')).toBeVisible();
   await ouvrirOnglet(page, 'apercu');
-  await page.waitForTimeout(SURDITE_MS + 50);
-
-  /** Ce qui reçoit un toucher au milieu du premier repère du dessin. */
-  const sousLeDoigt = () =>
-    page.evaluate(() => {
-      const repere = document.querySelector('.sv.clickable [role="button"]');
-      if (repere === null) return 'aucun repère';
-      const { left, top, width, height } = repere.getBoundingClientRect();
-      const element = document.elementFromPoint(left + width / 2, top + height / 2);
-      return element?.closest('.sv') ? 'dessin' : (element?.tagName ?? '');
-    });
-
-  // Deux touchers au même endroit sur l'onglet : le second tombe sur ce que la page a amené là.
   await page.locator('#onglet-schemas').scrollIntoViewIfNeeded();
   const onglet = await page.locator('#onglet-schemas').boundingBox();
   if (onglet === null) throw new Error('l’onglet des schémas n’a pas de boîte');
-  const [x, y] = [onglet.x + onglet.width / 2, onglet.y + onglet.height / 2];
-  await page.touchscreen.tap(x, y);
+
+  // Le temps de la page s'arrête : le délai ne passe que quand le parcours le fait passer, et un
+  // toucher tombe dedans ou après lui, quelle que soit la lenteur de la machine.
+  await page.clock.install();
+  await page.clock.pauseAt(Date.now() + 1000);
+
+  /** Touche le milieu du premier repère du dessin, là où il est maintenant. */
+  const toucherLePremierRepere = async () => {
+    const repere = await cours.locator('.sv.clickable [role="button"]').first().boundingBox();
+    if (repere === null) throw new Error('le dessin n’a pas de repère');
+    await page.touchscreen.tap(repere.x + repere.width / 2, repere.y + repere.height / 2);
+  };
+
+  await page.touchscreen.tap(onglet.x + onglet.width / 2, onglet.y + onglet.height / 2);
   await expect(cours.locator('.sv.clickable')).toBeVisible();
   expect(await defilement(page), 'la page a défilé à l’arrivée').toBeGreaterThan(0);
-  expect(await sousLeDoigt()).not.toBe('dessin');
-  await page.touchscreen.tap(x, y);
+  await expect(cours.locator('.bloc-question')).toHaveAttribute('data-deplace', '');
+
+  // Pendant le délai, un doigt qui retombe sur un repère ne répond à rien.
+  await toucherLePremierRepere();
+  await page.clock.runFor(SURDITE_MS - 1);
+  await expect(cours.locator('.bloc-question')).toHaveAttribute('data-deplace', '');
   await expect(cours.locator('.verdict')).toHaveCount(0);
 
-  // Le délai passé, le dessin écoute de nouveau : toucher un repère répond.
-  await page.waitForTimeout(SURDITE_MS + 50);
-  await expect(cours.locator('.verdict')).toHaveCount(0);
-  expect(await sousLeDoigt()).toBe('dessin');
-  await cours.locator('.sv.clickable [role="button"]').first().tap();
+  // Le délai passé, le dessin écoute de nouveau : le même toucher répond.
+  await page.clock.runFor(1);
+  await expect(cours.locator('.bloc-question')).not.toHaveAttribute('data-deplace', '');
+  await toucherLePremierRepere();
   await expect(cours.locator('.verdict')).toHaveCount(1);
 });

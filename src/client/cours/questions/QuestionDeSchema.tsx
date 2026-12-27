@@ -74,7 +74,7 @@ export function QuestionDeSchema(props: {
     ]),
   );
   useTouches(touches, mode === 'benennen' && !repondue);
-  const bloc = useBlocDeQuestion(`${point.id}:${mode}:${repondue}`);
+  const bloc = useBlocDeQuestion(`${point.id}:${mode}`, `${repondue}`);
 
   const verdict = repondue && (
     <>

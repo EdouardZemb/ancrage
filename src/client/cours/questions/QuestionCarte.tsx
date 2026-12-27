@@ -65,7 +65,7 @@ export function QuestionCarte(props: {
   const idVerdict = useId();
   // La saisie ne vaut que pour une inverse (H:1767).
   const saisieAttendue = unite.sens === 'inverse' && saisie;
-  const bloc = useBlocDeQuestion(`${unite.id}:${etat.retournee}:${etat.verdict !== null}`);
+  const bloc = useBlocDeQuestion(unite.id, `${etat.retournee}:${etat.verdict !== null}`);
 
   const retourner = () => {
     if (!etat.retournee) onEtat({ ...etat, retournee: true });

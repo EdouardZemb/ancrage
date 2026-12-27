@@ -324,5 +324,9 @@ describe('QuestionAChoix', () => {
 
     remplacer(rendue({ ...question(), id: 'c1000002' }));
     expect(defiler).toHaveBeenCalledTimes(3);
+
+    // Une autre question sans réponse, comme au changement de chapitre : elle se place aussi.
+    remplacer(rendue({ ...question(), id: 'c1000003' }));
+    expect(defiler).toHaveBeenCalledTimes(4);
   });
 });

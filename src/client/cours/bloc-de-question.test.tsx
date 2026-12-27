@@ -39,8 +39,9 @@ beforeEach(() => {
   vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
     this: HTMLElement,
   ) {
-    // La barre de réponse, au bas de l'écran, haute de 69 px.
+    // La barre de réponse, au bas de l'écran, haute de 69 px ; sous l'encart, elle n'a pas de boîte.
     if (this.classList.contains('barre-reponse')) {
+      if (!this.classList.contains('au-bas')) return { top: 0, bottom: 0, height: 0 } as DOMRect;
       return { top: ECRAN - 69, bottom: ECRAN, height: 69 } as DOMRect;
     }
     const top = Number(this.dataset.haut ?? 0);
@@ -61,8 +62,8 @@ afterEach(() => {
 type Boite = readonly [haut: number, bas: number, classe?: string];
 
 /** Une question dont le bloc porte des éléments aux boîtes données, et au besoin à la classe donnée. */
-function Question(props: { moment: string; boites: readonly Boite[] }) {
-  const bloc = useBlocDeQuestion(props.moment);
+function Question(props: { question: string; etat?: string; boites: readonly Boite[] }) {
+  const bloc = useBlocDeQuestion(props.question, props.etat ?? '');
   return (
     <div class="bloc-question" ref={bloc}>
       {props.boites.map(([haut, bas, classe]) => (
@@ -80,19 +81,30 @@ function garderLaPlace(hauteur: number): void {
 const bloc = () => document.querySelector('.bloc-question') as HTMLElement;
 
 it('le_calcul_ne_bouge_rien_quand_le_bloc_tient', () => {
-  expect(defilementDuBloc({ haut: 90, bas: 571 }, { haut: 0, bas: 571 })).toBe(0);
-  expect(defilementDuBloc({ haut: -40, bas: 300 }, { haut: 0, bas: 571 })).toBe(0);
-  // Au pixel près sur la barre, son haut déjà au-dessus de l'écran : il tient, rien ne bouge.
-  expect(defilementDuBloc({ haut: -40, bas: 571 }, { haut: 0, bas: 571 })).toBe(0);
+  for (const arrivee of [true, false]) {
+    expect(defilementDuBloc({ haut: 90, bas: 571 }, { haut: 0, bas: 571 }, arrivee)).toBe(0);
+    expect(defilementDuBloc({ haut: -40, bas: 300 }, { haut: 0, bas: 571 }, arrivee)).toBe(0);
+    // Au pixel près sur la barre, son haut déjà au-dessus de l'écran : il tient, rien ne bouge.
+    expect(defilementDuBloc({ haut: -40, bas: 571 }, { haut: 0, bas: 571 }, arrivee)).toBe(0);
+  }
 });
 
 it('le_calcul_defile_juste_assez_puis_s_arrete_au_haut_du_bloc', () => {
   // Le bloc dépasse de 29,2 px et tient dans la place : il remonte d'autant, au pixel du dessus.
-  expect(defilementDuBloc({ haut: 90, bas: 600.2 }, { haut: 0, bas: 571 })).toBe(30);
-  // Plus haut que la place : son haut vient en haut de la place, pas plus loin.
-  expect(defilementDuBloc({ haut: 90.6, bas: 900 }, { haut: 20, bas: 571 })).toBe(70);
-  // Son haut est déjà au-dessus de la place : la page redescend jusqu'à lui.
-  expect(defilementDuBloc({ haut: -30, bas: 900 }, { haut: 20, bas: 571 })).toBe(-50);
+  for (const arrivee of [true, false]) {
+    expect(defilementDuBloc({ haut: 90, bas: 600.2 }, { haut: 0, bas: 571 }, arrivee)).toBe(30);
+    // Plus haut que la place : son haut vient en haut de la place, pas plus loin.
+    expect(defilementDuBloc({ haut: 90.6, bas: 900 }, { haut: 20, bas: 571 }, arrivee)).toBe(70);
+  }
+});
+
+it('le_calcul_ne_revient_au_haut_d_un_bloc_trop_haut_qu_a_l_arrivee', () => {
+  // Son haut est déjà au-dessus de la place : à l'arrivée, la page redescend jusqu'à lui.
+  expect(defilementDuBloc({ haut: -30, bas: 900 }, { haut: 20, bas: 571 }, true)).toBe(-50);
+  // Plus tard, elle reste où la personne l'a mise.
+  expect(defilementDuBloc({ haut: -30, bas: 900 }, { haut: 20, bas: 571 }, false)).toBe(0);
+  // Au pixel près sur le haut de la place, elle ne bouge pas non plus.
+  expect(defilementDuBloc({ haut: 20, bas: 900 }, { haut: 20, bas: 571 }, false)).toBe(0);
 });
 
 for (const ecranTactile of [true, false]) {
@@ -107,7 +119,7 @@ for (const ecranTactile of [true, false]) {
     render(
       dans(
         <Question
-          moment="a"
+          question="a"
           boites={[
             [90, 400],
             [410, 600],
@@ -120,7 +132,7 @@ for (const ecranTactile of [true, false]) {
 
   it(`sans_barre_le_bloc_qui_depasse_sous_l_ecran_remonte_${nom}`, () => {
     tactile = ecranTactile;
-    render(dans(<Question moment="a" boites={[[90, 700]]} />));
+    render(dans(<Question question="a" boites={[[90, 700]]} />));
     expect(defiler.mock.calls).toEqual(attendu(DEFILEE + 60));
   });
 
@@ -129,7 +141,7 @@ for (const ecranTactile of [true, false]) {
     garderLaPlace(69);
     // Le relais du staging pose une bande fixe, et la marge de défilement du haut qui va avec.
     document.documentElement.style.setProperty('scroll-padding-top', '20px');
-    render(dans(<Question moment="a" boites={[[90, 900]]} />));
+    render(dans(<Question question="a" boites={[[90, 900]]} />));
     expect(defiler.mock.calls).toEqual(attendu(DEFILEE + 70));
   });
 
@@ -137,16 +149,21 @@ for (const ecranTactile of [true, false]) {
     tactile = ecranTactile;
     garderLaPlace(69);
     const boites = [[90, 600]] as const;
-    const { rerender } = render(dans(<Question moment="carte-1" boites={boites} />));
+    const { rerender } = render(dans(<Question question="carte-1" boites={boites} />));
     defiler.mockClear();
 
     // Un rendu de plus au même moment : rien.
-    rerender(dans(<Question moment="carte-1" boites={boites} />));
+    rerender(dans(<Question question="carte-1" boites={boites} />));
     expect(defiler).not.toHaveBeenCalled();
 
     // La carte se retourne, le verdict paraît, la question suivante arrive sans remontage.
-    for (const moment of ['carte-1:retournee', 'carte-1:verdict', 'carte-2']) {
-      rerender(dans(<Question moment={moment} boites={boites} />));
+    const moments = [
+      ['carte-1', 'retournee'],
+      ['carte-1', 'verdict'],
+      ['carte-2', ''],
+    ];
+    for (const [question, etat] of moments) {
+      rerender(dans(<Question question={question} etat={etat} boites={boites} />));
     }
     expect(defiler.mock.calls).toEqual([...attendu(129), ...attendu(129), ...attendu(129)]);
   });
@@ -155,19 +172,38 @@ for (const ecranTactile of [true, false]) {
     tactile = ecranTactile;
     garderLaPlace(69);
     const boites = [[90, 600]] as const;
-    const { rerender } = render(dans(<Question moment="a" boites={boites} />, true));
-    rerender(dans(<Question moment="b" boites={boites} />, true));
+    const { rerender } = render(dans(<Question question="a" boites={boites} />, true));
+    rerender(dans(<Question question="b" boites={boites} />, true));
     expect(defiler).not.toHaveBeenCalled();
 
-    rerender(dans(<Question moment="b" boites={boites} />));
+    rerender(dans(<Question question="b" boites={boites} />));
     expect(defiler.mock.calls).toEqual(attendu(129));
+  });
+
+  it(`la_page_ne_remonte_au_haut_d_un_bloc_trop_haut_qu_a_l_arrivee_de_sa_question_${nom}`, () => {
+    tactile = ecranTactile;
+    garderLaPlace(69);
+    // La personne a défilé pour lire le bas d'un bloc plus haut que la place : son haut est sorti.
+    const haute = [[-30, 900]] as const;
+    const { rerender } = render(dans(<Question question="q1" boites={haute} />));
+    // À l'arrivée, la page revient au haut de la question.
+    expect(defiler.mock.calls).toEqual(attendu(DEFILEE - 30));
+    defiler.mockClear();
+
+    // Son verdict paraît sous ce qu'elle lisait : la page ne la ramène pas en haut.
+    rerender(dans(<Question question="q1" etat="verdict" boites={[[-30, 950]]} />));
+    expect(defiler).not.toHaveBeenCalled();
+
+    // La question suivante arrive : la page revient à son haut.
+    rerender(dans(<Question question="q2" boites={haute} />));
+    expect(defiler.mock.calls).toEqual(attendu(DEFILEE - 30));
   });
 }
 
 /** Une question dont la barre suit le bloc dans le document, comme la paire d'une carte retournée. */
 function QuestionEtSaBarre() {
   useQuestionPosee();
-  const bloc = useBlocDeQuestion('a');
+  const bloc = useBlocDeQuestion('a', '');
   return (
     <>
       <div class="bloc-question" ref={bloc}>
@@ -187,12 +223,23 @@ it('la_question_se_place_apres_la_lecture_de_la_hauteur_de_sa_barre', () => {
   expect(defiler.mock.calls).toEqual([[0, DEFILEE + 29]]);
 });
 
+it('l_encart_referme_la_question_se_place_au_dessus_de_la_barre_qui_parait', () => {
+  // Sous l'encart, la barre n'a pas de boîte et ne garde aucune place. L'encart refermé, elle vient
+  // au bas de l'écran : sa hauteur est gardée avant que la page défile, et le bloc finit au-dessus
+  // d'elle dès ce premier défilement, pas contre le bas de l'écran (U2-D14).
+  const { rerender } = render(dans(<QuestionEtSaBarre />, true));
+  expect(defiler).not.toHaveBeenCalled();
+
+  rerender(dans(<QuestionEtSaBarre />));
+  expect(defiler.mock.calls).toEqual([[0, DEFILEE + 29]]);
+});
+
 it('un_bloc_qui_tient_ne_deplace_pas_la_page', () => {
   garderLaPlace(69);
   render(
     dans(
       <Question
-        moment="a"
+        question="a"
         boites={[
           [90, 400],
           [410, 571],
@@ -210,7 +257,7 @@ it('un_element_sans_boite_ne_compte_pas_dans_le_bloc', () => {
   render(
     dans(
       <Question
-        moment="a"
+        question="a"
         boites={[
           [0, 0],
           [300, 900],
@@ -228,7 +275,7 @@ it('ni_une_annonce_hors_ecran_ni_une_barre_ne_comptent_dans_le_bloc', () => {
   render(
     dans(
       <Question
-        moment="a"
+        question="a"
         boites={[
           [300, 500],
           [3, 4, 'hors-ecran'],
@@ -246,9 +293,28 @@ it('la_page_deplacee_le_bloc_porte_sa_marque_400_ms', () => {
   // vient d'amener sous lui : la feuille de style le rend sourd tant que le bloc porte la marque.
   vi.useFakeTimers();
   garderLaPlace(69);
-  render(dans(<Question moment="a" boites={[[90, 600]]} />));
+  render(dans(<Question question="a" boites={[[90, 600]]} />));
 
   expect(bloc().hasAttribute('data-deplace')).toBe(true);
+  vi.advanceTimersByTime(399);
+  expect(bloc().hasAttribute('data-deplace')).toBe(true);
+  vi.advanceTimersByTime(1);
+  expect(bloc().hasAttribute('data-deplace')).toBe(false);
+});
+
+it('un_second_deplacement_fait_repartir_les_400_ms_de_la_marque', () => {
+  vi.useFakeTimers();
+  garderLaPlace(69);
+  render(dans(<Question question="a" boites={[[90, 600]]} />));
+  const [carte] = bloc().children as unknown as HTMLElement[];
+
+  // À 300 ms, ce qui grandit encore déplace la page une seconde fois.
+  vi.advanceTimersByTime(300);
+  carte.dataset.bas = '610';
+  observees[0]();
+  expect(defiler).toHaveBeenCalledTimes(2);
+
+  // La minuterie du premier déplacement ne retire pas la marque du second.
   vi.advanceTimersByTime(399);
   expect(bloc().hasAttribute('data-deplace')).toBe(true);
   vi.advanceTimersByTime(1);
@@ -258,7 +324,7 @@ it('la_page_deplacee_le_bloc_porte_sa_marque_400_ms', () => {
 it('une_question_partie_ne_laisse_aucune_minuterie', () => {
   vi.useFakeTimers();
   garderLaPlace(69);
-  const { unmount } = render(dans(<Question moment="a" boites={[[90, 600]]} />));
+  const { unmount } = render(dans(<Question question="a" boites={[[90, 600]]} />));
   unmount();
   expect(vi.getTimerCount()).toBe(0);
 });
@@ -266,11 +332,11 @@ it('une_question_partie_ne_laisse_aucune_minuterie', () => {
 it('un_moment_neuf_sans_deplacement_retire_la_marque_du_precedent', () => {
   vi.useFakeTimers();
   garderLaPlace(69);
-  const { rerender } = render(dans(<Question moment="a" boites={[[90, 600]]} />));
+  const { rerender } = render(dans(<Question question="a" boites={[[90, 600]]} />));
   expect(bloc().hasAttribute('data-deplace')).toBe(true);
 
   // Avant la fin du délai, la question suivante tient : la marque ne reste pas à jamais.
-  rerender(dans(<Question moment="b" boites={[[90, 500]]} />));
+  rerender(dans(<Question question="b" boites={[[90, 500]]} />));
   expect(bloc().hasAttribute('data-deplace')).toBe(false);
 });
 
@@ -279,7 +345,7 @@ it('la_page_suit_400_ms_ce_qui_bouge_encore_apres_le_moment', () => {
   // suit, le temps que l'écran se pose, puis ne suit plus.
   vi.useFakeTimers();
   garderLaPlace(69);
-  render(dans(<Question moment="a" boites={[[90, 571]]} />));
+  render(dans(<Question question="a" boites={[[90, 571]]} />));
   expect(defiler).not.toHaveBeenCalled();
   expect(observees).toHaveLength(1);
 
@@ -298,18 +364,18 @@ it('la_page_suit_400_ms_ce_qui_bouge_encore_apres_le_moment', () => {
 
 it('sans_ecran_tactile_ou_sous_l_encart_la_page_ne_suit_rien', () => {
   tactile = false;
-  render(dans(<Question moment="a" boites={[[90, 700]]} />));
+  render(dans(<Question question="a" boites={[[90, 700]]} />));
   expect(observees).toHaveLength(0);
   cleanup();
 
   tactile = true;
-  render(dans(<Question moment="a" boites={[[90, 700]]} />, true));
+  render(dans(<Question question="a" boites={[[90, 700]]} />, true));
   expect(observees).toHaveLength(0);
 });
 
 it('une_question_partie_ne_suit_plus_la_page', () => {
   garderLaPlace(69);
-  const { unmount } = render(dans(<Question moment="a" boites={[[90, 600]]} />));
+  const { unmount } = render(dans(<Question question="a" boites={[[90, 600]]} />));
   expect(observees).toHaveLength(1);
   unmount();
   expect(observees).toHaveLength(0);

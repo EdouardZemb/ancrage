@@ -163,10 +163,10 @@ describe('QuestionDeSchema', () => {
 
   it('le_schema_se_place_a_son_arrivee_a_son_verdict_et_a_la_question_suivante', () => {
     const defiler = ecranOuToutDepasse();
-    const question = (tache: TacheDeSchema) => (
+    const question = (tache: TacheDeSchema, mode: 'benennen' | 'zeigen' = 'zeigen') => (
       <QuestionDeSchema
         schema={schema}
-        mode="zeigen"
+        mode={mode}
         tache={tache}
         repondre={vi.fn()}
         suivante={vi.fn()}
@@ -183,5 +183,11 @@ describe('QuestionDeSchema', () => {
 
     remplacer(question({ ...TACHE, cible: 2 }));
     expect(defiler).toHaveBeenCalledTimes(3);
+
+    // Un autre repère sans réponse, puis le même dans l'autre exercice : la question se place aussi.
+    remplacer(question(TACHE));
+    expect(defiler).toHaveBeenCalledTimes(4);
+    remplacer(question(TACHE, 'benennen'));
+    expect(defiler).toHaveBeenCalledTimes(5);
   });
 });

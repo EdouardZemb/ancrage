@@ -75,7 +75,7 @@ export function QuestionDExercice(props: {
       .map((option, i) => [String(i + 1), () => repondre(option)]),
   );
   useTouches(touches, options !== undefined && reponse === null);
-  const bloc = useBlocDeQuestion(`${exercice.id}:${reponse !== null}`);
+  const bloc = useBlocDeQuestion(exercice.id, `${reponse !== null}`);
 
   return (
     <>

@@ -114,7 +114,7 @@ export function QuestionAChoix(props: {
     NUMEROS_D_OPTIONS.map((numero, i) => [numero, () => repondre(i)]),
   );
   useTouches(touches, question.choisie === null);
-  const bloc = useBlocDeQuestion(`${question.id}:${question.choisie !== null}`);
+  const bloc = useBlocDeQuestion(question.id, `${question.choisie !== null}`);
 
   // La même décision pour l'aide et pour l'explication : une seule fois (M10).
   const montrer =

@@ -275,6 +275,12 @@ function assourdirLaPlaceDeLaBarre(): void {
   minuterieDeLaBarrePartie = setTimeout(rendreLaPlaceAuDoigt, SURDITE_DE_LA_BARRE_MS);
 }
 
+/** Garde à la barre de réponse `element` la place de sa hauteur, au pixel du dessus. */
+function garderLaPlaceDe(element: HTMLElement): void {
+  const hauteur = Math.ceil(element.getBoundingClientRect().height);
+  document.documentElement.style.setProperty(PLACE_DE_LA_BARRE, `${hauteur}px`);
+}
+
 /**
  * La barre de réponse (U2-D13) : elle entoure, là où ils sont dans le document, les boutons qui font
  * avancer une question. Sur un écran tactile sans souris, la feuille de style la fixe au bas de
@@ -298,19 +304,19 @@ export function BarreDeReponse(props: { contenu: string; children: ComponentChil
   useLayoutEffect(() => {
     const element = barre.current;
     if (element === null) return;
-    const garder = () => {
-      const hauteur = Math.ceil(element.getBoundingClientRect().height);
-      document.documentElement.style.setProperty(PLACE_DE_LA_BARRE, `${hauteur}px`);
-    };
-    garder();
     // Sa boîte entière : sa marge intérieure du bas suit le bord sûr de l'écran.
-    const observateur = new ResizeObserver(garder);
+    const observateur = new ResizeObserver(() => garderLaPlaceDe(element));
     observateur.observe(element, { box: 'border-box' });
     return () => {
       observateur.disconnect();
       assourdirLaPlaceDeLaBarre();
     };
   }, []);
+  // Dès qu'elle paraît, et dès que l'encart des nouveautés se referme et la laisse venir au bas de
+  // l'écran : sans attendre l'observateur, qui passe après le défilement de la question (U2-D17).
+  useLayoutEffect(() => {
+    if (barre.current !== null) garderLaPlaceDe(barre.current);
+  }, [encartOuvert]);
   // À chaque contenu neuf, sans le lire : c'est son changement qui rend la barre sourde.
   useLayoutEffect(() => {
     const element = barre.current;

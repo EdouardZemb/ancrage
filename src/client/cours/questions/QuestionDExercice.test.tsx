@@ -187,5 +187,9 @@ describe('QuestionDExercice', () => {
 
     remplacer(question(PLURAL.exercices[1], null));
     expect(defiler).toHaveBeenCalledTimes(3);
+
+    // Un autre exercice sans réponse, comme au changement de famille : il se place aussi.
+    remplacer(question(A_SAISIE, null));
+    expect(defiler).toHaveBeenCalledTimes(4);
   });
 });

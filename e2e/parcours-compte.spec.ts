@@ -584,6 +584,14 @@ async function examenEtProgressionDansLaMarge(page: Page): Promise<void> {
     // Une question à taper reçoit une réponse fausse et longue, que le résultat montre ; les autres
     // sont sautées.
     if (await saisie.isVisible()) {
+      // Le navigateur lit la touche de validation que nomme le champ, et la déclaration de la page
+      // sur le clavier du téléphone (U2-D16) ; Entrée envoie le formulaire.
+      await expect(saisie).toHaveJSProperty('enterKeyHint', 'next');
+      expect(
+        await page.evaluate(() =>
+          document.querySelector('meta[name="viewport"]')?.getAttribute('content'),
+        ),
+      ).toContain('interactive-widget=resizes-content');
       await saisie.fill(REPONSE_FAUSSE_ET_LONGUE);
       await saisie.press('Enter');
       continue;

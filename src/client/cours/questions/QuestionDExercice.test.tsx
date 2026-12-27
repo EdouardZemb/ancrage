@@ -76,6 +76,8 @@ describe('QuestionDExercice', () => {
   it('un_exercice_a_saisie_juge_a_la_graphie_exacte', () => {
     const { onReponse } = poser(PLURAL, A_SAISIE);
     expect(boutons()).toHaveLength(0);
+    // Le champ nomme la touche du clavier du téléphone qui vérifie (U2-D16).
+    expect(screen.getByRole('textbox').getAttribute('enterkeyhint')).toBe('done');
     repondreParSaisie('Musteris');
     expect(onReponse).toHaveBeenCalledTimes(1);
     expect(onReponse).toHaveBeenCalledWith({ juste: false, donnee: 'Musteris' }, 'saisie');

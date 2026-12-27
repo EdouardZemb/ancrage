@@ -197,6 +197,8 @@ function Epreuve(props: { passage: Passage; changer(passage: Passage): void; rem
               placeholder={t.examen_antwort_modele}
               spellcheck={false}
               autocapitalize="off"
+              // La touche de validation du clavier d'un téléphone passe à la suite (U2-D16).
+              enterkeyhint="next"
               defaultValue={typeof reponse === 'string' ? reponse : ''}
             />
             <button type="submit" class="small-btn">

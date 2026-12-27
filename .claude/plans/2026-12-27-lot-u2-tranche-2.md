@@ -54,7 +54,8 @@ Plan maître : `.claude/plans/2026-12-27-lot-u2.md`
   l'étape en cours ; si elle ne cite aucun chapitre (une révision sans module), c'est celui de la
   dernière étape ouverte qui en cite ; avant la première étape, aucun. Les autres groupes sont
   repliés, et un groupe replié ne rend pas ses lignes. L'en-tête d'un groupe dit le titre de l'étape
-  et le compte des cartes de ses chapitres, la somme de ses lignes. Le choix des groupes ouverts se
+  et le compte des cartes de ses chapitres, la somme de ses lignes, écrit court (« sûres/total »,
+  comme une ligne d'exercice) pour qu'un titre courant tienne sur une ligne à 360 px. Le choix des groupes ouverts se
   garde le temps de l'écran du cours, comme les autres états d'onglet : revenir des cartes retrouve
   le groupe ouvert à la main.
 - **U2-D7. La première tuile de l'aperçu dit l'étape du groupe ouvert.** Une tuile sur toute la
@@ -301,7 +302,7 @@ Plan maître : `.claude/plans/2026-12-27-lot-u2.md`
 
 ### Tâche 4 : l'aperçu par étape, et sa première tuile (U2-D5, U2-D6, U2-D7)
 
-- [ ] Tests d'abord, dans `Apercu.test.tsx`, sur des cours écrits pour eux : un groupe par étape qui
+- [x] Tests d'abord, dans `Apercu.test.tsx`, sur des cours écrits pour eux : un groupe par étape qui
       cite un chapitre, révision comprise, dans l'ordre du plan ; le groupe ouvert est celui de
       l'étape en cours, ou, quand elle ne cite rien, celui de la dernière étape ouverte qui cite ;
       avant la première étape, aucun ; les autres groupes sont repliés et sans lignes ; l'en-tête
@@ -311,19 +312,21 @@ Plan maître : `.claude/plans/2026-12-27-lot-u2.md`
       à plat ; un cours de cinquante chapitres et de vingt étapes rend vingt en-têtes et les seules
       lignes du groupe ouvert ; sans plan, l'écran d'aujourd'hui. Réécrire
       `apercu_manuels_chapitres_dans_l_ordre_du_livre_avec_leur_unit`.
-- [ ] Ce qui manque à `parEtape` pour dire le groupe ouvert, dans `src/domaine/seances/planning.ts`,
-      testé là ; puis l'aperçu, par `useParEtape`.
-- [ ] Bout en bout, à 360 et à 320 px, en allemand et en français, sur le cours d'exemple : le groupe
+- [x] Ce qui manque à `parEtape` pour dire le groupe ouvert, dans `src/domaine/seances/planning.ts`,
+      testé là : un groupe porte son étape, `groupeEnCours` rend celui de la dernière étape ouverte,
+      et `rangementParEtape` est la règle de `useParEtape`, sans son hook. L'aperçu passe par elle,
+      une fois pour toutes ses sections : d'un planning lu à l'autre, une étape ne se reconnaît pas.
+- [x] Bout en bout, à 360 et à 320 px, en allemand et en français, sur le cours d'exemple : le groupe
       de l'étape en cours est ouvert, un autre s'ouvre au toucher, la tuile de l'étape est la
       première, et rien ne défile de côté.
-- [ ] Bout en bout, sur une variante écrite de l'exemple à cinquante chapitres et vingt étapes
+- [x] Bout en bout, sur une variante écrite de l'exemple à cinquante chapitres et vingt étapes
       inventés, à 360 × 740 : à l'ouverture, l'aperçu ne dépasse pas quatre écrans. Si le serveur ne
       sert pas une telle variante, le dire à Edouard avant la PR : la mesure resterait à l'atelier,
       et ce serait un écart à déclarer.
-- [ ] Mesurer à l'atelier, sur un cours de cinquante chapitres : la hauteur de l'aperçu à
+- [x] Mesurer à l'atelier, sur un cours de cinquante chapitres : la hauteur de l'aperçu à
       l'ouverture, et son temps d'ouverture. Les chiffres vont dans la PR.
-- [ ] Une ligne des nouveautés, dans les deux langues.
-- [ ] `lint`, `types`, `duplication`, `test`, `mutation` du domaine touché, `build`, `e2e`,
+- [x] Une ligne des nouveautés, dans les deux langues.
+- [x] `lint`, `types`, `duplication`, `test`, `mutation` du domaine touché, `build`, `e2e`,
       `e2e:mise-a-jour`.
 - [ ] Relire le diff contre le troisième et le cinquième critères de la tranche A et contre U2-D6 et
       U2-D7, par une autre session ; corriger ; la CI verte, puis la fusion.

@@ -216,6 +216,8 @@ const de = {
 
   // Übersicht (H:1712-1739).
   apercu_sures: 'Fragen sicher gewusst',
+  // La tuile de l'étape en cours, sous son titre : le compte de ses chapitres (U2-D7).
+  apercu_sures_etape: 'Fragen dieser Etappe sicher gewusst',
   apercu_dues: 'heute zu wiederholen',
   apercu_mots: 'Wörter zerlegt / gebildet',
   apercu_derniere_note: 'letzte Prüfungsnote',
@@ -685,6 +687,7 @@ const fr: Record<CleTexteCours, string> = {
   sens_inverse: 'Définition → notion',
 
   apercu_sures: 'questions acquises',
+  apercu_sures_etape: 'questions acquises de cette étape',
   apercu_dues: 'à revoir aujourd’hui',
   apercu_mots: 'mots décomposés / formés',
   apercu_derniere_note: 'dernière note d’examen',

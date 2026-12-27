@@ -380,6 +380,18 @@ Quand l'ouverture a fait défiler la page, l'étape en cours offre le retour en 
 - Ni pourcentage, ni comparaison avec d'autres personnes : « Heute » reste l'entrée de la
   séance. Les dates s'écrivent `JJ.MM.AAAA`.
 
+**L'« Übersicht » par étape.** Dans un cours qui a un planning, l'aperçu range les chapitres par
+étape, comme les listes déroulantes : un chapitre va à la première étape qui le cite, dans l'ordre
+du planning, et ceux qu'aucune ne cite forment un dernier groupe, « Weitere ». Chaque groupe a un
+en-tête, le titre de l'étape et le compte de ses chapitres (les questions sûres sur leur total),
+qui le replie ou l'ouvre. Le groupe de la dernière étape ouverte qui cite un chapitre est ouvert,
+les autres repliés ; avant la première étape, tous le sont. Un choix fait à la main tient le temps
+de l'écran du cours. Une première tuile dit cette étape et le même compte, avant le total du cours,
+et la ligne du chapitre que le Lernplan ouvrirait pour elle écrit « Lernen » : c'est le seul bouton
+plein de l'écran. Dans un cours à manuels, chaque division range ses chapitres ainsi, l'ordre des
+étapes y remplace l'ordre du livre, et une division dont aucun chapitre n'est cité reste à plat.
+Sans planning, ou si aucune étape ne cite un chapitre, l'aperçu garde sa liste.
+
 **Les révisions.** Tant que l'étape en cours est une étape `revision`, « Heute » mêle aux dues et
 aux cartes neuves des révisions : des éléments déjà vus des étapes ouvertes, de tout genre, que
 l'ordonnanceur ne rend pas dus aujourd'hui. Elles ne demandent aucune clé : un cours qui porte déjà
@@ -506,7 +518,7 @@ est admis, et ne se montre pas : un cours peut nommer un manuel avant d'y ranger
 **Ce qu'en font les écrans.**
 - « Übersicht » se divise : une division par manuel, dans l'ordre de `manuels`, puis « Übungen »,
   toujours la dernière. Une division de manuel range ses chapitres dans l'ordre du livre (`chapitre`
-  croissant), puis ses schémas dans l'ordre du cours, sur une ligne « Schemata » ; « Übungen » reçoit
+  croissant), ou par étape si le cours a un planning (« L'« Übersicht » par étape »), puis ses schémas dans l'ordre du cours, sur une ligne « Schemata » ; « Übungen » reçoit
   les chapitres sans manuel lisible, puis, à leur place d'avant, la morphologie, la ligne des
   schémas sans manuel lisible, les textes, les exercices et les feuilles. Une division vide ne se montre pas. Une étiquette « Unit {n} » suit le titre d'un
   chapitre. « Üben » d'une ligne de schémas ouvre un schéma de cette ligne.

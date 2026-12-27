@@ -5,12 +5,14 @@ import { ID_MANUEL_ALPHA, ID_MANUEL_BETA } from '../../../domaine/contenu/exempl
 import {
   CHAPITRE_1,
   CHAPITRE_2,
+  carte,
   coursAvecManuels,
   coursSans,
   coursServiDeTest,
   SCHEMA_2,
 } from '../../../domaine/cours/cours.fixture.js';
 import type { CoursServi } from '../../../domaine/cours/servi.js';
+import type { Evenement } from '../../../domaine/journal/evenement.js';
 import {
   AUJOURDHUI_DE_TEST,
   contexteDeTest,
@@ -18,7 +20,11 @@ import {
   rendreDansLeCours,
   rendreDansUnCoursNavigable,
   reponseDeTest,
+  sures,
+  unitesDe,
 } from '../contexte-cours.fixture.js';
+import type { ContexteCours } from '../contexte-cours.js';
+import { TEXTES_COURS } from '../textes-cours.js';
 import { Apercu } from './Apercu.js';
 import { Cartes } from './Cartes.js';
 
@@ -354,7 +360,9 @@ describe('Apercu par manuel', () => {
     expect(screen.queryByText('Weitere Übungen')).toBeNull();
   });
 
-  it('apercu_manuels_chapitres_dans_l_ordre_du_livre_avec_leur_unit', () => {
+  it('apercu_manuels_sans_plan_chapitres_dans_l_ordre_du_livre_avec_leur_unit', () => {
+    // Sans plan seulement : avec un plan, l'ordre des étapes remplace celui du livre (U2-D6), ce
+    // que garde `apercu_manuels_avec_un_plan_l_ordre_des_etapes_remplace_celui_du_livre`.
     rendreDansLeCours(<Apercu />, contexteDeTest({ cours: coursAvecManuels() }));
 
     const beta = ligneDe(`apercu-manuel-${ID_MANUEL_BETA}`);
@@ -510,5 +518,451 @@ describe('Apercu par manuel', () => {
     expect(lignes('Weitere Übungen')).toHaveLength(5);
     expect(document.querySelector('.pill.unit')).toBeNull();
     expect(intertitresDeLaPage()).toStrictEqual([]);
+  });
+});
+
+/* L'aperçu par étape (U2-D5 à U2-D7). Données factices, écrites à la main (invariant 7). */
+
+const t = TEXTES_COURS.de;
+
+const chapitre = (n: number): string => `ch${String(n).padStart(6, '0')}`;
+
+/**
+ * Un cours de `n` chapitres, « Thema 1 » à « Thema n », de deux cartes inventées chacun : quatre
+ * questions par chapitre, les deux sens comptés. `champs` porte le planning et les manuels ;
+ * `rangement` range un chapitre dans un manuel.
+ */
+function coursDeChapitres(
+  n: number,
+  champs: { planning?: unknown; manuels?: unknown } = {},
+  rangement: (numero: number) => object = () => ({}),
+): CoursServi {
+  const numeros = Array.from({ length: n }, (_, i) => i + 1);
+  return {
+    ...coursServiDeTest(),
+    ...champs,
+    modules: numeros.map((numero) => ({
+      type: 'cartes',
+      id: chapitre(numero),
+      numero,
+      titre: `Thema ${numero}`,
+      ...rangement(numero),
+      cartes: ['a', 'b'].map((lettre) =>
+        carte(
+          `k${String(numero).padStart(6, '0')}${lettre}`,
+          'b',
+          `Wort ${numero}${lettre}`,
+          `Sinn ${numero}${lettre}`,
+        ),
+      ),
+    })),
+  } as CoursServi;
+}
+
+const etape = (titre: string, seance: string, numeros: number[], genre = 'cours') => ({
+  titre,
+  seance,
+  genre,
+  modules: numeros.map(chapitre),
+});
+
+/**
+ * Neuf chapitres, cinq étapes : deux à trois chapitres par étape de cours, une révision qui cite un
+ * chapitre, une qui n'en cite pas ; le chapitre 9 n'est cité par aucune. Le jour de test, le
+ * 17/10/2026, l'étape en cours est « Etappe 3 ».
+ */
+const PLAN = {
+  etapes: [
+    etape('Etappe 1', '2026-10-01', [1, 2]),
+    etape('Etappe 2', '2026-10-08', [3, 4, 5]),
+    etape('Wiederholung A', '2026-10-12', [6], 'revision'),
+    etape('Etappe 3', '2026-10-15', [7, 8]),
+    etape('Wiederholung B', '2026-10-22', [], 'revision'),
+  ],
+};
+
+function rendreParEtape(
+  options: { cours?: CoursServi; evenements?: Evenement[]; aujourdhui?: string } = {},
+): ContexteCours {
+  const contexte = contexteDeTest({
+    cours: coursDeChapitres(9, { planning: PLAN }),
+    ...options,
+  });
+  rendreDansLeCours(<Apercu />, contexte);
+  return contexte;
+}
+
+/** Les en-têtes de groupe de la page, dans l'ordre. */
+function entetes(): HTMLElement[] {
+  return [...document.querySelectorAll<HTMLElement>('.groupe .entete')];
+}
+
+function entete(titre: string): HTMLElement {
+  return entetes().find((bouton) => titreDe(bouton) === titre) as HTMLElement;
+}
+
+const titreDe = (bouton: HTMLElement) => bouton.querySelector('.title')?.textContent;
+
+/** Les titres des groupes ouverts. */
+function ouverts(): (string | null | undefined)[] {
+  return entetes()
+    .filter((bouton) => bouton.getAttribute('aria-expanded') === 'true')
+    .map(titreDe);
+}
+
+/** Les titres des lignes rendues, dans l'ordre de la page ; `dans` les prend dans les groupes. */
+function chapitresRendus(dans = 'li.chap'): (string | undefined)[] {
+  return [...document.querySelectorAll(`${dans} .title`)].map((titre) =>
+    titre.firstChild?.textContent?.trim(),
+  );
+}
+
+/** Les « sûres / total » d'un texte « 1/4 sicher », ou « 1/4 ». */
+function compte(texte: string | null | undefined): [number, number] {
+  const [, sures, total] = /(\d+)\/(\d+)/.exec(texte ?? '') ?? [];
+  return [Number(sures), Number(total)];
+}
+
+describe('Apercu par étape', () => {
+  it('un_groupe_par_etape_qui_cite_un_chapitre_dans_l_ordre_du_plan', () => {
+    rendreParEtape();
+
+    // La révision qui cite un chapitre a son groupe, celle qui n'en cite pas n'en a pas ; ce
+    // qu'aucune étape ne cite vient à la fin, sous « Weitere ».
+    expect(entetes().map(titreDe)).toStrictEqual([
+      'Etappe 1',
+      'Etappe 2',
+      'Wiederholung A',
+      'Etappe 3',
+      t.liste_autres,
+    ]);
+    // Les en-têtes sont des boutons, sous un titre d'un niveau plus bas que celui de la section,
+    // qui reste seul au sien.
+    for (const bouton of entetes()) {
+      expect(bouton.tagName).toBe('BUTTON');
+      expect(bouton.parentElement?.tagName).toBe('H3');
+    }
+    expect([...document.querySelectorAll('h2')].map((h) => h.textContent)).toStrictEqual([
+      'Kapitel',
+    ]);
+  });
+
+  it('le_groupe_de_l_etape_en_cours_est_ouvert_les_autres_sont_replies_et_sans_lignes', () => {
+    rendreParEtape();
+
+    expect(ouverts()).toStrictEqual(['Etappe 3']);
+    expect(entetes().map((bouton) => bouton.getAttribute('aria-expanded'))).toStrictEqual([
+      'false',
+      'false',
+      'false',
+      'true',
+      'false',
+    ]);
+    // Un groupe replié ne rend pas ses lignes : seules celles de l'étape en cours sont là.
+    expect(chapitresRendus()).toStrictEqual(['Thema 7', 'Thema 8']);
+    // Le bouton d'un groupe ouvert nomme sa liste, que les lecteurs d'écran annoncent à son titre.
+    const liste = screen.getByRole('list', { name: 'Etappe 3' });
+    expect(entete('Etappe 3').getAttribute('aria-controls')).toBe(liste.id);
+    expect(entete('Etappe 1').hasAttribute('aria-controls')).toBe(false);
+  });
+
+  it('une_etape_en_cours_qui_ne_cite_rien_laisse_ouvert_le_dernier_groupe_ouvert', () => {
+    // Le 23/10, l'étape en cours est « Wiederholung B », qui ne cite aucun chapitre.
+    rendreParEtape({ aujourdhui: '2026-10-23' });
+    expect(ouverts()).toStrictEqual(['Etappe 3']);
+    cleanup();
+
+    // Le 13/10, c'est « Wiederholung A », une révision qui cite un chapitre : son groupe.
+    rendreParEtape({ aujourdhui: '2026-10-13' });
+    expect(ouverts()).toStrictEqual(['Wiederholung A']);
+    expect(chapitresRendus()).toStrictEqual(['Thema 6']);
+  });
+
+  it('avant_la_premiere_etape_aucun_groupe_ouvert_ni_tuile_ni_bouton_plein', () => {
+    rendreParEtape({ aujourdhui: '2026-09-30' });
+
+    expect(entetes()).toHaveLength(5);
+    expect(ouverts()).toStrictEqual([]);
+    expect(chapitresRendus()).toStrictEqual([]);
+    expect(document.querySelector('.stat.etape')).toBeNull();
+    expect(document.querySelector('.small-btn')).toBeNull();
+  });
+
+  it('l_en_tete_d_un_groupe_est_la_somme_de_ses_lignes', () => {
+    const contexte = contexteDeTest({ cours: coursDeChapitres(9, { planning: PLAN }) });
+    // Une question sûre au chapitre 7, deux au chapitre 8, une au chapitre 3.
+    const evenements = sures(1, [
+      unitesDe(contexte, chapitre(7))[0],
+      ...unitesDe(contexte, chapitre(8)).slice(0, 2),
+      unitesDe(contexte, chapitre(3))[0],
+    ]);
+    rendreParEtape({ evenements });
+
+    const lignes = [...document.querySelectorAll('li.chap .meta')].map((m) =>
+      compte(m.textContent),
+    );
+    expect(lignes).toStrictEqual([
+      [1, 4],
+      [2, 4],
+    ]);
+    expect(entete('Etappe 3').querySelector('.meta')?.textContent).toBe('3/8');
+    // Un groupe replié compte aussi ses chapitres, sans les rendre.
+    expect(entete('Etappe 2').querySelector('.meta')?.textContent).toBe('1/12');
+    expect(entete('Etappe 1').querySelector('.meta')?.textContent).toBe('0/8');
+    expect(entete(t.liste_autres).querySelector('.meta')?.textContent).toBe('0/4');
+  });
+
+  it('ouvrir_un_groupe_rend_ses_lignes_et_ce_choix_revient_avec_l_onglet', () => {
+    const contexte = contexteDeTest({ cours: coursDeChapitres(9, { planning: PLAN }) });
+    const { aller } = rendreDansUnCoursNavigable(
+      { apercu: () => <Apercu />, cartes: () => <Cartes /> },
+      'apercu',
+      contexte,
+    );
+
+    fireEvent.click(entete('Etappe 1'));
+    expect(ouverts()).toStrictEqual(['Etappe 1', 'Etappe 3']);
+    expect(chapitresRendus()).toStrictEqual(['Thema 1', 'Thema 2', 'Thema 7', 'Thema 8']);
+    // Le groupe de l'étape en cours se replie aussi, et ses lignes s'en vont.
+    fireEvent.click(entete('Etappe 3'));
+    expect(ouverts()).toStrictEqual(['Etappe 1']);
+    expect(chapitresRendus()).toStrictEqual(['Thema 1', 'Thema 2']);
+
+    aller('cartes');
+    expect(entetes()).toHaveLength(0);
+    aller('apercu');
+    expect(ouverts()).toStrictEqual(['Etappe 1']);
+
+    // Un second toucher referme le groupe ouvert à la main.
+    fireEvent.click(entete('Etappe 1'));
+    expect(ouverts()).toStrictEqual([]);
+  });
+
+  it('le_bouton_plein_est_sur_le_chapitre_que_le_plan_ouvrirait', () => {
+    const contexte = rendreParEtape();
+
+    // Sans journal, le premier chapitre de l'étape en cours a du neuf : c'est lui (M13-D2).
+    const pleins = () => [...document.querySelectorAll<HTMLElement>('.small-btn')];
+    expect(pleins()).toHaveLength(1);
+    expect(pleins()[0].textContent).toBe('Lernen');
+    expect(pleins()[0].className).toBe('small-btn ouvre');
+    expect(pleins()[0].closest('li')?.textContent).toContain('Thema 7');
+    // La ligne du bouton plein n'a pas de second bouton, et sa voisine garde son signe.
+    expect(within(pleins()[0].closest('li') as HTMLElement).getAllByRole('button')).toHaveLength(1);
+    const voisine = screen.getByText('Thema 8').closest('li') as HTMLElement;
+    expect(within(voisine).getByRole('button', { name: 'Lernen' }).textContent).toBe('›');
+
+    // Il ouvre les cartes de son chapitre.
+    fireEvent.click(pleins()[0]);
+    expect(contexte.changerPreferences).toHaveBeenCalledWith({
+      ...contexte.preferences,
+      cartes: { ...contexte.preferences.cartes, chapitre: chapitre(7) },
+    });
+    expect(contexte.aller).toHaveBeenCalledWith('cartes');
+
+    // Un autre groupe ouvert à la main n'en ajoute pas : un seul bouton plein à l'écran (U2-D5).
+    fireEvent.click(entete('Etappe 1'));
+    expect(chapitresRendus()).toHaveLength(4);
+    expect(pleins()).toHaveLength(1);
+    cleanup();
+
+    // Le chapitre 7 n'a plus de carte neuve : le plan ouvrirait le chapitre 8.
+    const vues = unitesDe(contexte, chapitre(7)).map((id, n) =>
+      reponseDeTest(n + 1, id, true, '2026-10-16'),
+    );
+    rendreParEtape({ evenements: vues });
+    expect(pleins()).toHaveLength(1);
+    expect(pleins()[0].closest('li')?.textContent).toContain('Thema 8');
+    cleanup();
+
+    // Au sens choisi dans les cartes, comme le plan : seules les questions directes du chapitre 7
+    // sont vues, et il lui en reste de neuves dans l'autre sens.
+    const directes = contexte.cours.unites
+      .filter((unite) => unite.module === chapitre(7) && unite.sens === 'direct')
+      .map(({ id }, n) => reponseDeTest(n + 1, id, true, '2026-10-16'));
+    const suite = (sens: 'direct' | 'mix') => {
+      const choisi = contexteDeTest({
+        cours: coursDeChapitres(9, { planning: PLAN }),
+        evenements: directes,
+      });
+      choisi.preferences = {
+        ...choisi.preferences,
+        cartes: { ...choisi.preferences.cartes, sens },
+      };
+      rendreDansLeCours(<Apercu />, choisi);
+      const ligne = pleins()[0].closest('li')?.querySelector('.title')?.firstChild?.textContent;
+      cleanup();
+      return ligne?.trim();
+    };
+    expect(suite('direct')).toBe('Thema 8');
+    expect(suite('mix')).toBe('Thema 7');
+  });
+
+  it('la_tuile_de_l_etape_precede_le_total_du_cours', () => {
+    const contexte = contexteDeTest({ cours: coursDeChapitres(9, { planning: PLAN }) });
+    const evenements = sures(1, [
+      unitesDe(contexte, chapitre(7))[0],
+      ...unitesDe(contexte, chapitre(8)).slice(0, 2),
+    ]);
+    rendreParEtape({ evenements });
+
+    const tuiles = [...document.querySelectorAll('.stats .stat')];
+    expect(tuiles[0].className).toBe('stat etape');
+    expect([...tuiles[0].children].map((enfant) => enfant.textContent)).toStrictEqual([
+      'Etappe 3',
+      '3 / 8',
+      t.apercu_sures_etape,
+    ]);
+    // Le même compte que l'en-tête de son groupe (U2-D7), et le total du cours la suit.
+    expect(compte(entete('Etappe 3').querySelector('.meta')?.textContent)).toStrictEqual([3, 8]);
+    expect(tuiles[1].textContent).toBe(`3 / 36${t.apercu_sures}`);
+    expect(chiffre(t.apercu_sures)).toBe('3 / 36');
+    // Replier le groupe à la main ne retire pas la tuile : elle dit l'étape, pas l'état de la liste.
+    fireEvent.click(entete('Etappe 3'));
+    expect(document.querySelector('.stat.etape')).not.toBeNull();
+  });
+
+  it('une_etape_sans_question_n_a_pas_de_tuile', () => {
+    const servi = coursDeChapitres(9, { planning: PLAN });
+    const cours = {
+      ...servi,
+      modules: servi.modules.map((module) =>
+        [chapitre(7), chapitre(8)].includes(module.id) ? { ...module, cartes: [] } : module,
+      ),
+    } as CoursServi;
+    rendreParEtape({ cours });
+
+    expect(ouverts()).toStrictEqual(['Etappe 3']);
+    expect(document.querySelector('.stat.etape')).toBeNull();
+    expect(document.querySelector('.stats .stat')?.textContent).toContain(t.apercu_sures);
+  });
+
+  it('apercu_manuels_avec_un_plan_l_ordre_des_etapes_remplace_celui_du_livre', () => {
+    // Beta porte `CHAPITRE_2` (chapitre 1 du livre) puis `CHAPITRE_1` ; le plan les cite à l'envers.
+    const planning = {
+      etapes: [
+        { titre: 'Woche 1', seance: '2026-10-05', genre: 'cours', modules: [CHAPITRE_1] },
+        { titre: 'Woche 2', seance: '2026-10-12', genre: 'cours', modules: [CHAPITRE_2] },
+      ],
+    };
+    rendreDansLeCours(
+      <Apercu />,
+      contexteDeTest({ cours: { ...coursAvecManuels(), planning } as CoursServi }),
+    );
+
+    expect(entetes().map(titreDe)).toStrictEqual(['Woche 1', 'Woche 2']);
+    expect(ouverts()).toStrictEqual(['Woche 2']);
+    fireEvent.click(entete('Woche 1'));
+    expect(chapitresRendus('.groupe li.chap')).toStrictEqual(['Anfangskapitel', 'Vorsilben']);
+    // Les lignes gardent leur étiquette de Unit, et les sections leurs titres, seuls à leur niveau.
+    expect(
+      [...document.querySelectorAll('li.chap .pill.unit')].map((pastille) => pastille.textContent),
+    ).toStrictEqual(['Unit 1', 'Unit 2']);
+    expect(intertitresDeLaPage()).toHaveLength(3);
+    // Les groupes sont dans la section de leur manuel, avant sa ligne de schémas et la suivante.
+    const beta = intertitre(`apercu-manuel-${ID_MANUEL_BETA}`) as HTMLElement;
+    expect(beta.nextElementSibling?.className).toBe('groupe');
+    expect(beta.compareDocumentPosition(entete('Woche 1'))).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    const suivante = intertitre('apercu-uebungen') as HTMLElement;
+    expect(suivante.compareDocumentPosition(entete('Woche 2'))).toBe(
+      Node.DOCUMENT_POSITION_PRECEDING,
+    );
+  });
+
+  it('une_etape_a_cheval_a_un_groupe_par_section_et_une_section_sans_chapitre_cite_reste_a_plat', () => {
+    // Alpha : chapitres 1 à 3 ; Beta : 4 et 5 ; Gamma : 6, qu'aucune étape ne cite.
+    const manuels = [
+      { id: ID_MANUEL_ALPHA, titre: 'Lehrbuch Alpha' },
+      { id: ID_MANUEL_BETA, titre: 'Lehrbuch Beta' },
+      { id: 'd9p4q6sv', titre: 'Lehrbuch Gamma' },
+    ];
+    const manuelDe = (numero: number) =>
+      numero <= 3 ? ID_MANUEL_ALPHA : numero <= 5 ? ID_MANUEL_BETA : 'd9p4q6sv';
+    const planning = {
+      etapes: [
+        etape('Etappe 1', '2026-10-01', [1, 2]),
+        // À cheval : le chapitre 3 est dans Alpha, le 4 et le 5 dans Beta.
+        etape('Etappe 2', '2026-10-15', [3, 4, 5]),
+      ],
+    };
+    const cours = coursDeChapitres(6, { planning, manuels }, (numero) => ({
+      manuel: manuelDe(numero),
+      chapitre: numero,
+    }));
+    const contexte = rendreParEtape({ cours });
+
+    expect(entetes().map(titreDe)).toStrictEqual(['Etappe 1', 'Etappe 2', 'Etappe 2']);
+    // L'étape en cours est ouverte dans ses deux sections, et chaque en-tête compte ses lignes.
+    expect(ouverts()).toStrictEqual(['Etappe 2', 'Etappe 2']);
+    expect(chapitresRendus()).toStrictEqual(['Thema 3', 'Thema 4', 'Thema 5', 'Thema 6']);
+    expect(entetes().map((bouton) => bouton.querySelector('.meta')?.textContent)).toStrictEqual([
+      '0/8',
+      '0/4',
+      '0/8',
+    ]);
+    // Deux listes au même titre, chacune commandée par son en-tête.
+    const listes = screen.getAllByRole('list', { name: 'Etappe 2' });
+    expect(listes).toHaveLength(2);
+    expect(new Set(listes.map((liste) => liste.id)).size).toBe(2);
+    // La tuile compte l'étape entière, et un seul bouton plein : le chapitre que le plan ouvrirait.
+    expect(document.querySelector('.stat.etape b')?.textContent).toBe('0 / 12');
+    const pleins = [...document.querySelectorAll('.small-btn')];
+    expect(pleins).toHaveLength(1);
+    expect(pleins[0].closest('li')?.textContent).toContain('Thema 3');
+    // Gamma, dont aucun chapitre n'est cité, reste à plat : sa liste porte le titre de la section.
+    expect(lignes('Lehrbuch Gamma').map((ligne) => ligne.textContent)).toStrictEqual([
+      expect.stringContaining('Thema 6'),
+    ]);
+    expect(contexte.cours.chapitres).toHaveLength(6);
+  });
+
+  it('un_cours_de_cinquante_chapitres_et_vingt_etapes_ne_rend_que_les_lignes_du_groupe_ouvert', () => {
+    // Vingt étapes d'un jour, du 1er au 20/10 : deux ou trois chapitres chacune, cinquante en tout.
+    let suivant = 1;
+    const etapes = Array.from({ length: 20 }, (_, i) => {
+      const numeros = Array.from({ length: i % 2 === 0 ? 3 : 2 }, () => suivant++);
+      return etape(`Etappe ${i + 1}`, `2026-10-${String(i + 1).padStart(2, '0')}`, numeros);
+    });
+    rendreParEtape({ cours: coursDeChapitres(50, { planning: { etapes } }) });
+
+    expect(suivant).toBe(51);
+    expect(entetes()).toHaveLength(20);
+    // Le 17/10, l'étape en cours est la dix-septième, de trois chapitres.
+    expect(ouverts()).toStrictEqual(['Etappe 17']);
+    expect(document.querySelectorAll('li.chap')).toHaveLength(3);
+    expect(chapitresRendus()).toStrictEqual(['Thema 41', 'Thema 42', 'Thema 43']);
+  });
+
+  it('un_chapitre_cite_par_deux_etapes_parait_une_fois', () => {
+    // L'analyse du contenu refuse déjà ce cas : en défense, le chapitre va à la première étape.
+    const planning = {
+      etapes: [etape('Etappe 1', '2026-10-01', [1, 2]), etape('Etappe 2', '2026-10-08', [2, 3])],
+    };
+    rendreParEtape({ cours: coursDeChapitres(3, { planning }) });
+
+    fireEvent.click(entete('Etappe 1'));
+    expect(chapitresRendus()).toStrictEqual(['Thema 1', 'Thema 2', 'Thema 3']);
+    expect(entetes().map((bouton) => bouton.querySelector('.meta')?.textContent)).toStrictEqual([
+      '0/8',
+      '0/4',
+    ]);
+  });
+
+  it('sans_plan_ou_sans_chapitre_cite_l_ecran_d_aujourd_hui', () => {
+    rendreParEtape({ cours: coursDeChapitres(3) });
+    const aPlat = () => {
+      expect(entetes()).toHaveLength(0);
+      expect(document.querySelector('.stat.etape')).toBeNull();
+      expect(document.querySelector('.small-btn')).toBeNull();
+      expect(lignes('Kapitel')).toHaveLength(3);
+      expect(chapitresRendus()).toStrictEqual(['Thema 1', 'Thema 2', 'Thema 3']);
+    };
+    aPlat();
+    cleanup();
+
+    // Un plan dont aucune étape ne cite un chapitre du cours : la liste garde son rangement.
+    const planning = { etapes: [etape('Etappe 1', '2026-10-01', [77])] };
+    rendreParEtape({ cours: coursDeChapitres(3, { planning }) });
+    aPlat();
   });
 });

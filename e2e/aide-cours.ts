@@ -254,13 +254,69 @@ async function toucherLaLigne(page: Page, cible: Locator): Promise<void> {
   await page.touchscreen.tap(boite.x + Math.min(8, boite.width / 2), boite.y + boite.height / 2);
 }
 
+/** Les « sûres » et le « total » d'un compte écrit « 3 / 8 », « 3/8 sicher » ou « acquises : 3/8 ». */
+function compteLu(texte: string): [number, number] {
+  const [, sures, total] = /(\d+)\s*\/\s*(\d+)/.exec(texte) ?? [];
+  return [Number(sures), Number(total)];
+}
+
+/**
+ * L'aperçu rangé par étape (U2-D5 à U2-D7), sur le compte neuf d'un cours qui a un plan, l'onglet
+ * ouvert : le groupe de l'étape en cours est ouvert, sa liste nommée à son titre ; la première
+ * tuile dit cette étape et le compte de son en-tête ; l'écran porte un seul bouton plein, dans ce
+ * groupe. Le premier groupe replié n'a pas de lignes ; touché, il rend les siennes, sans bouton
+ * plein. Rend ce groupe, ouvert : ses lignes s'ouvrent par leur signe.
+ */
+async function lApercuEstRangeParEtape(page: Page): Promise<Locator> {
+  const courant = ongletCourant(page);
+  const ouverts = courant.locator('.groupe:has(.entete[aria-expanded="true"])');
+  // Un groupe ouvert d'office, et seulement lui tant que rien n'est ouvert à la main ; ensuite,
+  // celui de l'étape en cours est celui dont une ligne porte le bouton plein.
+  const enCours = ouverts.filter({ has: page.locator('.small-btn.ouvre') });
+  await expect(enCours).toHaveCount(1);
+  await expect(boutonsPleins(page)).toHaveCount(1);
+  const entete = enCours.locator('.entete');
+  const titre = await entete.locator('.title').innerText();
+  await expect(enCours.getByRole('list', { name: titre, exact: true })).toBeVisible();
+  // La première tuile : le titre de l'étape, sur toute la largeur, et le compte de son en-tête.
+  const tuile = courant.locator('.stats .stat').first();
+  await expect(tuile).toHaveClass('stat etape');
+  await expect(tuile.locator('.nom')).toHaveText(titre);
+  expect(compteLu(await tuile.locator('b').innerText())).toStrictEqual(
+    compteLu(await entete.locator('.meta').innerText()),
+  );
+  const largeur = (cible: Locator) => cible.evaluate((e) => e.getBoundingClientRect().width);
+  expect(await largeur(tuile), 'la tuile de l’étape sur toute la largeur').toBe(
+    await largeur(courant.locator('.stats')),
+  );
+
+  // Le premier groupe replié : pas de lignes ; un toucher les rend, et il reste ouvert.
+  const rang = await courant
+    .locator('.groupe .entete')
+    .evaluateAll((entetes) =>
+      entetes.findIndex((e) => e.getAttribute('aria-expanded') === 'false'),
+    );
+  expect(rang, 'un groupe replié').toBeGreaterThanOrEqual(0);
+  const groupe = courant.locator('.groupe').nth(rang);
+  await expect(groupe.locator('.chap')).toHaveCount(0);
+  const avant = await ouverts.count();
+  await groupe.locator('.entete').tap();
+  await expect(groupe.locator('.entete')).toHaveAttribute('aria-expanded', 'true');
+  await expect(groupe.locator('.chap').first()).toBeVisible();
+  await expect(ouverts).toHaveCount(avant + 1);
+  await expect(boutonsPleins(page)).toHaveCount(1);
+  await expect(groupe.locator('.small-btn')).toHaveCount(0);
+  return groupe;
+}
+
 /**
  * Les listes qui s'ouvrent par leur ligne (U2-D4, U2-D5), à 360 puis à 320 px de large. Dans
- * l'aperçu, toucher le titre d'un chapitre ouvre ses cartes. Dans les fiches, toucher le titre de
+ * l'aperçu, rangé par étape (U2-D6), un groupe replié s'ouvre au toucher et reste ouvert au retour
+ * dans l'onglet ; toucher le titre d'un de ses chapitres ouvre ses cartes. Dans les fiches, toucher le titre de
  * chaque fiche l'ouvre, ou ouvre son résultat si elle est faite, « retour » rend la liste, et un
  * bouton discret ouvre le sien. Dans la recherche, le résultat de `terme`, un mot du cours, ouvre
- * par sa ligne les cartes de son chapitre. Sur ces trois écrans, rien ne dépasse la largeur ; l'aperçu
- * et la recherche ne portent aucun bouton plein, les fiches un au plus. La fenêtre reprend sa taille
+ * par sa ligne les cartes de son chapitre. Sur ces trois écrans, rien ne dépasse la largeur ; la
+ * recherche ne porte aucun bouton plein, l'aperçu un seul, les fiches un au plus. La fenêtre reprend sa taille
  * ensuite ; le cours reste sur l'onglet des cartes.
  */
 export async function lesListesSOuvrentParLeurLigne(
@@ -275,12 +331,18 @@ export async function lesListesSOuvrentParLeurLigne(
   for (const width of [360, 320]) {
     await page.setViewportSize({ width, height: fenetre.height });
 
-    // L'aperçu : le second chapitre, que les cartes n'ouvrent pas d'elles-mêmes.
+    // L'aperçu : un chapitre d'un groupe replié, que les cartes n'ouvrent pas d'elles-mêmes. Au
+    // second passage, le groupe ouvert au premier l'est encore : le choix revient avec l'onglet.
     await ouvrirOnglet(page, 'apercu');
+    const ouvertsALaMain = width === 360 ? 0 : 1;
+    await expect(
+      courant.locator('.groupe .entete[aria-expanded="true"]'),
+      `groupes ouverts à ${width} px`,
+    ).toHaveCount(1 + ouvertsALaMain);
+    const groupe = await lApercuEstRangeParEtape(page);
     const lernen = page.getByRole('button', { name: t.apercu_lernen, exact: true });
-    const chapitre = courant.locator('.chap').filter({ has: lernen }).nth(1);
+    const chapitre = groupe.locator('.chap').filter({ has: lernen }).first();
     await expect(chapitre.getByRole('button')).toHaveText('›');
-    await expect(boutonsPleins(page), `aperçu à ${width} px`).toHaveCount(0);
     await sansDefilementHorizontal(page);
     // Le titre du chapitre est le premier texte de la ligne, avant ses chiffres.
     const titre = await chapitre

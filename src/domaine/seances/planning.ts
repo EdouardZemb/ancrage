@@ -88,9 +88,10 @@ export function modulesFermes(
   return new Set([...cites].filter((module) => !ouverts.has(module)));
 }
 
-/** Un groupe d'une liste rangée par étape : son titre, ou aucun pour ce qu'aucune étape ne cite. */
+/** Un groupe d'une liste rangée par étape : son étape, ou aucune pour ce qu'aucune ne cite. */
 export interface GroupeDEtape<T> {
-  titre?: string;
+  /** L'étape même du planning : deux listes rangées par lui la reconnaissent (U2-D6). */
+  etape?: EtapeDePlanning;
   /** L'étape est ouverte ce jour-là ; le reste, sans étape, l'est toujours. */
   ouverte: boolean;
   elements: T[];
@@ -99,7 +100,7 @@ export interface GroupeDEtape<T> {
 /**
  * Une liste (des chapitres, des schémas) rangée par étape du planning, dans l'ordre des étapes : un
  * élément va à la première étape qui le cite, et ce qu'aucune ne cite forme un dernier groupe sans
- * titre. Dans un groupe, la liste garde son ordre. Un groupe vide ne se rend pas (U1, partie D).
+ * étape. Dans un groupe, la liste garde son ordre. Un groupe vide ne se rend pas (U1, partie D).
  */
 export function parEtape<T extends { id: string }>(
   planning: Planning,
@@ -112,7 +113,7 @@ export function parEtape<T extends { id: string }>(
     const siens = elements.filter(({ id }) => etape.modules.includes(id) && !ranges.has(id));
     for (const { id } of siens) ranges.add(id);
     return {
-      titre: etape.titre,
+      etape,
       ouverte: ouvertureDe(etape, depart) <= aujourdhui,
       elements: siens,
     };
@@ -123,10 +124,32 @@ export function parEtape<T extends { id: string }>(
   );
 }
 
+/**
+ * `parEtape`, ou `undefined` sans planning, ou quand aucune étape ne cite un élément de la liste : elle
+ * garde alors son rangement d'avant (U1, partie D).
+ */
+export function rangementParEtape<T extends { id: string }>(
+  planning: Planning | undefined,
+  depart: string,
+  aujourdhui: string,
+  elements: readonly T[],
+): GroupeDEtape<T>[] | undefined {
+  if (planning === undefined) return undefined;
+  const groupes = parEtape(planning, depart, aujourdhui, elements);
+  return groupes.some((groupe) => groupe.etape !== undefined) ? groupes : undefined;
+}
+
+/**
+ * Le groupe de la dernière étape ouverte de la liste, s'il y en a une : celui de l'étape en cours,
+ * ou, quand elle ne cite rien de la liste, celui de la dernière étape ouverte qui en cite (U2-D6).
+ */
+export function groupeEnCours<T>(groupes: readonly GroupeDEtape<T>[]): GroupeDEtape<T> | undefined {
+  return groupes.filter((groupe) => groupe.etape !== undefined && groupe.ouverte).at(-1);
+}
+
 /** Le premier élément de la dernière étape ouverte de la liste, s'il y en a une. */
 export function premierDeLEtapeEnCours<T>(groupes: readonly GroupeDEtape<T>[]): T | undefined {
-  return groupes.filter((groupe) => groupe.titre !== undefined && groupe.ouverte).at(-1)
-    ?.elements[0];
+  return groupeEnCours(groupes)?.elements[0];
 }
 
 /** Les jours qui restent avant l'examen ; `undefined` sans examen ou après lui (A1-D8). */

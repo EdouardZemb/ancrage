@@ -7,10 +7,16 @@
  * Quand le cours range ses chapitres par manuel, il y a une section par manuel, dans l'ordre de
  * `manuels`, puis « Übungen » ; sinon « Kapitel » puis « Weitere Übungen » (A2-D5 à A2-D9).
  *
+ * Dans un cours qui a un plan, les chapitres d'une section se rangent par étape, en groupes qui se
+ * replient : celui de l'étape en cours est ouvert, et un groupe replié ne rend pas ses lignes
+ * (U2-D6). Une première tuile dit cette étape (U2-D7), et la ligne du chapitre que le plan
+ * ouvrirait pour elle porte le seul bouton plein de l'écran (U2-D5). Sans plan, rien de cela.
+ *
  * Un chiffre, une ligne ou une section n'apparaît que si le cours a le module qu'elle décrit : un
  * cours sans mots n'a pas de « Wörter zerlegt », un cours sans examen pas de note.
  */
 import { useMemo } from 'preact/hooks';
+import type { EtapeDePlanning } from '../../../domaine/contenu/modele.js';
 import { divisionsDuCours, numeroAffiche, titreNumerote } from '../../../domaine/cours/manuels.js';
 import type { Chapitre, CoursPrepare, Onglet } from '../../../domaine/cours/prepare.js';
 import { dernieresReponses, scoreDeFeuille } from '../../../domaine/feuilles/deroulement.js';
@@ -18,6 +24,12 @@ import { examensPasses, reponsesParJour, serie } from '../../../domaine/progress
 import { reussis, statistiquesDeChapitre } from '../../../domaine/progression/statistiques.js';
 import { unitesDuChoix } from '../../../domaine/seances/cartes.js';
 import { duesDuJour, posablesDuCours, sansLesEcartes } from '../../../domaine/seances/heute.js';
+import {
+  type GroupeDEtape,
+  groupeEnCours,
+  rangementParEtape,
+} from '../../../domaine/seances/planning.js';
+import { chapitreDeLEtape } from '../../../domaine/seances/semestre.js';
 import { Avancement, Barre, COULEUR_DES_BOITES, enGras, Ouvrir } from '../composants-cours.js';
 import { useCours } from '../contexte-cours.js';
 import {
@@ -26,10 +38,39 @@ import {
   type RebellesRepondus,
 } from '../ecartes-du-jour.js';
 import { useOuvrirLesCartes } from '../ouvrir-les-cartes.js';
+import { usePlanningDuCours } from '../planning-du-cours.js';
 import { formater, formatsDuCours } from '../textes-cours.js';
 
 /** La note quand aucun examen n'a été remis. */
 const SANS_NOTE = '–';
+
+/**
+ * Les groupes ouverts ou repliés à la main, par titre d'étape, `''` pour ce qu'aucune étape ne
+ * cite : gardés le temps de l'écran du cours, comme les autres états d'onglet (U2-D6). Un groupe
+ * qui n'y est pas suit le plan : ouvert s'il est celui de l'étape en cours.
+ */
+type GroupesChoisis = Readonly<Record<string, boolean>>;
+const CLE_GROUPES = 'apercu/groupes';
+
+/** Ce que les sections lisent du plan : leurs groupes, l'étape ouverte d'office, les choix. */
+interface Rangement {
+  /**
+   * Des chapitres rangés par étape, ou `undefined` si le plan n'en cite aucun. Toutes les sections
+   * passent par le même planning lu : l'étape d'un groupe se reconnaît de l'une à l'autre.
+   */
+  ranger(chapitres: readonly Chapitre[]): GroupeDEtape<Chapitre>[] | undefined;
+  /** L'étape du groupe ouvert d'office ; aucune avant la première étape, ou sans plan. */
+  enCours: EtapeDePlanning | undefined;
+  /** Le chapitre que le plan ouvrirait pour elle : sa ligne porte le bouton plein (U2-D5). */
+  suite: string | undefined;
+  choisis: GroupesChoisis;
+  choisir(choisis: GroupesChoisis): void;
+}
+
+/** Les questions des chapitres donnés, les deux sens comptés : la somme de leurs lignes. */
+function questionsDe(cours: CoursPrepare, chapitres: readonly Chapitre[]) {
+  return chapitres.flatMap(({ id }) => unitesDuChoix(cours, id, 'mix'));
+}
 
 function Chiffre(props: { valeur: string | number; sur?: number; libelle: string }) {
   return (
@@ -61,8 +102,8 @@ interface Section {
   exercices: AutreExercice[];
 }
 
-function LigneDeChapitre(props: { chapitre: Chapitre; avecUnit: boolean }) {
-  const { chapitre, avecUnit } = props;
+function LigneDeChapitre(props: { chapitre: Chapitre; avecUnit: boolean; plein?: boolean }) {
+  const { chapitre, avecUnit, plein = false } = props;
   const { cours, t, etats, aujourdhui } = useCours();
   const ouvrirLesCartes = useOuvrirLesCartes();
   const st = statistiquesDeChapitre(unitesDuChoix(cours, chapitre.id, 'mix'), etats, aujourdhui);
@@ -87,7 +128,7 @@ function LigneDeChapitre(props: { chapitre: Chapitre; avecUnit: boolean }) {
           })}
         </span>
       </span>
-      <Ouvrir nom={t.apercu_lernen} ouvrir={() => ouvrirLesCartes(chapitre.id)} />
+      <Ouvrir nom={t.apercu_lernen} plein={plein} ouvrir={() => ouvrirLesCartes(chapitre.id)} />
       <Barre boites={st.boites} total={st.total} />
     </li>
   );
@@ -116,20 +157,89 @@ function LigneDExercice(props: { exercice: AutreExercice }) {
   );
 }
 
-function SectionDeLApercu(props: { section: Section; avecUnit: boolean }) {
-  const { section, avecUnit } = props;
+/**
+ * Les chapitres d'une étape dans une section : un en-tête qui les replie, avec le titre de l'étape
+ * et le compte de ses lignes, les questions sûres sur leur total, écrit court comme celui d'une
+ * ligne d'exercice ; puis ces lignes si le groupe est ouvert (U2-D6).
+ */
+function GroupeDeChapitres(props: {
+  id: string;
+  groupe: GroupeDEtape<Chapitre>;
+  avecUnit: boolean;
+  rangement: Rangement;
+}) {
+  const { id, groupe, avecUnit, rangement } = props;
+  const { cours, t, etats, aujourdhui } = useCours();
+  const titre = groupe.etape?.titre ?? t.liste_autres;
+  const cle = groupe.etape?.titre ?? '';
+  const ouvert =
+    rangement.choisis[cle] ?? (groupe.etape !== undefined && groupe.etape === rangement.enCours);
+  const { sures, total } = statistiquesDeChapitre(
+    questionsDe(cours, groupe.elements),
+    etats,
+    aujourdhui,
+  );
+  return (
+    <div class="groupe">
+      <h3>
+        <button
+          type="button"
+          class="entete"
+          aria-expanded={ouvert}
+          aria-controls={ouvert ? id : undefined}
+          onClick={() => rangement.choisir({ ...rangement.choisis, [cle]: !ouvert })}
+        >
+          <span class="title">{titre}</span>
+          <span class="meta">
+            {sures}/{total}
+          </span>
+        </button>
+      </h3>
+      {ouvert && (
+        <ul class="chapters" id={id} aria-label={titre}>
+          {groupe.elements.map((chapitre) => (
+            <LigneDeChapitre
+              key={chapitre.id}
+              chapitre={chapitre}
+              avecUnit={avecUnit}
+              plein={chapitre.id === rangement.suite}
+            />
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+function SectionDeLApercu(props: { section: Section; avecUnit: boolean; rangement: Rangement }) {
+  const { section, avecUnit, rangement } = props;
+  // Par étape si le plan cite un chapitre de la section ; sinon à plat, comme sans plan (U2-D6).
+  const groupes = rangement.ranger(section.chapitres);
   if (section.chapitres.length + section.exercices.length === 0) return null;
+  const aPlat = groupes === undefined ? section.chapitres : [];
   return (
     <>
       <h2 id={section.id}>{section.titre}</h2>
-      <ul class="chapters" aria-labelledby={section.id}>
-        {section.chapitres.map((chapitre) => (
-          <LigneDeChapitre key={chapitre.id} chapitre={chapitre} avecUnit={avecUnit} />
-        ))}
-        {section.exercices.map((exercice) => (
-          <LigneDExercice key={exercice.onglet} exercice={exercice} />
-        ))}
-      </ul>
+      {groupes?.map((groupe, rang) => (
+        <GroupeDeChapitres
+          // Le rang : deux étapes peuvent porter le même titre.
+          key={`${rang}-${groupe.etape?.titre ?? ''}`}
+          id={`${section.id}-etape-${rang}`}
+          groupe={groupe}
+          avecUnit={avecUnit}
+          rangement={rangement}
+        />
+      ))}
+      {aPlat.length + section.exercices.length > 0 && (
+        <ul class="chapters" aria-labelledby={section.id}>
+          {aPlat.map((chapitre) => (
+            <LigneDeChapitre key={chapitre.id} chapitre={chapitre} avecUnit={avecUnit} />
+          ))}
+          {section.exercices.map((exercice) => (
+            <LigneDExercice key={exercice.onglet} exercice={exercice} />
+          ))}
+        </ul>
+      )}
     </>
   );
 }
@@ -191,6 +301,29 @@ export function Apercu() {
     return duesDuJour(sansLesEcartes(posablesDuCours(cours), ecartes), etats, aujourdhui).length;
   }, [cours, etats, aujourdhui, ecartesDuJournal, repondus]);
   const { morphologie, textes, exercices, feuilles } = cours;
+
+  // Le groupe ouvert d'office : celui de la dernière étape ouverte qui cite un chapitre du cours,
+  // toutes sections confondues (U2-D6). Sa tuile compte tous ses chapitres (U2-D7).
+  const [choisis, choisir] = useEtatDOnglet<GroupesChoisis>(CLE_GROUPES, () => ({}));
+  const { planning, depart } = usePlanningDuCours();
+  const ranger = (chapitres: readonly Chapitre[]) =>
+    rangementParEtape(planning, depart, aujourdhui, chapitres);
+  const enCours = groupeEnCours(ranger(cours.chapitres) ?? []);
+  const rangement: Rangement = {
+    ranger,
+    enCours: enCours?.etape,
+    suite:
+      enCours?.etape === undefined
+        ? undefined
+        : chapitreDeLEtape(cours, enCours.etape, etats, preferences.cartes.sens),
+    choisis,
+    choisir,
+  };
+  const deLEtape = statistiquesDeChapitre(
+    questionsDe(cours, enCours?.elements ?? []),
+    etats,
+    aujourdhui,
+  );
 
   /**
    * La ligne des schémas donnés. « Üben » choisit d'abord le premier schéma de la ligne si le
@@ -319,6 +452,16 @@ export function Apercu() {
   return (
     <section>
       <div class="stats">
+        {enCours?.etape !== undefined && deLEtape.total > 0 && (
+          <div class="stat etape">
+            <span class="nom">{enCours.etape.titre}</span>
+            <b>
+              {deLEtape.sures}
+              <span class="muted sur"> / {deLEtape.total}</span>
+            </b>
+            <span>{t.apercu_sures_etape}</span>
+          </div>
+        )}
         <Chiffre valeur={tout.sures} sur={tout.total} libelle={t.apercu_sures} />
         <Chiffre valeur={dues} libelle={t.apercu_dues} />
         {morphologie !== undefined && (
@@ -351,10 +494,19 @@ export function Apercu() {
       </p>
 
       {sections.slice(0, -1).map((section) => (
-        <SectionDeLApercu key={section.id} section={section} avecUnit={divisions !== undefined} />
+        <SectionDeLApercu
+          key={section.id}
+          section={section}
+          avecUnit={divisions !== undefined}
+          rangement={rangement}
+        />
       ))}
       {cours.chapitres.length > 0 && <Legende />}
-      <SectionDeLApercu section={derniere} avecUnit={divisions !== undefined} />
+      <SectionDeLApercu
+        section={derniere}
+        avecUnit={divisions !== undefined}
+        rangement={rangement}
+      />
     </section>
   );
 }

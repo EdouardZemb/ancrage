@@ -20,7 +20,8 @@ import { formater } from './textes-cours.js';
 
 /**
  * Le rayon d'un repère, dans les unités de son dessin. Son numéro y fait 14 unités (`.mk text`) :
- * dans une carte de 278 px, un dessin large de 320 unités le rend à 12 px (U2-D23).
+ * dans une question, où le dessin fait 278 px à 360 px de large, un dessin large de 320 unités le
+ * rend à 12 px (U2-D23).
  */
 export const RAYON_D_UN_REPERE = 11;
 

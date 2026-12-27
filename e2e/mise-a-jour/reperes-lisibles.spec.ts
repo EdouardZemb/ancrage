@@ -2,8 +2,8 @@
  * Le numéro d'un repère de schéma se lit (lot U2, U2-D23), de bout en bout, à 360 × 640. Il se
  * compte en unités de son dessin : c'est à l'échelle où le navigateur a rendu le dessin qu'il se
  * mesure. Sur le cours d'exemple, il fait 12 px au moins dans une question, où le dessin est le
- * plus étroit, et dans la vue d'étude. Sur une variante écrite par le test, à douze points, un
- * numéro à deux chiffres tient dans son repère.
+ * plus étroit, et dans la vue d'étude. Sur une variante écrite par le test, à douze points, l'encre
+ * d'un numéro à deux chiffres tient en dedans du trait de son repère, jusqu'à son coin.
  *
  * Il tourne avec les tests des deux versions (`pnpm e2e:mise-a-jour`), sur son compte et sa base :
  * le lien du propriétaire ne sert qu'une fois.
@@ -21,8 +21,6 @@ import { compteNeufSurHeute } from './compte-neuf.js';
 const t = TEXTES_COURS.de;
 
 const NUMERO = 12;
-/** Le trait d'un repère, dans les unités du dessin : sa moitié est en dedans du rayon. */
-const DEMI_TRAIT = 1;
 const POINTS = 12;
 
 test.use({ locale: 'de-DE', viewport: { width: 360, height: 640 } });
@@ -54,31 +52,51 @@ interface Repere {
   numero: string;
   /** La taille du numéro, en pixels de l'écran : celle du dessin, à l'échelle de son rendu. */
   police: number;
-  /** Les bords gauche et droit du numéro, puis du repère sans son trait, en pixels de l'écran. */
-  texte: [number, number];
-  cercle: [number, number];
-  /** L'échelle du rendu : des pixels de l'écran par unité du dessin. */
-  echelle: number;
+  /** Le diamètre du repère sans son trait, dans les unités du dessin. */
+  diametre: number;
+  /** Du centre du repère au coin le plus éloigné de l'encre de son numéro, en unités du dessin. */
+  coin: number;
+  /** Du centre du repère au bord intérieur de son trait, en unités du dessin. */
+  dedans: number;
 }
 
-/** Les repères du dessin visible que désigne `selecteur`. */
+/**
+ * Les repères du dessin visible que désigne `selecteur`. L'encre du numéro est celle que mesure le
+ * navigateur dans la police du repère, une fois chargée ; elle est centrée sur le repère en largeur,
+ * et posée à la hauteur qu'écrit le composant.
+ */
 async function reperes(page: Page, selecteur: string): Promise<Repere[]> {
   await expect(page.locator(`${selecteur} .mk text`).first()).toBeVisible();
-  return page.evaluate((choix) => {
+  return page.evaluate(async (choix) => {
+    await document.fonts.ready;
     const dessin = document.querySelector<SVGSVGElement>(choix);
-    if (dessin === null) throw new Error('aucun dessin');
+    const toile = document.createElement('canvas').getContext('2d');
+    if (dessin === null || toile === null) throw new Error('aucun dessin');
     const echelle = dessin.getBoundingClientRect().width / dessin.viewBox.baseVal.width;
     return [...dessin.querySelectorAll('.mk')].map((repere) => {
       const texte = repere.querySelector('text') as SVGTextElement;
       const cercle = repere.querySelector('circle') as SVGCircleElement;
-      const boiteDuTexte = texte.getBoundingClientRect();
-      const boiteDuCercle = cercle.getBoundingClientRect();
+      const numero = texte.textContent ?? '';
+      const style = getComputedStyle(texte);
+      toile.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+      const encre = toile.measureText(numero);
+      const milieu = encre.width / 2;
+      const pose = Number(texte.getAttribute('y'));
+      const enLargeur = Math.max(
+        milieu + encre.actualBoundingBoxLeft,
+        encre.actualBoundingBoxRight - milieu,
+      );
+      const enHauteur = Math.max(
+        Math.abs(pose - encre.actualBoundingBoxAscent),
+        Math.abs(pose + encre.actualBoundingBoxDescent),
+      );
       return {
-        numero: texte.textContent ?? '',
-        police: Number.parseFloat(getComputedStyle(texte).fontSize) * echelle,
-        texte: [boiteDuTexte.left, boiteDuTexte.right] as [number, number],
-        cercle: [boiteDuCercle.left, boiteDuCercle.right] as [number, number],
-        echelle,
+        numero,
+        police: Number.parseFloat(style.fontSize) * echelle,
+        diametre: cercle.getBoundingClientRect().width / echelle,
+        coin: Math.hypot(enLargeur, enHauteur),
+        dedans:
+          cercle.r.baseVal.value - Number.parseFloat(getComputedStyle(cercle).strokeWidth) / 2,
       };
     });
   }, selecteur);
@@ -98,18 +116,22 @@ test('le_numero_d_un_repere_fait_12_px_dans_une_question_et_dans_la_vue_d_etude'
   await ouvrirOnglet(page, 'schemas');
   const exercice = page.getByLabel(t.choix_exercice);
 
-  for (const mode of ['zeigen', 'benennen', 'lernen']) {
+  // Le dessin de chaque exercice, par ce qui lui est propre : celui du précédent ne compte pas.
+  const dessins = {
+    zeigen: '.cours .bloc-question .sv.clickable',
+    benennen: '.cours .bloc-question .sv:not(.clickable)',
+    lernen: '.cours .study .sv',
+  };
+  for (const [mode, dessin] of Object.entries(dessins)) {
     await test.step(`en « ${mode} »`, async () => {
       await exercice.selectOption(mode);
-      const lus = await reperes(page, '.cours .sv');
+      const lus = await reperes(page, dessin);
       expect(lus).toHaveLength(5);
-      for (const { numero, police, cercle, echelle } of lus) {
+      for (const { numero, police, diametre, coin, dedans } of lus) {
         expect(police, `le numéro ${numero}`).toBeGreaterThanOrEqual(NUMERO);
-        // Le repère a le rayon que dit le dessin : c'est bien son échelle qui est lue.
-        expect((cercle[1] - cercle[0]) / echelle, `le repère ${numero}`).toBeCloseTo(
-          2 * RAYON_D_UN_REPERE,
-          1,
-        );
+        // Le repère a le rayon que dit le composant : c'est bien l'échelle du dessin qui est lue.
+        expect(diametre, `le repère ${numero}`).toBeCloseTo(2 * RAYON_D_UN_REPERE, 1);
+        expect(coin, `l’encre du numéro ${numero}`).toBeLessThanOrEqual(dedans);
       }
     });
   }
@@ -121,14 +143,14 @@ test('un_numero_a_deux_chiffres_tient_dans_son_repere', async ({ page }) => {
   await ouvrirOnglet(page, 'schemas');
   await page.getByLabel(t.choix_exercice).selectOption('lernen');
 
-  const lus = await reperes(page, '.cours .sv');
+  const lus = await reperes(page, '.cours .study .sv');
   expect(lus.map(({ numero }) => numero)).toStrictEqual(
     Array.from({ length: POINTS }, (_, rang) => String(rang + 1)),
   );
-  for (const { numero, texte, cercle, echelle } of lus) {
-    // En dedans du trait du repère, de chaque côté.
-    const trait = DEMI_TRAIT * echelle;
-    expect(texte[0], `la gauche du numéro ${numero}`).toBeGreaterThanOrEqual(cercle[0] + trait);
-    expect(texte[1], `la droite du numéro ${numero}`).toBeLessThanOrEqual(cercle[1] - trait);
+  for (const { numero, coin, dedans } of lus) {
+    // L'encre du numéro, jusqu'à son coin le plus éloigné, reste en dedans du trait du repère.
+    expect(dedans, `le bord intérieur du repère ${numero}`).toBeCloseTo(RAYON_D_UN_REPERE - 1, 5);
+    expect(coin, `l’encre du numéro ${numero}`).toBeLessThanOrEqual(dedans);
+    expect(coin, `l’encre du numéro ${numero}`).toBeGreaterThan(dedans / 2);
   }
 });

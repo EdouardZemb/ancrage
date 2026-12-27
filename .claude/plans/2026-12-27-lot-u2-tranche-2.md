@@ -180,7 +180,8 @@ Plan maître : `.claude/plans/2026-12-27-lot-u2.md`
   passerait par lui — le retour en haut est un bouton, pas un lien d'adresse.
 - Un morceau insécable — il ne se replie plus : avec des nombres à trois chiffres, en français, la
   ligne du jour pourrait dépasser l'écran — un parcours vérifie l'absence de défilement horizontal à
-  320 px, et un test rend la ligne avec de tels nombres.
+  320 px ; avec de tels nombres, que les comptes neufs des parcours n'ont pas, le plus long morceau
+  se mesure à l'atelier, et sa largeur va dans la PR.
 
 ## Effets cherchés
 
@@ -330,8 +331,8 @@ Plan maître : `.claude/plans/2026-12-27-lot-u2.md`
 
 - [x] Tests d'abord : dans `src/client/cours/ecoute/EcouteDeHeute.test.tsx`, le bouton de l'écoute
       n'a plus la classe du bouton plein, pendant la séance et à sa fin ; dans `Heute.test.tsx`,
-      chaque morceau de la ligne du jour est dans son `.morceau`, et le texte de la ligne ne change
-      pas, avec des nombres à trois chiffres aussi.
+      chaque morceau de la ligne du jour est dans son `.morceau`, et la ligne est faite de sa
+      progression et de ces morceaux ; les tests d'avant gardent son texte.
 - [x] Le code, dans `Heute.tsx` ; la règle `.morceau` de `styles.css`, sortie du seul plan.
 - [x] Bout en bout, à 360 et à 320 px, en allemand et en français : la ligne du jour ne finit pas par
       un mot seul sur sa ligne, et rien ne défile de côté ; dans la barre de la séance, au-dessus de

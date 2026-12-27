@@ -100,9 +100,17 @@ it('l_ecoute_n_est_offerte_qu_avec_des_sons_et_une_carte_vue', () => {
   expect(screen.queryByRole('button', { name: t.ecoute_ouvrir })).toBeNull();
 });
 
-it('le_bouton_de_l_ecoute_est_discret', () => {
+it('le_bouton_de_l_ecoute_est_discret_pendant_la_seance_et_a_sa_fin', () => {
   // U2-D10 : le bouton le plus visible d'une séance est celui de la réponse, pas celui de l'écoute.
   rendreDansLeCours(<Heute />, contexte());
+  expect(screen.getByRole('button', { name: t.ecoute_ouvrir }).className).toBe('ghost');
+
+  // Une carte reçoit sa réponse, puis la séance s'arrête pour aujourd'hui : l'écran de fin rend le
+  // même bouton.
+  presser(t.cartes_retourner);
+  presser(t.cartes_su);
+  presser(t.heute_arreter);
+  expect(document.querySelector('.done')).not.toBeNull();
   expect(screen.getByRole('button', { name: t.ecoute_ouvrir }).className).toBe('ghost');
 });
 

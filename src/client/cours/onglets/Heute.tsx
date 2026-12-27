@@ -698,8 +698,8 @@ export function Heute() {
       ) : null
     ) : null;
 
-  // Les morceaux de la ligne du jour, après la progression : chacun est insécable, et la ligne ne se
-  // coupe qu'à un « · », sans laisser un mot seul (U2-D12).
+  // Les morceaux de la ligne du jour, après la progression : chacun est insécable. Après la
+  // progression, la ligne ne se coupe donc qu'à un « · », sans laisser un mot seul (U2-D12).
   const morceauxDuCompte = [
     ...formater(t.heute_compte, { dues: dues.length, neues: neuves }).split(' · '),
     ...(aRafraichir > 0 ? [formater(t.heute_revisions, { n: aRafraichir })] : []),

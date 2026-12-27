@@ -38,7 +38,8 @@ export async function chargerLaSeance(
   const retenues: { carte: CarteAEcouter; sons: SonsDeCarte }[] = [];
   let duree = 0;
 
-  // Un chapitre n'a qu'un thème : il ne se charge qu'une fois.
+  // Un chapitre n'a qu'un thème : il ne se charge qu'une fois, par une carte qui se dit. Le serveur ne
+  // le connaît pas pour les autres.
   const themes = new Map<string, Promise<Uint8Array | undefined>>();
   const lireLeTheme = ({ id, unite }: CarteAEcouter) => {
     const theme = themes.get(unite.module) ?? lireSon(id, 'theme');
@@ -47,13 +48,12 @@ export async function chargerLaSeance(
   };
 
   const lire = async (carte: CarteAEcouter) => {
-    const [theme, question, reponse] = await Promise.all([
-      lireLeTheme(carte),
+    const [question, reponse] = await Promise.all([
       lireSon(carte.id, 'question'),
       lireSon(carte.id, 'reponse'),
     ]);
     if (question === undefined || reponse === undefined) return undefined;
-    return { carte, sons: { theme, question, reponse } };
+    return { carte, sons: { theme: await lireLeTheme(carte), question, reponse } };
   };
 
   for (let i = 0; i < cartes.length && duree < voulue; i += CARTES_A_LA_FOIS) {

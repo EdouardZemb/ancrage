@@ -12,6 +12,11 @@ const cartes = posablesDuCours(preparerCours(coursServiDeTest())).filter(
 /** Un son de `secondes` secondes. */
 const son = (secondes: number) => new Uint8Array(4000 * secondes);
 const rien = () => undefined;
+const duMemeChapitre = () => {
+  const deux = cartes.filter(({ unite }) => unite.module === cartes[0].unite.module).slice(0, 2);
+  expect(deux).toHaveLength(2);
+  return deux;
+};
 
 it('la_seance_s_arrete_a_la_duree_voulue', async () => {
   // 10 s de question, 10 s de réponse et 9,936 s de silences : 11 cartes passent les 5 minutes.
@@ -43,14 +48,20 @@ it('une_carte_sans_l_un_de_ses_sons_est_sautee', async () => {
 });
 
 it('le_theme_d_un_chapitre_se_charge_une_fois_et_se_dit_a_chaque_carte', async () => {
-  const { module } = cartes[0].unite;
-  const duModule = cartes.filter(({ unite }) => unite.module === module).slice(0, 2);
-  expect(duModule).toHaveLength(2);
+  const duModule = duMemeChapitre();
   const lire = vi.fn(async (_unite: string, _cote: string) => son(1));
   const seance = await chargerLaSeance(duModule, 5, lire, rien);
   expect(lire.mock.calls.filter(([, cote]) => cote === 'theme')).toHaveLength(1);
   // 3 s de sons, 9,936 s de silences, et 0,48 s après le thème.
   expect(seance?.son.size).toBeCloseTo(2 * 13.416 * 4000, 0);
+});
+
+it('une_carte_sans_son_ne_prive_pas_son_chapitre_de_son_theme', async () => {
+  const [muette, dite] = duMemeChapitre();
+  const lire = async (unite: string) => (unite === muette.id ? undefined : son(1));
+  const seance = await chargerLaSeance([muette, dite], 5, lire, rien);
+  expect(seance?.cartes).toEqual([dite]);
+  expect(seance?.son.size).toBeCloseTo(13.416 * 4000, 0);
 });
 
 it('un_bip_est_un_wav_complet', async () => {

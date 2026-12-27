@@ -482,7 +482,10 @@ describe('EcranCours', () => {
     afficher('feuilles');
 
     expect(await screen.findByRole('button', { name: t.feuilles_weiter_ausfuellen })).toBeTruthy();
-    expect(screen.getByText(t.feuilles_vor_der_korrektur)).toBeTruthy();
+    // Sa marque dit aussi qu'elle est commencée (U2-D4).
+    expect(
+      screen.getByText(`${t.feuilles_vor_der_korrektur} · ${t.feuilles_marque_angefangen}`),
+    ).toBeTruthy();
   });
 
   it('le_menage_des_saisies_attend_la_copie_du_reseau', async () => {

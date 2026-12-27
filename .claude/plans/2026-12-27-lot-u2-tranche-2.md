@@ -32,7 +32,8 @@ Plan maître : `.claude/plans/2026-12-27-lot-u2.md`
   clavier et un lecteur d'écran (« Lernen », « Üben », le mot de la fiche ; dans le plan, « Lernen: »
   suivi du titre). Le signe est une classe neuve : la règle du bouton plein, que d'autres écrans
   emploient, ne bouge pas. Une ligne qui n'ouvre rien (une étape sans carte) n'a ni bouton ni signe.
-  Une fiche à remplir dont les saisies ne sont pas encore lues garde son bouton éteint. Une fiche
+  Une fiche à remplir dont les saisies ne sont pas encore lues garde son bouton éteint ; son état
+  (commencée, rendue), que disait le mot de son bouton, suit sa marque dans la liste. Une fiche
   corrigée ouvre, par sa ligne : neuve, « Bearbeiten » ; entamée, « Weitermachen » ; faite, son
   résultat, « Ergebnis ». Ses autres boutons restent discrets, au-dessus de la zone de la ligne, et se
   touchent seuls. Pour une fiche faite, c'est un écart à la lettre du premier critère, dont le bouton

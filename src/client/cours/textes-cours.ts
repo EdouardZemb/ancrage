@@ -402,6 +402,9 @@ const de = {
   feuilles_abgegeben: 'Abgegeben. Mit der Korrektur siehst du, was richtig war.',
   // Le premier passage d'une fiche corrigée (ancrage#241).
   feuilles_nicht_abgegeben: 'noch nicht abgegeben',
+  // L'état d'une fiche à remplir, après sa marque, dans la liste (U2-D4).
+  feuilles_marque_angefangen: 'angefangen',
+  feuilles_marque_abgegeben: 'abgegeben',
   feuilles_weiss_nicht: 'Weiss ich nicht',
   feuilles_erst_ausfuellen:
     'Abgeben kannst du, sobald alles ausgefüllt ist. Was du nicht weisst, markierst du mit «Weiss ich nicht».',
@@ -845,6 +848,8 @@ const fr: Record<CleTexteCours, string> = {
   feuilles_abgeben_nein: 'Annuler',
   feuilles_abgegeben: 'Rendue. Avec la correction, tu verras ce qui était juste.',
   feuilles_nicht_abgegeben: 'pas encore rendue',
+  feuilles_marque_angefangen: 'commencée',
+  feuilles_marque_abgegeben: 'rendue',
   feuilles_weiss_nicht: 'Je ne sais pas',
   feuilles_erst_ausfuellen:
     'Tu pourras rendre la fiche une fois tout rempli. Ce que tu ne sais pas, marque-le par « Je ne sais pas ».',

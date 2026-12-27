@@ -9,6 +9,11 @@
  * une erreur, dans la liste comme sur le bilan, ne déroule que les éléments dont la dernière
  * réponse est fausse.
  *
+ * Dans la liste, toute la ligne ouvre (U2-D4) : une fiche à remplir, son remplissage ; une fiche
+ * corrigée neuve, « Bearbeiten » ; entamée, « Weitermachen » ; faite, son « Ergebnis ». Ses autres
+ * boutons sont discrets, sous son titre. Le seul bouton plein de la liste est celui de la première
+ * fiche à remplir qui n'est pas rendue (U2-D5).
+ *
  * Une tâche rend chaque élément dès qu'il est jugé (R17, voir `feuilles/tache.ts`) : l'onglet
  * l'enregistre aussitôt, un événement par élément (ADR-0004), si bien que « Zurück », un rechargement
  * ou une application fermée ne perdent aucune réponse vue. On va d'une tâche à l'autre dans l'ordre
@@ -338,8 +343,9 @@ function boutonsDeFeuille(
  * La ligne d'une fiche à venir (F4-E9) : la marque « vor der Korrektur » à la place du score, et un
  * seul bouton, selon ses saisies : « Ausfüllen », « Weiter ausfüllen », ou « Ansehen » une fois
  * rendue. Une fiche corrigée jamais commencée a la même ligne, « noch nicht abgegeben » : la liste ne
- * montre d'elle ni score ni correction. `suite`, c'est la première fiche à remplir qui n'est pas
- * rendue : son bouton est le seul bouton plein de la liste (U2-D5).
+ * montre d'elle ni score ni correction. Sa marque dit aussi qu'elle est commencée ou rendue : hors
+ * de la suite, son bouton n'est qu'un signe (U2-D4). `suite`, c'est la première fiche à remplir qui
+ * n'est pas rendue : son bouton est le seul bouton plein de la liste (U2-D5).
  */
 function LigneAVenir(props: {
   fiche: FicheAVenir;
@@ -350,15 +356,22 @@ function LigneAVenir(props: {
   const { fiche, marque, suite, remplir } = props;
   const { t, saisies } = useCours();
   const siennes = saisies.fiches.get(fiche.id);
+  // Son état suit sa marque : le signe d'ouverture ne porte son mot que pour un lecteur d'écran.
   let libelle = t.feuilles_ausfuellen;
-  if (siennes?.rendue) libelle = t.feuilles_ansehen;
-  else if (siennes !== undefined) libelle = t.feuilles_weiter_ausfuellen;
+  let etat: string | undefined;
+  if (siennes?.rendue) {
+    libelle = t.feuilles_ansehen;
+    etat = t.feuilles_marque_abgegeben;
+  } else if (siennes !== undefined) {
+    libelle = t.feuilles_weiter_ausfuellen;
+    etat = t.feuilles_marque_angefangen;
+  }
   return (
     <li class="chap">
       <span class="title">
         {fiche.titre}
         <br />
-        <span class="meta">{marque}</span>
+        <span class="meta">{etat === undefined ? marque : `${marque} · ${etat}`}</span>
       </span>
       {/* Ses saisies pas encore lues, la fiche ne s'ouvre pas : un champ vide les remplacerait. */}
       <Ouvrir nom={libelle} plein={suite} eteint={!saisies.lues} ouvrir={() => remplir(fiche)} />
@@ -384,10 +397,11 @@ function ListeDesFeuilles(props: {
   );
   const aRemplir = (fiche: (typeof fiches)[number]) =>
     fiche.type === 'feuille-a-venir' || fermee(fiche);
-  // La suite (U2-D5) : la première fiche à remplir qui n'est pas rendue.
-  const suite = fiches.find(
-    (fiche) => aRemplir(fiche) && saisies.fiches.get(fiche.id)?.rendue !== true,
-  );
+  // La suite (U2-D5) : la première fiche à remplir qui n'est pas rendue. Avant la lecture des
+  // saisies, aucune : le bouton plein ne se pose pas sur une fiche que la lecture dirait rendue.
+  const suite = saisies.lues
+    ? fiches.find((fiche) => aRemplir(fiche) && saisies.fiches.get(fiche.id)?.rendue !== true)
+    : undefined;
   return (
     <section>
       <ul class="chapters fiches" aria-label={t.onglet_feuilles}>

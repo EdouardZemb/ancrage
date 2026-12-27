@@ -120,6 +120,28 @@ function coursAvecDeuxFeuilles(): CoursServi {
   return { ...servi, modules: [...servi.modules, UNIT_2] };
 }
 
+/** Le cours d'une tâche, sa fiche de la Unit 1 devenue une fiche à venir de numéro 5, et la Unit 2. */
+function coursAvecUneFicheAVenirAuRang5(): CoursServi {
+  const servi = coursAvecUneTache(TROUS);
+  return {
+    ...servi,
+    modules: [
+      ...servi.modules.map((module) =>
+        module.type === 'feuille' && module.id === 'fe000001'
+          ? { ...ficheAVenirDeTest(), numero: 5 }
+          : module,
+      ),
+      UNIT_2,
+    ],
+  };
+}
+
+/** Les fiches corrigées de ce cours rendues ; la fiche à venir (`fe000001`), rendue ou sans saisie. */
+function saisiesRendues(aVenir: boolean): ReadonlyMap<string, SaisiesDeFiche> {
+  const rendues = ['fe000002', 'fe000009', ...(aVenir ? ['fe000001'] : [])];
+  return new Map(rendues.map((id) => [id, { rendue: true, elements: {} }]));
+}
+
 function contexteDe(...reponses: [string, boolean][]): ContexteCours {
   return contexteDeTest({
     cours: coursAvecDeuxFeuilles(),
@@ -1131,31 +1153,23 @@ describe('Feuilles', () => {
   });
   it('une_fiche_a_venir_a_son_rang_avec_sa_marque_et_son_bouton_sans_score', () => {
     // La fiche à venir prend son rang par son numéro, parmi les fiches corrigées (F4-E9).
-    const servi = coursAvecUneTache(TROUS);
-    const cours: CoursServi = {
-      ...servi,
-      modules: [
-        ...servi.modules.map((module) =>
-          module.type === 'feuille' && module.id === 'fe000001'
-            ? { ...ficheAVenirDeTest(), numero: 5 }
-            : module,
-        ),
-        UNIT_2,
-      ],
-    };
+    const cours = coursAvecUneFicheAVenirAuRang5();
     const saisie = { valeur: true, saisiA: '2026-10-16T09:00:00.000+02:00' };
-    const etats: [ReadonlyMap<string, SaisiesDeFiche>, string][] = [
-      [new Map(), t.feuilles_ausfuellen],
+    // Son état suit sa marque : le signe d'ouverture ne l'écrit pas (U2-D4).
+    const etats: [ReadonlyMap<string, SaisiesDeFiche>, string, string][] = [
+      [new Map(), t.feuilles_ausfuellen, t.feuilles_vor_der_korrektur],
       [
         new Map([['fe000001', { rendue: false, elements: { fb000008: saisie } }]]),
         t.feuilles_weiter_ausfuellen,
+        `${t.feuilles_vor_der_korrektur} · ${t.feuilles_marque_angefangen}`,
       ],
       [
         new Map([['fe000001', { rendue: true, elements: { fb000008: saisie } }]]),
         t.feuilles_ansehen,
+        `${t.feuilles_vor_der_korrektur} · ${t.feuilles_marque_abgegeben}`,
       ],
     ];
-    for (const [saisies, attendu] of etats) {
+    for (const [saisies, attendu, marque] of etats) {
       rendreDansLeCours(<Feuilles />, contexteDeTest({ cours, saisies }));
       // La fiche à venir, Unit 5, entre la Unit 9 et la Unit 2, corrigées.
       const [unit9, unit1, unit2, ...reste] = lignes();
@@ -1163,12 +1177,36 @@ describe('Feuilles', () => {
       expect(unit9.textContent).toContain('Unit 9 – Übungsblatt');
       expect(unit2.textContent).toContain('Unit 2 – Übungsblatt');
       expect(unit1.textContent).toContain('Unit 1 – Übungsblatt');
-      expect(score(unit1)).toBe(t.feuilles_vor_der_korrektur);
+      expect(score(unit1)).toBe(marque);
       expect(noms(unit1)).toEqual([attendu]);
       expect(unit1.querySelector('.bar')).toBeNull();
       cleanup();
     }
   });
+  it('une_fiche_a_venir_porte_le_bouton_plein_tant_qu_elle_n_est_pas_rendue', () => {
+    // U2-D5 : les fiches corrigées rendues, la suite est la fiche à venir, jusqu'à ce qu'elle le soit.
+    const cours = coursAvecUneFicheAVenirAuRang5();
+    const unit1 = () => lignes()[1];
+    rendreDansLeCours(<Feuilles />, contexteDeTest({ cours, saisies: saisiesRendues(false) }));
+    expect(bouton(unit1(), t.feuilles_ausfuellen)?.className).toBe('small-btn ouvre');
+    expect(document.querySelectorAll('.small-btn')).toHaveLength(1);
+    cleanup();
+
+    // Tant que les saisies ne sont pas lues, aucune fiche n'est la suite : le bouton plein ne se
+    // pose pas sur une fiche que la lecture dirait rendue.
+    rendreDansLeCours(
+      <Feuilles />,
+      contexteDeTest({ cours, saisies: saisiesRendues(false), saisiesLues: false }),
+    );
+    expect(bouton(unit1(), t.feuilles_ausfuellen)?.className).toBe('ouvre');
+    expect(document.querySelectorAll('.small-btn')).toHaveLength(0);
+    cleanup();
+
+    rendreDansLeCours(<Feuilles />, contexteDeTest({ cours, saisies: saisiesRendues(true) }));
+    expect(bouton(unit1(), t.feuilles_ansehen)?.className).toBe('ouvre');
+    expect(document.querySelectorAll('.small-btn')).toHaveLength(0);
+  });
+
   it('la_fiche_a_venir_ne_s_ouvre_qu_une_fois_ses_saisies_lues', () => {
     // Ouverte avant la lecture, un champ vide remplacerait la saisie gardée à la première frappe.
     const cours = coursAvecFicheAVenirDeTest();

@@ -256,9 +256,10 @@ async function toucherLaLigne(page: Page, cible: Locator): Promise<void> {
 
 /**
  * Les listes qui s'ouvrent par leur ligne (U2-D4, U2-D5), à 360 puis à 320 px de large. Dans
- * l'aperçu, toucher le titre d'un chapitre ouvre ses cartes. Dans les fiches, toucher le titre de la
- * première fiche l'ouvre, et « retour » rend la liste. Dans la recherche, le résultat de `terme`, un
- * mot du cours, s'ouvre par sa ligne. Sur ces trois écrans, rien ne dépasse la largeur ; l'aperçu
+ * l'aperçu, toucher le titre d'un chapitre ouvre ses cartes. Dans les fiches, toucher le titre de
+ * chaque fiche l'ouvre, ou ouvre son résultat si elle est faite, « retour » rend la liste, et un
+ * bouton discret ouvre le sien. Dans la recherche, le résultat de `terme`, un mot du cours, ouvre
+ * par sa ligne les cartes de son chapitre. Sur ces trois écrans, rien ne dépasse la largeur ; l'aperçu
  * et la recherche ne portent aucun bouton plein, les fiches un au plus. La fenêtre reprend sa taille
  * ensuite ; le cours reste sur l'onglet des cartes.
  */
@@ -290,18 +291,39 @@ export async function lesListesSOuvrentParLeurLigne(
     await expect(cartes).toHaveAttribute('aria-selected', 'true');
     await expect(courant.locator('select').first().locator('option:checked')).toContainText(titre);
 
-    // Les fiches : la première de la liste.
+    // Les fiches : chaque ligne, touchée à son titre, ouvre ce que nomme son bouton d'ouverture
+    // (le résultat d'une fiche faite, sinon la fiche) ; son premier bouton discret, si elle en a,
+    // ouvre le sien, le déroulé, et non ce qu'ouvre la ligne.
     await ouvrirOnglet(page, 'feuilles');
     const fiches = courant.locator('ul.fiches');
     await expect(fiches).toBeVisible();
     expect(await boutonsPleins(page).count(), `fiches à ${width} px`).toBeLessThanOrEqual(1);
     await sansDefilementHorizontal(page);
-    await toucherLaLigne(page, fiches.locator('.chap .title').first());
-    await expect(fiches).toHaveCount(0);
-    await page.goBack();
-    await expect(fiches).toBeVisible();
+    const nombre = await fiches.locator('.chap').count();
+    expect(nombre, 'des fiches').toBeGreaterThan(0);
+    for (let rang = 0; rang < nombre; rang += 1) {
+      const ligne = fiches.locator('.chap').nth(rang);
+      const ouverture = ligne.locator('.ouvre');
+      // Les saisies lues : avant, le bouton est éteint, et la ligne n'ouvre rien.
+      await expect(ouverture).toBeEnabled();
+      const resultat = (await ouverture.getAttribute('aria-label')) === t.feuilles_ergebnis;
+      await toucherLaLigne(page, ligne.locator('.title'));
+      await expect(fiches).toHaveCount(0);
+      const resultats = courant.locator('.resultats');
+      if (resultat) await expect(resultats.first()).toBeVisible();
+      else await expect(resultats).toHaveCount(0);
+      await page.goBack();
+      await expect(fiches).toBeVisible();
+      const discret = ligne.locator('.boutons-feuille .ghost').first();
+      if ((await discret.count()) > 0) {
+        await discret.tap();
+        await expect(courant.locator('.tache')).toBeVisible();
+        await page.goBack();
+        await expect(fiches).toBeVisible();
+      }
+    }
 
-    // La recherche : un résultat, ouvert par sa ligne.
+    // La recherche : un résultat, ouvert par sa ligne, mène aux cartes de son chapitre.
     await page.locator('#onglet-recherche').click();
     await page.getByRole('searchbox', { name: t.recherche_champ }).fill(terme);
     const resultat = courant.locator('.rebelles li').first();
@@ -310,8 +332,12 @@ export async function lesListesSOuvrentParLeurLigne(
     );
     await expect(boutonsPleins(page), `recherche à ${width} px`).toHaveCount(0);
     await sansDefilementHorizontal(page);
+    // Son lieu : « numéro · chapitre », puis l'étape si le cours a un plan.
+    const lieu = (await resultat.locator('.meta').innerText()).split(' · ')[1] ?? '';
+    expect(lieu, 'le chapitre du résultat').not.toBe('');
     await toucherLaLigne(page, resultat.locator('.corps'));
     await expect(cartes).toHaveAttribute('aria-selected', 'true');
+    await expect(courant.locator('select').first().locator('option:checked')).toContainText(lieu);
   }
   await page.setViewportSize(fenetre);
 }

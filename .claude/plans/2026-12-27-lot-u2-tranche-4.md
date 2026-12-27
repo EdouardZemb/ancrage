@@ -193,9 +193,10 @@ Plan maître : `.claude/plans/2026-12-27-lot-u2.md`
 - iOS — Safari zoome sur un champ de moins de 16 px à la prise du focus ; Chromium ne le fait pas —
   le parcours lit la taille calculée de chaque champ ; le zoom s'essaie sur un iPhone, au staging.
 - Le cours d'exemple — son examen tire ses questions au hasard, et le trou d'une fiche corrigée ne
-  paraît qu'après toute une fiche rendue — le parcours lit quatre champs : une carte à saisir, un
-  exercice, une réponse courte puis longue d'une fiche à remplir, la recherche ; la saisie de
-  l'examen et le trou se gardent par leur test unitaire.
+  paraît qu'après toute une fiche rendue — le parcours lit les six champs : une carte à saisir, un
+  exercice, une réponse courte puis longue d'une fiche à remplir, le trou de cette fiche une fois
+  rendue, la recherche, et la saisie de l'examen, dont un tirage sans question à taper se rend
+  pour qu'un autre se tire.
 - Le cours d'exemple — il est seul, et le retour aux cours ne paraît qu'avec plusieurs cours ; ses
   schémas ont six points au plus — le parcours pose le cours voisin (`e2e/voisin/poser.ts`), et une
   variante écrite par le test porte un schéma à douze points.
@@ -306,9 +307,10 @@ Plan maître : `.claude/plans/2026-12-27-lot-u2.md`
       l'attribut `autocorrect="off"` sur son élément, et garde la touche de validation qu'il a ;
       une réponse d'une fiche à remplir garde ses majuscules.
 - [x] Bout en bout : sur une carte à saisir, un exercice, une réponse courte puis longue d'une
-      fiche à remplir et la recherche, la propriété `autocorrect` du champ est fausse, son attribut
-      dit « off », son orthographe est coupée et ses majuscules sont celles d'avant ; chaque champ
-      et chaque liste déroulante visités ont un texte de 16 px au moins.
+      fiche à remplir, le trou de la fiche rendue, la recherche et la saisie de l'examen, la
+      propriété `autocorrect` du champ est fausse, son attribut dit « off », son orthographe est
+      coupée et ses majuscules sont celles d'avant ; chaque champ et chaque liste déroulante
+      visités, page du compte et administration comprises, ont un texte de 16 px au moins.
 - [x] Le lieu unique, ses six emplois, la taille et la marge de côté des listes d'un cours.
 - [x] Dans les nouveautés : le clavier ne corrige plus une réponse.
 - [x] `lint`, `types`, `duplication`, `test`, `build`, `e2e`, `e2e:mise-a-jour`.

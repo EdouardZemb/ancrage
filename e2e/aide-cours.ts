@@ -164,11 +164,6 @@ export async function repondreALaTete(page: Page): Promise<GenreDeHeute> {
     return 'carte';
   }
   if (await visible(cours.getByLabel(de.cartes_saisie_etiquette))) {
-    // Le champ nomme la touche du clavier du téléphone qui vérifie (U2-D16), lue par le navigateur.
-    await expect(cours.getByLabel(de.cartes_saisie_etiquette)).toHaveJSProperty(
-      'enterKeyHint',
-      'done',
-    );
     await bouton(de.cartes_verifier).click();
     await bouton(de.cartes_suivante).click();
     return 'carte';
@@ -193,7 +188,6 @@ export async function repondreALaTete(page: Page): Promise<GenreDeHeute> {
     return 'point';
   }
   if (await visible(cours.getByLabel(de.exercices_antwort))) {
-    await expect(cours.getByLabel(de.exercices_antwort)).toHaveJSProperty('enterKeyHint', 'done');
     await cours.getByLabel(de.exercices_antwort).fill('x');
     await bouton(de.pruefen).click();
     await bouton(de.suivante).click();

@@ -569,6 +569,12 @@ async function examenEtProgressionDansLaMarge(page: Page): Promise<void> {
 
   await ouvrirUnOnglet(page, 'examen');
   await expect(page.getByRole('heading', { name: de.examen_titre })).toBeVisible();
+  // La page servie dit au navigateur que le clavier du téléphone la redimensionne (U2-D16).
+  expect(
+    await page.evaluate(() =>
+      document.querySelector('meta[name="viewport"]')?.getAttribute('content'),
+    ),
+  ).toContain('interactive-widget=resizes-content');
   await ongletDansLaMarge(page, 'Prüfung (réglages)');
   await page.getByRole('combobox', { name: de.examen_fragen }).selectOption('20');
   await page.getByRole('button', { name: de.examen_starten }).click();
@@ -584,14 +590,9 @@ async function examenEtProgressionDansLaMarge(page: Page): Promise<void> {
     // Une question à taper reçoit une réponse fausse et longue, que le résultat montre ; les autres
     // sont sautées.
     if (await saisie.isVisible()) {
-      // Le navigateur lit la touche de validation que nomme le champ, et la déclaration de la page
-      // sur le clavier du téléphone (U2-D16) ; Entrée envoie le formulaire.
+      // Le navigateur lit la touche de validation que nomme le champ (U2-D16) ; Entrée envoie le
+      // formulaire.
       await expect(saisie).toHaveJSProperty('enterKeyHint', 'next');
-      expect(
-        await page.evaluate(() =>
-          document.querySelector('meta[name="viewport"]')?.getAttribute('content'),
-        ),
-      ).toContain('interactive-widget=resizes-content');
       await saisie.fill(REPONSE_FAUSSE_ET_LONGUE);
       await saisie.press('Enter');
       continue;

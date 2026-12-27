@@ -77,6 +77,7 @@ const TOUS_LES_TEXTES = ['--ink', '--muted', '--accent'];
 const TEXTES_PORTES: Record<string, string[]> = {
   '.menu a': ['--accent', '--muted'],
   '.nouveautes': ['--ink', '--accent'],
+  '.accole[aria-pressed="true"]': ['--ink'],
   '.lien-genere': ['--ink'],
   '.stat': ['--ink', '--muted'],
   '.card': [...TOUS_LES_TEXTES, '--good', '--bad'],

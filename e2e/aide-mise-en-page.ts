@@ -20,6 +20,99 @@ export async function sansDefilementHorizontal(page: Page): Promise<void> {
 }
 
 /**
+ * La ligne du jour de « Heute » (U2-D12), à 360 puis à 320 px de large : chacun de ses morceaux,
+ * entre deux « · », tient sur une seule ligne, et la dernière ligne de l'ensemble porte au moins deux
+ * mots : aucun mot n'y reste seul. Rien ne dépasse l'écran. La fenêtre reprend sa taille ensuite.
+ */
+export async function ligneDuJourSansMotSeul(page: Page): Promise<void> {
+  const fenetre = page.viewportSize();
+  if (fenetre === null) throw new Error('la page n’a pas de fenêtre');
+  const ligne = page.locator('#onglet-courant .progressline');
+  for (const width of [360, 320]) {
+    await page.setViewportSize({ width, height: fenetre.height });
+    const mesures = await ligne.evaluate((element) => {
+      const morceaux = [...element.querySelectorAll('.morceau')].map((morceau) => ({
+        texte: morceau.textContent,
+        lignes: morceau.getClientRects().length,
+      }));
+      // Le haut de chaque mot de la ligne, partie en gras comprise : une ponctuation seule n'est pas
+      // un mot.
+      const hauts: number[] = [];
+      const textes = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+      const plage = document.createRange();
+      for (let noeud = textes.nextNode(); noeud !== null; noeud = textes.nextNode()) {
+        for (const mot of (noeud.textContent ?? '').matchAll(/[\p{L}\p{N}]\S*/gu)) {
+          plage.setStart(noeud, mot.index);
+          plage.setEnd(noeud, mot.index + mot[0].length);
+          hauts.push(Math.round(plage.getBoundingClientRect().top));
+        }
+      }
+      const derniere = Math.max(...hauts);
+      return {
+        morceaux,
+        lignes: new Set(hauts).size,
+        motsDeLaDerniereLigne: hauts.filter((haut) => haut === derniere).length,
+      };
+    });
+    test.info().annotations.push({
+      type: `ligne du jour à ${width} px`,
+      description: JSON.stringify(mesures),
+    });
+    expect(mesures.morceaux.length, 'des morceaux').toBeGreaterThan(1);
+    expect(
+      mesures.morceaux.filter(({ lignes }) => lignes !== 1),
+      'aucun morceau coupé',
+    ).toEqual([]);
+    expect(mesures.motsDeLaDerniereLigne, 'mots de la dernière ligne').toBeGreaterThan(1);
+    await sansDefilementHorizontal(page);
+  }
+  await page.setViewportSize(fenetre);
+}
+
+/**
+ * Un groupe d'options (la langue, l'apparence, U2-D11), à 360 puis à 320 px de large : ses boutons
+ * sont sur une ligne, tous à la même police et à la même taille, l'option choisie comme les autres,
+ * aucun nom ne déborde de son bouton, et rien ne dépasse l'écran. La fenêtre reprend sa taille
+ * ensuite.
+ */
+export async function optionsSurUneLigne(page: Page, legende: string): Promise<void> {
+  const fenetre = page.viewportSize();
+  if (fenetre === null) throw new Error('la page n’a pas de fenêtre');
+  const boutons = page.getByRole('group', { name: legende }).getByRole('button');
+  for (const width of [360, 320]) {
+    await page.setViewportSize({ width, height: fenetre.height });
+    const mesures = await boutons.evaluateAll((elements) =>
+      elements.map((element) => {
+        const { fontFamily, fontSize, fontWeight } = getComputedStyle(element);
+        return {
+          haut: Math.round(element.getBoundingClientRect().top),
+          police: `${fontWeight} ${fontSize} ${fontFamily}`,
+          choisie: element.getAttribute('aria-pressed') === 'true',
+          deborde: element.scrollWidth > element.clientWidth,
+        };
+      }),
+    );
+    test.info().annotations.push({
+      type: `options « ${legende} » à ${width} px`,
+      description: JSON.stringify(mesures),
+    });
+    expect(mesures.length, 'des options').toBeGreaterThan(1);
+    expect(
+      mesures.filter(({ choisie }) => choisie),
+      'une option choisie',
+    ).toHaveLength(1);
+    expect(new Set(mesures.map(({ haut }) => haut)).size, 'une seule ligne').toBe(1);
+    expect(new Set(mesures.map(({ police }) => police)).size, 'une seule police').toBe(1);
+    expect(
+      mesures.filter(({ deborde }) => deborde),
+      'aucun nom ne déborde',
+    ).toEqual([]);
+    await sansDefilementHorizontal(page);
+  }
+  await page.setViewportSize(fenetre);
+}
+
+/**
  * Un bloc (l'aide d'une carte, l'explication d'une question) est dans l'écran, avec le bouton qui le
  * suit : son bord droit tient dans la largeur, rien ne défile à l'horizontale, son bas est entre 0 et
  * la hauteur de l'écran, et le bas du bouton est dans la hauteur. La borne basse est nécessaire : un

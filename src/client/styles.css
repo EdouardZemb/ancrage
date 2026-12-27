@@ -262,6 +262,60 @@ input[type="radio"] {
   margin-bottom: 0.25rem;
 }
 
+/* Un choix entre deux ou trois options (la langue, l'apparence) : des boutons accolés, sur une
+   ligne, tous à la même police. L'option choisie se marque par son fond, sa bordure et un trait en
+   bas, d'après `aria-pressed` : la choisir ne change ni sa police ni sa taille (U2-D11). Sur un
+   écran étroit, le nom d'une option passe sur deux lignes dans son bouton, entre deux mots. */
+.accoles {
+  display: flex;
+  width: 100%;
+}
+
+.accole {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 2.75rem;
+  margin: 0;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: 0;
+  background: none;
+  color: var(--ink);
+  font: 600 0.95rem var(--f-body);
+  overflow-wrap: normal;
+  cursor: pointer;
+}
+
+.accole + .accole {
+  margin-left: -1px;
+}
+
+.accole:first-child {
+  border-radius: 10px 0 0 10px;
+}
+
+.accole:last-child {
+  border-radius: 0 10px 10px 0;
+}
+
+.accole[aria-pressed="true"] {
+  position: relative;
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  box-shadow: inset 0 -3px 0 var(--accent);
+}
+
+.accole:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* L'anneau de focus passe devant l'option voisine, choisie ou non : il reste entier. */
+.accole:focus-visible {
+  position: relative;
+  z-index: 1;
+}
+
 /* Les boutons des écrans de compte : `principal` comme `.primary`, `secondaire` comme `.ghost`. */
 button.principal,
 button.secondaire {
@@ -1453,7 +1507,9 @@ ol.chapters .title {
   hyphens: auto;
 }
 
-ol.chapters .meta .morceau {
+/* Un morceau d'une ligne faite de morceaux séparés par « · » (une étape du plan, la ligne du
+   jour) : la ligne se coupe entre deux morceaux, jamais dans l'un (U2-D12). */
+.morceau {
   white-space: nowrap;
 }
 

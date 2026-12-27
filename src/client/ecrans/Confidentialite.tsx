@@ -89,18 +89,20 @@ export function Confidentialite() {
     <>
       <fieldset class="choix-langue">
         <legend>{t.langue_choix}</legend>
-        {LANGUES.map((code) => (
-          <button
-            key={code}
-            type="button"
-            lang={code}
-            class={affichee === code ? 'principal' : 'secondaire'}
-            aria-pressed={affichee === code}
-            onClick={() => setChoix(code)}
-          >
-            {t[`langue_${code}`]}
-          </button>
-        ))}
+        <div class="accoles">
+          {LANGUES.map((code) => (
+            <button
+              key={code}
+              type="button"
+              lang={code}
+              class="accole"
+              aria-pressed={affichee === code}
+              onClick={() => setChoix(code)}
+            >
+              {t[`langue_${code}`]}
+            </button>
+          ))}
+        </div>
       </fieldset>
 
       <article class="notice" lang={affichee}>

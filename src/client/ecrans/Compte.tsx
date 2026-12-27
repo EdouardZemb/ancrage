@@ -174,18 +174,20 @@ export function Compte() {
 
       <fieldset class="choix-langue">
         <legend>{t.langue_interface}</legend>
-        {LANGUES.map((code) => (
-          <button
-            key={code}
-            type="button"
-            class={langue === code ? 'principal' : 'secondaire'}
-            aria-pressed={langue === code}
-            disabled={occupe}
-            onClick={() => choisirLangue(code)}
-          >
-            {t[`langue_${code}`]}
-          </button>
-        ))}
+        <div class="accoles">
+          {LANGUES.map((code) => (
+            <button
+              key={code}
+              type="button"
+              class="accole"
+              aria-pressed={langue === code}
+              disabled={occupe}
+              onClick={() => choisirLangue(code)}
+            >
+              {t[`langue_${code}`]}
+            </button>
+          ))}
+        </div>
       </fieldset>
 
       <ChoixApparence />

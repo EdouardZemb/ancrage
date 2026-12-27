@@ -137,11 +137,11 @@ it('les_boutons_du_casque_jugent_les_cartes_et_la_fin_montre_celles_a_revoir', a
 
   // La réponse : « précédent » la range à revoir, et la carte suivante commence.
   commandes.get('previoustrack')?.();
-  expect(ctx.enregistrer).toHaveBeenLastCalledWith(A, false, 'retournee');
+  expect(ctx.enregistrer).toHaveBeenLastCalledWith(A, false, 'ecoutee');
   await screen.findByText('Karte 2 von 2');
   aller(position() + REPONSE);
   commandes.get('nexttrack')?.();
-  expect(ctx.enregistrer).toHaveBeenLastCalledWith(B, true, 'retournee');
+  expect(ctx.enregistrer).toHaveBeenLastCalledWith(B, true, 'ecoutee');
   expect(ctx.enregistrer).toHaveBeenCalledTimes(2);
   expect(bipsJoues).toEqual(['blob:2', 'blob:1']);
 
@@ -193,7 +193,7 @@ it('la_page_porte_les_memes_gestes_et_s_arrete_quand_on_veut', async () => {
   await screen.findByRole('button', { name: t.cartes_su });
   expect([classe(t.cartes_pas_su), classe(t.cartes_su)]).toEqual(['no', 'yes']);
   fireEvent.click(screen.getByRole('button', { name: t.cartes_su }));
-  expect(ctx.enregistrer).toHaveBeenCalledWith(A, true, 'retournee');
+  expect(ctx.enregistrer).toHaveBeenCalledWith(A, true, 'ecoutee');
   garderUnePlace();
   presser(t.ecoute_beenden);
   await screen.findByText('1 gewusst · 0 nicht gewusst');

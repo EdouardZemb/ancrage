@@ -187,9 +187,17 @@ describe('notice', () => {
     // Le texte change avec ADR-0013 (le suivi avec accord), puis d'un geste oublié, l'association :
     // le pré-test (ADR-0014), la fiche remplie avant sa correction (ADR-0015), le signalement d'une
     // erreur (ADR-0016), la fiche corrigée remplie avant d'être rendue, le jour libre et la pause
-    // (ADR-0018), ce que voit le responsable (lot AD4), puis la marque de l'invitation à installer,
-    // qui reste sur l'appareil (lot U2) : la version est celle de ce dernier changement.
+    // (ADR-0018), ce que voit le responsable, la carte écoutée (lot AD4, ADR-0019), puis la marque
+    // de l'invitation à installer, qui reste sur l'appareil (lot U2) : la version est celle de ce
+    // dernier changement.
     expect(NOTICE_VERSION).toBe('2026-12-29');
+  });
+
+  it('notice_dit_la_carte_ecoutee', () => {
+    attendreDansLaNotice({
+      fr: ['carte retournée, carte écoutée, texte tapé'],
+      de: ['Karte umgedreht, Karte angehört, Text getippt'],
+    });
   });
 
   it('notice_dit_le_jour_libre_et_la_pause', () => {

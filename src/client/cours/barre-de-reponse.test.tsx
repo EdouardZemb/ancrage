@@ -141,6 +141,7 @@ it('la_barre_est_sourde_au_doigt_400_ms_quand_elle_parait', () => {
 
 /** L'écoute : la même barre, dont les boutons changent de nom avec la réponse. */
 function Ecoute(props: { dite: boolean }) {
+  useQuestionPosee();
   return (
     <BarreDeReponse contenu={props.dite ? 'jugement' : 'ecoute'}>
       <button type="button">{props.dite ? 'Gewusst' : 'Antwort hören'}</button>
@@ -184,4 +185,57 @@ it('sous_l_encart_des_nouveautes_la_barre_reste_a_sa_place_puis_va_au_bas_de_l_e
 
   expect(barres()).toEqual([barre]);
   expect(barre.className).toBe('barre-reponse au-bas');
+});
+
+/** La marque de la racine de la page qui rend sourde la place d'une barre partie (U2-D15). */
+const barrePartie = () => document.documentElement.hasAttribute('data-barre-partie');
+
+it('la_barre_partie_la_question_restee_sa_place_n_ecoute_pas_le_doigt_400_ms', () => {
+  // « Weiter », puis une question dont les réponses sont dans la page : le second toucher tombe
+  // là où était la barre, et ne doit rien choisir.
+  vi.useFakeTimers();
+  const { rerender } = render(dans(<Question etape="suite" />));
+  vi.advanceTimersByTime(400);
+  expect(barrePartie()).toBe(false);
+
+  rerender(dans(<Question etape="sans-barre" />));
+
+  expect(barrePartie()).toBe(true);
+  vi.advanceTimersByTime(399);
+  expect(barrePartie()).toBe(true);
+  vi.advanceTimersByTime(1);
+  expect(barrePartie()).toBe(false);
+  expect(vi.getTimerCount()).toBe(0);
+});
+
+it('une_barre_repartie_pendant_le_delai_le_fait_repartir', () => {
+  vi.useFakeTimers();
+  const { rerender } = render(dans(<Question etape="suite" />));
+  rerender(dans(<Question etape="sans-barre" />));
+  vi.advanceTimersByTime(300);
+  rerender(dans(<Question etape="verifier" />));
+  rerender(dans(<Question etape="sans-barre" />));
+
+  vi.advanceTimersByTime(399);
+  expect(barrePartie()).toBe(true);
+  vi.advanceTimersByTime(1);
+  expect(barrePartie()).toBe(false);
+  expect(vi.getTimerCount()).toBe(0);
+});
+
+it('la_question_partie_rien_ne_reste_sourd_ni_aucune_minuterie', () => {
+  vi.useFakeTimers();
+  // La question part avec sa barre : la page n'a plus de place gardée, rien à rendre sourd.
+  const avecSaBarre = render(dans(<Question etape="suite" />));
+  avecSaBarre.unmount();
+  expect(barrePartie()).toBe(false);
+  expect(vi.getTimerCount()).toBe(0);
+
+  // La barre part, puis la question, avant la fin du délai.
+  const puisLaQuestion = render(dans(<Question etape="suite" />));
+  puisLaQuestion.rerender(dans(<Question etape="sans-barre" />));
+  expect(barrePartie()).toBe(true);
+  puisLaQuestion.unmount();
+  expect(barrePartie()).toBe(false);
+  expect(vi.getTimerCount()).toBe(0);
 });

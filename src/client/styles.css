@@ -1321,6 +1321,7 @@ progress.avance {
   .barre-reponse.au-bas .controls {
     display: flex;
     flex-wrap: nowrap;
+    align-items: stretch;
     gap: 10px;
   }
 
@@ -1336,6 +1337,20 @@ progress.avance {
     padding: 12px 14px;
     border-radius: 10px;
     font-size: 1rem;
+  }
+
+  /*
+   * La barre partie, la question encore posée : sa place garde le toucher pendant le même temps, pour
+   * qu'il ne choisisse pas une réponse de la page (U2-D15). Sous la barre, si une autre l'a remplacée.
+   */
+  html[data-barre-partie] body::after {
+    content: "";
+    position: fixed;
+    z-index: 2;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: var(--place-barre, 0px);
   }
 
   /* La barre garde le toucher pour elle : il ne tombe pas sur la page, qui défile dessous. */

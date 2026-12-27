@@ -246,8 +246,34 @@ export function focaliser(element: HTMLElement | null): void {
 /** La propriété de la racine de la page qui porte la place gardée à la barre de réponse (U2-D14). */
 export const PLACE_DE_LA_BARRE = '--place-barre';
 
-/** Le temps pendant lequel une barre dont le contenu vient de changer n'écoute pas le doigt (U2-D15). */
+/**
+ * Le temps pendant lequel une barre dont le contenu vient de changer, ou la place d'une barre qui
+ * vient de partir, n'écoute pas le doigt (U2-D15).
+ */
 const SURDITE_DE_LA_BARRE_MS = 400;
+
+/** La minuterie de la place sourde d'une barre partie : une seule pour la page, qui n'a qu'une barre. */
+let minuterieDeLaBarrePartie: ReturnType<typeof setTimeout> | undefined;
+
+/** La place de la barre écoute de nouveau le doigt. */
+function rendreLaPlaceAuDoigt(): void {
+  clearTimeout(minuterieDeLaBarrePartie);
+  minuterieDeLaBarrePartie = undefined;
+  delete document.documentElement.dataset.barrePartie;
+}
+
+/**
+ * Une barre s'en va. Si la page lui garde sa place, la question est encore posée, et ce qui la suit
+ * peut être dans la page, sous le doigt qui vient de toucher la barre : pendant 400 ms, la feuille
+ * de style pose sur cette place un socle qui garde le toucher (U2-D15).
+ */
+function assourdirLaPlaceDeLaBarre(): void {
+  const racine = document.documentElement;
+  if (racine.style.getPropertyValue(PLACE_DE_LA_BARRE) === '') return;
+  clearTimeout(minuterieDeLaBarrePartie);
+  racine.dataset.barrePartie = '';
+  minuterieDeLaBarrePartie = setTimeout(rendreLaPlaceAuDoigt, SURDITE_DE_LA_BARRE_MS);
+}
 
 /**
  * La barre de réponse (U2-D13) : elle entoure, là où ils sont dans le document, les boutons qui font
@@ -262,7 +288,9 @@ const SURDITE_DE_LA_BARRE_MS = 400;
  *
  * `contenu` nomme ce que la barre porte. Quand il change, comme quand la barre paraît, elle n'écoute
  * pas le doigt pendant 400 ms (U2-D15) : un second toucher au même endroit ne répond pas à la
- * question d'après. Les touches du clavier ne passent pas par elle, et ne sont pas retenues.
+ * question d'après. Quand elle s'en va et que la question reste, sa place n'écoute pas le doigt
+ * pendant ce même temps : le second toucher ne choisit pas une réponse de la page. Les touches du
+ * clavier ne passent pas par elle, et ne sont pas retenues.
  */
 export function BarreDeReponse(props: { contenu: string; children: ComponentChildren }) {
   const { encartOuvert } = useCours();
@@ -278,7 +306,10 @@ export function BarreDeReponse(props: { contenu: string; children: ComponentChil
     // Sa boîte entière : sa marge intérieure du bas suit le bord sûr de l'écran.
     const observateur = new ResizeObserver(garder);
     observateur.observe(element, { box: 'border-box' });
-    return () => observateur.disconnect();
+    return () => {
+      observateur.disconnect();
+      assourdirLaPlaceDeLaBarre();
+    };
   }, []);
   // À chaque contenu neuf, sans le lire : c'est son changement qui rend la barre sourde.
   useLayoutEffect(() => {
@@ -304,6 +335,7 @@ export function useQuestionPosee(): void {
   useLayoutEffect(
     () => () => {
       document.documentElement.style.removeProperty(PLACE_DE_LA_BARRE);
+      rendreLaPlaceAuDoigt();
     },
     [],
   );

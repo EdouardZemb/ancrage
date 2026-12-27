@@ -56,8 +56,10 @@ Plan maître : `.claude/plans/2026-12-27-lot-u2.md`
 - **U2-D15. Un second toucher au même endroit ne fait rien.** Dans la barre, « Prüfen » puis
   « Weiter », « Weiter » puis le « Prüfen » de la question suivante, « Antwort hören » puis
   « Gewusst » se suivent au même endroit : un double toucher sauterait un verdict, ou jugerait une
-  saisie vide. Quand le contenu de la barre change, elle n'écoute pas le doigt pendant 400 ms. Les
-  touches du clavier ne sont pas retenues. De même, quand U2-D17 vient de déplacer la page, le
+  saisie vide. Quand le contenu de la barre change, elle n'écoute pas le doigt pendant 400 ms.
+  Quand elle s'en va et que la question reste, « Weiter » puis les propositions de la question
+  suivante, sa place n'écoute pas le doigt pendant ce même temps. Les touches du clavier ne sont
+  pas retenues. De même, quand U2-D17 vient de déplacer la page, le
   dessin d'un schéma à toucher n'écoute pas le doigt pendant ce temps.
 - **U2-D16. Le clavier du téléphone redimensionne la page.** La page déclare
   `interactive-widget=resizes-content`. Là où le navigateur connaît cette déclaration (Chrome et

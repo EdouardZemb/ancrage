@@ -67,14 +67,17 @@ function exempleAReponseLongue(dossier: string, langue: Langue): string {
 const margeDeLaPage = (page: Page): Promise<string> =>
   page.evaluate(() => getComputedStyle(document.body).paddingBottom);
 
-/** La barre porte `noms`, au bas de l'écran, sur les deux écrans ; la page revient au premier. */
+/**
+ * La barre porte `noms`, au bas de l'écran, sur les deux écrans ; la page revient au premier, où
+ * est lu le haut de la barre, rendu : son bas est celui de l'écran.
+ */
 async function barreSurLesDeuxEcrans(page: Page, noms: readonly string[]): Promise<number> {
-  let bas = 0;
+  let haut = 0;
   for (const ecran of [...ECRANS].reverse()) {
     await page.setViewportSize(ecran);
-    ({ bas } = await barreDeReponseAuBas(page, noms));
+    ({ haut } = await barreDeReponseAuBas(page, noms));
   }
-  return bas;
+  return haut;
 }
 
 let serveur: VersionServie | undefined;
@@ -127,7 +130,8 @@ for (const langue of ['de', 'fr'] as const) {
         await expect(page.getByText(t.ecoute_offline)).toBeVisible();
         await barreSurLesDeuxEcrans(page, [t.ecoute_repeter, t.ecoute_reponse]);
         await bouton(t.ecoute_reponse).tap();
-        await barreSurLesDeuxEcrans(page, [t.cartes_pas_su, t.cartes_su]);
+        // Sur un seul écran : la réponse dite, l'écoute passe d'elle-même à la suite après un délai.
+        await barreDeReponseAuBas(page, [t.cartes_pas_su, t.cartes_su]);
         // La fin de l'écoute n'est pas une question : la page retrouve sa marge.
         await bouton(t.ecoute_beenden).tap();
         await expect(barre).toHaveCount(0);
@@ -139,7 +143,7 @@ for (const langue of ['de', 'fr'] as const) {
         await page.getByLabel(t.choix_chapitre, { exact: true }).selectOption(DEUXIEME_CHAPITRE);
         await page.getByLabel(t.choix_sens, { exact: true }).selectOption('direct');
         const hauteurs: number[] = [];
-        const bas: number[] = [];
+        const hauts: number[] = [];
         // Une série tire quelques cartes du chapitre, au hasard : les séries se suivent jusqu'à ce
         // que la carte à la réponse longue soit passée, avec une courte.
         const fin = bouton(t.cartes_plus);
@@ -150,16 +154,17 @@ for (const langue of ['de', 'fr'] as const) {
           await carte.tap();
           await expect(carte.locator('.back')).toBeVisible();
           hauteurs.push((await carte.boundingBox())?.height ?? 0);
-          bas.push(await barreSurLesDeuxEcrans(page, [t.cartes_pas_su, t.cartes_su]));
+          hauts.push(await barreSurLesDeuxEcrans(page, [t.cartes_pas_su, t.cartes_su]));
           await bouton(t.cartes_su).tap();
         }
         test.info().annotations.push({
-          type: 'hauteur des cartes et bas de la paire',
-          description: JSON.stringify({ hauteurs, bas }),
+          type: 'hauteur des cartes et haut de la barre de la paire',
+          description: JSON.stringify({ hauteurs, hauts }),
         });
         // La carte à la réponse longue est passée : elle dépasse les autres d'une ligne au moins.
         expect(longuePassee(), 'une carte courte et une carte longue').toBe(true);
-        expect(new Set(bas).size, 'un seul bas pour la paire').toBe(1);
+        // Le bas de la barre est celui de l'écran : même haut, même place pour la paire.
+        expect(new Set(hauts).size, 'un seul haut pour la barre de la paire').toBe(1);
       });
 
       await test.step('une carte à saisir : « Prüfen », puis la suite, et la fin de la page', async () => {
@@ -374,6 +379,49 @@ test.describe('sous un doigt', () => {
       const saisie = page.getByRole('checkbox', { name: t.cartes_saisie });
       if (!(await saisie.isChecked())) await saisie.check();
       await clavierOuvertSur(t.cartes_saisie_etiquette);
+    });
+
+    await test.step('la barre partie, sa place garde le toucher : il ne choisit pas une réponse', async () => {
+      // Un quiz : « Nächste Frage » est dans la barre, les propositions de la suivante dans la page.
+      // Un écran bas, où les propositions descendent jusqu'à la place de la barre.
+      await page.setViewportSize({ width: ECRANS[0].width, height: 420 });
+      await ouvrirOnglet(page, 'quiz');
+      const propositions = cours.locator('.options button');
+      const barre = page.locator('.barre-reponse');
+      await propositions.first().tap();
+      await page.waitForTimeout(SURDITE_MS + 50);
+      const boite = await cours
+        .getByRole('button', { name: t.quiz_suivante, exact: true })
+        .boundingBox();
+      if (boite === null) throw new Error('« Nächste Frage » n’a pas de boîte');
+      const [x, y] = [boite.x + boite.width / 2, boite.y + boite.height / 2];
+      /** Amène la dernière proposition sous le doigt, et rend ce qui reçoit un toucher à cet endroit. */
+      const propositionSousLeDoigt = () =>
+        page.evaluate(
+          ([gauche, haut]) => {
+            const derniere = [...document.querySelectorAll('.options button')].at(-1);
+            if (derniere === undefined) return 'aucune proposition';
+            const { top, height } = derniere.getBoundingClientRect();
+            window.scrollBy(0, top + height / 2 - haut);
+            const element = document.elementFromPoint(gauche, haut);
+            return element?.closest('.options button') ? 'proposition' : (element?.tagName ?? '');
+          },
+          [x, y],
+        );
+
+      await page.touchscreen.tap(x, y);
+      // La question suivante n'a pas de barre : sa place, que la page garde, est sourde un moment.
+      await expect(barre).toHaveCount(0);
+      expect(await propositionSousLeDoigt()).toBe('BODY');
+      await page.touchscreen.tap(x, y);
+      await expect(barre).toHaveCount(0);
+      await page.waitForTimeout(SURDITE_MS + 50);
+      await expect(barre).toHaveCount(0);
+
+      // Le délai passé, la proposition est bien sous le doigt, et le toucher la choisit.
+      expect(await propositionSousLeDoigt()).toBe('proposition');
+      await page.touchscreen.tap(x, y);
+      await expect(barre).toHaveCount(1);
     });
   });
 });

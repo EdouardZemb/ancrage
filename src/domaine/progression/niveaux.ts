@@ -94,7 +94,8 @@ function notionApres(
   const poses =
     niveau === undefined ? notion.poses : { ...notion.poses, [niveau]: notion.poses[niveau] + 1 };
   if (!juste) {
-    return { niveau: cranApresUneFaute(notion.niveau, niveau, crans), reussi: false, poses };
+    const cran = cranApresUneFaute(notion.niveau, niveau, crans);
+    return { niveau: cran, reussi: notion.reussi && cran === notion.niveau, poses };
   }
   const monte =
     (niveau ?? 'retenir') === notion.niveau &&

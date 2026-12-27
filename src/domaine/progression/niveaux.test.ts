@@ -178,6 +178,12 @@ it('descendre_annule_la_derniere_reussite_et_une_juste_la_garde', () => {
   expect(cranApres(reussie, juste({ niveau: 'transferer' }))).toEqual(['transferer', true]);
   expect(cranApres(reussie, juste())).toEqual(['transferer', true]);
   expect(cranApres(reussie, faute({ niveau: 'transferer' }))).toEqual(['expliquer', false]);
+  // Une question plus haute, retirée du cours depuis : manquée, elle ne fait pas descendre.
+  const auDernier = solide('discerner', { notion: notion('discerner', { reussi: true }) });
+  expect(cranApres(auDernier, faute({ niveau: 'transferer' }), ['discerner'])).toEqual([
+    'discerner',
+    true,
+  ]);
 });
 
 const echeanceApres = (avant: EtatUnite, reponse: ReponseRejouee, echeance: string) =>

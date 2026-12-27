@@ -314,8 +314,10 @@ test('une_reponse_haute_se_compte_a_part_et_dans_la_charge_du_jour', () => {
   expect(m.reponses).toBe(9);
   expect(m.parJour['2026-01-09']).toEqual({ reponses: 2, decouvertes: 0 });
   expect(m.modes.montree).toEqual({ reponses: 0, justes: 0 });
-  // La définition du 9 suit une réponse du même jour : la haute est dans ce qui précède.
-  expect(m.delais['meme-jour'].reponses).toBe(avant.delais['meme-jour'].reponses + 1);
+  // La définition du 9 suit une haute du même jour, qui n'en fait pas une reprise : elle vient avant
+  // l'échéance, que la faute haute a mise au 10.
+  expect(m.delais['meme-jour']).toEqual(avant.delais['meme-jour']);
+  expect(m.delais['avant-echeance'].reponses).toBe(avant.delais['avant-echeance'].reponses + 1);
   expect(m.reprises).toEqual(
     mesures([...petitJournal(), reponse(9, 11, 0, 0, A, true, 'saisie')], cours, '2026-01-09')
       .reprises,
@@ -330,4 +332,16 @@ test('la_fenetre_et_la_somme_comptent_les_niveaux', () => {
   expect(reponsesDansLaFenetre(m)).toBe(2);
   const deux = sommerMesures([mesures(journal, cours, '2026-01-09'), m]);
   expect(deux.niveaux.expliquer).toEqual({ reponses: 3, justes: 1 });
+});
+
+test('une_faute_haute_n_est_pas_la_decouverte_d_une_notion_jamais_repondue', () => {
+  const haute: Evenement = {
+    ...reponse(8, 10, 0, 0, A, false),
+    type: 'reponse',
+    resultat: { juste: false, niveau: 'discerner' },
+  };
+  const m = mesures([haute, reponse(9, 10, 0, 0, A, true)], cours, '2026-01-09');
+  expect(m.parJour['2026-01-08']).toEqual({ reponses: 1, decouvertes: 0 });
+  expect(m.parJour['2026-01-09']).toEqual({ reponses: 1, decouvertes: 1 });
+  expect(m.delais.premiere).toEqual({ reponses: 1, justes: 1 });
 });

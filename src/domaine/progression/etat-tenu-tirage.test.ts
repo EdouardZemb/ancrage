@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 import type { ReglagesLeitner } from '../contenu/modele.js';
+import { reponseDeTest, reponseHauteDeTest } from '../evenements.fixture.js';
 import { entier, hasardDeterministe, melanger } from '../hasard.js';
 import { type Evenement, estPretest } from '../journal/evenement.js';
 import { jourDe } from '../journal/temps.js';
@@ -207,5 +208,29 @@ it('une_premiere_synchronisation_egale_le_rejeu_complet', () => {
     const { tenu, recalculees } = apresNouveaux(etatTenu([], rejeu), [...j].reverse());
     egaleLeRejeuComplet(tenu, rejeu, j, nom);
     expect(recalculees, nom).toEqual(unites);
+  }
+});
+
+it('une_notion_qui_monte_egale_le_rejeu_complet_meme_quand_une_haute_arrive_en_retard', () => {
+  const le = (jour: string) => `2026-03-${jour}T12:00:00.000+01:00`;
+  // Les échéances de Leitner, puis une question tranchée à son échéance.
+  const suite = ['01', '02', '04', '08'].map((jour, n) =>
+    reponseDeTest(n + 1, 't0', true, le(jour)),
+  );
+  const montee = [...suite, reponseHauteDeTest(5, 't0', 'discerner', true, le('16'))];
+  const enRetard = reponseHauteDeTest(6, 't0', 'discerner', false, le('12'));
+  for (const [nom, rejeu] of REJEUX) {
+    let tenu = etatTenu([], rejeu);
+    const arrives: Evenement[] = [];
+    const niveaux: unknown[] = [];
+    for (const evenement of [...montee, enRetard]) {
+      tenu = apresNouveaux(tenu, [evenement]).tenu;
+      arrives.push(evenement);
+      egaleLeRejeuComplet(tenu, rejeu, arrives, nom);
+      niveaux.push(tenu.etats.get('t0')?.notion?.niveau);
+    }
+    expect(niveaux, nom).toContain('discerner');
+    // La faute du 12, connue après coup, ramène à la définition la notion que le 16 avait trouvée.
+    expect(tenu.etats.get('t0')?.notion?.niveau, nom).toBe('retenir');
   }
 });

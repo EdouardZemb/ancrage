@@ -36,7 +36,7 @@ export { type Cellule, CLES_DE_DELAI, CLES_DE_MODE, type CleDeDelai, type CleDeM
  * pure : le journal d'une personne, le cours et le jour du rapport donnent les mêmes mesures. Rien
  * ici ne nomme une personne ; le rapport d'ensemble additionne les mesures de chaque journal
  * (`sommerMesures`) et n'en tire aucun détail par personne. Une entrée de plus, facultative (M8) :
- * la fenêtre `depuis`, qui borne ce que comptent les moments, les modes et les reprises.
+ * la fenêtre `depuis`, qui borne ce que comptent les moments, les modes, les niveaux et les reprises.
  */
 
 export interface Mesures {
@@ -169,7 +169,11 @@ function delaiDe(
   avant: readonly Evenement[],
   ordonnanceur: ReturnType<typeof ordonnanceurDuCours>,
 ): CleDeDelai {
-  const derniere = avant.at(-1);
+  // Le jour se compare à celui de la dernière définition : « redonnée le jour même » reste la réunion
+  // des reprises, que les réponses hautes ne font pas (M7-D6).
+  const derniere = avant.findLast(
+    (evenement) => evenement.type === 'reponse' && evenement.resultat.niveau === undefined,
+  );
   if (derniere === undefined) return 'premiere';
   const jour = jourDe(reponse.repondu_a);
   if (jourDe(derniere.repondu_a) === jour) return 'meme-jour';
@@ -184,14 +188,14 @@ function delaiDe(
 
 /**
  * Les mesures du `journal` d'une personne, pour `cours`, au jour `aujourdhui` du rapport. Avec
- * `depuis` (M8), les moments, les modes et les reprises ne comptent que les réponses de ce jour local
+ * `depuis` (M8), les moments, les modes, les niveaux et les reprises ne comptent que les réponses de ce jour local
  * et des suivants ; tout le reste, et le moment de chaque réponse, se lit sur tout le journal.
  */
 export function mesures(
   journal: readonly Evenement[],
   cours: CoursPrepare,
   aujourdhui: string,
-  /** Le premier jour local que comptent les moments, les modes et les reprises (M8). */
+  /** Le premier jour local que comptent les moments, les modes, les niveaux et les reprises (M8). */
   depuis?: string,
 ): Mesures {
   const reponses = reponsesDe(journal);

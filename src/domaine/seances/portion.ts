@@ -1,6 +1,6 @@
 import type { CoursPrepare } from '../cours/prepare.js';
 import { AUCUN_JOUR_LIBRE, type JoursLibres } from '../journal/absences.js';
-import type { Evenement } from '../journal/evenement.js';
+import { type Evenement, estUneFauteHaute } from '../journal/evenement.js';
 import { ajouterJours, jourDe, joursEntre } from '../journal/temps.js';
 import { type EtatUnite, etatDe, journalDesRevisions } from '../progression/etat.js';
 import type { Ordonnanceur } from '../progression/ordonnanceur.js';
@@ -51,6 +51,7 @@ export function joursActifs(evenements: readonly Evenement[], aujourdhui: string
     const actif = jours.get(jour) ?? { reponses: [], decouverts: 0 };
     jours.set(jour, actif);
     actif.reponses.push(evenement);
+    if (estUneFauteHaute(evenement)) continue;
     if (!vus.has(evenement.unite)) actif.decouverts++;
     vus.add(evenement.unite);
   }

@@ -57,7 +57,7 @@ import {
  *   (ont répondu, ou ont un élément rebelle pour un chapitre) ou qui compte moins de 20 réponses
  *   (éléments pour une boîte, rebelles pour un chapitre, couples pour la répartition des reprises)
  *   (M3-P6, M6, M7), ou dont une personne fait plus de 70 % des réponses.
- * - avec `depuis` (M8), les moments, les modes et les reprises du jour ne comptent que les réponses
+ * - avec `depuis` (M8), les moments, les modes, les niveaux et les reprises du jour ne comptent que les réponses
  *   d'une fenêtre de jours locaux, et la projection lit la réussite de cette fenêtre ; l'état
  *   (boîtes, rebelles, personnes actives, point de départ de la projection), la charge passée et
  *   les minutes se lisent sur tout le journal, et la page le dit. Chaque case bornée passe la
@@ -129,7 +129,7 @@ export interface DonneesDuRapport {
   aujourdhui: string;
   /** Le jour de l'examen ; sans lui, pas de projection. */
   jusquau?: string;
-  /** Le premier jour local que comptent les moments, les modes et les reprises (M8). */
+  /** Le premier jour local que comptent les moments, les modes, les niveaux et les reprises (M8). */
   depuis?: string;
 }
 
@@ -297,11 +297,6 @@ function projeterTout(
   }));
 }
 
-/**
- * Les moyennes par jour et par personne de chaque semaine passée, en remontant d'aujourd'hui de sept
- * en sept jours. Une semaine ne compte que ses jours affichés (`estAffiche`), n'a de valeur que si
- * sa case passe la règle, et se divise par les personnes qui y ont répondu.
- */
 const NOMS_DE_NIVEAU: Record<NiveauHaut, string> = {
   discerner: 'Trancher un cas',
   expliquer: 'Expliquer',
@@ -333,6 +328,11 @@ export function lignesDesNiveaux(
   );
 }
 
+/**
+ * Les moyennes par jour et par personne de chaque semaine passée, en remontant d'aujourd'hui de sept
+ * en sept jours. Une semaine ne compte que ses jours affichés (`estAffiche`), n'a de valeur que si
+ * sa case passe la règle, et se divise par les personnes qui y ont répondu.
+ */
 function semainesPassees(
   parPersonne: readonly Mesures[],
   estAffiche: (jour: string) => boolean,
@@ -1337,6 +1337,8 @@ export function construireRapport(donnees: DonneesDuRapport): string {
     admise,
     personne,
   );
+  const niveaux = lignesDesNiveaux(parPersonne, total, admise, personne);
+  const tableauxBornes = niveaux === null ? 'moments et modes' : 'moments, modes et niveaux';
   // Les moments affichés seuls : la réussite observée n'en lit pas d'autres, ni la projection.
   const delaisAffiches = new Set(
     lignesDeDelai.filter((ligne) => ligne.cles.length === 1).flatMap((ligne) => ligne.cles),
@@ -1417,7 +1419,7 @@ export function construireRapport(donnees: DonneesDuRapport): string {
     depuis === undefined
       ? ''
       : `
-<p class="meta">Fenêtre : les tableaux de réussite (moments et modes) et les reprises du jour ne comptent que les réponses du ${jourFrancais(depuis)} et des jours suivants. Le reste se lit sur tout le journal : voir « Comment lire ces chiffres ».</p>`
+<p class="meta">Fenêtre : les tableaux de réussite (${tableauxBornes}) et les reprises du jour ne comptent que les réponses du ${jourFrancais(depuis)} et des jours suivants. Le reste se lit sur tout le journal : voir « Comment lire ces chiffres ».</p>`
   }</header>`;
 
   const tuiles: string[] = [];
@@ -1641,7 +1643,6 @@ ${chiffres(
           [colonne, 'Réponses justes'],
           lignes.map((l) => [echapper(l.nom), pourcent(l.part)]),
         );
-  const niveaux = lignesDesNiveaux(parPersonne, total, admise, personne);
   // Un tableau sans ligne ne se dessine pas : ni graphique, ni en-tête de colonnes, mais sa raison.
   const partieDeReussite = (
     titre: string,
@@ -1668,7 +1669,7 @@ ${partieDeReussite('le mode de la réponse', 's2', lignesDeMode)}${
     ? ''
     : `
 ${partieDeReussite('le niveau de la question', 's1', niveaux, 'Niveau')}
-${p(`Une notion solide change de question : un cas à trancher, une explication, une situation neuve. Ces réponses ne sont ni dans les moments, ni dans les modes, ni dans les reprises du jour ; elles comptent dans les réponses par jour.${depuis === undefined ? '' : ' Ce tableau suit la fenêtre, comme les autres tableaux de réussite.'}`)}`
+${p(`Une notion solide change de question : un cas à trancher, une explication, une situation neuve. Ces réponses ne sont ni dans les moments, ni dans les modes, ni dans les reprises du jour ; elles comptent dans les réponses par jour.`)}`
 }
 ${p(`${personne ? 'Le nombre de réponses de chaque ligne suit son pourcentage. ' : 'Seules les lignes qui passent la règle sont affichées, en pourcentages entiers : le rapport d’ensemble ne donne ni nombre de réponses, ni total. '}Les réponses données avant que le journal note le mode n’en portent pas : elles sont comptées à part, « sans mode ». Les réponses de pré-test, données avant d’avoir appris l’élément, et les réponses anticipées, données sur une fiche avant sa correction, sont écartées : elles ne sont dans aucune ligne.`)}`,
       constat,
@@ -1691,7 +1692,7 @@ ${p(`${personne ? 'Le nombre de réponses de chaque ligne suit son pourcentage. 
   const laFenetre =
     depuis === undefined
       ? ''
-      : `<strong>La fenêtre.</strong> Les tableaux de réussite (moments et modes) et les reprises du jour ne comptent que les réponses du ${jourFrancais(depuis)} et des jours suivants, au jour local de la réponse : un couple compte si son jour est dans la fenêtre, un jour de faute si lui et la première réponse d’un autre jour y sont ; l’espacement d’une reprise compte les autres réponses de tout le journal entre les deux. La réussite que lit la projection (par boîte d’avant avec Leitner ; pour une première réponse et une réponse redonnée le jour même, avec les deux algorithmes), comme la réussite observée à l’échéance, est celle des lignes affichées, donc de la fenêtre ; l’état d’où part la projection se lit sur tout le journal. La fenêtre ne borne ni le moment d’une réponse (sa boîte d’avant, une première réponse, une réponse redonnée le jour même), ni les boîtes, les parts vue et sûre et les éléments rebelles, ni la charge passée et ses jours détaillés, ni les minutes : ils se lisent sur tout le journal.${personne ? '' : ' Les personnes actives ne dépendent pas de la fenêtre : elles se comptent au jour du rapport, comme sans elle. Deux rapports d’ensemble à deux fenêtres, ou avec et sans fenêtre, peuvent se comparer : faits le même jour, ils ont la même population et le même état, et leur différence peut donner une case que la règle refuse.'}`;
+      : `<strong>La fenêtre.</strong> Les tableaux de réussite (${tableauxBornes}) et les reprises du jour ne comptent que les réponses du ${jourFrancais(depuis)} et des jours suivants, au jour local de la réponse : un couple compte si son jour est dans la fenêtre, un jour de faute si lui et la première réponse d’un autre jour y sont ; l’espacement d’une reprise compte les autres réponses de tout le journal entre les deux. La réussite que lit la projection (par boîte d’avant avec Leitner ; pour une première réponse et une réponse redonnée le jour même, avec les deux algorithmes), comme la réussite observée à l’échéance, est celle des lignes affichées, donc de la fenêtre ; l’état d’où part la projection se lit sur tout le journal. La fenêtre ne borne ni le moment d’une réponse (sa boîte d’avant, une première réponse, une réponse redonnée le jour même), ni les boîtes, les parts vue et sûre et les éléments rebelles, ni la charge passée et ses jours détaillés, ni les minutes : ils se lisent sur tout le journal.${personne ? '' : ' Les personnes actives ne dépendent pas de la fenêtre : elles se comptent au jour du rapport, comme sans elle. Deux rapports d’ensemble à deux fenêtres, ou avec et sans fenêtre, peuvent se comparer : faits le même jour, ils ont la même population et le même état, et leur différence peut donner une case que la règle refuse.'}`;
   sections.push(
     feuille(
       `<ul>

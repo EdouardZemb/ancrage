@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 import { coursServiDeTest } from '../cours/cours.fixture.js';
 import { preparerCours } from '../cours/prepare.js';
+import { reponseHauteDeTest } from '../evenements.fixture.js';
 import { hasardDeterministe } from '../hasard.js';
 import type { Evenement } from '../journal/evenement.js';
 import { type EtatUnite, etatsDesUnites } from '../progression/etat.js';
@@ -609,6 +610,14 @@ it('decouvertes_le_compte_les_cartes_dont_la_premiere_reponse_est_de_ce_jour', (
   expect(decouvertesLe(journal, '2026-10-16', LES_DEUX)).toBe(0);
   expect(decouvertesLe([], AUJOURDHUI, LES_DEUX)).toBe(0);
   expect(decouvertesLe(journal, AUJOURDHUI, new Set())).toBe(0);
+});
+
+it('decouvertes_une_faute_a_un_niveau_haut_n_en_est_pas_une', () => {
+  const haute = (juste: boolean) => reponseHauteDeTest(1, HERZ, 'discerner', juste, HIER_A_10H);
+  const definition = reponse(2, HERZ, AUJOURDHUI_A_10H);
+  expect(decouvertesLe([haute(false), definition], '2026-10-16', LES_DEUX)).toBe(0);
+  expect(decouvertesLe([haute(false), definition], AUJOURDHUI, LES_DEUX)).toBe(1);
+  expect(decouvertesLe([haute(true), definition], '2026-10-16', LES_DEUX)).toBe(1);
 });
 
 it('decouvertes_le_ne_compte_ni_un_mot_ni_un_exercice_ni_une_carte_hors_du_choix', () => {

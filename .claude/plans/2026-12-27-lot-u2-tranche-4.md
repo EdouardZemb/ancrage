@@ -321,25 +321,32 @@ Plan maître : `.claude/plans/2026-12-27-lot-u2.md`
 
 ### Tâche 4 : des textes de 12 px au moins (U2-D22, U2-D23)
 
-- [ ] Faire accepter l'écart de U2-D23 ; sans accord, la tâche laisse les repères.
-- [ ] Tests d'abord : le rayon et le numéro d'un repère dans `DessinSchema.test.tsx` ; aucune
-      taille de police de la feuille de style ne vaut moins de 0,75 rem ni de 12 px, hors du numéro
-      d'un repère, en unités de son dessin.
-- [ ] Bout en bout, à 360 × 640 : les compteurs d'une séance, d'une série, la ligne de l'examen et
+Les textes (U2-D22) d'abord, dans une PR à eux ; les repères (U2-D23) ensuite, une fois leur écart
+accepté.
+
+- [x] Tests d'abord : aucune taille de police de la feuille de style ne vaut moins de 0,75 rem ni
+      de 12 px, hors du numéro d'un repère, en unités de son dessin.
+- [x] Bout en bout, à 360 × 640 : les compteurs d'une séance, d'une série, la ligne de l'examen et
       les trois nombres de l'aperçu font 14 px au moins ; les dates du plan gardent leur taille ;
-      dans la séance, les cartes, l'aperçu et la progression, aucun texte visible ne fait moins de
-      12 px ; dans une carte, le numéro d'un repère de l'exemple fait 12 px au moins, mesuré à
-      l'échelle de son dessin ; sur une variante écrite à douze points, un numéro à deux chiffres
-      tient dans son repère.
-- [ ] Les tailles et la classe des nombres de l'aperçu dans `styles.css` et `Apercu.tsx`, le rayon
-      et le numéro dans `DessinSchema.tsx`, la constante du parcours du schéma.
+      dans la séance, les cartes, l'aperçu, le plan et la progression, aucun texte visible ne fait
+      moins de 12 px, hors des dessins.
+- [x] Les tailles et la classe des nombres de l'aperçu dans `styles.css` et `Apercu.tsx`.
+- [x] Dans les nouveautés : des compteurs plus lisibles.
+- [x] `lint`, `types`, `duplication`, `test`, `build`, `e2e`, `e2e:mise-a-jour`.
+- [ ] Relire le diff contre le cinquième critère de la tranche C et U2-D22, par une autre
+      session ; corriger ; la CI verte, puis la fusion.
+- [ ] Faire accepter l'écart de U2-D23 ; sans accord, la tâche laisse les repères.
+- [ ] Tests d'abord : le rayon et le numéro d'un repère dans `DessinSchema.test.tsx`.
+- [ ] Bout en bout, à 360 × 640 : dans une carte, le numéro d'un repère de l'exemple fait 12 px au
+      moins, mesuré à l'échelle de son dessin ; sur une variante écrite à douze points, un numéro
+      à deux chiffres tient dans son repère.
+- [ ] Le rayon et le numéro dans `DessinSchema.tsx`, la constante du parcours du schéma.
 - [ ] Mesurer à l'atelier, sur le cours de l'instance, sans rien en citer : les repères à moins de
       22 unités l'un de l'autre et les textes écrits dans un dessin, avant et après. La PR de
       contenu qui écarte les repères, au dépôt de données, relue sur le dessin rendu.
-- [ ] Dans les nouveautés : des compteurs et des numéros plus lisibles.
-- [ ] `lint`, `types`, `duplication`, `test`, `build`, `e2e`, `e2e:mise-a-jour`.
-- [ ] Relire le diff contre le cinquième critère de la tranche C, U2-D22 et U2-D23, par une autre
-      session ; corriger ; la CI verte, puis la fusion.
+- [ ] Dans les nouveautés : des numéros de schéma plus lisibles.
+- [ ] Les mêmes contrôles, puis relire le diff contre U2-D23, par une autre session ; corriger ;
+      la CI verte, puis la fusion.
 
 ### Tâche 5 : le bord de la barre d'onglets (U2-D24)
 
@@ -362,7 +369,7 @@ Plan maître : `.claude/plans/2026-12-27-lot-u2.md`
       cours, le masque dans `styles.css`.
 - [x] Dans les nouveautés : le bord de la barre d'onglets montre qu'elle continue.
 - [x] `lint`, `types`, `duplication`, `test`, `build`, `e2e`, `e2e:mise-a-jour`.
-- [ ] Relire le diff contre le sixième critère de la tranche C et U2-D24, par une autre session ;
+- [x] Relire le diff contre le sixième critère de la tranche C et U2-D24, par une autre session ;
       corriger ; la CI verte, puis la fusion.
 
 ### Tâche 6 : l'essai sur le staging

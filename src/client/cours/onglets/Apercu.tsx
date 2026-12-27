@@ -121,7 +121,7 @@ function LigneDeChapitre(props: { chapitre: Chapitre; avecUnit: boolean; plein?:
           </>
         )}
         <br />
-        <span class="meta">
+        <span class="meta nombres">
           {formater(t.apercu_chapitre, {
             sures: st.sures,
             total: st.total,
@@ -147,7 +147,7 @@ function LigneDExercice(props: { exercice: AutreExercice }) {
       <span class="title">
         {exercice.nom}
         <br />
-        <span class="meta">
+        <span class="meta nombres">
           {[exercice.sousTitre, `${exercice.faits}/${exercice.total}`]
             .filter((morceau) => morceau !== undefined && morceau !== '')
             .join(' · ')}
@@ -192,7 +192,7 @@ function GroupeDeChapitres(props: {
           onClick={basculer}
         >
           <span class="title">{titre}</span>
-          <span class="meta">
+          <span class="meta nombres">
             {sures}/{total}
           </span>
           {/* Ce que compte le chiffre, pour qui ne voit pas les lignes : hors de l'écran. */}

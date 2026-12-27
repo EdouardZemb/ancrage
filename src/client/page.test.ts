@@ -81,3 +81,17 @@ it('pendant_le_focus_du_clavier_la_barre_d_onglets_n_a_plus_de_masque', () => {
     STYLES.indexOf('.tabs[data-estompe="debut fin"] {'),
   );
 });
+
+it('aucune_taille_de_texte_ne_descend_sous_12_px_hors_du_numero_d_un_repere', () => {
+  // Chaque taille qu'écrit la feuille, par `font` ou par `font-size`, en `rem` (16 px) ou en
+  // pixels ; d'un `clamp`, toutes ses bornes. Le numéro d'un repère de schéma est la seule sous
+  // 12 px : il se compte en unités de son dessin, pas en pixels de l'écran (U2-D22, U2-D23).
+  const declarations = [...STYLES.matchAll(/^\s*(font(?:-size)?:[^;]*;)/gm)].map(([, d]) => d);
+  expect(declarations.length).toBeGreaterThan(70);
+  const petites = declarations.filter((declaration) =>
+    [...declaration.matchAll(/(\d*\.?\d+)(rem|px)/g)].some(
+      ([, nombre, unite]) => Number(nombre) * (unite === 'rem' ? 16 : 1) < 12,
+    ),
+  );
+  expect(petites).toStrictEqual(['font: 700 10px var(--f-mono);']);
+});

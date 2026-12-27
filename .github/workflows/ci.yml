@@ -62,6 +62,9 @@ jobs:
         run: pnpm duplication
       - run: pnpm types
       - run: pnpm test
+      # L'historique complet apporte les étiquettes, que la comparaison lit.
+      - name: Refuser une nouveauté publiée qui change
+        run: node scripts/nouveautes-publiees.ts
 
       # La CI exerce drizzle-kit (0.x) : la génération ne pose aucune question, ne plante pas et ne
       # produit rien de nouveau, sinon le schéma et les migrations divergent.

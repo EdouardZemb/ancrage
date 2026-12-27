@@ -39,6 +39,10 @@ Sur le poste, `pnpm` s'appelle par `corepack pnpm …` ; en CI, `corepack enable
   suivante : l'expression visée se met seule sur la sienne, à droite de l'opérateur, ou la raison dit
   lequel est équivalent et quel test tue l'autre. Sans `next-line`, avec `all`, ou pour un mutant tu
   par la configuration de Stryker, la porte refuse.
+- `node scripts/nouveautes-publiees.ts` : la porte des nouveautés, que lance le job `verifier`. Elle
+  compare `src/client/nouveautes.ts` à celui de la plus haute étiquette `vX.Y.Z`, et refuse (code 1)
+  une entrée publiée qui change, commentaires compris : la suite va dans une entrée neuve. Sans
+  étiquette dans le clone, elle refuse aussi (`git fetch --tags`).
 - `deploiement/projet.env` : un test (`src/serveur/projet-env.test.ts`) tient le report et son
   titre dans le runbook, et `VERIFIER_CONTENU` ; le job `image` de `ci.yml` exerce le report dans
   l'image.

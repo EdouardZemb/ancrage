@@ -468,6 +468,7 @@ function CoursOuvert(props: {
           titre du cours (U2-D2). */}
       <EncartNouveautesTenu
         langue={langueDuCours(cours.cours.langue)}
+        languesDesCours={[langueDuCours(cours.cours.langue)]}
         etat={encart}
         lignesEnTete={LIGNES_DE_L_ENCART}
       />

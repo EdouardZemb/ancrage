@@ -29,6 +29,18 @@ import { synchroniserCours } from '../synchro.js';
 import { textes } from '../textes.js';
 import { Accueil } from './Accueil.js';
 
+// Une liste inventée : la vraie change à chaque version. Seul un compte daté la voit.
+vi.mock('../nouveautes.js', async (original) => ({
+  ...(await original<typeof import('../nouveautes.js')>()),
+  NOUVEAUTES: [
+    {
+      numero: 1,
+      comptesAvant: '2027-01-11',
+      lignes: { de: ['In «Heute» steht «Konto».'], fr: ['Dans « Aujourd’hui », « Compte ».'] },
+    },
+  ],
+}));
+
 const page = vi.hoisted(() => ({ base: undefined as BaseLocale | undefined }));
 vi.mock('../stockage/base-de-la-page.js', () => ({
   baseDeLaPage: async () => {
@@ -98,6 +110,35 @@ afterEach(() => {
 });
 
 describe('Accueil', () => {
+  it('l_encart_nomme_un_bouton_d_un_cours_dans_la_langue_des_cours', async () => {
+    // U2-D26 : l'encart de l'accueil est écrit dans la langue de la personne, ici l'allemand. Un
+    // nom d'un cours y prend la langue de ses cours ; un nom de l'application garde la sienne.
+    const ancien = { ...MOI, creeLe: '2026-10-12T08:00:00.000Z' };
+    const afficherPour = (langues: string[]) => {
+      vi.mocked(listerCours).mockResolvedValue(
+        langues.map((langue, rang) => ({ ...resume(`cs00000${rang + 1}`), langue })),
+      );
+      rendreDansLApp(
+        <Accueil personne={ALICE} />,
+        contexteAppDeTest({ langue: 'de', moi: ancien, definirMoi }),
+      );
+    };
+    const ligne = () => screen.queryByRole('region')?.querySelector('li')?.textContent;
+
+    afficherPour(['fr', 'fr']);
+    await waitFor(() => expect(ligne()).toBe('In «Aujourd’hui» steht «Konto».'));
+
+    // Des cours de deux langues : le nom dans les deux, celle de la ligne d'abord.
+    cleanup();
+    afficherPour(['fr', 'de']);
+    await waitFor(() => expect(ligne()).toBe('In «Heute» («Aujourd’hui») steht «Konto».'));
+
+    // Tous dans la langue de la personne : rien ne change.
+    cleanup();
+    afficherPour(['de', 'de']);
+    await waitFor(() => expect(ligne()).toBe('In «Heute» steht «Konto».'));
+  });
+
   it('un_seul_cours_ouvre_sa_seance_du_jour_sans_rien_telecharger', async () => {
     vi.mocked(listerCours).mockResolvedValue([resume(UN)]);
     afficher();

@@ -110,6 +110,25 @@ it('compte_l_option_choisie_a_la_classe_des_autres', () => {
   fireEvent.click(screen.getByRole('button', { name: t.apparence_telephone }));
 });
 
+it('compte_le_choix_de_la_langue_dit_qu_un_cours_garde_la_sienne', () => {
+  // U2-D27 : la phrase est dans le groupe du choix, sous ses boutons, dans la langue de la personne.
+  rendreDansLApp(<Compte />, contexteAppDeTest({ moi: MOI }));
+  const groupe = screen.getByRole('group', { name: t.langue_interface });
+  const phrase = within(groupe).getByText('Un cours garde sa propre langue.');
+  expect(phrase.tagName).toBe('P');
+  // Après les boutons : elle ne se glisse pas entre la légende et le choix.
+  expect(groupe.lastElementChild).toBe(phrase);
+  expect(within(groupe).getAllByRole('button')).toHaveLength(2);
+
+  cleanup();
+  rendreDansLApp(<Compte />, contexteAppDeTest({ moi: { ...MOI, langue: 'de' }, langue: 'de' }));
+  expect(
+    within(screen.getByRole('group', { name: textes.de.langue_interface })).getByText(
+      'Ein Kurs bleibt in seiner eigenen Sprache.',
+    ),
+  ).toBeTruthy();
+});
+
 it('compte_dit_au_proprietaire_combien_d_erreurs_sont_signalees', async () => {
   const signales = (n: number) => Array.from({ length: n }, () => ({}));
   const lien = () => screen.getByRole('link', { name: new RegExp(`^${t.admin_lien}`) }).textContent;

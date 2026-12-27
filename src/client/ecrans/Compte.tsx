@@ -188,6 +188,8 @@ export function Compte() {
             </button>
           ))}
         </div>
+        {/* Ce choix ne traduit pas un cours, qui est écrit dans sa langue (U2-D27). */}
+        <p class="muted">{t.langue_des_cours}</p>
       </fieldset>
 
       <ChoixApparence />

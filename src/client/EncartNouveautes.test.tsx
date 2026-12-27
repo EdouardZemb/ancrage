@@ -50,7 +50,10 @@ afterEach(() => {
 
 it('au_dela_de_trois_lignes_l_encart_replie_la_suite_et_le_compte_montre_tout', () => {
   plus.push('b', 'c', 'd', 'e');
-  rendreDansLApp(<EncartNouveautes langue="de" />, contexteAppDeTest({ moi: MOI }));
+  rendreDansLApp(
+    <EncartNouveautes langue="de" languesDesCours={['de']} />,
+    contexteAppDeTest({ moi: MOI }),
+  );
 
   const suite = screen.getByText('Weitere Neuerungen (2)').closest('details');
   expect(suite?.open).toBe(false);
@@ -74,7 +77,9 @@ it('dans_un_cours_une_ligne_est_en_tete_et_les_autres_sont_repliees', () => {
   function DansUnCours() {
     const etat = useEncartNouveautes();
     etats.push(etat.aMontrer !== undefined);
-    return <EncartNouveautesTenu langue="de" etat={etat} lignesEnTete={1} />;
+    return (
+      <EncartNouveautesTenu langue="de" languesDesCours={['de']} etat={etat} lignesEnTete={1} />
+    );
   }
   rendreDansLApp(<DansUnCours />, contexteAppDeTest({ moi: MOI }));
 
@@ -104,14 +109,20 @@ it('dans_un_cours_une_ligne_est_en_tete_et_les_autres_sont_repliees', () => {
 
 it('jusqu_a_trois_lignes_rien_n_est_replie', () => {
   plus.push('b', 'c');
-  rendreDansLApp(<EncartNouveautes langue="de" />, contexteAppDeTest({ moi: MOI }));
+  rendreDansLApp(
+    <EncartNouveautes langue="de" languesDesCours={['de']} />,
+    contexteAppDeTest({ moi: MOI }),
+  );
 
   expect(screen.getAllByRole('listitem')).toHaveLength(3);
   expect(document.querySelector('details')).toBeNull();
 });
 
 it('l_encart_montre_la_derniere_et_dit_la_notice_manquee', () => {
-  rendreDansLApp(<EncartNouveautes langue="de" />, contexteAppDeTest({ moi: MOI }));
+  rendreDansLApp(
+    <EncartNouveautes langue="de" languesDesCours={['de']} />,
+    contexteAppDeTest({ moi: MOI }),
+  );
 
   // Dans la langue demandée, et non celle de la personne.
   const encart = within(screen.getByRole('region', { name: de.nouveautes_titre }));
@@ -122,7 +133,10 @@ it('l_encart_montre_la_derniere_et_dit_la_notice_manquee', () => {
 
 it('sans_changement_de_la_notice_l_encart_n_en_parle_pas', () => {
   marquer(1);
-  rendreDansLApp(<EncartNouveautes langue="de" />, contexteAppDeTest({ moi: MOI }));
+  rendreDansLApp(
+    <EncartNouveautes langue="de" languesDesCours={['de']} />,
+    contexteAppDeTest({ moi: MOI }),
+  );
 
   expect(screen.getByText('Neuheit 2')).toBeTruthy();
   expect(screen.queryByRole('link')).toBeNull();
@@ -132,10 +146,15 @@ it('il_ne_surgit_pas_apres_le_montage', () => {
   // La date de création arrive en pleine séance (le réseau revient) : rien ne bouge à l'écran.
   const sansDate: Moi = { ...MOI, creeLe: undefined };
   const { rerender } = rendreDansLApp(
-    <EncartNouveautes langue="de" />,
+    <EncartNouveautes langue="de" languesDesCours={['de']} />,
     contexteAppDeTest({ moi: sansDate }),
   );
-  rerender(dansLApp(<EncartNouveautes langue="de" />, contexteAppDeTest({ moi: MOI })));
+  rerender(
+    dansLApp(
+      <EncartNouveautes langue="de" languesDesCours={['de']} />,
+      contexteAppDeTest({ moi: MOI }),
+    ),
+  );
 
   expect(screen.queryByRole('region')).toBeNull();
 });
@@ -145,7 +164,10 @@ it('stockage_bloque_il_s_affiche_et_se_ferme', () => {
     throw new Error('données bloquées');
   };
   vi.stubGlobal('localStorage', { getItem: bloque, setItem: bloque });
-  rendreDansLApp(<EncartNouveautes langue="de" />, contexteAppDeTest({ moi: MOI }));
+  rendreDansLApp(
+    <EncartNouveautes langue="de" languesDesCours={['de']} />,
+    contexteAppDeTest({ moi: MOI }),
+  );
 
   fireEvent.click(screen.getByRole('button', { name: de.nouveautes_compris }));
   expect(screen.queryByRole('region')).toBeNull();
@@ -162,5 +184,95 @@ it('le_compte_les_garde_toutes_la_plus_recente_d_abord', () => {
     'Nouveauté 1',
   ]);
   // La notice, sous la seule nouveauté qui l'annonce.
+  expect(screen.getAllByText(fr.nouveautes_notice)).toHaveLength(1);
+});
+
+/** Les lignes de l'encart, et la phrase de la notice sans son lien. */
+function lignesEtNotice(): { lignes: (string | null)[]; notice: string | undefined } {
+  const encart = within(screen.getByRole('region'));
+  const lien = encart.queryByRole('link');
+  return {
+    lignes: encart.getAllByRole('listitem').map((ligne) => ligne.textContent),
+    notice: lien?.parentElement?.firstChild?.textContent?.trim(),
+  };
+}
+
+it('dans_un_cours_l_encart_nomme_un_bouton_de_l_application_comme_l_ecran', () => {
+  // U2-D26 : un cours en allemand, une personne dont l'interface est en français. L'en-tête affiche
+  // « Compte » et le pied de page « Confidentialité » ; les onglets restent en allemand.
+  plus.push('«Konto» steht neben «Suchen».');
+  function DansUnCours() {
+    const etat = useEncartNouveautes();
+    return (
+      <EncartNouveautesTenu langue="de" languesDesCours={['de']} etat={etat} lignesEnTete={1} />
+    );
+  }
+  rendreDansLApp(<DansUnCours />, contexteAppDeTest({ moi: MOI }));
+
+  expect(lignesEtNotice()).toEqual({
+    lignes: ['Neuheit 2', '«Compte» steht neben «Suchen».'],
+    notice: 'Auch die Seite «Confidentialité» hat sich geändert.',
+  });
+});
+
+it('dans_un_cours_en_francais_une_interface_en_allemand_garde_ses_noms', () => {
+  plus.push('« Compte » est à côté de « Chercher ».');
+  rendreDansLApp(
+    <EncartNouveautes langue="fr" languesDesCours={['fr']} />,
+    contexteAppDeTest({ moi: { ...MOI, langue: 'de' }, langue: 'de' }),
+  );
+
+  expect(lignesEtNotice()).toEqual({
+    lignes: ['Nouveauté 2', '« Konto » est à côté de « Chercher ».'],
+    notice: 'La page « Datenschutz » a changé elle aussi.',
+  });
+});
+
+it('a_l_accueil_l_encart_nomme_un_bouton_d_un_cours_dans_la_langue_des_cours', () => {
+  // La ligne est dans la langue de la personne ; ses cours sont tous en allemand.
+  plus.push('Dans « Aujourd’hui », touche « Compte ».');
+  rendreDansLApp(
+    <EncartNouveautes langue="fr" languesDesCours={['de', 'de']} />,
+    contexteAppDeTest({ moi: MOI }),
+  );
+
+  expect(lignesEtNotice()).toEqual({
+    lignes: ['Nouveauté 2', 'Dans « Heute », touche « Compte ».'],
+    notice: fr.nouveautes_notice,
+  });
+});
+
+it('a_l_accueil_des_cours_de_deux_langues_donnent_les_deux_noms_et_sans_cours_rien_ne_change', () => {
+  plus.push('Dans « Aujourd’hui », touche « Compte ».');
+  rendreDansLApp(
+    <EncartNouveautes langue="fr" languesDesCours={['de', 'fr']} />,
+    contexteAppDeTest({ moi: MOI }),
+  );
+  expect(lignesEtNotice().lignes).toEqual([
+    'Nouveauté 2',
+    'Dans « Aujourd’hui » (« Heute »), touche « Compte ».',
+  ]);
+
+  cleanup();
+  rendreDansLApp(
+    <EncartNouveautes langue="fr" languesDesCours={[]} />,
+    contexteAppDeTest({ moi: MOI }),
+  );
+  expect(lignesEtNotice().lignes).toEqual([
+    'Nouveauté 2',
+    'Dans « Aujourd’hui », touche « Compte ».',
+  ]);
+});
+
+it('la_liste_du_compte_garde_la_langue_de_la_personne', () => {
+  // Elle n'est pas l'encart : aucun nom n'y est remplacé, quels que soient les cours.
+  plus.push('Dans « Aujourd’hui », touche « Compte ».');
+  rendreDansLApp(<ToutesLesNouveautes />, contexteAppDeTest({ moi: MOI }));
+
+  expect(screen.getAllByRole('listitem').map((ligne) => ligne.textContent)).toEqual([
+    'Nouveauté 2',
+    'Dans « Aujourd’hui », touche « Compte ».',
+    'Nouveauté 1',
+  ]);
   expect(screen.getAllByText(fr.nouveautes_notice)).toHaveLength(1);
 });

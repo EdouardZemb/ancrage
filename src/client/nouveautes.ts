@@ -166,8 +166,14 @@ export const NOUVEAUTES: readonly Nouveaute[] = [
     numero: 8,
     comptesAvant: '2027-02-15',
     lignes: {
-      de: ['Vor dem Abgeben einer Prüfung siehst du, wie viele Fragen noch ohne Antwort sind.'],
-      fr: ['Avant de rendre un examen blanc, tu vois combien de questions restent sans réponse.'],
+      de: [
+        'Vor dem Abgeben einer Prüfung siehst du, wie viele Fragen noch ohne Antwort sind.',
+        'Unter «Konto» steht bei der Sprache neu, dass ein Kurs in seiner eigenen Sprache bleibt. Diese Hinweise nennen Knöpfe jetzt so, wie sie bei dir heissen.',
+      ],
+      fr: [
+        'Avant de rendre un examen blanc, tu vois combien de questions restent sans réponse.',
+        'Dans « Compte », le choix de la langue dit maintenant qu’un cours garde la sienne. Ces nouveautés nomment désormais les boutons comme ton écran les affiche.',
+      ],
     },
   },
 ];

@@ -3,7 +3,7 @@ import { cleanup, fireEvent, screen } from '@testing-library/preact';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ModuleServiDe } from '../../domaine/cours/prepare.js';
 import { contexteDeTest, rendreDansLeCours } from './contexte-cours.fixture.js';
-import { DessinSchema } from './DessinSchema.js';
+import { DessinSchema, RAYON_D_UN_REPERE } from './DessinSchema.js';
 
 afterEach(cleanup);
 
@@ -39,8 +39,10 @@ describe('DessinSchema', () => {
       schema.points.map((point) => `translate(${point.x} ${point.y})`),
     );
     expect(marqueurs().map((x) => x.textContent)).toEqual(['1', '2', '3', '4', '5']);
-    expect(marqueurs()[0].querySelector('circle')?.getAttribute('r')).toBe('10');
-    expect(marqueurs()[0].querySelector('text')?.getAttribute('y')).toBe('3.5');
+    // Un repère de 11 unités de rayon, son numéro posé pour 14 unités de haut (U2-D23).
+    expect(RAYON_D_UN_REPERE).toBe(11);
+    expect(marqueurs()[0].querySelector('circle')?.getAttribute('r')).toBe('11');
+    expect(marqueurs()[0].querySelector('text')?.getAttribute('y')).toBe('5');
     // Ni image cliquable, ni repère mis en avant par défaut.
     expect(svg.classList.contains('clickable')).toBe(false);
     expect(marqueurs().every((x) => classe(x) === 'mk')).toBe(true);

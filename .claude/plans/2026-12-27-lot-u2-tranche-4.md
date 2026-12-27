@@ -336,18 +336,19 @@ accepté.
       exercices, la ligne d'un chapitre de l'aperçu) ne se coupe qu'à un « · », entre deux
       morceaux insécables, comme la ligne du jour (U2-D12).
 - [x] `lint`, `types`, `duplication`, `test`, `build`, `e2e`, `e2e:mise-a-jour`.
-- [ ] Relire le diff contre le cinquième critère de la tranche C et U2-D22, par une autre
+- [x] Relire le diff contre le cinquième critère de la tranche C et U2-D22, par une autre
       session ; corriger ; la CI verte, puis la fusion.
-- [ ] Faire accepter l'écart de U2-D23 ; sans accord, la tâche laisse les repères.
-- [ ] Tests d'abord : le rayon et le numéro d'un repère dans `DessinSchema.test.tsx`.
-- [ ] Bout en bout, à 360 × 640 : dans une carte, le numéro d'un repère de l'exemple fait 12 px au
+- [x] Faire accepter l'écart de U2-D23 ; sans accord, la tâche laisse les repères. Accord du
+      27/12/2026.
+- [x] Tests d'abord : le rayon et le numéro d'un repère dans `DessinSchema.test.tsx`.
+- [x] Bout en bout, à 360 × 640 : dans une carte, le numéro d'un repère de l'exemple fait 12 px au
       moins, mesuré à l'échelle de son dessin ; sur une variante écrite à douze points, un numéro
       à deux chiffres tient dans son repère.
-- [ ] Le rayon et le numéro dans `DessinSchema.tsx`, la constante du parcours du schéma.
-- [ ] Mesurer à l'atelier, sur le cours de l'instance, sans rien en citer : les repères à moins de
+- [x] Le rayon et le numéro dans `DessinSchema.tsx`, la constante du parcours du schéma.
+- [x] Mesurer à l'atelier, sur le cours de l'instance, sans rien en citer : les repères à moins de
       22 unités l'un de l'autre et les textes écrits dans un dessin, avant et après. La PR de
       contenu qui écarte les repères, au dépôt de données, relue sur le dessin rendu.
-- [ ] Dans les nouveautés : des numéros de schéma plus lisibles.
+- [x] Dans les nouveautés : des numéros de schéma plus lisibles.
 - [ ] Les mêmes contrôles, puis relire le diff contre U2-D23, par une autre session ; corriger ;
       la CI verte, puis la fusion.
 

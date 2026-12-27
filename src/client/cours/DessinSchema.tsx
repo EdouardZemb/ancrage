@@ -18,6 +18,13 @@ import type { ModuleServiDe } from '../../domaine/cours/prepare.js';
 import { useCours } from './contexte-cours.js';
 import { formater } from './textes-cours.js';
 
+/**
+ * Le rayon d'un repère, dans les unités de son dessin. Son numéro y fait 14 unités (`.mk text`) :
+ * dans une question, où le dessin fait 278 px à 360 px de large, un dessin large de 320 unités le
+ * rend à 12 px (U2-D23).
+ */
+export const RAYON_D_UN_REPERE = 11;
+
 export function DessinSchema(props: {
   schema: ModuleServiDe<'schema'>;
   /** L'indice du point en cours, mis en avant. */
@@ -49,8 +56,8 @@ export function DessinSchema(props: {
         };
         const contenu = (
           <>
-            <circle r="10" />
-            <text y="3.5">{i + 1}</text>
+            <circle r={RAYON_D_UN_REPERE} />
+            <text y="5">{i + 1}</text>
           </>
         );
         if (!cliquable) {

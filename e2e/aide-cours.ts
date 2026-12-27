@@ -8,7 +8,7 @@
  * Les libellés et les phrases viennent de `textes-cours.ts` : le test suit l'interface, pas une
  * copie de ses mots. Un compteur se lit dans la phrase qui le porte, d'après son modèle.
  */
-import { expect, type Locator, type Page, type Request } from '@playwright/test';
+import { expect, type Locator, type Page, type Request, test } from '@playwright/test';
 import { type CleTexteCours, TEXTES_COURS } from '../src/client/cours/textes-cours.js';
 import { sansDefilementHorizontal } from './aide-mise-en-page.js';
 
@@ -339,5 +339,115 @@ export async function lesListesSOuvrentParLeurLigne(
     await expect(cartes).toHaveAttribute('aria-selected', 'true');
     await expect(courant.locator('select').first().locator('option:checked')).toContainText(lieu);
   }
+  await page.setViewportSize(fenetre);
+}
+
+/**
+ * La plus petite largeur qu'on admet au titre d'une étape du plan, par largeur d'écran (U2-D8) :
+ * avant le lot U2, il avait 140 px à 360 px.
+ */
+const TITRE_DU_PLAN: readonly [number, number][] = [
+  [360, 230],
+  [320, 190],
+];
+
+/**
+ * Le plan du semestre, lisible (U2-D4, U2-D5, U2-D8, U2-D9). À 360 puis à 320 px de large : le
+ * titre de chaque étape a la largeur de la ligne, au moins `TITRE_DU_PLAN` ; il n'est pas coupé par
+ * césure, et aucun de ses mots ne dépasse sa largeur (sous `overflow-wrap: normal`, rien ne
+ * déborde) ; ses pastilles sont sous son texte ; l'onglet porte au plus un bouton plein, et rien ne
+ * dépasse l'écran. Toucher le titre de l'étape en cours, puis celui d'une étape au signe, ouvre les
+ * cartes, sur deux chapitres différents. Enfin, dans une fenêtre trop basse pour l'étape en cours,
+ * le plan rouvert défile jusqu'à elle : sa flèche, au bord droit de la ligne, ramène la page en haut
+ * et le focus à l'onglet du plan. La fenêtre reprend sa taille ensuite ; le cours reste sur le plan.
+ */
+export async function lePlanEstLisible(
+  page: Page,
+  t: Record<CleTexteCours, string>,
+): Promise<void> {
+  const fenetre = page.viewportSize();
+  if (fenetre === null) throw new Error('la page n’a pas de fenêtre');
+  const etapes = ongletCourant(page).locator('ol.chapters li.chap');
+  await ouvrirOnglet(page, 'planning');
+  for (const [largeur, minimum] of TITRE_DU_PLAN) {
+    await page.setViewportSize({ width: largeur, height: fenetre.height });
+    await expect(etapes.first()).toBeVisible();
+    const mesures = await etapes.evaluateAll((lignes) =>
+      lignes.map((ligne) => {
+        const titre = ligne.querySelector<HTMLElement>('.title');
+        const etat = ligne.querySelector('.etat');
+        if (titre === null || etat === null) return null;
+        const cesure = getComputedStyle(titre).hyphens;
+        // Sans la coupe de secours du corps de page, ni césure : un mot trop long déborderait de
+        // son titre.
+        titre.style.overflowWrap = 'normal';
+        titre.style.hyphens = 'manual';
+        const deborde = titre.scrollWidth > titre.clientWidth;
+        titre.style.overflowWrap = '';
+        titre.style.hyphens = '';
+        const boite = titre.getBoundingClientRect();
+        return {
+          titre: Math.round(boite.width),
+          cesure,
+          deborde,
+          pastillesDessous: etat.getBoundingClientRect().top >= boite.bottom - 1,
+        };
+      }),
+    );
+    test.info().annotations.push({
+      type: `étapes du plan à ${largeur} px`,
+      description: JSON.stringify(mesures),
+    });
+    expect(mesures.length, 'des étapes').toBeGreaterThan(0);
+    for (const mesure of mesures) {
+      expect(mesure, 'une étape a son titre et ses pastilles').not.toBeNull();
+      expect(mesure?.titre, `largeur du titre à ${largeur} px`).toBeGreaterThanOrEqual(minimum);
+      expect(mesure?.cesure, 'le titre ne se coupe pas par césure').toBe('manual');
+      expect(mesure?.deborde, 'aucun mot ne déborde du titre').toBe(false);
+      expect(mesure?.pastillesDessous, 'les pastilles sous le texte').toBe(true);
+    }
+    expect(await boutonsPleins(page).count(), `plan à ${largeur} px`).toBeLessThanOrEqual(1);
+    await sansDefilementHorizontal(page);
+  }
+
+  // La ligne ouvre (U2-D4) : le titre de l'étape en cours atteint son bouton plein, qui est sur la
+  // ligne des pastilles ; celui d'une étape au signe, son signe. Chacune ouvre son chapitre.
+  await page.setViewportSize({ width: 360, height: fenetre.height });
+  const enCours = etapes.and(page.locator('[aria-current="step"]'));
+  const auSigne = etapes.filter({ has: page.locator(':scope > .ouvre') }).first();
+  const chapitres: string[] = [];
+  for (const ligne of [enCours, auSigne]) {
+    await ouvrirOnglet(page, 'planning');
+    await expect(ligne.locator('.ouvre')).toHaveCount(1);
+    await toucherLaLigne(page, ligne.locator('.title'));
+    await expect(page.locator('#onglet-cartes')).toHaveAttribute('aria-selected', 'true');
+    chapitres.push(await ongletCourant(page).locator('select').first().inputValue());
+  }
+  expect(chapitres, 'un chapitre par étape').not.toContain('tous');
+  expect(new Set(chapitres).size, 'deux chapitres différents').toBe(2);
+
+  // Le retour en haut : le plan se rouvre sur l'étape en cours, dont la fenêtre, raccourcie, ne
+  // montre que la moitié.
+  await ouvrirOnglet(page, 'planning');
+  await page.evaluate(() => window.scrollTo(0, 0));
+  const boite = await enCours.boundingBox();
+  if (boite === null) throw new Error('l’étape en cours n’a pas de boîte');
+  await page.setViewportSize({ width: 360, height: Math.round(boite.y + boite.height / 2) });
+  await ouvrirOnglet(page, 'apercu');
+  await ouvrirOnglet(page, 'planning');
+  const retour = enCours.getByRole('button', { name: t.planning_nach_oben, exact: true });
+  await expect(retour).toBeVisible();
+  expect(await page.evaluate(() => window.scrollY), 'le plan a défilé').toBeGreaterThan(0);
+  // La flèche est au bord droit de la ligne, avec le bouton plein ou seule.
+  const droites = await Promise.all(
+    [retour, enCours].map(async (element) => {
+      const { x, width } = (await element.boundingBox()) ?? { x: 0, width: 0 };
+      return Math.round(x + width);
+    }),
+  );
+  expect(droites[0], 'la flèche au bord droit de la ligne').toBe(droites[1]);
+  await retour.tap();
+  await expect.poll(() => page.evaluate(() => window.scrollY), { message: 'en haut' }).toBe(0);
+  await expect(page.locator('#onglet-planning')).toBeFocused();
   await page.setViewportSize(fenetre);
 }

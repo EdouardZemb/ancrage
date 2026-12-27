@@ -222,20 +222,74 @@ describe('Planning', () => {
 
   it('lernen_ouvre_les_cartes_de_l_etape', () => {
     const contexte = rendre();
-    const boutons = screen.getAllByRole('button').map((b) => b.getAttribute('aria-label'));
-    // La révision n'a pas de carte : pas de bouton. Une étape à venir en aurait un.
-    expect(boutons).toEqual(['Lernen: Woche 1', 'Lernen: Woche 2']);
-    const bouton = screen.getByRole('button', { name: 'Lernen: Woche 2' });
-    expect(bouton.textContent).toBe('Lernen');
+    const boutons = screen.getAllByRole('button');
+    // La révision n'a pas de carte : ni bouton ni signe. Une étape à venir en aurait un.
+    expect(boutons.map((b) => b.getAttribute('aria-label'))).toEqual([
+      'Lernen: Woche 1',
+      'Lernen: Woche 2',
+    ]);
+    expect(ligne(REVISION).querySelector('button')).toBeNull();
+    // U2-D4, U2-D5 : l'étape en cours porte le seul bouton plein, écrit avec son mot ; une autre
+    // étape à cartes s'ouvre par son signe.
+    const [signe, plein] = boutons;
+    expect([signe.className, signe.textContent]).toEqual(['ouvre', '›']);
+    expect([plein.className, plein.textContent]).toEqual(['small-btn ouvre', 'Lernen']);
 
-    fireEvent.click(bouton);
+    fireEvent.click(signe);
+
+    expect(contexte.changerPreferences).toHaveBeenCalledExactlyOnceWith({
+      ...contexte.preferences,
+      cartes: { ...contexte.preferences.cartes, chapitre: CHAPITRE_1 },
+    });
+    expect(contexte.oublierEtatDOnglet).toHaveBeenCalledExactlyOnceWith('cartes');
+    expect(contexte.aller).toHaveBeenCalledExactlyOnceWith('cartes');
+  });
+
+  it('le_bouton_plein_de_l_etape_en_cours_ouvre_ses_cartes', () => {
+    const contexte = rendre();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Lernen: Woche 2' }));
 
     expect(contexte.changerPreferences).toHaveBeenCalledExactlyOnceWith({
       ...contexte.preferences,
       cartes: { ...contexte.preferences.cartes, chapitre: CHAPITRE_2 },
     });
-    expect(contexte.oublierEtatDOnglet).toHaveBeenCalledExactlyOnceWith('cartes');
     expect(contexte.aller).toHaveBeenCalledExactlyOnceWith('cartes');
+  });
+
+  it('une_revision_en_cours_sans_carte_le_plan_n_a_aucun_bouton_plein', () => {
+    // U2-D5 : le bouton plein est celui de l'étape en cours, si elle a des cartes ; sinon aucun.
+    rendreDansLeCours(
+      <Planning />,
+      contexteDeTest({ cours: coursAvec(), evenements: [DEPART], aujourdhui: '2026-10-24' }),
+    );
+
+    expect(ligne(REVISION).getAttribute('aria-current')).toBe('step');
+    expect(screen.getAllByRole('button').map((b) => b.className)).toEqual(['ouvre', 'ouvre']);
+  });
+
+  it('les_pastilles_sont_sous_le_texte_de_l_etape', () => {
+    // U2-D8 : le texte a la largeur de la ligne ; les pastilles le suivent, avant la barre.
+    rendre();
+
+    for (const rangee of lignes()) {
+      const enfants = [...rangee.children].map((enfant) => enfant.className);
+      expect(enfants.indexOf('etat')).toBeGreaterThan(enfants.indexOf('title'));
+      expect(rangee.querySelectorAll('.etat .pill').length).toBeGreaterThan(0);
+      expect(rangee.querySelector('.title .pill')).toBeNull();
+    }
+    // L'étape en cours : son bouton plein est sur la ligne des pastilles, dans le groupe de ses
+    // gestes ; le signe des autres est à côté du texte.
+    expect(ligne('Woche 2').querySelector('.etat > .gestes > .small-btn.ouvre')).toBeTruthy();
+    expect(ligne('Woche 1').querySelector(':scope > .ouvre')).toBeTruthy();
+    expect(ligne('Woche 1').querySelector('.gestes')).toBeNull();
+    // Sans signe à côté de lui, le texte prend toute la largeur : l'étape en cours, la révision.
+    expect(lignes().map((rangee) => rangee.className)).toEqual([
+      'chap',
+      'chap entiere',
+      'chap entiere',
+    ]);
+    expect([...ligne('Woche 2').children].at(-1)?.className).toBe('bar');
   });
 
   describe('l_ouverture sur l’étape en cours', () => {
@@ -263,6 +317,8 @@ describe('Planning', () => {
       // U2-D3 : le plan ne défile pas sous l'encart des nouveautés ; refermé, il va à l'étape.
       const { defiler, vue, contexte } = ouvrirAvecLEtapeA(1700, [DEPART], true);
       expect(defiler).not.toHaveBeenCalled();
+      // U2-D9 : pas de retour en haut tant que rien n'a défilé.
+      expect(screen.queryByRole('button', { name: t.planning_nach_oben })).toBeNull();
 
       vue.rerender(
         <ContexteDuCours.Provider value={{ ...contexte, encartOuvert: false }}>
@@ -270,6 +326,42 @@ describe('Planning', () => {
         </ContexteDuCours.Provider>,
       );
       expect(defiler).toHaveBeenCalledExactlyOnceWith(0, 1400);
+      expect(screen.getByRole('button', { name: t.planning_nach_oben })).toBeTruthy();
+    });
+
+    it('apres_le_defilement_d_ouverture_l_etape_en_cours_offre_le_retour_en_haut', () => {
+      // U2-D9 : un bouton discret, sur la seule étape en cours ; il fait défiler la page jusqu'en
+      // haut et donne le focus à l'onglet choisi de la barre, d'où le clavier repart.
+      const barre = document.createElement('div');
+      barre.innerHTML =
+        '<button role="tab" aria-selected="false"></button><button role="tab" aria-selected="true"></button>';
+      document.body.append(barre);
+      const { defiler } = ouvrirAvecLEtapeA(1700);
+
+      const retour = within(ligne('Woche 2')).getByRole('button', { name: t.planning_nach_oben });
+      expect(screen.getAllByRole('button', { name: t.planning_nach_oben })).toHaveLength(1);
+      expect(retour.className).toBe('ghost haut');
+      // Avec le bouton plein, dans le groupe des gestes : ils passent ensemble à la ligne.
+      expect(retour.parentElement?.className).toBe('gestes');
+      expect(retour.previousElementSibling?.className).toBe('small-btn ouvre');
+      // Après le bouton d'ouverture de la ligne, pour le clavier.
+      expect(
+        within(ligne('Woche 2'))
+          .getAllByRole('button')
+          .map((b) => b.getAttribute('aria-label')),
+      ).toEqual(['Lernen: Woche 2', t.planning_nach_oben]);
+
+      fireEvent.click(retour);
+
+      expect(defiler).toHaveBeenLastCalledWith(0, 0);
+      expect(document.activeElement).toBe(barre.lastElementChild);
+      barre.remove();
+    });
+
+    it('sans_defilement_d_ouverture_pas_de_retour_en_haut', () => {
+      const { defiler } = ouvrirAvecLEtapeA(700);
+      expect(defiler).not.toHaveBeenCalled();
+      expect(screen.queryByRole('button', { name: t.planning_nach_oben })).toBeNull();
     });
 
     it('hors_de_l_ecran_elle_vient_au_milieu_une_seule_fois', () => {

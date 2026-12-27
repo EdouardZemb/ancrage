@@ -282,20 +282,20 @@ Plan maître : `.claude/plans/2026-12-27-lot-u2.md`
 
 ### Tâche 3 : le plan, lisible à 360 px (U2-D4, U2-D5, U2-D8, U2-D9)
 
-- [ ] Tests d'abord, dans `Planning.test.tsx` : le bouton plein n'est que sur l'étape en cours, les
+- [x] Tests d'abord, dans `Planning.test.tsx` : le bouton plein n'est que sur l'étape en cours, les
       autres étapes à cartes ont le signe, une étape sans carte n'a rien ; les pastilles sont sous le
       texte ; après un défilement d'ouverture, au montage ou à la fermeture de l'encart, la ligne de
       l'étape en cours porte le bouton vers le haut, qui appelle le défilement et donne le focus à
       l'onglet choisi ; sans défilement, pas de bouton. Réécrire `lernen_ouvre_les_cartes_de_l_etape`.
-- [ ] La ligne d'une étape, dans `Planning.tsx` et `styles.css` : le texte sur la largeur, les
+- [x] La ligne d'une étape, dans `Planning.tsx` et `styles.css` : le texte sur la largeur, les
       pastilles dessous, la césure retirée, le bouton vers le haut et son texte dans les deux langues.
-- [ ] Bout en bout, à 360 et à 320 px, en allemand et en français : sous `overflow-wrap: normal`,
+- [x] Bout en bout, à 360 et à 320 px, en allemand et en français : sous `overflow-wrap: normal`,
       aucun titre d'étape ne déborde ; le titre d'une étape a au moins 230 px à 360 px
-      (`TITRE_MINIMAL` de `e2e/mise-a-jour/seance-du-jour.spec.ts`) ; le bouton ramène `scrollY` à
-      zéro, et le focus à la barre d'onglets ; dans l'onglet, au plus un bouton plein.
-- [ ] Mesurer à l'atelier, sur un cours d'une vingtaine d'étapes : la largeur du texte, la hauteur de
+      (`TITRE_DU_PLAN` de `e2e/aide-cours.ts`, qui remplace `TITRE_MINIMAL`) ; le bouton ramène
+      `scrollY` à zéro, et le focus à la barre d'onglets ; dans l'onglet, au plus un bouton plein.
+- [x] Mesurer à l'atelier, sur un cours d'une vingtaine d'étapes : la largeur du texte, la hauteur de
       la page, et les titres, à 360 et à 320 px. Les chiffres vont dans la PR.
-- [ ] `lint`, `types`, `duplication`, `test`, `build`, `e2e`, `e2e:mise-a-jour`.
+- [x] `lint`, `types`, `duplication`, `test`, `build`, `e2e`, `e2e:mise-a-jour`.
 - [ ] Relire le diff contre le quatrième critère de la tranche A, le premier critère ajouté, et
       U2-D8 et U2-D9, par une autre session ; corriger ; la CI verte, puis la fusion.
 

@@ -1215,6 +1215,30 @@ describe('Examen', () => {
       expect(confirmation()).toBe(sansReponse(18));
     });
 
+    it('le_compte_suit_les_reponses_donnees_et_non_la_question_affichee', () => {
+      // Huit réponses, six retours en arrière : ce qui manque ne dépend pas de la question affichée.
+      const contexte = contexteDe();
+      const attendue = composee(contexte);
+      rendreDansUnCoursVivant(<Examen />, contexte);
+      demarrer();
+      for (let rang = 0; rang < 8; rang++) repondre(attendue.questions[rang], 'juste');
+      for (let i = 0; i < 6; i++) zurueck();
+      expect(progression()).toBe('Frage 3 / 20 · 8 beantwortet');
+
+      cliquer(t.examen_abgeben);
+      expect(confirmation()).toBe(sansReponse(12));
+
+      // Une réponse redonnée pendant la confirmation la laisse ouverte, et ne change pas le compte.
+      repondre(attendue.questions[2], 'fausse');
+      expect(progression()).toBe('Frage 4 / 20 · 8 beantwortet');
+      expect(confirmation()).toBe(sansReponse(12));
+
+      // Une question de plus a sa réponse : la confirmation, restée ouverte, le compte.
+      for (let rang = 3; rang < 9; rang++) repondre(attendue.questions[rang], 'juste');
+      expect(progression()).toBe('Frage 10 / 20 · 9 beantwortet');
+      expect(confirmation()).toBe(sansReponse(11));
+    });
+
     it('un_examen_relu_apres_un_rechargement_compte_de_meme', () => {
       // Un passage gardé revient avec une case par question, vide ou non (`relirePassage`).
       const memoire = new Map<string, unknown>();

@@ -16,6 +16,7 @@ import type {
   ReglageDAbsence,
   ResultatExamen,
 } from '../../domaine/journal/evenement.js';
+import type { NiveauHaut } from '../../domaine/niveaux.js';
 import type { EtatUnite } from '../../domaine/progression/etat.js';
 import type { EtatDeRebelle } from '../../domaine/progression/rebelles.js';
 import type { Seance } from '../seance.js';
@@ -41,11 +42,17 @@ export interface ContexteCours {
   /** Les rebelles déjà répondus aujourd'hui : « Heute » ne les pose plus le jour même (T2-D3). */
   ecartes: ReadonlySet<string>;
   /**
-   * Journalise une réponse à une unité (décision 8). Elle ne rejette jamais : `false` si
+   * Journalise une réponse à une unité (décision 8), avec le niveau de la question s'il est haut
+   * (N3-D3). Elle ne rejette jamais : `false` si
    * l'appareil n'a pas pu la ranger (l'écran le signale), et l'onglet continue comme si de rien
    * n'était.
    */
-  enregistrer(unite: string, juste: boolean, mode: ModeDeReponse): Promise<boolean>;
+  enregistrer(
+    unite: string,
+    juste: boolean,
+    mode: ModeDeReponse,
+    niveau?: NiveauHaut,
+  ): Promise<boolean>;
   /**
    * Journalise un examen remis : une réponse par question, puis l'examen (décision 8). Comme
    * `enregistrer`, `false` si le rangement a échoué.

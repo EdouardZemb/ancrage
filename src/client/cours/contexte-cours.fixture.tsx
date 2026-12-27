@@ -152,18 +152,24 @@ export function rendreDansUnCoursVivant(onglet: ComponentChild, contexte: Contex
           contexte.aujourdhui,
         ),
         preferences,
-        enregistrer: (unite, juste, mode) => {
+        enregistrer: (unite, juste, mode, niveau) => {
           rang.current += 1;
-          const reponse = reponseDeTest(
+          const donnee = reponseDeTest(
             1000 + rang.current,
             unite,
             juste,
             contexte.aujourdhui,
             mode,
           );
+          const reponse: Evenement =
+            niveau === undefined
+              ? donnee
+              : { ...donnee, type: 'reponse', resultat: { juste, mode, niveau } };
           setEvenements((courants) => [...courants, reponse]);
           setTenu((avant) => apresNouveaux(avant, [reponse]).tenu);
-          return contexte.enregistrer(unite, juste, mode);
+          return niveau === undefined
+            ? contexte.enregistrer(unite, juste, mode)
+            : contexte.enregistrer(unite, juste, mode, niveau);
         },
         changerPreferences: (choisies) => {
           setPreferences(choisies);

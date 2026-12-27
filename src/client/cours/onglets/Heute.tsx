@@ -81,11 +81,19 @@
 import { Fragment } from 'preact';
 import { useMemo, useRef, useState } from 'preact/hooks';
 import type { UniteDeCarte } from '../../../domaine/cartes/unites.js';
+import type { QuestionDeCarte } from '../../../domaine/contenu/modele.js';
 import type { CoursPrepare } from '../../../domaine/cours/prepare.js';
 import { estAEcouter } from '../../../domaine/ecoute/seance.js';
 import type { Hasard } from '../../../domaine/hasard.js';
 import type { ModeDeReponse } from '../../../domaine/journal/evenement.js';
-import { etatDe, reponsesParJour } from '../../../domaine/progression/etat.js';
+import type { NiveauHaut } from '../../../domaine/niveaux.js';
+import { type EtatUnite, etatDe, reponsesParJour } from '../../../domaine/progression/etat.js';
+import {
+  type Cran,
+  cransDesNotions,
+  notionsMontees,
+  questionDuCran,
+} from '../../../domaine/progression/niveaux.js';
 import { reponduesLe } from '../../../domaine/progression/rebelles.js';
 import {
   apresReponseDuJour,
@@ -134,8 +142,9 @@ import {
 import { ETAT_DE_CARTE_NEUF, type EtatDeCarte, QuestionCarte } from '../questions/QuestionCarte.js';
 import { QuestionDExercice, type ReponseDExercice } from '../questions/QuestionDExercice.js';
 import { QuestionDeSchema, type TacheDeSchema } from '../questions/QuestionDeSchema.js';
+import { QuestionHaute, uniteDeLaQuestion } from '../questions/QuestionHaute.js';
 import { QuestionMot, type TacheDeMot, tacheDeMot } from '../questions/QuestionMot.js';
-import { heuteEnCours, pretestEnCours } from '../seances-en-cours.js';
+import { heuteEnCours, pointsMontres, pretestEnCours } from '../seances-en-cours.js';
 import { formater, formatsDuCours } from '../textes-cours.js';
 import { AbsenceReglages } from './AbsenceReglages.js';
 import { CeQuiVient, EffortDuCours } from './CeQuiVient.js';
@@ -147,9 +156,12 @@ import {
 } from './PretestDeHeute.js';
 import { RythmeReglages } from './RythmeReglages.js';
 
-/** L'état de la question de tête, selon le genre de l'élément posé. */
+/**
+ * L'état de la question de tête, selon le genre de l'élément posé. `haute` est la question du cran d'une
+ * notion montée (N3-D10) ; sans elle, la carte demande sa définition.
+ */
 export type QuestionDeTete =
-  | { genre: 'carte'; etat: EtatDeCarte }
+  | { genre: 'carte'; etat: EtatDeCarte; haute?: QuestionDeCarte }
   | { genre: 'mot'; tache: TacheDeMot }
   | { genre: 'point'; tache: TacheDeSchema }
   | { genre: 'exercice'; reponse: ReponseDExercice | null }
@@ -180,17 +192,32 @@ export interface EtatDeHeute {
    * l'arrêt n'en laisse aucun. `composer()` ne le pose jamais.
    */
   arretee?: number;
+  /** Le cran où la séance a trouvé chaque notion qui a des questions (N3-D13). */
+  crans?: Readonly<Record<string, Cran>>;
+  /** Les questions d'un niveau haut manquées, telles qu'elles ont été posées (N3-D13). */
+  hautes?: Readonly<Record<string, QuestionDeCarte>>;
   /** La descente et ce qu'elle a compté (lot N2) ; absent tant que la séance n'en a ouvert aucune. */
   descente?: SuiviDeDescente;
 }
 
 /**
  * Un verdict est affiché sur la question de tête (M12-D3, M12-D5) : la tête est jugée et attend sa
- * suite, ou c'est une carte à saisir vérifiée, dont la réponse n'est rangée qu'à « Weiter ».
+ * suite, ou c'est une carte à saisir vérifiée, dont la réponse n'est rangée qu'à « Weiter ». Une réponse
+ * montrée en points attend la sienne de même (N3-D11).
  */
 export function verdictAffiche(etat: Pick<EtatDeHeute, 'question' | 'repondue'>): boolean {
   const { question, repondue } = etat;
-  return repondue !== null || (question?.genre === 'carte' && question.etat.verdict !== null);
+  if (repondue !== null) return true;
+  return question?.genre === 'carte' && (question.etat.verdict !== null || pointsMontres(question));
+}
+
+/** La question du cran d'une notion, si elle est montée (N3-D10). */
+function hauteDe(
+  unite: UniteDeCarte,
+  etats: ReadonlyMap<string, EtatUnite>,
+): QuestionDeCarte | undefined {
+  const notion = etats.get(unite.id)?.notion;
+  return notion === undefined ? undefined : questionDuCran(notion, unite.questions ?? []);
 }
 
 /**
@@ -214,17 +241,25 @@ export function cleDuJour(
 
 /**
  * La question d'un élément qu'on pose, ses propositions tirées (M2-P4) : un mot se décompose ou se
- * bâtit au hasard, un point se nomme parmi quatre propositions. `null` pour une file vide.
+ * bâtit au hasard, un point se nomme parmi quatre propositions, une notion pose la question de son
+ * cran. `null` pour une file vide.
  */
 export function questionDe(
   tete: Posable | undefined,
   cours: CoursPrepare,
   hasard: Hasard,
+  etats: ReadonlyMap<string, EtatUnite>,
 ): QuestionDeTete | null {
   if (tete === undefined) return null;
   switch (tete.genre) {
-    case 'carte':
-      return { genre: 'carte', etat: ETAT_DE_CARTE_NEUF };
+    case 'carte': {
+      const haute = hauteDe(tete.unite, etats);
+      return {
+        genre: 'carte',
+        etat: ETAT_DE_CARTE_NEUF,
+        ...(haute === undefined ? {} : { haute }),
+      };
+    }
     case 'mot': {
       const module = cours.morphologie;
       // Un mot ne vient que du module de morphologie du cours.
@@ -348,11 +383,16 @@ export function Heute() {
     // Les révisions que la séance a retenues : celles qu'elle ajoute à la file composée.
     const avant = new Set(composee.file.map(({ id }) => id));
     const retenues = seance.file.filter(({ id }) => !avant.has(id)).map(({ id }) => id);
+    const crans = cransDesNotions(
+      seance.file.flatMap((posable) => (posable.genre === 'carte' ? [posable.unite] : [])),
+      etats,
+    );
     return {
       cle,
       seance,
-      question: questionDe(seance.file[0], cours, hasard),
+      question: questionDe(seance.file[0], cours, hasard, etats),
       repondue: null,
+      ...(Object.keys(crans).length === 0 ? {} : { crans }),
       neuves: cartesNeuves(seance.file, etats).map(({ id }) => id),
       ...(retenues.length === 0 ? {} : { revisions: retenues }),
     };
@@ -403,10 +443,22 @@ export function Heute() {
   if ((courante.cle !== cle && avantLePremierGeste) || dUnAutreJour) {
     etat = composer();
   }
+  // Tant qu'aucun geste n'y est fait, la question de tête suit le cran : une définition manquée en
+  // descendant, ou dans un autre onglet, remplace la question d'un niveau haut (N3-D10).
+  if (
+    etat.question?.genre === 'carte' &&
+    etat.question.etat === ETAT_DE_CARTE_NEUF &&
+    etat.seance.file[0]?.genre === 'carte' &&
+    hauteDe(etat.seance.file[0].unite, etats)?.id !== etat.question.haute?.id
+  ) {
+    etat = { ...etat, question: questionDe(etat.seance.file[0], cours, hasard, etats) };
+  }
   if (etat !== courante) setCourante(etat);
 
   const { seance, question, repondue, descente = SANS_DESCENTE } = etat;
   const tete = seance.file[0];
+  /** La question d'un niveau haut que pose la tête ; absente pour une définition. */
+  const haute = question?.genre === 'carte' ? question.haute : undefined;
 
   // La séance à écouter (E1), à la place de la séance du jour, qui reste gardée. Quitter l'onglet
   // l'arrête : son état n'est qu'ici.
@@ -419,11 +471,13 @@ export function Heute() {
 
   // La dernière réponse enregistrée : la synchronisation attend qu'elle soit rangée.
   const rangement = useRef<Promise<boolean>>(Promise.resolve(true));
-  const ranger = (id: string, juste: boolean, mode: ModeDeReponse) => {
-    rangement.current = enregistrer(id, juste, mode);
+  const ranger = (id: string, juste: boolean, mode: ModeDeReponse, niveau?: NiveauHaut) => {
+    rangement.current =
+      niveau === undefined ? enregistrer(id, juste, mode) : enregistrer(id, juste, mode, niveau);
     // Le journal ne la montre qu'une fois rangée : l'écran de fin ne compte plus cet élément dû.
     // Réussi dans la file, il peut être manqué ensuite en descendant : il est dû de nouveau (N2-D7).
-    if (juste) reussis.current.add(id);
+    // Manqué à un niveau haut, il attend demain (N3-D6).
+    if (juste || niveau !== undefined) reussis.current.add(id);
     else reussis.current.delete(id);
   };
   const finir = (suivante: SeanceDuJour) => {
@@ -432,22 +486,26 @@ export function Heute() {
 
   /**
    * L'état après la question de tête, juste ou non : la file avance, la question d'après se tire.
-   * `sansRetour` : la tête était rebelle, manquée, elle sort sans revenir (T2-D3). Une carte manquée
+   * `sansRetour` : la tête était rebelle, ou posée à un niveau haut ; manquée, elle sort sans revenir
+   * (T2-D3, N3-D6). Une carte manquée
    * peut ouvrir la descente : la séance ne finit alors qu'à sa sortie (N2-D9).
    */
   const avancer = (juste: boolean, sansRetour: boolean): EtatDeHeute => {
     const suivante = apresReponseDuJour(seance, juste, sansRetour);
     const suivi =
       !juste && tete?.genre === 'carte'
-        ? apresUneFaute(descente, tete.unite, { unites: cours.unites, etats, ecartes })
+        ? apresUneFaute(descente, tete.unite, { unites: cours.unites, etats, ecartes }, haute)
         : descente;
     if (suivi.ouverte === null) finir(suivante);
     const { rebelle: _verdict, ...base } = etat;
     return {
       ...base,
       seance: suivante,
-      question: questionDe(suivante.file[0], cours, hasard),
+      question: questionDe(suivante.file[0], cours, hasard, etats),
       repondue: null,
+      ...(juste || haute === undefined || tete === undefined
+        ? {}
+        : { hautes: { ...etat.hautes, [tete.id]: haute } }),
       ...(suivi === SANS_DESCENTE ? {} : { descente: suivi }),
     };
   };
@@ -462,7 +520,7 @@ export function Heute() {
       ...etat,
       seance: suite,
       // Sue, la notion pouvait être la question d'après, déjà tirée.
-      question: suite.file[0] === tete ? question : questionDe(suite.file[0], cours, hasard),
+      question: suite.file[0] === tete ? question : questionDe(suite.file[0], cours, hasard, etats),
       ...(decouverte ? { neuves: [...(etat.neuves ?? []), id] } : {}),
       descente: apresUneNotion(descente, id, juste, { unites: cours.unites, etats, ecartes }),
     });
@@ -656,7 +714,20 @@ export function Heute() {
     const ecartesDus = duesDuJour(tous, etats, aujourdhui).length - toutesLesDues.length;
     const pourDemain = reste + ecartesDus + (etat.arretee === undefined ? 0 : restantes);
     // `tous`, et non `posables` : un rebelle manqué est déjà écarté pour aujourd'hui.
-    const manques = seance.manques.flatMap((id) => tous.filter((p) => p.id === id));
+    const manques = seance.manques
+      .flatMap((id) => tous.filter((p) => p.id === id))
+      .map((posable) => {
+        const manquee = etat.hautes?.[posable.id];
+        return posable.genre === 'carte' && manquee !== undefined
+          ? { ...posable, unite: uniteDeLaQuestion(posable.unite, manquee) }
+          : posable;
+      });
+    const montees = notionsMontees(etat.crans ?? {}, etats);
+    const niveauxMontes = montees > 0 && (
+      <p class="muted">
+        {montees === 1 ? t.niveau_montee_1 : formater(t.niveau_montee_n, { n: montees })}
+      </p>
+    );
     return (
       <section>
         {offre}
@@ -673,6 +744,7 @@ export function Heute() {
                 ? t.heute_laisses_1
                 : formater(t.heute_laisses_n, { n: etat.arretee })}
             </p>
+            {niveauxMontes}
             <BilanDeDescente revues={descente.revues} />
             <div class="controls">
               <button type="button" class="primary" onClick={encore}>
@@ -691,6 +763,7 @@ export function Heute() {
               {restantes > 0 && ` ${formater(t.heute_reste, { n: restantes })}`}
               {neuvesRestantes > 0 && ` ${formater(t.heute_reste_neues, { n: neuvesRestantes })}`}
             </p>
+            {niveauxMontes}
             <BilanDeDescente revues={descente.revues} />
             {restantes + neuvesRestantes > 0 ? (
               <div class="controls">
@@ -829,9 +902,26 @@ export function Heute() {
       {aRafraichir > 0 && etapeDeRevision !== undefined && (
         <p class="muted">{formater(t.heute_revision, { etape: etapeDeRevision })}</p>
       )}
-      {tete.genre === 'carte' && question.genre === 'carte' && (
+      {tete.genre === 'carte' && question.genre === 'carte' && haute !== undefined && (
+        <QuestionHaute
+          key={haute.id}
+          unite={tete.unite}
+          question={haute}
+          etat={question.etat}
+          onEtat={(suite) => poser({ genre: 'carte', etat: suite, haute })}
+          rebelle={rebelleDeTete}
+          onReponse={(juste, mode) => {
+            ranger(tete.id, juste, mode, haute.niveau);
+            if (rebelleDeTete) setRepondus(avecRepondu(repondus, tete.id, aujourdhui));
+            // Manquée, elle ne repasse pas : sa réponse vient d'être lue.
+            setCourante(avancer(juste, true));
+          }}
+        />
+      )}
+      {tete.genre === 'carte' && question.genre === 'carte' && haute === undefined && (
         <QuestionCarte
           unite={tete.unite}
+          niveau={tete.unite.questions === undefined ? undefined : 'retenir'}
           saisie={preferences.cartes.saisie && !retournees}
           etat={question.etat}
           onEtat={(suite) => poser({ genre: 'carte', etat: suite })}

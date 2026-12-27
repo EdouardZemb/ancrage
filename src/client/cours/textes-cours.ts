@@ -485,6 +485,20 @@ const de = {
   descente_bilan_1: 'Unterwegs 1 vorausgesetzten Begriff wiederholt.',
   descente_bilan_n: 'Unterwegs {n} vorausgesetzte Begriffe wiederholt.',
 
+  // Les niveaux d'une notion (ADR-0020) : sa définition, puis ce qu'on sait en faire.
+  niveau_retenir: 'Definition',
+  niveau_discerner: 'Ein Fall',
+  niveau_expliquer: 'Erklären',
+  niveau_transferer: 'Neue Situation',
+  niveau_points: 'Was davon hattest du?',
+  niveau_compte_su: '{n} von {total} Punkten: gewusst',
+  niveau_compte_pas_su: '{n} von {total} Punkten: noch nicht gewusst',
+  niveau_continuer: 'Weiter',
+  niveau_touches: 'Leertaste = umdrehen',
+  niveau_touches_points: 'Leertaste = ankreuzen · Enter = weiter',
+  niveau_montee_1: '1 Begriff ist eine Stufe gestiegen.',
+  niveau_montee_n: '{n} Begriffe sind eine Stufe gestiegen.',
+
   // Fortschritt (H:2200-2216), sans « Neu anfangen » (décision 2). Les totaux d'un module que le
   // cours n'a pas manquent, ils ne valent pas zéro. Le titre d'un module est un texte du
   // cours : il vient de l'API, et la phrase le cite sans l'accorder (P1-D5).
@@ -942,6 +956,19 @@ const fr: Record<CleTexteCours, string> = {
   descente_zurueck: 'Revenir à « {carte} »',
   descente_bilan_1: 'En chemin, tu as revu 1 notion.',
   descente_bilan_n: 'En chemin, tu as revu {n} notions.',
+
+  niveau_retenir: 'Définition',
+  niveau_discerner: 'Un cas',
+  niveau_expliquer: 'Expliquer',
+  niveau_transferer: 'Situation neuve',
+  niveau_points: 'Lesquels avais-tu ?',
+  niveau_compte_su: '{n} sur {total} : su',
+  niveau_compte_pas_su: '{n} sur {total} : pas encore su',
+  niveau_continuer: 'Continuer',
+  niveau_touches: 'Espace = retourner',
+  niveau_touches_points: 'Espace = cocher · Entrée = continuer',
+  niveau_montee_1: '1 notion a monté d’un cran.',
+  niveau_montee_n: '{n} notions ont monté d’un cran.',
 
   progression_dues: 'À revoir aujourd’hui, en tout : {n}.',
   progression_jours: '14 derniers jours',

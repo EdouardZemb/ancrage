@@ -16,6 +16,7 @@ import {
   numeroDeLUnite,
 } from '../../domaine/cours/manuels.js';
 import { FAUX, VRAI } from '../../domaine/feuilles/correction.js';
+import type { Cran } from '../../domaine/progression/niveaux.js';
 import { reussis } from '../../domaine/progression/statistiques.js';
 import type { SensChoisi } from '../../domaine/seances/cartes.js';
 import { useCours } from './contexte-cours.js';
@@ -175,15 +176,16 @@ export function ChoixDeMode(props: {
 }
 
 /**
- * Le haut d'une carte : son étiquette (le type du cours, le sens et, si demandé, le chapitre) puis
- * la question. Le libellé du type vient du contenu du cours, pas du code.
+ * Le haut d'une carte : son étiquette (le type du cours, le sens ou le niveau de la question et, si
+ * demandé, le chapitre) puis la question. Le libellé du type vient du contenu du cours, pas du code.
  */
-export function Enonce(props: { unite: UniteDeCarte; avecChapitre: boolean }) {
+export function Enonce(props: { unite: UniteDeCarte; avecChapitre: boolean; niveau?: Cran }) {
   const { cours, t } = useCours();
-  const { unite } = props;
+  const { unite, niveau } = props;
+  const sens = unite.sens === 'direct' ? t.sens_direct : t.sens_inverse;
   const etiquette = [
     cours.cours.typesDeCarte[unite.type],
-    unite.sens === 'direct' ? t.sens_direct : t.sens_inverse,
+    niveau === undefined ? sens : t[`niveau_${niveau}`],
     ...(props.avecChapitre
       ? [formater(t.carte_chapitre, { n: numeroDeLUnite(cours, unite) })]
       : []),

@@ -93,7 +93,7 @@ function poserHeute(ids: string[], options: Options = {}) {
   memoire.set('heute', {
     cle: `${contexte.aujourdhui}|`,
     seance: { file, revenus: [], manques: [], faites: 1, justes: 1, ...options.seance },
-    question: questionDe(file[0], contexte.cours, contexte.hasard),
+    question: questionDe(file[0], contexte.cours, contexte.hasard, contexte.etats),
     repondue: null,
     ...(options.neuves === undefined ? {} : { neuves: options.neuves }),
   } satisfies EtatDeHeute);
@@ -621,7 +621,7 @@ describe('la descente de « Heute »', () => {
     memoire.set('heute', {
       cle: `${AUJOURDHUI_DE_TEST}|`,
       seance: { file, revenus: [], manques: [], faites: 1, justes: 1 },
-      question: questionDe(file[0], contexte.cours, contexte.hasard),
+      question: questionDe(file[0], contexte.cours, contexte.hasard, contexte.etats),
       repondue: null,
     } satisfies EtatDeHeute);
     rendreDansLeCours(

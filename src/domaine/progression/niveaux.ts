@@ -72,6 +72,28 @@ export function questionDuCran<Q extends { niveau: NiveauHaut }>(
   return siennes[poses[niveau] % siennes.length];
 }
 
+/** Le cran de chacune de ces unités, pour celles qui en ont un ; `retenir` avant toute réponse. */
+export function cransDesNotions(
+  unites: readonly { id: string; questions?: unknown }[],
+  etats: ReadonlyMap<string, EtatUnite>,
+): Readonly<Record<string, Cran>> {
+  return Object.fromEntries(
+    unites
+      .filter(({ questions }) => questions !== undefined)
+      .map(({ id }) => [id, etats.get(id)?.notion?.niveau ?? NOTION_NEUVE.niveau]),
+  );
+}
+
+/** Le nombre de notions plus hautes qu'aux crans `avant` (N3-D13). */
+export function notionsMontees(
+  avant: Readonly<Record<string, Cran>>,
+  etats: ReadonlyMap<string, EtatUnite>,
+): number {
+  return Object.entries(avant).filter(
+    ([id, cran]) => rangDe(etats.get(id)?.notion?.niveau ?? cran) > rangDe(cran),
+  ).length;
+}
+
 /** Descendre (N3-D6) : au plus haut cran sous le niveau manqué, ou plus bas si la notion y est déjà. */
 function cranApresUneFaute(
   cran: Cran,

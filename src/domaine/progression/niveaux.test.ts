@@ -4,8 +4,10 @@ import { ETAT_NEUF, type EtatUnite } from './etat.js';
 import {
   apresReponse,
   type Cran,
+  cransDesNotions,
   cransDesQuestions,
   type EtatDeNotion,
+  notionsMontees,
   questionDuCran,
   type ReponseRejouee,
 } from './niveaux.js';
@@ -240,4 +242,33 @@ it('chaque_reponse_haute_compte_une_pose_juste_ou_non', () => {
   const deux = apresReponse(une, faute({ niveau: 'discerner' }), TOUS, interdite);
   const trois = apresReponse(deux, juste(), TOUS, memoire());
   expect(trois.notion?.poses).toEqual({ discerner: 2, expliquer: 0, transferer: 0 });
+});
+
+it('les_montees_se_comptent_depuis_les_crans_du_depart', () => {
+  const a = (niveau: Cran): EtatUnite => ({
+    boite: 4,
+    echeance: '2026-01-10',
+    justes: 4,
+    fausses: 0,
+    notion: { niveau, reussi: false, poses: { discerner: 0, expliquer: 0, transferer: 0 } },
+  });
+  const unites = [{ id: 'neuve', questions: [1] }, { id: 'haute', questions: [1] }, { id: 'sans' }];
+  const depart = cransDesNotions(unites, new Map([['haute', a('expliquer')]]));
+  expect(depart).toEqual({ neuve: 'retenir', haute: 'expliquer' });
+
+  const montees = (neuve: Cran, haute: Cran) =>
+    notionsMontees(
+      depart,
+      new Map([
+        ['neuve', a(neuve)],
+        ['haute', a(haute)],
+        ['sans', a('transferer')],
+      ]),
+    );
+  expect(montees('retenir', 'expliquer')).toBe(0);
+  expect(montees('discerner', 'expliquer')).toBe(1);
+  expect(montees('discerner', 'transferer')).toBe(2);
+  // Une descente ne compte pas, et n'annule rien.
+  expect(montees('discerner', 'retenir')).toBe(1);
+  expect(notionsMontees(depart, new Map())).toBe(0);
 });

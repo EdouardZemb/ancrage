@@ -145,7 +145,7 @@ function amorcer(contexte: ContexteCours, memoire: Map<string, unknown>, ids: st
   const etat: EtatDeHeute = {
     cle: cleDe(contexte),
     seance,
-    question: questionDe(file[0], contexte.cours, contexte.hasard),
+    question: questionDe(file[0], contexte.cours, contexte.hasard, contexte.etats),
     repondue: null,
   };
   memoire.set('heute', etat);
@@ -1858,7 +1858,7 @@ describe('les_revisions', () => {
     m.set('heute', {
       cle: cleDe(contexte),
       seance,
-      question: questionDe(revision, contexte.cours, contexte.hasard),
+      question: questionDe(revision, contexte.cours, contexte.hasard, contexte.etats),
       repondue: null,
       revisions: [HERZ],
     } satisfies EtatDeHeute);

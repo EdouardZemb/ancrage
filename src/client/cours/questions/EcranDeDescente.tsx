@@ -74,7 +74,8 @@ export function EcranDeDescente(props: {
 }
 
 /**
- * La halte (N2-D4) : la carte manquée et sa réponse, à relire sans la rejuger, les notions qu'il
+ * La halte (N2-D4) : la carte manquée et sa réponse, ou la question d'un niveau haut et la sienne
+ * (N3-D12), à relire sans la rejuger, les notions qu'il
  * reste à proposer, et le bouton qui quitte le cran. Il prend le focus : Entrée continue, et un
  * lecteur d'écran dit avec lui la réponse et ce que la carte suppose. Elle se place au-dessus de la
  * barre comme une question (U2-D17).
@@ -88,7 +89,8 @@ function Halte(props: { chemin: Descente; repere: string; aller(suite: Descente 
   const ici = chemin.haltes.at(-1);
   const bloc = useBlocDeQuestion(ici?.unite.id ?? '', '');
   if (ici === undefined) return null;
-  const { unite, notions } = ici;
+  const { unite, notions, haute } = ici;
+  const question = haute?.question ?? unite.question;
   const dOuLOnVient = chemin.haltes.at(-2);
   const suppose = notions.length > 0;
   return (
@@ -96,10 +98,18 @@ function Halte(props: { chemin: Descente; repere: string; aller(suite: Descente 
       <div class="bloc-question" ref={bloc}>
         <div class="card halte">
           <span class="meta">{repere}</span>
-          <span class={classeDeLaQuestion(unite.question)}>{unite.question}</span>
-          <span class="back" id={idReponse}>
-            {unite.reponse}
-          </span>
+          <span class={classeDeLaQuestion(question)}>{question}</span>
+          {haute === undefined || haute.niveau === 'discerner' ? (
+            <span class="back" id={idReponse}>
+              {(haute ?? unite).reponse}
+            </span>
+          ) : (
+            <ul class="back" id={idReponse}>
+              {haute.points.map((point) => (
+                <li key={point}>{point}</li>
+              ))}
+            </ul>
+          )}
         </div>
         {suppose && (
           <>

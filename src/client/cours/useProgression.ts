@@ -39,6 +39,7 @@ import {
   VERSION_EVENEMENT,
 } from '../../domaine/journal/evenement.js';
 import { horodatage, jourDe } from '../../domaine/journal/temps.js';
+import type { NiveauHaut } from '../../domaine/niveaux.js';
 import {
   apresNouveaux,
   type EtatTenu,
@@ -116,7 +117,11 @@ export type Progression = Pick<
 const OCTETS_ALEATOIRES = 10;
 
 type Corps =
-  | { type: 'reponse'; unite: string; resultat: { juste: boolean; mode: ModeDeReponse } }
+  | {
+      type: 'reponse';
+      unite: string;
+      resultat: { juste: boolean; mode: ModeDeReponse; niveau?: NiveauHaut };
+    }
   | { type: 'examen'; unite: string; resultat: ResultatExamen };
 
 /** L'horodatage de `instant` à l'heure locale de l'appareil, avec son décalage. */
@@ -456,8 +461,11 @@ export function useProgression(
   );
 
   const enregistrer = useCallback(
-    (unite: string, juste: boolean, mode: ModeDeReponse) =>
-      ranger([evenementA(id, Date.now(), { type: 'reponse', unite, resultat: { juste, mode } })]),
+    (unite: string, juste: boolean, mode: ModeDeReponse, niveau?: NiveauHaut) => {
+      // Une définition n'écrit pas la clé : son corps est celui d'avant les niveaux (N3-D3).
+      const resultat = { juste, mode, ...(niveau === undefined ? {} : { niveau }) };
+      return ranger([evenementA(id, Date.now(), { type: 'reponse', unite, resultat })]);
+    },
     [id, ranger],
   );
 

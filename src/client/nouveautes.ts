@@ -5,7 +5,8 @@
  * **Ajouter une nouveauté** : une version sans changement visible n'ajoute rien. Tant que la dernière
  * entrée n'est dans aucune étiquette `vX.Y.Z`, un autre lot la complète ; une fois en production, elle
  * ne change plus : on en ajoute une, au numéro suivant. Toutes les nouveautés visibles y sont, douze
- * lignes au plus, les trois plus utiles en tête : l'encart replie les autres (A1-D9). `comptesAvant` se
+ * lignes au plus, les trois plus utiles en tête : l'encart replie les autres (A1-D9). Dans un cours,
+ * il n'en montre qu'une (U2-D2) : la première ligne est la plus utile de toutes. `comptesAvant` se
  * choisit une à deux semaines après la mise en ligne prévue. Un `NOTICE_VERSION` neuf s'annonce par
  * `notice` : un test le demande (A1-D8). Aucun texte d'un cours ici (invariant 3).
  *

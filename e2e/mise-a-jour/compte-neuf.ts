@@ -1,9 +1,12 @@
 /*
  * Le compte neuf des tests de la suite des deux versions (`pnpm e2e:mise-a-jour`) qui veulent un
  * compte à eux : le lien du propriétaire ne sert qu'une fois, et la suite principale consomme le
- * sien pour son parcours de compte. Une seule copie du bloc, que jscpd refuserait recopié.
+ * sien pour son parcours de compte. Une seule copie du bloc, que jscpd refuserait recopié. Avec
+ * lui, ce que ces parcours partagent sur l'encart des nouveautés : le compte vieilli dans la base,
+ * qui le fait paraître, et la mesure de sa place dans un cours.
  */
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page, test } from '@playwright/test';
+import Database from 'better-sqlite3';
 import { type Langue, textes } from '../../src/client/textes.js';
 import { ajouterAuthentificateur } from '../aide-webauthn.js';
 import { lienDuProprietaire } from '../amorcage.js';
@@ -43,4 +46,49 @@ export async function compteNeufSurHeute(
     throw erreur;
   }
   return serveur;
+}
+
+/**
+ * Le compte devient celui d'une personne d'avant la mise à jour : vieilli dans la base, et sans
+ * marque des nouveautés sur l'appareil. L'encart se montre au chargement suivant.
+ */
+export async function vieillirLeCompte(page: Page, base: string): Promise<void> {
+  const ouverte = new Database(base);
+  ouverte.prepare("UPDATE personne SET cree_le = '2026-10-12T08:00:00.000Z'").run();
+  ouverte.close();
+  await page.evaluate(() => {
+    for (const cle of Object.keys(localStorage)) {
+      if (cle.startsWith('ancrage.nouveautes.')) localStorage.removeItem(cle);
+    }
+  });
+}
+
+/** Ce qui doit rester visible de l'onglet sous l'encart, en px : une zone à toucher. */
+const DEBUT_DE_L_ONGLET = 48;
+
+/**
+ * La place de l'encart des nouveautés d'un cours (U2-D2), mesurée dans la fenêtre : la page est en
+ * haut, l'encart est sous la barre d'onglets, son bouton et le début de l'onglet sont dans l'écran.
+ * Rend le haut de la barre d'onglets, pour le comparer une fois l'encart refermé.
+ */
+export async function encartSousLaBarreDOnglets(page: Page, encart: Locator): Promise<number> {
+  const hauteur = page.viewportSize()?.height ?? 0;
+  expect(await page.evaluate(() => window.scrollY), 'défilement de la page').toBe(0);
+  const barre = await page.getByRole('tablist').boundingBox();
+  const boite = await encart.boundingBox();
+  const bouton = await encart.getByRole('button').boundingBox();
+  const onglet = await page.locator('#onglet-courant').boundingBox();
+  test.info().annotations.push({
+    type: "place de l'encart des nouveautés",
+    description: JSON.stringify({ hauteur, barre, boite, bouton, onglet }),
+  });
+  if (barre === null || boite === null || bouton === null || onglet === null) {
+    throw new Error("la barre d'onglets, l'encart, son bouton ou l'onglet n'a pas de boîte");
+  }
+  expect(barre.y, "haut de la barre d'onglets").toBeGreaterThanOrEqual(0);
+  expect(boite.y, "haut de l'encart").toBeGreaterThanOrEqual(barre.y + barre.height);
+  expect(bouton.y + bouton.height, 'bas du bouton de l’encart').toBeLessThanOrEqual(hauteur);
+  // Le début de l'onglet : une bande d'une zone à toucher au moins, pas un seul pixel.
+  expect(onglet.y, "haut de l'onglet").toBeLessThanOrEqual(hauteur - DEBUT_DE_L_ONGLET);
+  return barre.y;
 }

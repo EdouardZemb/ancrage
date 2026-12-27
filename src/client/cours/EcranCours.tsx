@@ -30,7 +30,7 @@ import type { Passage } from '../../domaine/seances/examen-garde.js';
 import { ErreurApi, type LectureDuCours, lireCours, lireSon } from '../api.js';
 import { LienInterne, MessageErreur, Rattrapage } from '../composants.js';
 import { useApp } from '../contexte.js';
-import { EncartNouveautes } from '../EncartNouveautes.js';
+import { EncartNouveautesTenu, useEncartNouveautes } from '../EncartNouveautes.js';
 import { messageDErreur, sessionPerdue } from '../erreurs.js';
 import { cheminDuCours, naviguer } from '../routeur.js';
 import { declarerSeance } from '../seance.js';
@@ -123,6 +123,9 @@ export function synchroCalme(
   if (progression.enCours || progression.enAttente === 0) return true;
   return progression.synchro !== 'hors_ligne' && progression.synchro !== 'reconnexion';
 }
+
+/** Dans un cours, l'encart des nouveautés montre une ligne et replie les autres (U2-D2). */
+const LIGNES_DE_L_ENCART = 1;
 
 /** Le libellé d'un onglet : un texte d'interface, ou le titre de son module (décision 19). */
 function libelleDOnglet(
@@ -342,6 +345,9 @@ function CoursOuvert(props: {
     },
     [journaliserExamen, memoireDesOnglets, personne, cours, id],
   );
+  // L'encart des nouveautés : l'écran le tient, pour dire aux onglets s'il est ouvert (U2-D3).
+  const encart = useEncartNouveautes();
+  const encartOuvert = encart.aMontrer !== undefined;
   const contexte = useMemo<ContexteCours>(
     () => ({
       cours,
@@ -368,6 +374,7 @@ function CoursOuvert(props: {
       lireSon: lireSonDuCours,
       useEtatDOnglet,
       oublierEtatDOnglet,
+      encartOuvert,
     }),
     [
       cours,
@@ -393,6 +400,7 @@ function CoursOuvert(props: {
       lireSonDuCours,
       useEtatDOnglet,
       oublierEtatDOnglet,
+      encartOuvert,
     ],
   );
 
@@ -415,7 +423,6 @@ function CoursOuvert(props: {
 
   return (
     <div class="cours" lang={cours.cours.langue}>
-      <EncartNouveautes langue={langueDuCours(cours.cours.langue)} />
       <header class="top">
         {/* Le titre de la page : celui de l'application n'est pas affiché dans un cours. */}
         <h1 class="titre-cours">{cours.cours.titre}</h1>
@@ -463,6 +470,13 @@ function CoursOuvert(props: {
           </button>
         ))}
       </div>
+      {/* Sous la barre d'onglets, qui ne bouge donc pas quand il s'ouvre ou se referme, et après le
+          titre du cours (U2-D2). */}
+      <EncartNouveautesTenu
+        langue={langueDuCours(cours.cours.langue)}
+        etat={encart}
+        lignesEnTete={LIGNES_DE_L_ENCART}
+      />
       <div role="tabpanel" id="onglet-courant" aria-labelledby={`onglet-${onglet}`}>
         {/* Un onglet se construit d'après le journal : il attend de l'avoir lu sur l'appareil. */}
         {progression.charge && (

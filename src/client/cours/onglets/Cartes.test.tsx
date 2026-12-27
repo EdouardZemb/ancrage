@@ -22,7 +22,7 @@ import {
   rendreDansUnCoursVivant,
   reponseDeTest,
 } from '../contexte-cours.fixture.js';
-import type { ContexteCours } from '../contexte-cours.js';
+import { type ContexteCours, ContexteDuCours } from '../contexte-cours.js';
 import type { Preferences } from '../preferences.js';
 import { TEXTES_COURS } from '../textes-cours.js';
 import { Cartes } from './Cartes.js';
@@ -173,6 +173,38 @@ describe('Cartes', () => {
 
     expect(progression()).toBe('3 beantwortet · 0 übrig');
     expect(screen.getByText(`2 von 3 richtig. ${t.cartes_retour_des_dues}`)).toBeTruthy();
+  });
+
+  it('encart_ouvert_la_saisie_attend_et_prend_le_focus_quand_il_se_ferme', () => {
+    // U2-D3 : tant que l'encart des nouveautés est ouvert, le champ ne prend pas le focus, qui
+    // ferait défiler la page sous l'encart. Le refermer le lui rend.
+    const contexte = { ...contexteDe([HERZ], { sens: 'inverse' }), encartOuvert: true };
+    const vue = rendreDansLeCours(<Cartes />, contexte);
+    expect(document.activeElement).toBe(document.body);
+
+    vue.rerender(
+      <ContexteDuCours.Provider value={{ ...contexte, encartOuvert: false }}>
+        <Cartes />
+      </ContexteDuCours.Provider>,
+    );
+    expect(document.activeElement).toBe(screen.getByLabelText(t.cartes_saisie_etiquette));
+  });
+
+  it('encart_ouvert_le_champ_de_la_question_suivante_attend_aussi', () => {
+    // U2-D3 : l'issue ne rend le focus qu'une fois l'encart refermé. Une réponse donnée sous
+    // l'encart ne le rend pas au champ suivant ; « Weiter », touché par la personne, garde le sien.
+    const contexte = { ...contexteDe([HERZ, LEBER], { sens: 'inverse' }), encartOuvert: true };
+    rendreDansLeCours(<Cartes />, contexte);
+    const premier = screen.getByLabelText(t.cartes_saisie_etiquette);
+
+    taper('Herz');
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: t.cartes_suivante }));
+    repondre(t.cartes_suivante);
+
+    const suivant = screen.getByLabelText(t.cartes_saisie_etiquette) as HTMLInputElement;
+    expect(suivant.value).toBe('');
+    expect(suivant).not.toBe(document.activeElement);
+    expect(premier).not.toBe(document.activeElement);
   });
 
   it('saisie_inverse_juste_presque_et_fausse', () => {

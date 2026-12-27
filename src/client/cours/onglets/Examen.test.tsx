@@ -1062,6 +1062,19 @@ describe('Examen', () => {
       expect(champ()?.value).toBe('Nie');
     });
 
+    it('encart_ouvert_un_champ_a_taper_ne_prend_pas_le_focus', () => {
+      // U2-D3 : une Prüfung en cours revient au rechargement, donc aussi sous un encart ouvert.
+      const contexte = { ...contexteDe(), encartOuvert: true };
+      const attendue = composee(contexte);
+      rendreDansUnCoursVivant(<Examen />, contexte);
+      demarrer();
+      const rang = attendue.questions.findIndex((q) => q.options === undefined);
+      for (let i = 0; i < rang; i++) sauter();
+
+      expect(champ()).not.toBeNull();
+      expect(document.activeElement).not.toBe(champ());
+    });
+
     it('un_champ_a_taper_prend_le_focus', () => {
       const contexte = contexteDe();
       const attendue = composee(contexte);

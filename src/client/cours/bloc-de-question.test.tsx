@@ -62,8 +62,13 @@ afterEach(() => {
 type Boite = readonly [haut: number, bas: number, classe?: string];
 
 /** Une question dont le bloc porte des éléments aux boîtes données, et au besoin à la classe donnée. */
-function Question(props: { question: string; etat?: string; boites: readonly Boite[] }) {
-  const bloc = useBlocDeQuestion(props.question, props.etat ?? '');
+function Question(props: {
+  question: string;
+  etat?: string;
+  ensuite?: 'en-place' | 'fin';
+  boites: readonly Boite[];
+}) {
+  const bloc = useBlocDeQuestion(props.question, props.etat ?? '', props.ensuite);
   return (
     <div class="bloc-question" ref={bloc}>
       {props.boites.map(([haut, bas, classe]) => (
@@ -80,31 +85,42 @@ function garderLaPlace(hauteur: number): void {
 
 const bloc = () => document.querySelector('.bloc-question') as HTMLElement;
 
+/** Ce qu'un bloc trop haut peut montrer : son haut à l'arrivée, puis l'une des deux suites. */
+const MONTRES = ['haut', 'en-place', 'fin'] as const;
+
 it('le_calcul_ne_bouge_rien_quand_le_bloc_tient', () => {
-  for (const arrivee of [true, false]) {
-    expect(defilementDuBloc({ haut: 90, bas: 571 }, { haut: 0, bas: 571 }, arrivee)).toBe(0);
-    expect(defilementDuBloc({ haut: -40, bas: 300 }, { haut: 0, bas: 571 }, arrivee)).toBe(0);
+  for (const montre of MONTRES) {
+    expect(defilementDuBloc({ haut: 90, bas: 571 }, { haut: 0, bas: 571 }, montre)).toBe(0);
+    expect(defilementDuBloc({ haut: -40, bas: 300 }, { haut: 0, bas: 571 }, montre)).toBe(0);
     // Au pixel près sur la barre, son haut déjà au-dessus de l'écran : il tient, rien ne bouge.
-    expect(defilementDuBloc({ haut: -40, bas: 571 }, { haut: 0, bas: 571 }, arrivee)).toBe(0);
+    expect(defilementDuBloc({ haut: -40, bas: 571 }, { haut: 0, bas: 571 }, montre)).toBe(0);
   }
 });
 
-it('le_calcul_defile_juste_assez_puis_s_arrete_au_haut_du_bloc', () => {
+it('le_calcul_defile_juste_assez_pour_un_bloc_qui_tient_dans_la_place', () => {
   // Le bloc dépasse de 29,2 px et tient dans la place : il remonte d'autant, au pixel du dessus.
-  for (const arrivee of [true, false]) {
-    expect(defilementDuBloc({ haut: 90, bas: 600.2 }, { haut: 0, bas: 571 }, arrivee)).toBe(30);
-    // Plus haut que la place : son haut vient en haut de la place, pas plus loin.
-    expect(defilementDuBloc({ haut: 90.6, bas: 900 }, { haut: 20, bas: 571 }, arrivee)).toBe(70);
+  for (const montre of MONTRES) {
+    expect(defilementDuBloc({ haut: 90, bas: 600.2 }, { haut: 0, bas: 571 }, montre)).toBe(30);
   }
+});
+
+it('le_calcul_s_arrete_au_haut_d_un_bloc_trop_haut_sauf_pour_montrer_sa_fin', () => {
+  // Plus haut que la place : son haut vient en haut de la place, pas plus loin.
+  expect(defilementDuBloc({ haut: 90.6, bas: 900 }, { haut: 20, bas: 571 }, 'haut')).toBe(70);
+  expect(defilementDuBloc({ haut: 90.6, bas: 900 }, { haut: 20, bas: 571 }, 'en-place')).toBe(70);
+  // Sa fin, où paraît le verdict d'un schéma : la page va jusqu'à elle, au pixel du dessus.
+  expect(defilementDuBloc({ haut: 90.6, bas: 900.2 }, { haut: 20, bas: 571 }, 'fin')).toBe(330);
 });
 
 it('le_calcul_ne_revient_au_haut_d_un_bloc_trop_haut_qu_a_l_arrivee', () => {
   // Son haut est déjà au-dessus de la place : à l'arrivée, la page redescend jusqu'à lui.
-  expect(defilementDuBloc({ haut: -30, bas: 900 }, { haut: 20, bas: 571 }, true)).toBe(-50);
+  expect(defilementDuBloc({ haut: -30, bas: 900 }, { haut: 20, bas: 571 }, 'haut')).toBe(-50);
   // Plus tard, elle reste où la personne l'a mise.
-  expect(defilementDuBloc({ haut: -30, bas: 900 }, { haut: 20, bas: 571 }, false)).toBe(0);
+  expect(defilementDuBloc({ haut: -30, bas: 900 }, { haut: 20, bas: 571 }, 'en-place')).toBe(0);
   // Au pixel près sur le haut de la place, elle ne bouge pas non plus.
-  expect(defilementDuBloc({ haut: 20, bas: 900 }, { haut: 20, bas: 571 }, false)).toBe(0);
+  expect(defilementDuBloc({ haut: 20, bas: 900 }, { haut: 20, bas: 571 }, 'en-place')).toBe(0);
+  // Pour montrer sa fin, elle avance, où que soit son haut.
+  expect(defilementDuBloc({ haut: -30, bas: 900 }, { haut: 20, bas: 571 }, 'fin')).toBe(329);
 });
 
 for (const ecranTactile of [true, false]) {
@@ -198,7 +214,58 @@ for (const ecranTactile of [true, false]) {
     rerender(dans(<Question question="q2" boites={haute} />));
     expect(defiler.mock.calls).toEqual(attendu(DEFILEE - 30));
   });
+
+  it(`une_question_qui_montre_sa_fin_y_va_a_son_verdict_pas_a_son_arrivee_${nom}`, () => {
+    tactile = ecranTactile;
+    garderLaPlace(69);
+    const haute = [[90, 900]] as const;
+    const { rerender } = render(dans(<Question question="q1" ensuite="fin" boites={haute} />));
+    // À l'arrivée, son haut vient en haut de l'écran, comme pour toute question.
+    expect(defiler.mock.calls).toEqual(attendu(DEFILEE + 90));
+    defiler.mockClear();
+
+    // Son verdict paraît à la fin du bloc, sous la barre : la page va jusqu'à lui.
+    rerender(dans(<Question question="q1" etat="verdict" ensuite="fin" boites={[[0, 640]]} />));
+    expect(defiler.mock.calls).toEqual(attendu(DEFILEE + 69));
+    defiler.mockClear();
+
+    // La question suivante arrive : de nouveau son haut.
+    rerender(dans(<Question question="q2" ensuite="fin" boites={haute} />));
+    expect(defiler.mock.calls).toEqual(attendu(DEFILEE + 90));
+  });
 }
+
+it('le_suivi_garde_la_regle_du_moment_qu_il_suit', () => {
+  garderLaPlace(69);
+  const { rerender } = render(dans(<Question question="q1" ensuite="fin" boites={[[90, 900]]} />));
+  // Un navigateur rappelle l'observateur dès qu'il observe : à l'arrivée, c'est encore le haut.
+  observees[0]();
+  expect(defiler.mock.calls).toEqual([
+    [0, DEFILEE + 90],
+    [0, DEFILEE + 90],
+  ]);
+  defiler.mockClear();
+
+  // Au verdict, c'est encore la fin.
+  rerender(dans(<Question question="q1" etat="verdict" ensuite="fin" boites={[[-30, 950]]} />));
+  observees[0]();
+  expect(defiler.mock.calls).toEqual([
+    [0, DEFILEE + 379],
+    [0, DEFILEE + 379],
+  ]);
+});
+
+it('l_encart_referme_est_une_arrivee_pour_la_question_qu_il_retenait', () => {
+  garderLaPlace(69);
+  const haute = [[90, 900]] as const;
+  const { rerender } = render(dans(<Question question="q1" ensuite="fin" boites={haute} />, true));
+  rerender(dans(<Question question="q1" etat="verdict" ensuite="fin" boites={haute} />, true));
+  expect(defiler).not.toHaveBeenCalled();
+
+  // Rien n'a encore été placé : l'encart refermé, la question montre son haut, pas sa fin.
+  rerender(dans(<Question question="q1" etat="verdict" ensuite="fin" boites={haute} />));
+  expect(defiler.mock.calls).toEqual([[0, DEFILEE + 90]]);
+});
 
 /** Une question dont la barre suit le bloc dans le document, comme la paire d'une carte retournée. */
 function QuestionEtSaBarre() {

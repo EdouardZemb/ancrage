@@ -18,6 +18,7 @@ import {
 } from '../composants-cours.js';
 import { useCours } from '../contexte-cours.js';
 import { DessinSchema } from '../DessinSchema.js';
+import { PART_A_LIRE, PART_A_TOUCHER, useDessinDansLEcran } from '../dessin-dans-l-ecran.js';
 import { formater } from '../textes-cours.js';
 import { AideDeLElement, MarqueDeRebelle } from './AideEtMarque.js';
 import { montrerLAide } from './montrer-l-aide.js';
@@ -74,7 +75,12 @@ export function QuestionDeSchema(props: {
     ]),
   );
   useTouches(touches, mode === 'benennen' && !repondue);
-  const bloc = useBlocDeQuestion(`${point.id}:${mode}`, `${repondue}`);
+  // Le dessin prend d'abord sa taille (U2-D18), puis la page place la question. Son verdict paraît
+  // à la fin du bloc, où étaient les noms, ou sous la carte : trop haut pour l'écran, il s'y montre.
+  // Le même repère reposé par le hasard n'a pas de verdict : sa question arrive, et montre son haut.
+  const question = `${point.id}:${mode}`;
+  const carte = useDessinDansLEcran(question, mode === 'benennen' ? PART_A_LIRE : PART_A_TOUCHER);
+  const bloc = useBlocDeQuestion(question, `${repondue}`, repondue ? 'fin' : 'haut');
 
   const verdict = repondue && (
     <>
@@ -116,9 +122,9 @@ export function QuestionDeSchema(props: {
   if (mode === 'benennen') {
     return (
       <>
-        <div class="bloc-question" ref={bloc}>
+        <div class="bloc-question schema a-nommer" ref={bloc}>
           {rebelle === true && <MarqueDeRebelle bloc />}
-          <div class="card">
+          <div class="card" ref={carte}>
             <DessinSchema
               schema={schema}
               cible={repondue ? undefined : tache.cible}
@@ -145,9 +151,9 @@ export function QuestionDeSchema(props: {
   }
   return (
     <>
-      <div class="bloc-question" ref={bloc}>
+      <div class="bloc-question schema" ref={bloc}>
         {rebelle === true && <MarqueDeRebelle bloc />}
-        <div class="card">
+        <div class="card" ref={carte}>
           <p>
             {enGras(t.schemas_tippe_auf, { terme: point.terme })}{' '}
             <span class="muted">({point.sens})</span>

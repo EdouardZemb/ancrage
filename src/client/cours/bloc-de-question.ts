@@ -11,7 +11,7 @@ import { PLACE_DE_LA_BARRE } from './composants-cours.js';
 import { useCours } from './contexte-cours.js';
 
 /** L'écran tactile sans souris : la règle sous laquelle la feuille de style fixe la barre. */
-const ECRAN_TACTILE = '(hover: none) and (pointer: coarse)';
+export const ECRAN_TACTILE = '(hover: none) and (pointer: coarse)';
 
 /**
  * Le temps pendant lequel la page suit le bloc après un moment neuf, et celui pendant lequel un
@@ -26,16 +26,25 @@ export interface Etendue {
 }
 
 /**
- * De combien la page défile pour que `bloc` tienne dans `place` : rien s'il ne dépasse pas sous
- * elle ; sinon juste assez, au pixel du dessus, sans que son haut passe au-dessus de celui de la
- * place. Un bloc plus haut que la place y montre donc son haut. Si ce haut est déjà sorti par le
- * haut, la page ne revient à lui qu'à l'`arrivee` de la question : plus tard, elle reste où la
- * personne l'a mise.
+ * Ce qu'un bloc plus haut que la place montre d'elle. `haut`, à l'arrivée de la question : son
+ * haut, où la lecture commence, et la page y revient s'il est sorti par le haut. Ensuite, par
+ * défaut, `en-place` : son haut encore, sans que la page remonte jamais. Ou `fin`, pour une
+ * question dont le verdict paraît à la fin du bloc et ne se lit nulle part ailleurs (un schéma) :
+ * la page va jusqu'à sa fin.
  */
-export function defilementDuBloc(bloc: Etendue, place: Etendue, arrivee: boolean): number {
+export type Montre = 'haut' | 'en-place' | 'fin';
+
+/**
+ * De combien la page défile pour que `bloc` tienne dans `place` : rien s'il ne dépasse pas sous
+ * elle ; sinon juste assez, au pixel du dessus, pour que sa fin vienne au bas de la place. Un bloc
+ * plus haut que la place n'y tient pas : `montre` dit ce qu'il en montre.
+ */
+export function defilementDuBloc(bloc: Etendue, place: Etendue, montre: Montre): number {
   if (bloc.bas <= place.bas) return 0;
-  const defilement = Math.min(Math.ceil(bloc.bas - place.bas), Math.floor(bloc.haut - place.haut));
-  return arrivee ? defilement : Math.max(0, defilement);
+  const jusquALaFin = Math.ceil(bloc.bas - place.bas);
+  if (montre === 'fin') return jusquALaFin;
+  const jusquAuHaut = Math.min(jusquALaFin, Math.floor(bloc.haut - place.haut));
+  return montre === 'haut' ? jusquAuHaut : Math.max(0, jusquAuHaut);
 }
 
 /** Ce que le bloc porte sans que cela compte dans son étendue. */
@@ -47,7 +56,7 @@ const HORS_DE_L_ETENDUE = '.barre-reponse, .hors-ecran';
  * ni l'annonce d'un lecteur d'écran, hors du flux : dans une grille, elle se mesure en haut de la
  * grille, loin de la question.
  */
-function etendueDe(bloc: HTMLElement): Etendue | undefined {
+export function etendueDe(bloc: HTMLElement): Etendue | undefined {
   let etendue: Etendue | undefined;
   for (const enfant of bloc.children) {
     if (enfant.matches(HORS_DE_L_ETENDUE)) continue;
@@ -71,7 +80,7 @@ function pixels(valeur: string): number {
  * La place d'une question dans l'écran : sous la marge de défilement du haut de la page, que pose
  * le relais du staging pour sa bande fixe, et au-dessus de la place gardée à la barre de réponse.
  */
-function placeDansLEcran(): Etendue {
+export function placeDansLEcran(): Etendue {
   const racine = document.documentElement;
   return {
     haut: pixels(getComputedStyle(racine).getPropertyValue('scroll-padding-top')),
@@ -85,7 +94,9 @@ function placeDansLEcran(): Etendue {
  * paraît) et quand l'encart des nouveautés se referme, la page défile si le bloc dépasse sous la
  * barre ou sous l'écran. Elle suit encore le bloc pendant 400 ms : ce qui se charge après coup
  * au-dessus de lui le pousse de quelques pixels. Sans écran tactile, rien ne bouge ; sous l'encart
- * des nouveautés non plus (U2-D3).
+ * des nouveautés non plus (U2-D3). La première fois que la page place une question, elle arrive,
+ * l'encart refermé compris ; `ensuite` dit ce qu'un bloc trop haut montre aux moments suivants,
+ * et peut dépendre de l'état : un schéma reposé sans réponse y arrive de nouveau.
  *
  * À appeler par le composant qui rend aussi la barre : ses effets passent après ceux de ses
  * enfants, donc après la lecture de la hauteur de la barre (U2-D14). C'est la page qui défile,
@@ -95,6 +106,7 @@ function placeDansLEcran(): Etendue {
 export function useBlocDeQuestion(
   question: string,
   etat: string,
+  ensuite: Montre = 'en-place',
 ): RefObject<HTMLDivElement | null> {
   const bloc = useRef<HTMLDivElement>(null);
   /** La dernière question placée : une autre arrive, la même change d'état. */
@@ -105,7 +117,7 @@ export function useBlocDeQuestion(
     const element = bloc.current;
     if (element === null || encartOuvert) return;
     if (!window.matchMedia(ECRAN_TACTILE).matches) return;
-    const arrivee = placee.current !== question;
+    const montre = placee.current === question ? ensuite : 'haut';
     placee.current = question;
     let marque: ReturnType<typeof setTimeout> | undefined;
     const retirerLaMarque = () => {
@@ -115,7 +127,7 @@ export function useBlocDeQuestion(
     const placer = () => {
       const etendue = etendueDe(element);
       if (etendue === undefined) return;
-      const defilement = defilementDuBloc(etendue, placeDansLEcran(), arrivee);
+      const defilement = defilementDuBloc(etendue, placeDansLEcran(), montre);
       if (defilement === 0) return;
       window.scrollTo(0, window.scrollY + defilement);
       clearTimeout(marque);
@@ -132,6 +144,6 @@ export function useBlocDeQuestion(
       clearTimeout(suivi);
       retirerLaMarque();
     };
-  }, [question, etat, encartOuvert]);
+  }, [question, etat, ensuite, encartOuvert]);
   return bloc;
 }

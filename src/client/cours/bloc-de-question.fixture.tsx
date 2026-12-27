@@ -26,16 +26,37 @@ export function ecranOuToutDepasse(): Mock {
   const defiler = vi.fn();
   vi.stubGlobal('matchMedia', () => ({ matches: true }));
   vi.stubGlobal('scrollTo', defiler);
-  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
+  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue({
     top: 100,
     bottom: 5000,
     height: 4900,
+    width: 300,
   } as DOMRect);
   onTestFinished(() => {
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });
   return defiler;
+}
+
+/** Le même écran, où tout bloc tient désormais : plus rien ne dépasse, plus rien ne rétrécit. */
+export function ecranOuToutTient(): void {
+  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue({
+    top: 100,
+    bottom: 200,
+    height: 100,
+    width: 300,
+  } as DOMRect);
+}
+
+/** Le même écran, où la page a suivi la fin d'un bloc trop haut : son haut est sorti de 50 px. */
+export function ecranOuLeHautEstSorti(): void {
+  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue({
+    top: -50,
+    bottom: 5000,
+    height: 5050,
+    width: 300,
+  } as DOMRect);
 }
 
 /** Rend `question` dans le cours, et la fonction qui la remplace par une autre sans la remonter. */

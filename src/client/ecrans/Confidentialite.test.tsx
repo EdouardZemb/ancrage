@@ -83,6 +83,19 @@ describe('Confidentialite', () => {
     ).toBe('false');
   });
 
+  it('notice_la_langue_choisie_a_la_classe_de_l_autre', () => {
+    // U2-D11 : la langue affichée ne change ni de police ni de taille ; `aria-pressed` la dit.
+    afficher('de');
+    const classes = () =>
+      within(screen.getByRole('group', { name: textes.de.langue_choix }))
+        .getAllByRole('button')
+        .map((b) => `${b.className} ${b.getAttribute('aria-pressed')}`);
+    expect(classes()).toEqual(['accole true', 'accole false']);
+
+    fireEvent.click(screen.getByRole('button', { name: textes.de.langue_fr }));
+    expect(classes()).toEqual(['accole false', 'accole true']);
+  });
+
   it('notice_bascule_de_langue', async () => {
     afficher('de');
     expect(

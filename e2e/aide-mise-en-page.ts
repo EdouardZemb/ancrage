@@ -20,6 +20,49 @@ export async function sansDefilementHorizontal(page: Page): Promise<void> {
 }
 
 /**
+ * Un groupe d'options (la langue, l'apparence, U2-D11), à 360 puis à 320 px de large : ses boutons
+ * sont sur une ligne, tous à la même police et à la même taille, l'option choisie comme les autres,
+ * aucun nom ne déborde de son bouton, et rien ne dépasse l'écran. La fenêtre reprend sa taille
+ * ensuite.
+ */
+export async function optionsSurUneLigne(page: Page, legende: string): Promise<void> {
+  const fenetre = page.viewportSize();
+  if (fenetre === null) throw new Error('la page n’a pas de fenêtre');
+  const boutons = page.getByRole('group', { name: legende }).getByRole('button');
+  for (const width of [360, 320]) {
+    await page.setViewportSize({ width, height: fenetre.height });
+    const mesures = await boutons.evaluateAll((elements) =>
+      elements.map((element) => {
+        const { fontFamily, fontSize, fontWeight } = getComputedStyle(element);
+        return {
+          haut: Math.round(element.getBoundingClientRect().top),
+          police: `${fontWeight} ${fontSize} ${fontFamily}`,
+          choisie: element.getAttribute('aria-pressed') === 'true',
+          deborde: element.scrollWidth > element.clientWidth,
+        };
+      }),
+    );
+    test.info().annotations.push({
+      type: `options « ${legende} » à ${width} px`,
+      description: JSON.stringify(mesures),
+    });
+    expect(mesures.length, 'des options').toBeGreaterThan(1);
+    expect(
+      mesures.filter(({ choisie }) => choisie),
+      'une option choisie',
+    ).toHaveLength(1);
+    expect(new Set(mesures.map(({ haut }) => haut)).size, 'une seule ligne').toBe(1);
+    expect(new Set(mesures.map(({ police }) => police)).size, 'une seule police').toBe(1);
+    expect(
+      mesures.filter(({ deborde }) => deborde),
+      'aucun nom ne déborde',
+    ).toEqual([]);
+    await sansDefilementHorizontal(page);
+  }
+  await page.setViewportSize(fenetre);
+}
+
+/**
  * Un bloc (l'aide d'une carte, l'explication d'une question) est dans l'écran, avec le bouton qui le
  * suit : son bord droit tient dans la largeur, rien ne défile à l'horizontale, son bas est entre 0 et
  * la hauteur de l'écran, et le bas du bouton est dans la hauteur. La borne basse est nécessaire : un

@@ -4,7 +4,7 @@
  * suppression du compte en cours est une séance retenue, qu'un rechargement couperait. Le reste de
  * l'écran est éprouvé dans l'application entière (`App.test.tsx`).
  */
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/preact';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/preact';
 import { afterEach, expect, it, vi } from 'vitest';
 import { appeler, ErreurApi, type Moi } from '../api.js';
 import { contexteAppDeTest, rendreDansLApp } from '../contexte.fixture.js';
@@ -90,6 +90,24 @@ it('compte_apparence_choisie_tout_de_suite', () => {
 
   fireEvent.click(bouton(t.apparence_telephone));
   expect(document.documentElement.dataset.theme).toBeUndefined();
+});
+
+it('compte_l_option_choisie_a_la_classe_des_autres', () => {
+  // U2-D11 : choisir une langue ou une apparence ne change ni la police ni la taille de l'option.
+  // Seul `aria-pressed` la distingue, et la feuille de style la marque d'après lui.
+  rendreDansLApp(<Compte />, contexteAppDeTest({ moi: MOI }));
+  const classes = (legende: string) =>
+    within(screen.getByRole('group', { name: legende }))
+      .getAllByRole('button')
+      .map((b) => `${b.className} ${b.getAttribute('aria-pressed')}`);
+  expect(classes(t.langue_interface)).toEqual(['accole false', 'accole true']);
+  expect(classes(t.apparence)).toEqual(['accole false', 'accole false', 'accole true']);
+
+  fireEvent.click(screen.getByRole('button', { name: t.apparence_dark }));
+  expect(classes(t.apparence)).toEqual(['accole false', 'accole true', 'accole false']);
+
+  // Le réglage est celui de l'appareil : le test le rend comme il l'a trouvé.
+  fireEvent.click(screen.getByRole('button', { name: t.apparence_telephone }));
 });
 
 it('compte_dit_au_proprietaire_combien_d_erreurs_sont_signalees', async () => {

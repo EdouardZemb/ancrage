@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, it } from 'vitest';
+import { BORD_ESTOMPE } from './cours/barre-d-onglets.js';
 
 const DOSSIER = dirname(fileURLToPath(import.meta.url));
 const PAGE = readFileSync(join(DOSSIER, 'index.html'), 'utf8');
@@ -36,4 +37,47 @@ it('un_lien_ecrit_comme_un_bouton_ne_recoit_pas_de_hauteur_a_lui', () => {
   expect(regle).toContain('padding: 2px;');
   expect(regle).not.toContain('height');
   expect(STYLES).toContain('.verdict > .linkbtn {\n  min-height: 2.75rem;\n}');
+});
+
+/** Les déclarations d'une règle, sans les retours à la ligne du formateur. */
+function declarations(selecteur: string): string[] {
+  const debut = STYLES.indexOf(`\n${selecteur} {\n`);
+  expect(debut, selecteur).toBeGreaterThan(-1);
+  return STYLES.slice(STYLES.indexOf('{', debut) + 1, STYLES.indexOf('\n}', debut))
+    .split(';')
+    .map((declaration) =>
+      declaration.replace(/\s+/g, ' ').replace(/\( /g, '(').replace(/ \)/g, ')').trim(),
+    )
+    .filter((declaration) => declaration !== '');
+}
+
+const BORD_FIN = `#000 calc(100% - ${BORD_ESTOMPE}px), transparent`;
+const BORD_DEBUT = `transparent, #000 ${BORD_ESTOMPE}px`;
+
+// Le bord estompé de la barre d'onglets (U2-D24) : le masque a la largeur que compte le défilement
+// qui arrête l'onglet choisi avant lui. Son préfixe d'abord : la règle sans préfixe gagne là où le
+// navigateur la connaît.
+it.each([
+  ['fin', BORD_FIN],
+  ['debut', BORD_DEBUT],
+  ['debut fin', `${BORD_DEBUT}, ${BORD_FIN}`],
+])(
+  'le_masque_du_bord_%s_de_la_barre_d_onglets_a_la_largeur_que_compte_son_defilement',
+  (etat, degrade) => {
+    expect(declarations(`.tabs[data-estompe="${etat}"]`)).toStrictEqual([
+      `-webkit-mask-image: linear-gradient(to right, ${degrade})`,
+      `mask-image: linear-gradient(to right, ${degrade})`,
+    ]);
+  },
+);
+
+it('pendant_le_focus_du_clavier_la_barre_d_onglets_n_a_plus_de_masque', () => {
+  expect(declarations('.tabs:has(:focus-visible)')).toStrictEqual([
+    '-webkit-mask-image: none',
+    'mask-image: none',
+  ]);
+  // Elle vient après les masques, de même poids qu'elle : c'est elle qui gagne.
+  expect(STYLES.indexOf('.tabs:has(:focus-visible) {')).toBeGreaterThan(
+    STYLES.indexOf('.tabs[data-estompe="debut fin"] {'),
+  );
 });

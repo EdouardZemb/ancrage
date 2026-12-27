@@ -782,6 +782,44 @@ body.dans-un-cours .retour-cours::after,
   overflow-x: auto;
 }
 
+/*
+ * Tant que des onglets restent hors de vue d'un côté, la barre s'y estompe sur 24 px : son bord dit
+ * qu'elle continue (U2-D24). `barre-d-onglets.ts` écrit l'état, et compte la même largeur pour
+ * arrêter l'onglet choisi avant le bord. Le préfixe est pour les Safari d'avant 15.4.
+ */
+.tabs[data-estompe="fin"] {
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
+}
+
+.tabs[data-estompe="debut"] {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 24px);
+  mask-image: linear-gradient(to right, transparent, #000 24px);
+}
+
+.tabs[data-estompe="debut fin"] {
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 24px,
+    #000 calc(100% - 24px),
+    transparent
+  );
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 24px,
+    #000 calc(100% - 24px),
+    transparent
+  );
+}
+
+/* Pendant qu'un onglet a le focus du clavier, rien ne s'estompe : son anneau se voit entier. */
+.tabs:has(:focus-visible) {
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
 .tabs button {
   font: 700 0.92rem var(--f-display);
   font-stretch: 105%;

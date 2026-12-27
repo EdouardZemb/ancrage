@@ -342,15 +342,15 @@ Plan maître : `.claude/plans/2026-12-27-lot-u2.md`
 
 ### Tâche 6 : des options à la même police, dans le compte et la notice (U2-D11)
 
-- [ ] Tests d'abord, dans `src/client/ecrans/Compte.test.tsx` et `Confidentialite.test.tsx` : l'option
+- [x] Tests d'abord, dans `src/client/ecrans/Compte.test.tsx` et `Confidentialite.test.tsx` : l'option
       choisie et les autres portent la même classe, et `aria-pressed` dit le choix ; le fond de
       l'option choisie est dans `src/client/contrastes.test.ts`.
-- [ ] Le code, dans `Compte.tsx`, `CompteApparence.tsx`, `Confidentialite.tsx` et `styles.css`, sous
+- [x] Le code, dans `Compte.tsx`, `CompteApparence.tsx`, `Confidentialite.tsx` et `styles.css`, sous
       une classe neuve.
-- [ ] Bout en bout, à 360 et à 320 px, en français et en allemand : les options de l'apparence sont
+- [x] Bout en bout, à 360 et à 320 px, en français et en allemand : les options de l'apparence sont
       sur une ligne, à la même police et à la même taille, choisies ou non, sans défilement de côté ;
       l'invitation garde ses boutons radio.
-- [ ] `lint`, `types`, `duplication`, `test`, `build`, `e2e`, `e2e:mise-a-jour`.
+- [x] `lint`, `types`, `duplication`, `test`, `build`, `e2e`, `e2e:mise-a-jour`.
 - [ ] Relire le diff contre le septième critère de la tranche A, le second critère ajouté, et U2-D11,
       par une autre session ; corriger ; la CI verte, puis la fusion.
 

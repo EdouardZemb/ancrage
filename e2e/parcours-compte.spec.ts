@@ -70,6 +70,7 @@ import {
   barreDOngletsALaMemePlace,
   enTeteDuCoursEnUneLigne,
   etatEnAttenteVisible,
+  optionsSurUneLigne,
   sansDefilementHorizontal,
 } from './aide-mise-en-page.js';
 import { ajouterAuthentificateur } from './aide-webauthn.js';
@@ -653,6 +654,9 @@ parcours('invitation_passkey_reconnexion_et_lien_de_secours', async ({ telephone
     await expect(titre(proprietaire, `${fr.bonjour} ${PROPRIETAIRE}`)).toBeVisible();
     await expect(proprietaire.getByRole('link', { name: fr.admin_lien })).toBeVisible();
     await sansDefilementHorizontal(proprietaire);
+    // En français, la langue la plus longue : les options tiennent sur une ligne (U2-D11).
+    await optionsSurUneLigne(proprietaire, fr.langue_interface);
+    await optionsSurUneLigne(proprietaire, fr.apparence);
   });
 
   let invitation = '';
@@ -714,6 +718,8 @@ parcours('invitation_passkey_reconnexion_et_lien_de_secours', async ({ telephone
     await expect(cours(lernende)).toHaveText([COURS]);
     await expect(lernende.getByRole('link', { name: de.admin_lien })).toHaveCount(0);
     await sansDefilementHorizontal(lernende);
+    await optionsSurUneLigne(lernende, de.langue_interface);
+    await optionsSurUneLigne(lernende, de.apparence);
   });
 
   await parcours.step('4. elle se déconnecte, puis se reconnecte par passkey', async () => {
@@ -952,6 +958,7 @@ parcours('invitation_passkey_reconnexion_et_lien_de_secours', async ({ telephone
       'true',
     );
     await sansDefilementHorizontal(visiteuse);
+    await optionsSurUneLigne(visiteuse, de.langue_choix);
 
     // La bascule change le texte et sa langue, puis le rend.
     await visiteuse.getByRole('button', { name: de.langue_fr }).click();

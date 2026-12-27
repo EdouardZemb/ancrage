@@ -356,9 +356,10 @@ cette adresse mène à l'aperçu. Il ne s'ajoute ni clé de manifeste ni route d
 manifeste, du journal et du jour (invariant 5). L'écran porte d'abord le compte à rebours, puis une
 ligne par étape, dans l'ordre du planning : son rang, son titre (un texte du cours), le jour où elle
 s'ouvre, son avancement, son état et, pour une étape dépassée, un retard. Un cours qui a déjà un
-planning reçoit l'onglet dès la version qui le livre. Il s'ouvre sur l'étape en cours, et chaque
-étape qui a des cartes porte « Lernen », qui mène à Karteikarten, sur le premier de ses chapitres où
-il reste une carte neuve.
+planning reçoit l'onglet dès la version qui le livre. Il s'ouvre sur l'étape en cours, et toute la
+ligne d'une étape qui a des cartes mène à Karteikarten, sur le premier de ses chapitres où il reste
+une carte neuve : l'étape en cours l'écrit « Lernen », les autres le portent en nom de leur signe.
+Quand l'ouverture a fait défiler la page, l'étape en cours offre le retour en haut.
 
 - **L'état** : « sûre » si l'étape a au moins un élément et que tous sont en boîte 4 ou 5, même
   avant son ouverture ; sinon « à venir » si elle s'ouvre après aujourd'hui ; sinon « ouverte ». Les

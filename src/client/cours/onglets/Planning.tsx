@@ -67,8 +67,12 @@ function LigneDEtape(props: { etape: EtapeDuSemestre; rang: number; retourEnHaut
       : undefined,
   ].filter((morceau) => morceau !== undefined);
   const lernen = formater(t.planning_lernen, { etape: etape.etape.titre });
+  // Une étape à cartes s'ouvre par le signe à côté de son texte ; en cours, par son bouton plein.
+  const signe = chapitre !== undefined && !etape.enCours;
+  const plein = chapitre !== undefined && etape.enCours;
   return (
-    <li class="chap" aria-current={etape.enCours ? 'step' : undefined}>
+    // Sans signe à côté de lui, le texte prend toute la largeur de la ligne (`entiere`).
+    <li class={signe ? 'chap' : 'chap entiere'} aria-current={etape.enCours ? 'step' : undefined}>
       <span class="num">{rang}</span>
       <span class="title">
         {etape.etape.titre}
@@ -97,29 +101,33 @@ function LigneDEtape(props: { etape: EtapeDuSemestre; rang: number; retourEnHaut
           </>
         )}
       </span>
-      {chapitre !== undefined && !etape.enCours && (
-        <Ouvrir nom={lernen} ouvrir={() => ouvrirLesCartes(chapitre)} />
-      )}
+      {signe && <Ouvrir nom={lernen} ouvrir={() => ouvrirLesCartes(chapitre)} />}
       <span class="etat">
         {etape.enCours && <span class="pill jetzt">{t.planning_jetzt}</span>}
         <span class={`pill ${CLASSE_D_ETAT[etape.etat]}`}>{libelles[etape.etat]}</span>
-        {chapitre !== undefined && etape.enCours && (
-          <Ouvrir
-            nom={lernen}
-            mot={t.apercu_lernen}
-            plein={true}
-            ouvrir={() => ouvrirLesCartes(chapitre)}
-          />
-        )}
-        {retourEnHaut && (
-          <button
-            type="button"
-            class="ghost haut"
-            aria-label={t.planning_nach_oben}
-            onClick={retournerEnHaut}
-          >
-            <span aria-hidden="true">↑</span>
-          </button>
+        {/* Les gestes de l'étape en cours, groupés : ils passent ensemble à la ligne. Le groupe
+            n'est pas positionné : la zone du bouton plein se mesure à la ligne. */}
+        {(plein || retourEnHaut) && (
+          <span class="gestes">
+            {plein && (
+              <Ouvrir
+                nom={lernen}
+                mot={t.apercu_lernen}
+                plein={true}
+                ouvrir={() => ouvrirLesCartes(chapitre)}
+              />
+            )}
+            {retourEnHaut && (
+              <button
+                type="button"
+                class="ghost haut"
+                aria-label={t.planning_nach_oben}
+                onClick={retournerEnHaut}
+              >
+                <span aria-hidden="true">↑</span>
+              </button>
+            )}
+          </span>
         )}
       </span>
       {etape.total > 0 && <Barre boites={etape.boites} total={etape.total} />}

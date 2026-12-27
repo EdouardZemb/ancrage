@@ -291,8 +291,8 @@ Plan maître : `.claude/plans/2026-12-27-lot-u2.md`
       pastilles dessous, la césure retirée, le bouton vers le haut et son texte dans les deux langues.
 - [x] Bout en bout, à 360 et à 320 px, en allemand et en français : sous `overflow-wrap: normal`,
       aucun titre d'étape ne déborde ; le titre d'une étape a au moins 230 px à 360 px
-      (`TITRE_MINIMAL` de `e2e/mise-a-jour/seance-du-jour.spec.ts`) ; le bouton ramène `scrollY` à
-      zéro, et le focus à la barre d'onglets ; dans l'onglet, au plus un bouton plein.
+      (`TITRE_DU_PLAN` de `e2e/aide-cours.ts`, qui remplace `TITRE_MINIMAL`) ; le bouton ramène
+      `scrollY` à zéro, et le focus à la barre d'onglets ; dans l'onglet, au plus un bouton plein.
 - [x] Mesurer à l'atelier, sur un cours d'une vingtaine d'étapes : la largeur du texte, la hauteur de
       la page, et les titres, à 360 et à 320 px. Les chiffres vont dans la PR.
 - [x] `lint`, `types`, `duplication`, `test`, `build`, `e2e`, `e2e:mise-a-jour`.

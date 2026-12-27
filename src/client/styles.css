@@ -1525,7 +1525,8 @@ p.muted > .linkbtn {
 /*
  * Les pastilles d'une étape du Lernplan, sous son texte, sur une ligne (U2-D8) : « Jetzt », puis
  * son état. Le texte garde ainsi la largeur de la ligne, et son titre passe à la ligne entre deux
- * mots, sans césure. À droite, pour l'étape en cours : son bouton plein, puis le retour en haut.
+ * mots, sans césure. À droite, pour l'étape en cours, ses gestes : son bouton plein, puis le retour
+ * en haut ; faute de place, ils passent ensemble sur une seconde ligne, à droite.
  */
 .chap .etat {
   grid-column: 2 / 4;
@@ -1547,10 +1548,16 @@ p.muted > .linkbtn {
   padding: 0;
 }
 
-/* Le premier bouton de la ligne des pastilles part à droite, l'autre le suit. */
-.chap .etat .ouvre,
-.chap .etat .pill + .haut {
+/* Le groupe n'est pas positionné : la zone du bouton plein se mesure à la ligne, pas à lui. */
+.chap .etat .gestes {
+  display: flex;
+  gap: 6px;
   margin-left: auto;
+}
+
+/* Une étape sans signe à côté de son texte : il prend aussi la colonne du signe. */
+.chap.entiere .title {
+  grid-column: 2 / 4;
 }
 
 /* Un morceau d'une ligne faite de morceaux séparés par « · » (une étape du plan, la ligne du

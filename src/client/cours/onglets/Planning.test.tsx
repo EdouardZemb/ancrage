@@ -278,10 +278,17 @@ describe('Planning', () => {
       expect(rangee.querySelectorAll('.etat .pill').length).toBeGreaterThan(0);
       expect(rangee.querySelector('.title .pill')).toBeNull();
     }
-    // L'étape en cours : son bouton plein est sur la ligne des pastilles, le signe des autres à
-    // côté du texte.
-    expect(ligne('Woche 2').querySelector('.etat > .small-btn.ouvre')).toBeTruthy();
+    // L'étape en cours : son bouton plein est sur la ligne des pastilles, dans le groupe de ses
+    // gestes ; le signe des autres est à côté du texte.
+    expect(ligne('Woche 2').querySelector('.etat > .gestes > .small-btn.ouvre')).toBeTruthy();
     expect(ligne('Woche 1').querySelector(':scope > .ouvre')).toBeTruthy();
+    expect(ligne('Woche 1').querySelector('.gestes')).toBeNull();
+    // Sans signe à côté de lui, le texte prend toute la largeur : l'étape en cours, la révision.
+    expect(lignes().map((rangee) => rangee.className)).toEqual([
+      'chap',
+      'chap entiere',
+      'chap entiere',
+    ]);
     expect([...ligne('Woche 2').children].at(-1)?.className).toBe('bar');
   });
 
@@ -334,6 +341,9 @@ describe('Planning', () => {
       const retour = within(ligne('Woche 2')).getByRole('button', { name: t.planning_nach_oben });
       expect(screen.getAllByRole('button', { name: t.planning_nach_oben })).toHaveLength(1);
       expect(retour.className).toBe('ghost haut');
+      // Avec le bouton plein, dans le groupe des gestes : ils passent ensemble à la ligne.
+      expect(retour.parentElement?.className).toBe('gestes');
+      expect(retour.previousElementSibling?.className).toBe('small-btn ouvre');
       // Après le bouton d'ouverture de la ligne, pour le clavier.
       expect(
         within(ligne('Woche 2'))

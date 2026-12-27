@@ -211,27 +211,29 @@ export function Avancement(props: { faits: number; total: number }) {
  * Le bouton d'ouverture d'une ligne de liste (U2-D4) : un signe « › », au nom que portait le bouton
  * plein, et dont la zone à toucher couvre toute la ligne (`.ouvre::after`, dans `styles.css`). Avec
  * `plein`, c'est le bouton de la suite de l'écran, écrit avec son mot (U2-D5) : la ligne n'en porte
- * pas un second. Éteint, il n'ouvre rien, et sa ligne non plus.
+ * pas un second. Ce mot est son nom, ou `mot` quand le nom en dit plus (« Lernen », pour « Lernen: »
+ * suivi du titre de l'étape). Éteint, il n'ouvre rien, et sa ligne non plus.
  */
 export function Ouvrir(props: {
   nom: string;
   ouvrir(): void;
   plein?: boolean;
+  mot?: string;
   eteint?: boolean;
   /** Le `ref` du bouton, pour lui rendre le focus au retour de ce qu'il a ouvert. */
   repere?: typeof focaliser;
 }) {
-  const { nom, ouvrir, plein = false, eteint = false, repere } = props;
+  const { nom, ouvrir, plein = false, mot, eteint = false, repere } = props;
   return (
     <button
       type="button"
       class={plein ? 'small-btn ouvre' : 'ouvre'}
-      aria-label={plein ? undefined : nom}
+      aria-label={plein && mot === undefined ? undefined : nom}
       disabled={eteint}
       ref={repere}
       onClick={ouvrir}
     >
-      {plein ? nom : <span aria-hidden="true">›</span>}
+      {plein ? (mot ?? nom) : <span aria-hidden="true">›</span>}
     </button>
   );
 }

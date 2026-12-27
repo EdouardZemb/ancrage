@@ -8,8 +8,8 @@
  * sert qu'une fois, et la suite principale le consomme pour son parcours de compte. Ici, le test
  * lance son propre serveur, sur sa propre base, et sert la version A.
  *
- * Puis, cinq jours plus tard, le Lernplan dit les étapes de l'exemple et leur état, et la ligne de
- * l'étape en cours tient à 360 px.
+ * Puis, cinq jours plus tard, le Lernplan dit les étapes de l'exemple et leur état ; à 360 puis à
+ * 320 px, le texte d'une étape a la largeur de la ligne, et l'étape en cours ramène en haut (U2).
  */
 import { expect, type Page } from '@playwright/test';
 import { formater, TEXTES_COURS } from '../../src/client/cours/textes-cours.js';
@@ -18,6 +18,7 @@ import { jourAffiche } from '../../src/domaine/seances/semestre.js';
 import {
   compteDeHeute,
   type GenreDeHeute,
+  lePlanEstLisible,
   ouvrirOnglet,
   repondreALaTete,
   resultatDeHeute,
@@ -68,9 +69,6 @@ const ETAPES_DE_L_EXEMPLE = [
 ];
 /** Les jours entre deux ouvertures d'un planning relatif. */
 const JOURS_PAR_SEMAINE = 7;
-/** La largeur d'un petit téléphone, et la plus petite largeur du titre d'une étape qu'on admet. */
-const LARGEUR_ETROITE = 360;
-const TITRE_MINIMAL = 120;
 
 /** Un jour local `AAAA-MM-JJ`, comme celui que l'onglet lit sur l'horloge. */
 function jourLocal(date: Date): string {
@@ -296,30 +294,10 @@ test('la_seance_du_jour_mele_les_types', async ({ page }) => {
     await expect(lignes.nth(3).locator('.meta')).toContainText(deCours.planning_revision);
   });
 
-  // Dernière étape : la fenêtre réduite ne sert à rien d'autre. Une étape ajoutée après elle
-  // hériterait de 360 px et remettrait d'abord la largeur du Pixel 7.
-  await test.step('8. à 360 px, l’étape en cours tient et garde son titre', async () => {
-    const hauteur = page.viewportSize()?.height ?? 915;
-    await page.setViewportSize({ width: LARGEUR_ETROITE, height: hauteur });
-    const ligne = page.locator('.cours ol.chapters li.chap[aria-current="step"]');
-    await expect(ligne).toBeVisible();
-    const boite = await ligne.boundingBox();
-    const titre = await ligne.locator('.title').boundingBox();
-    const contenu = await ligne.evaluate((li) => ({
-      defile: li.scrollWidth,
-      visible: li.clientWidth,
-    }));
-    expect(boite, 'la ligne').not.toBeNull();
-    expect(titre, 'son titre').not.toBeNull();
-    // Les mesures, pour la revue si l'une échoue.
-    test.info().annotations.push({
-      type: 'mesures à 360 px',
-      description: JSON.stringify({ ligne: boite, titre, contenu }),
-    });
-    expect((boite?.x ?? 0) + (boite?.width ?? 0), 'bord droit de la ligne').toBeLessThanOrEqual(
-      LARGEUR_ETROITE,
-    );
-    expect(contenu.defile, 'la ligne ne déborde pas').toBeLessThanOrEqual(contenu.visible);
-    expect(titre?.width ?? 0, 'largeur du titre').toBeGreaterThanOrEqual(TITRE_MINIMAL);
+  await test.step('8. à 360 puis à 320 px, le plan est lisible, et ramène en haut', async () => {
+    // Le titre a la largeur de la ligne, les pastilles dessous, un bouton plein au plus (U2).
+    await lePlanEstLisible(page, deCours);
+    const enCours = page.locator('.cours ol.chapters li.chap[aria-current="step"]');
+    await expect(enCours.locator('.small-btn.ouvre')).toHaveText(deCours.apercu_lernen);
   });
 });

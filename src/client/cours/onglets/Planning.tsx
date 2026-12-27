@@ -7,12 +7,17 @@
  * L'écran s'ouvre sur l'étape en cours, et « Lernen » ouvre les cartes d'une étape (M13-D2). Une
  * étape déjà dépassée quand la personne a commencé ne chiffre pas son retard (M13-D3).
  *
+ * Toute la ligne d'une étape à cartes ouvre (U2-D4) : par un signe à côté de son texte, ou, pour
+ * l'étape en cours, par le seul bouton plein de l'écran (U2-D5). Le texte a la largeur de la ligne,
+ * les pastilles dessous (U2-D8). Quand l'ouverture a fait défiler la page, l'étape en cours offre le
+ * retour en haut (U2-D9).
+ *
  * L'étape en cours porte `aria-current="step"` et « Jetzt ». L'état se dit en toutes lettres, pas
  * par la seule couleur. Ni pourcentage, ni rouge : rien n'est bloqué, et « Heute » reste
  * l'entrée de la séance. Les titres des étapes sont des textes du cours servi (invariant 3).
  */
 import { Fragment } from 'preact';
-import { useLayoutEffect, useMemo, useRef } from 'preact/hooks';
+import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { posablesDuCours } from '../../../domaine/seances/heute.js';
 import { joursAvantExamen } from '../../../domaine/seances/planning.js';
 import {
@@ -21,7 +26,7 @@ import {
   etapesDuSemestre,
   modulesDesPosables,
 } from '../../../domaine/seances/semestre.js';
-import { Barre, ligneDExamen } from '../composants-cours.js';
+import { Barre, ligneDExamen, Ouvrir } from '../composants-cours.js';
 import { useCours } from '../contexte-cours.js';
 import { useOuvrirLesCartes } from '../ouvrir-les-cartes.js';
 import { usePlanningDuCours } from '../planning-du-cours.js';
@@ -33,8 +38,19 @@ import { formater, formatsDuCours } from '../textes-cours.js';
  */
 const CLASSE_D_ETAT = { 'a-venir': 'unit', ouverte: 'frei', sure: 'ok' } as const;
 
-function LigneDEtape(props: { etape: EtapeDuSemestre; rang: number }) {
-  const { etape, rang } = props;
+/**
+ * Ramène la page en haut, où est la barre d'onglets, et donne le focus à l'onglet choisi : le
+ * clavier repart de là (U2-D9). Le focus ne fait pas défiler : la page est déjà en haut.
+ */
+function retournerEnHaut(): void {
+  window.scrollTo(0, 0);
+  document
+    .querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')
+    ?.focus({ preventScroll: true });
+}
+
+function LigneDEtape(props: { etape: EtapeDuSemestre; rang: number; retourEnHaut: boolean }) {
+  const { etape, rang, retourEnHaut } = props;
   const { cours, t, etats, preferences } = useCours();
   const ouvrirLesCartes = useOuvrirLesCartes();
   const chapitre = chapitreDeLEtape(cours, etape.etape, etats, preferences.cartes.sens);
@@ -50,6 +66,7 @@ function LigneDEtape(props: { etape: EtapeDuSemestre; rang: number }) {
       ? formater(t.planning_sicher, { sures: etape.sures, total: etape.total })
       : undefined,
   ].filter((morceau) => morceau !== undefined);
+  const lernen = formater(t.planning_lernen, { etape: etape.etape.titre });
   return (
     <li class="chap" aria-current={etape.enCours ? 'step' : undefined}>
       <span class="num">{rang}</span>
@@ -80,17 +97,28 @@ function LigneDEtape(props: { etape: EtapeDuSemestre; rang: number }) {
           </>
         )}
       </span>
+      {chapitre !== undefined && !etape.enCours && (
+        <Ouvrir nom={lernen} ouvrir={() => ouvrirLesCartes(chapitre)} />
+      )}
       <span class="etat">
         {etape.enCours && <span class="pill jetzt">{t.planning_jetzt}</span>}
         <span class={`pill ${CLASSE_D_ETAT[etape.etat]}`}>{libelles[etape.etat]}</span>
-        {chapitre !== undefined && (
+        {chapitre !== undefined && etape.enCours && (
+          <Ouvrir
+            nom={lernen}
+            mot={t.apercu_lernen}
+            plein={true}
+            ouvrir={() => ouvrirLesCartes(chapitre)}
+          />
+        )}
+        {retourEnHaut && (
           <button
             type="button"
-            class="small-btn"
-            aria-label={formater(t.planning_lernen, { etape: etape.etape.titre })}
-            onClick={() => ouvrirLesCartes(chapitre)}
+            class="ghost haut"
+            aria-label={t.planning_nach_oben}
+            onClick={retournerEnHaut}
           >
-            {t.apercu_lernen}
+            <span aria-hidden="true">↑</span>
           </button>
         )}
       </span>
@@ -103,11 +131,13 @@ function LigneDEtape(props: { etape: EtapeDuSemestre; rang: number }) {
  * Amène l'étape en cours au milieu de l'écran, à l'ouverture, si elle n'y est pas déjà en entier.
  * Par le défilement de la page, jamais par `scrollIntoView` ni `focus()` : le point de départ du
  * clavier ne bouge pas (comme la barre des onglets, R40). Sous l'encart des nouveautés, la page
- * reste en haut (U2-D3) : elle ne défile qu'une fois l'encart refermé.
+ * reste en haut (U2-D3) : elle ne défile qu'une fois l'encart refermé. `defilee` dit que
+ * l'ouverture a fait défiler la page : l'étape en cours offre alors le retour en haut (U2-D9).
  */
 function useOuvertureSurLEtapeEnCours() {
   const liste = useRef<HTMLOListElement>(null);
   const { encartOuvert } = useCours();
+  const [defilee, setDefilee] = useState(false);
   useLayoutEffect(() => {
     if (encartOuvert) return;
     const courante = liste.current?.querySelector('[aria-current="step"]');
@@ -115,8 +145,9 @@ function useOuvertureSurLEtapeEnCours() {
     const { top, bottom, height } = courante.getBoundingClientRect();
     if (top >= 0 && bottom <= window.innerHeight) return;
     window.scrollTo(0, window.scrollY + top - (window.innerHeight - height) / 2);
+    setDefilee(true);
   }, [encartOuvert]);
-  return liste;
+  return { liste, defilee };
 }
 
 export function Planning() {
@@ -124,7 +155,7 @@ export function Planning() {
   const posables = useMemo(() => posablesDuCours(cours), [cours]);
   const modules = useMemo(() => modulesDesPosables(cours), [cours]);
   const { planning, depart, examen } = usePlanningDuCours();
-  const liste = useOuvertureSurLEtapeEnCours();
+  const { liste, defilee } = useOuvertureSurLEtapeEnCours();
   const sens = preferences.cartes.sens;
   const etapes = useMemo(
     () =>
@@ -147,7 +178,12 @@ export function Planning() {
       {compte !== null && <div class="controls">{compte}</div>}
       <ol class="chapters" ref={liste} aria-label={t.onglet_planning}>
         {etapes.map((etape, rang) => (
-          <LigneDEtape key={`${rang}-${etape.etape.titre}`} etape={etape} rang={rang + 1} />
+          <LigneDEtape
+            key={`${rang}-${etape.etape.titre}`}
+            etape={etape}
+            rang={rang + 1}
+            retourEnHaut={defilee && etape.enCours}
+          />
         ))}
       </ol>
     </section>

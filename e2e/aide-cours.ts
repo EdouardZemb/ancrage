@@ -8,7 +8,7 @@
  * Les libellés et les phrases viennent de `textes-cours.ts` : le test suit l'interface, pas une
  * copie de ses mots. Un compteur se lit dans la phrase qui le porte, d'après son modèle.
  */
-import { expect, type Locator, type Page, type Request } from '@playwright/test';
+import { expect, type Locator, type Page, type Request, test } from '@playwright/test';
 import { type CleTexteCours, TEXTES_COURS } from '../src/client/cours/textes-cours.js';
 import { sansDefilementHorizontal } from './aide-mise-en-page.js';
 
@@ -339,5 +339,82 @@ export async function lesListesSOuvrentParLeurLigne(
     await expect(cartes).toHaveAttribute('aria-selected', 'true');
     await expect(courant.locator('select').first().locator('option:checked')).toContainText(lieu);
   }
+  await page.setViewportSize(fenetre);
+}
+
+/**
+ * La plus petite largeur qu'on admet au titre d'une étape du plan, par largeur d'écran (U2-D8) :
+ * avant le lot U2, il avait 140 px à 360 px.
+ */
+const TITRE_DU_PLAN: readonly [number, number][] = [
+  [360, 230],
+  [320, 190],
+];
+/** Une fenêtre trop basse pour que l'étape en cours y tienne à l'ouverture du plan. */
+const FENETRE_BASSE = { width: 360, height: 260 };
+
+/**
+ * Le plan du semestre, lisible (U2-D5, U2-D8, U2-D9). À 360 puis à 320 px de large : le titre de
+ * chaque étape a la largeur de la ligne, au moins `TITRE_DU_PLAN` ; aucun de ses mots ne la dépasse
+ * (sous `overflow-wrap: normal`, rien ne déborde) ; ses pastilles sont sous son texte ; l'onglet
+ * porte au plus un bouton plein, et rien ne dépasse l'écran. Puis, dans une fenêtre trop basse pour
+ * l'étape en cours, le plan rouvert défile jusqu'à elle : sa flèche ramène la page en haut, et le
+ * focus à l'onglet du plan. La fenêtre reprend sa taille ensuite ; le cours reste sur le plan.
+ */
+export async function lePlanEstLisible(
+  page: Page,
+  t: Record<CleTexteCours, string>,
+): Promise<void> {
+  const fenetre = page.viewportSize();
+  if (fenetre === null) throw new Error('la page n’a pas de fenêtre');
+  const etapes = ongletCourant(page).locator('ol.chapters li.chap');
+  await ouvrirOnglet(page, 'planning');
+  for (const [largeur, minimum] of TITRE_DU_PLAN) {
+    await page.setViewportSize({ width: largeur, height: fenetre.height });
+    await expect(etapes.first()).toBeVisible();
+    const mesures = await etapes.evaluateAll((lignes) =>
+      lignes.map((ligne) => {
+        const titre = ligne.querySelector<HTMLElement>('.title');
+        const etat = ligne.querySelector('.etat');
+        if (titre === null || etat === null) return null;
+        // Sans la coupe de secours du corps de page : un mot trop long déborderait de son titre.
+        titre.style.overflowWrap = 'normal';
+        const deborde = titre.scrollWidth > titre.clientWidth;
+        titre.style.overflowWrap = '';
+        const boite = titre.getBoundingClientRect();
+        return {
+          titre: Math.round(boite.width),
+          deborde,
+          pastillesDessous: etat.getBoundingClientRect().top >= boite.bottom - 1,
+        };
+      }),
+    );
+    test.info().annotations.push({
+      type: `étapes du plan à ${largeur} px`,
+      description: JSON.stringify(mesures),
+    });
+    expect(mesures.length, 'des étapes').toBeGreaterThan(0);
+    for (const mesure of mesures) {
+      expect(mesure, 'une étape a son titre et ses pastilles').not.toBeNull();
+      expect(mesure?.titre, `largeur du titre à ${largeur} px`).toBeGreaterThanOrEqual(minimum);
+      expect(mesure?.deborde, 'aucun mot ne déborde du titre').toBe(false);
+      expect(mesure?.pastillesDessous, 'les pastilles sous le texte').toBe(true);
+    }
+    expect(await boutonsPleins(page).count(), `plan à ${largeur} px`).toBeLessThanOrEqual(1);
+    await sansDefilementHorizontal(page);
+  }
+
+  // Le retour en haut : le plan se rouvre sur l'étape en cours, que la fenêtre basse ne montre pas.
+  await page.setViewportSize(FENETRE_BASSE);
+  await ouvrirOnglet(page, 'apercu');
+  await ouvrirOnglet(page, 'planning');
+  const retour = etapes
+    .and(page.locator('[aria-current="step"]'))
+    .getByRole('button', { name: t.planning_nach_oben, exact: true });
+  await expect(retour).toBeVisible();
+  expect(await page.evaluate(() => window.scrollY), 'le plan a défilé').toBeGreaterThan(0);
+  await retour.tap();
+  await expect.poll(() => page.evaluate(() => window.scrollY), { message: 'en haut' }).toBe(0);
+  await expect(page.locator('#onglet-planning')).toBeFocused();
   await page.setViewportSize(fenetre);
 }

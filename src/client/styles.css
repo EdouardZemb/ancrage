@@ -952,8 +952,9 @@ body.dans-un-cours .retour-cours::after,
   inset: 0;
 }
 
+/* Le signe est étroit, pour laisser la largeur au texte : c'est la ligne qui se touche. */
 .ouvre:not(.small-btn) {
-  min-width: 44px;
+  min-width: 28px;
   min-height: 44px;
   padding: 0;
   border: 0;
@@ -1521,20 +1522,35 @@ p.muted > .linkbtn {
   color: var(--surface);
 }
 
-/* Les pastilles d'une étape du Lernplan : « Jetzt », puis son état. */
+/*
+ * Les pastilles d'une étape du Lernplan, sous son texte, sur une ligne (U2-D8) : « Jetzt », puis
+ * son état. Le texte garde ainsi la largeur de la ligne, et son titre passe à la ligne entre deux
+ * mots, sans césure. À droite, pour l'étape en cours : son bouton plein, puis le retour en haut.
+ */
 .chap .etat {
+  grid-column: 2 / 4;
   display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 4px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
 }
 
 .chap .etat .pill {
   white-space: nowrap;
 }
 
-ol.chapters .title {
-  hyphens: auto;
+/* Le retour en haut (U2-D9) : une flèche, au-dessus de la zone de la ligne, qui se touche seule. */
+.chap .etat .haut {
+  position: relative;
+  z-index: 1;
+  min-width: 44px;
+  padding: 0;
+}
+
+/* Le premier bouton de la ligne des pastilles part à droite, l'autre le suit. */
+.chap .etat .ouvre,
+.chap .etat .pill + .haut {
+  margin-left: auto;
 }
 
 /* Un morceau d'une ligne faite de morceaux séparés par « · » (une étape du plan, la ligne du

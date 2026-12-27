@@ -17,7 +17,7 @@ import path from 'node:path';
 import { expect, type Page } from '@playwright/test';
 import { TEXTES_COURS } from '../../src/client/cours/textes-cours.js';
 import { textes } from '../../src/client/textes.js';
-import { lesListesSOuvrentParLeurLigne, ouvrirOnglet } from '../aide-cours.js';
+import { lePlanEstLisible, lesListesSOuvrentParLeurLigne, ouvrirOnglet } from '../aide-cours.js';
 import { test } from '../aide-csp.js';
 import {
   enTeteDuCoursEnUneLigne,
@@ -114,6 +114,8 @@ test('un_cours_en_francais_s_affiche_en_francais', async ({ page }) => {
   await test.step('6. les listes s’ouvrent par leur ligne, en français', async () => {
     // « Apprendre » nomme le signe d'un chapitre, à 360 puis à 320 px (U2-D4, U2-D5).
     await lesListesSOuvrentParLeurLigne(page, fr, 'Wallholz');
+    // Le plan : « Maintenant », « Ouverte » et « Apprendre » sont plus longs qu'en allemand.
+    await lePlanEstLisible(page, fr);
   });
 
   await test.step('7. l’encart des nouveautés tient à 320 px, en français', async () => {

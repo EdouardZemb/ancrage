@@ -176,6 +176,8 @@ const de = {
   planning_avant: 'Vor deinem Start: kommt nach und nach in «{heute}»',
   planning_avant_cours: 'Vor deinem Start: kommt in «{heute}», sobald du auch Früheres aufholst',
   planning_lernen: 'Lernen: {etape}',
+  // Le retour en haut de la page, sur l'étape en cours d'un plan ouvert défilé (U2-D9).
+  planning_nach_oben: 'Nach oben',
 
   // Le pré-test d'une étape, de un à trois jours avant son ouverture (M4, B-D15). Une erreur n'y
   // est pas une faute : aucun compte de justes.
@@ -654,6 +656,7 @@ const fr: Record<CleTexteCours, string> = {
   planning_avant_cours:
     'Avant ton arrivée : vient dans « {heute} » dès que tu rattrapes aussi ce qui précède',
   planning_lernen: 'Apprendre : {etape}',
+  planning_nach_oben: 'Haut de la page',
 
   heute_pretest_angebot:
     '« {etape} » commence bientôt. Un petit test préalable, avant d’apprendre les cartes ?',

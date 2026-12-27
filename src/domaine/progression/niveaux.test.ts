@@ -272,3 +272,13 @@ it('les_montees_se_comptent_depuis_les_crans_du_depart', () => {
   expect(montees('discerner', 'retenir')).toBe(1);
   expect(notionsMontees(depart, new Map())).toBe(0);
 });
+
+it('un_etat_sans_cran_compte_pour_une_notion_neuve_et_ne_monte_pas', () => {
+  const sansCran = new Map<string, EtatUnite>([
+    ['carte', { boite: 4, echeance: '2026-01-10', justes: 4, fausses: 0 }],
+  ]);
+  expect(cransDesNotions([{ id: 'carte', questions: [1] }], sansCran)).toEqual({
+    carte: 'retenir',
+  });
+  expect(notionsMontees({ carte: 'retenir' }, sansCran)).toBe(0);
+});

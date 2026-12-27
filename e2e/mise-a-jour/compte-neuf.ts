@@ -5,12 +5,33 @@
  * lui, ce que ces parcours partagent sur l'encart des nouveautés : le compte vieilli dans la base,
  * qui le fait paraître, et la mesure de sa place dans un cours.
  */
+import { cpSync, readFileSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
 import { expect, type Locator, type Page, test } from '@playwright/test';
 import Database from 'better-sqlite3';
 import { type Langue, textes } from '../../src/client/textes.js';
 import { ajouterAuthentificateur } from '../aide-webauthn.js';
 import { lienDuProprietaire } from '../amorcage.js';
 import { DOSSIER_DU_DEPOT, ORIGINE, servirVersion, type VersionServie } from './aide-versions.js';
+
+/** Une copie du cours d'exemple, chaque passage de `[fichier, avant, après]` remplacé une fois. */
+export function exempleRetouche(
+  dossier: string,
+  retouches: readonly (readonly [fichier: string, avant: string | RegExp, apres: string])[],
+): string {
+  cpSync(path.join(DOSSIER_DU_DEPOT, 'exemple-contenu'), dossier, { recursive: true });
+  for (const [fichier, avant, apres] of retouches) {
+    const chemin = path.join(dossier, 'kueche', fichier);
+    const texte = readFileSync(chemin, 'utf8');
+    const present = typeof avant === 'string' ? texte.includes(avant) : avant.test(texte);
+    if (!present) throw new Error(`« ${avant} » n’est pas dans ${fichier}`);
+    writeFileSync(
+      chemin,
+      texte.replace(avant, () => apres),
+    );
+  }
+  return dossier;
+}
 
 /**
  * Un compte neuf sur sa propre base : la version A servie sur `base`, un authentificateur virtuel,

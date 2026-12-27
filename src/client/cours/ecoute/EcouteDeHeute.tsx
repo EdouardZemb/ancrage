@@ -4,8 +4,8 @@
  * continue écran verrouillé et sans réseau.
  *
  * Deux boutons suffisent, sur l'écran verrouillé, le casque ou la page (`gestes.ts`, E1-D7). Une carte
- * jugée va au journal à son geste, comme une carte retournée (E1-D8) ; une carte passée sans appui n'y
- * écrit rien.
+ * jugée va au journal à son geste, au mode `ecoutee` (ADR-0019), et compte comme une carte retournée ;
+ * une carte passée sans appui n'y écrit rien.
  */
 import { useEffect, useRef, useState } from 'preact/hooks';
 import {
@@ -16,6 +16,7 @@ import {
   ouEnEst,
 } from '../../../domaine/ecoute/gestes.js';
 import { cartesAEcouter, DUREES } from '../../../domaine/ecoute/seance.js';
+import { MODE_ECOUTEE } from '../../../domaine/journal/evenement.js';
 import type { Posable } from '../../../domaine/seances/heute.js';
 import { declarerSeance } from '../../seance.js';
 import { BarreDeReponse, Enonce, useQuestionPosee } from '../composants-cours.js';
@@ -111,7 +112,7 @@ export function EcouteDeHeute(props: {
         <Lecture
           seance={seance}
           titre={cours.cours.titre}
-          juger={(rang, juste) => enregistrer(seance.cartes[rang].id, juste, 'retournee')}
+          juger={(rang, juste) => enregistrer(seance.cartes[rang].id, juste, MODE_ECOUTEE)}
           finir={(verdicts) => {
             setEtat({ etape: 'fin', seance, verdicts });
             if (verdicts.size > 0) finDeSeance();

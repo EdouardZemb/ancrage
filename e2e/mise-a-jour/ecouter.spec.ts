@@ -76,6 +76,6 @@ test('une_carte_vue_s_ecoute_et_se_juge_sans_reseau', async ({ page, context }) 
     const { evenements } = (await envoi).postDataJSON() as {
       evenements: { resultat?: { mode?: string } }[];
     };
-    expect(evenements.at(-1)?.resultat?.mode).toBe('retournee');
+    expect(evenements.at(-1)?.resultat?.mode).toBe('ecoutee');
   });
 });

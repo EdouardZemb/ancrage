@@ -90,3 +90,8 @@ export function apresReponse(seance: SeanceCartes, juste: boolean): SeanceCartes
     deLExamen: seance.deLExamen,
   };
 }
+
+/** La file sans une unité sue ailleurs, en descendant (N2-D7) ; les comptes ne changent pas. */
+export function sansLUnite(seance: SeanceCartes, id: string): SeanceCartes {
+  return { ...seance, file: seance.file.filter((unite) => unite.id !== id) };
+}

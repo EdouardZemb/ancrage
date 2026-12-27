@@ -10,6 +10,7 @@ import {
   apresReponse,
   construireSeance,
   type SeanceCartes,
+  sansLUnite,
   seanceDeNouvelles,
   unitesDuChoix,
 } from './cartes.js';
@@ -331,5 +332,17 @@ describe('contenu modifié sous une progression existante', () => {
     const seance = construireSeance(pool, avecRetirees, AUJOURDHUI, 100, hasardDeterministe(9));
     expect(ids(seance.file)).toContain('c2000005');
     expect(ids(seance.file)).not.toContain('zz000001');
+  });
+});
+
+describe('sansLUnite', () => {
+  it('sans_l_unite_retire_la_notion_sue_et_garde_les_comptes', () => {
+    const seance: SeanceCartes = { file: unites('a', 3), faites: 4, justes: 2, deLExamen: true };
+
+    const apres = sansLUnite(seance, 'a02');
+
+    expect(ids(apres.file)).toEqual(['a01', 'a03']);
+    expect(apres).toMatchObject({ faites: 4, justes: 2, deLExamen: true });
+    expect(ids(sansLUnite(seance, 'b01').file)).toEqual(['a01', 'a02', 'a03']);
   });
 });

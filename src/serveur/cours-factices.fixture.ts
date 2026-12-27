@@ -92,14 +92,14 @@ const RELUS: readonly { chemin: string; avant: string; apres: string }[] = [
 ];
 /**
  * Une aide, un terme confondu et des distracteurs sur la première carte du second module de cartes :
- * les clés `aide`, `confonduAvec` et `distracteurs` d'une carte sont servies (M6, F2). Ce n'est pas une relecture : `RELUS` ne fait passer
- * un élément qu'à `vérifié`.
+ * les clés `aide`, `confonduAvec`, `distracteurs` et `emploie` d'une carte sont servies (M6, F2, N2). Ce
+ * n'est pas une relecture : `RELUS` ne fait passer un élément qu'à `vérifié`.
  */
 const AIDE_DE_CARTE = {
   chemin: 'essai/cartes/02-vorsilben.yaml',
   avant: '    reponses: ["proto"]\n',
   apres:
-    '    reponses: ["proto"]\n    aide: "Kleiner Merksatz"\n    confondu_avec: "rzbyrqna"\n    distracteurs: { recto: ["meta-"], verso: ["zuletzt"] }\n',
+    '    reponses: ["proto"]\n    aide: "Kleiner Merksatz"\n    confondu_avec: "rzbyrqna"\n    distracteurs: { recto: ["meta-"], verso: ["zuletzt"] }\n    emploie: ["rzbyrqna"]\n',
 };
 /** Un planning inventé : une étape de cours, puis une de révision (le premier module de cartes). */
 const PLANNING = `planning:

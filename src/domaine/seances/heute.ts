@@ -197,6 +197,21 @@ export function apresReponseDuJour(
 }
 
 /**
+ * La séance après une notion sue en descendant (N2-D7) : elle sort de la file si elle y attendait.
+ * Si c'était son second passage, elle quitte `revenus` : elle n'a reçu qu'une réponse dans la file, et
+ * `bilanDuJour` la compte une fois. Déjà reprise et sortie, elle y reste. Ni `faites` ni `manques` ne
+ * changent : le bilan est celui de la file.
+ */
+export function sansLaNotionSue(seance: SeanceDuJour, id: string): SeanceDuJour {
+  if (!seance.file.some((p) => p.id === id)) return seance;
+  return {
+    ...seance,
+    file: seance.file.filter((p) => p.id !== id),
+    revenus: seance.revenus.filter((revenu) => revenu !== id),
+  };
+}
+
+/**
  * La séance arrêtée avant sa fin (M12-D1) : la file se vide, rien n'est jugé. Un élément manqué,
  * remis en fin de file et pas repris, sort des `revenus` : il n'a reçu qu'une réponse, et
  * `bilanDuJour` le compte une fois. Le reste ne change pas : l'écran d'arrêt liste aussi ses fautes.

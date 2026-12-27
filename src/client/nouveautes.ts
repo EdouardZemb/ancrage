@@ -136,14 +136,14 @@ export const NOUVEAUTES: readonly Nouveaute[] = [
     lignes: {
       de: [
         'In den Arbeitsblättern wählst du das Wort für eine Lücke aus einer Liste: Die Seite ist viel kürzer. Unter «Ziel und Zeit pro Tag» siehst du, was deine Wahl heute bringt.',
-        'Vor einer Frage ist die Kopfzeile klein: Die Frage und ihre Antworten haben mehr Platz. Die Reiter bleiben.',
+        'Im Kurs ist die Kopfzeile überall nur noch eine Zeile: Die Reiter stehen immer an derselben Stelle, und der Inhalt hat mehr Platz. «Konto» steht oben rechts, neben der Suche.',
         'Die Korrektur eines Arbeitsblatts zeigt bei jedem Schritt die Zahl der Fehler, auf Wunsch nur die Fehler, und «Fehler wiederholen» steht gleich oben.',
         'Die Listen der Kapitel und Schemata sind nach Kurstagen geordnet, und ein Häkchen zeigt, was du schon kannst. Die Prüfung startet gleich oben, und «Heute» zeigt mit einem Balken, wie weit du bist.',
         'Wer die App betreut, sieht neu Zahlen zur ganzen Klasse, zum Beispiel die schwierigsten Fragen, und welche Konten schon länger nicht lernen. Deine Noten und Fehler zeigt die App nicht. Mehr dazu unter «Datenschutz».',
       ],
       fr: [
         'Dans les fiches, le mot d’un trou se choisit dans une liste : la page est bien plus courte. Dans « But et temps par jour », tu vois ce que ton choix donne aujourd’hui.',
-        'Devant une question, l’en-tête se fait petit : la question et ses réponses ont plus de place. Les onglets restent.',
+        'Dans un cours, l’en-tête tient partout en une ligne : les onglets restent toujours au même endroit, et le contenu a plus de place. « Compte » est en haut à droite, à côté de la recherche.',
         'La correction d’une fiche dit les fautes de chaque étape, peut ne montrer qu’elles, et « Revoir les fautes » est tout en haut.',
         'Les listes des chapitres et des schémas sont rangées par jour de cours, et une coche marque ce que tu sais déjà. L’examen blanc se lance tout en haut, et « Aujourd’hui » montre ton avancée par une barre.',
         'La personne qui s’occupe de l’application voit maintenant des chiffres de toute la classe, par exemple les questions les plus difficiles, et les comptes qui ne révisent plus depuis un moment. L’application ne lui montre ni tes notes ni tes fautes. Le détail est dans « Confidentialité ».',

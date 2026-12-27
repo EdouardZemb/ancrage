@@ -53,6 +53,7 @@ import {
   chiffresDeLApercu,
   envoiEchoue,
   etatSynchro,
+  lesListesSOuvrentParLeurLigne,
   ouvrirOnglet,
   rendreLaFicheNeuve,
   repondreGewusst,
@@ -922,6 +923,8 @@ parcours('invitation_passkey_reconnexion_et_lien_de_secours', async ({ telephone
     await ongletsDeCartesDansLaMarge(lernende);
     await exercicesAnnexesDansLaMarge(lernende);
     await feuillesDansLaMarge(lernende);
+    // Les listes s'ouvrent par leur ligne, à 360 puis à 320 px (U2-D4, U2-D5).
+    await lesListesSOuvrentParLeurLigne(lernende, deCours, 'Wallholz');
     await examenEtProgressionDansLaMarge(lernende);
     // Les réponses de l'étape sont parties : leur envoi vient 3 s après la dernière (décision 15).
     // Sans cette attente, il pourrait tomber après le relevé du journal du serveur à l'étape 16, et

@@ -13,6 +13,7 @@ import { aideDeLUnite, type UniteDeCarte } from '../../../domaine/cartes/unites.
 import { nomDuChapitre } from '../../../domaine/cours/manuels.js';
 import type { CoursPrepare } from '../../../domaine/cours/prepare.js';
 import { planningDuCours } from '../../../domaine/seances/planning.js';
+import { Ouvrir } from '../composants-cours.js';
 import { useCours } from '../contexte-cours.js';
 import { useOuvrirLesCartes } from '../ouvrir-les-cartes.js';
 import { AideDeLElement } from '../questions/AideEtMarque.js';
@@ -107,16 +108,16 @@ export function Recherche() {
         <ul class="rebelles">
           {unites.map((unite) => (
             <li key={unite.id}>
-              <div class="ligne">
-                <b>{unite.question}</b>
-                <span>{unite.reponse}</span>
+              <div class="corps">
+                <div class="ligne">
+                  <b>{unite.question}</b>
+                  <span>{unite.reponse}</span>
+                </div>
+                <AutresEcritures unite={unite} />
+                <AideDeLElement aide={aideDeLUnite(unite, cours.unites)} />
+                <span class="meta">{lieux.get(unite.module)}</span>
               </div>
-              <AutresEcritures unite={unite} />
-              <AideDeLElement aide={aideDeLUnite(unite, cours.unites)} />
-              <span class="meta">{lieux.get(unite.module)}</span>
-              <button type="button" class="small-btn" onClick={() => ouvrirLesCartes(unite.module)}>
-                {t.apercu_lernen}
-              </button>
+              <Ouvrir nom={t.apercu_lernen} ouvrir={() => ouvrirLesCartes(unite.module)} />
             </li>
           ))}
         </ul>

@@ -3,7 +3,8 @@
  * français : le serveur sert une variante du cours d'exemple, la même au mot près sauf sa
  * `langue`, passée à `fr` (`exemple-contenu/kueche/cours.yaml`). Un compte neuf y arrive sur
  * « Aujourd'hui » : la barre d'onglets, la séance du jour, les cartes et les progrès sont en
- * français, et la langue du document du cours le dit.
+ * français, et la langue du document du cours le dit. Les listes s'y ouvrent par leur ligne, à 360
+ * puis à 320 px (lot U2).
  *
  * Les titres des modules, textes du cours, restent ceux de l'exemple, en allemand : seule
  * l'interface suit la langue du manifeste (décision 3 du lot 1d).
@@ -16,7 +17,7 @@ import path from 'node:path';
 import { expect, type Page } from '@playwright/test';
 import { TEXTES_COURS } from '../../src/client/cours/textes-cours.js';
 import { textes } from '../../src/client/textes.js';
-import { ouvrirOnglet } from '../aide-cours.js';
+import { lesListesSOuvrentParLeurLigne, ouvrirOnglet } from '../aide-cours.js';
 import { test } from '../aide-csp.js';
 import {
   enTeteDuCoursEnUneLigne,
@@ -110,7 +111,12 @@ test('un_cours_en_francais_s_affiche_en_francais', async ({ page }) => {
     await enTeteDuCoursEnUneLigne(page, 320);
   });
 
-  await test.step('6. l’encart des nouveautés tient à 320 px, en français', async () => {
+  await test.step('6. les listes s’ouvrent par leur ligne, en français', async () => {
+    // « Apprendre » nomme le signe d'un chapitre, à 360 puis à 320 px (U2-D4, U2-D5).
+    await lesListesSOuvrentParLeurLigne(page, fr, 'Wallholz');
+  });
+
+  await test.step('7. l’encart des nouveautés tient à 320 px, en français', async () => {
     // La plus petite largeur et la langue la plus longue : « Compris » reste dans l'écran (U2-D2).
     await vieillirLeCompte(page, test.info().outputPath('ancrage.sqlite'));
     await page.setViewportSize({ width: 320, height: 640 });

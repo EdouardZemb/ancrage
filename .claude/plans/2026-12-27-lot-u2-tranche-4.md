@@ -18,9 +18,8 @@ la recherche l'écrit coupée, et le navigateur la lit active. La barre d'onglet
 
 **Exécution :** une tâche à la fois, le test d'abord, par la session. Les tâches 2 à 5 sont une PR
 chacune, relue avant sa fusion. Elles ne dépendent pas l'une de l'autre ; elles se fusionnent dans
-cet ordre, chacune sur `main` à jour, parce que toutes touchent `src/client/styles.css`. La tâche 4
-attend le schéma de la tranche 3 (`ancrage#295`), dont le parcours mesure un repère. Rien ne change
-dans le journal, l'API ni le format des contenus.
+cet ordre, chacune sur `main` à jour, parce que toutes touchent `src/client/styles.css`. Rien ne
+change dans le journal, l'API ni le format des contenus.
 
 Plan maître : `.claude/plans/2026-12-27-lot-u2.md`
 
@@ -83,8 +82,8 @@ Plan maître : `.claude/plans/2026-12-27-lot-u2.md`
 - `src/client/styles.css:1111` — `display: inline-flex;` — le libellé d'une case d'un cours n'a que
   la hauteur de son texte.
 - `src/client/styles.css:1247` — `padding: 12px 20px;` — un bouton plein fait 41 px.
-- `src/client/styles.css:1686` — `padding: 8px 12px;` — une brique fait 39 px.
-- `src/client/styles.css:1445` — `padding: 2px;` — un lien écrit comme un bouton fait 25 px.
+- `src/client/styles.css:1704` — `padding: 8px 12px;` — une brique fait 39 px.
+- `src/client/styles.css:1463` — `padding: 2px;` — un lien écrit comme un bouton fait 25 px.
 - `src/client/cours/questions/QuestionCarte.tsx:146` — `class="linkbtn"` — le lien qui conteste une
   réponse refusée en est un.
 - `src/client/styles.css:730` — `padding: 4px 0;` — les liens de l'en-tête font 32 px.
@@ -106,12 +105,14 @@ Plan maître : `.claude/plans/2026-12-27-lot-u2.md`
 - `src/client/cours/onglets/Apercu.tsx:195` — `<span class="meta">` — les nombres d'un chapitre de
   l'aperçu.
 - `src/client/styles.css:1176` — `font: 700 0.72rem var(--f-mono);` — le genre d'une carte.
-- `src/client/styles.css:1995` — `font: 500 0.65rem var(--f-mono);` — les jours du calendrier.
-- `src/client/styles.css:2212` — `font: 700 10px var(--f-mono);` — le numéro d'un repère, en unités
+- `src/client/styles.css:2013` — `font: 500 0.65rem var(--f-mono);` — les jours du calendrier.
+- `src/client/styles.css:2230` — `font: 700 10px var(--f-mono);` — le numéro d'un repère, en unités
   du dessin.
 - `src/client/cours/DessinSchema.tsx:52` — `<circle r="10" />` — le rayon d'un repère.
 - `src/client/cours/DessinSchema.tsx:53` — `<text y="3.5">{i + 1}</text>` — et la place de son
   numéro.
+- `e2e/mise-a-jour/schema-dans-l-ecran.spec.ts:35` — `const DIAMETRE_D_UN_REPERE = 20;` — le
+  parcours du schéma lit la taille d'un repère contre ce diamètre.
 - `src/client/styles.css:779` — `overflow-x: auto;` — la barre d'onglets défile, sans rien montrer.
 - `src/client/cours/EcranCours.tsx:287` — `const barre = useRef<HTMLDivElement>(null);` — l'écran
   d'un cours tient déjà la barre, pour y ramener l'onglet choisi.

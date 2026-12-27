@@ -10,6 +10,17 @@ Les entrées d'avant le lot S3 racontent des lots passés dans le dépôt d'orig
 données : leurs renvois `ancrage-donnees#NNN` désignent ses issues, qui y restent, et leurs chemins
 `instance/…` sont ceux d'alors.
 
+## Lot N2 — 2026-12-27
+
+Après une carte manquée, le lot N2 propose de descendre vers les notions qu'elle suppose (ancrage#287).
+Ses décisions sont dans `docs/conception/lot-n2.md` :
+- le cours servi porte `emploie`, les liens du lot N1 (N2-D1) ;
+- une halte montre la réponse de la carte manquée et trois notions au plus, sur deux crans, dans
+  « Heute » et dans l'onglet des cartes (N2-D2 à N2-D5) ;
+- une notion répondue en descendant compte comme toute réponse ; le bilan la dit à part (N2-D6 à N2-D8) ;
+- au retour, la carte de départ se relit et revient en fin de séance, sans être reposée aussitôt ;
+- un cours sans lien ne voit rien changer (N2-D10).
+
 ## Lot U1 — 2026-12-26
 
 Le lot U1 reprend dix gênes relevées en essayant l'application à la taille d'un téléphone (ancrage#257).

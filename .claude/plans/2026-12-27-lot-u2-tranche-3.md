@@ -414,7 +414,7 @@ Plan maître : `.claude/plans/2026-12-27-lot-u2.md`
       vont dans la PR ; un schéma qui ne tient pas est un écart à faire accepter avant la fusion.
 - [x] Une ligne des nouveautés, dans les deux langues, ou la ligne de la tâche 3 complétée.
 - [x] `lint`, `types`, `duplication`, `test`, `build`, `e2e`, `e2e:mise-a-jour`.
-- [ ] Relire le diff contre le cinquième critère de la tranche B et U2-D18, par une autre session ;
+- [x] Relire le diff contre le cinquième critère de la tranche B et U2-D18, par une autre session ;
       corriger ; la CI verte, puis la fusion.
 
 ### Tâche 6 : l'essai sur le staging

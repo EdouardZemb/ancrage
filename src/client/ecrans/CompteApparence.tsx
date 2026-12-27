@@ -10,20 +10,22 @@ export function ChoixApparence() {
   return (
     <fieldset class="choix-langue">
       <legend>{t.apparence}</legend>
-      {APPARENCES.map((choix) => (
-        <button
-          key={choix}
-          type="button"
-          class={choisie === choix ? 'principal' : 'secondaire'}
-          aria-pressed={choisie === choix}
-          onClick={() => {
-            choisirApparence(choix);
-            setChoisie(choix);
-          }}
-        >
-          {t[`apparence_${choix}`]}
-        </button>
-      ))}
+      <div class="accoles">
+        {APPARENCES.map((choix) => (
+          <button
+            key={choix}
+            type="button"
+            class="accole"
+            aria-pressed={choisie === choix}
+            onClick={() => {
+              choisirApparence(choix);
+              setChoisie(choix);
+            }}
+          >
+            {t[`apparence_${choix}`]}
+          </button>
+        ))}
+      </div>
     </fieldset>
   );
 }

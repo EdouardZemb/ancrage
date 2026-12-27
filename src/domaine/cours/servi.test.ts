@@ -533,7 +533,7 @@ it('aide_et_confondu_avec_servis_pour_la_carte_qui_les_porte_et_pour_elle_seule'
   expect(coursServiUtilisable(servi)).toBe(true);
 });
 
-it('le_graphe_des_notions_n_est_pas_servi', () => {
+it('emploie_est_servi_pour_la_carte_qui_le_porte_ni_public_ni_acquis', () => {
   const fichiers = modifier(
     exempleDeCours(),
     'essai/cartes/02-vorsilben.yaml',
@@ -544,9 +544,22 @@ it('le_graphe_des_notions_n_est_pas_servi', () => {
   modifier(fichiers, 'essai/cours.yaml', 'modules:\n', cles);
   const { cours, erreurs } = analyserContenus(fichiers);
   expect(erreurs).toEqual([]);
-  // N1-D8 : l'application reçoit, à l'octet près, le cours d'avant ces clés.
+  const servi = JSON.parse(JSON.stringify(versCoursServi(cours[0]))) as CoursServi;
+  const carte = carteServieDe(servi, '4g84caqa') as unknown as Record<string, unknown>;
+  expect(carte.emploie).toEqual(['rzbyrqna']);
+
+  // Une valeur que ce client ne lit pas ne bloque ni la garde ni la préparation (N2-D1).
+  for (const illisible of [null, 42, 'x', { id: 'x' }]) {
+    carte.emploie = illisible;
+    expect(coursServiUtilisable(servi)).toBe(true);
+    expect(() => preparerCours(servi)).not.toThrow();
+  }
+
+  // Sans cette clé, l'application reçoit, à l'octet près, le cours d'avant : les autres cartes n'en
+  // portent aucune, et `public` et `acquis` restent à l'auteur (N1-D8).
+  delete carte.emploie;
   const [sans] = analyserContenus(exempleDeCours()).cours;
-  expect(JSON.stringify(versCoursServi(cours[0]))).toBe(JSON.stringify(versCoursServi(sans)));
+  expect(JSON.stringify(servi)).toBe(JSON.stringify(versCoursServi(sans)));
 });
 
 it('une_aide_qui_n_est_pas_un_texte_ne_bloque_pas_le_client', () => {

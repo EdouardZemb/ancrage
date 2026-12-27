@@ -75,6 +75,7 @@ function carteServie(carte: Carte): Carte {
     ...(carte.reponses === undefined ? {} : { reponses: [...carte.reponses] }),
     ...(carte.aide === undefined ? {} : { aide: carte.aide }),
     ...(carte.confonduAvec === undefined ? {} : { confonduAvec: carte.confonduAvec }),
+    ...(carte.emploie === undefined ? {} : { emploie: [...carte.emploie] }),
     ...(carte.distracteurs === undefined
       ? {}
       : { distracteurs: distracteursServis(carte.distracteurs) }),

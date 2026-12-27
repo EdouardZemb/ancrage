@@ -5,6 +5,7 @@ import { hasardDeterministe } from '../hasard.js';
 import type { Evenement } from '../journal/evenement.js';
 import { type EtatUnite, etatsDesUnites } from '../progression/etat.js';
 import {
+  apresLaNotionDuJour,
   apresReponseDuJour,
   arreterLaSeance,
   bilanDuJour,
@@ -797,4 +798,42 @@ it('bilan_du_jour_un_rebelle_manque_est_un_element_passe_faux', () => {
   const apres = apresReponseDuJour(apresReponseDuJour(seance([a, b]), false, true), true);
 
   expect(bilanDuJour(apres)).toEqual({ elements: 2, premiers: 1, repris: 0 });
+});
+
+it('une_notion_qui_sort_quitte_la_file_sans_toucher_aux_comptes', () => {
+  const [a, b, c] = lesPosables();
+  const seance: SeanceDuJour = {
+    file: [a, b, c],
+    revenus: [],
+    manques: ['x'],
+    faites: 3,
+    justes: 2,
+  };
+  expect(apresLaNotionDuJour(seance, b.id, true)).toEqual({ ...seance, file: [a, c] });
+  // Manquée, elle reste ; absente de la file, rien ne change.
+  expect(apresLaNotionDuJour(seance, b.id, false)).toBe(seance);
+  expect(apresLaNotionDuJour(seance, 'x', true)).toBe(seance);
+});
+
+it('une_notion_qui_attendait_son_retour_compte_une_fois_au_bilan', () => {
+  const [a, b] = lesPosables();
+  // `a`, manquée, attend son second passage ; `b` la suppose, et la personne sait `a` en descendant.
+  const depart: SeanceDuJour = { file: [a, b], revenus: [], manques: [], faites: 0, justes: 0 };
+  const apresFautes = apresReponseDuJour(apresReponseDuJour(depart, false), false);
+  const apres = apresLaNotionDuJour(apresFautes, a.id, true);
+  expect(apres.revenus).toEqual([b.id]);
+  expect(bilanDuJour(apresReponseDuJour(apres, true))).toEqual({
+    elements: 2,
+    premiers: 0,
+    repris: 1,
+  });
+});
+
+it('une_notion_deja_reprise_et_sortie_reste_comptee_une_fois', () => {
+  const [a, b] = lesPosables();
+  const depart: SeanceDuJour = { file: [a, b], revenus: [], manques: [], faites: 0, justes: 0 };
+  // `a` manquée, `b` sue, `a` sue à son retour : deux éléments, trois réponses.
+  const finie = [false, true, true].reduce((s, juste) => apresReponseDuJour(s, juste), depart);
+  expect(apresLaNotionDuJour(finie, a.id, true)).toBe(finie);
+  expect(bilanDuJour(finie)).toEqual({ elements: 2, premiers: 1, repris: 1 });
 });

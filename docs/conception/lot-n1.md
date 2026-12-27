@@ -43,6 +43,8 @@ ancrage#151, l'implémentation et sa revue finale ancrage#157.
   un outil du poste. Un cours sans aucun lien tient en une ligne.
 - **N1-D8. Rien n'est servi.** `versCoursServi` recopie clé par clé et ne nomme pas les trois clés.
   Le lot « ordre et aide » de la piste servira `emploie` quand l'application s'en servira.
+  Remplacée pour `emploie` par N2-D1 (ancrage#287) : il est servi ; `public` et `acquis` ne le sont
+  toujours pas.
 - **N1-D9. L'instantané de référence** gagne une section `notions` (le public, les acquis, les
   liens), présente seulement si le cours porte l'une des clés : la relecture d'une PR de contenu voit
   un lien changer.

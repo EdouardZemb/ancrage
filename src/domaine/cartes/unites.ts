@@ -32,6 +32,8 @@ export interface UniteDeCarte {
   aide?: string;
   /** L'identifiant de la carte avec laquelle celle-ci se confond, sur les deux sens (M6). */
   confonduAvec?: string;
+  /** Les cartes qu'il faut comprendre avant celle-ci, sur les deux sens (N2-D2). */
+  emploie?: string[];
   /** Les mauvaises réponses écrites pour ce sens (F2-D3). */
   distracteurs?: string[];
 }
@@ -60,6 +62,7 @@ export function unitesDeCartes(
         type: carte.type,
         ...(carte.aide === undefined ? {} : { aide: carte.aide }),
         ...(carte.confonduAvec === undefined ? {} : { confonduAvec: carte.confonduAvec }),
+        ...(carte.emploie === undefined ? {} : { emploie: carte.emploie }),
       };
       // `null` comme absent : le client lit la clé sans rigueur (F2-D5).
       const distracteurs = carte.distracteurs ?? undefined;

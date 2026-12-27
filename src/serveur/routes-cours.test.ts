@@ -359,6 +359,7 @@ describe('GET /api/cours/:id', () => {
         'cartes[].distracteurs',
         'cartes[].distracteurs.recto',
         'cartes[].distracteurs.verso',
+        'cartes[].emploie',
         'cartes[].id',
         'cartes[].recto',
         'cartes[].reponses',

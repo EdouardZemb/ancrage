@@ -26,7 +26,7 @@ export interface Carte extends Etat {
   confonduAvec?: string;
   /** Les mauvaises réponses écrites : au moins l'une des deux listes (F2-D3). */
   distracteurs?: DistracteursDeCarte;
-  /** Les cartes du cours qu'il faut comprendre avant celle-ci (N1-D1). Jamais servies. */
+  /** Les cartes du cours qu'il faut comprendre avant celle-ci (N1-D1), servies depuis le lot N2. */
   emploie?: string[];
 }
 

@@ -144,6 +144,7 @@ const fr = {
   deconnexion_abandonner_confirmer: 'Confirmer : {n} réponses seront perdues',
   deconnexion_abandonner_confirmer_une: 'Confirmer : 1 réponse sera perdue',
   langue_interface: 'Langue de l’interface',
+  langue_des_cours: 'Un cours garde sa propre langue.',
   // Le mode clair ou sombre de cet appareil (`apparence.ts`).
   apparence: 'Apparence',
   apparence_light: 'Clair',
@@ -321,6 +322,7 @@ const de: Record<CleTexte, string> = {
   deconnexion_abandonner_confirmer: 'Bestätigen: {n} Antworten gehen verloren',
   deconnexion_abandonner_confirmer_une: 'Bestätigen: 1 Antwort geht verloren',
   langue_interface: 'Sprache der Oberfläche',
+  langue_des_cours: 'Ein Kurs bleibt in seiner eigenen Sprache.',
   apparence: 'Darstellung',
   apparence_light: 'Hell',
   apparence_dark: 'Dunkel',

@@ -245,20 +245,25 @@ Plan maître : `.claude/plans/2026-12-27-lot-u2.md`
 
 ### Tâche 3 : les deux langues (U2-D26, U2-D27)
 
-- [ ] Tests d'abord, sur des entrées inventées : la fonction qui rend une ligne (un nom d'un cours,
+- [x] Tests d'abord, sur des entrées inventées : la fonction qui rend une ligne (un nom d'un cours,
       un nom de l'application, un nom inconnu, deux noms dans une ligne, les deux formes de
       guillemets, la même langue des deux côtés, un mot cité qui paraît aussi hors des guillemets,
       « Weiter » et « Continuer » par la table, deux langues de cours) ; le test qui classe chaque
       nom cité par chaque entrée ; l'encart d'un cours en allemand pour une personne en français, et
       l'inverse ; l'encart de l'accueil pour des cours d'une langue, de deux, et sans cours ; la
       phrase de la notice ; la phrase du compte.
-- [ ] Bout en bout : une personne en français, sur le cours d'exemple et son voisin passé à
+- [x] Bout en bout : une personne en français, sur le cours d'exemple et son voisin passé à
       l'allemand, lit à l'accueil un nom d'onglet tel que le cours l'affiche ; dans le cours, encart
       déplié, le lien du compte tel que l'en-tête l'affiche.
-- [ ] La fonction, la table, l'encart, l'accueil, le compte.
-- [ ] Dans les nouveautés : le compte dit qu'un cours garde sa langue, à la suite d'une ligne.
-- [ ] `lint`, `types`, `duplication`, `test`, `build`, `e2e`, `e2e:mise-a-jour`.
-- [ ] Relire le diff contre les troisième et quatrième critères de la tranche E, U2-D26 et U2-D27,
+      Le parcours lit les noms que cite la dernière nouveauté, la seule que l'encart montre : tant
+      qu'elle ne cite aucun nom d'un cours, il le note à son rapport, et l'accueil est gardé par un
+      test de l'écran, sur une entrée inventée.
+- [x] La fonction, la table, l'encart, l'accueil, le compte.
+- [x] Dans les nouveautés : le compte dit qu'un cours garde sa langue. Que l'encart nomme un
+      bouton comme l'écran ne s'annonce pas : la liste du compte, elle, garde la langue de la
+      personne, et qui a la même langue des deux côtés n'y verrait rien.
+- [x] `lint`, `types`, `duplication`, `test`, `build`, `e2e`, `e2e:mise-a-jour`.
+- [x] Relire le diff contre les troisième et quatrième critères de la tranche E, U2-D26 et U2-D27,
       par une autre session ; corriger ; la CI verte, puis la fusion.
 
 ### Tâche 4 : les jours de suite en fin de séance (U2-D28)

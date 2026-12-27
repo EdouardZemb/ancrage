@@ -24,7 +24,7 @@ import { type CoursResume, ErreurApi, lireCours, listerCours } from '../api.js';
 import { LienInterne, MessageErreur } from '../composants.js';
 import { useApp } from '../contexte.js';
 import { type EtatDuCours, etatSurLAppareil } from '../cours/dues-du-cours.js';
-import { formater } from '../cours/textes-cours.js';
+import { formater, langueDuCours } from '../cours/textes-cours.js';
 import { aujourdhuiLocal } from '../cours/useProgression.js';
 import { EncartNouveautes } from '../EncartNouveautes.js';
 import { messageDErreur, sessionPerdue } from '../erreurs.js';
@@ -252,7 +252,11 @@ export function Accueil(props: { personne: string }) {
   if (premiere === undefined || cible !== undefined) return <p>{t.chargement}</p>;
   return (
     <>
-      <EncartNouveautes langue={app.langue} />
+      {/* Un nom d'un cours que l'encart cite prend la langue des cours de la personne (U2-D26). */}
+      <EncartNouveautes
+        langue={app.langue}
+        languesDesCours={cours.map(({ langue }) => langueDuCours(langue))}
+      />
       <h2>{t.cours_titre}</h2>
       {cours.length === 0 && <p>{t.cours_aucun}</p>}
       <nav class="menu" aria-label={t.cours_titre} data-testid="accueil-cours">

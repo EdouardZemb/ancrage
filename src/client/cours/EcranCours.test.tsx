@@ -53,6 +53,11 @@ vi.mock('../api.js', async (original) => ({
   ...(await original<typeof import('../api.js')>()),
   lireCours: vi.fn(),
 }));
+// Une liste inventée : la vraie change à chaque version. Seul un compte daté la voit.
+vi.mock('../nouveautes.js', async (original) => ({
+  ...(await original<typeof import('../nouveautes.js')>()),
+  NOUVEAUTES: (await import('../nouveautes.fixture.js')).NOUVEAUTES_QUI_CITENT,
+}));
 // Le quiz, réel, mais dont un test fait échouer le rendu (1e-D13).
 vi.mock('./onglets/Quiz.js', async (original) => {
   const reel = await original<typeof import('./onglets/Quiz.js')>();
@@ -874,6 +879,10 @@ describe('EcranCours', () => {
       [...encart.querySelectorAll('li')].filter((ligne) => !pli?.contains(ligne)),
     ).toHaveLength(1);
     expect(document.activeElement).not.toBe(champ);
+    // Elle nomme un bouton comme l'écran (U2-D26) : l'onglet dans la langue du cours, l'allemand,
+    // et le lien du compte dans celle de la personne, le français, comme l'en-tête.
+    expect(encart.querySelector('li')?.textContent).toBe('In «Heute» steht «Compte».');
+    expect(screen.getByRole('link', { name: textes.fr.compte_lien })).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: textes.de.nouveautes_compris }));
 

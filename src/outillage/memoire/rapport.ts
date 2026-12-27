@@ -94,6 +94,7 @@ const NOMS_DE_MODE: Record<(typeof CLES_DE_MODE)[number], string> = {
   association: 'Appariement ou classement',
   montree: 'Réponse montrée',
   lecture: 'Bilan d’un texte',
+  ecoutee: 'Carte écoutée',
   'sans-mode': 'sans mode',
 };
 

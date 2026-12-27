@@ -16,6 +16,10 @@ const DUREE_SESSION_MS = DUREE_SESSION_S * 1000;
 const INTERVALLE_PROLONGATION_MS = 60 * 60 * 1000;
 const ATTRIBUTS_COOKIE = { httpOnly: true, secure: true, sameSite: 'lax', path: '/' } as const;
 const METHODES_NON_SURES: ReadonlySet<string> = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
+/** L'en-tête par lequel l'application dit la révision de son code (AD4-D5). */
+export const ENTETE_REVISION = 'x-ancrage-revision';
+/** Ce que la construction y met : l'empreinte d'un commit, ou `local`. Le reste est ignoré. */
+const FORMAT_REVISION = /^(?:[0-9a-f]{7,40}|local)$/;
 const ORIGINE_REFUSEE = { erreur: 'origine' };
 
 export interface PersonneConnectee {
@@ -122,6 +126,15 @@ export function enregistrerSessions(
     if (maintenant.getTime() - Date.parse(session.utiliseLe) >= INTERVALLE_PROLONGATION_MS) {
       depot.prolongerSession(session.id, expiration(maintenant));
       poserCookie(reponse, jeton);
+    }
+    // Écrite seulement quand elle change : à la première ouverture, et après une mise à jour.
+    const revision = requete.headers[ENTETE_REVISION];
+    if (
+      typeof revision === 'string' &&
+      FORMAT_REVISION.test(revision) &&
+      revision !== session.revision
+    ) {
+      depot.noterRevision(session.id, revision);
     }
     requete.personne = {
       id: personne.id,

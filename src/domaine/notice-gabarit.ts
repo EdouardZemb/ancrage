@@ -42,8 +42,9 @@ const fr: Notice = {
     {
       titre: 'Pourquoi ?',
       paragraphes: [
-        'Pour te faire réviser tes cours : te reconnaître quand tu te connectes, n’ouvrir que les cours auxquels tu as droit, garder ta progression sur tous tes appareils, et corriger les erreurs que tu signales dans un cours. Rien d’autre : ni publicité, ni mesure d’audience, ni revente. La base légale est l’exécution du service que tu demandes en créant ton compte (art. 6, par. 1, let. b du RGPD).',
-        'Tes réponses servent aussi à des statistiques d’ensemble, pour régler l’application (par exemple le moment où une carte revient). Si tu es d’accord, le responsable suit aussi ta progression ; sans ton accord, il n’en voit que les chiffres d’ensemble.',
+        'Pour te faire réviser tes cours : te reconnaître quand tu te connectes, n’ouvrir que les cours auxquels tu as droit, garder ta progression sur tous tes appareils, et corriger les erreurs que tu signales dans un cours. Rien d’autre : ni publicité, ni outil de mesure d’audience, ni revente. La base légale est l’exécution du service que tu demandes en créant ton compte (art. 6, par. 1, let. b du RGPD).',
+        'Tes réponses servent aussi à des statistiques d’ensemble, pour régler l’application (par exemple le moment où une carte revient) et pour améliorer les cours. Le responsable voit ainsi combien de personnes révisent, quelles questions sont le plus souvent ratées, où en est la classe et ce qui sert dans l’application ; un nombre de une à quatre personnes lui est masqué.',
+        'Pour proposer son aide, il voit aussi, pour chaque compte, sa dernière activité et s’il n’a encore donné aucune réponse. L’application ne lui montre ni tes notes, ni tes fautes, ni ton temps. Il ne suit ta progression que si tu es d’accord.',
       ],
     },
     {
@@ -51,7 +52,7 @@ const fr: Notice = {
       liste: [
         'ton nom affiché (un pseudonyme suffit), la langue de l’interface et la date de création de ton compte ;',
         'pour chaque passkey : sa clé publique, son compteur, ses modes de connexion, le type d’appareil et ses dates ;',
-        'pour chaque session : une empreinte de son jeton, le type d’appareil et ses dates ;',
+        'pour chaque session : une empreinte de son jeton, le type d’appareil, la version de l’application et ses dates ;',
         'tes groupes et tes droits sur les cours ;',
         'si tu les indiques, le jour libre de ta semaine et les dates d’une pause, et quand tu les as choisis : ils servent à répartir tes révisions, et l’application n’en demande jamais la raison ;',
         'ton journal de réponses : pour chaque réponse, l’élément du cours, le résultat (juste ou faux ; pour un examen, les points, le nombre de questions, la note, la durée et le nombre de chapitres), la manière dont tu as répondu (carte retournée, texte tapé, texte tapé puis compté juste par toi, choix parmi des propositions, tuiles assemblées, point touché, éléments associés ou classés, réponse montrée, bilan d’un texte, réponse à un pré-test, donnée avant d’avoir appris l’élément, qui ne compte pas dans ta progression, réponse donnée sur une fiche avant sa correction, jugée quand la correction arrive, qui n’y compte pas non plus : jamais ce que tu as répondu), l’heure, et un code tiré au hasard sur ton appareil, qui distingue tes appareils sans rien dire d’eux.',
@@ -120,8 +121,9 @@ const de: Notice = {
     {
       titre: 'Wozu?',
       paragraphes: [
-        'Damit du deine Kurse wiederholen kannst: um dich bei der Anmeldung zu erkennen, dir nur die Kurse zu öffnen, für die du berechtigt bist, deinen Lernfortschritt auf allen deinen Geräten zu behalten und die Fehler zu korrigieren, die du in einem Kurs meldest. Für nichts anderes: keine Werbung, keine Reichweitenmessung, kein Weiterverkauf. Die Rechtsgrundlage ist die Erbringung des Dienstes, den du mit der Erstellung deines Kontos verlangst (Art. 6 Abs. 1 lit. b DSGVO).',
-        'Deine Antworten dienen auch Gesamtstatistiken, um die Anwendung einzustellen (zum Beispiel, wann eine Karte wiederkommt). Wenn du einverstanden bist, verfolgt der Verantwortliche auch deinen Lernfortschritt; ohne dein Einverständnis sieht er nur die Gesamtzahlen.',
+        'Damit du deine Kurse wiederholen kannst: um dich bei der Anmeldung zu erkennen, dir nur die Kurse zu öffnen, für die du berechtigt bist, deinen Lernfortschritt auf allen deinen Geräten zu behalten und die Fehler zu korrigieren, die du in einem Kurs meldest. Für nichts anderes: keine Werbung, kein Werkzeug zur Reichweitenmessung, kein Weiterverkauf. Die Rechtsgrundlage ist die Erbringung des Dienstes, den du mit der Erstellung deines Kontos verlangst (Art. 6 Abs. 1 lit. b DSGVO).',
+        'Deine Antworten dienen auch Gesamtstatistiken, um die App einzustellen (zum Beispiel, wann eine Karte wiederkommt) und um die Kurse zu verbessern. Der Verantwortliche sieht so, wie viele Personen lernen, welche Fragen am häufigsten falsch beantwortet werden, wo die Klasse steht und was in der App genutzt wird; eine Zahl von einer bis vier Personen bleibt ihm verborgen.',
+        'Um Hilfe anzubieten, sieht er für jedes Konto auch die letzte Aktivität und ob es noch keine Antwort gegeben hat. Die App zeigt ihm weder deine Noten noch deine Fehler noch deine Lernzeit. Deinen Lernfortschritt verfolgt er nur, wenn du einverstanden bist.',
       ],
     },
     {
@@ -129,7 +131,7 @@ const de: Notice = {
       liste: [
         'dein Anzeigename (ein Pseudonym genügt), die Sprache der Oberfläche und das Erstellungsdatum deines Kontos;',
         'für jeden Passkey: sein öffentlicher Schlüssel, sein Zähler, seine Verbindungsarten, der Gerätetyp und wann er erstellt und zuletzt benutzt wurde;',
-        'für jede Sitzung: ein Fingerabdruck ihres Tokens, der Gerätetyp und wann sie begonnen hat, zuletzt benutzt wurde und abläuft;',
+        'für jede Sitzung: ein Fingerabdruck ihres Tokens, der Gerätetyp, die Version der App und wann sie begonnen hat, zuletzt benutzt wurde und abläuft;',
         'deine Gruppen und deine Berechtigungen für die Kurse;',
         'falls du sie angibst, dein freier Wochentag und die Daten einer Pause und wann du sie gewählt hast: Sie dienen dazu, dein Lernen zu verteilen, und die App fragt nie nach dem Grund;',
         'das Protokoll deiner Antworten: für jede Antwort das Element des Kurses, das Ergebnis (richtig oder falsch; bei einer Probeprüfung die Punkte, die Zahl der Fragen, die Note, die Dauer und die Zahl der Kapitel), die Art, wie du geantwortet hast (Karte umgedreht, Text getippt, Text getippt und von dir als richtig gewertet, Auswahl unter Vorschlägen, Kacheln zusammengesetzt, angetippter Punkt, Elemente zugeordnet oder eingeordnet, gezeigte Antwort, Auswertung eines Textes, Antwort in einem Vortest, die du gibst, bevor du das Element gelernt hast, und die nicht zu deinem Lernfortschritt zählt, Antwort auf einem Arbeitsblatt vor der Korrektur, die beim Eintreffen der Korrektur bewertet wird und ebenfalls nicht dazu zählt: nie, was du geantwortet hast), die Uhrzeit und ein auf deinem Gerät zufällig erzeugter Code, der deine Geräte unterscheidet, ohne etwas über sie zu verraten.',

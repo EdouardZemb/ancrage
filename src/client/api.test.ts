@@ -187,26 +187,28 @@ describe('lireMoi', () => {
     const moi = { id: 'p1', nomAffiche: 'Lernende Test', langue: 'de', proprietaire: false };
     const { appels, recuperer } = faux(() => json(moi));
 
-    expect(await lireMoi(recuperer)).toEqual(moi);
+    expect(await lireMoi('abcdef0', recuperer)).toEqual(moi);
     expect(appels[0]?.url).toBe('/api/moi');
+    // Le serveur apprend la version de cet appareil (AD4-D5).
+    expect(new Headers(appels[0]?.init?.headers).get('x-ancrage-revision')).toBe('abcdef0');
   });
 
   it('lire_moi_rend_undefined_sans_session', async () => {
     const { recuperer } = faux(() => json({ erreur: 'non_connecte' }, 401));
 
-    expect(await lireMoi(recuperer)).toBeUndefined();
+    expect(await lireMoi('abcdef0', recuperer)).toBeUndefined();
   });
 
   it('lire_moi_rend_undefined_pour_un_compte_supprime', async () => {
     const { recuperer } = faux(() => json({ erreur: 'compte_supprime' }, 401));
 
-    expect(await lireMoi(recuperer)).toBeUndefined();
+    expect(await lireMoi('abcdef0', recuperer)).toBeUndefined();
   });
 
   it('lire_moi_leve_les_autres_echecs', async () => {
     const { recuperer } = faux(() => new Response('', { status: 500 }));
 
-    await expect(lireMoi(recuperer)).rejects.toBeInstanceOf(ErreurApi);
+    await expect(lireMoi('abcdef0', recuperer)).rejects.toBeInstanceOf(ErreurApi);
   });
 });
 

@@ -169,6 +169,7 @@ function routesAdmin(cibles: {
     ],
     ['DELETE', `/api/admin/autorisations/${cibles.autorisation}`, undefined],
     ['GET', '/api/admin/signalements', undefined],
+    ['GET', '/api/admin/utilisation', undefined],
     ['DELETE', `/api/admin/signalements/${ID_SOURCE}/zzzzzzz1?vus=1`, undefined],
     // En dernier : la suppression emporte les droits et les appartenances de la personne.
     ['DELETE', `/api/admin/personnes/${cibles.personne}`, undefined],
@@ -323,8 +324,8 @@ describe("protection de l'administration", () => {
     );
 
     expect(reponses.map((r) => r.statusCode)).toEqual([
-      200, 200, 200, 404, 200, 204, 204, 200, 201, 200, 409, 204, 204, 200, 200, 204, 200, 204, 204,
-      400, 404, 409, 404,
+      200, 200, 200, 404, 200, 204, 204, 200, 201, 200, 409, 204, 204, 200, 200, 204, 200, 200, 204,
+      204, 400, 404, 409, 404,
     ]);
     for (const reponse of reponses) {
       expect(reponse.headers['cache-control']).toBe('no-store');

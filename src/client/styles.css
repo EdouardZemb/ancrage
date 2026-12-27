@@ -386,6 +386,26 @@ section > button.principal,
   margin: 0;
 }
 
+/* L'utilisation : un libellé et son nombre, l'un en face de l'autre ; un détail s'ouvre au toucher. */
+.chiffres > li {
+  flex-wrap: nowrap;
+  padding: 0.25rem 0;
+}
+
+.chiffres strong {
+  flex: none;
+}
+
+.utilisation details > summary {
+  align-content: center;
+  min-height: 2.75rem;
+  cursor: pointer;
+}
+
+.utilisation .sous-liste > li {
+  padding: 0.25rem 0;
+}
+
 /* La fiche d'une personne dans l'administration : une ligne qui s'ouvre au toucher (AD2-D1). */
 .fiche > summary {
   min-height: 2.75rem;

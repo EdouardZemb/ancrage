@@ -145,8 +145,11 @@ describe('notice', () => {
         'Ce que tu remplis sur une fiche, avant sa correction ou avant de la rendre, reste sur ce téléphone seul : le serveur ne le reçoit jamais.',
         'seule la réponse à une question ouverte reste, jusqu’à ce que tu l’aies jugée toi-même',
         'statistiques d’ensemble',
-        'Si tu es d’accord, le responsable suit aussi ta progression',
-        'sans ton accord, il n’en voit que les chiffres d’ensemble',
+        'un nombre de une à quatre personnes lui est masqué',
+        'sa dernière activité et s’il n’a encore donné aucune réponse',
+        'L’application ne lui montre ni tes notes, ni tes fautes, ni ton temps',
+        'Il ne suit ta progression que si tu es d’accord',
+        'le type d’appareil, la version de l’application et ses dates',
       ],
       de: [
         'die Zahl der Fragen',
@@ -164,8 +167,11 @@ describe('notice', () => {
         'Was du auf einem Arbeitsblatt vor der Korrektur oder vor dem Abgeben ausfüllst, bleibt nur auf diesem Handy: Der Server erhält es nie.',
         'nur die Antwort auf eine offene Frage bleibt, bis du sie selbst bewertet hast',
         'Gesamtstatistiken',
-        'Wenn du einverstanden bist, verfolgt der Verantwortliche auch deinen Lernfortschritt',
-        'ohne dein Einverständnis sieht er nur die Gesamtzahlen',
+        'eine Zahl von einer bis vier Personen bleibt ihm verborgen',
+        'die letzte Aktivität und ob es noch keine Antwort gegeben hat',
+        'weder deine Noten noch deine Fehler noch deine Lernzeit',
+        'Deinen Lernfortschritt verfolgt er nur, wenn du einverstanden bist',
+        'der Gerätetyp, die Version der App und wann sie',
       ],
     };
     attendreDansLaNotice(attendus);

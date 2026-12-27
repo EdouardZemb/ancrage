@@ -96,6 +96,8 @@ const INVENTAIRE_ATTENDU = [
   'GET /api/admin/signalements proprietaire',
   'HEAD /api/admin/signalements proprietaire',
   'DELETE /api/admin/signalements/:cours/:element proprietaire',
+  'GET /api/admin/utilisation proprietaire',
+  'HEAD /api/admin/utilisation proprietaire',
 ];
 
 let depot: Depot;

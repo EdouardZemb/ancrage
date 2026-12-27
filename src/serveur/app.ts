@@ -21,6 +21,7 @@ import { routesCompte } from './routes-compte.js';
 import { routesCours } from './routes-cours.js';
 import { routesJournal } from './routes-journal.js';
 import { routesSignalements } from './routes-signalements.js';
+import { routesUtilisation } from './routes-utilisation.js';
 import { creerDepotSignalements } from './signalements/depot-signalements.js';
 
 export interface EtatBase {
@@ -232,6 +233,14 @@ export function creerApp(deps: DependancesApp): FastifyInstance {
   app.register(routesSignalements, {
     depot: creerDepotSignalements(deps.base),
     cours: deps.cours,
+    horloge,
+  });
+
+  app.register(routesUtilisation, {
+    base: deps.base,
+    depot,
+    cours: deps.cours,
+    revision: deps.config.revision,
     horloge,
   });
 

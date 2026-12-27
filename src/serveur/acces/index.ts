@@ -271,6 +271,23 @@ export function droitsDeGroupe(
 }
 
 /**
+ * Les personnes qui peuvent lire ce cours, sans le propriétaire, pour que l'administration ne compte
+ * qu'elles (AD4-D2). La règle est celle de la lecture, `peut` ; un cours qui n'est pas chargé n'a
+ * personne.
+ */
+export function personnesDuCours(
+  requete: FastifyRequest,
+  id: string,
+  personnes: readonly Personne[],
+): Personne[] {
+  const cours = contexte(requete.server).parId.get(id);
+  const autorisations = autorisationsCourantes(requete);
+  return personnes.filter(
+    (personne) => !personne.proprietaire && peut(personne, 'lire', cours, autorisations),
+  );
+}
+
+/**
  * Le cours d'une route classée `cours`, dont le droit de lecture a été vérifié avant elle. Ailleurs,
  * c'est une erreur de programmation.
  */

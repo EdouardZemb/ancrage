@@ -46,6 +46,8 @@ export interface SessionEnregistree {
   creeLe: string;
   utiliseLe: string;
   expireLe: string;
+  /** La révision de son application ; nulle si elle ne l'a jamais dite (AD4-D5). */
+  revision: string | null;
 }
 
 // Les types des groupes et des autorisations vivent avec leur dépôt (2b-D6) ; les consommateurs
@@ -88,6 +90,7 @@ function versSession(ligne: typeof schema.session.$inferSelect): SessionEnregist
     creeLe: ligne.cree_le,
     utiliseLe: ligne.utilise_le,
     expireLe: ligne.expire_le,
+    revision: ligne.revision,
   };
 }
 
@@ -275,6 +278,11 @@ export function creerDepot(base: Base, horloge: () => Date) {
         .set({ utilise_le: maintenant(), expire_le: expireLe })
         .where(eq(schema.session.id, id))
         .run();
+    },
+
+    /** Garde la révision que l'application de cette session vient de dire. */
+    noterRevision(id: string, revision: string): void {
+      db.update(schema.session).set({ revision }).where(eq(schema.session.id, id)).run();
     },
 
     sessionsDe(personne: string): SessionEnregistree[] {

@@ -236,7 +236,7 @@ export function App() {
   const [essai, setEssai] = useState(0);
 
   const actualiserMoi = useCallback(async () => {
-    const moi = await lireMoi();
+    const moi = await lireMoi(REVISION_CLIENT);
     if (moi === undefined) {
       setSession(apresUneSessionPerdue);
       return undefined;
@@ -271,7 +271,7 @@ export function App() {
   useEffect(() => {
     let actif = true;
     void (async () => {
-      const resolue = await resoudreSession(await baseSiPossible(), () => lireMoi());
+      const resolue = await resoudreSession(await baseSiPossible(), () => lireMoi(REVISION_CLIENT));
       if (!actif) return;
       setSession(resolue);
       // Une personne que l'appareil connaît, en ligne ou non : sa file y est (1e-D12). Redemandé à

@@ -124,6 +124,7 @@ export const NOUVEAUTES: readonly Nouveaute[] = [
         'Vor einer Frage ist die Kopfzeile klein: Die Frage und ihre Antworten haben mehr Platz. Die Reiter bleiben.',
         'Die Korrektur eines Arbeitsblatts zeigt bei jedem Schritt die Zahl der Fehler, auf Wunsch nur die Fehler, und «Fehler wiederholen» steht gleich oben.',
         'Die Listen der Kapitel und Schemata sind nach Kurstagen geordnet, und ein Häkchen zeigt, was du schon kannst. Die Prüfung startet gleich oben, und «Heute» zeigt mit einem Balken, wie weit du bist.',
+        'Wer die App betreut, sieht neu Zahlen zur ganzen Klasse, zum Beispiel die schwierigsten Fragen, und welche Konten schon länger nicht lernen. Deine Noten und Fehler zeigt die App nicht. Mehr dazu unter «Datenschutz».',
       ],
       fr: [
         'Tu ne révises jamais un certain jour, ou tu pars quelque temps ? Note-le dans « Jour libre et pause », dans « Aujourd’hui » : les nouvelles cartes se répartissent sur les autres jours, et tes jours d’affilée sont gardés.',
@@ -133,6 +134,7 @@ export const NOUVEAUTES: readonly Nouveaute[] = [
         'Devant une question, l’en-tête se fait petit : la question et ses réponses ont plus de place. Les onglets restent.',
         'La correction d’une fiche dit les fautes de chaque étape, peut ne montrer qu’elles, et « Revoir les fautes » est tout en haut.',
         'Les listes des chapitres et des schémas sont rangées par jour de cours, et une coche marque ce que tu sais déjà. L’examen blanc se lance tout en haut, et « Aujourd’hui » montre ton avancée par une barre.',
+        'La personne qui s’occupe de l’application voit maintenant des chiffres de toute la classe, par exemple les questions les plus difficiles, et les comptes qui ne révisent plus depuis un moment. L’application ne lui montre ni tes notes ni tes fautes. Le détail est dans « Confidentialité ».',
       ],
     },
   },

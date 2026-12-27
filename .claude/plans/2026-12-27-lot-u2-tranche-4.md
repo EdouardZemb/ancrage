@@ -335,7 +335,7 @@ Plan maître : `.claude/plans/2026-12-27-lot-u2.md`
       22 unités l'un de l'autre et les textes écrits dans un dessin, avant et après. La PR de
       contenu qui écarte les repères, au dépôt de données, relue sur le dessin rendu.
 - [ ] Dans les nouveautés : des compteurs et des numéros plus lisibles.
-- [x] `lint`, `types`, `duplication`, `test`, `build`, `e2e`, `e2e:mise-a-jour`.
+- [ ] `lint`, `types`, `duplication`, `test`, `build`, `e2e`, `e2e:mise-a-jour`.
 - [ ] Relire le diff contre le cinquième critère de la tranche C, U2-D22 et U2-D23, par une autre
       session ; corriger ; la CI verte, puis la fusion.
 

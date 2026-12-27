@@ -166,11 +166,11 @@ Plan maître : `.claude/plans/2026-12-27-lot-u2.md`
       deux onglets ; l'état en attente est visible sur un onglet sans question. Retirer
       `titreDuCoursEnGrand` et son appel ; `enTeteDuCoursEnUneLigne`, qui remplace
       `enTeteReduitEnUneLigne`, cherche la ligne sans la classe disparue.
-- [ ] Les textes : la ligne des nouveautés sur l'en-tête, dans les deux langues ; « Lire un problème de
+- [x] Les textes : la ligne des nouveautés sur l'en-tête, dans les deux langues ; « Lire un problème de
       synchronisation » de `docs/exploitation.md` ; les commentaires qui décrivent U1-D5 dans
       `EcranCours.tsx`, `styles.css` et `e2e/aide-mise-en-page.ts`.
 - [x] `lint`, `types`, `duplication`, `test`, `build`, `e2e`, `e2e:mise-a-jour`.
-- [ ] Relire le diff contre le critère de l'issue et contre U2-D1, par une autre session ; corriger ;
+- [x] Relire le diff contre le critère de l'issue et contre U2-D1, par une autre session ; corriger ;
       la CI verte, puis la fusion.
 
 ### Tâche 3 : l'encart court, et jamais sauté (U2-D2, U2-D3)

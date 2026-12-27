@@ -36,6 +36,13 @@
       "when": 1798045380985,
       "tag": "0004_signalements",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1798355917007,
+      "tag": "0005_session_revision",
+      "breakpoints": true
     }
   ]
 }

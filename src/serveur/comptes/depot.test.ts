@@ -228,6 +228,7 @@ describe('sessions', () => {
       creeLe: MAINTENANT,
       utiliseLe: MAINTENANT,
       expireLe: PLUS_TARD,
+      revision: null,
     });
     expect(depot.sessionParEmpreinte('empreinte-1')).toEqual(creee);
     expect(depot.sessionParEmpreinte('autre')).toBeUndefined();

@@ -101,12 +101,13 @@ it('le_mode_d_une_reponse_est_facultatif_et_ferme', () => {
     'association',
     'montree',
     'lecture',
+    'ecoutee',
   ];
   expect(MODES_DE_REVISION).toEqual(gestes);
   expect(MODE_PRETEST).toBe('pretest');
   expect(MODE_ANTICIPEE).toBe('anticipee');
-  // Le dixième mode, celui d'un pré-test (ADR-0014), vient après les neuf gestes ; le onzième,
-  // celui d'une réponse anticipée (ADR-0015), après lui.
+  // Le mode d'un pré-test (ADR-0014) vient après les gestes ; celui d'une réponse anticipée
+  // (ADR-0015), après lui.
   expect(MODES_DE_REPONSE).toEqual([...gestes, 'pretest', 'anticipee']);
   // Sans mode, accepté, et rendu sans la clé.
   expect(schemaEvenement.parse(REPONSE)).not.toHaveProperty('mode');

@@ -59,8 +59,8 @@ séance. Reposée aussitôt, elle se jugerait sur une réponse qu'on vient de li
   jour de l'application, ne se recompose pas à minuit, et survit à un détour par un autre onglet. Si
   la file était vide, la synchronisation repart à la sortie de la descente. Un choix de chapitre ou de
   sens, ou une autre séance imposée, dans l'onglet des cartes, la ferme avec la série. Accepté : dans
-  l'onglet des cartes, si la personne n'a jamais choisi de chapitre et qu'une étape s'ouvre à minuit,
-  le chapitre par défaut change et la série repart, descente comprise ; les réponses sont au journal.
+  l'onglet des cartes, si l'appareil ne garde encore aucune préférence du cours et qu'une étape s'ouvre à
+  minuit, le chapitre par défaut change et la série repart, descente comprise ; les réponses sont au journal.
 - **N2-D10. Un cours sans lien, ou gardé sur l'appareil sans les liens, ne voit rien changer**, ni un
   geste ni un écran.
 - **N2-D11. La halte se place comme une question** (U2-D17) : à son arrivée, la page l'amène au-dessus
@@ -71,7 +71,7 @@ séance. Reposée aussitôt, elle se jugerait sur une réponse qu'on vient de li
 ## Les suites
 
 - La carte qui grandit, l'étape suivante, demande d'abord un ADR : ce que le journal note, et ce
-  qu'une faute à un niveau haut fait à la mémoire (`docs/pistes.md`).
+  qu'une faute à un niveau haut fait à la mémoire.
 - Un cours sans lien ne montre rien. En écrire dans un cours existant est un travail de contenu, que
   `contenus:notions` et les avertissements de `contenus:verifier` guident.
 

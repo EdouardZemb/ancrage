@@ -471,7 +471,7 @@ const de = {
   signaler_termes: 'Fehler bei einem Begriff melden',
 
   // La descente (N2) : après une carte manquée, les notions qu'elle suppose.
-  descente_depart: 'Diese Karte kommt später nochmals.',
+  descente_depart: 'Deine Ausgangskarte',
   descente_cran_1: 'Eine Stufe tiefer',
   descente_cran_2: 'Zwei Stufen tiefer',
   descente_titre: 'Diese Karte setzt voraus',
@@ -924,14 +924,14 @@ const fr: Record<CleTexteCours, string> = {
   signaler_echec: 'Impossible de l’enregistrer. Réessaie.',
   signaler_termes: 'Signaler une erreur sur un terme',
 
-  descente_depart: 'Cette carte reviendra plus tard.',
+  descente_depart: 'Ta carte de départ',
   descente_cran_1: 'Un cran plus bas',
   descente_cran_2: 'Deux crans plus bas',
   descente_titre: 'Cette carte suppose',
   descente_weiter: 'Continuer',
   descente_zurueck: 'Revenir à « {carte} »',
-  descente_bilan_1: 'En chemin, 1 notion supposée revue.',
-  descente_bilan_n: 'En chemin, {n} notions supposées revues.',
+  descente_bilan_1: 'En chemin, tu as revu 1 notion.',
+  descente_bilan_n: 'En chemin, tu as revu {n} notions.',
 
   progression_dues: 'À revoir aujourd’hui, en tout : {n}.',
   progression_jours: '14 derniers jours',

@@ -422,7 +422,9 @@ export function Heute() {
   const ranger = (id: string, juste: boolean, mode: ModeDeReponse) => {
     rangement.current = enregistrer(id, juste, mode);
     // Le journal ne la montre qu'une fois rangée : l'écran de fin ne compte plus cet élément dû.
+    // Réussi dans la file, il peut être manqué ensuite en descendant : il est dû de nouveau (N2-D7).
     if (juste) reussis.current.add(id);
+    else reussis.current.delete(id);
   };
   const finir = (suivante: SeanceDuJour) => {
     if (suivante.file.length === 0) void rangement.current.then(() => finDeSeance());

@@ -28,6 +28,8 @@ type Langue = 'de' | 'fr';
 const TROISIEME_CHAPITRE = 'cntctqb2';
 const CARTES_DU_CHAPITRE = 8;
 const DEPART = 'schmoren';
+/** Assez long pour que « Zurück zu … » prenne deux lignes sur un petit écran. */
+const DEPART_LONG = 'schmoren im Topf mit Deckel';
 
 /** Une réponse inventée, longue comme les plus longues d'un vrai cours : 190 caractères. */
 const REPONSE_LONGUE =
@@ -58,12 +60,19 @@ function exempleAuxTextesLongs(dossier: string, langue: Langue): string {
     'verso: "kräftig anbraten und dann zugedeckt garen"\n    emploie: ["q14fsvzw", "jdd4axcc"]',
     `verso: "${REPONSE_LONGUE}"\n    emploie: ["q14fsvzw", "jdd4axcc", "p2e39sd4"]`,
   );
+  // Le premier cran propose trois notions, lui aussi, et son bouton nomme un départ plus long.
+  remplacer(
+    'cartes/03-zubereitung.yaml',
+    'emploie: ["p2e39sd4"]',
+    'emploie: ["p2e39sd4", "q14fsvzw", "y41mw8q0"]',
+  );
+  remplacer('cartes/03-zubereitung.yaml', `recto: "${DEPART}"`, `recto: "${DEPART_LONG}"`);
   remplacer('cours.yaml', 'langue: "de"', `langue: "${langue}"`);
   return dossier;
 }
 
 /** L'onglet des cartes sur le troisième chapitre, puis des cartes sues jusqu'à celle de départ. */
-async function manquerLaCarteDeDepart(page: Page, langue: Langue): Promise<void> {
+async function manquerLaCarteDeDepart(page: Page, langue: Langue, depart: string): Promise<void> {
   const t = TEXTES_COURS[langue];
   await ouvrirOnglet(page, 'cartes');
   await page.getByLabel(t.choix_chapitre, { exact: true }).selectOption(TROISIEME_CHAPITRE);
@@ -74,23 +83,29 @@ async function manquerLaCarteDeDepart(page: Page, langue: Langue): Promise<void>
     const fin = page.getByRole('button', { name: t.cartes_plus, exact: true });
     await expect(carte.or(fin)).toBeVisible();
     if (await fin.isVisible()) await fin.tap();
-    const trouvee = (await carte.locator('.front').textContent()) === DEPART;
+    const trouvee = (await carte.locator('.front').textContent()) === depart;
     await carte.tap();
     const reponse = trouvee ? t.cartes_pas_su : t.cartes_su;
     await page.getByRole('button', { name: reponse, exact: true }).tap();
     if (trouvee) return;
   }
-  throw new Error(`« ${DEPART} » n’est pas venue`);
+  throw new Error(`« ${depart} » n’est pas venue`);
 }
 
 /** La halte aux textes longs : ses trois notions au-dessus de la barre, sans que la page défile. */
-async function laHalteTient(page: Page, langue: Langue, onglet: string): Promise<void> {
+async function laHalteTient(
+  page: Page,
+  langue: Langue,
+  onglet: string,
+  bouton: string,
+  termes: readonly string[] = Object.values(TERMES_LONGS),
+): Promise<void> {
   const t = TEXTES_COURS[langue];
-  const { haut } = await barreDeReponseAuBas(page, [t.descente_weiter]);
+  const { haut } = await barreDeReponseAuBas(page, [bouton]);
   const notions = page.getByRole('list', { name: t.descente_titre }).getByRole('button');
   await expect(notions).toHaveCount(3);
   // Leur ordre dépend de ce que la série a déjà fait répondre.
-  expect((await notions.allTextContents()).sort()).toEqual(Object.values(TERMES_LONGS).sort());
+  expect((await notions.allTextContents()).sort()).toEqual([...termes].sort());
   expect(REPONSE_LONGUE.length, 'la réponse longue').toBeGreaterThanOrEqual(190);
   const boites = await notions.evaluateAll((boutons) =>
     boutons.map((bouton) => {
@@ -138,7 +153,7 @@ test.describe('la chaîne du cours d’exemple', () => {
     await expect(cours).toBeVisible();
     await context.setOffline(true);
 
-    await manquerLaCarteDeDepart(page, 'de');
+    await manquerLaCarteDeDepart(page, 'de', DEPART);
     await expect(halte.locator('.back')).toHaveText('kräftig anbraten und dann zugedeckt garen');
     await expect(notions).toHaveText(['Bratpfanne', 'dünsten']);
     await expect(bouton(t.descente_weiter)).toBeFocused();
@@ -197,9 +212,9 @@ for (const langue of ['de', 'fr'] as const) {
         exemple: exempleAuxTextesLongs(test.info().outputPath('exemple'), langue),
       });
       await page.setViewportSize({ width: 360, height: 640 });
-      await manquerLaCarteDeDepart(page, langue);
+      await manquerLaCarteDeDepart(page, langue, DEPART_LONG);
 
-      await laHalteTient(page, langue, 'cartes');
+      await laHalteTient(page, langue, 'cartes', t.descente_weiter);
 
       // La carte manquée est due : « Heute » la pose, sous une ligne du jour plus haute que celle des
       // cartes, et la halte y tient de même.
@@ -208,13 +223,24 @@ for (const langue of ['de', 'fr'] as const) {
       const enonce = page.locator('.cours .card .front');
       for (let rang = 0; rang < TAILLE_DE_SEANCE; rang++) {
         await expect(enonce).toBeVisible();
-        if ((await enonce.textContent()) === DEPART) break;
+        if ((await enonce.textContent()) === DEPART_LONG) break;
         await repondreALaTete(page, t);
       }
-      await expect(enonce).toHaveText(DEPART);
+      await expect(enonce).toHaveText(DEPART_LONG);
       await page.getByRole('button', { name: t.cartes_retourner, exact: true }).tap();
       await page.getByRole('button', { name: t.cartes_pas_su, exact: true }).tap();
-      await laHalteTient(page, langue, 'heute');
+      await laHalteTient(page, langue, 'heute', t.descente_weiter);
+
+      // Le premier cran, dont le bouton nomme la carte de départ, sur deux lignes.
+      await page.getByRole('button', { name: TERMES_LONGS.dünsten, exact: true }).tap();
+      await page.getByRole('button', { name: t.cartes_retourner, exact: true }).tap();
+      await page.getByRole('button', { name: t.cartes_pas_su, exact: true }).tap();
+      const retour = formater(t.descente_zurueck, { carte: DEPART_LONG });
+      await laHalteTient(page, langue, 'cran', retour, [
+        TERMES_LONGS.Kochtopf,
+        TERMES_LONGS.Bratpfanne,
+        'Sieb',
+      ]);
     });
   });
 }

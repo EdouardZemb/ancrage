@@ -26,7 +26,7 @@ import { heuteEnCours } from '../seances-en-cours.js';
 import { formater, TEXTES_COURS } from '../textes-cours.js';
 import { Cartes } from './Cartes.js';
 import { type EtatDeHeute, Heute, questionDe } from './Heute.js';
-import { cliquer, progression, touche } from './onglets.fixture.js';
+import { cliquer, contexteVu, progression, touche } from './onglets.fixture.js';
 
 afterEach(cleanup);
 
@@ -38,6 +38,8 @@ const MILZ = 'c1000004';
 const MAGEN = 'c1000005';
 const HYPER = 'c1000006';
 const TACHY = 'c2000001';
+const POLY = 'c2000005';
+const MOT = 'w0000001';
 const DEMAIN = '2026-10-18';
 
 /** Herz suppose trois notions et un lien perdu ; Leber, au cran d'après, en suppose encore une. */
@@ -424,6 +426,13 @@ describe('la descente de « Heute »', () => {
     expect(memoire.get('heute/rebelles')).toEqual({ jour: AUJOURDHUI_DE_TEST, ids: [NIERE] });
     // Manquée, elle garde sa place : la file ne suit que la question de tête.
     expect(file()).toEqual([NIERE, TACHY, HERZ]);
+
+    // Écartée, elle n'est plus proposée : ni ici, ni à une autre halte de la séance.
+    expect(notions()).toEqual(['Leber', 'Milz']);
+    cliquer(t.descente_weiter);
+    while (enonce() !== 'Herz') repondre(t.cartes_su);
+    repondre(t.cartes_pas_su);
+    expect(notions()).toEqual(['Leber', 'Milz']);
   });
 
   it('la_file_vide_la_seance_finit_a_la_sortie_et_la_mise_a_jour_attend', async () => {
@@ -457,6 +466,70 @@ describe('la descente de « Heute »', () => {
       formater(t.heute_reste, { n: 1 }),
     );
     expect(screen.getByRole('button', { name: t.heute_encore })).toBeTruthy();
+  });
+
+  it('une_carte_sue_dans_la_file_puis_manquee_en_descendant_est_due_a_l_ecran_de_fin', () => {
+    poserHeute([NIERE, HERZ]);
+    repondre(t.cartes_su);
+    repondre(t.cartes_pas_su);
+    cliquer('Niere');
+    repondre(t.cartes_pas_su);
+    cliquer(t.descente_weiter);
+    repondre(t.cartes_su);
+
+    expect(document.querySelector('.done')?.textContent).toContain(
+      formater(t.heute_reste, { n: 1 }),
+    );
+  });
+
+  it('avec_une_portion_la_notion_manquee_hors_d_elle_s_ajoute_au_reste', () => {
+    // Vingt-trois unités dues pour une portion de vingt ; « poly- », jamais vue, n'en est pas.
+    const { evenements, preferences } = contexteVu(23);
+    const cours = coursLie({ [HERZ]: [POLY] });
+    const contexte = { ...contexteDeTest({ cours, evenements: [...evenements] }), preferences };
+    rendreDansUnCoursVivant(<Heute />, contexte);
+    let descendue = false;
+    while (document.querySelector('.done') === null) {
+      const manquer = enonce() === 'Herz' && !descendue;
+      repondre(manquer ? t.cartes_pas_su : t.cartes_su);
+      if (!manquer) continue;
+      descendue = true;
+      cliquer('poly-');
+      repondre(t.cartes_pas_su);
+      cliquer(t.descente_weiter);
+    }
+
+    expect(descendue).toBe(true);
+    expect(screen.getByText(t.heute_portion_fertig)).toBeTruthy();
+    expect(screen.getByText(formater(t.heute_portion_rest, { n: 4 }))).toBeTruthy();
+  });
+
+  it('la_question_suivante_se_retire_quand_la_notion_sue_etait_la_suivante', () => {
+    // Après elle vient un mot, qui n'a pas la question d'une carte.
+    const { etat } = poserHeute([HERZ, NIERE, MOT]);
+    repondre(t.cartes_pas_su);
+    cliquer('Niere');
+    repondre(t.cartes_su);
+    cliquer(t.descente_weiter);
+
+    expect(etat().question?.genre).toBe('mot');
+    expect(document.querySelector('.card .word')?.textContent).toBeTruthy();
+  });
+
+  it('la_notion_sue_etait_la_derniere_la_seance_finit_a_la_sortie', async () => {
+    const seance = { revenus: [HERZ], manques: [HERZ], faites: 1, justes: 0 };
+    const { contexte, file } = poserHeute([HERZ, NIERE], { seance });
+    repondre(t.cartes_pas_su);
+    cliquer('Niere');
+    repondre(t.cartes_su);
+    expect(file()).toEqual([]);
+    expect(halte()).not.toBeNull();
+    expect(contexte.finDeSeance).not.toHaveBeenCalled();
+
+    cliquer(t.descente_weiter);
+    expect(screen.getByRole('heading', { name: t.heute_fin })).toBeTruthy();
+    expect(screen.getByText(t.descente_bilan_1)).toBeTruthy();
+    await waitFor(() => expect(contexte.finDeSeance).toHaveBeenCalledTimes(1));
   });
 
   it('une_ronde_neuve_repart_sans_descente', () => {
@@ -552,6 +625,47 @@ describe('la descente de l’onglet des cartes', () => {
 
     expect(halte()).toBeNull();
     expect(screen.getByRole('button', { name: t.cartes_retourner })).toBeTruthy();
+  });
+
+  it('une_saisie_fausse_ouvre_la_halte', () => {
+    const contexte = contexteDeTest({ cours: coursLie() });
+    contexte.preferences.cartes = { ...contexte.preferences.cartes, saisie: true };
+    const file = contexte.cours.unites.filter(({ carte }) => carte === HERZ).slice(1);
+    const seance: SeanceCartes = { file, faites: 0, justes: 0, deLExamen: false };
+    rendreDansUnCoursVivant(<Cartes seanceImposee={seance} />, contexte);
+    fireEvent.input(screen.getByLabelText(t.cartes_saisie_etiquette), { target: { value: 'x' } });
+    cliquer(t.cartes_verifier);
+    cliquer(t.cartes_suivante);
+
+    expect(notions()).toEqual(['Leber', 'Niere', 'Milz']);
+    expect(contexte.enregistrer).toHaveBeenCalledExactlyOnceWith(
+      `${HERZ}:inverse`,
+      false,
+      'saisie',
+    );
+  });
+
+  it('un_detour_garde_la_descente_et_une_autre_seance_imposee_la_ferme', () => {
+    const memoire = new Map<string, unknown>();
+    const contexte = contexteDeTest({ cours: coursLie(), memoire });
+    contexte.preferences.cartes = { ...contexte.preferences.cartes, saisie: false };
+    const imposee = (...ids: string[]): SeanceCartes => ({
+      file: contexte.cours.unites.filter(({ id }) => ids.includes(id)),
+      faites: 0,
+      justes: 0,
+      deLExamen: true,
+    });
+    const premiere = imposee(HERZ);
+    rendreDansLeCours(<Cartes seanceImposee={premiere} />, contexte);
+    repondre(t.cartes_pas_su);
+    cleanup();
+    rendreDansLeCours(<Cartes seanceImposee={premiere} />, contexte);
+    expect(halte()).not.toBeNull();
+    cleanup();
+
+    rendreDansLeCours(<Cartes seanceImposee={imposee(TACHY)} />, contexte);
+    expect(halte()).toBeNull();
+    expect(enonce()).toBe('tachy-');
   });
 
   it('une_serie_neuve_repart_sans_notions_revues', () => {

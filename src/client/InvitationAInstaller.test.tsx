@@ -2,13 +2,19 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/preact';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { InvitationAInstaller } from './InvitationAInstaller.js';
-import { ecouterLInstallation, oublierLInstallation } from './installation.js';
+import { ecouterLInstallation, oublierLInstallation, suivreLInvitation } from './installation.js';
 import { textes } from './textes.js';
 
 /*
  * La ligne qui invite à poser l'application sur l'écran d'accueil (lot U2, U2-D29) : le bouton que
  * le navigateur offre, ou le geste à dire, dans la langue de la personne ; et de quoi la refermer.
  */
+
+// Le module, réel, dont un test observe l'abonnement de la ligne.
+vi.mock('./installation.js', async (original) => {
+  const reel = await original<typeof import('./installation.js')>();
+  return { ...reel, suivreLInvitation: vi.fn(reel.suivreLInvitation) };
+});
 
 const CLE = 'ancrage.installation';
 const { de, fr } = textes;
@@ -105,10 +111,16 @@ it('dans_l_application_installee_la_ligne_est_absente', () => {
   expect(container.textContent).toBe('');
 });
 
-it('demontee_la_ligne_ne_suit_plus_le_module', () => {
-  const { envoyer } = offrir();
+it('demontee_la_ligne_quitte_le_module', async () => {
+  const quitter = vi.fn();
+  vi.mocked(suivreLInvitation).mockClear();
+  vi.mocked(suivreLInvitation).mockReturnValueOnce(quitter);
   const { unmount } = render(<InvitationAInstaller langue="de" />);
+  // L'abonnement se prend après le premier dessin.
+  await vi.waitFor(() => expect(suivreLInvitation).toHaveBeenCalledTimes(1));
+  expect(quitter).not.toHaveBeenCalled();
+
   unmount();
-  // Rien ne lève ni ne redessine un écran parti.
-  expect(() => envoyer()).not.toThrow();
+
+  await vi.waitFor(() => expect(quitter).toHaveBeenCalledTimes(1));
 });

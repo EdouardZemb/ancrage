@@ -146,7 +146,8 @@ const fr = {
   langue_interface: 'Langue de l’interface',
   langue_des_cours: 'Un cours garde sa propre langue.',
   // L'invitation à poser l'application sur l'écran d'accueil, à la fin d'une séance (U2-D29). Les
-  // noms entre guillemets sont ceux des systèmes : « Partager » est sous « … » depuis iOS 26.
+  // noms entre guillemets sont ceux des systèmes : « Partager » est sous « … » depuis iOS 26. En
+  // allemand, l'entrée a changé de nom d'une version à l'autre : la phrase n'en cite que le mot sûr.
   installer_phrase:
     'Pose l’application sur ton écran d’accueil : elle s’ouvre alors d’un seul geste.',
   installer_bouton: 'Installer',
@@ -337,7 +338,7 @@ const de: Record<CleTexte, string> = {
     'Lege die App auf deinen Startbildschirm: Dann öffnest du sie mit einem Tippen.',
   installer_bouton: 'Installieren',
   installer_partage:
-    'Öffne in Safari «Teilen» (manchmal unter «…») und wähle «Zum Home-Bildschirm».',
+    'Öffne in Safari «Teilen» (manchmal unter «…») und wähle dort den Eintrag mit «Home-Bildschirm».',
   installer_menu:
     'Vielleicht bietet es das Menü deines Browsers an: «Zum Startbildschirm hinzufügen» oder «Installieren».',
   installer_fermer: 'Nicht mehr anzeigen',

@@ -8,8 +8,8 @@ import { installerMiseAJour } from './mise-a-jour.js';
 // Les polices du prototype, hébergées par l'application (décision 26).
 import './polices.css';
 
-// Dès l'évaluation, avant le chargement : le navigateur n'offre l'installation qu'une fois, tôt, et
-// l'invitation ne vient qu'à la fin d'une séance (U2-D29).
+// Dès l'évaluation, avant le chargement : le navigateur offre l'installation tôt, et l'invitation ne
+// vient qu'à la fin d'une séance (U2-D29).
 ecouterLInstallation();
 
 const racine = document.getElementById('racine');

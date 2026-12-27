@@ -299,7 +299,7 @@ Plan maître : `.claude/plans/2026-12-27-lot-u2.md`
 - [x] La notice, dans les deux langues, ses tests, sa version d'après U2-D30, et son annonce dans
       la dernière entrée des nouveautés ; la ligne des nouveautés.
 - [x] `lint`, `types`, `duplication`, `test`, `build`, `e2e`, `e2e:mise-a-jour`.
-- [ ] Relire le diff contre les critères de la tranche D, U2-D29 et U2-D30, par une autre session ;
+- [x] Relire le diff contre les critères de la tranche D, U2-D29 et U2-D30, par une autre session ;
       corriger ; la CI verte, puis la fusion.
 - [ ] La PR de données qui régénère `references/notice.json`, aussitôt après, fusionnée par la
       session tous les contrôles verts.

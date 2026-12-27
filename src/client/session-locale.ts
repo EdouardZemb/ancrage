@@ -312,7 +312,8 @@ async function effacerLApplication(environnement: EnvironnementDeconnexion): Pro
  * préférences, l'apparence choisie, tous les caches et le service worker. Avec `abandonner`, la file de la personne
  * est d'abord abandonnée, cause durable comprise : les files des autres personnes restent.
  * Si le stockage refuse, les préférences, les caches et le service worker s'effacent quand même,
- * puis l'échec remonte.
+ * puis l'échec remonte. Deux clés de l'appareil restent, qui ne nomment personne : son code
+ * (`ancrage.appareil`) et l'invitation à installer refermée (`ancrage.installation`, U2-D30).
  */
 async function effacerLAppareil(
   base: BaseLocale | undefined,

@@ -25,7 +25,7 @@ export function InvitationAInstaller(props: { langue: Langue }) {
   if (geste === null) return null;
   const t = textes[props.langue];
   return (
-    <aside class="installer">
+    <div class="installer">
       <p>{t.installer_phrase}</p>
       {geste !== 'bouton' && (
         <p class="muted">{geste === 'partage' ? t.installer_partage : t.installer_menu}</p>
@@ -40,6 +40,6 @@ export function InvitationAInstaller(props: { langue: Langue }) {
           {t.installer_fermer}
         </button>
       </div>
-    </aside>
+    </div>
   );
 }

@@ -19,6 +19,8 @@ const CLE = 'ancrage.installation';
 const IPHONE =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Version/18.0 Mobile/15E148 Safari/604.1';
 const ANDROID = 'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 Chrome/131.0 Mobile';
+const IPAD =
+  'Mozilla/5.0 (iPad; CPU OS 12_5 like Mac OS X) AppleWebKit/605.1.15 Version/12.1 Safari/604.1';
 const MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/18.0';
 
 /** Une fenêtre de test : elle garde ce qu'on écoute, et le rejoue à la demande. */
@@ -67,6 +69,11 @@ it('sans_offre_du_navigateur_le_geste_est_celui_du_menu_ou_du_partage', () => {
   expect(invitationAMontrer()).toBe('partage');
   navigateur({ userAgent: MAC });
   expect(invitationAMontrer()).toBe('menu');
+  // Un Mac à un seul point de contact n'est pas un iPad ; un iPad d'avant, lui, dit son nom.
+  navigateur({ userAgent: MAC, maxTouchPoints: 1 });
+  expect(invitationAMontrer()).toBe('menu');
+  navigateur({ userAgent: IPAD });
+  expect(invitationAMontrer()).toBe('partage');
   // Un téléphone Android se touche aussi, sans être un iPad.
   navigateur({ userAgent: ANDROID, maxTouchPoints: 5 });
   expect(invitationAMontrer()).toBe('menu');
@@ -108,6 +115,52 @@ it('l_offre_ne_se_lance_qu_une_fois_et_l_appareil_s_en_souvient_quelle_que_soit_
   expect(localStorage.getItem(CLE)).toBe('1');
   expect(invitationAMontrer()).toBeNull();
   expect(abonne).toHaveBeenCalledTimes(1);
+});
+
+it('pendant_le_dialogue_du_navigateur_le_bouton_reste_et_ne_relance_rien', async () => {
+  const f = fenetre();
+  ecouterLInstallation(f);
+  const { evenement, prompt } = offre();
+  let repondre: () => void = () => {};
+  prompt.mockImplementationOnce(
+    () =>
+      new Promise<undefined>((resolve) => {
+        repondre = () => resolve(undefined);
+      }),
+  );
+  f.envoyer('beforeinstallprompt', evenement);
+
+  const premier = lancerLInstallation();
+  const second = lancerLInstallation();
+  // La réponse n'est pas donnée : la ligne garde son bouton, et l'appareil ne retient rien encore.
+  expect(invitationAMontrer()).toBe('bouton');
+  expect(localStorage.getItem(CLE)).toBeNull();
+
+  repondre();
+  await Promise.all([premier, second]);
+  expect(prompt).toHaveBeenCalledTimes(1);
+  expect(invitationAMontrer()).toBeNull();
+  expect(localStorage.getItem(CLE)).toBe('1');
+});
+
+it('une_offre_revenue_apres_la_fermeture_ne_ramene_pas_l_invitation', async () => {
+  // Chromium renvoie son offre aussitôt après un refus, et à chaque chargement.
+  const f = fenetre();
+  ecouterLInstallation(f);
+  f.envoyer('beforeinstallprompt', offre().evenement);
+  await lancerLInstallation();
+
+  f.envoyer('beforeinstallprompt', offre().evenement);
+
+  expect(invitationAMontrer()).toBeNull();
+  // Dans l'application installée non plus, une offre ne montre rien.
+  localStorage.clear();
+  oublierLInstallation();
+  ecouterLInstallation(f);
+  f.envoyer('beforeinstallprompt', offre().evenement);
+  expect(invitationAMontrer()).toBe('bouton');
+  affichage(true);
+  expect(invitationAMontrer()).toBeNull();
 });
 
 it('une_offre_qui_refuse_de_se_lancer_referme_quand_meme_l_invitation', async () => {

@@ -21,6 +21,7 @@ interface OffreDInstallation extends Event {
 export type GesteDInstallation = 'bouton' | 'partage' | 'menu';
 
 let offre: OffreDInstallation | null = null;
+let lancementEnCours = false;
 let refermeeDansLaPage = false;
 const abonnes = new Set<() => void>();
 
@@ -98,23 +99,27 @@ export function invitationAMontrer(): GesteDInstallation | null {
 
 /**
  * Lance l'installation que le navigateur a offerte. L'offre ne sert qu'une fois : quelle que soit
- * la réponse, l'invitation se referme sur cet appareil.
+ * la réponse, l'invitation se referme sur cet appareil, une fois la réponse donnée. D'ici là,
+ * l'écran garde son bouton, qui ne relance rien.
  */
 export async function lancerLInstallation(): Promise<void> {
   const retenue = offre;
-  if (retenue === null) return;
-  offre = null;
+  if (retenue === null || lancementEnCours) return;
+  lancementEnCours = true;
   try {
     await retenue.prompt();
   } catch {
     // Une offre déjà lancée, ou que le navigateur retire : il n'y a plus rien à proposer.
   }
+  offre = null;
+  lancementEnCours = false;
   refermerLInvitation();
 }
 
 /** Pour les tests : la page oublie l'offre retenue et la fermeture qu'elle garde. */
 export function oublierLInstallation(): void {
   offre = null;
+  lancementEnCours = false;
   refermeeDansLaPage = false;
   abonnes.clear();
 }

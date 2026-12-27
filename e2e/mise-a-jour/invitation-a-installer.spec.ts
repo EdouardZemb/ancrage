@@ -118,6 +118,7 @@ test('la_ou_le_navigateur_offre_l_installation_un_bouton_la_lance', async ({ pag
 
   const installer = invitation.getByRole('button', { name: de.installer_bouton });
   await expect(installer).toBeVisible();
+  expect((await installer.boundingBox())?.height, 'hauteur du bouton').toBeGreaterThanOrEqual(44);
   // Le bouton remplace la phrase du geste.
   await expect(invitation).not.toContainText(de.installer_menu);
   await installer.click();

@@ -172,7 +172,7 @@ export const NOUVEAUTES: readonly Nouveaute[] = [
     lignes: {
       de: [
         'Am Ende von «Heute» siehst du, wie viele Tage in Folge du schon gelernt hast.',
-        'Im Browser schlägt dir das Ende einer Sitzung vor, die App auf deinen Startbildschirm zu legen. Einmal geschlossen, kommt der Vorschlag auf diesem Gerät nicht wieder.',
+        'Im Browser schlägt dir das Ende einer Runde vor, die App auf deinen Startbildschirm zu legen. Einmal geschlossen, kommt der Vorschlag auf diesem Gerät nicht wieder.',
         'Vor dem Abgeben einer Prüfung siehst du, wie viele Fragen noch ohne Antwort sind.',
         'Unter «Konto» steht bei der Sprache neu, dass ein Kurs in seiner eigenen Sprache bleibt.',
       ],

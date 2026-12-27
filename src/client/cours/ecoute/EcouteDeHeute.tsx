@@ -18,7 +18,7 @@ import {
 import { cartesAEcouter, DUREES } from '../../../domaine/ecoute/seance.js';
 import type { Posable } from '../../../domaine/seances/heute.js';
 import { declarerSeance } from '../../seance.js';
-import { Enonce } from '../composants-cours.js';
+import { BarreDeReponse, Enonce, useQuestionPosee } from '../composants-cours.js';
 import { useCours } from '../contexte-cours.js';
 import { LigneDElement } from '../questions/LigneDElement.js';
 import { formater } from '../textes-cours.js';
@@ -165,6 +165,7 @@ function Lecture(props: {
 }) {
   const { cartes, reperes, son } = props.seance;
   const { t } = useCours();
+  useQuestionPosee();
   const audio = useRef<HTMLAudioElement>(null);
   const bips = useRef<{ su: HTMLAudioElement; aRevoir: HTMLAudioElement } | null>(null);
   // Les gestes de l'écran verrouillé lisent toujours le dernier état : il n'est pas dans le rendu.
@@ -250,22 +251,25 @@ function Lecture(props: {
         <Enonce unite={unite} avecChapitre />
         {endroit.reponse && <span class="back">{unite.reponse}</span>}
       </div>
-      <div class="answer">
-        <button
-          type="button"
-          class={endroit.reponse ? 'no' : 'neutre'}
-          onClick={() => presser('precedent')}
-        >
-          {endroit.reponse ? t.cartes_pas_su : t.ecoute_repeter}
-        </button>
-        <button
-          type="button"
-          class={endroit.reponse ? 'yes' : 'neutre'}
-          onClick={() => presser('suivant')}
-        >
-          {endroit.reponse ? t.cartes_su : t.ecoute_reponse}
-        </button>
-      </div>
+      {/* Les deux boutons sont toujours là : la barre dit quand ils changent de nom (U2-D15). */}
+      <BarreDeReponse contenu={endroit.reponse ? 'jugement' : 'ecoute'}>
+        <div class="answer">
+          <button
+            type="button"
+            class={endroit.reponse ? 'no' : 'neutre'}
+            onClick={() => presser('precedent')}
+          >
+            {endroit.reponse ? t.cartes_pas_su : t.ecoute_repeter}
+          </button>
+          <button
+            type="button"
+            class={endroit.reponse ? 'yes' : 'neutre'}
+            onClick={() => presser('suivant')}
+          >
+            {endroit.reponse ? t.cartes_su : t.ecoute_reponse}
+          </button>
+        </div>
+      </BarreDeReponse>
       {/* biome-ignore lint/a11y/useMediaCaption: la carte affichée dit la même chose que le son */}
       <audio
         ref={audio}

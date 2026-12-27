@@ -17,11 +17,13 @@ import {
 } from '../../../domaine/seances/feuilles.js';
 import { useTouches } from '../clavier.js';
 import {
+  BarreDeReponse,
   classeDeLaQuestion,
   Enonce,
   focaliser,
   libelleDOption,
   Options,
+  useQuestionPosee,
 } from '../composants-cours.js';
 import { useCours } from '../contexte-cours.js';
 import { AideDeLElement, MarqueDeRebelle } from './AideEtMarque.js';
@@ -93,6 +95,7 @@ export function QuestionAChoix(props: {
 }) {
   const { question, libelleSuivante, sansFaute, onChoix, onSuivante, rebelle, aide, qcm } = props;
   const { t } = useCours();
+  useQuestionPosee();
   // Ce qui décrit le bouton de suite : le verdict, ou, au pré-test, la seule bonne option (L1-D6).
   const idVerdict = useId();
 
@@ -159,15 +162,17 @@ export function QuestionAChoix(props: {
         <p class="kbd">{t.quiz_touches}</p>
       ) : (
         <>
-          <button
-            type="button"
-            class="primary"
-            aria-describedby={idVerdict}
-            ref={focaliser}
-            onClick={onSuivante}
-          >
-            {libelleSuivante}
-          </button>
+          <BarreDeReponse contenu="suite">
+            <button
+              type="button"
+              class="primary"
+              aria-describedby={idVerdict}
+              ref={focaliser}
+              onClick={onSuivante}
+            >
+              {libelleSuivante}
+            </button>
+          </BarreDeReponse>
           <Signaler
             element={'unite' in question.enonce ? question.enonce.unite.carte : question.id}
           />

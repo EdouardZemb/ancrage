@@ -1,8 +1,9 @@
 # Piste : comprendre une notion, par ses prérequis et par paliers
 
-Une piste, travaillée par étapes. La première est faite, le lot N1 ([`lot-n1.md`](lot-n1.md)) :
-`emploie`, `public`, `acquis` et leurs contrôles. Le reste n'est pas engagé : chaque étape devient une
-issue « Lot » le jour où l'on décide de la travailler.
+Une piste, travaillée par étapes. Deux sont faites : le lot N1 ([`lot-n1.md`](lot-n1.md)), `emploie`,
+`public`, `acquis` et leurs contrôles ; et le lot N2 ([`lot-n2.md`](lot-n2.md)), la descente vers les
+notions qu'une carte manquée suppose. Le reste n'est pas engagé : chaque étape devient une issue
+« Lot » le jour où l'on décide de la travailler.
 
 ## Le constat
 
@@ -75,8 +76,9 @@ Dans l'ordre où cela vaudrait la peine :
 
 1. **L'ordre** : dans la séance du jour, une carte neuve ne se pose pas avant les cartes qu'elle
    emploie. Le principe de pré-entraînement (Mayer) le soutient.
-2. **Le prérequis après une faute** : l'aide montre les notions employées, comme elle montre
-   `confondu_avec` ; un prérequis fragile revient dans la séance.
+2. **Le prérequis après une faute**, fait autrement par le lot N2 : une halte propose les notions
+   employées, et la personne choisit d'y descendre. L'idée de départ : l'aide montre les notions
+   employées, comme elle montre `confondu_avec` ; un prérequis fragile revient dans la séance.
 3. **Les paliers dans la séance** : les exercices des paliers 2 à 4 d'une notion s'ouvrent dès que
    sa carte a été vue, et se mêlent aux révisions. Une tâche ouverte, jugée par la personne, doit y
    trouver sa place : c'est le cœur du lot.

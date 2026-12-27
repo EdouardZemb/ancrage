@@ -73,7 +73,8 @@ Sur le poste, `pnpm` s'appelle par `corepack pnpm …` ; en CI, `corepack enable
   lot M2), qui a besoin d'un compte neuf sur une base à lui : la suite principale n'a qu'un lien
   de propriétaire, que le parcours de compte consomme. Elle porte aussi
   `e2e/mise-a-jour/aide-apres-faute.spec.ts` (lot M9) et
-  `e2e/mise-a-jour/explication-apres-faute.spec.ts` (lot M10), chacun sur son compte et sa base.
+  `e2e/mise-a-jour/explication-apres-faute.spec.ts` (lot M10), chacun sur son compte et sa base, et
+  `e2e/mise-a-jour/descente.spec.ts` (lot N2), qui coupe le réseau et mesure la halte à 360 × 640.
 
 ## Le contenu et la mémoire
 

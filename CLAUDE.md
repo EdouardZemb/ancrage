@@ -32,13 +32,13 @@ décisions numérotées, dans `docs/conception/lot-<n>.md`.
 l'enseignante est donné, et le cours est ouvert à la classe sans relecture préalable, par la
 dérogation écrite dans son manifeste (invariant 9). L'application sert sur Android et sur iPhone.
 
-**La dernière chose faite** est la première version du lot AD4 (ancrage#269) : l'administration dit
-l'utilisation de la classe et qui relancer. Elle est sur le staging, avec le lot U1 (ancrage#257) : la
-prochaine étiquette les portera tous deux. La `v0.31.0`, en prod, porte le lot M24 (un jour libre ou une
-pause annoncés) ; la `v0.30.0`, les lots M22 et M23 ; la `v0.29.0`, les lots M20, E1, M21 et M19. Un lot au
-changement visible complète la dernière entrée de `src/client/nouveautes.ts`, ou en ajoute une si elle est
-déjà en prod, ce que la CI refuse d'oublier. L'essai du lot P1 (ancrage#35), l'accueil d'une personne qui a
-plusieurs cours, reste à faire au téléphone, sur le staging.
+**La dernière chose faite** est le lot N2 (ancrage#287) : après une carte manquée, on peut descendre vers
+les notions qu'elle suppose. Il est sur le staging, avec la première version du lot AD4 (ancrage#269) et le
+lot U1 (ancrage#257) : la prochaine étiquette les portera tous trois. La `v0.31.0`, en prod, porte le lot
+M24 (un jour libre ou une pause annoncés) ; la `v0.30.0`, les lots M22 et M23 ; la `v0.29.0`, les lots M20,
+E1, M21 et M19. Un lot au changement visible complète la dernière entrée de `src/client/nouveautes.ts`, ou
+en ajoute une si elle est déjà en prod, ce que la CI refuse d'oublier. L'essai du lot P1 (ancrage#35),
+l'accueil d'une personne qui a plusieurs cours, reste à faire au téléphone, sur le staging.
 
 **En cours** : le lot U2 (ancrage#267), des listes légères et des gestes sous le pouce ; et la seconde
 version du lot AD4, qui compte l'écoute, une fois la première en prod (ADR-0019).

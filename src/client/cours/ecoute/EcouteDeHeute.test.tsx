@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/preact';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { coursServiDeTest } from '../../../domaine/cours/cours.fixture.js';
-import { AVANT_S, POUR_REPONDRE_S } from '../../../domaine/ecoute/montage.js';
+import { APRES_LE_THEME_S, AVANT_S, POUR_REPONDRE_S } from '../../../domaine/ecoute/montage.js';
 import { seanceEnCours } from '../../seance.js';
 import { contexteDeTest, rendreDansLeCours, reponseDeTest } from '../contexte-cours.fixture.js';
 import type { ContexteCours } from '../contexte-cours.js';
@@ -14,7 +14,7 @@ import { TEXTES_COURS } from '../textes-cours.js';
 const t = TEXTES_COURS.de;
 const [A, B] = ['c1000001', 'c1000002'];
 /** Chaque son factice dure une seconde. */
-const REPONSE = AVANT_S + 1 + POUR_REPONDRE_S;
+const REPONSE = AVANT_S + 1 + APRES_LE_THEME_S + 1 + POUR_REPONDRE_S;
 
 const commandes = new Map<string, (() => void) | null>();
 let bipsJoues: string[];

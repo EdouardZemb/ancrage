@@ -58,18 +58,40 @@ export function sonsDeLUnite(
   return { question: cleDuSon(question), reponse: cleDuSon(reponse) };
 }
 
-/** Le côté d'une carte que dit un son. */
-export type Cote = 'question' | 'reponse';
+/** Ce que dit un son d'une carte : le thème qui l'annonce, sa question ou sa réponse. */
+export const COTES = ['theme', 'question', 'reponse'] as const;
+export type Cote = (typeof COTES)[number];
+
+/** Les clés des sons d'une carte ; un thème qui ne se dit pas n'empêche pas de l'écouter. */
+type ClesDUneCarte = Readonly<Record<Exclude<Cote, 'theme'>, string> & { theme?: string }>;
 
 const cartesDuCours = (cours: Cours): UniteDeCarte[] =>
   unitesDeCartes(cours.modules.filter((module) => module.type === 'cartes'));
 
+/**
+ * Le thème qui s'annonce avant une carte : le début du titre de son chapitre, sans ce qui suit un
+ * « · » ni une seconde façon de le dire. La même question a une autre réponse dans un autre chapitre
+ * (ancrage-donnees#327).
+ */
+export function themeDit(titre: string, langue: string): string | undefined {
+  return texteDit(titre.split(/ [·/] /)[0], langue);
+}
+
+/** Le thème dit de chaque module, par identifiant. */
+const themesDuCours = (cours: Cours): ReadonlyMap<string, string | undefined> =>
+  new Map(cours.modules.map(({ id, titre }) => [id, themeDit(titre, cours.langue)]));
+
 /** Les clés des sons de chaque unité de carte du cours qui se dit, par identifiant d'unité. */
-export function sonsParUnite(cours: Cours): ReadonlyMap<string, Readonly<Record<Cote, string>>> {
+export function sonsParUnite(cours: Cours): ReadonlyMap<string, ClesDUneCarte> {
+  const themes = themesDuCours(cours);
   return new Map(
     cartesDuCours(cours).flatMap((unite) => {
       const cles = sonsDeLUnite(unite, cours.langue);
-      return cles === undefined ? [] : [[unite.id, cles] as const];
+      if (cles === undefined) return [];
+      const theme = themes.get(unite.module);
+      return [
+        [unite.id, theme === undefined ? cles : { ...cles, theme: cleDuSon(theme) }] as const,
+      ];
     }),
   );
 }
@@ -86,11 +108,13 @@ export interface SonsDuCours {
 /** Ce que les cartes du cours demandent comme sons, comparé à ceux qu'il a. */
 export function sonsDuCours(cours: Cours): SonsDuCours {
   const attendus = new Map<string, string>();
+  const themes = themesDuCours(cours);
   for (const unite of cartesDuCours(cours)) {
     const question = texteDit(unite.question, cours.langue);
     const reponse = texteDit(unite.reponse, cours.langue);
     if (question === undefined || reponse === undefined) continue;
-    for (const dit of [question, reponse]) {
+    for (const dit of [themes.get(unite.module), question, reponse]) {
+      if (dit === undefined) continue;
       const cle = cleDuSon(dit);
       const deja = attendus.get(cle);
       // Stryker disable next-line ConditionalExpression,StringLiteral,CallExpression: garde contre une collision de 64 bits, qu'aucun test ne sait fabriquer.

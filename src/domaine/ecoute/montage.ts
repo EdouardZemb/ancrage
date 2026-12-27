@@ -1,6 +1,6 @@
 /*
- * Une séance à écouter, en un seul son (lot E1, E1-D3) : pour chaque carte, la question, le temps de
- * répondre, la réponse, le temps de la juger. Les sons d'un cours sont des MP3 à débit constant, sans
+ * Une séance à écouter, en un seul son (lot E1, E1-D3) : pour chaque carte, son thème, la question, le temps
+ * de répondre, la réponse, le temps de la juger. Les sons d'un cours sont des MP3 à débit constant, sans
  * en-tête ni réservoir (ADR-0017) : ils se mettent bout à bout, un octet vaut toujours la même durée,
  * et le silence est une trame vide.
  */
@@ -14,13 +14,16 @@ const EN_TETE = [0xff, 0xf3, 0x44, 0xc4] as const;
 
 /** Avant chaque question : le temps d'entendre le bip de l'appui, et de finir le geste. */
 export const AVANT_S = 0.96;
+/** Entre le thème et la question : une courte pause. */
+export const APRES_LE_THEME_S = 0.48;
 /** Après la question : le temps de répondre dans sa tête. */
 export const POUR_REPONDRE_S = 4.992;
 /** Après la réponse : le temps de dire si on la savait. */
 export const POUR_JUGER_S = 3.984;
 
-/** Les deux sons d'une carte. */
+/** Les sons d'une carte ; son thème peut manquer. */
 export interface SonsDeCarte {
+  theme?: Uint8Array | undefined;
   question: Uint8Array;
   reponse: Uint8Array;
 }
@@ -43,8 +46,9 @@ export function silence(secondes: number): Uint8Array<ArrayBuffer> {
 const duree = (son: Uint8Array): number => son.length / OCTETS_PAR_SECONDE;
 
 /** La durée d'une carte dans la séance, silences compris, en secondes. */
-export function dureeDeCarte({ question, reponse }: SonsDeCarte): number {
-  return AVANT_S + duree(question) + POUR_REPONDRE_S + duree(reponse) + POUR_JUGER_S;
+export function dureeDeCarte({ theme, question, reponse }: SonsDeCarte): number {
+  const annonce = theme === undefined ? 0 : duree(theme) + APRES_LE_THEME_S;
+  return AVANT_S + annonce + duree(question) + POUR_REPONDRE_S + duree(reponse) + POUR_JUGER_S;
 }
 
 /** La séance de `cartes` : ses morceaux, à mettre bout à bout, et les repères de chaque carte. */
@@ -53,14 +57,21 @@ export function monter(cartes: readonly SonsDeCarte[]): {
   reperes: Repere[];
 } {
   const avant = silence(AVANT_S);
+  const apresLeTheme = silence(APRES_LE_THEME_S);
   const pourRepondre = silence(POUR_REPONDRE_S);
   const pourJuger = silence(POUR_JUGER_S);
   const morceaux: Uint8Array[] = [];
   const reperes: Repere[] = [];
   let debut = 0;
-  for (const { question, reponse } of cartes) {
-    morceaux.push(avant, question, pourRepondre, reponse, pourJuger);
-    const debutDeLaReponse = debut + duree(avant) + duree(question) + duree(pourRepondre);
+  for (const { theme, question, reponse } of cartes) {
+    const jusquALaReponse = [
+      avant,
+      ...(theme === undefined ? [] : [theme, apresLeTheme]),
+      question,
+      pourRepondre,
+    ];
+    morceaux.push(...jusquALaReponse, reponse, pourJuger);
+    const debutDeLaReponse = jusquALaReponse.reduce((somme, son) => somme + duree(son), debut);
     const fin = debutDeLaReponse + duree(reponse) + duree(pourJuger);
     reperes.push({ debut, reponse: debutDeLaReponse, fin });
     debut = fin;

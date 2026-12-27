@@ -45,3 +45,15 @@ it('la_duree_d_une_carte_est_celle_de_son_montage', () => {
   const carte = { question: son(50, 1), reponse: son(100, 2) };
   expect(dureeDeCarte(carte)).toBeCloseTo(monter([carte]).reperes[0].fin);
 });
+
+it('le_theme_s_annonce_avant_la_question', () => {
+  const carte = { theme: son(20, 5), question: son(50, 1), reponse: son(100, 2) };
+  const { morceaux, reperes } = monter([carte]);
+  const tout = morceaux.flatMap((morceau) => [...morceau]);
+  // 0,96 s, 0,48 s de thème, 0,48 s de pause : la question commence à 1,92 s.
+  expect(tout.indexOf(5)).toBe(0.96 * 4000);
+  expect(tout.indexOf(1)).toBe(1.92 * 4000);
+  expect(reperes[0].debut).toBe(0);
+  expect(reperes[0].reponse).toBeCloseTo(1.92 + 1.2 + 4.992);
+  expect(dureeDeCarte(carte)).toBeCloseTo(reperes[0].fin);
+});

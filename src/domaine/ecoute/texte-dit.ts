@@ -75,8 +75,6 @@ const CHIFFRES_ROMAINS: Readonly<Record<string, string>> = {
 /** Un sigle qui se lit comme un mot. */
 const SIGLES_LUS: ReadonlySet<string> = new Set(['AIDS']);
 
-const LANGUES: ReadonlySet<string> = new Set(['griechisch', 'lateinisch', 'deutsch']);
-
 /**
  * Un cours suisse écrit « ss » pour « ß » : la voix raccourcirait la voyelle de « Gefäss ». Le « ß »
  * revient après une diphtongue, et dans les mots courants à voyelle longue. « -Mass » après un trait
@@ -117,25 +115,15 @@ function sansParentheses(texte: string): string {
     .replace(/[()]/g, ', ');
 }
 
-/** Les morceaux d'un texte entre ses virgules et ses barres, sans les vides. */
-const morceaux = (texte: string): string[] =>
-  texte
-    .split(/[,/]|\sund\s/)
-    .map((morceau) => morceau.trim())
-    .filter((morceau) => morceau !== '');
-
 /**
- * Un suffixe s'annonce : « Endung heit ». Un préfixe aussi, mais seulement quand le texte n'est fait
- * que de préfixes : « Vor- und Nachspeise » en porte un qui n'en est pas un, comme la fin de
- * « Kochlöffel und -töpfe ».
+ * Le tiret d'un affixe ne se dit pas, ni aucun mot à sa place : « -heit » se dit « heit », et le thème
+ * annoncé avant la carte dit qu'il s'agit de suffixes (ancrage-donnees#327). Celui d'un préfixe
+ * s'enlève aussi : il ôterait son accent à « ver- ». Une élision (« Vor- und Nachspeise ») garde le sien.
  */
-function affixesAnnonces(texte: string): string {
-  const parties = morceaux(texte).filter((partie) => !LANGUES.has(partie));
-  const queDesPrefixes = parties.every((partie) => /^\p{L}+-$/u.test(partie));
-  const dit = queDesPrefixes ? texte.replace(/(\p{L}+)-/gu, 'Vorsilbe $1') : texte;
-  return dit
-    .replace(/(?<=\p{L}\s(?:und|oder)\s)-(?=\p{L})/gu, '')
-    .replace(/(?<![\p{L}\d])-(?=\p{L})/gu, 'Endung ');
+function sansTiretsDAffixe(texte: string): string {
+  return texte
+    .replace(/(?<![\p{L}\d])-(?=\p{L})/gu, '')
+    .replace(/(?<=(?<!\p{L})\p{Ll}+)-(?=\s*(?:[,/?]|$))/gu, '');
 }
 
 /** « 5 mg/l » : les unités se disent après un nombre, ou après une autre unité. */
@@ -154,6 +142,51 @@ function unitesDites(texte: string): string {
     );
 }
 
+const JUSQU_A_DOUZE =
+  ' erst zweit dritt viert fünft sechst siebt acht neunt zehnt elft zwölft'.split(' ');
+const UNITES_DU_NOMBRE = ' ein zwei drei vier fünf sechs sieben acht neun'.split(' ');
+const DIZAINES = '  zwanzig dreißig vierzig fünfzig sechzig siebzig achtzig neunzig'.split(' ');
+
+/** Un ordinal de 1 à 99, sans sa terminaison : « fünft », « vierundzwanzigst ». */
+function ordinal(chiffres: string): string {
+  const nombre = Number(chiffres);
+  if (nombre < JUSQU_A_DOUZE.length) return JUSQU_A_DOUZE[nombre];
+  const unite = UNITES_DU_NOMBRE[nombre % 10];
+  // « sechzehnt » et « siebzehnt » perdent la fin de leur unité.
+  if (nombre < 20) return `${unite.replace(/(?<=sech)s|(?<=sieb)en/, '')}zehnt`;
+  return `${unite === '' ? '' : `${unite}und`}${DIZAINES[Math.floor(nombre / 10)]}st`;
+}
+
+/** Les ordinaux qui suivent un mot, à la suite : « im 3. bis 2. Jahrhundert ». */
+const ordinauxApres = (mots: string): RegExp =>
+  new RegExp(
+    `(?<=(?<!\\p{L})(?:${mots})\\s(?:\\d{1,2}\\.(?:,|\\s(?:bis|und|oder))\\s)*)([1-9]\\d?)\\.(?=[\\s,])`,
+    'giu',
+  );
+
+const DECLINAISONS: readonly (readonly [RegExp, string])[] = [
+  [ordinauxApres('im|am|zum|zur|vom|beim|dem|den|der|des'), 'en'],
+  [ordinauxApres('die|das'), 'e'],
+  [/(?<![\d.])([1-9]\d?)\.(?=\s(?:Jahrhundert|Wort)(?!\p{L}))/gu, 'es'],
+];
+
+/**
+ * Le point d'un ordinal arrêterait la voix (« im 5. Jahrhundert ») : l'ordinal se dit en toutes
+ * lettres, décliné après son article. Une liste numérotée se dit « erstens, … zweitens, … ».
+ */
+function ordinauxDits(texte: string): string {
+  const declines = DECLINAISONS.reduce(
+    (dit, [motif, fin]) => dit.replace(motif, (_tout, n: string) => ordinal(n) + fin),
+    texte,
+  );
+  return /^1\.\s\p{Ll}/u.test(declines)
+    ? declines.replace(
+        /(?<!\S)([1-9]\d?)\.(?=\s\p{Ll})/gu,
+        (_tout, n: string) => `${ordinal(n)}ens:`,
+      )
+    : declines;
+}
+
 /** Un mot à épeler : au moins deux capitales, une capitale après une minuscule, ou un chiffre collé. */
 function motDit(mot: string): string {
   if (SIGLES_LUS.has(mot)) return mot;
@@ -163,11 +196,15 @@ function motDit(mot: string): string {
   return aEpeler ? [...mot.matchAll(/\d+|\p{L}/gu)].join(' ') : mot;
 }
 
-/** Un signe que la voix ne dirait pas, ou une abréviation que rien n'a remplacée. */
+/**
+ * Un signe que la voix ne dirait pas, une abréviation que rien n'a remplacée, ou un point au milieu
+ * du texte, que la voix prendrait pour une fin de phrase.
+ */
 function indicible(texte: string): boolean {
   return (
     /[^\p{Script=Latin}\d\s.,;:?!'’-]/u.test(texte) ||
     /(?<!\p{L})\p{L}{1,3}\.(?!$)/u.test(texte) ||
+    /\d\.[\s,;:]|\p{L}\.(?:[,;:]|\s\p{Ll})/u.test(texte) ||
     /^\p{L}+\.$/u.test(texte) ||
     // En fin de texte, « da. » est un mot ; deux ou trois consonnes sont une abréviation.
     /(?<!\p{L})[b-df-hj-np-tv-xz]{2,3}\./iu.test(texte)
@@ -181,10 +218,11 @@ function indicible(texte: string): boolean {
 export function texteDit(texte: string, langue: string): string | undefined {
   if (langue !== 'de') return undefined;
   const sansGuillemets = texte.replace(/[«»„“”"]/g, '');
-  let dit = affixesAnnonces(sansParentheses(sansAbreviations(sansGuillemets)));
+  let dit = sansTiretsDAffixe(sansParentheses(sansAbreviations(sansGuillemets)));
   for (const double of ESZETT) dit = dit.replace(double, 'ß');
   dit = unitesDites(dit);
   for (const [signe, mots] of SIGNES) dit = dit.replace(signe, mots);
+  dit = ordinauxDits(dit.replace(/\s+/g, ' '));
   dit = dit
     .replace(/[\p{L}\d]+/gu, motDit)
     .replace(/\s+/g, ' ')

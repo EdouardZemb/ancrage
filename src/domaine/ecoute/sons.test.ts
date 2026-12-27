@@ -7,6 +7,7 @@ import {
   sonsDeLUnite,
   sonsDuCours,
   sonsParUnite,
+  themeDit,
 } from './sons.js';
 
 const carte = (id: string, recto: string, verso: string) => ({
@@ -21,7 +22,7 @@ const MODULE: ModuleCartes = {
   type: 'cartes',
   id: 'm1',
   numero: 1,
-  titre: 'Geräte',
+  titre: 'Geräte / Werkzeug · Teil 1',
   fichier: 'essai/cartes.yaml',
   cartes: [carte('c1', 'Kelle', 'Löffel für Suppe'), carte('c2', 'Kd.', 'Topf ohne Deckel')],
 };
@@ -40,6 +41,7 @@ function cours(sons?: readonly string[], langue = 'de'): Cours {
 }
 
 const KELLE = cleDuSon('Kelle.');
+const GERAETE = cleDuSon('Geräte.');
 const SUPPE = cleDuSon('Löffel für Suppe.');
 
 it('la clé ne change que si le texte dit change', () => {
@@ -79,14 +81,15 @@ it('le cours dit les sons à fabriquer et ceux en trop', () => {
   const neuf = sonsDuCours(cours());
   // Les deux sens de `c1` partagent leurs textes ; `c2` ne se dit pas, son verso n'est pas demandé.
   expect([...neuf.attendus]).toEqual([
+    [GERAETE, 'Geräte.'],
     [KELLE, 'Kelle.'],
     [SUPPE, 'Löffel für Suppe.'],
   ]);
-  expect(neuf.manquants).toEqual([KELLE, SUPPE]);
+  expect(neuf.manquants).toEqual([GERAETE, KELLE, SUPPE]);
   expect(neuf.enTrop).toEqual([]);
 
   const entame = sonsDuCours(cours([KELLE, '0123456789abcdef']));
-  expect(entame.manquants).toEqual([SUPPE]);
+  expect(entame.manquants).toEqual([GERAETE, SUPPE]);
   expect(entame.enTrop).toEqual(['0123456789abcdef']);
 
   expect(sonsDuCours(cours(undefined, 'fr')).attendus.size).toBe(0);
@@ -97,9 +100,23 @@ it('les_cles_se_lisent_par_unite_sans_celles_qui_ne_se_disent_pas', () => {
   // « Kd. » ne se dit pas : ni la carte, ni son inverse.
   expect([...cles.keys()]).toEqual(['c1', 'c1:inverse']);
   expect(cles.get('c1')).toEqual({
+    theme: GERAETE,
     question: cleDuSon('Kelle.'),
     reponse: cleDuSon('Löffel für Suppe.'),
   });
   expect(cles.get('c1:inverse')?.question).toBe(cleDuSon('Löffel für Suppe.'));
   expect(sonsParUnite(cours([], 'fr')).size).toBe(0);
+});
+
+it('un_theme_est_le_debut_du_titre_du_chapitre', () => {
+  expect(themeDit('Geräte / Werkzeug · Teil 1', 'de')).toBe('Geräte.');
+  expect(themeDit('Töpfe · Teil 2', 'de')).toBe('Töpfe.');
+  expect(themeDit('Koch-/Backgeräte', 'de')).toBe('Koch-, Backgeräte.');
+  expect(themeDit('Geräte', 'fr')).toBeUndefined();
+});
+
+it('un_theme_qui_ne_se_dit_pas_laisse_la_carte_s_ecouter', () => {
+  const sansTheme = { ...cours(), modules: [{ ...MODULE, titre: '★ · Teil 1' }] };
+  expect(sonsParUnite(sansTheme).get('c1')).toEqual({ question: KELLE, reponse: SUPPE });
+  expect([...sonsDuCours(sansTheme).attendus.keys()]).toEqual([KELLE, SUPPE]);
 });

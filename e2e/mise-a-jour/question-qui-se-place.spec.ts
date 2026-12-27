@@ -2,8 +2,9 @@
  * Une question se tient entre le haut de l'écran et la barre de réponse (lot U2, U2-D17), de bout
  * en bout, sous un doigt, à 360 × 640 puis à 320 × 568 : une carte qui tient ne déplace pas la
  * page ; retournée, avec une aide longue, elle remonte, et son aide finit au-dessus de la barre ;
- * après une faute, le verdict et l'aide d'une carte à saisir aussi. Le dessin d'un schéma à
- * toucher, que la page vient d'amener sous le doigt, ne l'écoute pas un instant (U2-D15).
+ * après une faute, le verdict et l'aide d'une carte à saisir aussi, même quand la carte est plus
+ * haute que la place. Le dessin d'un schéma à toucher, que la page vient d'amener sous le doigt, ne
+ * l'écoute pas un instant (U2-D15).
  *
  * L'exemple est une variante écrite par le test : chaque carte du premier chapitre y porte une aide
  * inventée, de plusieurs lignes. Il tourne avec les tests des deux versions (`pnpm e2e:mise-a-jour`).
@@ -61,7 +62,8 @@ const defilement = (page: Page): Promise<number> => page.evaluate(() => window.s
 
 /**
  * `dernier`, le dernier élément du bloc de la question, finit au-dessus de la barre ; `premier`, son
- * premier, reste dans l'écran si le bloc tient dans la place, et sinon vient tout en haut.
+ * premier, reste dans l'écran si le bloc tient dans la place. Sinon, c'est sa fin que le bloc
+ * montre, au ras de la barre, et son haut sort de l'écran.
  */
 async function blocAuDessusDeLaBarre(page: Page, premier: Locator, dernier: Locator) {
   await expect(async () => {
@@ -69,11 +71,11 @@ async function blocAuDessusDeLaBarre(page: Page, premier: Locator, dernier: Loca
     const fin = await dernier.boundingBox();
     const bas = (fin?.y ?? 0) + (fin?.height ?? 0);
     const barre = await hautDeLaBarre(page);
+    expect(bas, 'bas du bloc').toBeLessThanOrEqual(barre + 0.5);
     if (bas - haut <= barre) {
-      expect(bas, 'bas du bloc').toBeLessThanOrEqual(barre + 0.5);
       expect(haut, 'haut du bloc').toBeGreaterThanOrEqual(0);
     } else {
-      expect(Math.abs(haut), 'haut d’un bloc plus haut que la place').toBeLessThanOrEqual(1);
+      expect(barre - bas, 'fin d’un bloc plus haut que la place').toBeLessThanOrEqual(1);
     }
   }).toPass({ timeout: 3000 });
 }

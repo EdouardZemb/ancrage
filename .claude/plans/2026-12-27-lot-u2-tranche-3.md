@@ -75,11 +75,11 @@ Plan maître : `.claude/plans/2026-12-27-lot-u2.md`
   carte entière, ses propositions ou ses briques et leur légende, son verdict, son aide. Sur un
   écran tactile, quand la question arrive, quand sa carte se retourne, quand son verdict paraît et
   quand l'encart des nouveautés se referme, si ce bloc dépasse sous la barre ou sous l'écran, la
-  page défile juste assez pour qu'il tienne ; s'il est plus haut que la place, son haut vient en
-  haut de l'écran, sous la marge de défilement du haut de la page. S'il tient déjà, la page ne bouge
-  pas. Si le haut d'un bloc plus haut que la place est déjà sorti par le haut, parce que la personne
-  a défilé pour lire sa fin, la page n'y revient qu'à l'arrivée d'une question : au retournement et
-  au verdict, elle reste où la personne l'a mise. La page suit encore le bloc pendant 400 ms : ce
+  page défile juste assez pour qu'il tienne. S'il tient déjà, la page ne bouge pas. Un bloc plus
+  haut que la place n'y tient pas. À l'arrivée de la question, où la lecture commence, son haut
+  vient en haut de l'écran, sous la marge de défilement du haut de la page, et la page y revient
+  s'il est déjà sorti par le haut. Au retournement et au verdict, ce qui est neuf est à sa fin : la
+  page défile jusqu'à elle, et ne remonte jamais. La page suit encore le bloc pendant 400 ms : ce
   qui se charge après coup au-dessus de lui le pousse de quelques pixels. C'est la page qui défile,
   comme pour le plan : jamais `scrollIntoView` ni `focus()`, et jamais sous l'encart des nouveautés
   (U2-D3). Un texte à lire n'est pas un bloc : ses propositions suivent le texte, comme aujourd'hui.
@@ -366,15 +366,15 @@ Plan maître : `.claude/plans/2026-12-27-lot-u2.md`
       dépasse sous la barre ou sous l'écran, à l'arrivée, à la question suivante rendue sans
       remontage, au retournement, au verdict et à la fermeture de l'encart ; il ne part pas quand
       le bloc tient, ni sous l'encart ; un bloc plus haut que la place vient en haut de l'écran,
-      sous la marge de défilement du haut, et la page n'y revient qu'à l'arrivée d'une question ;
+      sous la marge de défilement du haut, à l'arrivée d'une question, et montre sa fin ensuite ;
       l'encart refermé, la hauteur de la barre est lue avant le défilement ; un texte long ne
       défile pas ; le dessin d'un schéma à toucher est sourd un instant après un défilement.
 - [x] Le bloc d'une question et son défilement, communs aux cinq questions, après la lecture de la
       hauteur de la barre.
 - [x] Bout en bout, à 360 × 640 et à 320 × 568 : sur la première carte d'un compte neuf, la carte
       retournée et son aide finissent au-dessus de la barre ; après une faute, le verdict et l'aide
-      aussi, tant que le bloc tient dans la place ; plus haut qu'elle, sur le plus petit écran,
-      c'est son haut qui se voit ; une question qui tient ne déplace pas la page ; à l'arrivée
+      aussi ; plus haut que la place, sur le plus petit écran, le bloc montre sa fin, et son haut
+      sort de l'écran ; une question qui tient ne déplace pas la page ; à l'arrivée
       dans l'onglet des schémas, en « Zeigen », un repère touché pendant le délai ne répond à
       rien, et répond après lui, le temps de la page arrêté. Une page plus courte que l'écran ne
       peut pas porter un bloc qui dépasse sous la barre : ce qui suit le bloc (la marge de la page,

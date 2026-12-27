@@ -27,15 +27,15 @@ export interface Etendue {
 
 /**
  * De combien la page défile pour que `bloc` tienne dans `place` : rien s'il ne dépasse pas sous
- * elle ; sinon juste assez, au pixel du dessus, sans que son haut passe au-dessus de celui de la
- * place. Un bloc plus haut que la place y montre donc son haut. Si ce haut est déjà sorti par le
- * haut, la page ne revient à lui qu'à l'`arrivee` de la question : plus tard, elle reste où la
- * personne l'a mise.
+ * elle ; sinon juste assez, au pixel du dessus, pour que sa fin vienne au bas de la place. Un bloc
+ * plus haut que la place n'y tient pas : à l'`arrivee` de la question, il montre son haut, où la
+ * lecture commence, et la page y revient s'il est déjà sorti par le haut ; plus tard, il montre sa
+ * fin, où paraît ce qui est neuf (un verdict, une aide), et la page ne remonte jamais.
  */
 export function defilementDuBloc(bloc: Etendue, place: Etendue, arrivee: boolean): number {
   if (bloc.bas <= place.bas) return 0;
-  const defilement = Math.min(Math.ceil(bloc.bas - place.bas), Math.floor(bloc.haut - place.haut));
-  return arrivee ? defilement : Math.max(0, defilement);
+  const jusquALaFin = Math.ceil(bloc.bas - place.bas);
+  return arrivee ? Math.min(jusquALaFin, Math.floor(bloc.haut - place.haut)) : jusquALaFin;
 }
 
 /** Ce que le bloc porte sans que cela compte dans son étendue. */

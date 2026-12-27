@@ -93,18 +93,18 @@ it('le_calcul_defile_juste_assez_puis_s_arrete_au_haut_du_bloc', () => {
   // Le bloc dépasse de 29,2 px et tient dans la place : il remonte d'autant, au pixel du dessus.
   for (const arrivee of [true, false]) {
     expect(defilementDuBloc({ haut: 90, bas: 600.2 }, { haut: 0, bas: 571 }, arrivee)).toBe(30);
-    // Plus haut que la place : son haut vient en haut de la place, pas plus loin.
-    expect(defilementDuBloc({ haut: 90.6, bas: 900 }, { haut: 20, bas: 571 }, arrivee)).toBe(70);
   }
+  // Plus haut que la place, à l'arrivée : son haut vient en haut de la place, pas plus loin.
+  expect(defilementDuBloc({ haut: 90.6, bas: 900 }, { haut: 20, bas: 571 }, true)).toBe(70);
 });
 
-it('le_calcul_ne_revient_au_haut_d_un_bloc_trop_haut_qu_a_l_arrivee', () => {
+it('le_calcul_montre_le_haut_d_un_bloc_trop_haut_a_l_arrivee_et_sa_fin_ensuite', () => {
   // Son haut est déjà au-dessus de la place : à l'arrivée, la page redescend jusqu'à lui.
   expect(defilementDuBloc({ haut: -30, bas: 900 }, { haut: 20, bas: 571 }, true)).toBe(-50);
-  // Plus tard, elle reste où la personne l'a mise.
-  expect(defilementDuBloc({ haut: -30, bas: 900 }, { haut: 20, bas: 571 }, false)).toBe(0);
-  // Au pixel près sur le haut de la place, elle ne bouge pas non plus.
-  expect(defilementDuBloc({ haut: 20, bas: 900 }, { haut: 20, bas: 571 }, false)).toBe(0);
+  // Plus tard, ce qui est neuf est à sa fin : la page défile jusqu'à elle, où que soit son haut.
+  expect(defilementDuBloc({ haut: -30, bas: 900.2 }, { haut: 20, bas: 571 }, false)).toBe(330);
+  expect(defilementDuBloc({ haut: 90.6, bas: 900 }, { haut: 20, bas: 571 }, false)).toBe(329);
+  expect(defilementDuBloc({ haut: 20, bas: 900 }, { haut: 20, bas: 571 }, false)).toBe(329);
 });
 
 for (const ecranTactile of [true, false]) {
@@ -180,7 +180,7 @@ for (const ecranTactile of [true, false]) {
     expect(defiler.mock.calls).toEqual(attendu(129));
   });
 
-  it(`la_page_ne_remonte_au_haut_d_un_bloc_trop_haut_qu_a_l_arrivee_de_sa_question_${nom}`, () => {
+  it(`un_bloc_trop_haut_montre_son_haut_a_l_arrivee_et_sa_fin_a_son_verdict_${nom}`, () => {
     tactile = ecranTactile;
     garderLaPlace(69);
     // La personne a défilé pour lire le bas d'un bloc plus haut que la place : son haut est sorti.
@@ -190,9 +190,11 @@ for (const ecranTactile of [true, false]) {
     expect(defiler.mock.calls).toEqual(attendu(DEFILEE - 30));
     defiler.mockClear();
 
-    // Son verdict paraît sous ce qu'elle lisait : la page ne la ramène pas en haut.
+    // Son verdict paraît à la fin du bloc, sous la barre : la page défile jusqu'à lui, sans la
+    // ramener en haut.
     rerender(dans(<Question question="q1" etat="verdict" boites={[[-30, 950]]} />));
-    expect(defiler).not.toHaveBeenCalled();
+    expect(defiler.mock.calls).toEqual(attendu(DEFILEE + 379));
+    defiler.mockClear();
 
     // La question suivante arrive : la page revient à son haut.
     rerender(dans(<Question question="q2" boites={haute} />));

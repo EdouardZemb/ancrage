@@ -96,8 +96,12 @@ describe('QuestionCarte, la marque et l_aide d_un rebelle', () => {
     // Après la carte et la zone qui annonce sa réponse, avant les boutons.
     expect(carte.nextElementSibling?.getAttribute('role')).toBe('status');
     expect(carte.nextElementSibling?.nextElementSibling).toBe(aide);
-    // La paire est dans la barre de réponse, qui suit l'aide (U2-D13).
-    expect(aide?.nextElementSibling?.classList.contains('barre-reponse')).toBe(true);
-    expect(aide?.nextElementSibling?.firstElementChild?.className).toBe('answer');
+    // L'aide clôt le bloc de la question (U2-D17) ; la paire est dans la barre de réponse, qui le
+    // suit (U2-D13).
+    const bloc = aide?.parentElement;
+    expect(bloc?.className).toBe('bloc-question');
+    expect(bloc?.lastElementChild).toBe(aide);
+    expect(bloc?.nextElementSibling?.classList.contains('barre-reponse')).toBe(true);
+    expect(bloc?.nextElementSibling?.firstElementChild?.className).toBe('answer');
   });
 });

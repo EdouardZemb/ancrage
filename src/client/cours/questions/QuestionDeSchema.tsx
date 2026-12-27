@@ -7,6 +7,7 @@
 import { useId } from 'preact/hooks';
 import type { ModuleServiDe } from '../../../domaine/cours/prepare.js';
 import type { ModeDeReponse } from '../../../domaine/journal/evenement.js';
+import { useBlocDeQuestion } from '../bloc-de-question.js';
 import { useTouches } from '../clavier.js';
 import {
   BarreDeReponse,
@@ -73,6 +74,7 @@ export function QuestionDeSchema(props: {
     ]),
   );
   useTouches(touches, mode === 'benennen' && !repondue);
+  const bloc = useBlocDeQuestion(`${point.id}:${mode}:${repondue}`);
 
   const verdict = repondue && (
     <>
@@ -91,6 +93,11 @@ export function QuestionDeSchema(props: {
       {aide !== undefined && montrerLAide(rebelle === true, juste) && (
         <AideDeLElement aide={{ texte: aide }} />
       )}
+    </>
+  );
+  // Hors du bloc de la question : la barre est au bas de l'écran, le signalement suit dans la page.
+  const suite = repondue && (
+    <>
       <BarreDeReponse contenu="suite">
         <button
           type="button"
@@ -109,46 +116,52 @@ export function QuestionDeSchema(props: {
   if (mode === 'benennen') {
     return (
       <>
-        {rebelle === true && <MarqueDeRebelle bloc />}
-        <div class="card">
-          <DessinSchema
-            schema={schema}
-            cible={repondue ? undefined : tache.cible}
-            marques={marques}
-          />
-          <p>
-            {enGras(t.schemas_wie_heisst, {
-              nummer: formater(t.schemas_nummer, { n: tache.cible + 1 }),
-            })}
-          </p>
+        <div class="bloc-question" ref={bloc}>
+          {rebelle === true && <MarqueDeRebelle bloc />}
+          <div class="card">
+            <DessinSchema
+              schema={schema}
+              cible={repondue ? undefined : tache.cible}
+              marques={marques}
+            />
+            <p>
+              {enGras(t.schemas_wie_heisst, {
+                nummer: formater(t.schemas_nummer, { n: tache.cible + 1 }),
+              })}
+            </p>
+          </div>
+          {repondue ? (
+            verdict
+          ) : (
+            <Options
+              options={tache.options.map((j) => schema.points[j].terme)}
+              choisir={(k) => repondre(tache.options[k], 'choix')}
+            />
+          )}
         </div>
-        {repondue ? (
-          verdict
-        ) : (
-          <Options
-            options={tache.options.map((j) => schema.points[j].terme)}
-            choisir={(k) => repondre(tache.options[k], 'choix')}
-          />
-        )}
+        {suite}
       </>
     );
   }
   return (
     <>
-      {rebelle === true && <MarqueDeRebelle bloc />}
-      <div class="card">
-        <p>
-          {enGras(t.schemas_tippe_auf, { terme: point.terme })}{' '}
-          <span class="muted">({point.sens})</span>
-        </p>
-        <DessinSchema
-          schema={schema}
-          marques={marques}
-          cliquable={!repondue}
-          choisir={(j) => repondre(j, 'pointage')}
-        />
+      <div class="bloc-question" ref={bloc}>
+        {rebelle === true && <MarqueDeRebelle bloc />}
+        <div class="card">
+          <p>
+            {enGras(t.schemas_tippe_auf, { terme: point.terme })}{' '}
+            <span class="muted">({point.sens})</span>
+          </p>
+          <DessinSchema
+            schema={schema}
+            marques={marques}
+            cliquable={!repondue}
+            choisir={(j) => repondre(j, 'pointage')}
+          />
+        </div>
+        {verdict}
       </div>
-      {verdict}
+      {suite}
     </>
   );
 }

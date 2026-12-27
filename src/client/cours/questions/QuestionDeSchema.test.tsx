@@ -8,6 +8,12 @@ import {
   garderUnePlace,
   placeGardee,
 } from '../barre-de-reponse.fixture.js';
+import {
+  blocs,
+  ecranOuToutDepasse,
+  elementsDuBloc,
+  poserPuisRemplacer,
+} from '../bloc-de-question.fixture.js';
 import { contexteDeTest, rendreDansLeCours } from '../contexte-cours.fixture.js';
 import { boutons, texteDe, touche } from '../onglets/onglets.fixture.js';
 import { TEXTES_COURS } from '../textes-cours.js';
@@ -119,7 +125,7 @@ describe('QuestionDeSchema', () => {
       expect(barres()).toHaveLength(1);
       expect(boutonsDeLaBarre()).toEqual([t.suivante]);
       // Après le verdict et l'aide, avant le signalement : l'ordre d'aujourd'hui.
-      expect(barres()[0].previousElementSibling?.className).toContain('aide');
+      expect(barres()[0].previousElementSibling?.lastElementChild?.className).toContain('aide');
       const suite = screen.getByRole('button', { name: t.suivante });
       expect(suite.className).toBe('primary');
       expect(document.getElementById(suite.getAttribute('aria-describedby') ?? '')).not.toBeNull();
@@ -136,5 +142,46 @@ describe('QuestionDeSchema', () => {
     cleanup();
 
     expect(placeGardee()).toBe('');
+  });
+
+  it('le_bloc_d_un_schema_porte_sa_carte_ses_noms_puis_son_verdict_et_son_aide', () => {
+    poser('benennen');
+    expect(blocs()).toHaveLength(1);
+    expect(elementsDuBloc()).toEqual(['card', 'options']);
+    cleanup();
+
+    for (const mode of ['benennen', 'zeigen'] as const) {
+      poser(mode, { ...TACHE, choisi: 3 }, { aide: AIDE, rebelle: true });
+      // La suite est dans la barre, hors du bloc, et le signalement la suit dans la page.
+      expect(elementsDuBloc()).toEqual(['rebelle', 'card', 'verdict ko', 'aide']);
+      expect(blocs()[0].querySelector('.barre-reponse, .signaler')).toBeNull();
+      expect(blocs()[0].nextElementSibling?.classList.contains('barre-reponse')).toBe(true);
+      expect(document.querySelector('.signaler')).not.toBeNull();
+      cleanup();
+    }
+  });
+
+  it('le_schema_se_place_a_son_arrivee_a_son_verdict_et_a_la_question_suivante', () => {
+    const defiler = ecranOuToutDepasse();
+    const question = (tache: TacheDeSchema) => (
+      <QuestionDeSchema
+        schema={schema}
+        mode="zeigen"
+        tache={tache}
+        repondre={vi.fn()}
+        suivante={vi.fn()}
+      />
+    );
+    const remplacer = poserPuisRemplacer(question(TACHE), contexteDeTest());
+    expect(defiler).toHaveBeenCalledTimes(1);
+
+    remplacer(question({ ...TACHE, choisi: 3 }));
+    expect(defiler).toHaveBeenCalledTimes(2);
+
+    remplacer(question({ ...TACHE, cible: 2 }));
+    expect(defiler).toHaveBeenCalledTimes(3);
+
+    remplacer(question({ ...TACHE, cible: 2 }));
+    expect(defiler).toHaveBeenCalledTimes(3);
   });
 });

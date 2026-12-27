@@ -11,6 +11,7 @@ import {
   garderUnePlace,
   placeGardee,
 } from '../barre-de-reponse.fixture.js';
+import { blocs, ecranOuToutDepasse } from '../bloc-de-question.fixture.js';
 import { AllerRetour, contexteDeTest, rendreDansUnCoursVivant } from '../contexte-cours.fixture.js';
 import type { ContexteCours } from '../contexte-cours.js';
 import { TEXTES_COURS } from '../textes-cours.js';
@@ -511,5 +512,16 @@ describe('Textes', () => {
     expect(termes().map((x) => x.className)).toEqual(['tk ok', 'tk cur']);
     expect(boutons().map(texteDe)).toEqual(options);
     expect(contexte.enregistrer).not.toHaveBeenCalled();
+  });
+
+  it('un_texte_a_lire_n_est_pas_un_bloc_et_ne_deplace_pas_la_page', () => {
+    // Ses propositions suivent le texte, comme avant : la page ne défile pas vers elles (U2-D17).
+    const defiler = ecranOuToutDepasse();
+    const contexte = contexteDe();
+    rendreDansUnCoursVivant(<Textes />, contexte);
+    traduire(contexte, true);
+
+    expect(blocs()).toHaveLength(0);
+    expect(defiler).not.toHaveBeenCalled();
   });
 });

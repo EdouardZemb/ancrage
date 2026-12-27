@@ -13,6 +13,7 @@ import {
   garderUnePlace,
   placeGardee,
 } from '../barre-de-reponse.fixture.js';
+import { blocs, ecranOuToutDepasse, elementsDuBloc } from '../bloc-de-question.fixture.js';
 import { contexteDeTest, rendreDansLeCours } from '../contexte-cours.fixture.js';
 import { boutons, texteDe, touche } from '../onglets/onglets.fixture.js';
 import { TEXTES_COURS } from '../textes-cours.js';
@@ -208,5 +209,40 @@ describe('QuestionMot', () => {
     cleanup();
 
     expect(placeGardee()).toBe('');
+  });
+
+  it('le_bloc_d_un_mot_porte_sa_carte_ses_briques_et_leur_legende', () => {
+    poser('bilden');
+    expect(blocs()).toHaveLength(1);
+    // Les deux boutons de l'assemblage sont rendus entre les briques et la légende, dans la barre.
+    expect(elementsDuBloc()).toEqual(['card', 'tiles', 'barre-reponse au-bas', 'legend']);
+    expect(document.querySelector('.kbd')?.closest('.bloc-question')).toBeNull();
+    cleanup();
+
+    poser('zerlegen');
+    expect(elementsDuBloc()).toEqual(['card', 'hors-ecran', 'options']);
+  });
+
+  it('le_mot_se_place_a_son_arrivee_a_chaque_partie_et_a_son_verdict', () => {
+    const defiler = ecranOuToutDepasse();
+    poser('zerlegen');
+    expect(defiler).toHaveBeenCalledTimes(1);
+
+    // La première partie jugée, la question de la deuxième arrive ; puis le verdict du mot.
+    choisir(sens('s0000001'));
+    expect(defiler).toHaveBeenCalledTimes(2);
+    choisir(sens('x0000001'));
+    expect(defiler).toHaveBeenCalledTimes(3);
+  });
+
+  it('un_mot_a_batir_se_place_a_son_arrivee_et_a_son_verdict_pas_a_chaque_brique', () => {
+    const defiler = ecranOuToutDepasse();
+    poser('bilden');
+    expect(defiler).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(tuile('gastr'));
+    expect(defiler).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole('button', { name: t.pruefen }));
+    expect(defiler).toHaveBeenCalledTimes(2);
   });
 });

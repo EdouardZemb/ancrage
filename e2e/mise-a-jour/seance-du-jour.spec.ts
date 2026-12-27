@@ -23,6 +23,7 @@ import {
   resultatDeHeute,
 } from '../aide-cours.js';
 import { test } from '../aide-csp.js';
+import { ligneDuJourSansMotSeul } from '../aide-mise-en-page.js';
 import type { VersionServie } from './aide-versions.js';
 import { compteNeufSurHeute } from './compte-neuf.js';
 
@@ -182,6 +183,7 @@ test('la_seance_du_jour_mele_les_types', async ({ page }) => {
     await ouvrirOnglet(page, 'heute');
     await expect(page).toHaveURL(/\/cours\/[0-9a-z]{8}\/heute$/);
     const compte = await compteDeHeute(page);
+    await ligneDuJourSansMotSeul(page);
     expect(compte.dues, 'unités dues').toBe(fautes);
     // Le rythme du premier jour (B-D3, B-D4) : les 18 unités du premier chapitre, ouvert seul,
     // réparties sur les 7 jours d'ici la semaine 2, sous le plafond. La carte découverte dans

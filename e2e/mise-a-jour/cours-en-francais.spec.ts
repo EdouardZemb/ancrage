@@ -17,7 +17,7 @@ import { expect, type Page } from '@playwright/test';
 import { TEXTES_COURS } from '../../src/client/cours/textes-cours.js';
 import { ouvrirOnglet } from '../aide-cours.js';
 import { test } from '../aide-csp.js';
-import { enTeteDuCoursEnUneLigne } from '../aide-mise-en-page.js';
+import { enTeteDuCoursEnUneLigne, ligneDuJourSansMotSeul } from '../aide-mise-en-page.js';
 import { DOSSIER_DU_DEPOT, type VersionServie } from './aide-versions.js';
 import { compteNeufSurHeute } from './compte-neuf.js';
 
@@ -87,6 +87,8 @@ test('un_cours_en_francais_s_affiche_en_francais', async ({ page }) => {
     const courant = page.locator('#onglet-courant');
     await expect(courant).toContainText(phrase(fr.heute_compte));
     await expect(courant).toContainText(phrase(fr.heute_progression));
+    // La langue la plus longue : aucun morceau de la ligne ne se coupe, à 360 ni à 320 px (U2-D12).
+    await ligneDuJourSansMotSeul(page);
   });
 
   await test.step('4. les cartes et les progrès sont en français', async () => {

@@ -26,21 +26,25 @@ export interface Etendue {
 }
 
 /**
- * Ce qu'un bloc plus haut que la place montre d'elle. `haut`, à l'arrivée de la question : son
- * haut, où la lecture commence, et la page y revient s'il est sorti par le haut. Ensuite, par
- * défaut, `en-place` : son haut encore, sans que la page remonte jamais. Ou `fin`, pour une
- * question dont le verdict paraît à la fin du bloc et ne se lit nulle part ailleurs (un schéma) :
- * la page va jusqu'à sa fin.
+ * Ce que la page montre d'un bloc. `haut`, à l'arrivée de la question : son haut, où la lecture
+ * commence. La page y revient s'il est sorti par le haut, que le bloc tienne ou non : la question
+ * d'avant a pu l'emmener plus bas. Ensuite, par défaut, `en-place` : son haut encore, sans que la
+ * page remonte jamais. Ou `fin`, pour une question dont le verdict paraît à la fin du bloc et ne
+ * se lit nulle part ailleurs (un schéma) : la page va jusqu'à sa fin.
  */
 export type Montre = 'haut' | 'en-place' | 'fin';
 
 /**
  * De combien la page défile pour que `bloc` tienne dans `place` : rien s'il ne dépasse pas sous
  * elle ; sinon juste assez, au pixel du dessus, pour que sa fin vienne au bas de la place. Un bloc
- * plus haut que la place n'y tient pas : `montre` dit ce qu'il en montre.
+ * plus haut que la place n'y tient pas : `montre` dit ce qu'il en montre. Un bloc qui tient, mais
+ * dont le haut est sorti par le haut d'un pixel au moins, y est ramené à son arrivée.
  */
 export function defilementDuBloc(bloc: Etendue, place: Etendue, montre: Montre): number {
-  if (bloc.bas <= place.bas) return 0;
+  if (bloc.bas <= place.bas) {
+    const sorti = Math.ceil(bloc.haut - place.haut);
+    return montre === 'haut' && sorti < 0 ? sorti : 0;
+  }
   const jusquALaFin = Math.ceil(bloc.bas - place.bas);
   if (montre === 'fin') return jusquALaFin;
   const jusquAuHaut = Math.min(jusquALaFin, Math.floor(bloc.haut - place.haut));

@@ -91,10 +91,24 @@ const MONTRES = ['haut', 'en-place', 'fin'] as const;
 it('le_calcul_ne_bouge_rien_quand_le_bloc_tient', () => {
   for (const montre of MONTRES) {
     expect(defilementDuBloc({ haut: 90, bas: 571 }, { haut: 0, bas: 571 }, montre)).toBe(0);
+    // Au pixel près sur le haut de la place et sur la barre.
+    expect(defilementDuBloc({ haut: 20, bas: 571 }, { haut: 20, bas: 571 }, montre)).toBe(0);
+  }
+  // Son haut déjà au-dessus de l'écran, après le verdict : il tient, la page reste où elle est.
+  for (const montre of ['en-place', 'fin'] as const) {
     expect(defilementDuBloc({ haut: -40, bas: 300 }, { haut: 0, bas: 571 }, montre)).toBe(0);
-    // Au pixel près sur la barre, son haut déjà au-dessus de l'écran : il tient, rien ne bouge.
     expect(defilementDuBloc({ haut: -40, bas: 571 }, { haut: 0, bas: 571 }, montre)).toBe(0);
   }
+});
+
+it('le_calcul_ramene_a_l_arrivee_le_haut_d_un_bloc_qui_tient_et_dont_le_haut_est_sorti', () => {
+  // La page a suivi la fin de la question d'avant : celle qui arrive tient, son haut au-dessus de
+  // la place. La page redescend jusqu'à lui, sous la marge du haut.
+  expect(defilementDuBloc({ haut: -40, bas: 300 }, { haut: 0, bas: 571 }, 'haut')).toBe(-40);
+  expect(defilementDuBloc({ haut: -40, bas: 300 }, { haut: 20, bas: 571 }, 'haut')).toBe(-60);
+  // Au pixel du dessus : sorti d'une fraction de pixel, il ne déplace pas la page.
+  expect(defilementDuBloc({ haut: -0.4, bas: 300 }, { haut: 0, bas: 571 }, 'haut')).toBe(0);
+  expect(defilementDuBloc({ haut: -40.4, bas: 300 }, { haut: 0, bas: 571 }, 'haut')).toBe(-40);
 });
 
 it('le_calcul_defile_juste_assez_pour_un_bloc_qui_tient_dans_la_place', () => {
@@ -213,6 +227,26 @@ for (const ecranTactile of [true, false]) {
     // La question suivante arrive : la page revient à son haut.
     rerender(dans(<Question question="q2" boites={haute} />));
     expect(defiler.mock.calls).toEqual(attendu(DEFILEE - 30));
+  });
+
+  it(`une_question_qui_tient_revient_a_son_haut_a_l_arrivee_pas_ensuite_${nom}`, () => {
+    tactile = ecranTactile;
+    garderLaPlace(69);
+    // La page a suivi le verdict de la question d'avant : celle-ci tient, son haut est sorti.
+    const sortie = [[-64, 506]] as const;
+    const { rerender } = render(dans(<Question question="q1" boites={sortie} />));
+    expect(defiler.mock.calls).toEqual(attendu(DEFILEE - 64));
+    defiler.mockClear();
+
+    // La personne a défilé, puis sa carte se retourne ou son verdict paraît : la page reste.
+    for (const ensuite of ['en-place', 'fin'] as const) {
+      rerender(dans(<Question question="q1" etat={ensuite} ensuite={ensuite} boites={sortie} />));
+      expect(defiler).not.toHaveBeenCalled();
+    }
+
+    // La question suivante arrive de même : la page revient à son haut.
+    rerender(dans(<Question question="q2" boites={sortie} />));
+    expect(defiler.mock.calls).toEqual(attendu(DEFILEE - 64));
   });
 
   it(`une_question_qui_montre_sa_fin_y_va_a_son_verdict_pas_a_son_arrivee_${nom}`, () => {

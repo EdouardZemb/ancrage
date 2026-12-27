@@ -77,9 +77,10 @@ Plan maître : `.claude/plans/2026-12-27-lot-u2.md`
   quand l'encart des nouveautés se referme, si ce bloc dépasse sous la barre ou sous l'écran, la
   page défile juste assez pour qu'il tienne ; s'il est plus haut que la place, son haut vient en
   haut de l'écran, sous la marge de défilement du haut de la page. S'il tient déjà, la page ne bouge
-  pas. Si le haut d'un bloc plus haut que la place est déjà sorti par le haut, parce que la personne
-  a défilé pour lire sa fin, la page n'y revient qu'à l'arrivée d'une question : au retournement et
-  au verdict, elle reste où la personne l'a mise. Une question de schéma fait exception au
+  pas. Si le haut d'un bloc est déjà sorti par le haut, parce que la personne a défilé pour lire sa
+  fin ou que la page a suivi le verdict de la question d'avant, la page n'y revient qu'à l'arrivée
+  d'une question, que le bloc tienne ou non : au retournement et au verdict, elle reste où elle
+  est. Une question de schéma fait exception au
   verdict : il paraît à la fin du bloc, sous le dessin, et la page va jusqu'à lui, le haut du dessin
   dût-il sortir de l'écran ; le même repère reposé aussitôt est une question qui arrive. La page
   suit encore le bloc pendant 400 ms : ce
@@ -290,6 +291,9 @@ Plan maître : `.claude/plans/2026-12-27-lot-u2.md`
 - La question qui se place (U2-D17) — le plan, qui s'ouvre sur son étape et offre le retour en haut
   (U2-D9), et un texte à lire — ils ne rendent aucun bloc : leur défilement ne change pas ; leurs
   tests passent, et un test rend un texte long sans défilement.
+- Le verdict d'un schéma, que la page suit (U2-D17) — la question suivante, de schéma ou non, qui
+  tient et dont le haut resterait hors de l'écran — à son arrivée, la page revient au haut d'un bloc
+  sorti, qu'il tienne ou non ; un test, et le parcours le lit dans l'onglet et dans la séance.
 - Le schéma (U2-D18) — la vue d'étude d'un schéma et l'examen, qui rendent le même dessin, et les
   autres listes de propositions — les règles ne valent que dans le bloc d'une question de schéma ;
   le parcours mesure le dessin de la vue d'étude, et les propositions d'un quiz restent en colonne.
@@ -395,14 +399,16 @@ Plan maître : `.claude/plans/2026-12-27-lot-u2.md`
       la taille du dessin, fixée à l'arrivée, est la même après la réponse, et change à la question
       suivante ; en « Zeigen », le dessin ne perd que le dixième de sa taille ; le verdict d'un
       schéma plus haut que la place se montre à la fin du bloc, et le même repère reposé montre son
-      haut, la page y remontant.
+      haut, la page y remontant ; une question qui tient et dont le haut est sorti y revient à son
+      arrivée, et pas ensuite.
 - [x] Les règles du bloc d'un schéma dans `styles.css`, et la taille du dessin, lue à l'arrivée.
 - [x] Bout en bout, à 360 × 640 et à 320 × 568, sur la variante au schéma haut : à l'arrivée dans
       l'onglet, à la question suivante et dans la séance, la place de la question et de chaque nom
       est lue avant tout toucher, et tient dans l'écran avec le dessin ; un repère garde les trois
       quarts de sa taille, et la même avant et après la réponse ; en « Zeigen », le dessin de la
-      variante, qui tient, garde sa taille ; la vue d'étude garde son dessin, et les propositions
-      d'un quiz leur colonne.
+      variante, qui tient, garde sa taille ; après un verdict que la page a suivi, la question
+      suivante arrive à son haut, dans l'onglet et dans la séance ; la vue d'étude garde son dessin,
+      et les propositions d'un quiz leur colonne.
 - [x] Mesurer à l'atelier, sur le cours de l'instance, sans rien en citer : pour chaque schéma, à
       360 × 640, la taille du dessin dans une question et la place du dernier nom. Les chiffres
       vont dans la PR ; un schéma qui ne tient pas est un écart à faire accepter avant la fusion.

@@ -227,6 +227,16 @@ describe('QuestionDeSchema', () => {
       ecranOuLeHautEstSorti();
       remplacer(question(TACHE));
       expect(defiler.mock.calls[2]).toEqual([0, -50]);
+
+      // De même quand la question tient, son dessin rétréci : son haut revient à l'écran. Pour le
+      // repère reposé encore, après un verdict, comme pour un autre repère.
+      ecranOuLeHautEstSorti(200);
+      remplacer(question({ ...TACHE, choisi: 3 }));
+      expect(defiler).toHaveBeenCalledTimes(3);
+      remplacer(question(TACHE));
+      expect(defiler.mock.calls[3]).toEqual([0, -50]);
+      remplacer(question({ ...TACHE, cible: 2 }));
+      expect(defiler.mock.calls[4]).toEqual([0, -50]);
       cleanup();
     }
   });
@@ -252,6 +262,12 @@ describe('QuestionDeSchema', () => {
     // À la question suivante, la mesure est refaite : il retrouve sa taille.
     remplacer(question({ ...TACHE, cible: 2 }));
     expect(dessin().style.maxWidth).toBe('');
+
+    // Le même repère reposé, ses noms tirés de nouveau, est une question qui arrive : sur l'écran
+    // où tout dépasse, son dessin rétrécit, sans attendre un autre repère.
+    ecranOuToutDepasse();
+    remplacer(question({ ...TACHE, cible: 2, options: [0, 1, 2, 3] }));
+    expect(dessin().style.maxWidth).toBe('225px');
   });
 
   it('le_dessin_d_un_schema_a_montrer_ne_perd_que_le_dixieme_de_sa_taille', () => {

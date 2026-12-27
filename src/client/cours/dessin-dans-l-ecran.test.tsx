@@ -36,17 +36,16 @@ beforeEach(() => {
   vi.stubGlobal('innerHeight', ECRAN);
   vi.stubGlobal('scrollY', 0);
   vi.stubGlobal('scrollTo', defiler);
-  // La boîte d'un élément du test est écrite sur lui ; celle du dessin suit la largeur qu'il a reçue.
+  // La boîte d'un élément du test est écrite sur lui ; celle du dessin suit la largeur qu'il a
+  // reçue, en gardant ses proportions, comme un dessin à `viewBox`.
   vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
     const element = this as HTMLElement;
     const top = Number(element.dataset.haut ?? 0);
-    const bottom = Number(element.dataset.bas ?? 0);
-    return {
-      top,
-      bottom,
-      height: bottom - top,
-      width: Number(element.dataset.large ?? 0),
-    } as DOMRect;
+    const large = Number(element.dataset.large ?? 0);
+    const posee = Number.parseFloat(element.style.maxWidth);
+    const part = large > 0 && posee > 0 ? posee / large : 1;
+    const height = (Number(element.dataset.bas ?? 0) - top) * part;
+    return { top, bottom: top + height, height, width: large * part } as DOMRect;
   });
 });
 
@@ -127,13 +126,14 @@ it('la_taille_du_dessin_ne_change_pas_avant_la_question_suivante', () => {
   rerender(dans(<Question question="q1" finDuDessin={500} fin={900} />));
   expect(dessin().style.maxWidth).toBe('252px');
 
-  // La question suivante tient dans l'écran : le dessin retrouve sa taille.
-  rerender(dans(<Question question="q2" finDuDessin={400} fin={600} />));
-  expect(dessin().style.maxWidth).toBe('');
-
-  // Celle d'après dépasse de 20 px : sa taille est calculée sur le dessin entier, pas sur le rétréci.
-  rerender(dans(<Question question="q3" finDuDessin={500} fin={750} />));
+  // La question suivante dépasse de 20 px : sa taille est calculée sur le dessin entier, haut de
+  // 400, et non sur le rétréci, haut de 360, qui en garderait 238 px.
+  rerender(dans(<Question question="q2" finDuDessin={500} fin={750} />));
   expect(dessin().style.maxWidth).toBe('266px');
+
+  // Celle d'après tient dans l'écran : le dessin retrouve sa taille.
+  rerender(dans(<Question question="q3" finDuDessin={400} fin={600} />));
+  expect(dessin().style.maxWidth).toBe('');
 });
 
 it('le_dessin_garde_sa_taille_quand_le_bloc_tient_ou_sans_ecran_tactile', () => {

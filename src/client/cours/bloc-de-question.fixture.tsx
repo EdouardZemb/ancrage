@@ -49,12 +49,15 @@ export function ecranOuToutTient(): void {
   } as DOMRect);
 }
 
-/** Le même écran, où la page a suivi la fin d'un bloc trop haut : son haut est sorti de 50 px. */
-export function ecranOuLeHautEstSorti(): void {
+/**
+ * Le même écran, où la page a suivi la fin d'un bloc trop haut : le haut de tout bloc est sorti de
+ * 50 px. Son `bas` dit s'il dépasse encore sous l'écran, ou s'il tient.
+ */
+export function ecranOuLeHautEstSorti(bas = 5000): void {
   vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue({
     top: -50,
-    bottom: 5000,
-    height: 5050,
+    bottom: bas,
+    height: bas + 50,
     width: 300,
   } as DOMRect);
 }

@@ -3,8 +3,9 @@
  * 360 × 640 puis à 320 × 568 : en « Benennen », les noms sont sur deux colonnes et le dessin
  * rétrécit, jamais sous les trois quarts de sa taille ; la question et ses noms se lisent avant
  * tout toucher, à l'arrivée dans l'onglet, à la question suivante et dans la séance ; le verdict se
- * lit au-dessus de la barre. En « Zeigen », le dessin de la variante tient et garde sa taille ; celui
- * de la vue d'étude aussi.
+ * lit au-dessus de la barre. En « Zeigen », le dessin de la variante tient à l'arrivée et garde sa
+ * taille ; celui de la vue d'étude aussi. Après un verdict que la page a suivi, la question
+ * suivante arrive à son haut, dans l'onglet comme dans la séance.
  *
  * L'exemple est une variante écrite par le test : le premier schéma y est haut, et ses noms sont
  * longs, inventés. Il tourne avec les tests des deux versions (`pnpm e2e:mise-a-jour`).
@@ -163,6 +164,37 @@ for (const ecran of ECRANS) {
       expect(largeurPosee, 'largeur posée sur le dessin').toBe('');
       expect(entier.bloc[0], 'haut du bloc').toBeGreaterThanOrEqual(-1);
       expect(entier.bloc[1], 'bas du bloc').toBeLessThanOrEqual(ecran.height);
+      // La carte d'un schéma a perdu sa hauteur minimale et ses marges hautes.
+      const carte = await cours.locator('.bloc-question .card').evaluate((element) => {
+        const style = getComputedStyle(element);
+        return [style.minHeight, style.paddingTop, style.paddingBottom];
+      });
+      expect(carte).toEqual(['0px', '12px', '12px']);
+    });
+
+    await test.step('en « Zeigen », la page suit le verdict, puis revient au haut de la question suivante', async () => {
+      // Le bon repère : la carte nomme le terme à montrer, et les repères suivent l'ordre des noms.
+      const consigne = (await cours.locator('.bloc-question .card p').textContent()) ?? '';
+      const rang = nomsDuSchema(exemple).findIndex((nom) => consigne.includes(nom));
+      expect(rang, 'rang du terme demandé').toBeGreaterThanOrEqual(0);
+      await cours.locator('.bloc-question .sv .mk').nth(rang).tap();
+      await expect(cours.locator('.verdict.ok')).toBeVisible();
+      const verdict = await question();
+      // Le verdict s'ajoute sous la carte, et la barre paraît : la page est allée jusqu'à lui.
+      expect(verdict.bloc[0], 'haut du bloc au verdict').toBeLessThan(-1);
+      expect(verdict.verdict ?? 0, 'bas du verdict').toBeLessThanOrEqual(
+        ecran.height - verdict.place + 0.5,
+      );
+
+      await cours.getByRole('button', { name: t.suivante, exact: true }).tap();
+      await expect(cours.locator('.verdict')).toHaveCount(0);
+      const suivante = await question();
+      // Rétréci d'un dixième au plus pour la barre gardée, le bloc tient : son haut est revenu.
+      expect(suivante.bloc[0], 'haut du bloc').toBeGreaterThanOrEqual(-1);
+      expect(suivante.bloc[0], 'haut du bloc').toBeLessThanOrEqual(2);
+      expect(suivante.dessin.largeur, 'largeur du dessin').toBeGreaterThanOrEqual(
+        Math.floor(entier.dessin.largeur * 0.9),
+      );
     });
 
     await test.step('la vue d’étude garde son dessin', async () => {
@@ -186,7 +218,8 @@ for (const ecran of ECRANS) {
     /** Le bloc se lit en entier avant tout toucher, ou, trop haut, montre son haut et son dessin au plus petit. */
     const lisible = (mesure: Mesure) => {
       expect(mesure.bloc[0], 'haut du bloc').toBeGreaterThanOrEqual(-1);
-      expect(mesure.bloc[0], 'haut du bloc').toBeLessThanOrEqual(1);
+      // Un défilement tombe sur un pixel entier : le haut peut finir un peu sous celui de l'écran.
+      expect(mesure.bloc[0], 'haut du bloc').toBeLessThanOrEqual(2);
       if (tient) {
         expect(mesure.bloc[1], 'bas du bloc').toBeLessThanOrEqual(ecran.height + 0.5);
       } else {
@@ -238,6 +271,27 @@ for (const ecran of ECRANS) {
       surDeuxColonnes(seance.noms);
       retreci(seance);
       lisible(seance);
+    });
+
+    await test.step('dans la séance, la question qui suit un schéma arrive à son haut', async () => {
+      await noms.first().tap();
+      await expect(cours.locator('.verdict')).toBeVisible();
+      await page.waitForTimeout(SUIVI_MS + 100);
+      await cours.getByRole('button', { name: t.suivante, exact: true }).tap();
+      await expect(cours.locator('.verdict')).toHaveCount(0);
+      await expect(cours.locator('.bloc-question')).toBeVisible();
+      await page.waitForTimeout(SUIVI_MS + 100);
+      // Quelle que soit la question : le haut de son bloc n'est pas resté au-dessus de l'écran.
+      const haut = await cours.locator('.bloc-question').evaluate((bloc) =>
+        Math.min(
+          ...[...bloc.children]
+            .filter((element) => !element.matches('.barre-reponse, .hors-ecran'))
+            .map((element) => element.getBoundingClientRect())
+            .filter((boite) => boite.height > 0)
+            .map((boite) => boite.top),
+        ),
+      );
+      expect(haut, 'haut du bloc').toBeGreaterThanOrEqual(-1);
     });
 
     await test.step('les propositions d’un quiz gardent leur colonne', async () => {

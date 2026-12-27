@@ -79,7 +79,11 @@ export function QuestionDeSchema(props: {
   // à la fin du bloc, où étaient les noms, ou sous la carte : trop haut pour l'écran, il s'y montre.
   // Le même repère reposé par le hasard n'a pas de verdict : sa question arrive, et montre son haut.
   const question = `${point.id}:${mode}`;
-  const carte = useDessinDansLEcran(question, mode === 'benennen' ? PART_A_LIRE : PART_A_TOUCHER);
+  // Ses noms tirés de nouveau, il arrive aussi pour son dessin, mesuré avec eux.
+  const carte = useDessinDansLEcran(
+    `${question}:${tache.options.join()}`,
+    mode === 'benennen' ? PART_A_LIRE : PART_A_TOUCHER,
+  );
   const bloc = useBlocDeQuestion(question, `${repondue}`, repondue ? 'fin' : 'haut');
 
   const verdict = repondue && (

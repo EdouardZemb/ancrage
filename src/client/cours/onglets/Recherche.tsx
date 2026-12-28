@@ -58,6 +58,15 @@ export function Recherche() {
   const [montres, setMontres] = useEtatDOnglet(CLE_MONTRES, () => LIMITE);
   const ouvrirLaCarte = useOuvrirLaCarte();
   const champ = useRef<HTMLInputElement>(null);
+  const liste = useRef<HTMLUListElement>(null);
+  // Le rang du premier résultat que « en montrer plus » vient d'ajouter : il prend le focus, que
+  // le bouton emporterait en disparaissant avec les derniers résultats.
+  const ajouteDepuis = useRef<number | undefined>(undefined);
+  useLayoutEffect(() => {
+    const rang = ajouteDepuis.current;
+    ajouteDepuis.current = undefined;
+    if (rang !== undefined) (liste.current?.children[rang] as HTMLElement | undefined)?.focus();
+  });
   // Le clavier s'ouvre avec l'écran, sauf au retour sur des résultats, qu'il cacherait, et sous
   // l'encart des nouveautés, que le défilement jusqu'au champ ôterait de la vue (U2-D3) : il
   // s'ouvre alors quand l'encart se referme.
@@ -114,9 +123,9 @@ export function Recherche() {
         {bilan}
       </p>
       {unites.length > 0 && (
-        <ul class="rebelles">
+        <ul class="rebelles" ref={liste}>
           {unites.map((unite) => (
-            <li key={unite.id}>
+            <li key={unite.id} tabIndex={-1}>
               <div class="corps">
                 <div class="ligne">
                   <b>{unite.question}</b>
@@ -134,7 +143,14 @@ export function Recherche() {
       {reste > 0 && (
         <>
           <p class="muted">{formater(t.recherche_reste, { n: reste })}</p>
-          <button type="button" class="ghost" onClick={() => setMontres(montres + LIMITE)}>
+          <button
+            type="button"
+            class="ghost"
+            onClick={() => {
+              ajouteDepuis.current = unites.length;
+              setMontres(montres + LIMITE);
+            }}
+          >
             {formater(t.recherche_plus, { n: Math.min(reste, LIMITE) })}
           </button>
         </>

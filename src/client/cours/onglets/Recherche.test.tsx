@@ -8,6 +8,7 @@ import { contexteDeTest, rendreDansLeCours } from '../contexte-cours.fixture.js'
 import { CLE_SEANCE_IMPOSEE, ContexteDuCours } from '../contexte-cours.js';
 import { avecLaProprieteAutocorrect, correctionDe } from '../sans-correction.fixture.js';
 import { formater, TEXTES_COURS } from '../textes-cours.js';
+import { Cartes } from './Cartes.js';
 import { Recherche } from './Recherche.js';
 
 avecLaProprieteAutocorrect();
@@ -170,6 +171,67 @@ it('un_resultat_ouvre_sa_carte_en_tete_de_la_serie_de_son_chapitre', () => {
   expect(contexte.aller).toHaveBeenCalledExactlyOnceWith('cartes');
 });
 
+it('la_serie_ouverte_est_celle_du_chapitre_de_la_carte_dans_le_sens_choisi', () => {
+  // Deux chapitres : la suite ne prend que celui de la carte trouvée, dans le sens des préférences.
+  const servi = coursDe(CARTES);
+  const [cuisine] = servi.modules;
+  const cours = {
+    ...servi,
+    modules: [
+      cuisine,
+      {
+        ...cuisine,
+        id: 'bad00001',
+        titre: 'Bad',
+        numero: 8,
+        cartes: [carte('bbbbbbb1', 'Wanne', 'zum Baden')],
+      },
+    ],
+  } as unknown as CoursServi;
+  const memoire = new Map<string, unknown>();
+  const base = contexteDeTest({ cours, memoire });
+  const contexte = {
+    ...base,
+    preferences: {
+      ...base.preferences,
+      cartes: { ...base.preferences.cartes, sens: 'direct' as const },
+    },
+  };
+  rendreDansLeCours(<Recherche />, contexte);
+  taper('sieb');
+  fireEvent.click(screen.getByRole('button', { name: t.apercu_lernen }));
+
+  const imposee = memoire.get(CLE_SEANCE_IMPOSEE) as SeanceCartes;
+  expect(imposee.file.map(({ id }) => id).sort()).toEqual(['aaaaaaa1', 'aaaaaaa2']);
+  expect(imposee.file[0]?.id).toBe('aaaaaaa2');
+});
+
+it('la_carte_ouverte_se_pose_d_abord_et_sa_reponse_part_avec_le_mode_des_cartes', () => {
+  const memoire = new Map<string, unknown>();
+  const cours = coursDe(CARTES);
+  rendre(cours, memoire);
+  taper('sieb');
+  fireEvent.click(screen.getByRole('button', { name: t.apercu_lernen }));
+  cleanup();
+
+  // L'onglet des cartes, sur la série que la recherche a imposée.
+  const base = contexteDeTest({ cours, memoire });
+  const contexte = {
+    ...base,
+    preferences: {
+      ...base.preferences,
+      cartes: { ...base.preferences.cartes, chapitre: CHAPITRE_1 },
+    },
+  };
+  // `EcranCours` la passe à l'onglet, telle qu'elle est gardée.
+  const imposee = memoire.get(CLE_SEANCE_IMPOSEE) as SeanceCartes;
+  rendreDansLeCours(<Cartes seanceImposee={imposee} />, contexte);
+  expect(document.querySelector('.card .front')?.textContent).toContain('Sieb');
+  fireEvent.click(screen.getByRole('button', { name: t.cartes_retourner }));
+  fireEvent.click(screen.getByRole('button', { name: t.cartes_su }));
+  expect(contexte.enregistrer).toHaveBeenCalledExactlyOnceWith('aaaaaaa2', true, 'retournee');
+});
+
 it('sans_planning_le_chapitre_seul_et_sans_aide_rien', () => {
   rendre();
 
@@ -214,6 +276,8 @@ it('un_bouton_montre_trente_resultats_de_plus_et_une_saisie_changee_revient_a_tr
   expect(resultats()).toHaveLength(64);
   expect(screen.queryByRole('button', { name: /zeigen/ })).toBeNull();
   expect(screen.queryByText(/weitere/)).toBeNull();
+  // Le bouton parti, le focus est sur le premier résultat qu'il a ajouté, pas perdu.
+  expect(document.activeElement).toBe(resultats()[60]);
 
   taper('topf 1');
   taper('topf');

@@ -17,7 +17,7 @@ fait en français.
 Ce dépôt porte le code d'ancrage depuis la scission (lot S3, ancrage-donnees#186) : il est né le
 07/11/2026 d'un seul commit, d'après `modele-projet`, de nature `code` (M-0006). L'instance (le
 cours, les valeurs, l'hôte, les secrets chiffrés) vit au dépôt de données, `ancrage-donnees`. Ce que
-chaque lot a livré, du lot 1a au lot AD4, est dans le journal, [`CHANGELOG.md`](CHANGELOG.md) ; ses
+chaque lot a livré, du lot 1a au lot U2, est dans le journal, [`CHANGELOG.md`](CHANGELOG.md) ; ses
 décisions numérotées, dans `docs/conception/lot-<n>.md`.
 
 **Ce qui est en service.**
@@ -32,19 +32,20 @@ décisions numérotées, dans `docs/conception/lot-<n>.md`.
 l'enseignante est donné, et le cours est ouvert à la classe sans relecture préalable, par la
 dérogation écrite dans son manifeste (invariant 9). L'application sert sur Android et sur iPhone.
 
-**La dernière chose faite** est le lot AD4 (ancrage#269) : l'administration dit si l'application sert, et
-l'écoute s'y compte. Sa seconde version est sur le staging, que portera la prochaine étiquette. La `v0.32.0`,
-en prod, porte les lots U1 et N2, la première version d'AD4 et le début du lot U2 ; la `v0.31.0`, le lot M24.
+**La dernière chose faite** est le lot U2 (ancrage#267) : des listes où la ligne se touche, des réponses
+sous le pouce, des cibles et des textes aux repères des plateformes, une invitation à installer. La
+`v0.33.0`, en prod, le porte, avec la seconde version du lot AD4 ; la `v0.32.0`, les lots U1 et N2.
 Un lot au changement visible complète la dernière entrée de `src/client/nouveautes.ts`, ou en ajoute une si
-elle est déjà en prod, ce que la CI refuse d'oublier. L'essai du lot P1 (ancrage#35), l'accueil d'une
-personne qui a plusieurs cours, reste à faire au téléphone, sur le staging.
+elle est déjà en prod, ce que la CI refuse d'oublier. Restent à voir au téléphone : la fin d'une
+séance dans l'application installée (`docs/conception/lot-u2.md`, « L'essai ») et, sur le staging, le
+lot P1 (ancrage#35), l'accueil à plusieurs cours.
 
-**En cours** : le lot U2 (ancrage#267), des listes légères et des gestes sous le pouce ; le lot N3
-(ancrage#302), la carte qui grandit (ADR-0020).
+**En cours** : le lot N3 (ancrage#302), la carte qui grandit (ADR-0020).
 
-**La prochaine** est à choisir dans la milestone « Les fiches de la semaine » : le contenu du quiz calibré
-(ancrage-donnees#308), les Units 7 à 22 (ancrage-donnees#93), que la compétence `/feuille` du dépôt de
-données transcrit en deux temps, à venir puis corrigées. À côté, la mesure de l'aide dès la faute (lot
+**La prochaine** est le lot U3 (ancrage#271), un examen et une fiche sans rien autour, puis U4
+(ancrage#272) et U5 (ancrage#286). À côté, dans la milestone « Les fiches de la semaine » : le contenu du
+quiz calibré (ancrage-donnees#308), les Units 7 à 22 (ancrage-donnees#93), que la compétence `/feuille` du
+dépôt de données transcrit en deux temps, à venir puis corrigées. Et la mesure de l'aide dès la faute (lot
 M9, la `v0.21.0`) : `memoire:rapport --depuis` le jour de sa mise en ligne, deux semaines après elle.
 
 **Des règles des lots passés tiennent encore**, chacune écrite là où elle joue :
@@ -52,7 +53,8 @@ M9, la `v0.21.0`) : `memoire:rapport --depuis` le jour de sa mise en ligne, deux
   qui la connaît (invariant 8) : `docs/format-des-contenus.md` donne la version de chaque clé ;
 - le retour arrière ne redescend plus sous la `v0.17.0` (ADR-0014), ni, depuis la
   `v0.27.0`, sous la `v0.26.0` (ADR-0015), ni, depuis la `v0.31.0`, sous la `v0.30.1`
-  (ADR-0018), ni, une fois l'écoute comptée, sous la `v0.32.0` (ADR-0019, `docs/exploitation.md`).
+  (ADR-0018), ni, depuis la `v0.33.0`, qui compte l'écoute, sous la `v0.32.0` (ADR-0019,
+  `docs/exploitation.md`).
 
 La suite est dans les issues GitHub.
 

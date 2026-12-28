@@ -10,6 +10,27 @@ Les entrées d'avant le lot S3 racontent des lots passés dans le dépôt d'orig
 données : leurs renvois `ancrage-donnees#NNN` désignent ses issues, qui y restent, et leurs chemins
 `instance/…` sont ceux d'alors.
 
+## Lot U2 — 2026-12-28
+
+Le lot U2 met l'interface aux repères des plateformes, d'après deux passes d'un audit (ancrage#267). Ses
+décisions sont dans `docs/conception/lot-u2.md` :
+- dans un cours, l'en-tête tient en une ligne et la barre d'onglets ne change plus de place ; l'encart des
+  nouveautés passe sous elle, montre une nouveauté et laisse voir le début de l'onglet (U2-D1 à U2-D3) ;
+- dans l'aperçu, le plan, les fiches et la recherche, toute la ligne ouvre, et l'écran garde au plus un
+  bouton plein ; l'aperçu range les chapitres par étape (U2-D4 à U2-D12) ;
+- sous un doigt, les boutons d'une question sont dans une barre au bas de l'écran, et la question, schéma
+  compris, se tient au-dessus (U2-D13 à U2-D18) ;
+- ce qui se touche fait 44 px, le texte d'un champ 16 px, un compteur 14 px ; le clavier ne corrige plus
+  une réponse, et le bord de la barre d'onglets dit qu'elle continue (U2-D19 à U2-D24) ;
+- la confirmation d'un examen compte ce qui manque, l'encart nomme un bouton comme l'écran qui le porte, et
+  la fin d'une séance dit les jours de suite, propose la suite et, dans le navigateur, invite à installer
+  (U2-D25 à U2-D31) ;
+- une mesure de mise en page se fait sur trois écrans, à 360 et à 320 px, en allemand et en français
+  (U2-D32).
+
+Dix écarts à la lettre de l'issue ont été acceptés ; le document les liste, avec leur date. La `v0.32.0`
+porte les quatre premières tranches du lot, la `v0.33.0` la cinquième et les corrections de sa revue.
+
 ## Lot AD4 — 2026-12-28
 
 Le lot AD4 dit au propriétaire, dans l'administration, si l'application sert (ancrage#269). Ses décisions

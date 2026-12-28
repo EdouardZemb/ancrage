@@ -32,15 +32,15 @@ décisions numérotées, dans `docs/conception/lot-<n>.md`.
 l'enseignante est donné, et le cours est ouvert à la classe sans relecture préalable, par la
 dérogation écrite dans son manifeste (invariant 9). L'application sert sur Android et sur iPhone.
 
-**La dernière chose faite** est le lot U3 (ancrage#271) : un examen et une fiche ouverts n'ont rien
-autour d'eux (`docs/conception/lot-u3.md`). Il est sur le staging avec les lots M25 (ancrage#327) et U5
-(ancrage#286), pour la prochaine étiquette. La prod est à la `v0.34.0`.
+**La dernière chose faite** est le lot N4 (ancrage#338) : la fin d'une séance propose les notions
+voisines d'une notion solide (`docs/conception/lot-n4.md`). Il est sur le staging avec les lots U3
+(ancrage#271), M25 (ancrage#327) et U5 (ancrage#286), pour la prochaine étiquette. La prod est à la `v0.34.0`.
 Un lot au changement visible complète la dernière entrée de `src/client/nouveautes.ts`, ou en ajoute une si
 elle est déjà en prod, ce que la CI refuse d'oublier. Restent à voir au téléphone : la fin d'une
 séance dans l'application installée (`docs/conception/lot-u2.md`, « L'essai ») et, sur le staging, les
-lots U3, M25 et P1 (ancrage#35, l'accueil à plusieurs cours).
+lots N4, U3, M25 et P1 (ancrage#35, l'accueil à plusieurs cours).
 
-**En cours** : le lot N4 (ancrage#338) ; puis U4 (ancrage#272), annuler la dernière réponse. À
+**En cours ou à suivre** : le lot U4 (ancrage#272), annuler la dernière réponse. À
 côté, dans la milestone « Les fiches de la semaine » : le contenu du
 quiz calibré (ancrage-donnees#308), les Units 7 à 22 (ancrage-donnees#93), que la compétence `/feuille` du
 dépôt de données transcrit en deux temps, à venir puis corrigées. Et la mesure de l'aide dès la faute (lot

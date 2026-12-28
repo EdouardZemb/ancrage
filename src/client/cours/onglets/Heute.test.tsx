@@ -21,6 +21,7 @@ import { modulesDesPosables } from '../../../domaine/seances/semestre.js';
 import {
   AUJOURDHUI_DE_TEST,
   contexteDeTest,
+  FICHES_RENDUES,
   rendreDansLeCours,
   rendreDansUnCoursVivant,
   reponseDeTest,
@@ -503,7 +504,10 @@ describe('Heute', () => {
 
   it('la_fin_sans_rien_de_du_dit_la_journee_faite_et_a_demain_sans_bouton', () => {
     const memoire = new Map<string, unknown>();
+    // La fiche du cours de test est rendue, et il n'a pas de plan : la fin n'a rien à proposer
+    // (U2-D31, dans `HeuteSuite.test.tsx`).
     const contexte = sansTemps(contexteDe({ memoire }));
+    contexte.saisies = { ...contexte.saisies, fiches: FICHES_RENDUES };
     finirLaSeanceDeHerz(contexte, memoire);
     expect(screen.getByText(t.heute_fertig)).toBeTruthy();
     expect(screen.getByText(t.heute_rien_suite)).toBeTruthy();

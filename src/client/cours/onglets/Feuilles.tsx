@@ -49,10 +49,8 @@ import {
   scoreDeFeuille,
   tachesADerouler,
 } from '../../../domaine/feuilles/deroulement.js';
-import { rangerLesFiches } from '../../../domaine/feuilles/ordre.js';
 import { correctionFermee, ficheARemplir } from '../../../domaine/feuilles/premier-passage.js';
 import type { SaisiesDeFiche } from '../../../domaine/feuilles/saisies.js';
-import { planningDuCours } from '../../../domaine/seances/planning.js';
 import { useEtapeDHistorique } from '../../etape-dhistorique.js';
 import { Avancement, focaliser, Ouvrir } from '../composants-cours.js';
 import { useCours } from '../contexte-cours.js';
@@ -63,6 +61,7 @@ import {
   PiedDEtape,
   useConsigneALire,
 } from '../feuilles/Etapes.js';
+import { ficheDeLaSuite, fichesRangees } from '../feuilles/fiche-suivante.js';
 import { RemplirFiche, rangDeReprise } from '../feuilles/RemplirFiche.js';
 import { TacheAChoix, TacheVraiFaux } from '../feuilles/TacheAChoix.js';
 import { TacheAGlisser } from '../feuilles/TacheAGlisser.js';
@@ -391,17 +390,10 @@ function ListeDesFeuilles(props: {
   const { cours, t, saisies } = useCours();
   // Les fiches corrigées et les fiches à venir, de la plus récente à la plus ancienne (F4-E9,
   // M17-D6).
-  const fiches = rangerLesFiches(
-    [...cours.feuilles, ...cours.fichesAVenir],
-    planningDuCours(cours.cours),
-  );
-  const aRemplir = (fiche: (typeof fiches)[number]) =>
-    fiche.type === 'feuille-a-venir' || fermee(fiche);
+  const fiches = fichesRangees(cours);
   // La suite (U2-D5) : la première fiche à remplir qui n'est pas rendue. Avant la lecture des
   // saisies, aucune : le bouton plein ne se pose pas sur une fiche que la lecture dirait rendue.
-  const suite = saisies.lues
-    ? fiches.find((fiche) => aRemplir(fiche) && saisies.fiches.get(fiche.id)?.rendue !== true)
-    : undefined;
+  const suite = ficheDeLaSuite(fiches, dernieres, saisies);
   return (
     <section>
       <ul class="chapters fiches" aria-label={t.onglet_feuilles}>

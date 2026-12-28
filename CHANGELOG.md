@@ -10,6 +10,23 @@ Les entrées d'avant le lot S3 racontent des lots passés dans le dépôt d'orig
 données : leurs renvois `ancrage-donnees#NNN` désignent ses issues, qui y restent, et leurs chemins
 `instance/…` sont ceux d'alors.
 
+## Lot N3 — 2026-12-28
+
+Le lot N3 fait grandir la question d'une notion que la mémoire tient (ancrage#302, ADR-0020). Ses
+décisions sont dans `docs/conception/lot-n3.md` :
+- une carte peut porter des `questions` d'un niveau, « discerner », « expliquer » ou « transférer » ; la
+  notion garde une seule carte et une seule échéance (N3-D1 à N3-D3) ;
+- tenue huit jours et sue à son échéance, elle monte d'un cran, la question suivante venant dans trois
+  semaines au plus ; une faute à un niveau haut la descend d'un cran et la ramène le lendemain, sans
+  toucher à sa mémoire (N3-D4 à N3-D9) ;
+- « Heute » pose la question du cran et dit son niveau ; une explication et une situation se jugent en
+  cochant des points, juste à partir de deux tiers ; manquée, elle ouvre la descente du lot N2 ; l'écran de
+  fin compte les notions montées (N3-D10 à N3-D13) ;
+- le rapport de mémoire, l'ajustement et l'administration mettent ces réponses à part (N3-D14).
+
+La `v0.33.0` porte la première version, qui accepte et calcule sans rien montrer ; la seconde vient avec
+la version d'après.
+
 ## Lot U2 — 2026-12-28
 
 Le lot U2 met l'interface aux repères des plateformes, d'après deux passes d'un audit (ancrage#267). Ses

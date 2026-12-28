@@ -107,8 +107,14 @@ export function texteDeSynchro(
   if (progression.synchro !== 'hors_ligne' && progression.synchro !== 'reconnexion') {
     return t.synchro_en_cours;
   }
-  if (progression.enAttente === 1) return t.synchro_une_en_attente;
-  return formater(t.synchro_en_attente, { n: progression.enAttente });
+  // La session à rouvrir : les réponses attendent la personne, pas le réseau (U5-D6).
+  const aReconnecter = progression.synchro === 'reconnexion';
+  if (progression.enAttente === 1) {
+    return aReconnecter ? t.synchro_une_a_reconnecter : t.synchro_une_en_attente;
+  }
+  return formater(aReconnecter ? t.synchro_a_reconnecter : t.synchro_en_attente, {
+    n: progression.enAttente,
+  });
 }
 
 /**

@@ -496,7 +496,7 @@ describe('démarrage', () => {
     expect(bandeau()?.contains(lien)).toBe(true);
     // La réponse en attente reste dans la file : rien n'est parti sous une autre session.
     await waitFor(() =>
-      expect(screen.getByTestId('etat-synchro').textContent).toBe(tc.synchro_une_en_attente),
+      expect(screen.getByTestId('etat-synchro').textContent).toBe(tc.synchro_une_a_reconnecter),
     );
     expect(await fileDuCours(base, ALICE, ID)).toHaveLength(1);
     expect(serveur.recus.size).toBe(0);
@@ -1023,6 +1023,81 @@ function telephone() {
 }
 
 describe('compte (1e-D4, 1e-D5, 1e-D6)', () => {
+  it('serveur_muet_sans_evenement_du_navigateur_la_page_relit_seule_la_session', async () => {
+    // Un déploiement, un portail : le navigateur se croit en ligne, aucun `online` ne viendra.
+    // La page revenue au premier plan, puis la minuterie, relisent la session (U5-D5).
+    await appareilDAlice();
+    serveur.enLigne = false;
+    const minuteries = vi.spyOn(globalThis, 'setInterval');
+    history.replaceState(null, '', '/compte');
+    render(<App />);
+    await waitFor(() => expect(bandeau()?.textContent).toBe(de.session_hors_ligne));
+    expect(screen.getByRole('button', { name: de.enregistrer })).toHaveProperty('disabled', true);
+    await waitFor(() => expect(minuteries.mock.calls.some(([, ms]) => ms === 30_000)).toBe(true));
+    const [battre] = minuteries.mock.calls.find(([, ms]) => ms === 30_000) ?? [];
+
+    // Toujours muet : une relecture ne change rien.
+    act(() => (battre as () => void)());
+    await act(() => new Promise<void>((resolve) => setTimeout(resolve, 50)));
+    expect(bandeau()?.textContent).toBe(de.session_hors_ligne);
+
+    serveur.enLigne = true;
+    serveur.session = ALICE_DE;
+    act(() => (battre as () => void)());
+    await waitFor(() => expect(bandeau()).toBeNull());
+    expect(screen.getByRole('button', { name: de.enregistrer })).toHaveProperty('disabled', false);
+
+    // De même au retour de la page au premier plan.
+    cleanup();
+    serveur.enLigne = false;
+    render(<App />);
+    await waitFor(() => expect(bandeau()?.textContent).toBe(de.session_hors_ligne));
+    await act(() => new Promise<void>((resolve) => setTimeout(resolve, 50)));
+    serveur.enLigne = true;
+    act(() => {
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    await waitFor(() => expect(bandeau()).toBeNull());
+  });
+
+  it('sans_personne_connectee_le_reseau_perdu_ne_dit_rien', async () => {
+    history.replaceState(null, '', '/connexion');
+    render(<App />);
+    await screen.findByRole('heading', { level: 2 });
+    act(() => {
+      window.dispatchEvent(new Event('offline'));
+    });
+    expect(bandeau()).toBeNull();
+  });
+
+  it('compte_le_reseau_perdu_page_ouverte_se_dit_sans_rechargement_et_repart_seul', async () => {
+    serveur.session = ALICE_DE;
+    history.replaceState(null, '', '/compte');
+    render(<App />);
+    await screen.findByRole('heading', { name: 'Hallo Lernende Test' });
+    expect(bandeau()).toBeNull();
+    const enregistrer = () =>
+      screen.getByRole('button', { name: de.enregistrer }) as HTMLButtonElement;
+    expect(enregistrer().disabled).toBe(false);
+
+    // Le navigateur dit que le réseau est parti (U5-D5) : le bandeau vient, l'écran le dit une
+    // fois, et ce qui appelle le serveur s'éteint.
+    act(() => {
+      window.dispatchEvent(new Event('offline'));
+    });
+    expect(bandeau()?.textContent).toBe(de.session_hors_ligne);
+    expect(screen.getAllByText(de.seulement_en_ligne)).toHaveLength(1);
+    expect(enregistrer().disabled).toBe(true);
+    expect(screen.queryByRole('alert')).toBeNull();
+
+    act(() => {
+      window.dispatchEvent(new Event('online'));
+    });
+    expect(bandeau()).toBeNull();
+    expect(screen.queryByText(de.seulement_en_ligne)).toBeNull();
+    expect(enregistrer().disabled).toBe(false);
+  });
+
   it('compte_renommer_appelle_patch_puis_le_signal', async () => {
     const base = page.base as BaseLocale;
     await memoriserMoi(base, ALICE_DE);
@@ -1342,6 +1417,23 @@ describe('mes appareils (1e-D7)', () => {
     await waitFor(() => expect(signalAllAcceptedCredentials).toHaveBeenCalledTimes(1));
     return signalAllAcceptedCredentials;
   }
+
+  it('appareils_hors_ligne_une_seule_ligne_et_aucun_geste', async () => {
+    await ouvrirLesAppareilsDAlice();
+    const gestes = () =>
+      Array.from(document.querySelectorAll<HTMLButtonElement>('main button')).filter(
+        (bouton) => !bouton.disabled,
+      );
+    expect(gestes().length).toBeGreaterThan(0);
+
+    act(() => {
+      window.dispatchEvent(new Event('offline'));
+    });
+
+    expect(screen.getAllByText(de.seulement_en_ligne)).toHaveLength(1);
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(gestes()).toEqual([]);
+  });
 
   /** L'écran des appareils d'Alice : deux passkeys et un lien actif, dont la phrase est rendue. */
   function ouvrirLesAppareilsAvecUnLien(): string {

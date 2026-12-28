@@ -5,6 +5,7 @@
  */
 import { Component, type ComponentChildren } from 'preact';
 import { useEffect, useId, useRef, useState } from 'preact/hooks';
+import { useApp } from './contexte.js';
 import { naviguer } from './routeur.js';
 import type { CleTexte, Langue } from './textes.js';
 
@@ -52,6 +53,41 @@ export function MessageErreur(props: { message: string | undefined }) {
       {props.message}
     </p>
   );
+}
+
+/**
+ * L'échec du chargement d'un écran, et ce qu'il propose (U5-D5, U5-D6) : réessayer ; en session
+ * expirée, se reconnecter, puisqu'un nouvel essai échouerait de même ; hors ligne, rien : le bandeau
+ * et la ligne de l'écran (`SeulementEnLigne`) le disent déjà, et le chargement repart au retour du
+ * réseau (`useRelanceAuRetour`).
+ */
+export function EchecDeChargement(props: { message: string | undefined; reessayer(): void }) {
+  const { t, horsLigne, sessionExpiree } = useApp();
+  if (props.message === undefined || horsLigne) return null;
+  return (
+    <>
+      <MessageErreur message={props.message} />
+      {sessionExpiree ? (
+        <p>
+          <LienInterne vers="/connexion">{t.se_reconnecter}</LienInterne>
+        </p>
+      ) : (
+        <button type="button" class="secondaire" onClick={props.reessayer}>
+          {t.reessayer}
+        </button>
+      )}
+    </>
+  );
+}
+
+/** Hors ligne, la seule ligne d'un écran qui veut le serveur : calme, sans alerte (U5-D5). */
+export function SeulementEnLigne() {
+  const { t, horsLigne } = useApp();
+  return horsLigne ? (
+    <p class="muted" role="status">
+      {t.seulement_en_ligne}
+    </p>
+  ) : null;
 }
 
 /** Le temps laissé pour le second toucher d'un `BoutonConfirme`. */

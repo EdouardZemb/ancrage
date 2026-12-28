@@ -6,8 +6,9 @@
  */
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/preact';
 import { afterEach, expect, it, vi } from 'vitest';
-import { appeler, ErreurApi, type Moi } from '../api.js';
-import { contexteAppDeTest, rendreDansLApp } from '../contexte.fixture.js';
+import { appeler, ErreurApi, listerCours, type Moi } from '../api.js';
+import { contexteAppDeTest, dansLApp, rendreDansLApp } from '../contexte.fixture.js';
+import { ErreurReponsesEnAttente, messageDErreur } from '../erreurs.js';
 import { seanceEnCours } from '../seance.js';
 import { deconnecter, supprimerLeCompte } from '../session-locale.js';
 import { textes } from '../textes.js';
@@ -163,4 +164,128 @@ it('compte_d_une_autre_personne_ne_demande_pas_les_signalements', async () => {
   expect(await screen.findByText(t.cours_aucun)).toBeTruthy();
   expect(appeler).not.toHaveBeenCalled();
   expect(screen.queryByRole('link', { name: new RegExp(t.admin_lien) })).toBeNull();
+});
+
+it('hors_ligne_le_compte_le_dit_une_fois_et_eteint_ce_qui_veut_le_serveur', async () => {
+  // Le chargement des cours échoue, faute de réseau : hors ligne, l'écran ne le redit pas en rouge.
+  vi.mocked(listerCours).mockRejectedValueOnce(new ErreurApi(0, 'reseau'));
+  rendreDansLApp(<Compte />, contexteAppDeTest({ moi: MOI, horsLigne: true }));
+  await waitFor(() => expect(listerCours).toHaveBeenCalled());
+
+  expect(screen.getAllByText(t.seulement_en_ligne)).toHaveLength(1);
+  expect(screen.queryByRole('alert')).toBeNull();
+  expect(screen.queryByRole('button', { name: t.reessayer })).toBeNull();
+  // Ce qui appelle le serveur est inactif : le nom, la langue, l'export, la suppression.
+  for (const nom of [t.enregistrer, t.langue_de, t.langue_fr, t.suppression_bouton]) {
+    expect((screen.getByRole('button', { name: nom }) as HTMLButtonElement).disabled, nom).toBe(
+      true,
+    );
+  }
+  const exportation = screen.getByText(t.export_lien);
+  expect(exportation.getAttribute('href')).toBeNull();
+  expect(exportation.getAttribute('aria-disabled')).toBe('true');
+  // L'apparence, propre à l'appareil, et la déconnexion restent à portée (U5-D5).
+  expect(
+    (screen.getByRole('button', { name: t.apparence_dark }) as HTMLButtonElement).disabled,
+  ).toBe(false);
+  expect((screen.getByRole('button', { name: t.deconnexion }) as HTMLButtonElement).disabled).toBe(
+    false,
+  );
+});
+
+it('en_ligne_le_compte_ne_dit_rien_du_reseau_et_tout_est_actif', async () => {
+  rendreDansLApp(<Compte />, contexteAppDeTest({ moi: MOI }));
+  await waitFor(() => expect(listerCours).toHaveBeenCalled());
+
+  expect(screen.queryByText(t.seulement_en_ligne)).toBeNull();
+  for (const nom of [t.enregistrer, t.langue_de, t.suppression_bouton]) {
+    expect((screen.getByRole('button', { name: nom }) as HTMLButtonElement).disabled, nom).toBe(
+      false,
+    );
+  }
+  expect(screen.getByText(t.export_lien).getAttribute('href')).toBe('/api/moi/export');
+});
+
+it('hors_ligne_l_echec_de_la_deconnexion_ne_met_pas_le_serveur_en_cause', async () => {
+  rendreDansLApp(<Compte />, contexteAppDeTest({ moi: MOI, horsLigne: true }));
+  vi.mocked(deconnecter).mockRejectedValueOnce(new ErreurApi(0, 'reseau'));
+  fireEvent.click(screen.getByRole('button', { name: t.deconnexion }));
+
+  expect(await screen.findByText(t.deconnexion_hors_ligne)).toBeTruthy();
+  expect(screen.queryByText(t.erreur_reseau)).toBeNull();
+  expect(screen.queryByRole('alert')).toBeNull();
+});
+
+it('hors_ligne_des_reponses_en_attente_gardent_leur_message_et_l_abandon', async () => {
+  // Le cœur de l'écart accepté (U5-D5) : la déconnexion reste à portée, et son refus parce que
+  // des réponses attendent se dit comme en ligne, avec le bouton qui les abandonne.
+  rendreDansLApp(<Compte />, contexteAppDeTest({ moi: MOI, horsLigne: true }));
+  vi.mocked(deconnecter).mockRejectedValueOnce(new ErreurReponsesEnAttente('reseau', 2));
+  fireEvent.click(screen.getByRole('button', { name: t.deconnexion }));
+
+  expect((await screen.findByRole('alert')).textContent).toBe(
+    messageDErreur(new ErreurReponsesEnAttente('reseau', 2), t),
+  );
+  expect(screen.queryByText(t.deconnexion_hors_ligne)).toBeNull();
+  expect(screen.getAllByRole('button').some((b) => /2/.test(b.textContent ?? ''))).toBe(true);
+});
+
+it('hors_ligne_l_echec_du_nom_se_tait_et_revient_en_ligne', async () => {
+  vi.mocked(appeler).mockRejectedValue(new ErreurApi(0, 'reseau'));
+  const contexte = contexteAppDeTest({ moi: MOI });
+  const vue = rendreDansLApp(<Compte />, contexte);
+  fireEvent.input(screen.getByRole('textbox', { name: t.nom_affiche }), {
+    target: { value: 'Autre Nom' },
+  });
+  fireEvent.click(screen.getByRole('button', { name: t.enregistrer }));
+  expect((await screen.findByRole('alert')).textContent).toBe(t.erreur_reseau);
+
+  // Le réseau tombe : la ligne calme suffit, l'alerte s'efface.
+  vue.rerender(dansLApp(<Compte />, { ...contexte, horsLigne: true }));
+  expect(screen.queryByRole('alert')).toBeNull();
+  expect(screen.getByText(t.seulement_en_ligne)).toBeTruthy();
+  vi.mocked(appeler).mockReset();
+});
+
+it('au_retour_du_reseau_un_chargement_en_echec_repart_seul', async () => {
+  vi.mocked(listerCours).mockRejectedValueOnce(new ErreurApi(0, 'reseau'));
+  const contexte = contexteAppDeTest({ moi: MOI, horsLigne: true });
+  const vue = rendreDansLApp(<Compte />, contexte);
+  await waitFor(() => expect(listerCours).toHaveBeenCalled());
+  const appels = vi.mocked(listerCours).mock.calls.length;
+  // Hors ligne, ni alerte ni bouton pour réessayer.
+  expect(screen.queryByRole('button', { name: t.reessayer })).toBeNull();
+
+  vue.rerender(dansLApp(<Compte />, { ...contexte, horsLigne: false }));
+  expect(await screen.findByText(t.cours_aucun)).toBeTruthy();
+  expect(vi.mocked(listerCours).mock.calls.length).toBe(appels + 1);
+});
+
+it('en_ligne_l_echec_de_la_deconnexion_garde_son_message', async () => {
+  rendreDansLApp(<Compte />, contexteAppDeTest({ moi: MOI }));
+  vi.mocked(deconnecter).mockRejectedValueOnce(new ErreurApi(0, 'reseau'));
+  fireEvent.click(screen.getByRole('button', { name: t.deconnexion }));
+
+  expect((await screen.findByRole('alert')).textContent).toBe(t.erreur_reseau);
+  expect(screen.queryByText(t.deconnexion_hors_ligne)).toBeNull();
+});
+
+it('session_expiree_l_echec_du_chargement_mene_a_la_connexion', async () => {
+  vi.mocked(listerCours).mockRejectedValueOnce(new ErreurApi(401, 'non_connecte'));
+  rendreDansLApp(<Compte />, contexteAppDeTest({ moi: MOI, sessionExpiree: true }));
+
+  expect((await screen.findByRole('alert')).textContent).toBe(t.erreur_non_connecte);
+  expect(screen.getByRole('link', { name: t.se_reconnecter }).getAttribute('href')).toBe(
+    '/connexion',
+  );
+  expect(screen.queryByRole('button', { name: t.reessayer })).toBeNull();
+});
+
+it('un_autre_echec_du_chargement_propose_de_reessayer', async () => {
+  vi.mocked(listerCours).mockRejectedValueOnce(new ErreurApi(0, 'reseau'));
+  rendreDansLApp(<Compte />, contexteAppDeTest({ moi: MOI }));
+
+  expect((await screen.findByRole('alert')).textContent).toBe(t.erreur_reseau);
+  expect(screen.getByRole('button', { name: t.reessayer })).toBeTruthy();
+  expect(screen.queryByRole('link', { name: t.se_reconnecter })).toBeNull();
 });

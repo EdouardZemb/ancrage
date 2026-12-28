@@ -1,8 +1,8 @@
 # Piste : comprendre une notion, par ses prérequis et par paliers
 
-Une piste, travaillée par étapes. Deux sont faites : le lot N1 ([`lot-n1.md`](lot-n1.md)), `emploie`,
-`public`, `acquis` et leurs contrôles ; et le lot N2 ([`lot-n2.md`](lot-n2.md)), la descente vers les
-notions qu'une carte manquée suppose. Le reste n'est pas engagé : chaque étape devient une issue
+Une piste, travaillée par étapes. Trois sont faites : le lot N1 ([`lot-n1.md`](lot-n1.md)), `emploie`,
+`public`, `acquis` et leurs contrôles ; le lot N2 ([`lot-n2.md`](lot-n2.md)), la descente vers les
+notions qu'une carte manquée suppose ; et le lot N3 ([`lot-n3.md`](lot-n3.md)), la carte qui grandit. Le reste n'est pas engagé : chaque étape devient une issue
 « Lot » le jour où l'on décide de la travailler.
 
 ## Le constat
@@ -79,7 +79,8 @@ Dans l'ordre où cela vaudrait la peine :
 2. **Le prérequis après une faute**, fait autrement par le lot N2 : une halte propose les notions
    employées, et la personne choisit d'y descendre. L'idée de départ : l'aide montre les notions
    employées, comme elle montre `confondu_avec` ; un prérequis fragile revient dans la séance.
-3. **Les paliers dans la séance** : les exercices des paliers 2 à 4 d'une notion s'ouvrent dès que
+3. **Les paliers dans la séance**, faits autrement par le lot N3 : la question d'une notion solide monte
+   de niveau, à son échéance, dans la même carte. L'idée de départ : les exercices des paliers 2 à 4 d'une notion s'ouvrent dès que
    sa carte a été vue, et se mêlent aux révisions. Une tâche ouverte, jugée par la personne, doit y
    trouver sa place : c'est le cœur du lot.
 4. **Plus tard** : la petite carte d'une notion (avant, après) ; un bouton « je ne comprends pas ce

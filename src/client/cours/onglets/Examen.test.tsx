@@ -1951,6 +1951,17 @@ describe('Examen', () => {
       expect(groupes.map((groupe) => groupe.querySelectorAll('.fautes > div').length)).toEqual(
         tableau.map(({ total }) => Number(total)),
       );
+      // Les fautes d'un groupe sont celles de ses questions, dans l'ordre de l'examen.
+      const parGroupe = new Map<string, (string | undefined)[]>();
+      for (const question of attendue.questions) {
+        const groupe = groupeDeQuestion(question);
+        parGroupe.set(groupe, [...(parGroupe.get(groupe) ?? []), enonceAttendu(question)]);
+      }
+      const enonces = groupes.map((groupe) =>
+        Array.from(groupe.querySelectorAll('.fautes > div > b')).map((b) => b.textContent),
+      );
+      const rangees = (listes: unknown[]) => listes.map((liste) => JSON.stringify(liste)).sort();
+      expect(rangees(enonces)).toEqual(rangees([...parGroupe.values()]));
       expect(document.querySelectorAll('.fautes > div .signaler').length).toBe(
         attendue.questions.length,
       );

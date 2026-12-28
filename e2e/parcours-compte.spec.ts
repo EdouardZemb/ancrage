@@ -372,8 +372,8 @@ async function actionsDuResultatAuPremierEcran(page: Page): Promise<void> {
   const avant = page.viewportSize();
   await page.setViewportSize({ width: 360, height: 640 });
   await page.evaluate(() => window.scrollTo(0, 0));
-  // L'encart des nouveautés, ouvert sur ce compte jusqu'à ce qu'il soit lu, ne compte pas : il part
-  // au premier toucher.
+  // L'encart des nouveautés, au-dessus de l'onglet tant qu'il n'est pas refermé, ne compte pas : la
+  // mesure est celle de l'écran une fois l'encart lu.
   const bloc = page.locator('.cours .nouveautes');
   const encart = (await bloc.count()) > 0 ? ((await bloc.boundingBox())?.height ?? 0) : 0;
   for (const nom of [de.examen_fehler_ueben, de.examen_neue]) {
@@ -637,6 +637,8 @@ async function examenEtProgressionDansLaMarge(page: Page): Promise<void> {
   await actionsDuResultatAuPremierEcran(page);
   // Aucune n'est juste : chaque question est une faute.
   await fautesSurTouteLaLargeur(page, total);
+  // Les groupes de fautes, ouverts par la mesure, tiennent aussi dans la marge.
+  await ongletDansLaMarge(page, 'Prüfung (résultat, fautes ouvertes)');
 
   await page.getByRole('button', { name: de.examen_fehler_ueben }).click();
   await expect(page).toHaveURL(/\/cartes$/);

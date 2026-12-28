@@ -66,7 +66,10 @@ export type Cote = (typeof COTES)[number];
 type ClesDUneCarte = Readonly<Record<Exclude<Cote, 'theme'>, string> & { theme?: string }>;
 
 const cartesDuCours = (cours: Cours): UniteDeCarte[] =>
-  unitesDeCartes(cours.modules.filter((module) => module.type === 'cartes'));
+  unitesDeCartes(
+    cours.modules.filter((module) => module.type === 'cartes'),
+    cours.langueApprise,
+  );
 
 /**
  * Le thème qui s'annonce avant une carte : le début du titre de son chapitre, sans ce qui suit un

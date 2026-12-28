@@ -64,13 +64,13 @@ describe('textes du cours', () => {
   });
 
   it('textes_du_cours_par_langue_l_allemand_par_defaut', () => {
-    expect(textesDuCours('de')).toBe(TEXTES_COURS.de);
-    expect(textesDuCours('fr')).toBe(TEXTES_COURS.fr);
+    expect(textesDuCours('de', undefined)).toBe(TEXTES_COURS.de);
+    expect(textesDuCours('fr', undefined)).toBe(TEXTES_COURS.fr);
     // Une langue que l'interface n'a pas prend l'allemand, comme avant le lot I1.
-    expect(textesDuCours('it')).toBe(TEXTES_COURS.de);
-    expect(textesDuCours('FR')).toBe(TEXTES_COURS.de);
-    expect(textesDuCours('')).toBe(TEXTES_COURS.de);
-    expect(textesDuCours('toString')).toBe(TEXTES_COURS.de);
+    expect(textesDuCours('it', undefined)).toBe(TEXTES_COURS.de);
+    expect(textesDuCours('FR', undefined)).toBe(TEXTES_COURS.de);
+    expect(textesDuCours('', undefined)).toBe(TEXTES_COURS.de);
+    expect(textesDuCours('toString', undefined)).toBe(TEXTES_COURS.de);
     expect(langueDuCours('fr')).toBe('fr');
     expect(langueDuCours('en')).toBe('de');
   });
@@ -98,5 +98,34 @@ describe('textes du cours', () => {
     expect(formater('{fehlt} bleibt', {})).toBe('{fehlt} bleibt');
     // Une valeur n'est pas relue comme un modèle.
     expect(formater('{a} {b}', { a: '{b}', b: 'x' })).toBe('{b} x');
+  });
+
+  it('un_cours_de_langue_nomme_ses_deux_langues_et_ne_dit_ni_notion_ni_definition', () => {
+    const fr = textesDuCours('fr', 'de');
+    expect([fr.sens_direct, fr.sens_inverse]).toEqual([
+      'Allemand → français',
+      'Français → allemand',
+    ]);
+    expect(textesDuCours('de', 'fr').sens_direct).toBe('Französisch → Deutsch');
+    // Une carte à écrire ou la maîtrise d'un schéma n'y sont pour rien : tout le reste est repris.
+    expect(fr.cartes_su).toBe(TEXTES_COURS.fr.cartes_su);
+    for (const textes of [fr, textesDuCours('de', 'fr')]) {
+      for (const [cle, texte] of Object.entries(textes)) {
+        expect(texte, cle).not.toMatch(
+          /\bnotions?\b|définition|\btermes?\b(?!})|begriff|definition/i,
+        );
+      }
+    }
+    // Les mêmes repères que le texte remplacé.
+    const reperes = (x: string) => (x.match(/{\w+}/g) ?? []).sort();
+    for (const langue of ['de', 'fr'] as const) {
+      const remplaces: Record<string, string> = textesDuCours(
+        langue,
+        langue === 'de' ? 'fr' : 'de',
+      );
+      for (const [cle, texte] of Object.entries(TEXTES_COURS[langue])) {
+        expect(reperes(remplaces[cle]), cle).toEqual(reperes(texte));
+      }
+    }
   });
 });

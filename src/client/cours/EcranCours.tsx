@@ -18,6 +18,7 @@
  * qu'il a lu ne s'écrit plus.
  */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { lireLangueApprise } from '../../domaine/cartes/phrases.js';
 import {
   type CoursPrepare,
   type Onglet,
@@ -230,7 +231,11 @@ function CoursOuvert(props: {
   const app = useApp();
   const cours = useMemo(() => preparerCours(servi), [servi]);
   const id = cours.cours.id;
-  const t = textesDuCours(cours.cours.langue);
+  const { langue, langueApprise } = cours.cours;
+  const t = useMemo(
+    () => textesDuCours(langue, lireLangueApprise(langueApprise)),
+    [langue, langueApprise],
+  );
   const progression = useProgression(personne, cours, props.duReseau);
   const saisies = useSaisies(personne, id, progression.jugementsDesFiches);
   const signalements = useSignalements(personne, id);

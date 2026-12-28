@@ -17,6 +17,7 @@
  */
 import { Fragment } from 'preact';
 import { useId, useMemo } from 'preact/hooks';
+import { lireLangueApprise } from '../../../domaine/cartes/phrases.js';
 import type { Jeton, TexteAnnote } from '../../../domaine/contenu/modele.js';
 import type { ModuleServiDe } from '../../../domaine/cours/prepare.js';
 import { etatDe } from '../../../domaine/progression/etat.js';
@@ -69,7 +70,7 @@ export function Textes() {
 
 function TextesDuModule(props: { module: ModuleServiDe<'texte-annote'> }) {
   const { module } = props;
-  const { t, etats, enregistrer, preferences, changerPreferences, hasard, useEtatDOnglet } =
+  const { cours, t, etats, enregistrer, preferences, changerPreferences, hasard, useEtatDOnglet } =
     useCours();
   const idAnnonce = useId();
   const total = module.textes.length;
@@ -202,7 +203,9 @@ function TextesDuModule(props: { module: ModuleServiDe<'texte-annote'> }) {
       ) : (
         <>
           <h2>{lecture.texte.titre}</h2>
-          <div class="report">{texteMarque(lecture)}</div>
+          <div class="report">
+            {texteMarque(lecture, lireLangueApprise(cours.cours.langueApprise) !== undefined)}
+          </div>
           <Suite lecture={lecture} repondre={repondre} />
           <Annonce
             id={idAnnonce}
@@ -223,14 +226,29 @@ function TextesDuModule(props: { module: ModuleServiDe<'texte-annote'> }) {
   );
 }
 
+/** L'espace devant le tiret d'une réplique. */
+const REPLIQUE = /\s(?=— )/;
+
 /**
  * Le texte, ses termes déjà traduits en vert ou en rouge avec leur sens, celui en cours mis en
- * avant, les suivants soulignés (H:2138-2143).
+ * avant, les suivants soulignés (H:2138-2143). Dans un cours de langue, un texte qui commence par
+ * « — » est un dialogue : chaque réplique ouvre une ligne (LG1-D11).
  */
-function texteMarque(lecture: Lecture) {
+function texteMarque(lecture: Lecture, coursDeLangue: boolean) {
+  const [premier] = lecture.texte.segments;
+  const dialogue =
+    coursDeLangue && premier !== undefined && 'texte' in premier && premier.texte.startsWith('— ');
   let rang = 0;
   return lecture.texte.segments.map((segment, i) => {
-    if ('texte' in segment) return segment.texte;
+    if ('texte' in segment) {
+      if (!dialogue) return segment.texte;
+      return segment.texte.split(REPLIQUE).map((replique, n) => (
+        <Fragment key={`${i}-${n}`}>
+          {n > 0 && <br />}
+          {replique}
+        </Fragment>
+      ));
+    }
     const { forme, sens } = segment.jeton;
     const n = rang++;
     if (n < lecture.etape) {

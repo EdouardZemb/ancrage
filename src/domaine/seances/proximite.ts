@@ -1,4 +1,5 @@
 import { formesDuTerme, glosesDe, teteDe } from '../cartes/gloses.js';
+import { formeComparee } from '../cartes/phrases.js';
 import { canonique } from '../cartes/reponses.js';
 import type { UniteDeCarte } from '../cartes/unites.js';
 
@@ -42,17 +43,18 @@ function traitsDe(unite: UniteDeCarte): Traits {
   const connus = TRAITS.get(unite);
   // Stryker disable next-line ConditionalExpression: seul `false` est équivalent, les traits se recalculent à l'identique, plus lentement. `true` est tué par tout tirage
   if (connus !== undefined) return connus;
+  const { langueApprise } = unite;
   // Le terme est la question d'une directe, la réponse d'une inverse.
   const [terme, definition] =
     unite.sens === 'direct' ? [unite.question, unite.reponse] : [unite.reponse, unite.question];
   const termes = [terme, ...(unite.reponses ?? unite.autresTermes ?? [])];
   const traits = {
-    forme: canonique(unite.reponse),
+    forme: formeComparee(unite.reponse, langueApprise),
     question: pairesDeLettres(unite.question),
     reponse: pairesDeLettres(unite.reponse),
-    terme: new Set(termes.flatMap((x) => [...formesDuTerme(x)])),
-    termeNu: new Set(termes.flatMap((x) => [...glosesDe(x)])),
-    definition: glosesDe(definition),
+    terme: new Set(termes.flatMap((x) => [...formesDuTerme(x, langueApprise)])),
+    termeNu: new Set(termes.flatMap((x) => [...glosesDe(x, langueApprise)])),
+    definition: glosesDe(definition, langueApprise),
   };
   // Stryker disable next-line CallExpression: équivalent, sans la garde les traits se recalculent à l'identique, plus lentement
   TRAITS.set(unite, traits);

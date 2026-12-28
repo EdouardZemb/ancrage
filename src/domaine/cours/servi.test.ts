@@ -314,6 +314,17 @@ describe('versCoursServi', () => {
     expect(memoireDuCours(servi)).toEqual(servi.memoire);
   });
 
+  it('langue_apprise_servie_et_lue_sans_rigueur_par_le_cours_prepare', () => {
+    const [cours] = analyserContenus(exempleDeCours()).cours;
+    expect(versCoursServi(cours)).not.toHaveProperty('langueApprise');
+    const servi = versCoursServi({ ...cours, langue: 'fr', langueApprise: 'de' });
+    expect(servi.langueApprise).toBe('de');
+    expect(coursServiUtilisable({ ...servi, langueApprise: 'it' })).toBe(true);
+    const unite = (x: CoursServi) => preparerCours(x).unites[0];
+    expect(unite(servi).langueApprise).toBe('de');
+    expect(unite({ ...servi, langueApprise: 'it' as 'de' })).not.toHaveProperty('langueApprise');
+  });
+
   it('pose_des_cartes_servie_telle_quelle_absente_sans_elle_et_jamais_bloquante', () => {
     const [cours] = analyserContenus(exempleDeCours()).cours;
     const sans = versCoursServi(cours);

@@ -53,7 +53,6 @@ export function titreDeLEcran(ecran: Route, t: TextesDeTitre): string | null {
     case 'confidentialite':
       return titreDePage(t.notice_lien);
     case 'mesure':
-    case 'essai-micro':
       return titreDePage();
   }
 }

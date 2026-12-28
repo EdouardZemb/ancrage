@@ -35,6 +35,7 @@ const { cours } = contexteDeTest();
 
 const HERZ_INVERSE = unitesDeCartes(
   coursServiDeTest().modules.flatMap((m) => (m.type === 'cartes' ? [m] : [])),
+  undefined,
 ).find((u) => u.id === 'c1000001:inverse');
 if (HERZ_INVERSE === undefined) throw new Error('cours de test changé');
 const CARTE = {

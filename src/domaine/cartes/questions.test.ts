@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { assezDePoints, cransDesUnites, lireQuestions } from './questions.js';
+import { cransDesUnites, lireQuestions } from './questions.js';
 import type { UniteDeCarte } from './unites.js';
 
 const TRANCHER = {
@@ -64,13 +64,4 @@ it('les_crans_d_une_unite_sont_ceux_de_ses_questions', () => {
   expect(cransDe('a')).toEqual(['discerner', 'transferer']);
   expect(cransDe('b')).toEqual([]);
   expect(cransDe('inconnue')).toEqual([]);
-});
-
-it('deux_tiers_des_points_font_une_reponse_juste', () => {
-  const justes = (total: number) =>
-    Array.from({ length: total + 1 }, (_, coches) => coches).filter((n) => assezDePoints(n, total));
-  expect(justes(2)).toEqual([2]);
-  expect(justes(3)).toEqual([2, 3]);
-  expect(justes(4)).toEqual([3, 4]);
-  expect(justes(6)).toEqual([4, 5, 6]);
 });

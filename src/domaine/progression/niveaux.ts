@@ -78,6 +78,11 @@ export function questionDuCran<Q extends { niveau: NiveauHaut }>(
   return siennes[poses[niveau] % siennes.length];
 }
 
+/** Le verdict d'une réponse en points (N3-D11) : juste à partir de deux tiers, sans arrondi. */
+export function assezDePoints(coches: number, total: number): boolean {
+  return coches * 3 >= total * 2;
+}
+
 /** Le cran de chacune de ces unités, pour celles qui en ont un ; `retenir` avant toute réponse. */
 export function cransDesNotions(
   unites: readonly { id: string; questions?: unknown }[],

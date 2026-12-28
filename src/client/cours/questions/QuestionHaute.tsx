@@ -5,10 +5,10 @@
  * se lit à mesure, et un seul bouton range la réponse. Ni les points ni un texte n'entrent au journal.
  */
 import { useId } from 'preact/hooks';
-import { assezDePoints } from '../../../domaine/cartes/questions.js';
 import type { UniteDeCarte } from '../../../domaine/cartes/unites.js';
 import type { QuestionDeCarte } from '../../../domaine/contenu/modele.js';
 import type { ModeDeReponse } from '../../../domaine/journal/evenement.js';
+import { assezDePoints } from '../../../domaine/progression/niveaux.js';
 import { useBlocDeQuestion } from '../bloc-de-question.js';
 import {
   BarreDeReponse,

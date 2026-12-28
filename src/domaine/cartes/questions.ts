@@ -5,7 +5,8 @@ import type { UniteDeCarte } from './unites.js';
 
 /*
  * Les questions des niveaux au-dessus de la définition (ADR-0020), telles que le client les lit d'une
- * carte servie, et le verdict de leurs points à cocher (N3-D11, N3-D15).
+ * carte servie (N3-D15). Ce fichier n'est pas muté : ses schémas se lisent au chargement de chaque cours
+ * de test, et chaque mutant relancerait presque toute la suite (ancrage#310).
  */
 
 const texte = z.string();
@@ -45,9 +46,4 @@ export function cransDesUnites(unites: readonly UniteDeCarte[]): CransDe {
     ),
   );
   return (unite) => crans.get(unite) ?? [];
-}
-
-/** Le verdict d'une réponse en points (N3-D11) : juste à partir de deux tiers, sans arrondi. */
-export function assezDePoints(coches: number, total: number): boolean {
-  return coches * 3 >= total * 2;
 }

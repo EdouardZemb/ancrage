@@ -3,6 +3,7 @@ import type { NiveauHaut } from '../niveaux.js';
 import { ETAT_NEUF, type EtatUnite } from './etat.js';
 import {
   apresReponse,
+  assezDePoints,
   type Cran,
   cransDesNotions,
   cransDesQuestions,
@@ -296,4 +297,13 @@ it('un_etat_sans_cran_compte_pour_une_notion_neuve_et_ne_monte_pas', () => {
     carte: 'retenir',
   });
   expect(notionsMontees({ carte: 'retenir' }, sansCran)).toBe(0);
+});
+
+it('deux_tiers_des_points_font_une_reponse_juste', () => {
+  const justes = (total: number) =>
+    Array.from({ length: total + 1 }, (_, coches) => coches).filter((n) => assezDePoints(n, total));
+  expect(justes(2)).toEqual([2]);
+  expect(justes(3)).toEqual([2, 3]);
+  expect(justes(4)).toEqual([3, 4]);
+  expect(justes(6)).toEqual([4, 5, 6]);
 });

@@ -38,10 +38,19 @@ export function Epreuve(props: {
   const enonce = enonceDe(question, t);
   const options = question.options;
 
+  /**
+   * Une autre question : la page d'abord ramenée en haut, où elle commence (U3-D8). Avant le
+   * rendu, et non après : le champ d'une question à taper prend ensuite le focus, et le navigateur
+   * le garde en vue au-dessus du clavier.
+   */
+  const aller = (rang: number, suivantes: ReponseExamen[] = reponses) => {
+    window.scrollTo(0, 0);
+    changer({ ...passage, reponses: suivantes, indice: rang });
+  };
   /** Après une réponse, ou en sautant : la question suivante, ou la liste à la dernière. */
   const avancer = (suivantes: ReponseExamen[]) =>
     indice < examen.questions.length - 1
-      ? changer({ ...passage, reponses: suivantes, indice: indice + 1 })
+      ? aller(indice + 1, suivantes)
       : changer({ ...passage, reponses: suivantes, confirmer: true });
   const repondre = (valeur: ReponseExamen) => {
     const suivantes = [...reponses];
@@ -152,7 +161,7 @@ export function Epreuve(props: {
           type="button"
           class="ghost"
           disabled={indice === 0}
-          onClick={() => changer({ ...passage, indice: indice - 1 })}
+          onClick={() => aller(indice - 1)}
         >
           {t.examen_zurueck}
         </button>

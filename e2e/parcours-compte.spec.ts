@@ -292,7 +292,8 @@ async function evenementsDuServeur(page: Page): Promise<number> {
  * Ce que montre l'onglet ouvert tient dans la marge de l'écran : rien ne dépasse la marge droite de
  * l'en-tête du cours, ni les listes de choix aux options longues, ni les cartes, ni un dessin de
  * schéma, ni un texte annoté, ni des tuiles, ni les boutons d'une feuille, ni une tâche avec ses
- * termes et ses zones. Et la page ne défile pas à l'horizontale.
+ * termes et ses zones. Et la page ne défile pas à l'horizontale. Sans rien autour (un examen ouvert,
+ * lot U3), l'en-tête n'est pas rendu : la marge est alors celle de la colonne du cours, la même.
  */
 async function ongletDansLaMarge(page: Page, nom: string): Promise<void> {
   const { marge, droite } = await page.evaluate(() => {
@@ -322,9 +323,11 @@ async function ongletDansLaMarge(page: Page, nom: string): Promise<void> {
       '.cours .pastille',
       '.cours .zone',
       '.cours li.chap',
+      '.cours .haut-d-examen',
+      '.cours .reprise-d-examen',
     ].join(', ');
     return {
-      marge: bord(document.querySelector('.cours header.top')),
+      marge: bord(document.querySelector('.cours header.top') ?? document.querySelector('.cours')),
       droite: Math.max(...Array.from(document.querySelectorAll(contenus)).map(bord)),
     };
   });

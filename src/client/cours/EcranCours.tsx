@@ -438,16 +438,17 @@ function CoursOuvert(props: {
   return (
     <div class="cours" lang={cours.cours.langue}>
       {sansRienAutour ? (
-        // Ce qui reste de l'en-tête (U3-D1) : le titre de la page, hors de l'écran, et l'état de
-        // l'enregistrement quand il n'est pas calme, sur sa ligne.
-        <div class="reste-de-l-en-tete">
+        // Ce qui reste de l'en-tête (U3-D1) : le titre de la page, hors de l'écran, où il ne prend
+        // pas de rang dans la colonne, et l'état de l'enregistrement quand il n'est pas calme, sur
+        // sa ligne.
+        <>
           <h1 class="hors-ecran">{cours.cours.titre}</h1>
           {!synchroCalme(progression) && (
             <span class="save" data-testid="etat-synchro">
               {texteDeSynchro(t, progression)}
             </span>
           )}
-        </div>
+        </>
       ) : (
         <header class="top">
           {/* Le titre de la page : celui de l'application n'est pas affiché dans un cours. */}

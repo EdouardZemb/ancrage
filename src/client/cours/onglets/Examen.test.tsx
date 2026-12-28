@@ -1289,6 +1289,24 @@ describe('Examen', () => {
       ]);
     });
 
+    it('une_autre_question_s_ouvre_la_page_en_haut', () => {
+      const defiler = vi.fn();
+      vi.stubGlobal('scrollTo', defiler);
+      rendreDansUnCoursVivant(<Examen />, contexteDe());
+      demarrer();
+      defiler.mockClear();
+
+      // La question d'avant a pu être défilée jusqu'à son dernier bouton (U3-D8).
+      sauter();
+      expect(defiler.mock.calls).toEqual([[0, 0]]);
+      zurueck();
+      expect(defiler.mock.calls).toEqual([
+        [0, 0],
+        [0, 0],
+      ]);
+      vi.unstubAllGlobals();
+    });
+
     it('quitter_rend_la_proposition_de_reprise_et_reprendre_la_meme_question', () => {
       vi.useFakeTimers(DEPART);
       const contexte = contexteDe();
@@ -1619,7 +1637,7 @@ describe('Examen', () => {
       rendreDansUnCoursVivant(<Examen />, contexteDe());
       demarrer();
       sauter();
-      expect(defiler).not.toHaveBeenCalled();
+      defiler.mockClear();
 
       versLaListe();
 

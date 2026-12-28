@@ -1362,17 +1362,12 @@ body.sans-rien-autour .retour-cours {
   display: none;
 }
 
-.reste-de-l-en-tete .save {
-  display: block;
-}
-
 /*
  * Le haut d'un examen ouvert, sur une ligne (U3-D2) : le bouton pour quitter, un carré de 44 px,
  * l'avancement, puis le temps, à droite. La ligne ne se replie pas : à 320 px, les trois tiennent.
  */
 .haut-d-examen {
   flex-wrap: nowrap;
-  margin-bottom: 12px;
 }
 
 .haut-d-examen > button:first-child {

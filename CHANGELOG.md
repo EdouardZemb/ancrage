@@ -10,6 +10,21 @@ Les entrées d'avant le lot S3 racontent des lots passés dans le dépôt d'orig
 données : leurs renvois `ancrage-donnees#NNN` désignent ses issues, qui y restent, et leurs chemins
 `instance/…` sont ceux d'alors.
 
+## Lot N5 — 2026-12-28
+
+Le lot N5 ouvre, au verso d'une carte, le mécanisme de sa notion (ancrage#356). Ses décisions sont dans
+`docs/conception/lot-n5.md` :
+- une carte peut porter une `explication`, en trois étages au plus, l'idée, la formule et la théorie, avec un
+  dessin, un calcul ou un petit tableau ; chaque signe d'une formule y a son nom (N5-D1 à N5-D4) ;
+- « Comment ça marche ? » l'ouvre une fois la réponse vue, dans « Heute », les cartes et la recherche, et
+  rend la carte retournée, pas encore jugée (N5-D9 à N5-D11) ;
+- `retenir` nomme les cartes qui en naissent, et qui portent la révision (N5-D5, N5-D12) ;
+- `contenus:verifier` signale une explication dont rien ne part en révision, et une notion très employée qui
+  n'en a pas (N5-D6).
+
+Le lot ne change ni le journal, ni l'API en écriture. De l'« État » sort, sur le lot N4 : « la fin d'une
+séance propose les notions voisines d'une notion solide ».
+
 ## Lot N4 — 2026-12-28
 
 Le lot N4 élargit depuis ce qu'on sait, dans un cours sans planning dont les cartes ont des liens

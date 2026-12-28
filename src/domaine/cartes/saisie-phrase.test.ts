@@ -60,6 +60,24 @@ it('une_terminaison_ou_un_article_faux_n_est_pas_une_frappe', () => {
   }
 });
 
+it('un_mot_outil_ne_se_confond_pas_avec_son_voisin', () => {
+  for (const [attendu, saisie] of [
+    ['Ich male keinen Hund.', 'Ich male kleinen Hund'],
+    ['Ich male kleinen Hund.', 'Ich male keinen Hund'],
+    ['Er malt unseren Hund.', 'Er malt unsseren Hund'],
+    ['Er malt welche Hunde?', 'Er malt wellche Hunde'],
+    ['Er hilft ihnen.', 'Er hilft ihhnen'],
+    ['Il peint votre chien.', 'Il peint vottre chien'],
+    ['Il ne peint aucune herbe.', 'Il ne peint auccune herbe'],
+  ]) {
+    expect(juger(saisie, phrase(attendu)), saisie).toBe('presque');
+  }
+  // Un mot qui en contient un garde sa tolérance.
+  expect(juger('Er malt Unseriöses', phrase('Er malt Unserriöses'))).toBe('frappe');
+  expect(juger('Er wohnt daheim', phrase('Er wohnt daaheim'))).toBe('frappe');
+  expect(juger('Er trinkt Weein', phrase('Er trinkt Weeein'))).toBe('frappe');
+});
+
 it('une_lettre_fausse_au_milieu_d_un_mot_long_est_une_frappe', () => {
   const unite = phrase('Der Frosch schwimmt heute.');
   expect(juger('Der Frosch schwemmt heute', unite)).toBe('frappe');

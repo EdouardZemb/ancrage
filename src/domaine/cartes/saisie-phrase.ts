@@ -96,7 +96,7 @@ function uneLettreFausse(tape: string, attendu: string, finCommune: number): boo
     ![tape, attendu].some(estUnMotOutil) &&
     !/\d/.test(tape + attendu) &&
     // Seul l'accent diffère : il est de trop, ou c'en est un autre.
-    sansAccentsNiDigrammes(tape) !== sansAccents(attendu) &&
+    ![sansAccents(tape), sansAccentsNiDigrammes(tape)].includes(sansAccents(attendu)) &&
     a[0] === b[0] &&
     a.slice(-finCommune) === b.slice(-finCommune) &&
     distance(a, b) === 1
@@ -109,9 +109,24 @@ function phrasesAcceptees(unite: UniteDeCarte): string[] {
   return [unite.reponse, ...(unite.reponses ?? [])].flatMap(phrasesDe);
 }
 
-/** Une phrase sans ses espaces ni ses traits : « E-Mail », « E Mail » et « Email » se valent, « 2–3 » et « 2-3 » aussi. */
-function dUnSeulTenant(mots: readonly string[]): string {
-  return mots.map(formeDuMot).join('').replace(/[-–]/g, '');
+/**
+ * Une phrase sans ses espaces ni ses traits : « E-Mail », « E Mail » et « Email » se valent. Entre deux
+ * chiffres, un trait se garde (« 2-3 » n'est pas « 23 »), et une espace devient `espace`.
+ */
+function dUnSeulTenant(mots: readonly string[], espace: string): string {
+  return mots
+    .map(formeDuMot)
+    .join(' ')
+    .replace(/(?<=\d)\s?[-–]\s?(?=\d)/g, '_')
+    .replace(/(?<=\d)\s(?=\d)/g, espace)
+    .replace(/[\s–-]/g, '');
+}
+
+/** Un numéro se groupe par des traits, par des espaces, ou d'un seul tenant. */
+function memeTenant(tapes: readonly string[], attendus: readonly string[]): boolean {
+  return ['', '_'].some(
+    (espace) => dUnSeulTenant(tapes, espace) === dUnSeulTenant(attendus, espace),
+  );
 }
 
 /** La saisie est la phrase attendue, à des accents, à une espace, à un trait d'union ou à une lettre près. */
@@ -122,7 +137,7 @@ function fauteDeFrappe(
   estUnMotDuCours: (mot: string) => boolean,
 ): boolean {
   const attendus = motsDe(phrase);
-  if (dUnSeulTenant(tapes) === dUnSeulTenant(attendus)) return true;
+  if (memeTenant(tapes, attendus)) return true;
   if (tapes.length !== attendus.length) return false;
   if (tapes.every((mot, i) => memeMotAccentsOublies(mot, attendus[i]))) return true;
   const ecarts = tapes.flatMap((mot, i) => (memeMot(mot, attendus[i]) ? [] : [i]));

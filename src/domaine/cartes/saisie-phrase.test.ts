@@ -151,6 +151,7 @@ it('un_accent_de_trop_ne_se_tolere_pas', () => {
   expect(juger('Der Froesch malt', phrase('Der Frosch malt'))).not.toBe('frappe');
   expect(juger('Die Schuele malt', phrase('Die Schule malt'))).not.toBe('frappe');
   // Un « e » oublié n'est pas un accent.
+  expect(juger('Das béqueme Tier', phrase('Das bequeme Tier'))).not.toBe('frappe');
   expect(juger('La qustion verte', enFrancais('La question verte'))).toBe('frappe');
   expect(juger('Er maelte grün', phrase('Er malte grün'))).not.toBe('frappe');
   expect(juger('Le hérisson rève', enFrancais('Le hérisson rêvé'))).not.toBe('frappe');
@@ -179,6 +180,12 @@ it('un_nombre_ecrit_avec_un_autre_trait_se_tolere', () => {
   expect(juger('Der Frosch malt 2-3 Tage', phrase('Der Frosch malt 2–3 Tage'))).toBe('frappe');
   expect(juger('Der Frosch malt 2 - 3 Tage', phrase('Der Frosch malt 2-3 Tage'))).toBe('frappe');
   expect(juger('Nummer 079 12 34', phrase('Nummer 079-12-34'))).toBe('frappe');
+  expect(juger('Nummer 0791234', phrase('Nummer 079 12 34'))).toBe('frappe');
+  // Le trait n'est pas rien : « 2-3 » n'est pas « 23 ».
+  expect(juger('Der Frosch malt 23 Tage', phrase('Der Frosch malt 2-3 Tage'))).not.toBe('frappe');
+  expect(juger('Der Frosch malt 2-3 Tage', phrase('Der Frosch malt 23 Tage'))).not.toBe('frappe');
+  expect(juger('Der Frosch malt B2', phrase('Der Frosch malt B-2'))).toBe('frappe');
+  expect(juger('Der Frosch malt 2B', phrase('Der Frosch malt 2-B'))).toBe('frappe');
 });
 
 it('un_chiffre_change_n_est_pas_une_frappe', () => {

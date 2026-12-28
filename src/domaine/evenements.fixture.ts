@@ -3,7 +3,7 @@
  * l'appareil, l'identifiant d'un événement, et un examen remis. Écrits à la main (invariant 7).
  * Exclu de la construction, comme tout `*.fixture.ts`.
  */
-import type { Absence, Evenement, ReglageDAbsence } from './journal/evenement.js';
+import type { Absence, Annulation, Evenement, ReglageDAbsence } from './journal/evenement.js';
 import type { NiveauHaut } from './niveaux.js';
 
 export const APPAREIL_DE_TEST = '4b3f0a52-7c1e-4d68-9a21-5e8f6c0d3b17';
@@ -105,6 +105,24 @@ export function absenceDeTest(
     unite: cours,
     type: 'absence',
     resultat,
+    repondu_a: reponduA,
+    appareil: APPAREIL_DE_TEST,
+    v: 1,
+  };
+}
+
+/** L'annulation (ADR-0021) de la réponse `annulee`, posée à `reponduA` ; `n` fait son identifiant. */
+export function annulationDeTest(
+  n: number,
+  annulee: Pick<Evenement, 'id' | 'cours' | 'unite'>,
+  reponduA: string,
+): Annulation {
+  return {
+    id: idDeTest(n),
+    cours: annulee.cours,
+    unite: annulee.unite,
+    type: 'annulation',
+    resultat: { reponse: annulee.id },
     repondu_a: reponduA,
     appareil: APPAREIL_DE_TEST,
     v: 1,

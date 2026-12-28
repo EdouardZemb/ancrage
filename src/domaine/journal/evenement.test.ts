@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { absenceDeTest, reponseDeTest } from '../evenements.fixture.js';
+import { absenceDeTest, annulationDeTest, reponseDeTest } from '../evenements.fixture.js';
 import { NIVEAUX_HAUTS } from '../niveaux.js';
 import {
   comparerPositions,
@@ -15,7 +15,10 @@ import {
   MODES_DE_REPONSE,
   MODES_DE_REVISION,
   placerDansLeJournal,
+  progressionDe,
   rangerLeJournal,
+  reponsesAnnulees,
+  retirerDuJournal,
   schemaEvenement,
   trierEvenements,
   VERSION_EVENEMENT,
@@ -248,10 +251,88 @@ it('une_absence_mal_reglee_est_refusee', () => {
   }
 });
 
-it('seule_une_absence_est_hors_de_la_progression', () => {
+it('une_annulation_nomme_une_reponse_et_rien_d_autre', () => {
+  const annulation = annulationDeTest(3, REPONSE, '2026-10-17T08:15:32.000+02:00');
+  expect(schemaEvenement.parse(annulation)).toStrictEqual(annulation);
+  for (const resultat of [
+    {},
+    { reponse: '' },
+    { reponse: null },
+    { reponse: CARTE },
+    // Un UUID d'une autre version, un identifiant en majuscules, une clé de plus.
+    { reponse: APPAREIL },
+    { reponse: '01929F3A-5B3C-7000-8000-00000000000A' },
+    { reponse: REPONSE.id, motif: 'x' },
+    { juste: true },
+  ]) {
+    expect(
+      schemaEvenement.safeParse({ ...annulation, resultat }).success,
+      JSON.stringify(resultat),
+    ).toBe(false);
+  }
+});
+
+it('seuls_une_reponse_et_un_examen_sont_de_la_progression', () => {
   expect(estDeLaProgression(REPONSE)).toBe(true);
   expect(estDeLaProgression(EXAMEN)).toBe(true);
   expect(estDeLaProgression(absenceDeTest(COURS, 1, REPONSE.repondu_a))).toBe(false);
+  expect(estDeLaProgression(annulationDeTest(3, REPONSE, REPONSE.repondu_a))).toBe(false);
+  // Le type d'une version à venir, qu'un appareil range sans le valider.
+  const aVenir = { ...REPONSE, type: 'a-venir' } as unknown as Evenement;
+  expect(estDeLaProgression(aVenir)).toBe(false);
+});
+
+it('les_reponses_annulees_sont_celles_que_nomme_une_annulation', () => {
+  const annulation = annulationDeTest(3, REPONSE, REPONSE.repondu_a);
+  expect(reponsesAnnulees([REPONSE, EXAMEN])).toEqual(new Set());
+  expect(reponsesAnnulees([annulation, REPONSE, { ...annulation, id: EXAMEN.id }])).toEqual(
+    new Set([REPONSE.id]),
+  );
+});
+
+it('la_progression_ecarte_ce_qui_est_annule_ou_n_en_est_pas', () => {
+  const absence = absenceDeTest(COURS, 4, REPONSE.repondu_a);
+  const annulation = annulationDeTest(3, REPONSE, REPONSE.repondu_a);
+  // Dans les deux ordres d'arrivée.
+  expect(progressionDe([REPONSE, EXAMEN, absence, annulation])).toEqual([EXAMEN]);
+  expect(progressionDe([annulation, absence, EXAMEN, REPONSE])).toEqual([EXAMEN]);
+  // L'unité n'entre pas dans la règle : seul l'identifiant désigne la réponse.
+  expect(progressionDe([REPONSE, { ...annulation, unite: 'zzzz9999' }])).toEqual([]);
+  // Une annulation connue d'avant vaut pour ce qui arrive.
+  expect(progressionDe([REPONSE, EXAMEN], new Set([REPONSE.id]))).toEqual([EXAMEN]);
+});
+
+it('une_annulation_sans_cible_ou_qui_ne_vise_pas_une_reponse_ne_fait_rien', () => {
+  const autre = reponseDeTest(9, CARTE, true, REPONSE.repondu_a);
+  const surLExamen = annulationDeTest(3, EXAMEN, REPONSE.repondu_a);
+  const surLAnnulation = annulationDeTest(4, { ...REPONSE, id: surLExamen.id }, REPONSE.repondu_a);
+  expect(progressionDe([REPONSE, annulationDeTest(5, autre, REPONSE.repondu_a)])).toEqual([
+    REPONSE,
+  ]);
+  expect(progressionDe([EXAMEN, surLExamen, surLAnnulation])).toEqual([EXAMEN]);
+  // Annuler une annulation ne rend pas la réponse.
+  const annulation = annulationDeTest(6, REPONSE, REPONSE.repondu_a);
+  const defaite = annulationDeTest(7, { ...REPONSE, id: annulation.id }, REPONSE.repondu_a);
+  expect(progressionDe([REPONSE, annulation, defaite])).toEqual([]);
+});
+
+it('la_progression_rend_le_meme_tableau_quand_rien_n_en_sort', () => {
+  const journal = rangerLeJournal([REPONSE, EXAMEN]);
+  expect(progressionDe(journal)).toBe(journal);
+});
+
+it('retirer_du_journal_rend_un_journal_range_sans_ces_evenements', () => {
+  const autre = reponseDeTest(9, CARTE, false, '2026-10-18T08:00:00.000+02:00');
+  const journal = rangerLeJournal([autre, REPONSE, EXAMEN]);
+  const sans = retirerDuJournal(journal, new Set([REPONSE.id]));
+  expect(sans).toEqual(journal.filter(({ id }) => id !== REPONSE.id));
+  expect(sans).toHaveLength(2);
+  expect(estUnJournalRange(sans)).toBe(true);
+  expect(journal).toHaveLength(3);
+  expect(retirerDuJournal(journal, new Set())).toBe(journal);
+  expect(() => retirerDuJournal([REPONSE], new Set([REPONSE.id]))).toThrow(
+    new RangeError("Le journal n'est pas rangé."),
+  );
 });
 
 it('champ_personne_refuse', () => {

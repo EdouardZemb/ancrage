@@ -14,6 +14,7 @@ import { hasardDeterministe } from '../../domaine/hasard.js';
 import {
   creerIdEvenement,
   type Evenement,
+  type EvenementDuJournal,
   type ModeDeReponse,
 } from '../../domaine/journal/evenement.js';
 import { horodatage } from '../../domaine/journal/temps.js';
@@ -163,7 +164,7 @@ export function journalSimule({
  */
 export function ecrireJournal(
   chemin: string,
-  journaux: readonly (readonly Evenement[])[],
+  journaux: readonly (readonly EvenementDuJournal[])[],
 ): PersonneInventee[] {
   const base = ouvrirBase(chemin);
   try {

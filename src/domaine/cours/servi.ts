@@ -3,8 +3,10 @@ import type {
   Carte,
   Cours,
   DistracteursDeCarte,
+  EtapeDExplication,
   Etat,
   Exercice,
+  ExplicationDeCarte,
   GenreDeTache,
   LangueApprise,
   Module,
@@ -83,6 +85,39 @@ function questionServie(question: QuestionDeCarte): QuestionDeCarte {
     : { ...commun, niveau: question.niveau, points: [...question.points] };
 }
 
+function etapeServie(etape: EtapeDExplication): EtapeDExplication {
+  const { titre, texte, formule, symboles, calcul, tableau, dessin } = etape;
+  return {
+    ...(titre === undefined ? {} : { titre }),
+    texte,
+    ...(formule === undefined ? {} : { formule }),
+    ...(symboles === undefined
+      ? {}
+      : { symboles: symboles.map(({ signe, nom }) => ({ signe, nom })) }),
+    ...(calcul === undefined ? {} : { calcul: [...calcul] }),
+    ...(tableau === undefined
+      ? {}
+      : {
+          tableau: {
+            colonnes: [...tableau.colonnes],
+            lignes: tableau.lignes.map((ligne) => [...ligne]),
+          },
+        }),
+    ...(dessin === undefined ? {} : { dessin: { viewbox: dessin.viewbox, dessin: dessin.dessin } }),
+  };
+}
+
+/** L'explication d'une carte (N5-D8), construite champ par champ, comme elle. */
+function explicationDeCarteServie(explication: ExplicationDeCarte): ExplicationDeCarte {
+  const { idee, formule, theorie, retenir } = explication;
+  return {
+    idee: idee.map(etapeServie),
+    ...(formule === undefined ? {} : { formule: formule.map(etapeServie) }),
+    ...(theorie === undefined ? {} : { theorie: theorie.map(etapeServie) }),
+    ...(retenir === undefined ? {} : { retenir: [...retenir] }),
+  };
+}
+
 function carteServie(carte: Carte): Carte {
   return {
     id: carte.id,
@@ -94,6 +129,9 @@ function carteServie(carte: Carte): Carte {
     ...(carte.confonduAvec === undefined ? {} : { confonduAvec: carte.confonduAvec }),
     ...(carte.emploie === undefined ? {} : { emploie: [...carte.emploie] }),
     ...(carte.questions === undefined ? {} : { questions: carte.questions.map(questionServie) }),
+    ...(carte.explication === undefined
+      ? {}
+      : { explication: explicationDeCarteServie(carte.explication) }),
     ...(carte.distracteurs === undefined
       ? {}
       : { distracteurs: distracteursServis(carte.distracteurs) }),

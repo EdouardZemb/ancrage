@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { absenceDeTest } from '../domaine/evenements.fixture.js';
+import { absenceDeTest, annulationDeTest } from '../domaine/evenements.fixture.js';
 import {
   fermerLesBasesDeTest,
   ouvrirAutreConnexion,
@@ -116,6 +116,22 @@ describe('synchroniserCours', () => {
 
     expect(serveur.evenements(COURS_DE_TEST)).toContainEqual(absence);
     expect(await fileDuCours(base, ALICE, COURS_DE_TEST)).toEqual([]);
+  });
+
+  it('restauration_du_serveur_une_annulation_perdue_repart', async () => {
+    const base = await ouvrirBaseDeTest();
+    const serveur = new ServeurFactice();
+    await repondre(base, ALICE, COURS_DE_TEST, 1, 2);
+    const [reponse] = await evenementsDuCours(base, ALICE, COURS_DE_TEST);
+    const annulation = annulationDeTest(3, reponse, '2026-10-17T09:00:00.000+02:00');
+    await ajouterEvenements(base, ALICE, [annulation]);
+    await synchroniserCours(base, ALICE, COURS_DE_TEST, serveur);
+    serveur.restaurer(COURS_DE_TEST, 1);
+
+    await synchroniserCours(base, ALICE, COURS_DE_TEST, serveur);
+
+    expect(serveur.evenements(COURS_DE_TEST)).toContainEqual(annulation);
+    expect(ids(await evenementsDuCours(base, ALICE, COURS_DE_TEST))).toEqual(idsDe(2, 2));
   });
 
   it('restauration_du_serveur_vide_tout_repart', async () => {

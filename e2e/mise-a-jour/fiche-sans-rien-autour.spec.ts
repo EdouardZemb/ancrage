@@ -49,15 +49,18 @@ async function rienAutour(page: Page): Promise<void> {
 }
 
 /**
- * Touche `bouton` et rend ce que l'écran qui paraît fait du doigt, à l'image suivante : `none` tant
- * que le cours est sourd (U3-D12). Lu dans la page, d'un seul tenant : les 400 ms ne s'attendent pas.
+ * Touche `bouton` et rend ce que l'écran qui paraît fait du doigt, à l'image suivante, puis le pied de
+ * page, qui remonte sous le doigt quand cet écran est plus court : `none` tant que le cours est sourd
+ * (U3-D12). Lu dans la page, d'un seul tenant : les 400 ms ne s'attendent pas.
  */
-function toucherPuisLire(bouton: Locator): Promise<string> {
+function toucherPuisLire(bouton: Locator): Promise<string[]> {
   return bouton.evaluate(async (element: HTMLElement) => {
     element.click();
     await new Promise((fini) => requestAnimationFrame(() => requestAnimationFrame(fini)));
-    const fiche = document.querySelector('.cours section') as HTMLElement;
-    return getComputedStyle(fiche).pointerEvents;
+    return ['.cours section', 'footer .lien-notice'].map(
+      (selecteur) =>
+        getComputedStyle(document.querySelector(selecteur) as HTMLElement).pointerEvents,
+    );
   });
 }
 
@@ -199,12 +202,12 @@ pourChaqueEcran((compteNeuf, ecran) => {
     ).toBeVisible();
     const reprendre = fiche.getByRole('button', { name: t.feuilles_weitermachen, exact: true });
     // Un second toucher ne répond à rien : ni à l'ouverture, ni, dans la liste, à la sortie.
-    expect(await toucherPuisLire(reprendre), 'la fiche qui s’ouvre').toBe('none');
+    expect(await toucherPuisLire(reprendre), 'la fiche qui s’ouvre').toEqual(['none', 'none']);
     await rienAutour(page);
     const quitter = page.getByRole('button', { name: t.feuilles_verlassen, exact: true });
     // La marque de l'ouverture est tombée : celle qui se lit ensuite est de la sortie.
     await expect(page.locator('body')).not.toHaveAttribute('data-cours-sourd', '');
-    expect(await toucherPuisLire(quitter), 'la liste qui revient').toBe('none');
+    expect(await toucherPuisLire(quitter), 'la liste qui revient').toEqual(['none', 'none']);
     await reprendre.click();
 
     await rienAutour(page);

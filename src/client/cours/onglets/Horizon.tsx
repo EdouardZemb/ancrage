@@ -129,9 +129,11 @@ export function CarteDeLHorizon(props: {
   const { notion, carte } = posee;
   const { t } = useCours();
   const provenance = useProvenance();
+  // Une explication ouverte est seule à l'écran (N5-D10).
+  const lit = carte.mecanisme === 'ouvert';
   return (
     <section>
-      <p class="muted cran">{provenance(posee)}</p>
+      {!lit && <p class="muted cran">{provenance(posee)}</p>}
       <QuestionCarte
         unite={notion}
         niveau={notion.questions === undefined ? undefined : 'retenir'}
@@ -140,11 +142,13 @@ export function CarteDeLHorizon(props: {
         onEtat={onEtat}
         onReponse={(juste) => onReponse(notion, juste)}
       />
-      <p class="muted retour">
-        <button type="button" class="linkbtn" onClick={revenir}>
-          {t.horizon_retour}
-        </button>
-      </p>
+      {!lit && (
+        <p class="muted retour">
+          <button type="button" class="linkbtn" onClick={revenir}>
+            {t.horizon_retour}
+          </button>
+        </p>
+      )}
     </section>
   );
 }

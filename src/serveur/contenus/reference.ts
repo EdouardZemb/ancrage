@@ -7,6 +7,7 @@ import {
 import type {
   Cours,
   Etat,
+  ExplicationDeCarte,
   ModuleCartes,
   ModuleExamen,
   ModuleExercices,
@@ -86,6 +87,8 @@ export interface Reference {
   };
   /** Les questions des niveaux hauts (ADR-0020), seulement si une carte en a. */
   questions?: ({ carte: string } & QuestionDeCarte)[];
+  /** Les explications des cartes (N5-D7), seulement si une carte en a. */
+  explications?: ({ carte: string } & ExplicationDeCarte)[];
   /** `manuel`, `chapitre` et `unit` ne sont écrits que si le module les porte. */
   chapitres: {
     module: string;
@@ -259,6 +262,17 @@ function questionsDeReference(modules: readonly ModuleCartes[]): Pick<Reference,
   return questions.length === 0 ? {} : { questions };
 }
 
+function explicationsDeReference(
+  modules: readonly ModuleCartes[],
+): Pick<Reference, 'explications'> {
+  const explications = modules.flatMap((module) =>
+    module.cartes.flatMap(({ id, explication }) =>
+      explication === undefined ? [] : [{ carte: id, ...explication }],
+    ),
+  );
+  return explications.length === 0 ? {} : { explications };
+}
+
 /** Calcule la référence d'un cours dont l'analyse n'a donné aucune erreur. */
 export function calculerReference(cours: Cours): Reference {
   const modules = modulesParType(cours);
@@ -315,6 +329,7 @@ export function calculerReference(cours: Cours): Reference {
     },
     ...notionsDeReference(cours, cartes),
     ...questionsDeReference(cartes),
+    ...explicationsDeReference(cartes),
     chapitres: cartes.map((module) => ({
       module: module.id,
       numero: module.numero,

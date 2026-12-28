@@ -4,8 +4,9 @@ import { NIVEAUX_HAUTS, type NiveauHaut } from '../niveaux.js';
 import { estDateIso, horodatage, joursEntre } from './temps.js';
 
 /*
- * L'événement du journal de progression (ADR-0004, invariant 5) : une réponse, un examen remis, ou
- * une absence annoncée (ADR-0018), qui n'entre dans aucune dérivation.
+ * L'événement du journal de progression (ADR-0004, invariant 5) : une réponse, un examen remis, une
+ * absence annoncée (ADR-0018), qui n'entre dans aucune dérivation, ou l'annulation d'une réponse
+ * (ADR-0021), que rien ne compte alors plus.
  * Le journal ne fait que grandir, et tout état (boîtes, échéances, séries) en est dérivé par des
  * fonctions pures (`progression/etat.ts`).
  *
@@ -101,7 +102,7 @@ interface Commun {
   cours: string;
   /**
    * L'unité qui reçoit la réponse : `<id>` ou `<id>:inverse` pour une carte, l'identifiant du
-   * module pour un examen, celui du cours pour une absence.
+   * module pour un examen, celui du cours pour une absence, celle de la réponse pour son annulation.
    */
   unite: string;
   /** L'heure locale de l'appareil, avec son décalage : `AAAA-MM-JJTHH:MM:SS.mmm±HH:MM`. */
@@ -130,14 +131,55 @@ export interface ReglageDAbsence {
 export type Absence = Commun & { type: 'absence'; resultat: ReglageDAbsence };
 
 /**
- * Tout ce que le journal range, envoie et relit. Le domaine n'en lit que les `Evenement` : le
- * stockage de l'appareil met les absences à part (`evenementsDuCours`).
+ * L'annulation d'une réponse (ADR-0021) : `reponse` est l'`id` de l'événement annulé, seul à le
+ * désigner. La réponse reste au journal ; rien ne la compte plus (`progressionDe`).
  */
-export type EvenementDuJournal = Evenement | Absence;
+export type Annulation = Commun & { type: 'annulation'; resultat: { reponse: string } };
 
-/** Vrai pour une réponse ou un examen, faux pour une absence. */
+/**
+ * Tout ce que le journal range, envoie et relit. Le domaine n'en dérive la progression que par
+ * `progressionDe` : les réponses et les examens qui comptent.
+ */
+export type EvenementDuJournal = Evenement | Absence | Annulation;
+
+/**
+ * Vrai pour une réponse ou un examen, et pour eux seuls : une absence, une annulation, ou le type d'une
+ * version à venir, qu'un appareil range sans le valider, n'est pas une progression.
+ */
 export function estDeLaProgression(evenement: EvenementDuJournal): evenement is Evenement {
-  return evenement.type !== 'absence';
+  return evenement.type === 'reponse' || evenement.type === 'examen';
+}
+
+const AUCUNE_ANNULEE: ReadonlySet<string> = new Set();
+
+/** Les `id` que nomment les annulations de `evenements` (ADR-0021). */
+export function reponsesAnnulees(evenements: readonly EvenementDuJournal[]): ReadonlySet<string> {
+  return new Set(
+    evenements.flatMap((evenement) =>
+      evenement.type === 'annulation' ? [evenement.resultat.reponse] : [],
+    ),
+  );
+}
+
+/** Une réponse que nomme une annulation. Un examen ne s'annule pas. */
+export function estAnnulee(evenement: Evenement, annulees: ReadonlySet<string>): boolean {
+  return evenement.type === 'reponse' && annulees.has(evenement.id);
+}
+
+/**
+ * Ce dont la progression se dérive : les réponses et les examens de `evenements`, dans leur ordre, sans
+ * les réponses annulées, que leur annulation soit dans `evenements`, avant ou après elles, ou déjà
+ * connue (`annulees`). Rend le même tableau quand rien n'en sort : un journal rangé le reste.
+ */
+export function progressionDe(
+  evenements: readonly EvenementDuJournal[],
+  annulees: ReadonlySet<string> = AUCUNE_ANNULEE,
+): readonly Evenement[] {
+  const nommees = reponsesAnnulees(evenements);
+  const gardes = evenements
+    .filter(estDeLaProgression)
+    .filter((evenement) => !estAnnulee(evenement, annulees) && !estAnnulee(evenement, nommees));
+  return gardes.length === evenements.length ? (evenements as readonly Evenement[]) : gardes;
 }
 
 /** Une réponse de pré-test : rien de ce qui se dérive du journal ne la compte (B-D9, ADR-0014). */
@@ -248,6 +290,8 @@ const resultatAbsence = z.strictObject({
     .nullable(),
 });
 
+const resultatAnnulation = z.strictObject({ reponse: z.string().regex(FORMAT_ID_EVENEMENT) });
+
 /**
  * Un événement, tel que le téléphone l'envoie : des objets stricts, sans aucun champ en plus.
  *
@@ -261,6 +305,7 @@ export const schemaEvenement: z.ZodType<EvenementDuJournal> = z.union([
   z.strictObject({ ...commun, type: z.literal('reponse'), resultat: resultatReponse }),
   z.strictObject({ ...commun, type: z.literal('examen'), resultat: resultatExamen }),
   z.strictObject({ ...commun, type: z.literal('absence'), resultat: resultatAbsence }),
+  z.strictObject({ ...commun, type: z.literal('annulation'), resultat: resultatAnnulation }),
 ]);
 
 const OCTETS_ALEATOIRES = 10;
@@ -350,7 +395,7 @@ export function fusionnerEvenements<E extends EvenementDuJournal>(
   return trierEvenements([...parId.values()]);
 }
 
-/** Les tableaux que `rangerLeJournal` et `placerDansLeJournal` ont fabriqués (M11-D1). */
+/** Les tableaux que `rangerLeJournal`, `placerDansLeJournal` et `retirerDuJournal` ont fabriqués (M11-D1). */
 const JOURNAUX_RANGES = new WeakSet<readonly Evenement[]>();
 
 /**
@@ -367,9 +412,24 @@ export function rangerLeJournal(evenements: readonly Evenement[]): readonly Even
   return journal;
 }
 
-/** Vrai pour un tableau rendu par `rangerLeJournal` ou `placerDansLeJournal`, et pour lui seul. */
+/** Vrai pour un tableau rendu par ces trois fonctions, et pour lui seul. */
 export function estUnJournalRange(evenements: readonly Evenement[]): boolean {
   return JOURNAUX_RANGES.has(evenements);
+}
+
+/**
+ * Le journal rangé `journal`, sans les événements de ces `id` : lui-même s'il n'y en a aucun à
+ * retirer. Refuse un journal qui n'est pas rangé, comme `placerDansLeJournal`.
+ */
+export function retirerDuJournal(
+  journal: readonly Evenement[],
+  ids: ReadonlySet<string>,
+): readonly Evenement[] {
+  if (!estUnJournalRange(journal)) throw new RangeError("Le journal n'est pas rangé.");
+  if (ids.size === 0) return journal;
+  const reste = journal.filter(({ id }) => !ids.has(id));
+  JOURNAUX_RANGES.add(reste);
+  return reste;
 }
 
 const positionDe = (evenement: Evenement): PositionDansLeJournal => ({

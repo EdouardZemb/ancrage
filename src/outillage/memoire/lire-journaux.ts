@@ -1,6 +1,13 @@
 import fs from 'node:fs';
 import Database from 'better-sqlite3';
-import type { Evenement } from '../../domaine/journal/evenement.js';
+import {
+  type Evenement,
+  type EvenementDuJournal,
+  estAnnulee,
+  estDeLaProgression,
+  progressionDe,
+  reponsesAnnulees,
+} from '../../domaine/journal/evenement.js';
 
 /*
  * Les journaux d'un cours, lus dans une copie de la base (M3, outil du poste). La base s'ouvre en
@@ -67,47 +74,70 @@ interface Ligne {
   id: string;
   cours: string;
   unite: string;
+  type: 'reponse' | 'annulation';
   resultat: string;
   repondu_a: string;
   v: number;
 }
 
-function versEvenement(ligne: Ligne): Evenement {
+function versEvenement(ligne: Ligne): EvenementDuJournal {
   return {
     id: ligne.id,
     cours: ligne.cours,
     unite: ligne.unite,
-    type: 'reponse',
+    type: ligne.type,
     resultat: JSON.parse(ligne.resultat),
     repondu_a: ligne.repondu_a,
     appareil: APPAREIL_ANONYME,
     v: ligne.v,
-  } as Evenement;
+  } as EvenementDuJournal;
+}
+
+/** Ce qu'une personne a répondu dans le cours. */
+export interface JournalLu {
+  /** Les réponses qui comptent. */
+  journal: readonly Evenement[];
+  /** Celles qu'elle a annulées (ADR-0021), une seule fois chacune. */
+  annulees: readonly Evenement[];
+}
+
+/** Les réponses qui comptent d'un côté, les annulées de l'autre : les annulations n'en sortent pas. */
+function separer(lus: readonly EvenementDuJournal[]): JournalLu {
+  const nommees = reponsesAnnulees(lus);
+  return {
+    journal: progressionDe(lus),
+    annulees: lus.filter(estDeLaProgression).filter((evenement) => estAnnulee(evenement, nommees)),
+  };
 }
 
 /**
- * Un journal par personne qui a répondu dans `cours`, les réponses seules (un examen est écarté :
- * ses questions ont chacune leur réponse). Une base absente ou qui n'en est pas une lève une erreur.
+ * Un journal par personne dont une réponse au moins compte dans `cours`, les réponses seules (un
+ * examen est écarté : ses questions ont chacune leur réponse), et au même rang de `annulees` celles
+ * qu'elle a annulées. Une base absente ou qui n'en est pas une lève une erreur.
  */
-export function lireJournaux(base: string, cours: string): { journaux: Evenement[][] } {
+export function lireJournaux(
+  base: string,
+  cours: string,
+): { journaux: (readonly Evenement[])[]; annulees: (readonly Evenement[])[] } {
   refuserUneBaseEnWal(base);
   const sqlite = new Database(base, { readonly: true, fileMustExist: true });
   try {
     const lignes = sqlite
       .prepare(
-        `select personne, id, cours, unite, resultat, repondu_a, v
+        `select personne, id, cours, unite, type, resultat, repondu_a, v
          from evenement
-         where cours = ? and type = 'reponse'
+         where cours = ? and type in ('reponse', 'annulation')
          order by personne, numero`,
       )
       .all(cours) as Ligne[];
-    const parPersonne = new Map<string, Evenement[]>();
+    const parPersonne = new Map<string, EvenementDuJournal[]>();
     for (const ligne of lignes) {
       const journal = parPersonne.get(ligne.personne) ?? [];
       parPersonne.set(ligne.personne, journal);
       journal.push(versEvenement(ligne));
     }
-    return { journaux: [...parPersonne.values()] };
+    const lus = [...parPersonne.values()].map(separer).filter(({ journal }) => journal.length > 0);
+    return { journaux: lus.map((lu) => lu.journal), annulees: lus.map((lu) => lu.annulees) };
   } finally {
     sqlite.close();
   }
@@ -115,22 +145,22 @@ export function lireJournaux(base: string, cours: string): { journaux: Evenement
 
 /**
  * Le journal d'une seule personne, d'après son identifiant opaque (la colonne `personne` de la table
- * `evenement`), pour le rapport que son responsable demande. Une liste vide : personne n'a cet
- * identifiant dans ce cours. L'identifiant n'est ni gardé ni rendu : ce qui sort est le journal seul.
+ * `evenement`), pour le rapport que son responsable demande. Un journal vide : personne n'a cet
+ * identifiant dans ce cours, ou aucune de ses réponses n'y compte. L'identifiant n'est ni gardé ni rendu : ce qui sort est le journal seul.
  */
-export function lireJournalDe(base: string, cours: string, personne: string): Evenement[] {
+export function lireJournalDe(base: string, cours: string, personne: string): JournalLu {
   refuserUneBaseEnWal(base);
   const sqlite = new Database(base, { readonly: true, fileMustExist: true });
   try {
     const lignes = sqlite
       .prepare(
-        `select personne, id, cours, unite, resultat, repondu_a, v
+        `select personne, id, cours, unite, type, resultat, repondu_a, v
          from evenement
-         where cours = ? and personne = ? and type = 'reponse'
+         where cours = ? and personne = ? and type in ('reponse', 'annulation')
          order by numero`,
       )
       .all(cours, personne) as Ligne[];
-    return lignes.map(versEvenement);
+    return separer(lignes.map(versEvenement));
   } finally {
     sqlite.close();
   }

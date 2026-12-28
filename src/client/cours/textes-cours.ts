@@ -542,6 +542,15 @@ const de = {
   horizon_retour: 'Zurück zum Ende der Runde',
   niveau_montee_1: '1 Begriff ist eine Stufe gestiegen.',
   niveau_montee_n: '{n} Begriffe sind eine Stufe gestiegen.',
+  mecanisme_ouvrir: 'So funktioniert es',
+  mecanisme_etages: 'Stufen der Erklärung',
+  mecanisme_idee: 'Die Idee',
+  mecanisme_formule: 'Die Formel',
+  mecanisme_theorie: 'Die Theorie',
+  mecanisme_suite: 'Weiter: {etage}',
+  mecanisme_retenir: 'Das bleibt hängen',
+  mecanisme_retour: 'Zurück zur Karte',
+  mecanisme_retour_recherche: 'Zurück zu den Treffern',
 
   // Fortschritt (H:2200-2216), sans « Neu anfangen » (décision 2). Les totaux d'un module que le
   // cours n'a pas manquent, ils ne valent pas zéro. Le titre d'un module est un texte du
@@ -1050,6 +1059,15 @@ const fr: Record<CleTexteCours, string> = {
   horizon_retour: 'Revenir à la fin de la séance',
   niveau_montee_1: '1 notion est montée d’un cran.',
   niveau_montee_n: '{n} notions sont montées d’un cran.',
+  mecanisme_ouvrir: 'Comment ça marche ?',
+  mecanisme_etages: 'Étages de l’explication',
+  mecanisme_idee: 'L’idée',
+  mecanisme_formule: 'La formule',
+  mecanisme_theorie: 'La théorie',
+  mecanisme_suite: 'Suite : {etage}',
+  mecanisme_retenir: 'À retenir',
+  mecanisme_retour: 'Revenir à la carte',
+  mecanisme_retour_recherche: 'Revenir aux résultats',
 
   progression_dues: 'À revoir aujourd’hui, en tout : {n}.',
   progression_jours: '14 derniers jours',

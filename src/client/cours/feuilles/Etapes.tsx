@@ -10,6 +10,7 @@ import { defilementPourVoir, placeDansLaBarre } from '../barre-d-onglets.js';
 import { assourdirLeCours, focaliser } from '../composants-cours.js';
 import { useCours } from '../contexte-cours.js';
 import { formater } from '../textes-cours.js';
+import { ignorerLaToucheTenue } from './touche-de-validation.js';
 
 interface PropsDEtapes {
   etapes: readonly EtatDEtape[];
@@ -111,6 +112,7 @@ export function PiedDEtape(props: {
         class={discret === true && finie === undefined ? 'ghost' : 'primary'}
         aria-describedby={finie?.decritPar}
         ref={finie === undefined ? undefined : focaliser}
+        onKeyDown={ignorerLaToucheTenue}
         onClick={() => aller(rang + 1)}
       >
         {t.suivante}

@@ -160,7 +160,9 @@ et U2-D31 amende M16-D6 (`docs/conception/lot-m16.md`).
   navigateur vers le champ qui a le focus, que borne la marge de défilement de U2-D14. Ailleurs, le
   clavier recouvre la barre : le champ reste visible, et la touche de validation du clavier vérifie
   la saisie, comme Entrée. Chaque champ d'une réponse à saisir nomme cette touche (`enterkeyhint`) :
-  une carte, un exercice, une tâche de fiche, l'examen. Aucun script ne suit le clavier.
+  une carte, un exercice, une tâche de fiche, l'examen ; sauf une réponse longue, où elle va à la
+  ligne. Dans une fiche à remplir et dans des trous à taper, elle passe au champ suivant de la tâche,
+  puis à la suite : l'étape suivante, ou la vérification. Aucun script ne suit le clavier.
 - **U2-D17. Une question se tient entre le haut de l'écran et la barre.** Le bloc d'une question est
   tout ce qu'elle rend, sauf sa barre, le signalement et la ligne des touches : sa marque, sa carte
   entière, ses propositions ou ses briques et leur légende, son verdict, son aide. Sur un écran

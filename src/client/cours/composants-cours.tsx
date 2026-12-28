@@ -312,8 +312,8 @@ let minuterieDuCoursSourd: ReturnType<typeof setTimeout> | undefined;
  * L'écran du cours change sous le doigt : un écran sans rien autour s'ouvre ou se quitte (U3-D12),
  * une fiche passe à une autre étape ou à un autre déroulé, un examen passe à une autre question ou
  * à la liste des siennes, « Abgeben » demande confirmation. Pendant le temps d'une barre de réponse,
- * le cours et le retour aux cours n'écoutent pas le doigt, par la marque `data-cours-sourd` de
- * `body` : le second de deux touchers ne donne pas une réponse, ne rend rien, n'ouvre pas
+ * la page n'écoute pas le doigt, pied de page et retour aux cours compris, par la marque
+ * `data-cours-sourd` de `body` : le second de deux touchers ne donne pas une réponse, ne rend rien, n'ouvre pas
  * une autre ligne de la liste, et ne mène pas hors du cours. Les touches du clavier ne sont pas
  * retenues.
  */

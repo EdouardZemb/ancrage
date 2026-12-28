@@ -13,11 +13,28 @@ function surLEtape(): boolean {
 }
 
 /**
+ * Rend le défilement au navigateur, une fois le retour fini : il le rétablit juste après `popstate`, et
+ * une étape ajoutée hérite du réglage de l'entrée d'où elle part.
+ */
+function rendreLeDefilement(): void {
+  setTimeout(() => {
+    history.scrollRestoration = 'auto';
+  }, 0);
+}
+
+/**
  * Tant que `ouvert` est vrai, l'historique a une entrée de plus sur la même adresse. La quitter par
  * « retour » appelle `fermer`. Rend le geste d'un bouton de fermeture : il ferme aussitôt, et défait
  * l'entrée au lieu d'en ajouter une.
+ *
+ * `gererLeDefilement` : l'écran replace lui-même la page au retour. Sans lui, le navigateur la remet où
+ * elle était quand l'étape est née, soit en haut quand ce qui s'ouvre prend la place de l'écran.
  */
-export function useEtapeDHistorique(ouvert: boolean, fermer: () => void): () => void {
+export function useEtapeDHistorique(
+  ouvert: boolean,
+  fermer: () => void,
+  { gererLeDefilement = false } = {},
+): () => void {
   // Le `fermer` du dernier rendu, sans refaire l'écoute à chaque réponse.
   const courant = useRef(fermer);
   courant.current = fermer;
@@ -29,23 +46,30 @@ export function useEtapeDHistorique(ouvert: boolean, fermer: () => void): () => 
   }, []);
 
   useLayoutEffect(() => {
+    const chemin = location.pathname;
     if (!ouvert) {
-      // « Avancer » mène à une étape déjà fermée : on en revient.
+      // « Avancer » mène à une étape déjà fermée : on en revient. Celle d'une autre adresse est à un
+      // autre écran, qui la retrouve ouverte.
       const defaire = () => {
-        if (surLEtape()) history.back();
+        if (surLEtape()) {
+          if (location.pathname === chemin) history.back();
+        } else if (gererLeDefilement) rendreLeDefilement();
       };
       window.addEventListener('popstate', defaire);
       return () => window.removeEventListener('popstate', defaire);
     }
-    const chemin = location.pathname;
     // Revenu d'un autre onglet, ce qui est ouvert a déjà son étape, ou en reprend une.
+    if (gererLeDefilement) history.scrollRestoration = 'manual';
     if (!surLEtape()) history.pushState(ETAPE, '', location.href);
     const surRetour = () => {
       // Une autre adresse : l'écran est quitté, ce qui est ouvert y sera encore au retour.
       if (location.pathname === chemin && !surLEtape()) courant.current();
     };
     window.addEventListener('popstate', surRetour);
-    return () => window.removeEventListener('popstate', surRetour);
+    return () => {
+      window.removeEventListener('popstate', surRetour);
+      if (gererLeDefilement) rendreLeDefilement();
+    };
   }, [ouvert]);
 
   return () => {

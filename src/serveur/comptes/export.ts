@@ -25,7 +25,7 @@ export interface EvenementExporte {
   id: string;
   numero: number;
   unite: string;
-  type: 'reponse' | 'examen' | 'absence';
+  type: 'reponse' | 'examen' | 'absence' | 'annulation';
   /** Le JSON de l'événement, relu tel qu'il a été reçu. */
   resultat: unknown;
   /** L'heure locale de l'appareil, avec son décalage. */

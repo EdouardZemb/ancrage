@@ -10,18 +10,21 @@ export function serieCommencee(s: { faites: number }): boolean {
 
 /**
  * Karteikarten : au moins une carte faite, et la file n'est pas vide. Une descente n'y change rien :
- * la carte manquée d'où elle part attend dans la file.
+ * la carte manquée d'où elle part attend dans la file. Une explication ouverte se lit jusqu'au bout,
+ * même sous la première carte, et la carte où l'on revient reste posée : fermer l'explication est une
+ * navigation, qui sans cela appliquerait la mise à jour (N5-D11).
  */
 export function cartesEnCours(s: {
   seance: { faites: number; file: readonly unknown[] };
+  carte?: { mecanisme?: string };
 }): boolean {
-  return s.seance.faites > 0 && s.seance.file.length > 0;
+  return (s.seance.faites > 0 || s.carte?.mecanisme !== undefined) && s.seance.file.length > 0;
 }
 
 /** Ce que la question de tête dit d'elle : son état, et son niveau s'il est haut. */
 interface QuestionPosee {
   genre: string;
-  etat?: { retournee: boolean };
+  etat?: { retournee: boolean; mecanisme?: string };
   haute?: { niveau: string };
 }
 
@@ -36,7 +39,8 @@ export function pointsMontres(question: QuestionPosee | null | undefined): boole
  * n'avance qu'à la suite : sans `repondue`, la séance ne serait pas en cours pendant le verdict de
  * la première réponse. Une réponse montrée en points, à cocher, retient de même la séance (N3-D11). Une
  * descente ouverte est en cours même quand la file est vide (N2-D9), la carte d'une notion proposée à la
- * fin aussi (N4-D7).
+ * fin aussi (N4-D7). Une explication ouverte, ou lue sous la carte posée, retient la séance avant toute
+ * réponse aussi (N5-D11).
  */
 export function heuteEnCours(s: {
   seance: { faites: number; file: readonly unknown[] };
@@ -49,7 +53,10 @@ export function heuteEnCours(s: {
   if (s.descente !== undefined && s.descente.ouverte !== null) return true;
   return (
     s.seance.file.length > 0 &&
-    (s.seance.faites > 0 || s.repondue !== null || pointsMontres(s.question))
+    (s.seance.faites > 0 ||
+      s.repondue !== null ||
+      pointsMontres(s.question) ||
+      s.question?.etat?.mecanisme !== undefined)
   );
 }
 

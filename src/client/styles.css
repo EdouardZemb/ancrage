@@ -1400,10 +1400,11 @@ body.sans-rien-autour .retour-cours {
 /*
  * Un écran sans rien autour qui s'ouvre ou se quitte, une étape de fiche qui s'ouvre : ce qui paraît
  * sous le doigt ne l'écoute pas, le temps de la marque `data-cours-sourd` (U3-D12). Un second toucher
- * ne répond à rien, n'ouvre pas une autre ligne et ne mène pas hors du cours.
+ * ne répond à rien, n'ouvre pas une autre ligne et ne mène pas hors du cours. Toute la page est sourde, et
+ * non le seul cours : le retour aux cours reparaît au-dessus de lui, et le pied de page remonte sous le
+ * doigt quand l'écran neuf est plus court.
  */
-body[data-cours-sourd] .retour-cours,
-body[data-cours-sourd] .cours {
+body[data-cours-sourd] {
   pointer-events: none;
 }
 
@@ -1786,6 +1787,130 @@ p.rebelle {
 .zone .explication {
   justify-self: stretch;
   margin: 0;
+}
+
+/*
+ * L'explication d'une notion (lot N5) : elle prend la place de la question. Rien n'y est plus large que
+ * l'écran (N5-D13) : une formule se coupe à ses blancs, puis n'importe où ; un tableau y tient, ses cases
+ * se coupent.
+ */
+.mecanisme {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  overflow-wrap: anywhere;
+}
+
+.mecanisme h2,
+.mecanisme h3,
+.mecanisme h4,
+.mecanisme p {
+  margin: 0;
+}
+
+.mecanisme h2 .meta {
+  display: block;
+}
+
+.mecanisme h3 {
+  font-size: 1.15rem;
+}
+
+.mecanisme h4 {
+  font-size: 1rem;
+}
+
+.mecanisme fieldset.accoles {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.mecanisme > .ghost {
+  justify-self: start;
+}
+
+.mecanisme p,
+.mecanisme li,
+.mecanisme dd {
+  line-height: 1.5;
+}
+
+.etape-de-mecanisme {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+
+.mecanisme .formule {
+  padding: 10px 12px;
+  border-left: 3px solid var(--accent);
+  background: var(--accent-soft);
+  color: var(--ink);
+  font: 600 1.05rem / 1.6 var(--f-mono);
+}
+
+.symboles {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+}
+
+.symboles > div {
+  display: grid;
+  grid-template-columns: minmax(2.5rem, max-content) minmax(0, 1fr);
+  gap: 10px;
+}
+
+.symboles dt {
+  max-width: 8rem;
+  font: 600 1rem / 1.5 var(--f-mono);
+}
+
+.symboles dd {
+  margin: 0;
+}
+
+.calcul {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 12px;
+  border-left: 3px solid var(--line);
+  font-family: var(--f-mono);
+  font-size: 0.95rem;
+}
+
+.tableau {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.tableau th,
+.tableau td {
+  padding: 6px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+  hyphens: auto;
+}
+
+.a-retenir summary {
+  display: list-item;
+  padding: 12px 0;
+  cursor: pointer;
+}
+
+/* Sur un résultat de la recherche, le bouton passe devant la zone qui ouvre la carte (N5-D9). */
+.mecanisme-ouvrir {
+  justify-self: start;
+}
+
+.recherche .mecanisme-ouvrir {
+  position: relative;
+  z-index: 1;
 }
 
 /* « Fehler melden » (ADR-0016) : discret sous la question, puis les motifs à toucher. */
@@ -2399,8 +2524,10 @@ details.rythme > label {
   padding: 8px 12px;
 }
 
-/* Schemata */
+/* Schemata. Ce qu'un dessin laisse sans couleur, comme un mot, prend celle du texte : noir par défaut, il
+   disparaîtrait dans le mode sombre. */
 .sv {
+  fill: currentColor;
   width: 100%;
   max-width: 420px;
   height: auto;

@@ -1,6 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { textesDuDessin } from '../../domaine/contenu/dessin.js';
 import type { ErreurContenu } from '../../domaine/contenu/erreurs.js';
+import { etagesDe, textesDeLEtape } from '../../domaine/contenu/explication-de-carte.js';
 import type { Cours, Tache, TacheAVenir } from '../../domaine/contenu/modele.js';
 import { lignesDeReponse } from '../../domaine/contenu/questions-de-carte.js';
 import type { ValeursDeNotice } from '../../domaine/notice.js';
@@ -20,11 +22,12 @@ const LONGUEUR_EXTRAIT = 40;
 
 /**
  * Les textes du cours qui ne doivent jamais figurer dans le client : ceux d'au moins
- * `LONGUEUR_MINIMALE_TEXTE` caractères, une fois les espaces de bord retirés, sans doublon. Le
- * dessin des schémas est exclu : c'est du SVG, pas du texte. Les titres de tous les modules, celui
- * de l'examen compris, les descriptions des modules qui en ont une et la consigne des textes
- * annotés sont cherchés, comme tout texte d'une feuille ; les titres des étapes du planning et des
- * manuels aussi, et le `public` du cours. Ses `acquis` non : ce sont des mots courants (N1-D10).
+ * `LONGUEUR_MINIMALE_TEXTE` caractères, une fois les espaces de bord retirés, sans doublon. D'un
+ * dessin, seuls les mots de ses `<text>` sont cherchés : le reste est du SVG, pas du texte. Les titres
+ * de tous les modules, celui de l'examen compris, les descriptions des modules qui en ont une et la
+ * consigne des textes annotés sont cherchés, comme tout texte d'une feuille ; les titres des étapes du
+ * planning et des manuels aussi, et le `public` du cours. Ses `acquis` non : ce sont des mots courants
+ * (N1-D10).
  */
 export function textesDuCours(cours: Cours): string[] {
   const textes = new Set<string>();
@@ -55,6 +58,9 @@ export function textesDuCours(cours: Cours): string[] {
             lignesDeReponse(question).forEach(ajouter);
             if (question.aide !== undefined) ajouter(question.aide);
           }
+          for (const { etapes } of carte.explication ? etagesDe(carte.explication) : []) {
+            etapes.flatMap(textesDeLEtape).forEach(ajouter);
+          }
         }
         break;
       case 'morphologie':
@@ -71,6 +77,7 @@ export function textesDuCours(cours: Cours): string[] {
       case 'schema':
         if (module.description !== undefined) ajouter(module.description);
         ajouter(module.note);
+        textesDuDessin(module.dessin).forEach(ajouter);
         for (const point of module.points) {
           ajouter(point.terme);
           ajouter(point.sens);

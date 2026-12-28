@@ -91,18 +91,22 @@ export function revisionsDuJour(
   return melees.slice(0, nombre);
 }
 
-/** La séance avec ses révisions, autant que ses places le permettent, mêlées aux dues (C-D11). */
+/**
+ * La séance avec ses révisions, autant que ses places le permettent, mêlées aux dues (C-D11) et aux
+ * cartes neuves `melees`, celles de l'étape en cours (M25-D7).
+ */
 export function avecRevisions(
   seance: SeanceDuJour,
   revisions: readonly Posable[],
   etats: ReadonlyMap<string, EtatUnite>,
   hasard: Hasard,
+  melees: ReadonlySet<string> = new Set(),
 ): SeanceDuJour {
   const prises = revisions.slice(0, Math.max(0, TAILLE_DE_SEANCE - seance.file.length));
   if (prises.length === 0) return seance;
-  // Les cartes neuves restent en fin de file, comme dans `composerSeance` (M2-P2).
-  const neuve = (p: Posable): boolean => etatDe(etats, p.id).boite === 0;
-  const dues = seance.file.filter((p) => !neuve(p));
-  const neuves = seance.file.filter(neuve);
-  return { ...seance, file: [...melanger([...dues, ...prises], hasard), ...neuves] };
+  // Les autres cartes neuves restent en fin de file, comme dans `composerSeance` (M2-P2).
+  const enFin = (p: Posable): boolean => etatDe(etats, p.id).boite === 0 && !melees.has(p.id);
+  const enTete = seance.file.filter((p) => !enFin(p));
+  const neuves = seance.file.filter(enFin);
+  return { ...seance, file: [...melanger([...enTete, ...prises], hasard), ...neuves] };
 }

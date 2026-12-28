@@ -53,12 +53,12 @@ export function Progression() {
   );
   // Un rebelle déjà répondu aujourd'hui ne se repose plus aujourd'hui : il est pour demain.
   const dues = sansLesEcartes(toutesLesDues, ecartes);
-  const { jours: actifs, portion, capacite } = usePortionDuCours();
+  const { jours: actifs, portion, gardees, capacite } = usePortionDuCours();
   const posables = useMemo(() => sansLesEcartes(posablesDuCours(cours), ecartes), [cours, ecartes]);
   const { candidates, quota } = useNeuvesDuCours(
     posables,
     capacite,
-    portion !== undefined && dues.length > 0,
+    portion !== undefined && dues.length > 0 ? gardees : undefined,
   );
   const prevues = useMemo(() => candidates.slice(0, quota), [candidates, quota]);
   const horsPortion = portion === undefined ? 0 : dues.filter(({ id }) => !portion.has(id)).length;

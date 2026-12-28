@@ -342,6 +342,23 @@ it('avec_revisions_les_neuves_restent_en_fin_de_file', () => {
   }
 });
 
+it('avec_revisions_les_neuves_de_l_etape_restent_melees', () => {
+  const dues = ['c1000001', 'c1000002'];
+  const etats = etatsDe(dues.flatMap((id) => vu(id, '2026-10-10')));
+  // c1000006 et c1000007 sont neuves : la première seule est de l'étape en cours (M25-D7).
+  const seance = seanceDe([...dues, 'c1000006', 'c1000007']);
+  const aReviser = seanceDe(['c1000004', 'c1000005']).file;
+  const melees = new Set(['c1000006']);
+  const places = new Set<number>();
+  for (let graine = 1; graine <= 20; graine++) {
+    const ids = IDS(avecRevisions(seance, aReviser, etats, hasardDeterministe(graine), melees));
+    expect(ids).toHaveLength(6);
+    expect(ids[5]).toBe('c1000007');
+    places.add(ids.indexOf('c1000006'));
+  }
+  expect(places.size).toBeGreaterThan(2);
+});
+
 it('avec_revisions_sans_place_rend_la_seance_telle_quelle', () => {
   const cours = leCours();
   const posables = posablesDuCours(cours);

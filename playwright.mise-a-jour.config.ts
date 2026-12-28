@@ -23,6 +23,8 @@ import { ORIGINE } from './e2e/mise-a-jour/aide-versions.js';
 // comptes, avec une variante du cours d'exemple aux textes longs.
 // Celui des nouveautés (`nouveautes.spec.ts`, lot A1) y est aussi : il vieillit son compte dans sa base.
 // Celui de l'écoute (`ecouter.spec.ts`, lot E1) y est aussi, sur son compte.
+// Celui de la part gardée aux cartes de la semaine (`part-de-l-etape.spec.ts`, lot M25) y est aussi, sur
+// son compte, avec un journal inventé.
 // Ceux du lot U2 y sont aussi, chacun sur son compte neuf : ils mesurent une mise en page, sur un
 // petit téléphone, la plupart sur les trois écrans de `ECRANS_DE_MESURE`
 // (`e2e/mise-a-jour/compte-neuf.ts`) : 360 × 640 en allemand, puis 320 × 568 en allemand et en

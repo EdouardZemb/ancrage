@@ -22,12 +22,13 @@ import {
   effortDuJour,
   type JourActif,
   joursActifs,
-  joursDeRattrapage,
+  matinDuJour,
   type PourPrevoir,
   plafondDuJour,
   portionDuJour,
   prevision,
   secondesParElement,
+  tailleDuJour,
 } from './portion.js';
 import type { PlanningDuJour } from './semestre.js';
 
@@ -73,6 +74,10 @@ const joursAVenir = (
   choix: Parameters<typeof prevision>[2],
   lu?: PlanningDuJour,
 ) => prevision(pour, cours, choix, SANS_LIMITE, lu).jours;
+
+/** Dans combien de jours le retard est rattrapé, dans un cours sans planning. */
+const joursDeRattrapage = (pour: PourPrevoir) =>
+  prevision(pour, leCours(), TOUS, SANS_LIMITE).rattrapage;
 
 /** Les posables et leur état, `n` par échéance. */
 function prevus(parJour: Record<string, number>) {
@@ -147,7 +152,7 @@ const leitner = () =>
 function portion(ids: string[], evenements: Evenement[], plafond: number, rejeu = leitner()) {
   const etats = etatsDesUnites(evenements, LEITNER);
   const journal = { etats, evenements, aujourdhui: AUJOURDHUI };
-  const rendue = portionDuJour(poses(...ids), journal, rejeu, plafond);
+  const rendue = portionDuJour(matinDuJour(poses(...ids), journal, rejeu), journal, plafond);
   return rendue && [...rendue];
 }
 
@@ -204,8 +209,9 @@ function portionFsrs(
   const rejeu = ordonnanceurDe(reglages);
   const memoires = vi.fn(memoiresDe(reglages) as Memoires);
   const journal = { etats: rejeu(evenements), evenements, aujourdhui: AUJOURDHUI };
-  const rendue = portionDuJour(poses(...ids), journal, rejeu, plafond, memoires);
-  const parEcheance = portionDuJour(poses(...ids), journal, rejeu, plafond);
+  const matin = matinDuJour(poses(...ids), journal, rejeu);
+  const rendue = portionDuJour(matin, journal, plafond, memoires);
+  const parEcheance = portionDuJour(matin, journal, plafond);
   const echeances = ids.map((id) => journal.etats.get(id)?.echeance);
   return {
     portion: rendue && [...rendue],
@@ -374,6 +380,25 @@ it('rattrapage_compte_les_jours_avec_les_revisions_habituelles', () => {
   // Vingt de moins chaque jour : 20 × 29 + 20 au dernier jour admis.
   expect(joursDeRattrapage({ ...pour, reste: 600 })).toBe(30);
   expect(joursDeRattrapage({ ...pour, reste: 601 })).toBeUndefined();
+  // Pas davantage dans une étape de six semaines, que la prévision mène pourtant jusqu'au bout.
+  const [ouverte, suivante] = PLANNING.etapes;
+  const planning = { etapes: [ouverte, { ...suivante, seance: '2026-11-28' }] };
+  const longue = prevision({ ...pour, reste: 601 }, leCours(), TOUS, SANS_LIMITE, {
+    ...LU,
+    planning,
+  });
+  expect(longue.rattrapage).toBeUndefined();
+});
+
+it('la_prevision_ne_va_pas_plus_loin_que_les_jours_montres_et_le_rattrapage', () => {
+  // Sans planning, chaque jour prévu demande une fois s'il est libre.
+  const demandes = (reste: number) => {
+    const libre = vi.fn(() => false);
+    joursDeRattrapage({ ...prevus({}), jours: [actif(40, 10)], reste, libre });
+    return libre.mock.calls.length;
+  };
+  expect(demandes(0)).toBe(7);
+  expect(demandes(181)).toBe(10);
 });
 
 it('rattrapage_un_jour_charge_compte_pour_ce_qui_y_est_prevu', () => {
@@ -546,6 +571,98 @@ it('ce_qui_manquera_a_une_etape_plus_longue_que_les_jours_montres', () => {
   const vient = prevision(pour, leCours(), TOUS, { ...SANS_LIMITE, capacite: 1 }, loin);
   expect(vient.manquent).toBe(5);
   expect(vient.jours).toHaveLength(7);
+});
+
+/** Le même planning, avec une date d'examen : une part de la journée se garde à l'étape (M25-D2). */
+const AVEC_EXAMEN: PlanningDuJour = { ...LU, examen: '2026-12-01' };
+const choisie = (n: number) => ({ ordinaire: n, chargee: n, garde: true });
+
+it('sept_jours_un_jour_qui_deborde_garde_la_part_de_l_etape', () => {
+  // Demain vingt-huit révisions pour trente places, dont cinq gardées aux quinze cartes de l'étape,
+  // sur trois jours : vingt-cinq révisions, et trois attendent le lendemain.
+  const pour = { ...prevus({ '2026-10-18': 28 }), jours: [], reste: 0 };
+  const vient = (places: number, plus: Partial<PourPrevoir> = {}, lu = AVEC_EXAMEN) =>
+    prevision(
+      { ...pour, taille: choisie(places), ...plus },
+      leCours(),
+      TOUS,
+      { ...SANS_LIMITE, capacite: places, but: 'rattrapage' },
+      lu,
+    );
+  const trente = vient(30);
+  expect(trente.jours.map(({ dues }) => dues)).toEqual([25, 3, 0, 0, 0, 0, 0]);
+  // Le 21, l'étape suivante : dix cartes sur sept jours.
+  expect(trente.jours.map(({ neuves }) => neuves)).toEqual([5, 5, 5, 2, 2, 2, 1]);
+  expect(trente.rattrapage).toBe(2);
+  expect(trente.manquent).toBe(0);
+  // Tout tient à trente-trois : rien n'attend.
+  expect(vient(33).jours[0]).toMatchObject({ dues: 28, neuves: 5 });
+  expect(vient(33).rattrapage).toBe(1);
+  // Douze places : quatre gardées, le tiers, et non les cinq du rythme. Le lendemain, il reste
+  // vingt révisions et onze cartes sur deux jours.
+  const douze = vient(12);
+  expect(douze.jours.slice(0, 4).map(({ dues }) => dues)).toEqual([8, 8, 8, 4]);
+  expect(douze.jours.slice(0, 3).map(({ neuves }) => neuves)).toEqual([4, 4, 4]);
+  expect(douze.manquent).toBe(3);
+  expect(douze.rattrapage).toBe(4);
+  // Sans la taille d'une journée qui garde une part, la portion de vingt, et aucune carte neuve.
+  const sans = vient(30, { taille: undefined });
+  expect(sans.jours[0]).toMatchObject({ dues: 20, neuves: 0 });
+  expect(sans.rattrapage).toBe(2);
+});
+
+it('sept_jours_a_une_etape_sans_carte_un_jour_qui_deborde_ne_garde_rien', () => {
+  // Seize cartes à rattraper, et trente-et-une révisions demain pour trente places.
+  const pour = { ...prevus({ '2026-10-18': 31 }), jours: [], reste: 0, taille: choisie(30) };
+  const limites = { ...SANS_LIMITE, capacite: 30 };
+  const [demain] = prevision(pour, leCours(), TOUS, limites, SANS_CARTE).jours;
+  expect(demain).toMatchObject({ dues: 30, neuves: 0 });
+});
+
+it('sept_jours_la_journee_finie_les_revisions_de_demain_sont_connues', () => {
+  // Trente révisions un jour habituel. Dix attendent, et cinq sont prévues demain, pour trente places.
+  const pour = {
+    ...prevus({ [AUJOURDHUI]: 10, '2026-10-18': 5 }),
+    jours: [actif(40, 10)],
+    reste: 10,
+    taille: choisie(30),
+  };
+  const direct = { chapitre: 'tous', sens: 'direct' } as const;
+  const demain = (plus: Partial<PourPrevoir> = {}, prevues: string[] = [], lu = AVEC_EXAMEN) => {
+    const limites = { ...SANS_LIMITE, capacite: 30, prevues: new Set(prevues) };
+    const vient = prevision({ ...pour, ...plus }, leCours(), direct, limites, lu);
+    return [vient.jours[0].dues, vient.rattrapage];
+  };
+  // Rien n'est plus prévu aujourd'hui : quinze demain, qui tiennent.
+  expect(demain()).toEqual([15, 1]);
+  // Une révision ou une carte neuve encore à faire : ses retours ne sont pas connus, et la journée
+  // de demain compte au moins les trente d'un jour habituel. Trois places y restent à l'étape.
+  expect(demain({ reste: 9 })).toEqual([27, undefined]);
+  expect(demain({}, ['c1000001'])).toEqual([27, undefined]);
+  // Seule celle de demain est sûre : après, un jour habituel ne tient jamais dans douze places.
+  expect(demain({ taille: choisie(12) })).toEqual([9, undefined]);
+  // Là où aucune part ne se garde, le compte d'avant.
+  expect(demain({ taille: undefined })).toEqual([15, 1]);
+  expect(demain({ taille: { ...choisie(30), garde: false } })).toEqual([30, undefined]);
+});
+
+it('taille_du_jour_le_temps_choisi_ou_la_journee_habituelle', () => {
+  // Quarante éléments un jour bien rempli : une portion de cinquante.
+  const jours = [actif(40)];
+  expect(tailleDuJour(jours, null, AVEC_EXAMEN)).toEqual({
+    ordinaire: 225,
+    chargee: 50,
+    garde: true,
+  });
+  // Quinze minutes, à huit secondes : la même taille, que le jour soit chargé ou non.
+  expect(tailleDuJour(jours, 15, AVEC_EXAMEN)).toEqual(choisie(112));
+  // Au rythme de la personne : un élément toutes les vingt secondes.
+  const lent = { reponses: journee('2026-10-01', 50, 20), decouverts: 0 };
+  expect(tailleDuJour([lent], 15, AVEC_EXAMEN)).toEqual(choisie(45));
+  // Sans date d'examen, ou sans planning : la portion, quel que soit le temps choisi.
+  const portion = { ordinaire: 50, chargee: 50, garde: false };
+  expect(tailleDuJour(jours, 15, LU)).toEqual(portion);
+  expect(tailleDuJour(jours, null, undefined)).toEqual(portion);
 });
 
 it('capacite_du_jour_au_rythme_de_la_personne_ou_a_huit_secondes', () => {

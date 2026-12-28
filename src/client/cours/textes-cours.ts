@@ -110,6 +110,12 @@ const de = {
   heute_portion_tage_1: 'Morgen ist voraussichtlich alles aufgeholt.',
   heute_portion_tage_n: 'In etwa {n} Tagen ist alles aufgeholt.',
   heute_portion_pause: 'Bis dahin kommen keine neuen Karten.',
+  // Un jour chargé sans retard : le temps choisi, ou les cartes de l'étape, prennent la place (M25).
+  heute_portion_zeit:
+    'In {min} Min. hat heute nicht alles Platz. Diese Portion reicht, der Rest ({n}) kommt später.',
+  heute_portion_voll:
+    'Heute ist mehr dran als sonst. Diese Portion reicht, der Rest ({n}) kommt später.',
+  heute_portion_neues: 'Neue Karten aus «{etape}» sind trotzdem dabei.',
   heute_portion_fertig: 'Deine Portion für heute ist geschafft. Bis morgen!',
   heute_portion_rest: 'Der Rest ({n}) kommt in den nächsten Tagen.',
   heute_portion_weiter: 'Trotzdem weitermachen',
@@ -131,6 +137,9 @@ const de = {
   rythme_plafond: 'In {min} Min. haben etwa {n} Karten Platz: Mehr Neues kommt heute nicht.',
   rythme_estimation: 'Geschätzt mit {s} Sekunden pro Antwort, bis dein Tempo bekannt ist.',
   rythme_revisions: 'Was fällig ist, kommt immer. Die Zeit begrenzt nur die neuen Karten.',
+  // Là où le temps choisi borne toute la journée (M25-D5).
+  rythme_revisions_tout:
+    'Die Zeit gilt für alles zusammen. Was heute keinen Platz hat, bleibt fällig und kommt in den nächsten Tagen.',
   rythme_a_cote: 'Noch neu aus anderen Themen: {n}. Mit dem Ziel «{but}» kommen sie dazu.',
   vient_titre: 'Die nächsten 7 Tage',
   vient_demain: 'Morgen: etwa {dues} zum Wiederholen und {neues} neu.',
@@ -639,6 +648,11 @@ const fr: Record<CleTexteCours, string> = {
   heute_portion_tage_1: 'Demain, tout devrait être rattrapé.',
   heute_portion_tage_n: 'Dans {n} jours environ, tout sera rattrapé.',
   heute_portion_pause: 'D’ici là, aucune nouvelle carte.',
+  heute_portion_zeit:
+    'En {min} min, tout ne tient pas aujourd’hui. Cette portion suffit, le reste ({n}) viendra plus tard.',
+  heute_portion_voll:
+    'La journée est plus chargée que d’habitude. Cette portion suffit, le reste ({n}) viendra plus tard.',
+  heute_portion_neues: 'De nouvelles cartes de « {etape} » en font quand même partie.',
   heute_portion_fertig: 'Ta portion du jour est faite. À demain !',
   heute_portion_rest: 'Le reste ({n}) viendra les prochains jours.',
   heute_portion_weiter: 'Continuer quand même',
@@ -662,6 +676,8 @@ const fr: Record<CleTexteCours, string> = {
   rythme_estimation: 'Estimé à {s} secondes par réponse, tant que ton rythme n’est pas connu.',
   rythme_revisions:
     'Ce qui est à revoir vient toujours. Le temps ne limite que les nouvelles cartes.',
+  rythme_revisions_tout:
+    'Le temps vaut pour tout, révisions et nouvelles cartes. Ce qui n’a pas de place aujourd’hui reste à revoir et vient les prochains jours.',
   rythme_a_cote:
     'Encore nouvelles dans d’autres thèmes : {n}. Avec le but « {but} », elles s’y ajoutent.',
   vient_titre: 'Les 7 prochains jours',

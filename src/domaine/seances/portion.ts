@@ -8,7 +8,8 @@ import type { MemoireFsrs } from '../progression/fsrs.js';
 import type { Memoires, Ordonnanceur } from '../progression/ordonnanceur.js';
 import { type SensChoisi, unitesDuChoix } from './cartes.js';
 import { decouvertesLe, duesDuJour, type Posable, parEcheance, TAILLE_DE_SEANCE } from './heute.js';
-import { neuvesDuBut, type RythmeChoisi, unitesDeLEtape } from './neuves.js';
+import { gardeUnePart, journeeDuMatin, type Taille } from './journee.js';
+import { neuvesDuBut, type RythmeChoisi, rythmeDeLEtape, unitesDeLEtape } from './neuves.js';
 import { rythmeDuJour } from './rythme.js';
 import { etapeEnCours, finDeLEtape, type PlanningDuJour } from './semestre.js';
 
@@ -113,18 +114,20 @@ function parFragilite(
   return (a: Posable, b: Posable): number => rapportDe(b) - rapportDe(a) || echeance(a, b);
 }
 
+/** Ce qui était dû ce matin, et l'état de chaque unité avant la première réponse du jour. */
+export interface Matin {
+  dues: readonly Posable[];
+  etats: ReadonlyMap<string, EtatUnite>;
+}
+
+const estDuJour = ({ repondu_a }: Evenement, aujourdhui: string): boolean =>
+  jourDe(repondu_a) >= aujourdhui;
+
 /**
- * La portion du jour (M20-D3) : `undefined` si ce qui était dû ce matin tient dans `plafond`.
- * Sinon, les identifiants des `plafond` éléments dus ce matin aux plus anciennes échéances ; à
- * échéance égale, l'ordre du cours. « Ce matin » est l'état d'avant la première réponse du jour :
- * les unités répondues aujourd'hui se rejouent sans ces réponses, les autres n'ont pas bougé.
- * L'ensemble ne dépend donc pas de ce qui est fait aujourd'hui.
- *
- * Avec des `memoires` (M25-D6), celles d'un cours tout en FSRS, la portion prend les plus fragiles
- * d'abord (`parFragilite`). Leur rejeu ne se fait que si la journée déborde, et ne lit que les
- * réponses d'avant aujourd'hui des unités dues ce matin.
+ * L'état du matin (M20-D3) : les unités répondues aujourd'hui se rejouent sans ces réponses, les
+ * autres n'ont pas bougé. Il ne dépend donc pas de ce qui est fait aujourd'hui.
  */
-export function portionDuJour(
+export function matinDuJour(
   posables: readonly Posable[],
   journal: {
     etats: ReadonlyMap<string, EtatUnite>;
@@ -132,26 +135,41 @@ export function portionDuJour(
     aujourdhui: string;
   },
   ordonnanceur: Ordonnanceur,
+): Matin {
+  const { etats, evenements, aujourdhui } = journal;
+  const repondues = new Set(
+    evenements.filter((e) => estDuJour(e, aujourdhui)).map(({ unite }) => unite),
+  );
+  const matin = new Map(etats);
+  for (const unite of repondues) matin.delete(unite);
+  const avant = evenements.filter((e) => repondues.has(e.unite) && !estDuJour(e, aujourdhui));
+  for (const [unite, etat] of ordonnanceur(avant)) matin.set(unite, etat);
+  return { dues: duesDuJour(posables, matin, aujourdhui), etats: matin };
+}
+
+/**
+ * La portion du jour (M20-D3) : `undefined` si ce qui était dû ce matin tient dans `plafond`.
+ * Sinon, les identifiants des `plafond` éléments dus ce matin aux plus anciennes échéances ; à
+ * échéance égale, l'ordre du cours.
+ *
+ * Avec des `memoires` (M25-D6), celles d'un cours tout en FSRS, la portion prend les plus fragiles
+ * d'abord (`parFragilite`). Leur rejeu ne se fait que si la journée déborde, et ne lit que les
+ * réponses d'avant aujourd'hui des unités dues ce matin.
+ */
+export function portionDuJour(
+  { dues, etats }: Matin,
+  { evenements, aujourdhui }: { evenements: readonly Evenement[]; aujourdhui: string },
   plafond: number,
   memoires?: Memoires,
 ): ReadonlySet<string> | undefined {
-  const { etats, evenements, aujourdhui } = journal;
-  const duJour = (evenement: Evenement) => jourDe(evenement.repondu_a) >= aujourdhui;
-  const repondues = new Set(evenements.filter(duJour).map(({ unite }) => unite));
-  const matin = new Map(etats);
-  for (const unite of repondues) matin.delete(unite);
-  const avant = evenements.filter((e) => repondues.has(e.unite) && !duJour(e));
-  for (const [unite, etat] of ordonnanceur(avant)) matin.set(unite, etat);
-
-  const dues = duesDuJour(posables, matin, aujourdhui);
   if (dues.length <= plafond) return undefined;
-  let ordre = parEcheance(matin);
+  let ordre = parEcheance(etats);
   if (memoires !== undefined) {
     const ids = new Set(dues.map(({ id }) => id));
-    const duMatin = evenements.filter((e) => ids.has(e.unite) && !duJour(e));
-    ordre = parFragilite(memoires(duMatin), matin, aujourdhui);
+    const duMatin = evenements.filter((e) => ids.has(e.unite) && !estDuJour(e, aujourdhui));
+    ordre = parFragilite(memoires(duMatin), etats, aujourdhui);
   }
-  const portion = dues.sort(ordre).slice(0, plafond);
+  const portion = [...dues].sort(ordre).slice(0, plafond);
   return new Set(portion.map(({ id }) => id));
 }
 
@@ -163,6 +181,11 @@ export interface PourPrevoir {
   jours: readonly JourActif[];
   /** Ce qui est dû aujourd'hui et ne sera pas fait aujourd'hui : il s'ajoute à demain. */
   reste: number;
+  /**
+   * La taille d'une journée (`tailleDuJour`) ; sans elle, la portion de l'habitude, sans part gardée
+   * aux cartes neuves (M20-D2).
+   */
+  taille?: Taille;
   /** Les jours libres et de pause, où rien ne se fait (M24-D5) ; aucun sans lui. */
   libre?: JoursLibres;
   /**
@@ -175,10 +198,12 @@ export interface PourPrevoir {
 /**
  * Les révisions qu'amène le jour `n` : `connues`, celles dont l'échéance est déjà au journal ;
  * `attendues`, au moins celles d'un jour habituel, car les réponses d'ici là en feront naître. Un jour
- * `libre`, rien ne se fait : ce qu'il amène passe au suivant.
+ * `libre`, rien ne se fait : ce qu'il amène passe au suivant. La journée d'aujourd'hui `finie`, aucune
+ * réponse ne vient d'ici demain : les révisions de demain sont toutes connues (M25-D11).
  */
 function arrivees(
   pour: PourPrevoir,
+  finie: boolean,
 ): (n: number) => { connues: number; attendues: number; libre: boolean } {
   const habituelles = revisionsHabituelles(pour.jours);
   const prevues = echeances(pour);
@@ -186,7 +211,8 @@ function arrivees(
     const jour = ajouterJours(pour.aujourdhui, n);
     const connues = prevues.get(jour) ?? 0;
     const libre = pour.libre?.(jour) ?? false;
-    return { connues, attendues: libre ? connues : Math.max(habituelles, connues), libre };
+    const sures = libre || (finie && n === 1);
+    return { connues, attendues: sures ? connues : Math.max(habituelles, connues), libre };
   };
 }
 
@@ -198,25 +224,6 @@ function echeances({ posables, etats }: PourPrevoir): ReadonlyMap<string | null,
     parJour.set(echeance, (parJour.get(echeance) ?? 0) + 1);
   }
   return parJour;
-}
-
-/**
- * Dans combien de jours le retard est rattrapé (M20-D5) : le premier jour dont la portion contient
- * tout ce qui est dû, les révisions `attendues` comprises ; un jour libre n'en rattrape rien. `undefined` si ce jour est à plus de
- * `RATTRAPAGE_MAX` jours.
- */
-export function joursDeRattrapage(pour: PourPrevoir): number | undefined {
-  const plafond = plafondDuJour(pour.jours);
-  const arriveesDu = arrivees(pour);
-  let reste = pour.reste;
-  for (let n = 1; n <= RATTRAPAGE_MAX; n++) {
-    const { attendues, libre } = arriveesDu(n);
-    reste += attendues;
-    if (libre) continue;
-    if (reste <= plafond) return n;
-    reste -= plafond;
-  }
-  return undefined;
 }
 
 /** Un jour à venir : ce qui sera à revoir, et les cartes neuves, à part. */
@@ -243,19 +250,26 @@ export interface Prevision {
    * cours, ou si sa fin n'est plus à venir.
    */
   manquent: number;
+  /**
+   * Dans combien de jours le retard est rattrapé (M20-D5) : le premier jour, libre exclu, qui contient
+   * tout ce qui est dû, les révisions `attendues` comprises. `undefined` si ce jour est à plus de
+   * `RATTRAPAGE_MAX` jours.
+   */
+  rattrapage: number | undefined;
 }
 
 /**
  * Les `JOURS_MONTRES` jours à partir de demain (M20-D6). À revoir : les échéances déjà connues et ce
- * que la veille a laissé, au plus une portion ; jusqu'à la fin du rattrapage, les révisions
- * `attendues`, pour que les barres disent la même durée que la phrase. Les cartes neuves : celles que
- * « Heute » donnera ce jour-là, par la même fonction (`neuvesDuBut`), dans la place que laissent les
- * révisions, chaque jour prenant celles que la veille n'a pas prises ; aucune un jour où tout ne
- * tient pas dans la portion (M20-D4). Passé le rattrapage, s'y ajoute le premier retour des cartes
- * neuves prévues, celles d'aujourd'hui comprises, chacune supposée réussie le jour où elle est donnée
- * (U1-D6) ; pendant le rattrapage, les révisions `attendues` en tiennent lieu. Un jour libre est vide, et ce qui y est dû passe au suivant
- * (M24-D5). Ce qui manquera se compte du même calcul, mené jusqu'à la fin
- * de l'étape en cours (M22-D5).
+ * que la veille a laissé, au plus les révisions de la journée (`journeeDuMatin`, la portion là où rien
+ * n'est gardé) ; jusqu'à la fin du rattrapage, les révisions `attendues`, pour que les barres disent
+ * la même durée que la phrase. Les cartes neuves : celles que « Heute » donnera ce jour-là, par la
+ * même fonction (`neuvesDuBut`), dans la place que laissent les révisions, chaque jour prenant celles
+ * que la veille n'a pas prises ; un jour où tout ne tient pas, la part gardée à l'étape (M25-D5), ou
+ * aucune (M20-D4). Passé le rattrapage, s'y ajoute le premier retour des cartes neuves prévues, celles
+ * d'aujourd'hui comprises, chacune supposée réussie le jour où elle est donnée (U1-D6) ; pendant le
+ * rattrapage, les révisions `attendues` en tiennent lieu. Un jour libre est vide, et ce qui y est dû
+ * passe au suivant (M24-D5). Ce qui manquera, et la durée du rattrapage, se comptent du même calcul,
+ * mené jusqu'à la fin de l'étape en cours (M22-D5) et jusqu'à celle du rattrapage.
  */
 export function prevision(
   pour: PourPrevoir,
@@ -264,24 +278,33 @@ export function prevision(
   { but, capacite, prevues }: NeuvesAPrevoir,
   lu?: PlanningDuJour,
 ): Prevision {
-  const { etats, aujourdhui, libre: joursLibres = AUCUN_JOUR_LIBRE } = pour;
-  const plafond = plafondDuJour(pour.jours);
+  const { posables, etats, aujourdhui, libre: joursLibres = AUCUN_JOUR_LIBRE } = pour;
+  const taille = pour.taille ?? tailleDuJour(pour.jours, null, undefined);
   const parSeance = cours.cours.leitner.nouvellesParSeance;
-  const arriveesDu = arrivees(pour);
-  const rattrape = joursDeRattrapage(pour) ?? RATTRAPAGE_MAX;
+  // Rien n'est plus prévu aujourd'hui : tout ce qui reste dû passe à demain.
+  const finie =
+    taille.garde &&
+    prevues.size === 0 &&
+    duesDuJour(posables, etats, aujourdhui).length === pour.reste;
+  const arriveesDu = arrivees(pour, finie);
   const prises = new Set(prevues);
   const estNeuve = ({ id }: { id: string }) => etatDe(etats, id).boite === 0 && !prises.has(id);
   // Le planning ouvre ses modules sans égard au chapitre choisi (B-D2).
   const unites = unitesDuChoix(cours, lu === undefined ? choix.chapitre : 'tous', choix.sens);
-  const nouvelles = (jour: string, place: number) =>
-    lu === undefined
+  const nouvelles = (jour: string, place: number, gardees?: number) => {
+    if (lu !== undefined) {
+      return neuvesDuBut(unites, estNeuve, () => 0, jour, lu, {
+        but,
+        place,
+        plafond: parSeance,
+        libre: joursLibres,
+        gardees,
+      }).neuves;
+    }
+    return gardees === undefined
       ? unites.filter(estNeuve).slice(0, Math.max(0, Math.min(parSeance, place)))
-      : neuvesDuBut(unites, estNeuve, () => 0, jour, lu, {
-          but,
-          place,
-          plafond: parSeance,
-          libre: joursLibres,
-        }).neuves;
+      : [];
+  };
 
   const fin = lu === undefined ? aujourdhui : finDeLEtape(lu, aujourdhui);
   const aVoir = lu && aVoirAvantLaFin(unites, lu, aujourdhui).unites;
@@ -299,17 +322,26 @@ export function prevision(
 
   const jours: JourAVenir[] = [];
   let manquent = 0;
+  let rattrapage: number | undefined;
   let reste = pour.reste;
   const dernier = Math.max(JOURS_MONTRES, joursEntre(aujourdhui, fin));
-  for (let n = 1; n <= dernier; n++) {
+  for (let n = 1; n <= dernier || (rattrapage === undefined && n <= RATTRAPAGE_MAX); n++) {
     const jour = ajouterJours(aujourdhui, n);
     // Le matin de l'étape suivante, avant ses propres cartes.
     if (jour === fin && aVoir) manquent = aVoir.filter(estNeuve).length;
     const { connues, attendues, libre } = arriveesDu(n);
-    const aRevoir = reste + (n < rattrape ? attendues : connues + (retours.get(n) ?? 0));
-    const dues = libre ? 0 : Math.min(plafond, aRevoir);
+    // Le partage de ce jour-là, selon ce qui y sera dû.
+    const rythme = lu === undefined ? 0 : rythmeDeLEtape(unites, estNeuve, jour, lu, joursLibres);
+    const partage = (dues: number) => journeeDuMatin(dues, rythme, taille);
+    const auPlus = reste + attendues;
+    if (rattrapage === undefined && n <= RATTRAPAGE_MAX && !libre) {
+      if (auPlus <= partage(auPlus).revisions) rattrapage = n;
+    }
+    const aRevoir = rattrapage === undefined ? auPlus : reste + connues + (retours.get(n) ?? 0);
+    const { revisions, gardees } = partage(aRevoir);
+    const dues = libre ? 0 : Math.min(revisions, aRevoir);
     reste = aRevoir - dues;
-    const neuves = libre || reste > 0 ? [] : nouvelles(jour, capacite - dues);
+    const neuves = libre ? [] : nouvelles(jour, capacite - dues, reste > 0 ? gardees : undefined);
     for (const { id } of neuves) prises.add(id);
     prevoirLesRetours(
       n,
@@ -317,7 +349,7 @@ export function prevision(
     );
     if (n <= JOURS_MONTRES) jours.push({ jour, dues, neuves: neuves.length, libre });
   }
-  return { jours, manquent };
+  return { jours, manquent, rattrapage };
 }
 
 /** Le temps d'une réponse, tant que le rythme de la personne n'est pas connu (M22-D4). */
@@ -340,6 +372,26 @@ export function capaciteHabituelle(jours: readonly JourActif[]): number {
     plafondDuJour(jours),
     capaciteDuJour(MINUTES_D_UN_DEBUT, secondesParElement(jours)),
   );
+}
+
+/**
+ * La taille de la journée (M25-D4). Là où une part se garde aux cartes neuves (`gardeUnePart`), le
+ * temps choisi, en `minutes`, borne toute la journée, révisions comprises ; sans temps choisi, la
+ * journée habituelle, ramenée à la portion quand ce qui était dû la dépasse. Ailleurs, la portion de
+ * l'habitude, que le temps choisi ne change pas (M20-D2, M22-D4).
+ */
+export function tailleDuJour(
+  jours: readonly JourActif[],
+  minutes: number | null,
+  lu: PlanningDuJour | undefined,
+): Taille {
+  const portion = plafondDuJour(jours);
+  if (!gardeUnePart(lu)) return { ordinaire: portion, chargee: portion, garde: false };
+  if (minutes === null) {
+    return { ordinaire: capaciteHabituelle(jours), chargee: portion, garde: true };
+  }
+  const choisie = capaciteDuJour(minutes, secondesParElement(jours));
+  return { ordinaire: choisie, chargee: choisie, garde: true };
 }
 
 /**

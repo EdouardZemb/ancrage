@@ -68,9 +68,12 @@
  *
  * La portion (M20) : quand ce qui était dû ce matin dépasse l'habitude de la personne de plus d'un
  * quart, l'onglet ne propose que cette portion (`usePortionDuCours`), un ensemble fixé pour la
- * journée, sans carte neuve ni révision d'étape. La portion faite, la journée est finie ; un bouton
- * rouvre le reste (`heute/libre`, pour ce jour, perdu au rechargement). Les écrans de fin disent ce
- * qui vient (`CeQuiVient`).
+ * journée, sans carte neuve ni révision d'étape. Dans un cours qui a un planning et une date d'examen,
+ * le temps choisi borne la journée aussi, et l'étape en cours y garde une part pour ses cartes neuves
+ * (M25-D4, M25-D5), que chaque série mêle à ses révisions (M25-D7). L'écran dit alors ce qui attend, et
+ * pourquoi (`JourneePleine`). La portion faite, la journée est finie ; un bouton rouvre le reste
+ * (`heute/libre`, pour ce jour, perdu au rechargement). Les écrans de fin disent ce qui vient
+ * (`CeQuiVient`).
  *
  * Le but et le temps par jour (M22) se règlent ici, hors d'une séance entamée (`RythmeReglages`). Une
  * petite journée se choisit avant la première réponse du jour : c'est la portion, au plafond d'une
@@ -82,7 +85,7 @@
  *
  * À une étape sans carte qui sert à rattraper (M25-D1), l'écran dit avant la première réponse du jour
  * combien de cartes neuves il faut par jour, et ce qu'il en restera à l'ouverture suivante (M25-D3,
- * `EffortDuCours`) ; pas un jour libre ni un jour qui déborde, où aucune carte neuve ne vient.
+ * `EffortDuCours`) ; pas un jour libre ni un jour qui déborde, où rien ne se rattrape.
  *
  * La pose des cartes (M5-D7) : sous une carte à saisir, un lien passe la séance en cartes
  * retournées, et un autre y rend la saisie. Ce choix est un état d'onglet à part, `heute/pose`,
@@ -127,7 +130,6 @@ import {
   TAILLE_DE_SEANCE,
 } from '../../../domaine/seances/heute.js';
 import { joursAvantExamen } from '../../../domaine/seances/planning.js';
-import { joursDeRattrapage } from '../../../domaine/seances/portion.js';
 import { pretestDuJour } from '../../../domaine/seances/pretest.js';
 import { avecRevisions, revisionsDuJour } from '../../../domaine/seances/revisions.js';
 import { optionsDuPoint } from '../../../domaine/seances/schemas.js';
@@ -166,6 +168,7 @@ import { heuteEnCours, pointsMontres, pretestEnCours } from '../seances-en-cours
 import { formater, formatsDuCours } from '../textes-cours.js';
 import { AbsenceReglages } from './AbsenceReglages.js';
 import { CeQuiVient, EffortDuCours, useEtapeARattraper } from './CeQuiVient.js';
+import { JourneePleine } from './JourneePleine.js';
 import {
   demarrerPretest,
   type EtatDuPretest,
@@ -344,7 +347,8 @@ export function Heute() {
     [posables, etats, aujourdhui],
   );
   // La portion du jour (M20-D3), tant que la personne n'a pas choisi de continuer au-delà.
-  const { jours, portion, capacite, courte, choisirCourte } = usePortionDuCours();
+  const { jours, portion, gardees, enRetard, capacite, courte, choisirCourte } =
+    usePortionDuCours();
   const [libre, setLibre] = useEtatDOnglet<string | null>('heute/libre', () => null);
   const dues = useMemo(
     () =>
@@ -354,20 +358,25 @@ export function Heute() {
     [toutesLesDues, portion, libre, aujourdhui],
   );
   const reste = toutesLesDues.length - dues.length;
-  // Ni carte neuve ni révision tant que le retard n'est pas rattrapé (M20-D4).
-  const enRattrapage = portion !== undefined && toutesLesDues.length > 0;
+  // La journée déborde, tant que tout ce qui est dû n'est pas fait : ni rattrapage ni révision d'étape
+  // (M20-D4), et, des cartes neuves, la seule part gardée à l'étape en cours (M25-D5).
+  const deborde = portion !== undefined && toutesLesDues.length > 0;
   // Le planning ne règle que les cartes neuves : ce qui est dû reste dû (A1-D7).
   const { planning, depart, examen } = usePlanningDuCours();
   // Les cartes neuves du jour et leur quota (M2-P9, M22-D1 à M22-D4), et celles que le but laisse de
   // côté.
-  const { candidates, quota, aCote } = useNeuvesDuCours(posables, capacite, enRattrapage);
+  const { candidates, quota, melees, aCote } = useNeuvesDuCours(
+    posables,
+    capacite,
+    deborde ? gardees : undefined,
+  );
   const etapeARattraper = useEtapeARattraper();
   // Les révisions du jour (C-D8 à C-D10) : vides hors d'une étape de révision, et sans planning.
   // Elles relisent le journal : elles ne se refont que si le journal, le jour ou le cours changent.
   const modules = useMemo(() => modulesDesPosables(cours), [cours]);
   const revisions = useMemo(
     () =>
-      planning === undefined || enRattrapage
+      planning === undefined || deborde
         ? []
         : // Elle garde les posables entiers : son compte des éléments répondus ne doit pas baisser.
           sansLesEcartes(
@@ -379,7 +388,7 @@ export function Heute() {
             ),
             ecartes,
           ),
-    [enRattrapage, tous, modules, etats, evenements, aujourdhui, planning, depart, examen, ecartes],
+    [deborde, tous, modules, etats, evenements, aujourdhui, planning, depart, examen, ecartes],
   );
   // Le titre de l'étape de révision en cours, pour dire la raison des révisions (C-D13).
   const etapeDeRevision = useMemo(() => {
@@ -402,10 +411,10 @@ export function Heute() {
   const reussis = useRef(new Set<string>());
   const composer = (): EtatDeHeute => {
     reussis.current = new Set();
-    const composee = composerSeance(dues, etats, aujourdhui, { candidates, quota }, hasard);
+    const composee = composerSeance(dues, etats, aujourdhui, { candidates, quota, melees }, hasard);
     // Sans révision, `avecRevisions` n'est pas appelé : même séance, mêmes tirages (C-D11).
     const seance =
-      revisions.length === 0 ? composee : avecRevisions(composee, revisions, etats, hasard);
+      revisions.length === 0 ? composee : avecRevisions(composee, revisions, etats, hasard, melees);
     // Les révisions que la séance a retenues : celles qu'elle ajoute à la file composée.
     const avant = new Set(composee.file.map(({ id }) => id));
     const retenues = seance.file.filter(({ id }) => !avant.has(id)).map(({ id }) => id);
@@ -625,12 +634,12 @@ export function Heute() {
     </p>
   );
   // La journée sert à rattraper, et l'écran le dit en tête avant la première réponse du jour
-  // (M25-D3) : pas un jour libre ni un jour qui déborde, où aucune carte neuve ne vient, ni avant une
+  // (M25-D3) : pas un jour libre ni un jour qui déborde, où elle ne rattrape rien, ni avant une
   // série suivante, dont l'écran de fin vient de le dire. Le journal ne se relit qu'à une telle
   // étape, et hors d'une série entamée.
   const rattrapageEnTete =
     etapeARattraper &&
-    !enRattrapage &&
+    !deborde &&
     !jourLibre &&
     avantLePremierGeste &&
     reponduesLe(evenements, aujourdhui).size === 0;
@@ -885,11 +894,6 @@ export function Heute() {
     );
   }
 
-  const rattrapage =
-    reste > 0 && avantLePremierGeste && !jourLibre
-      ? joursDeRattrapage({ posables: tous, etats, aujourdhui, jours, reste, libre: joursLibres })
-      : undefined;
-
   // Une petite journée se propose avant la première réponse du jour, si la journée en compte plus.
   const courtePossible =
     !courte &&
@@ -941,19 +945,13 @@ export function Heute() {
         </p>
       )}
       {reste > 0 && !courte && !jourLibre && avantLePremierGeste && (
-        <p>
-          {[
-            formater(t.heute_portion, { n: reste }),
-            ...(rattrapage === undefined
-              ? []
-              : [
-                  rattrapage === 1
-                    ? t.heute_portion_tage_1
-                    : formater(t.heute_portion_tage_n, { n: rattrapage }),
-                ]),
-            t.heute_portion_pause,
-          ].join(' ')}
-        </p>
+        <JourneePleine
+          jours={jours}
+          reste={reste}
+          prevues={duJour}
+          enRetard={enRetard}
+          gardees={gardees}
+        />
       )}
       {rattrapageEnTete && <EffortDuCours jours={jours} reste={reste} prevues={duJour} />}
       <div class="controls">

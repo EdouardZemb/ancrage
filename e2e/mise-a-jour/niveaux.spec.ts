@@ -9,25 +9,23 @@
  *
  * Il tourne avec les tests des deux versions (`pnpm e2e:mise-a-jour`), sur ses comptes et ses bases.
  */
-import { randomBytes } from 'node:crypto';
-import { readFileSync } from 'node:fs';
-import path from 'node:path';
 import { expect, type Page } from '@playwright/test';
-import Database from 'better-sqlite3';
 import { formater, TEXTES_COURS } from '../../src/client/cours/textes-cours.js';
-import { creerIdEvenement } from '../../src/domaine/journal/evenement.js';
-import type { NiveauHaut } from '../../src/domaine/niveaux.js';
 import { TAILLE_DE_SEANCE } from '../../src/domaine/seances/heute.js';
 import { repondreALaTete } from '../aide-cours.js';
 import { test } from '../aide-csp.js';
 import { pageControlee, retourDuReseau } from '../aide-hors-ligne.js';
 import { barreDeReponseAuBas } from '../aide-mise-en-page.js';
-import { DOSSIER_DU_DEPOT, type VersionServie } from './aide-versions.js';
-import { compteNeufSurHeute, exempleRetouche } from './compte-neuf.js';
+import type { VersionServie } from './aide-versions.js';
+import {
+  compteNeufSurHeute,
+  exempleRetouche,
+  type Passee,
+  rangerDesReponsesPassees,
+} from './compte-neuf.js';
 
 type Langue = 'de' | 'fr';
 
-const COURS = 'kueche';
 const SCHMOREN = 'jhv7tnjb';
 const DUENSTEN = 'jdd4axcc';
 const POURQUOI = 'Warum wird ein zähes Stück Fleisch beim Schmoren zart?';
@@ -44,49 +42,12 @@ const POINTS_LONGS = [
   'bei ganz kleiner Hitze lange garen und selten umrühren',
 ];
 
-const JOUR_MS = 24 * 60 * 60 * 1000;
+/** Le journal des tests commence il y a deux mois. */
+const JOURS_DE_JOURNAL = 60;
 /** Les rendez-vous de Leitner d'une notion toujours sue, puis ceux de ses niveaux, en jours. */
 const RENDEZ_VOUS = [0, 1, 3, 7];
 const PREMIER_CAS = 15;
 const PREMIERE_EXPLICATION = 31;
-
-interface Passee {
-  unite: string;
-  jour: number;
-  niveau?: NiveauHaut;
-}
-
-/** Range au serveur des réponses justes d'il y a deux mois : la page les reçoit au rechargement. */
-function rangerDesReponsesPassees(base: string, passees: readonly Passee[]): void {
-  const cours = /^id: "(\w+)"/m.exec(
-    readFileSync(path.join(DOSSIER_DU_DEPOT, 'exemple-contenu', COURS, 'cours.yaml'), 'utf8'),
-  )?.[1];
-  const ouverte = new Database(base);
-  const { id: personne } = ouverte.prepare('SELECT id FROM personne').get() as { id: string };
-  const ranger = ouverte.prepare(
-    `INSERT INTO evenement (id, personne, cours, numero, unite, type, resultat, repondu_a, appareil, v, recu_a)
-     VALUES (?, ?, ?, ?, ?, 'reponse', ?, ?, 'e2e', 1, ?)`,
-  );
-  const depart = Date.now() - 60 * JOUR_MS;
-  [...passees]
-    .sort((a, b) => a.jour - b.jour)
-    .forEach(({ unite, jour, niveau }, rang) => {
-      const instant = depart + jour * JOUR_MS + rang * 1000;
-      const date = new Date(instant).toISOString();
-      const resultat = { juste: true, ...(niveau === undefined ? {} : { niveau }) };
-      ranger.run(
-        creerIdEvenement(instant, new Uint8Array(randomBytes(10))),
-        personne,
-        cours,
-        rang + 1,
-        unite,
-        JSON.stringify(resultat),
-        date.replace('Z', '+00:00'),
-        date,
-      );
-    });
-  ouverte.close();
-}
 
 const solide = (unite: string): Passee[] => RENDEZ_VOUS.map((jour) => ({ unite, jour }));
 
@@ -155,7 +116,7 @@ test.describe('les niveaux du cours d’exemple', () => {
     serveur = await compteNeufSurHeute(page, base, {
       exemple: exempleRetouche(test.info().outputPath('exemple'), [UNE_SEULE_NEUVE]),
     });
-    rangerDesReponsesPassees(base, [
+    rangerDesReponsesPassees(base, JOURS_DE_JOURNAL, [
       ...solide(DUENSTEN),
       ...solide(SCHMOREN),
       { unite: SCHMOREN, jour: PREMIER_CAS, niveau: 'discerner' },
@@ -236,7 +197,7 @@ for (const [langue, locale] of [
         langue,
         exemple: exempleAuxPointsLongs(test.info().outputPath('exemple'), langue),
       });
-      rangerDesReponsesPassees(base, [
+      rangerDesReponsesPassees(base, JOURS_DE_JOURNAL, [
         ...solide(SCHMOREN),
         { unite: SCHMOREN, jour: PREMIER_CAS, niveau: 'discerner' },
         { unite: SCHMOREN, jour: PREMIERE_EXPLICATION, niveau: 'expliquer' },

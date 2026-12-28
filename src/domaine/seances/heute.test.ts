@@ -382,6 +382,72 @@ it('compose_seance_ne_prend_pas_pour_neuve_une_carte_deja_repondue', () => {
   expect(ids(file)).toEqual([cartes[0].id]);
 });
 
+/** Une séance où `melees` des `candidates` premières cartes neuves sont de l'étape en cours (M25-D7). */
+function avecLEtape(dues: number, candidates: number, melees: number, graine = 1, quota = 99) {
+  const etats = duesEchelonnees(dues);
+  const cartes = lesPosables().filter((p) => p.genre === 'carte' && !etats.has(p.id));
+  const siennes = cartes.slice(0, candidates);
+  const deLEtape = new Set(ids(siennes.slice(0, melees)));
+  const { file } = composerSeance(
+    lesPosables(),
+    etats,
+    AUJOURDHUI,
+    { candidates: siennes, quota: Math.min(quota, siennes.length), melees: deLEtape },
+    hasardDeterministe(graine),
+  );
+  // Une lettre par place : une due, une carte de l'étape, une autre carte neuve.
+  const lettre = (id: string) => (etats.has(id) ? 'd' : deLEtape.has(id) ? 'e' : 'n');
+  const serie = ids(file).map(lettre).join('');
+  const nombre = (une: string) => serie.split(une).length - 1;
+  return { file, serie, dues: nombre('d'), etape: nombre('e'), autres: nombre('n') };
+}
+
+it('compose_seance_les_cartes_de_l_etape_ont_un_tiers_de_la_serie_quand_elle_est_pleine', () => {
+  // Trente dues pour vingt places : sept cartes de l'étape, et les treize plus anciennes dues.
+  const pleine = avecLEtape(30, 12, 9);
+  expect(pleine).toMatchObject({ dues: 13, etape: 7, autres: 0 });
+  const gardees = ids(pleine.file).filter((id) => duesEchelonnees(13).has(id));
+  expect(gardees).toHaveLength(13);
+  // Il en reste quatre à donner : les dues prennent les seize autres places.
+  expect(avecLEtape(30, 12, 4)).toMatchObject({ dues: 16, etape: 4, autres: 0 });
+});
+
+it('compose_seance_les_cartes_de_l_etape_prennent_aussi_les_places_que_les_dues_laissent', () => {
+  expect(avecLEtape(12, 14, 12)).toMatchObject({ dues: 12, etape: 8, autres: 0 });
+  // Treize dues laissent sept places : le tiers et la place qui reste se rejoignent.
+  expect(avecLEtape(13, 14, 12)).toMatchObject({ dues: 13, etape: 7, autres: 0 });
+  expect(avecLEtape(0, 14, 12)).toMatchObject({ dues: 0, etape: 12, autres: 2 });
+});
+
+it('compose_seance_les_cartes_de_l_etape_se_melent_aux_dues_les_autres_neuves_restent_en_fin', () => {
+  const places = new Set<number>();
+  for (let graine = 1; graine <= 20; graine++) {
+    const { serie } = avecLEtape(5, 9, 4, graine);
+    expect(serie.slice(9)).toBe('nnnnn');
+    places.add(serie.indexOf('e'));
+  }
+  // La première carte de l'étape n'attend pas la dernière due.
+  expect(places.has(0)).toBe(true);
+  expect(places.size).toBeGreaterThan(2);
+});
+
+it('compose_seance_le_quota_compte_les_cartes_de_l_etape', () => {
+  expect(avecLEtape(5, 9, 4, 1, 6)).toMatchObject({ dues: 5, etape: 4, autres: 2 });
+});
+
+it('compose_seance_les_cartes_de_l_etape_se_tirent_au_hasard', () => {
+  const tirages = new Set<string>();
+  for (let graine = 1; graine <= 10; graine++) {
+    const { file } = avecLEtape(30, 12, 12, graine);
+    tirages.add(
+      ids(file.filter((p) => !duesEchelonnees(30).has(p.id)))
+        .sort()
+        .join(),
+    );
+  }
+  expect(tirages.size).toBeGreaterThan(1);
+});
+
 it('compose_seance_ne_change_pas_les_entrees', () => {
   const etats = duesEchelonnees(25);
   const avant = ids(lesPosables());

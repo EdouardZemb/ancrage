@@ -62,13 +62,15 @@ it('heute_dit_avant_la_premiere_reponse_que_la_journee_sert_a_rattraper', () => 
 });
 
 it('heute_dit_ce_qui_restera_a_l_ouverture_suivante', () => {
-  // Le temps choisi ne laisse aucune place aux cartes neuves : les vingt manqueront.
+  // Sept places par jour, révisions comprises (M25-D5). Aujourd'hui, les cinq dues en laissent deux ;
+  // demain, six cartes neuves ; puis les premières reviennent, à deux jours, et il en reste cinq
+  // places, puis une. Quatorze des vingt passent.
   const contexte = aLEtape(5);
-  contexte.preferences = { ...contexte.preferences, rythme: { but: 'cours', temps: 0 } };
+  contexte.preferences = { ...contexte.preferences, rythme: { but: 'cours', temps: 1 } };
   rendreDansLeCours(<Heute />, contexte);
-  expect(page()).toContain(compte(5, 0));
+  expect(page()).toContain(compte(5, 2));
   expect(page()).toContain(
-    `${ligne(5, 20)} Mit 0 Min. pro Tag fehlen dir dann voraussichtlich noch etwa 20.`,
+    `${ligne(5, 20)} Mit 1 Min. pro Tag fehlen dir dann voraussichtlich noch etwa 6.`,
   );
 });
 

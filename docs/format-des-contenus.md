@@ -297,7 +297,8 @@ Karteikarten, chaque sens d'une carte compte pour une.
   qu'il n'est pas connu, à 8 secondes par élément. Au départ, sans choix, c'est la journée habituelle : la
   portion du jour, ou 30 minutes si elle tient en moins. Les éléments répondus aujourd'hui
   et ceux qui restent dus y prennent leur place d'abord ; les cartes neuves ont le reste, l'étape en
-  cours avant le rattrapage. Aucune révision n'est retirée.
+  cours avant le rattrapage. Si le cours a une date d'examen, un jour où tout ne tient pas garde une
+  part aux cartes de l'étape : voir « La part de l'étape en cours ».
 - **Sans étape en cours**, ou si elle n'a pas de carte, une seule part : tout ce qui est ouvert, avec
   l'horizon pour fin, au plus `nouvelles_par_seance` moins les cartes du cours découvertes
   aujourd'hui, sauf dans le cas qui suit.
@@ -310,14 +311,15 @@ Karteikarten, chaque sens d'une carte compte pour une.
   (`memoire.examen`) vienne après cette ouverture. Sans date d'examen, ou avec un examen qui tombe
   ce jour-là ou avant, comme sous une dernière étape ou avant la première, le plafond reste.
 
-Sans planning, `nouvelles_par_seance` reste le plafond du jour, et le temps borne aussi. Une séance
-compte 20 places, les dues d'abord ; tant qu'il reste des cartes neuves pour aujourd'hui, la fin d'une
-séance propose la suivante. « Peu de temps aujourd'hui » borne la journée à une séance.
+Sans planning, `nouvelles_par_seance` reste le plafond du jour, et le temps borne aussi les cartes
+neuves. Une séance compte 20 places, les dues d'abord ; tant qu'il reste des cartes neuves pour
+aujourd'hui, la fin d'une séance propose la suivante. « Peu de temps aujourd'hui » borne la journée à
+une séance.
 
 **La portion du jour** (M20), avec ou sans planning. Quand ce qui était dû ce matin dépasse
 l'habitude de la personne (un jour actif bien rempli de ses 21 derniers) de plus d'un quart, et 20
 éléments, « Heute » n'en pose que cette portion, les plus anciennes échéances d'abord, sans carte
-neuve ni révision d'étape. La portion faite, la journée est finie ; un bouton continue avec le reste.
+neuve, sauf celles de « La part de l'étape en cours », ni révision d'étape. La portion faite, la journée est finie ; un bouton continue avec le reste.
 Dans un cours tout en FSRS (`algorithme: "fsrs"`) qui a un planning et une date d'examen, la portion
 prend les plus fragiles d'abord (lot M25) : les éléments dont la réussite prévue est la plus basse,
 c'est-à-dire le plus de jours depuis la dernière réponse que la mémoire a reçue, pour la stabilité
@@ -325,6 +327,23 @@ qu'elle leur donne. Une carte solide que la dernière révision d'avant l'examen
 revenir tôt passe ainsi après une carte fragile. Un cours `par-chapitre` garde l'ordre des échéances
 pour toute sa portion. « Peu de temps aujourd'hui » prend, dans la portion, les plus anciennes
 échéances.
+
+**La part de l'étape en cours** (lot M25), dans un cours qui a un planning et une date d'examen
+(`memoire.examen`). La journée y a une taille : le temps choisi, révisions comprises ; sans choix, la
+journée habituelle, ramenée à la portion quand ce qui était dû ce matin la dépasse. Les cartes neuves
+de l'étape, à leur rythme du jour, en gardent une part : un tiers des places au plus. Quand les
+révisions du matin et cette part dépassent la taille, « Heute » pose la part et les révisions qui
+tiennent à côté, sans rattrapage ni révision d'étape ; les autres révisions restent dues et viennent
+les jours suivants, ou tout de suite par le bouton qui continue. L'écran dit combien attendent, et
+pourquoi : un retard, le temps choisi, ou une journée plus chargée que d'habitude. Les sept jours à
+venir comptent de même : un soir où rien n'attend, ils n'ont que les échéances connues, même si le
+temps choisi est plus court que l'habitude ; tant que des révisions attendent, ils comptent au moins
+un jour habituel, et peuvent alors rester pleins sans qu'une durée se dise. Chaque séance de 20
+prend sept de ces cartes au plus, mêlées aux révisions, et davantage quand il n'y a plus assez de
+révisions pour les autres places. Une petite journée et un jour libre ne gardent rien. Sans date
+d'examen, ou sans planning, rien de cela ne joue : le temps ne borne que les cartes neuves, qui
+viennent après les révisions, et un jour de portion n'en a aucune.
+
 Rien n'est à écrire dans le manifeste, et rien n'est gardé : tout se tire du journal. Avec un planning,
 l'écran de fin et Fortschritt disent aussi combien de cartes neuves par jour il faut pour avoir vu
 l'étape en cours avant la suivante, et combien manqueront si le temps choisi n'y suffit pas. À une
@@ -429,7 +448,8 @@ une étape `revision` les reçoit dès la version qui les livre, sans changer so
   et dans une étape les plus fragiles d'abord (la boîte croissante, puis l'échéance). Le nombre du
   jour est 20 moins les éléments déjà répondus aujourd'hui, jamais négatif ; la séance n'en prend
   que ce que ses 20 places laissent après les dues et les cartes neuves du jour, qui passent avant
-  elles. Les cartes neuves gardent leur rythme et restent en fin de file.
+  elles. Les cartes neuves gardent leur rythme et restent en fin de file, sauf celles de « La part de
+  l'étape en cours », mêlées au reste.
 - **Ce que c'est** : une réponse comme une autre, sous le mode de son geste : juste, elle compte
   comme toute réponse juste (en Leitner, la boîte monte et repart de l'intervalle de la nouvelle
   boîte ; en FSRS, la stabilité croît, d'autant moins que l'élément est frais), et ce gain reste au

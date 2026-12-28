@@ -1,7 +1,7 @@
 /*
- * Un journal qui porte déjà des semaines de réponses inventées, pour les parcours qui veulent une notion
- * solide sur un compte neuf (lots N3 et N4) : elles se rangent dans la base du serveur, et la page les
- * reçoit au rechargement.
+ * Un journal qui porte déjà des jours ou des semaines de réponses inventées, pour les parcours qui
+ * veulent, sur un compte neuf, une notion solide (lots N3 et N4) ou un jour chargé (lot M25) : elles se
+ * rangent dans la base du serveur, et la page les reçoit au rechargement.
  */
 import { randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -24,8 +24,15 @@ export interface Passee {
   niveau?: NiveauHaut;
 }
 
-/** Range au serveur des réponses justes d'il y a deux mois : la page les reçoit au rechargement. */
-export function rangerDesReponsesPassees(base: string, passees: readonly Passee[]): void {
+/**
+ * Range au serveur des réponses justes, la première il y a `depuis` jours, deux mois si rien n'est dit :
+ * la page les reçoit au rechargement.
+ */
+export function rangerDesReponsesPassees(
+  base: string,
+  passees: readonly Passee[],
+  depuis = 60,
+): void {
   const cours = /^id: "(\w+)"/m.exec(
     readFileSync(path.join(DOSSIER_DU_DEPOT, 'exemple-contenu', COURS, 'cours.yaml'), 'utf8'),
   )?.[1];
@@ -35,7 +42,7 @@ export function rangerDesReponsesPassees(base: string, passees: readonly Passee[
     `INSERT INTO evenement (id, personne, cours, numero, unite, type, resultat, repondu_a, appareil, v, recu_a)
      VALUES (?, ?, ?, ?, ?, 'reponse', ?, ?, 'e2e', 1, ?)`,
   );
-  const depart = Date.now() - 60 * JOUR_MS;
+  const depart = Date.now() - depuis * JOUR_MS;
   [...passees]
     .sort((a, b) => a.jour - b.jour)
     .forEach(({ unite, jour, niveau }, rang) => {

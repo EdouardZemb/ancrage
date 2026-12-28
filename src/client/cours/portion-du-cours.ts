@@ -1,28 +1,40 @@
 import { useMemo } from 'preact/hooks';
+import { etatDe } from '../../domaine/progression/etat.js';
+import { unitesDuChoix } from '../../domaine/seances/cartes.js';
 import {
   type NeuvesDuJour,
   type Posable,
   posablesDuCours,
   TAILLE_DE_SEANCE,
 } from '../../domaine/seances/heute.js';
-import { neuvesDuJour } from '../../domaine/seances/neuves.js';
+import { gardeUnePart, journeeDuMatin } from '../../domaine/seances/journee.js';
+import { neuvesDuJour, rythmeDeLEtape, unitesDeLEtape } from '../../domaine/seances/neuves.js';
 import {
   capaciteDuJour,
   capaciteHabituelle,
   type JourActif,
   joursActifs,
+  matinDuJour,
   plafondDuJour,
   portionDuJour,
   secondesParElement,
+  tailleDuJour,
 } from '../../domaine/seances/portion.js';
 import { useCours } from './contexte-cours.js';
 import { memoiresDuCours, ordonnanceurDuCours } from './ordonnanceur-du-cours.js';
-import { usePlanningDuCours } from './planning-du-cours.js';
+import { usePlanningLu } from './planning-du-cours.js';
 
 export interface PortionDuCours {
   jours: readonly JourActif[];
-  /** Absente quand tout ce qui était dû ce matin tient dans la journée. */
+  /**
+   * Ce que la journée pose de ce qui est dû ; absente quand tout ce qui était dû ce matin y tient. Une
+   * carte de l'étape en cours, découverte et manquée aujourd'hui, y est : la journée la reprend.
+   */
   portion: ReadonlySet<string> | undefined;
+  /** Le nombre de cartes neuves de l'étape en cours que garde un jour de portion (M25-D5). */
+  gardees: number;
+  /** Ce qui était dû ce matin dépasse l'habitude de la personne (M20-D2). */
+  enRetard: boolean;
   /** Le nombre d'éléments qui tiennent aujourd'hui dans le temps choisi (M22-D4). */
   capacite: number;
   /** La personne a peu de temps aujourd'hui : la journée tient en une séance (M22-D6). */
@@ -33,36 +45,65 @@ export interface PortionDuCours {
 
 /**
  * Les jours actifs de la personne et la portion du jour (M20, M22), que « Heute » et « Fortschritt »
- * se partagent. Une petite journée est la même portion, au plafond d'une séance : ses plus anciennes
- * échéances (M22-D6). Qui la finit puis continue ne retrouve que le reste de la portion.
+ * se partagent. Une petite journée est la même portion, au plafond d'une séance et sans carte gardée :
+ * ses plus anciennes échéances (M22-D6). Qui la finit puis continue ne retrouve que le reste de la
+ * portion.
  *
- * Là où le lot M25 joue, dans un cours qui a un planning et une date d'examen, la portion d'un cours
- * tout en FSRS prend les plus fragiles d'abord (M25-D6). Ailleurs, les plus anciennes échéances,
- * comme avant.
+ * Là où le lot M25 joue, dans un cours qui a un planning et une date d'examen (`gardeUnePart`), la
+ * journée a une taille, que borne le temps choisi, et l'étape en cours y garde une part pour ses
+ * cartes neuves (M25-D4, M25-D5) ; la portion d'un cours tout en FSRS prend les plus fragiles d'abord
+ * (M25-D6). Ailleurs, et un jour libre, la portion de M20 ; ailleurs, les plus anciennes échéances.
  */
 export function usePortionDuCours(): PortionDuCours {
-  const { cours, etats, evenements, aujourdhui, useEtatDOnglet } = useCours();
+  const { cours, etats, evenements, aujourdhui, preferences, joursLibres, useEtatDOnglet } =
+    useCours();
   const [jourCourt, setJourCourt] = useEtatDOnglet<string | null>('heute/courte', () => null);
   const courte = jourCourt === aujourdhui;
   const ordonnanceur = useMemo(() => ordonnanceurDuCours(cours), [cours]);
   const memoiresDuTout = useMemo(() => memoiresDuCours(cours), [cours]);
-  const { planning, examen } = usePlanningDuCours();
-  const leLotJoue = planning !== undefined && examen !== undefined;
-  const memoires = leLotJoue ? memoiresDuTout : undefined;
+  const lu = usePlanningLu();
+  const memoires = gardeUnePart(lu) ? memoiresDuTout : undefined;
+  const { sens } = preferences.cartes;
+  const { temps } = preferences.rythme;
   const jours = useMemo(() => joursActifs(evenements, aujourdhui), [evenements, aujourdhui]);
   const { capacite } = useTempsChoisi(jours);
-  const portion = useMemo(() => {
-    // Les posables entiers : un rebelle écarté pour aujourd'hui était dû ce matin comme les autres.
-    const posables = posablesDuCours(cours);
-    const journal = { etats, evenements, aujourdhui };
-    const entiere = portionDuJour(posables, journal, ordonnanceur, plafondDuJour(jours), memoires);
-    if (!courte) return entiere;
-    const siens = entiere === undefined ? posables : posables.filter(({ id }) => entiere.has(id));
-    return portionDuJour(siens, journal, ordonnanceur, TAILLE_DE_SEANCE) ?? entiere;
-  }, [cours, etats, evenements, aujourdhui, ordonnanceur, jours, courte, memoires]);
+  const posables = useMemo(() => posablesDuCours(cours), [cours]);
+  // Les posables entiers : un rebelle écarté pour aujourd'hui était dû ce matin comme les autres.
+  const matin = useMemo(
+    () => matinDuJour(posables, { etats, evenements, aujourdhui }, ordonnanceur),
+    [posables, etats, evenements, aujourdhui, ordonnanceur],
+  );
+  const taille = useMemo(
+    () => tailleDuJour(jours, temps, joursLibres(aujourdhui) ? undefined : lu),
+    [jours, temps, joursLibres, aujourdhui, lu],
+  );
+  const { portion, gardees } = useMemo(() => {
+    const unites = unitesDuChoix(cours, 'tous', sens);
+    const neuveCeMatin = ({ id }: { id: string }) => etatDe(matin.etats, id).boite === 0;
+    const partage = lu && unitesDeLEtape(unites, lu, aujourdhui);
+    const rythme =
+      lu && partage ? rythmeDeLEtape(partage, neuveCeMatin, aujourdhui, lu, joursLibres) : 0;
+    const journee = journeeDuMatin(matin.dues.length, rythme, taille);
+    const journal = { evenements, aujourdhui };
+    const entiere = portionDuJour(matin, journal, journee.revisions, memoires);
+    if (courte) {
+      const siennes =
+        entiere === undefined ? matin.dues : matin.dues.filter(({ id }) => entiere.has(id));
+      const petite = portionDuJour({ ...matin, dues: siennes }, journal, TAILLE_DE_SEANCE);
+      return { portion: petite ?? entiere, gardees: 0 };
+    }
+    if (entiere === undefined || partage === undefined || journee.gardees === 0) {
+      return { portion: entiere, gardees: 0 };
+    }
+    // Les cartes de l'étape vues pour la première fois aujourd'hui sont de la journée, elles aussi.
+    const siennes = partage.deLEtape.filter(neuveCeMatin).map(({ id }) => id);
+    return { portion: new Set([...entiere, ...siennes]), gardees: journee.gardees };
+  }, [cours, evenements, aujourdhui, joursLibres, lu, sens, matin, taille, courte, memoires]);
   return {
     jours,
     portion,
+    gardees,
+    enRetard: matin.dues.length > plafondDuJour(jours),
     capacite: courte ? TAILLE_DE_SEANCE : capacite,
     courte,
     choisirCourte: (oui) => setJourCourt(oui ? aujourdhui : null),
@@ -88,41 +129,39 @@ export function useTempsChoisi(jours: readonly JourActif[]): {
 }
 
 /**
- * Les cartes neuves du jour (M22) : aucune tant que le retard n'est pas rattrapé (M20-D4). Le compte
- * relit le journal : il ne se refait que si le journal, le jour, le cours ou un choix changent.
+ * Les cartes neuves du jour (M22). Tant qu'un jour de portion n'a pas tout rattrapé, `gardees` dit ce
+ * qu'il en garde à l'étape en cours, et rien d'autre ne vient (M20-D4, M25-D5) ; sans elle, un jour où
+ * tout tient. Le compte relit le journal : il ne se refait que si le journal, le jour, le cours ou un
+ * choix changent.
  */
 export function useNeuvesDuCours(
   posables: readonly Posable[],
   capacite: number,
-  enRattrapage: boolean,
+  gardees: number | undefined,
 ): NeuvesDuJour {
   const { cours, etats, evenements, aujourdhui, preferences, joursLibres } = useCours();
-  const { planning, depart, examen } = usePlanningDuCours();
+  const lu = usePlanningLu();
   const { chapitre, sens } = preferences.cartes;
   const { but } = preferences.rythme;
   return useMemo(
     () =>
-      enRattrapage
-        ? { candidates: [], quota: 0, aCote: 0 }
-        : neuvesDuJour(
-            cours,
-            posables,
-            { etats, evenements, aujourdhui, libre: joursLibres },
-            { chapitre, sens },
-            { but, capacite },
-            planning === undefined ? undefined : { planning, depart, examen },
-          ),
+      neuvesDuJour(
+        cours,
+        posables,
+        { etats, evenements, aujourdhui, libre: joursLibres },
+        { chapitre, sens },
+        { but, capacite, gardees },
+        lu,
+      ),
     [
-      enRattrapage,
+      gardees,
       cours,
       posables,
       etats,
       evenements,
       aujourdhui,
       joursLibres,
-      planning,
-      depart,
-      examen,
+      lu,
       chapitre,
       sens,
       but,

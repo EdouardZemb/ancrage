@@ -3,9 +3,16 @@ import type { Planning } from '../contenu/modele.js';
 import { CHAPITRE_1, CHAPITRE_2 } from '../cours/cours.fixture.js';
 import { pretestDeTest, reponseDeTest } from '../evenements.fixture.js';
 import type { Evenement } from '../journal/evenement.js';
+import { ajouterJours } from '../journal/temps.js';
 import { etatsDesUnites } from '../progression/etat.js';
 import { posablesDuCours } from './heute.js';
-import { type But, neuvesDuJour } from './neuves.js';
+import {
+  type But,
+  neuvesDuJour,
+  partageParEtape,
+  rythmeDeLEtape,
+  unitesDeLEtape,
+} from './neuves.js';
 import { datees, etape, leCours, SEMAINES } from './rythme.fixture.js';
 import { horizonDuRythme, unitesDuPlanning } from './rythme.js';
 
@@ -19,6 +26,7 @@ interface Reglages {
   plafond?: number;
   but?: But;
   capacite?: number;
+  gardees?: number;
   libre?: (jour: string) => boolean;
 }
 
@@ -27,7 +35,7 @@ function neuves(
   evenements: Evenement[],
   choix: { chapitre: string | 'tous'; sens: 'mix' | 'direct' | 'inverse' },
   planning?: { planning: Planning; depart: string; examen?: string },
-  { plafond = 15, but = 'cours', capacite = 1000, libre }: Reglages = {},
+  { plafond = 15, but = 'cours', capacite = 1000, gardees, libre }: Reglages = {},
 ) {
   const cours = leCours(plafond);
   const etats = etatsDesUnites(evenements, cours.cours.leitner);
@@ -36,10 +44,26 @@ function neuves(
     posablesDuCours(cours),
     { etats, evenements, aujourdhui: AUJOURDHUI, libre },
     choix,
-    { but, capacite },
+    { but, capacite, gardees },
     planning === undefined ? undefined : { examen: undefined, ...planning },
   );
   return { ids: resultat.candidates.map(({ id }) => id), quota: resultat.quota };
+}
+
+/** Celles que la séance mêle à ses révisions : les cartes neuves de l'étape en cours (M25-D7). */
+function melees(lu: { planning: Planning; depart: string; examen?: string } | undefined, but: But) {
+  const cours = leCours();
+  const journal = { etats: new Map(), evenements: [], aujourdhui: AUJOURDHUI };
+  const complet = lu && { examen: undefined, ...lu };
+  const rendu = neuvesDuJour(
+    cours,
+    posablesDuCours(cours),
+    journal,
+    TOUS,
+    { but, capacite: 1000 },
+    complet,
+  );
+  return [...rendu.melees];
 }
 
 /** Les cartes neuves que le but laisse de côté. */
@@ -204,6 +228,120 @@ it('neuves_du_jour_rattraper_l_etape_d_abord_puis_le_retard_jusqu_a_l_examen', (
   // Chaque part compte ses découvertes du jour : l'étape a eu les siennes, pas le retard.
   const vues = [1, 2].map((n) => reponseDeTest(n, `c200000${n}`, true, A_10H));
   expect(rattraper(undefined, {}, vues)).toEqual(['c1000001', 'c1000002', 'c1000003']);
+});
+
+/** Les mêmes étapes, avec une date d'examen : une part de la journée se garde à l'étape (M25-D2). */
+const AVEC_EXAMEN = { ...DEUX_ETAPES, examen: '2026-11-01' };
+
+it('neuves_du_jour_qui_deborde_la_part_gardee_a_l_etape_et_rien_d_autre', () => {
+  // La journée est pleine : la part gardée vient quand même, sans le retard du but « rattrapage ».
+  const deborde = (gardees: number, vues: Evenement[] = [], lu = AVEC_EXAMEN) =>
+    neuves(vues, TOUS, lu, { but: 'rattrapage', capacite: 0, gardees });
+  expect(deborde(2)).toEqual({ quota: 2, ids: ['c2000001', 'c2000002'] });
+  expect(deborde(0)).toEqual({ quota: 0, ids: [] });
+  // Comptée du matin : une carte de l'étape découverte aujourd'hui en fait partie, une autre non.
+  const une = [reponseDeTest(1, 'c2000001', true, A_10H)];
+  expect(deborde(2, une).ids).toEqual(['c2000002']);
+  expect(deborde(2, [reponseDeTest(1, 'c1000001', true, A_10H)]).quota).toBe(2);
+  // Plus de découvertes que la part, dans un autre onglet : rien de plus, et jamais un compte négatif.
+  const trois = [1, 2, 3].map((n) => reponseDeTest(n, `c200000${n}`, true, A_10H));
+  expect(deborde(2, trois)).toEqual({ quota: 0, ids: [] });
+  // Un jour libre ne donne rien.
+  const libre = (jour: string) => jour === AUJOURDHUI;
+  expect(neuves([], TOUS, AVEC_EXAMEN, { gardees: 2, libre }).quota).toBe(0);
+});
+
+it('neuves_du_jour_qui_deborde_rien_ne_se_dit_a_cote', () => {
+  const cours = leCours();
+  const journal = { etats: new Map(), evenements: [], aujourdhui: AUJOURDHUI };
+  const choisi = { but: 'cours', capacite: 1000, gardees: 2 } as const;
+  const posables = posablesDuCours(cours);
+  expect(neuvesDuJour(cours, posables, journal, TOUS, choisi, AVEC_EXAMEN)).toMatchObject({
+    quota: 2,
+    aCote: 0,
+  });
+});
+
+it('neuves_du_jour_qui_deborde_sans_planning_aucune', () => {
+  expect(neuves([], TOUS, undefined, { gardees: 0 })).toEqual({ quota: 0, ids: [] });
+});
+
+it('neuves_du_jour_celles_de_l_etape_se_melent_la_ou_une_part_se_garde', () => {
+  expect(melees(AVEC_EXAMEN, 'cours')).toEqual(['c2000001', 'c2000002']);
+  // Le rattrapage reste en fin de file.
+  expect(melees(AVEC_EXAMEN, 'rattrapage')).toEqual(['c2000001', 'c2000002']);
+  // Une étape sans carte rattrape : rien ne s'y mêle.
+  expect(melees(SANS_CARTE, 'cours')).toEqual([]);
+  // Sans date d'examen, ou sans planning : comme avant.
+  expect(melees(DEUX_ETAPES, 'cours')).toEqual([]);
+  expect(melees(undefined, 'cours')).toEqual([]);
+});
+
+it('neuves_du_jour_celles_de_l_etape_tiennent_dans_la_place', () => {
+  // Une place : une carte de l'étape, et le compte de celles qui se mêlent la suit.
+  const cours = leCours();
+  const journal = { etats: new Map(), evenements: [], aujourdhui: AUJOURDHUI };
+  const choisi = { but: 'rattrapage', capacite: 1 } as const;
+  const posables = posablesDuCours(cours);
+  const rendu = neuvesDuJour(cours, posables, journal, TOUS, choisi, AVEC_EXAMEN);
+  expect(rendu.candidates.map(({ id }) => id)).toEqual(['c2000001']);
+  expect([...rendu.melees]).toEqual(['c2000001']);
+});
+
+it('rythme_de_l_etape_compte_du_matin', () => {
+  const rythme = (
+    lu: { planning: Planning; depart: string; examen: string | undefined },
+    vues: string[] = [],
+    libre: (jour: string) => boolean = () => false,
+  ) => {
+    const neuve = ({ id }: { id: string }) => !vues.includes(id);
+    const partage = unitesDeLEtape(leCours().unites, lu, AUJOURDHUI);
+    return rythmeDeLEtape(partage, neuve, AUJOURDHUI, lu, libre);
+  };
+  // Dix cartes sur six jours ; cinq, une fois cinq vues ; cinq jours, si demain est libre.
+  expect(rythme(AVEC_EXAMEN)).toBe(2);
+  expect(
+    rythme(
+      AVEC_EXAMEN,
+      [1, 2, 3, 4, 5].map((n) => `c200000${n}`),
+    ),
+  ).toBe(1);
+  // Quatre jours libres : dix cartes sur deux jours.
+  expect(rythme(AVEC_EXAMEN, [], (jour) => jour > '2026-10-18')).toBe(5);
+  // Une étape sans carte, ou aucune étape en cours : rien à garder.
+  expect(rythme(SANS_CARTE)).toBe(0);
+  expect(rythme({ ...AVEC_EXAMEN, planning: datees(['2026-10-20', [CHAPITRE_1]]) })).toBe(0);
+});
+
+it('partage_par_etape_celui_de_chaque_jour_calcule_une_fois_par_etape', () => {
+  // Deux ouvertures à venir, puis la dernière étape, finie le septième jour.
+  const planning = datees(
+    ['2026-10-10', [CHAPITRE_1]],
+    ['2026-10-20', ['sc000001']],
+    ['2026-10-24', [CHAPITRE_2]],
+  );
+  const lu = { planning, depart: '2026-10-10', examen: '2026-12-01' };
+  let lectures = 0;
+  const unites = leCours().unites.map(({ id, module, sens }) => ({
+    id,
+    sens,
+    get module() {
+      lectures++;
+      return module;
+    },
+  }));
+  const partageDu = partageParEtape(unites, lu);
+  const jours = Array.from({ length: 20 }, (_, n) => ajouterJours(AUJOURDHUI, n));
+  const partages = jours.map(partageDu);
+  const lues = lectures;
+  expect(partages).toEqual(jours.map((jour) => unitesDeLEtape(unites, lu, jour)));
+  // Quatre partages : chacune des trois étapes, et après la dernière.
+  expect(new Set(partages).size).toBe(4);
+  // Vingt jours de plus ne relisent aucune unité.
+  lectures = 0;
+  jours.map(partageDu);
+  expect(lectures).toBe(0);
+  expect(lues).toBeGreaterThan(0);
 });
 
 it('neuves_du_jour_une_etape_sans_carte_garde_la_regle_d_avant', () => {

@@ -34,7 +34,9 @@ const SUFFIXE = ' mit ausgedachtem Zusatznamen';
 
 /**
  * Copie le cours d'exemple dans `dossier`, son premier schéma rendu haut, et chacun de ses noms
- * allongé d'un suffixe inventé. Les remplacements doivent avoir lieu.
+ * allongé d'un suffixe inventé. Sans date d'examen : « Heute » y pose ce qui est dû avant les cartes
+ * neuves, qui sinon s'y mêlent (M25-D7), et le repère manqué y vient en premier. Les remplacements
+ * doivent avoir lieu.
  */
 function exempleAuSchemaHaut(dossier: string): string {
   cpSync(path.join(DOSSIER_DU_DEPOT, 'exemple-contenu'), dossier, { recursive: true });
@@ -50,6 +52,11 @@ function exempleAuSchemaHaut(dossier: string): string {
   const allonge = yaml.replace(/^( {4}terme: "[^"\n]*)"$/gm, `$1${SUFFIXE}"`);
   if (allonge === yaml) throw new Error('les noms du schéma de l’exemple ont changé');
   writeFileSync(schema, allonge);
+  const manifeste = path.join(dossier, 'kueche', 'cours.yaml');
+  const cours = readFileSync(manifeste, 'utf8');
+  const sansExamen = cours.replace(/^ {2}examen: "[^"\n]*"\n/m, '');
+  if (sansExamen === cours) throw new Error('la date d’examen de l’exemple n’a pas été trouvée');
+  writeFileSync(manifeste, sansExamen);
   return dossier;
 }
 

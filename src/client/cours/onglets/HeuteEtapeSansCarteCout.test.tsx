@@ -34,9 +34,14 @@ const A_L_ETAPE = {
   memoire: { algorithme: 'fsrs', retention: 0.9, examen: '2026-12-01' },
 };
 
-it('la_prevision_ne_se_refait_pas_pendant_une_serie', () => {
-  rendreDansUnCoursVivant(<Heute />, contexteVu(5, A_L_ETAPE));
-  expect(document.body.textContent).toContain('aufzuholen');
+it.each([
+  // La ligne du rattrapage, puis celle d'un jour qui déborde, vingt-trois dues pour vingt places.
+  { vues: 5, dit: 'aufzuholen' },
+  { vues: 23, dit: 'angestaut' },
+])('la_prevision_ne_se_refait_pas_pendant_une_serie_$dit', ({ vues, dit }) => {
+  vi.mocked(prevision).mockClear();
+  rendreDansUnCoursVivant(<Heute />, contexteVu(vues, A_L_ETAPE));
+  expect(document.body.textContent).toContain(dit);
   // La ligne est là : la prévision a servi.
   expect(prevision).toHaveBeenCalled();
   const previsions = vi.mocked(prevision).mock.calls.length;

@@ -18,14 +18,16 @@ import {
   type JourActif,
   prevision,
   secondesParElement,
+  tailleDuJour,
 } from '../../../domaine/seances/portion.js';
 import { useCours } from '../contexte-cours.js';
-import { usePlanningDuCours } from '../planning-du-cours.js';
+import { usePlanningLu } from '../planning-du-cours.js';
 import { useTempsChoisi } from '../portion-du-cours.js';
 import { premierRetourDuCours } from '../premier-retour.js';
 import { formater, formatsDuCours } from '../textes-cours.js';
 
-interface Journee {
+/** Ce que la prévision lit de l'écran qui la montre. */
+export interface Journee {
   /** Les derniers jours actifs, dont l'habitude et le rythme se tirent. */
   jours: readonly JourActif[];
   /** Ce qui est dû aujourd'hui et ne sera pas fait aujourd'hui. */
@@ -34,23 +36,29 @@ interface Journee {
   prevues: readonly Posable[];
 }
 
-/** Les sept jours à venir, et l'effort pour l'étape en cours avec ce qui y manquera. */
-function usePrevision({ jours, reste, prevues }: Journee) {
+/** Les sept jours à venir, la durée du rattrapage, et l'effort pour l'étape en cours. */
+export function usePrevision({ jours, reste, prevues }: Journee) {
   const { cours, etats, evenements, aujourdhui, preferences, joursLibres: libre } = useCours();
-  const { planning, depart, examen } = usePlanningDuCours();
+  const lu = usePlanningLu();
   const { chapitre, sens } = preferences.cartes;
-  const lu = useMemo(
-    () => (planning === undefined ? undefined : { planning, depart, examen }),
-    [planning, depart, examen],
-  );
   const { capacite } = useTempsChoisi(jours);
-  const { but } = preferences.rythme;
+  const { but, temps } = preferences.rythme;
+  const taille = useMemo(() => tailleDuJour(jours, temps, lu), [jours, temps, lu]);
   // Le premier retour des cartes neuves prévues, compté par la prévision (U1-D6).
   const premierRetour = useMemo(() => premierRetourDuCours(cours, aujourdhui), [cours, aujourdhui]);
-  const { jours: vient, manquent } = useMemo(
+  const vient = useMemo(
     () =>
       prevision(
-        { posables: posablesDuCours(cours), etats, aujourdhui, jours, reste, libre, premierRetour },
+        {
+          posables: posablesDuCours(cours),
+          etats,
+          aujourdhui,
+          jours,
+          reste,
+          taille,
+          libre,
+          premierRetour,
+        },
         cours,
         { chapitre, sens },
         { but, capacite, prevues: new Set(prevues.map(({ id }) => id)) },
@@ -62,6 +70,7 @@ function usePrevision({ jours, reste, prevues }: Journee) {
       aujourdhui,
       jours,
       reste,
+      taille,
       libre,
       premierRetour,
       chapitre,
@@ -79,7 +88,7 @@ function usePrevision({ jours, reste, prevues }: Journee) {
         : effortDuJour(cours, { etats, evenements, aujourdhui, libre }, sens, lu),
     [cours, etats, evenements, aujourdhui, libre, sens, lu],
   );
-  return { vient, effort, manquent };
+  return { ...vient, effort };
 }
 
 /**
@@ -88,14 +97,13 @@ function usePrevision({ jours, reste, prevues }: Journee) {
  */
 export function useEtapeARattraper(): boolean {
   const { cours, aujourdhui, preferences } = useCours();
-  const { planning, depart, examen } = usePlanningDuCours();
+  const lu = usePlanningLu();
   const { sens } = preferences.cartes;
   return useMemo(
     () =>
-      planning !== undefined &&
-      unitesDeLEtape(unitesDuChoix(cours, 'tous', sens), { planning, depart, examen }, aujourdhui)
-        .aRattraper,
-    [cours, sens, planning, depart, examen, aujourdhui],
+      lu !== undefined &&
+      unitesDeLEtape(unitesDuChoix(cours, 'tous', sens), lu, aujourdhui).aRattraper,
+    [cours, sens, lu, aujourdhui],
   );
 }
 
@@ -146,7 +154,7 @@ export function CeQuiVient({ titre: Titre = 'h3', ...journee }: Journee & { titr
   const { cours, t } = useCours();
   const { jours } = journee;
   const f = formatsDuCours(cours.cours.langue);
-  const { vient, effort, manquent } = usePrevision(journee);
+  const { jours: vient, effort, manquent } = usePrevision(journee);
   const secondes = useMemo(() => secondesParElement(jours), [jours]);
 
   const [demain] = vient;

@@ -24,6 +24,8 @@ dans `src/domaine/seances/neuves.ts`, `rythme.ts` et `portion.ts`.
   au rythme de la personne (M20-D7), sinon à 8 secondes par élément, et l'écran le dit. Les éléments
   répondus aujourd'hui et ceux qui restent dus prennent leur place d'abord ; les cartes neuves ont le
   reste. Aucune révision n'est retirée.
+  Revue par M25-D4 et M25-D5 (lot M25) : dans un cours qui a un planning et une date d'examen, le temps
+  choisi borne aussi les révisions, et l'étape en cours garde une part du jour.
 - **M22-D5. Ce qui manquera** se calcule jour après jour jusqu'à l'étape suivante, avec la même fonction
   que « Heute » et les sept jours : ce que l'écran annonce est ce que l'application fera.
 - **M22-D6. « Peu de temps aujourd'hui »** borne la journée à 20 éléments, les plus anciennes échéances

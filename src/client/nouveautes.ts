@@ -212,6 +212,7 @@ export const NOUVEAUTES: readonly Nouveaute[] = [
       de: [
         'Nach einer Probeprüfung stehen «Fehler als Karteikarten üben» und «Neue Prüfung» gleich unter der Note, und die Fehler sind nach Kapitel geordnet.',
         'In der Suche öffnet ein Treffer genau seine Karte, und ein Knopf zeigt weitere Treffer.',
+        'In manchen Kursen mischt «Heute» neue Karten der Woche unter die Wiederholungen, selbst an vollen Tagen. Die Zeit, die du wählst, gilt dort für den ganzen Tag: Was keinen Platz hat, kommt später, und «Trotzdem weitermachen» gibt es dir sofort.',
         'Eine Etappe ohne eigene Karten, etwa eine Woche zum Wiederholen, dient jetzt zum Aufholen: «Heute» verteilt die neuen Karten aus früheren Themen bis zur nächsten Etappe und sagt dir, wie viele es pro Tag sind.',
         'Ohne Verbindung sagt das Konto ruhig, was gerade nicht geht, statt Fehler zu melden.',
         '«Konto» ist neu geordnet: dein Name und deine Geräte, Darstellung und Sprache, zuletzt deine Daten und das Abmelden.',
@@ -224,6 +225,7 @@ export const NOUVEAUTES: readonly Nouveaute[] = [
       fr: [
         'Après un examen blanc, « Revoir les fautes en cartes » et « Nouvel examen » sont juste sous la note, et les fautes sont rangées par chapitre.',
         'Dans la recherche, un résultat ouvre sa carte, et un bouton montre les résultats suivants.',
+        'Dans certains cours, « Aujourd’hui » mêle aux révisions quelques nouvelles cartes de la semaine, même un jour chargé. Le temps que tu choisis vaut alors pour toute la journée : ce qui n’a pas de place vient plus tard, et « Continuer quand même » le donne tout de suite.',
         'Une étape sans cartes à elle, une semaine de révision par exemple, sert maintenant à rattraper : « Aujourd’hui » répartit les nouvelles cartes des thèmes précédents jusqu’à l’étape suivante, et te dit combien il en faut par jour.',
         'Sans connexion, le compte dit calmement ce qui attend, au lieu d’afficher des erreurs.',
         '« Compte » est rangé autrement : ton nom et tes appareils, l’apparence et la langue, puis tes données et la déconnexion.',

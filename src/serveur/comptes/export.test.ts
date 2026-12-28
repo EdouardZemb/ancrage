@@ -1,5 +1,10 @@
 import { expect, it, vi } from 'vitest';
-import { absenceDeTest, annulationDeTest } from '../../domaine/evenements.fixture.js';
+import {
+  absenceDeTest,
+  annulationDeTest,
+  cocheDeTest,
+  decalageDeTest,
+} from '../../domaine/evenements.fixture.js';
 import type { Evenement } from '../../domaine/journal/evenement.js';
 import type { Base } from '../base/base.js';
 import { installerEnvironnement } from '../environnement.fixture.js';
@@ -245,6 +250,22 @@ it('export_rend_le_jour_libre_et_la_pause', () => {
 
   expect(cours.evenements).toMatchObject([
     { type: 'absence', unite: COURS_A, resultat: absence.resultat },
+  ]);
+});
+
+it('export_rend_les_objectifs_coches_et_le_programme_decale', () => {
+  const lernende = creerLernende();
+  const coche = cocheDeTest(COURS_A, 1, 'zzzz9999', '2026-10-17T08:15:30.250+02:00');
+  const decalage = decalageDeTest(COURS_A, 2, '2026-10-17T08:15:31.250+02:00', [
+    { depuis: '2026-10-17', semaines: 2 },
+  ]);
+  creerDepotJournal(base).ajouter(lernende.id, [coche, decalage], RECU_A);
+
+  const [cours] = exporter(lernende.id, [{ id: COURS_A, titre: TITRE_A }]).cours;
+
+  expect(cours.evenements).toMatchObject([
+    { type: 'objectif', unite: 'zzzz9999', resultat: coche.resultat },
+    { type: 'decalage', unite: COURS_A, resultat: decalage.resultat },
   ]);
 });
 

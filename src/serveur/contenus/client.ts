@@ -26,7 +26,7 @@ const LONGUEUR_EXTRAIT = 40;
  * dessin, seuls les mots de ses `<text>` sont cherchés : le reste est du SVG, pas du texte. Les titres
  * de tous les modules, celui de l'examen compris, les descriptions des modules qui en ont une et la
  * consigne des textes annotés sont cherchés, comme tout texte d'une feuille ; les titres des étapes du
- * planning et des manuels aussi, et le `public` du cours. Ses `acquis` non : ce sont des mots courants
+ * planning et des manuels aussi, les objectifs et les paliers, titre et but, et le `public` du cours. Ses `acquis` non : ce sont des mots courants
  * (N1-D10).
  */
 export function textesDuCours(cours: Cours): string[] {
@@ -38,7 +38,14 @@ export function textesDuCours(cours: Cours): string[] {
 
   ajouter(cours.titre);
   Object.values(cours.typesDeCarte).forEach(ajouter);
-  for (const etape of cours.planning?.etapes ?? []) ajouter(etape.titre);
+  for (const etape of cours.planning?.etapes ?? []) {
+    ajouter(etape.titre);
+    for (const objectif of etape.objectifs ?? []) ajouter(objectif.texte);
+  }
+  for (const palier of cours.planning?.paliers ?? []) {
+    ajouter(palier.titre);
+    ajouter(palier.but);
+  }
   for (const manuel of cours.manuels ?? []) ajouter(manuel.titre);
   if (cours.public !== undefined) ajouter(cours.public);
 

@@ -1,6 +1,11 @@
 import type { FastifyInstance, LightMyRequestResponse } from 'fastify';
 import { describe, expect, it } from 'vitest';
-import { absenceDeTest, annulationDeTest } from '../domaine/evenements.fixture.js';
+import {
+  absenceDeTest,
+  annulationDeTest,
+  cocheDeTest,
+  decalageDeTest,
+} from '../domaine/evenements.fixture.js';
 import { type Evenement, schemaEvenement } from '../domaine/journal/evenement.js';
 import { inventaireDesRoutes } from './acces/index.js';
 import type { Base } from './base/base.js';
@@ -264,6 +269,26 @@ describe('POST puis GET /api/cours/:id/journal', () => {
 
     const lus = ((await lire(app, ID_SOURCE, alice.jeton)).json() as Page).evenements;
     expect(lus).toStrictEqual([absence]);
+  });
+
+  it('une_coche_un_decalage_et_un_examen_de_palier_sont_ranges_puis_relus', async () => {
+    const app = creerAppDeTest();
+    const alice = creerLectrice('Lernende Test');
+    const poser = (evenements: unknown[]) => envoyer(app, ID_SOURCE, { evenements }, alice.jeton);
+    const instant = '2026-10-17T08:15:31.250+02:00';
+    const examen = examenDeTest(ID_SOURCE, 3);
+    const evenements = [
+      cocheDeTest(ID_SOURCE, 1, 'zzzz9999', instant),
+      decalageDeTest(ID_SOURCE, 2, instant, [{ depuis: '2026-10-17', semaines: 2 }]),
+      { ...examen, resultat: { ...examen.resultat, palier: 'yyyy9999' } },
+    ];
+
+    expect((await poser(evenements)).json()).toStrictEqual({ acceptes: 3 });
+    const trop = decalageDeTest(ID_SOURCE, 4, instant, [{ depuis: '2026-10-17', semaines: 5 }]);
+    expect((await poser([trop])).statusCode).toBe(400);
+
+    const lus = ((await lire(app, ID_SOURCE, alice.jeton)).json() as Page).evenements;
+    expect(lus).toStrictEqual(evenements);
   });
 
   it('une_annulation_est_rangee_puis_relue_et_mal_formee_refusee', async () => {

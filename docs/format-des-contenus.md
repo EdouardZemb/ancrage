@@ -553,6 +553,46 @@ module de cartes en semaine 1, le deuxième en semaine 2, le troisième en semai
 quatrième étape, « Woche 4 – Wiederholung », de genre `revision` et sans module. Son examen inventé
 étant lointain (2030-06-30), cette étape reste en cours jusqu'à ce jour.
 
+#### Les objectifs, les paliers et le décalage
+
+Trois ajouts facultatifs au planning (lot M26) :
+
+```yaml
+planning:
+  decalage: true             # la personne peut décaler son programme ; sans cette clé, non
+  paliers:
+    - id: "<id>"
+      titre: "Die Backstube"
+      but: "Ein Rezept allein nachbacken"
+      examen:                # facultatif
+        semaine: 4           # ou date: "2030-03-25", selon la forme des étapes
+        taille: 20           # de 5 à 60 questions
+        barre: 0.6           # de 0.5 à 1 : la part de bonnes réponses qui valide le palier
+  etapes:
+    - titre: "Woche 1"
+      semaine: 1
+      palier: "<id du palier>"
+      objectifs:             # facultatif : de un à cinq
+        - id: "<id>"
+          texte: "Ich kann ein Rezept lesen."
+      modules: ["<identifiant d'un module>"]
+```
+
+- **Les identifiants** des objectifs et des paliers sont ceux du format, inscrits dans `ids.lock`. Un
+  objectif retouché garde son identifiant, et la personne sa coche.
+- **Les paliers.** Dès que `paliers` est là, chaque étape nomme le sien. Les étapes d'un palier se suivent,
+  les paliers sont dans l'ordre des étapes, et chacun a au moins une étape.
+- **L'examen d'un palier** demande que le cours ait un module `examen`, dont il prend le tirage et le temps
+  par question. Il ne précède pas la dernière étape de son palier, et vient après celui du palier d'avant.
+  Il ne tire que dans les modules cités par les étapes de son palier et des précédents, la moitié au moins
+  dans le sien. C'est à l'auteur d'y mettre assez de matière : sinon l'examen est plus court, et se juge
+  sur les questions posées.
+- **Le décalage** est fermé par défaut : le programme d'une classe suit les dates de la classe.
+
+**Un cours monté ne reçoit ces clés qu'à partir de la version qui suit la première étiquette posée après la
+`v0.34.0`** : le manifeste est strict, et l'image précédente les refuserait (invariant 8). Un appareil resté
+à une version d'avant les ignore : il garde le programme, sans paliers ni objectifs.
+
 ### Les manuels
 
 La clé `manuels` nomme les livres dont viennent les chapitres d'un cours. Chaque module de cartes dit

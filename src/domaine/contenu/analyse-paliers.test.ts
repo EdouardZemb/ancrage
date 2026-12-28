@@ -1,0 +1,204 @@
+import { expect, it } from 'vitest';
+import { analyserContenus } from './analyse.js';
+import { exempleDeCours, modifier } from './exemple.fixture.js';
+
+/* Les paliers et les objectifs d'un planning (M26-D1 à M26-D5). Données inventées. */
+
+const COURS = 'essai/cours.yaml';
+const OBJECTIF = 'd4k7m2qa';
+const UN = 'e5n8p3rb';
+const DEUX = 'g6q9r4sc';
+const PLANNING = `planning:
+  decalage: true
+  paliers:
+    - id: "${UN}"
+      titre: "Die Backstube"
+      but: "Ein Rezept lesen"
+      examen:
+        semaine: 2
+        taille: 20
+        barre: 0.6
+    - id: "${DEUX}"
+      titre: "Die Konditorei"
+      but: "Eine Torte backen"
+  etapes:
+    - titre: "Woche 1"
+      semaine: 1
+      palier: "${UN}"
+      objectifs:
+        - id: "${OBJECTIF}"
+          texte: "Ich kann ein Rezept lesen."
+      modules: ["epas79zz"]
+    - titre: "Woche 3"
+      semaine: 3
+      palier: "${DEUX}"
+      modules: ["f9qmb1xs"]
+`;
+const BUT_DEUX = '      but: "Eine Torte backen"\n';
+
+/** Donne au second palier un examen de cette semaine. */
+const examenDeux = (semaine: number): [string, string] => [
+  BUT_DEUX,
+  `${BUT_DEUX}      examen: { semaine: ${semaine}, taille: 20, barre: 0.6 }\n`,
+];
+
+/** Le cours d'essai avec ces paliers, `remplacements` faits dans leur bloc. */
+function avecPaliers(...remplacements: [string, string][]): Map<string, string> {
+  let bloc = PLANNING;
+  for (const [avant, apres] of remplacements) {
+    if (!bloc.includes(avant)) throw new Error(`Absent du planning : ${avant}`);
+    bloc = bloc.replace(avant, apres);
+  }
+  const fichiers = modifier(exempleDeCours(), COURS, 'modules:\n', `${bloc}modules:\n`);
+  return modifier(fichiers, 'ids.lock', 'j5by5stz\n', `j5by5stz\n${OBJECTIF}\n${UN}\n${DEUX}\n`);
+}
+
+it('paliers_acceptes_et_recopies_avec_leurs_objectifs', () => {
+  const { cours, erreurs } = analyserContenus(avecPaliers());
+  expect(erreurs).toEqual([]);
+  expect(cours[0].planning).toStrictEqual({
+    etapes: [
+      {
+        titre: 'Woche 1',
+        semaine: 1,
+        genre: 'cours',
+        modules: ['epas79zz'],
+        objectifs: [{ id: OBJECTIF, texte: 'Ich kann ein Rezept lesen.' }],
+        palier: UN,
+      },
+      { titre: 'Woche 3', semaine: 3, genre: 'cours', modules: ['f9qmb1xs'], palier: DEUX },
+    ],
+    paliers: [
+      {
+        id: UN,
+        titre: 'Die Backstube',
+        but: 'Ein Rezept lesen',
+        examen: { semaine: 2, taille: 20, barre: 0.6 },
+      },
+      { id: DEUX, titre: 'Die Konditorei', but: 'Eine Torte backen' },
+    ],
+    decalage: true,
+  });
+});
+
+it('un_planning_date_a_des_examens_dates', () => {
+  const fichiers = avecPaliers(
+    ['semaine: 2\n        taille', 'date: "2030-03-10"\n        taille'],
+    ['semaine: 1\n      palier', 'seance: "2030-03-04"\n      palier'],
+    ['semaine: 3\n', 'seance: "2030-03-18"\n'],
+  );
+  const { cours, erreurs } = analyserContenus(fichiers);
+  expect(erreurs).toEqual([]);
+  expect(cours[0].planning?.paliers?.[0]?.examen).toStrictEqual({
+    date: '2030-03-10',
+    taille: 20,
+    barre: 0.6,
+  });
+});
+
+it('un_identifiant_de_palier_ou_d_objectif_est_dans_ids_lock', () => {
+  for (const id of [OBJECTIF, UN]) {
+    const sans = modifier(avecPaliers(), 'ids.lock', `${id}\n`, '');
+    expect(
+      analyserContenus(sans)
+        .erreurs.map(({ message }) => message)
+        .join('\n'),
+    ).toContain(id);
+  }
+  const { erreurs } = analyserContenus(avecPaliers([`id: "${OBJECTIF}"`, 'id: "epas79zz"']));
+  expect(erreurs.some(({ message }) => message.includes('epas79zz'))).toBe(true);
+});
+
+const REFUS: [nom: string, change: [string, string][], lieu: string, message: RegExp][] = [
+  ['étape sans palier', [[`      palier: "${UN}"\n`, '']], 'etapes[0].palier', /obligatoire/],
+  [
+    'palier inconnu',
+    [[`palier: "${DEUX}"`, 'palier: "h7r2s5td"']],
+    'etapes[1].palier',
+    /aucun palier/,
+  ],
+  [
+    'paliers dans le désordre',
+    [
+      [`palier: "${UN}"`, 'palier: "x"'],
+      [`palier: "${DEUX}"`, `palier: "${UN}"`],
+      ['palier: "x"', `palier: "${DEUX}"`],
+    ],
+    'etapes[1].palier',
+    /se suivent/,
+  ],
+  ['palier sans étape', [[`palier: "${DEUX}"`, `palier: "${UN}"`]], 'paliers[1]', /Aucune étape/],
+  ['examen avant la dernière étape', [examenDeux(2)], 'paliers[1].examen.semaine', /précède/],
+  [
+    'deux examens la même semaine',
+    [['semaine: 2', 'semaine: 3'], examenDeux(3)],
+    'paliers[1].examen.semaine',
+    /après celui/,
+  ],
+  [
+    'examen daté dans un planning en semaines',
+    [['semaine: 2', 'date: "2030-03-10"']],
+    'paliers[0].examen',
+    /forme des étapes/,
+  ],
+  ['examen sans date', [['        semaine: 2\n', '']], 'paliers[0].examen', /une seule des deux/],
+  [
+    'examen à deux dates',
+    [['semaine: 2', 'date: "2030-03-10"\n        semaine: 2']],
+    'paliers[0].examen',
+    /une seule des deux/,
+  ],
+  ['quatre questions', [['taille: 20', 'taille: 4']], 'paliers[0].examen.taille', /entre 5 et 60/],
+  [
+    'trop de questions',
+    [['taille: 20', 'taille: 61']],
+    'paliers[0].examen.taille',
+    /entre 5 et 60/,
+  ],
+  ['barre basse', [['barre: 0.6', 'barre: 0.4']], 'paliers[0].examen.barre', /entre 0.5 et 1/],
+  [
+    'barre en pour cent',
+    [['barre: 0.6', 'barre: 60']],
+    'paliers[0].examen.barre',
+    /entre 0.5 et 1/,
+  ],
+  ['but vide', [['but: "Ein Rezept lesen"', 'but: " "']], 'paliers[0].but', /vide/],
+  [
+    'objectif vide',
+    [['texte: "Ich kann ein Rezept lesen."', 'texte: " "']],
+    'etapes[0].objectifs[0].texte',
+    /vide/,
+  ],
+];
+
+it('un_palier_mal_ecrit_est_refuse_a_son_endroit', () => {
+  for (const [nom, change, lieu, message] of REFUS) {
+    const { erreurs } = analyserContenus(avecPaliers(...change));
+    expect(
+      erreurs.some((erreur) => erreur.lieu === `planning.${lieu}` && message.test(erreur.message)),
+      `${nom} : ${JSON.stringify(erreurs)}`,
+    ).toBe(true);
+  }
+});
+
+it('de_un_a_cinq_objectifs_par_etape', () => {
+  const objectifs = (n: number) =>
+    Array.from({ length: n }, (_, i) => `{ id: "d4k7m2q${i + 2}", texte: "Ich kann ${i}." }`);
+  const avec = (n: number) => {
+    const bloc = PLANNING.replace(
+      /objectifs:\n.*\n.*\n/,
+      `objectifs: [${objectifs(n).join(', ')}]\n`,
+    );
+    const fichiers = modifier(exempleDeCours(), COURS, 'modules:\n', `${bloc}modules:\n`);
+    return analyserContenus(fichiers).erreurs.filter(({ message }) => /cinq/.test(message));
+  };
+  expect([0, 1, 5, 6].map((n) => avec(n).length)).toEqual([1, 0, 0, 1]);
+});
+
+it('un_examen_de_palier_demande_un_module_examen', () => {
+  const fichiers = avecPaliers();
+  modifier(fichiers, COURS, '  - "examen.yaml"\n', '');
+  fichiers.delete('essai/examen.yaml');
+  const lieux = analyserContenus(fichiers).erreurs.map(({ lieu }) => lieu);
+  expect(lieux).toContain('planning.paliers[0].examen');
+});

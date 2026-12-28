@@ -66,6 +66,30 @@ describe('textesDuCours', () => {
     expect(textesDuCours(cours)).not.toContain('Erfundene Etappe eins');
   });
 
+  it('prend_les_objectifs_et_les_paliers', () => {
+    const [cours] = analyserContenus(exempleDeCours()).cours;
+    const planning = {
+      etapes: [
+        {
+          titre: 'A',
+          semaine: 1,
+          genre: 'cours' as const,
+          modules: [],
+          objectifs: [{ id: 'bbbbbbbb', texte: 'Ich kann einen Kuchen backen.' }],
+        },
+      ],
+      paliers: [{ id: 'cccccccc', titre: 'Die Backstube', but: 'Ein Rezept lesen' }],
+    };
+    const textes = textesDuCours({ ...cours, planning });
+    expect(textes).toEqual(
+      expect.arrayContaining([
+        'Ich kann einen Kuchen backen.',
+        'Die Backstube',
+        'Ein Rezept lesen',
+      ]),
+    );
+  });
+
   it('prend_les_titres_des_manuels_de_douze_caracteres_ou_plus', () => {
     const { cours } = analyserContenus(exempleAvecManuels());
     const [avec] = cours;

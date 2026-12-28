@@ -233,7 +233,7 @@ for (const langue of ['de', 'fr'] as const) {
         await barreDeReponseAuBas(page, [t.pruefen], 34);
         await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: {} });
 
-        await page.getByLabel(t.exercices_antwort).fill('x');
+        await page.getByRole('textbox', { name: t.exercices_antwort, exact: true }).fill('x');
         await bouton(t.pruefen).tap();
         await barreSurLesDeuxEcrans(page, [t.suivante]);
       });
@@ -290,7 +290,7 @@ test.describe('sous un doigt', () => {
     serveur = await compteNeufSurHeute(page, test.info().outputPath('ancrage.sqlite'));
     await page.setViewportSize(ECRANS[0]);
     const cours = page.locator('.cours');
-    const champ = page.getByLabel(t.exercices_antwort);
+    const champ = page.getByRole('textbox', { name: t.exercices_antwort, exact: true });
     const verdict = cours.locator('.verdict');
     /** Deux touchers au même endroit, sans attendre : ceux d'un pouce qui rebondit. */
     const toucherDeuxFois = async (nom: string) => {

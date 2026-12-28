@@ -2572,8 +2572,10 @@ details.rythme > label {
   padding: 8px 12px;
 }
 
-/* Schemata */
+/* Schemata. Ce qu'un dessin laisse sans couleur, comme un mot, prend celle du texte : noir par défaut, il
+   disparaîtrait dans le mode sombre. */
 .sv {
+  fill: currentColor;
   width: 100%;
   max-width: 420px;
   height: auto;

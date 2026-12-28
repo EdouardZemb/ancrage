@@ -1,5 +1,6 @@
 import * as z from 'zod';
-import type { EtapeDePlanning, Planning } from '../contenu/modele.js';
+import type { EtapeDePlanning, Palier, Planning } from '../contenu/modele.js';
+import { copieDuPlanning } from '../contenu/planning.js';
 import type { CoursServi } from '../cours/servi.js';
 import type { Evenement } from '../journal/evenement.js';
 import { ajouterJours, estDateIso, jourDe, joursEntre } from '../journal/temps.js';
@@ -19,13 +20,33 @@ const etape = z.object({
   semaine: z.number().int().min(1).max(SEMAINE_MAX).optional(),
   genre: z.enum(['cours', 'revision']).default('cours'),
   modules: z.array(z.string()),
+  objectifs: z.array(z.object({ id: z.string(), texte: z.string() })).optional(),
+  palier: z.string().optional(),
 });
 
-const lecture = z.object({ etapes: z.array(etape).min(1) });
+const palier = z.object({
+  id: z.string(),
+  titre: z.string(),
+  but: z.string(),
+  examen: z
+    .object({
+      date: z.string().refine(estDateIso).optional(),
+      semaine: z.number().int().min(1).max(SEMAINE_MAX).optional(),
+      taille: z.number().int().min(1),
+      barre: z.number(),
+    })
+    .optional(),
+});
+
+const lecture = z.object({
+  etapes: z.array(etape).min(1),
+  paliers: z.array(palier).optional(),
+  decalage: z.boolean().optional(),
+});
 
 /**
  * Le planning d'un cours tel que le client le lit : `undefined` s'il n'y en a pas, ou si ce client
- * ne le comprend pas (une étape sans `seance` ni `semaine`, ou avec les deux, des formes mêlées, une
+ * ne le comprend pas (une étape ou un examen de palier sans date ni semaine, ou avec les deux, des formes mêlées, une
  * date ou une semaine invalide, un genre inconnu). Ne lève jamais.
  */
 export function lirePlanning(lu: unknown): Planning | undefined {
@@ -37,15 +58,13 @@ export function lirePlanning(lu: unknown): Planning | undefined {
   // `longueur - datees`, et « ni toutes ni aucune » est symétrique.
   const datees = etapes.filter((e) => e.seance !== undefined).length;
   if (datees !== 0 && datees !== etapes.length) return undefined;
-  return {
-    etapes: etapes.map(({ titre, seance, semaine, genre, modules }) => ({
-      titre,
-      ...(seance === undefined ? {} : { seance }),
-      ...(semaine === undefined ? {} : { semaine }),
-      genre,
-      modules,
-    })),
-  };
+  // Un examen de palier a la forme des étapes, et elle seule : sans elle, il n'aurait pas d'ouverture.
+  const mal = ({ examen }: Palier): boolean =>
+    examen !== undefined &&
+    ((examen.date === undefined) !== (datees === 0) ||
+      (examen.semaine === undefined) !== datees > 0);
+  if (planning.data.paliers?.some(mal)) return undefined;
+  return copieDuPlanning(planning.data);
 }
 
 /** Le planning du cours servi, ou `undefined` : sans planning, tout est ouvert. */

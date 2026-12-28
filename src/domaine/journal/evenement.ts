@@ -5,8 +5,9 @@ import { estDateIso, horodatage, joursEntre } from './temps.js';
 
 /*
  * L'événement du journal de progression (ADR-0004, invariant 5) : une réponse, un examen remis, une
- * absence annoncée (ADR-0018), qui n'entre dans aucune dérivation, ou l'annulation d'une réponse
- * (ADR-0021), que rien ne compte alors plus.
+ * absence annoncée (ADR-0018), qui n'entre dans aucune dérivation, l'annulation d'une réponse
+ * (ADR-0021), que rien ne compte alors plus, ou un réglage du programme (ADR-0022) : un objectif coché,
+ * des étapes décalées.
  * Le journal ne fait que grandir, et tout état (boîtes, échéances, séries) en est dérivé par des
  * fonctions pures (`progression/etat.ts`).
  *
@@ -94,6 +95,8 @@ export interface ResultatExamen {
   minutes: number;
   /** Le nombre de chapitres de l'examen. */
   chapitres: number;
+  /** Le palier du programme que cet examen juge (ADR-0022). Absent : un examen libre. */
+  palier?: string;
 }
 
 interface Commun {
@@ -102,7 +105,8 @@ interface Commun {
   cours: string;
   /**
    * L'unité qui reçoit la réponse : `<id>` ou `<id>:inverse` pour une carte, l'identifiant du
-   * module pour un examen, celui du cours pour une absence, celle de la réponse pour son annulation.
+   * module pour un examen, celui du cours pour une absence ou un décalage, celle de la réponse pour son
+   * annulation, celui de l'objectif pour une coche.
    */
   unite: string;
   /** L'heure locale de l'appareil, avec son décalage : `AAAA-MM-JJTHH:MM:SS.mmm±HH:MM`. */
@@ -136,11 +140,28 @@ export type Absence = Commun & { type: 'absence'; resultat: ReglageDAbsence };
  */
 export type Annulation = Commun & { type: 'annulation'; resultat: { reponse: string } };
 
+/** Un objectif coché ou décoché (ADR-0022) : `unite` est le sien, et le dernier du journal vaut. */
+export type Coche = Commun & { type: 'objectif'; resultat: { atteint: boolean } };
+
+/** Une poussée du programme : tout ce qui n'était pas ouvert à la fin du jour `depuis` recule. */
+export interface Decalage {
+  /** Le jour du geste, `AAAA-MM-JJ`. */
+  depuis: string;
+  /** De 1 à 4. */
+  semaines: number;
+}
+
+/** Les décalages du programme (ADR-0022), le réglage entier, dans l'ordre où ils s'appliquent. */
+export type DecalageDuProgramme = Commun & {
+  type: 'decalage';
+  resultat: { decalages: Decalage[] };
+};
+
 /**
  * Tout ce que le journal range, envoie et relit. Le domaine n'en dérive la progression que par
  * `progressionDe` : les réponses et les examens qui comptent.
  */
-export type EvenementDuJournal = Evenement | Absence | Annulation;
+export type EvenementDuJournal = Evenement | Absence | Annulation | Coche | DecalageDuProgramme;
 
 /**
  * Vrai pour une réponse ou un examen, et pour eux seuls : une absence, une annulation, ou le type d'une
@@ -271,6 +292,7 @@ const resultatExamen = z
       .refine((note) => Number.isInteger(note * 2)),
     minutes: z.int().min(1),
     chapitres: z.int().min(0),
+    palier: z.string().regex(FORMAT_IDENTIFIANT).optional(),
   })
   .refine((resultat) => resultat.points <= resultat.questions);
 
@@ -292,6 +314,23 @@ const resultatAbsence = z.strictObject({
 
 const resultatAnnulation = z.strictObject({ reponse: z.string().regex(FORMAT_ID_EVENEMENT) });
 
+const resultatCoche = z.strictObject({ atteint: z.boolean() });
+
+/** Le plus long d'un décalage, en semaines, et le plus de décalages d'un programme (M26-D7). */
+export const SEMAINES_DE_DECALAGE_MAX = 4;
+export const DECALAGES_MAX = 12;
+
+const resultatDecalage = z.strictObject({
+  decalages: z
+    .array(
+      z.strictObject({
+        depuis: date,
+        semaines: z.int().min(1).max(SEMAINES_DE_DECALAGE_MAX),
+      }),
+    )
+    .max(DECALAGES_MAX),
+});
+
 /**
  * Un événement, tel que le téléphone l'envoie : des objets stricts, sans aucun champ en plus.
  *
@@ -306,6 +345,8 @@ export const schemaEvenement: z.ZodType<EvenementDuJournal> = z.union([
   z.strictObject({ ...commun, type: z.literal('examen'), resultat: resultatExamen }),
   z.strictObject({ ...commun, type: z.literal('absence'), resultat: resultatAbsence }),
   z.strictObject({ ...commun, type: z.literal('annulation'), resultat: resultatAnnulation }),
+  z.strictObject({ ...commun, type: z.literal('objectif'), resultat: resultatCoche }),
+  z.strictObject({ ...commun, type: z.literal('decalage'), resultat: resultatDecalage }),
 ]);
 
 const OCTETS_ALEATOIRES = 10;

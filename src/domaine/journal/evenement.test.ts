@@ -1,5 +1,11 @@
 import { expect, it } from 'vitest';
-import { absenceDeTest, annulationDeTest, reponseDeTest } from '../evenements.fixture.js';
+import {
+  absenceDeTest,
+  annulationDeTest,
+  cocheDeTest,
+  decalageDeTest,
+  reponseDeTest,
+} from '../evenements.fixture.js';
 import { NIVEAUX_HAUTS } from '../niveaux.js';
 import {
   comparerPositions,
@@ -272,11 +278,66 @@ it('une_annulation_nomme_une_reponse_et_rien_d_autre', () => {
   }
 });
 
+it('une_coche_dit_si_l_objectif_est_atteint_et_rien_d_autre', () => {
+  for (const atteint of [true, false]) {
+    const coche = cocheDeTest(COURS, 3, CARTE, REPONSE.repondu_a, atteint);
+    expect(schemaEvenement.parse(coche)).toStrictEqual(coche);
+  }
+  const coche = cocheDeTest(COURS, 3, CARTE, REPONSE.repondu_a);
+  for (const resultat of [{}, { atteint: 'oui' }, { atteint: true, note: 1 }, { juste: true }]) {
+    expect(
+      schemaEvenement.safeParse({ ...coche, resultat }).success,
+      JSON.stringify(resultat),
+    ).toBe(false);
+  }
+});
+
+it('un_decalage_porte_la_liste_entiere_et_ses_bornes', () => {
+  const un = { depuis: '2026-10-17', semaines: 1 };
+  const decalage = (resultat: unknown) => ({
+    ...decalageDeTest(COURS, 3, REPONSE.repondu_a, []),
+    resultat,
+  });
+  for (const decalages of [[], [un], [un, { ...un, semaines: 4 }], Array(12).fill(un)]) {
+    const evenement = decalage({ decalages });
+    expect(schemaEvenement.parse(evenement)).toStrictEqual(evenement);
+  }
+  for (const resultat of [
+    {},
+    { decalages: null },
+    { decalages: [{ ...un, semaines: 0 }] },
+    { decalages: [{ ...un, semaines: 5 }] },
+    { decalages: [{ ...un, semaines: 1.5 }] },
+    { decalages: [{ ...un, depuis: '2026-02-30' }] },
+    { decalages: [{ depuis: un.depuis }] },
+    { decalages: [{ ...un, motif: 'x' }] },
+    { decalages: Array(13).fill(un) },
+    { decalages: [un], motif: 'x' },
+  ]) {
+    expect(schemaEvenement.safeParse(decalage(resultat)).success, JSON.stringify(resultat)).toBe(
+      false,
+    );
+  }
+});
+
+it('un_examen_peut_nommer_son_palier', () => {
+  const nommer = (palier: unknown) => ({
+    ...EXAMEN,
+    resultat: { ...EXAMEN.resultat, palier },
+  });
+  expect(schemaEvenement.parse(nommer(CARTE))).toStrictEqual(nommer(CARTE));
+  for (const palier of ['', 'un palier', null, `${CARTE}:inverse`]) {
+    expect(schemaEvenement.safeParse(nommer(palier)).success, String(palier)).toBe(false);
+  }
+});
+
 it('seuls_une_reponse_et_un_examen_sont_de_la_progression', () => {
   expect(estDeLaProgression(REPONSE)).toBe(true);
   expect(estDeLaProgression(EXAMEN)).toBe(true);
   expect(estDeLaProgression(absenceDeTest(COURS, 1, REPONSE.repondu_a))).toBe(false);
   expect(estDeLaProgression(annulationDeTest(3, REPONSE, REPONSE.repondu_a))).toBe(false);
+  expect(estDeLaProgression(cocheDeTest(COURS, 3, CARTE, REPONSE.repondu_a))).toBe(false);
+  expect(estDeLaProgression(decalageDeTest(COURS, 3, REPONSE.repondu_a, []))).toBe(false);
   // Le type d'une version à venir, qu'un appareil range sans le valider.
   const aVenir = { ...REPONSE, type: 'a-venir' } as unknown as Evenement;
   expect(estDeLaProgression(aVenir)).toBe(false);

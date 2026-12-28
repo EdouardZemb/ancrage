@@ -426,7 +426,7 @@ export async function lesListesSOuvrentParLeurLigne(
       }
     }
 
-    // La recherche : un résultat, ouvert par sa ligne, mène aux cartes de son chapitre.
+    // La recherche : un résultat, ouvert par sa ligne, mène aux cartes de son chapitre, sur sa carte.
     await page.locator('#onglet-recherche').click();
     await page.getByRole('searchbox', { name: t.recherche_champ }).fill(terme);
     const resultat = courant.locator('.rebelles li').first();
@@ -438,9 +438,12 @@ export async function lesListesSOuvrentParLeurLigne(
     // Son lieu : « numéro · chapitre », puis l'étape si le cours a un plan.
     const lieu = (await resultat.locator('.meta').innerText()).split(' · ')[1] ?? '';
     expect(lieu, 'le chapitre du résultat').not.toBe('');
+    const trouvee = await resultat.locator('.ligne b').innerText();
     await toucherLaLigne(page, resultat.locator('.corps'));
     await expect(cartes).toHaveAttribute('aria-selected', 'true');
     await expect(courant.locator('select').first().locator('option:checked')).toContainText(lieu);
+    // La première carte de la série est celle du résultat touché (U5-D3).
+    await expect(courant.locator('.card').first()).toContainText(trouvee);
   }
   await page.setViewportSize(fenetre);
 }

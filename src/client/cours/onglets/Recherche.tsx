@@ -1,7 +1,8 @@
 /*
  * « Suchen » (M14) : chercher une carte par son terme ou par sa définition, au fil de la frappe. Un
  * résultat dit le terme, la définition, l'aide de la carte, son chapitre et son étape. En lecture
- * seule : ni journal, ni réseau (M14-D6). La saisie est gardée tant que l'écran du cours est ouvert.
+ * seule : ni journal, ni réseau (M14-D6). La saisie est gardée tant que l'écran du cours est ouvert,
+ * avec le nombre de résultats montrés (U5-D4). Un résultat ouvre sa carte dans Karteikarten (U5-D3).
  */
 import { useLayoutEffect, useMemo, useRef } from 'preact/hooks';
 import {
@@ -15,13 +16,16 @@ import type { CoursPrepare } from '../../../domaine/cours/prepare.js';
 import { planningDuCours } from '../../../domaine/seances/planning.js';
 import { Ouvrir } from '../composants-cours.js';
 import { useCours } from '../contexte-cours.js';
-import { useOuvrirLesCartes } from '../ouvrir-les-cartes.js';
+import { useOuvrirLaCarte } from '../ouvrir-les-cartes.js';
 import { AideDeLElement } from '../questions/AideEtMarque.js';
 import { SANS_CORRECTION } from '../sans-correction.js';
 import { formater } from '../textes-cours.js';
 
-/** Le nombre de résultats montrés (M14-D4). */
+/** Le nombre de résultats montrés d'abord (M14-D4), et à chaque demande de la suite (U5-D4). */
 const LIMITE = 30;
+
+/** Le nombre de résultats montrés, gardé avec la saisie : une sous-clé de la sienne. */
+const CLE_MONTRES = 'recherche/montres';
 
 /** Où se trouve chaque module de cartes : son chapitre, et la première étape qui le nomme. */
 function lieuxDesModules(cours: CoursPrepare): ReadonlyMap<string, string> {
@@ -51,8 +55,18 @@ function AutresEcritures(props: { unite: UniteDeCarte }) {
 export function Recherche() {
   const { cours, t, useEtatDOnglet, encartOuvert } = useCours();
   const [saisie, setSaisie] = useEtatDOnglet('recherche', () => '');
-  const ouvrirLesCartes = useOuvrirLesCartes();
+  const [montres, setMontres] = useEtatDOnglet(CLE_MONTRES, () => LIMITE);
+  const ouvrirLaCarte = useOuvrirLaCarte();
   const champ = useRef<HTMLInputElement>(null);
+  const liste = useRef<HTMLUListElement>(null);
+  // Le rang du premier résultat que « en montrer plus » vient d'ajouter : il prend le focus, que
+  // le bouton emporterait en disparaissant avec les derniers résultats.
+  const ajouteDepuis = useRef<number | undefined>(undefined);
+  useLayoutEffect(() => {
+    const rang = ajouteDepuis.current;
+    ajouteDepuis.current = undefined;
+    if (rang !== undefined) (liste.current?.children[rang] as HTMLElement | undefined)?.focus();
+  });
   // Le clavier s'ouvre avec l'écran, sauf au retour sur des résultats, qu'il cacherait, et sous
   // l'encart des nouveautés, que le défilement jusqu'au champ ôterait de la vue (U2-D3) : il
   // s'ouvre alors quand l'encart se referme.
@@ -63,8 +77,8 @@ export function Recherche() {
   const index = useMemo(() => indexerPourRecherche(cours.unites), [cours]);
   const lieux = useMemo(() => lieuxDesModules(cours), [cours]);
   const { assezLongue, unites, reste } = useMemo(
-    () => rechercher(index, saisie, LIMITE),
-    [index, saisie],
+    () => rechercher(index, saisie, montres),
+    [index, saisie, montres],
   );
   const total = unites.length + reste;
   const bilan = !assezLongue
@@ -97,7 +111,11 @@ export function Recherche() {
             autocapitalize="off"
             {...SANS_CORRECTION}
             value={saisie}
-            onInput={(evenement) => setSaisie(evenement.currentTarget.value)}
+            onInput={(evenement) => {
+              // Une autre recherche repart de trente résultats.
+              setSaisie(evenement.currentTarget.value);
+              setMontres(LIMITE);
+            }}
           />
         </form>
       </search>
@@ -105,9 +123,9 @@ export function Recherche() {
         {bilan}
       </p>
       {unites.length > 0 && (
-        <ul class="rebelles">
+        <ul class="rebelles" ref={liste}>
           {unites.map((unite) => (
-            <li key={unite.id}>
+            <li key={unite.id} tabIndex={-1}>
               <div class="corps">
                 <div class="ligne">
                   <b>{unite.question}</b>
@@ -117,12 +135,26 @@ export function Recherche() {
                 <AideDeLElement aide={aideDeLUnite(unite, cours.unites)} />
                 <span class="meta">{lieux.get(unite.module)}</span>
               </div>
-              <Ouvrir nom={t.apercu_lernen} ouvrir={() => ouvrirLesCartes(unite.module)} />
+              <Ouvrir nom={t.apercu_lernen} ouvrir={() => ouvrirLaCarte(unite)} />
             </li>
           ))}
         </ul>
       )}
-      {reste > 0 && <p class="muted">{formater(t.recherche_reste, { n: reste })}</p>}
+      {reste > 0 && (
+        <>
+          <p class="muted">{formater(t.recherche_reste, { n: reste })}</p>
+          <button
+            type="button"
+            class="ghost"
+            onClick={() => {
+              ajouteDepuis.current = unites.length;
+              setMontres(montres + LIMITE);
+            }}
+          >
+            {formater(t.recherche_plus, { n: Math.min(reste, LIMITE) })}
+          </button>
+        </>
+      )}
     </div>
   );
 }

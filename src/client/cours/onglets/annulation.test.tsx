@@ -211,6 +211,8 @@ describe.each(['heute', 'cartes'] as const)('annuler dans %s', (onglet) => {
     await annuler();
     // Et non « Weiter », que la même touche actionnerait.
     expect(document.activeElement).toBe(document.querySelector('.card'));
+    // Sans lui, un vrai navigateur ne donne pas le focus à la carte d'une réponse tapée.
+    expect(document.activeElement?.getAttribute('tabindex')).toBe('-1');
     expect(document.body.dataset.coursSourd).toBe('');
     fireEvent.keyDown(document.activeElement as Element, { key: 'Enter' });
     expect(contexte.enregistrer).toHaveBeenCalledTimes(1);
@@ -482,5 +484,22 @@ describe('dans heute', () => {
     expect(etat().seance.file).toHaveLength(1);
     cliquer(t.cartes_pas_su);
     expect(etat().seance.file).toHaveLength(1);
+  });
+
+  it('une_carte_annulee_reste_a_revoir_a_l_arret', async () => {
+    const finDe = async (annulee: boolean) => {
+      const { unmount } = poser([LEBER, NIERE, TACHY]);
+      repondre(t.cartes_su);
+      if (annulee) {
+        repondre(t.cartes_su);
+        await annuler();
+      }
+      cliquer(t.heute_arreter);
+      // La prévision des jours à venir compte ce que l'arrêt laisse.
+      const texte = document.querySelector('section')?.textContent;
+      unmount();
+      return texte;
+    };
+    expect(await finDe(true)).toBe(await finDe(false));
   });
 });

@@ -42,7 +42,8 @@ const DICTIONNAIRES: Record<Dictionnaire, Record<Langue, Record<string, string>>
 /**
  * Les noms que plusieurs clés portent avec des traductions différentes, et la clé que la nouveauté
  * cite. « Weiter » est le mot d'une carte, d'une question et de la descente : la nouveauté parle de
- * la descente. « Annuler » est aussi le renoncement d'une demande de confirmation : elle parle de la réponse.
+ * la descente. « Annuler » est aussi le renoncement d'une demande de confirmation : elle parle de la
+ * réponse.
  */
 const CLES_CHOISIES: Record<Langue, Record<string, CleDUnNom>> = {
   de: { Weiter: { dictionnaire: 'cours', cle: 'descente_weiter' } },

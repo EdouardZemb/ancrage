@@ -33,6 +33,15 @@ export interface Carte extends Etat {
   questions?: QuestionDeCarte[];
   /** Le mécanisme derrière la notion (lot N5), ouvert au verso, à la demande. */
   explication?: ExplicationDeCarte;
+  /** Le verso découpé en points à cocher (lot N6) ; absent, la carte se juge en bloc. */
+  definition?: DefinitionEnPoints;
+}
+
+/** Une définition en points (N6-D1) : sans un indispensable, ou avec un point à ne pas dire, pas sue. */
+export interface DefinitionEnPoints {
+  indispensables: string[];
+  enPlus?: string[];
+  aNePasDire?: { texte: string; pourquoi?: string }[];
 }
 
 /** Un dessin sans repères : sa viewBox, et l'intérieur de son SVG. */

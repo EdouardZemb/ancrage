@@ -5,8 +5,9 @@
  * deux fois.
  */
 import * as z from 'zod';
+import { pointsDeLaDefinition } from './cartes/definition.js';
 import { FORMAT_IDENTIFIANT } from './contenu/identifiants.js';
-import type { Module, Tache } from './contenu/modele.js';
+import type { DefinitionEnPoints, Module, Tache } from './contenu/modele.js';
 import { lignesDeReponse } from './contenu/questions-de-carte.js';
 
 /** Les motifs, dans l'ordre où l'écran les propose. On en ajoute, on n'en renomme pas. Un motif
@@ -68,12 +69,20 @@ function lignesDeLaTache(tache: Tache): Ligne[] {
   }
 }
 
+/** Les points d'une définition, après sa phrase (N6-D3) ; en français, comme le reste de l'administration. */
+function pointsSignales(definition: DefinitionEnPoints | undefined): string[] {
+  if (definition === undefined) return [];
+  return pointsDeLaDefinition(definition).map(({ sorte, texte }) =>
+    sorte === 'a_ne_pas_dire' ? `à ne pas dire : ${texte}` : texte,
+  );
+}
+
 /** Chaque élément du module sur lequel une question porte. */
 function lignesDuModule(module: Module): Ligne[] {
   switch (module.type) {
     case 'cartes':
-      return module.cartes.flatMap(({ id, recto, verso, questions = [] }): Ligne[] => [
-        [id, recto, verso],
+      return module.cartes.flatMap(({ id, recto, verso, definition, questions = [] }): Ligne[] => [
+        [id, recto, [verso, ...pointsSignales(definition)].join(' · ')],
         ...questions.map((q): Ligne => [q.id, q.question, lignesDeReponse(q).join(' · ')]),
       ]);
     case 'morphologie':

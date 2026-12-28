@@ -29,6 +29,7 @@ import {
   signaler,
   signalerDoublons,
 } from './analyse-commun.js';
+import { resoudreDefinition } from './analyse-definition.js';
 import { lireDessinCite } from './analyse-dessin.js';
 import { resoudreExplication } from './analyse-explication.js';
 import { resoudreFeuille, resoudreFeuilleAVenir } from './analyse-feuilles.js';
@@ -541,6 +542,18 @@ function resoudreCartes(
               `cartes[${rang}].explication`,
               carte.explication,
               references,
+            ),
+          }),
+      ...(carte.definition === undefined
+        ? {}
+        : {
+            definition: resoudreDefinition(
+              analyse,
+              fichier,
+              `cartes[${rang}].definition`,
+              carte,
+              carte.definition,
+              langueApprise,
             ),
           }),
       ...etatHerite(carte, parent),

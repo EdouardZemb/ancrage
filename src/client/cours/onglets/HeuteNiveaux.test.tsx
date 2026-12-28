@@ -24,8 +24,10 @@ import { ETAT_DE_CARTE_NEUF } from '../questions/QuestionCarte.js';
 import { QuestionHaute } from '../questions/QuestionHaute.js';
 import { heuteEnCours } from '../seances-en-cours.js';
 import { formater, TEXTES_COURS } from '../textes-cours.js';
+import { Cartes } from './Cartes.js';
 import { type EtatDeHeute, Heute } from './Heute.js';
 import { cliquer, descriptionDe, progression, touche } from './onglets.fixture.js';
+import { Quiz } from './Quiz.js';
 
 afterEach(cleanup);
 
@@ -145,6 +147,25 @@ it('une_notion_solide_pose_un_cas_et_note_son_niveau', () => {
     'discerner',
   );
   expect(screen.getByText(t.niveau_montee_1)).toBeTruthy();
+});
+
+it('les_cartes_et_le_quiz_demandent_la_definition_d_une_notion_montee', () => {
+  for (const [onglet, Onglet] of [
+    ['karten', Cartes],
+    ['quiz', Quiz],
+  ] as const) {
+    const vues = new Set<string>();
+    for (let tirage = 0; tirage < 20; tirage++) {
+      const contexte = contexteDeTest({ cours: coursAQuestions(), evenements: auPourquoi() });
+      contexte.hasard = () => tirage / 20;
+      const { unmount } = rendreDansLeCours(<Onglet />, contexte);
+      vues.add(enonce());
+      unmount();
+    }
+    expect(vues, onglet).toContain('Herz');
+    expect(vues, onglet).not.toContain(CAS.question);
+    expect(vues, onglet).not.toContain(POURQUOI.question);
+  }
 });
 
 it('une_notion_pas_encore_solide_pose_sa_definition_et_le_dit', () => {

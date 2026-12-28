@@ -94,6 +94,10 @@ function PointsACocher(props: {
           e.preventDefault();
           onReponse(juste);
         }}
+        // Entrée, encore tenue après avoir retourné la carte, rangerait une faute sans un point coché.
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' && e.repeat) e.preventDefault();
+        }}
       >
         <div class="bloc-question" ref={bloc}>
           <div class="card en-points">

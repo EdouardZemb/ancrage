@@ -975,8 +975,8 @@ const fr: Record<CleTexteCours, string> = {
   niveau_continuer: 'Continuer',
   niveau_touches: 'Espace = retourner',
   niveau_touches_points: 'Espace = cocher · Entrée = continuer',
-  niveau_montee_1: '1 notion a monté d’un cran.',
-  niveau_montee_n: '{n} notions ont monté d’un cran.',
+  niveau_montee_1: '1 notion est montée d’un cran.',
+  niveau_montee_n: '{n} notions sont montées d’un cran.',
 
   progression_dues: 'À revoir aujourd’hui, en tout : {n}.',
   progression_jours: '14 derniers jours',

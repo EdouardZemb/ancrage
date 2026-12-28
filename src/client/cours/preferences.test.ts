@@ -4,6 +4,7 @@ import { CHAPITRE_1, CHAPITRE_2, coursServiDeTest } from '../../domaine/cours/co
 import { preparerCours } from '../../domaine/cours/prepare.js';
 import type { CoursServi } from '../../domaine/cours/servi.js';
 import {
+  avecLesListesRelues,
   ecrirePreferences,
   effacerPreferences,
   lirePreferences,
@@ -308,6 +309,36 @@ describe('preferences', () => {
     expect(lirePreferences(ALICE, sansFeuille).quiz.chapitre).toBe(CHAPITRE_1);
   });
 
+  it('les_listes_relues_ne_touchent_ni_un_onglet_ouvert_ni_un_autre_choix', () => {
+    const avant: Preferences = {
+      ...PAR_DEFAUT,
+      cartes: { ...PAR_DEFAUT.cartes, chapitre: 'a', sens: 'inverse' },
+      quiz: { chapitre: 'b', sens: 'direct' },
+      schemas: { schema: 'c', mode: 'zeigen' },
+      rythme: { but: 'rattrapage', temps: 15 },
+    };
+    const relues: Preferences = {
+      ...PAR_DEFAUT,
+      cartes: { ...PAR_DEFAUT.cartes, chapitre: 'x' },
+      quiz: { ...PAR_DEFAUT.quiz, chapitre: 'y' },
+      schemas: { ...PAR_DEFAUT.schemas, schema: 'z' },
+    };
+    const listes = (...ouverts: string[]) => {
+      const { cartes, quiz, schemas, ...reste } = avecLesListesRelues(
+        avant,
+        relues,
+        new Set(ouverts),
+      );
+      expect([cartes.sens, quiz.sens, schemas.mode]).toEqual(['inverse', 'direct', 'zeigen']);
+      expect(reste.rythme).toEqual(avant.rythme);
+      return [cartes.chapitre, quiz.chapitre, schemas.schema];
+    };
+    expect(listes()).toEqual(['x', 'y', 'z']);
+    expect(listes('cartes')).toEqual(['a', 'y', 'z']);
+    expect(listes('quiz')).toEqual(['x', 'b', 'z']);
+    expect(listes('schemas')).toEqual(['x', 'y', 'c']);
+  });
+
   it('sans_choix_garde_cartes_quiz_et_schemas_s_ouvrent_sur_l_etape_en_cours', () => {
     // Le 17/10, l'étape du chapitre 2 est la dernière ouverte (U1, partie D).
     const planifie = preparerCours({
@@ -330,6 +361,29 @@ describe('preferences', () => {
     expect(lirePreferences(ALICE, planifie, '2026-10-01').cartes.chapitre).toBe(CHAPITRE_1);
     expect(lirePreferences(ALICE, planifie).cartes.chapitre).toBe(CHAPITRE_1);
     expect(lirePreferences(ALICE, cours, '2026-10-17').cartes.chapitre).toBe(CHAPITRE_1);
+    // Décalé, le programme est encore à la première étape.
+    const decalable = preparerCours({
+      ...planifie.cours,
+      planning: { ...(planifie.cours.planning as object), decalage: true },
+    });
+    const poses = [{ depuis: '2026-10-06', semaines: 1 }];
+    expect(
+      lirePreferences(ALICE, decalable, '2026-10-17', '2026-10-05', poses).cartes.chapitre,
+    ).toBe(CHAPITRE_1);
+    // Compté en semaines, il suit le départ de la personne, et non le jour.
+    const enSemaines = preparerCours({
+      ...planifie.cours,
+      planning: {
+        etapes: [
+          { titre: 'Woche 1', semaine: 1, modules: [CHAPITRE_1] },
+          { titre: 'Woche 2', semaine: 2, modules: [CHAPITRE_2] },
+        ],
+      },
+    });
+    expect(lirePreferences(ALICE, enSemaines, '2026-10-17').cartes.chapitre).toBe(CHAPITRE_1);
+    expect(lirePreferences(ALICE, enSemaines, '2026-10-17', '2026-10-10').cartes.chapitre).toBe(
+      CHAPITRE_2,
+    );
     // Un choix gardé reste.
     localStorage.setItem(
       cle(ALICE, planifie.cours.id),

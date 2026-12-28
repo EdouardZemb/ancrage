@@ -15,6 +15,8 @@
  * Un programme à paliers range ses étapes sous eux, repliés sauf celui en cours, et une étape montre ses
  * objectifs, à cocher (M26-D11, M26-D12).
  *
+ * Au bas, un cours qui le permet offre de décaler ce qui vient (M26-D20).
+ *
  * L'étape en cours porte `aria-current="step"` et « Jetzt ». L'état se dit en toutes lettres, pas
  * par la seule couleur. Ni pourcentage, ni rouge : rien n'est bloqué, et « Heute » reste
  * l'entrée de la séance. Les titres des étapes sont des textes du cours servi (invariant 3).
@@ -44,6 +46,7 @@ import { useCours } from '../contexte-cours.js';
 import { useOuvrirLesCartes } from '../ouvrir-les-cartes.js';
 import { usePlanningDuCours } from '../planning-du-cours.js';
 import { formater, formatsDuCours } from '../textes-cours.js';
+import { DecalerLeProgramme } from './DecalerLeProgramme.js';
 import { ARevoir, useOuvrirLExamen } from './ExamenDePalier.js';
 
 /**
@@ -354,6 +357,7 @@ export function Planning() {
           </PalierDuPlan>
         ))
       )}
+      <DecalerLeProgramme />
     </section>
   );
 }

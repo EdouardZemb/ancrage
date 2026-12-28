@@ -130,7 +130,7 @@ describe('notice', () => {
       fr: [
         'le nombre de questions',
         'le nombre de chapitres',
-        's’il valide un palier du programme, ce palier',
+        's’il porte sur un palier du programme, ce palier',
         'User-Agent',
         'le code tiré au hasard sur ton appareil, qui ne dit rien de toi',
         // U2-D30 : la marque de l'invitation à installer, qui reste elle aussi.

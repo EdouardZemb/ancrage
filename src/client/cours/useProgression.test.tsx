@@ -8,7 +8,12 @@ import {
   preparerCours,
 } from '../../domaine/cours/prepare.js';
 import { type CoursServi, seuilDesRebelles } from '../../domaine/cours/servi.js';
-import { absenceDeTest, annulationDeTest, cocheDeTest } from '../../domaine/evenements.fixture.js';
+import {
+  absenceDeTest,
+  annulationDeTest,
+  cocheDeTest,
+  decalageDeTest,
+} from '../../domaine/evenements.fixture.js';
 import {
   type Evenement,
   type EvenementDuJournal,
@@ -893,6 +898,35 @@ describe('useProgression', () => {
       progression().finDeSeance();
     });
     await vi.waitFor(() => expect(progression().objectifsAtteints).toEqual(new Set(['zzzz0002'])));
+  });
+
+  it('un_decalage_part_avec_la_file_et_celui_d_un_autre_appareil_le_remplace', async () => {
+    const base = await afficher();
+    expect(progression().decalages).toEqual([]);
+    const { decalages, joursLibres } = progression();
+    await act(async () => {
+      await progression().cocherObjectif('zzzz0001', true);
+    });
+    expect(progression().decalages).toBe(decalages);
+    const poses = [{ depuis: '2026-10-01', semaines: 2 }];
+    await act(async () => {
+      expect(await progression().decalerLeProgramme(poses)).toBe(true);
+    });
+    const [, pose] = await fileDuCours(base, ALICE, ID);
+    expect(pose).toMatchObject({ type: 'decalage', unite: ID, resultat: { decalages: poses } });
+    expect(schemaEvenement.safeParse(pose).success).toBe(true);
+    expect(progression().decalages).toEqual(poses);
+    expect(progression().joursLibres).toBe(joursLibres);
+    expect(progression().evenements).toEqual([]);
+
+    // Plus tard, l'autre appareil est revenu en arrière.
+    const venu = decalageDeTest(ID, 1, '2099-10-01T08:00:00.000+02:00', []);
+    vi.mocked(synchroniserCours).mockImplementation(async (locale) => {
+      await recevoirEvenements(locale, ALICE, ID, [venu], 1);
+      return { etat: 'a_jour', enAttente: 0 };
+    });
+    await act(async () => progression().finDeSeance());
+    await vi.waitFor(() => expect(progression().decalages).toEqual([]));
   });
 
   it('une_annulation_d_un_autre_appareil_retire_sa_reponse_et_elle_seule', async () => {

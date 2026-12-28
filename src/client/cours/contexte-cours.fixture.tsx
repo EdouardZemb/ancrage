@@ -89,6 +89,8 @@ export function contexteDeTest(
     changerAbsence: vi.fn(async () => true),
     objectifsAtteints: new Set(),
     cocherObjectif: vi.fn(async () => true),
+    decalages: [],
+    decalerLeProgramme: vi.fn(async () => true),
     preferences: preferencesParDefaut(cours),
     changerPreferences: vi.fn(),
     hasard: hasardDeterministe(1),

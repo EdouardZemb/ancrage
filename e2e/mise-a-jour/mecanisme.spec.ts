@@ -108,6 +108,13 @@ test.describe('le mécanisme d’une notion', () => {
     await ouvrirOnglet(page, 'apercu');
     await page.locator('#onglet-recherche').tap();
     await expect(titre(page)).toBeFocused();
+    // « Retour » depuis un onglet qui a ses propres explications la retrouve ouverte.
+    await ouvrirOnglet(page, 'cartes');
+    await expect(page.locator('.card .front')).toBeVisible();
+    await page.goBack();
+    await expect(titre(page)).toBeFocused();
+    await page.waitForTimeout(450);
+    await expect(titre(page)).toBeVisible();
     await page.goBack();
     await expect(comment).toBeFocused();
     await page.waitForTimeout(450);

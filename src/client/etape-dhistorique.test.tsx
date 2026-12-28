@@ -169,3 +169,18 @@ it('le_defilement_n_est_retire_au_navigateur_que_le_temps_de_l_etape_et_si_on_le
   await unTour();
   expect(reglage()).toBe('auto');
 });
+
+it('un_ecran_ferme_ne_defait_pas_l_etape_d_une_autre_adresse', () => {
+  // Une étape laissée ouverte à la recherche, puis un autre onglet, dont l'écran n'a rien d'ouvert.
+  pile = [
+    { chemin: '/cours/c/recherche', etat: null },
+    { chemin: '/cours/c/recherche', etat: { etape: true } },
+    { chemin: '/cours/c/cartes', etat: null },
+  ];
+  rang = 2;
+  render(<Ecran ouvert={false} fermer={vi.fn()} />);
+
+  aller(1);
+
+  expect(rang).toBe(1);
+});

@@ -46,16 +46,18 @@ export function useEtapeDHistorique(
   }, []);
 
   useLayoutEffect(() => {
+    const chemin = location.pathname;
     if (!ouvert) {
-      // « Avancer » mène à une étape déjà fermée : on en revient.
+      // « Avancer » mène à une étape déjà fermée : on en revient. Celle d'une autre adresse est à un
+      // autre écran, qui la retrouve ouverte.
       const defaire = () => {
-        if (surLEtape()) history.back();
-        else if (gererLeDefilement) rendreLeDefilement();
+        if (surLEtape()) {
+          if (location.pathname === chemin) history.back();
+        } else if (gererLeDefilement) rendreLeDefilement();
       };
       window.addEventListener('popstate', defaire);
       return () => window.removeEventListener('popstate', defaire);
     }
-    const chemin = location.pathname;
     // Revenu d'un autre onglet, ce qui est ouvert a déjà son étape, ou en reprend une.
     if (gererLeDefilement) history.scrollRestoration = 'manual';
     if (!surLEtape()) history.pushState(ETAPE, '', location.href);

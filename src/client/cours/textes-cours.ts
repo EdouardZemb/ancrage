@@ -204,6 +204,10 @@ const de = {
   planning_avant: 'Vor deinem Start: kommt nach und nach in «{heute}»',
   planning_avant_cours: 'Vor deinem Start: kommt in «{heute}», sobald du auch Früheres aufholst',
   planning_lernen: 'Lernen: {etape}',
+  // Les paliers et les objectifs (M26) : l'avancement d'un palier, et le nom de ses cases.
+  planning_palier_etapes: 'Etappen offen: {n}/{total}',
+  planning_palier_ziele: 'Ziele erreicht: {n}/{total}',
+  planning_ziele: 'Das kann ich: {etape}',
   // Le retour en haut de la page, sur l'étape en cours d'un plan ouvert défilé (U2-D9).
   planning_nach_oben: 'Nach oben',
 
@@ -766,6 +770,9 @@ const fr: Record<CleTexteCours, string> = {
   planning_avant_cours:
     'Avant ton arrivée : vient dans « {heute} » dès que tu rattrapes aussi ce qui précède',
   planning_lernen: 'Apprendre : {etape}',
+  planning_palier_etapes: 'étapes ouvertes : {n}/{total}',
+  planning_palier_ziele: 'objectifs atteints : {n}/{total}',
+  planning_ziele: 'Ce que je sais faire : {etape}',
   planning_nach_oben: 'Haut de la page',
 
   heute_pretest_angebot:

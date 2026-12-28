@@ -87,6 +87,8 @@ export function contexteDeTest(
     joursLibres: AUCUN_JOUR_LIBRE,
     absence: SANS_ABSENCE,
     changerAbsence: vi.fn(async () => true),
+    objectifsAtteints: new Set(),
+    cocherObjectif: vi.fn(async () => true),
     preferences: preferencesParDefaut(cours),
     changerPreferences: vi.fn(),
     hasard: hasardDeterministe(1),

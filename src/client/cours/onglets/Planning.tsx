@@ -12,16 +12,25 @@
  * les pastilles dessous (U2-D8). Quand l'ouverture a fait défiler la page, l'étape en cours offre le
  * retour en haut (U2-D9).
  *
+ * Un programme à paliers range ses étapes sous eux, repliés sauf celui en cours, et une étape montre ses
+ * objectifs, à cocher (M26-D11, M26-D12).
+ *
  * L'étape en cours porte `aria-current="step"` et « Jetzt ». L'état se dit en toutes lettres, pas
  * par la seule couleur. Ni pourcentage, ni rouge : rien n'est bloqué, et « Heute » reste
  * l'entrée de la séance. Les titres des étapes sont des textes du cours servi (invariant 3).
  */
-import { Fragment } from 'preact';
+import { type ComponentChildren, Fragment } from 'preact';
 import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
+import type { EtapeDePlanning } from '../../../domaine/contenu/modele.js';
 import { etatDe } from '../../../domaine/progression/etat.js';
 import { unitesDuChoix } from '../../../domaine/seances/cartes.js';
 import { posablesDuCours } from '../../../domaine/seances/heute.js';
 import { unitesDeLEtape } from '../../../domaine/seances/neuves.js';
+import {
+  type PalierDuProgramme,
+  paliersDuProgramme,
+  paliersValides,
+} from '../../../domaine/seances/paliers.js';
 import { joursAvantExamen } from '../../../domaine/seances/planning.js';
 import {
   chapitreDeLEtape,
@@ -53,6 +62,43 @@ function retournerEnHaut(): void {
 }
 
 const AUCUN_MODULE: ReadonlySet<string> = new Set();
+
+/** Des morceaux séparés par « · » : la ligne se coupe entre deux, jamais dans l'un (U2-D12). */
+function Morceaux(props: { morceaux: readonly string[] }) {
+  return props.morceaux.map((morceau, i) => (
+    <Fragment key={morceau}>
+      {i > 0 && ' · '}
+      <span class="morceau">{morceau}</span>
+    </Fragment>
+  ));
+}
+
+/** Les objectifs d'une étape, à cocher (M26-D12) : l'avis de la personne, sans effet sur rien d'autre. */
+function Objectifs(props: { etape: EtapeDePlanning }) {
+  const { titre, objectifs } = props.etape;
+  const { t, objectifsAtteints, cocherObjectif } = useCours();
+  if (objectifs === undefined) return null;
+  return (
+    <ul class="objectifs" aria-label={formater(t.planning_ziele, { etape: titre })}>
+      {objectifs.map(({ id, texte }) => (
+        <li key={id}>
+          <label class="inline">
+            <input
+              type="checkbox"
+              checked={objectifsAtteints.has(id)}
+              onChange={async ({ currentTarget }) => {
+                const voulu = currentTarget.checked;
+                // L'appareil a refusé de ranger la coche : la case dit ce qui est gardé.
+                if (!(await cocherObjectif(id, voulu))) currentTarget.checked = !voulu;
+              }}
+            />
+            {texte}
+          </label>
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 function LigneDEtape(props: {
   etape: EtapeDuSemestre;
@@ -89,12 +135,7 @@ function LigneDEtape(props: {
         {etape.etape.titre}
         <br />
         <span class="meta">
-          {meta.map((morceau, i) => (
-            <Fragment key={morceau}>
-              {i > 0 && ' · '}
-              <span class="morceau">{morceau}</span>
-            </Fragment>
-          ))}
+          <Morceaux morceaux={meta} />
         </span>
         {etape.retard > 0 && (
           <>
@@ -141,7 +182,49 @@ function LigneDEtape(props: {
         )}
       </span>
       {etape.total > 0 && <Barre boites={etape.boites} total={etape.total} />}
+      <Objectifs etape={etape.etape} />
     </li>
+  );
+}
+
+/**
+ * Un palier et ses étapes (M26-D11), repliés sauf celui en cours. Le repli que la personne a choisi se
+ * garde le temps de l'écran ; sans choix, il suit le jour.
+ */
+function PalierDuPlan(props: { palier: PalierDuProgramme; children: ComponentChildren }) {
+  const { palier, etapes, ouvertes, objectifs, atteints, courant } = props.palier;
+  const { t, useEtatDOnglet } = useCours();
+  const [choisi, choisir] = useEtatDOnglet<boolean | undefined>(
+    `planning/${palier.id}`,
+    () => undefined,
+  );
+  const ouvert = choisi ?? courant;
+  const avancement = [
+    formater(t.planning_palier_etapes, { n: ouvertes, total: etapes.length }),
+    ...(objectifs === 0
+      ? []
+      : [formater(t.planning_palier_ziele, { n: atteints, total: objectifs })]),
+  ];
+  return (
+    <details
+      class="palier"
+      open={ouvert}
+      onToggle={({ currentTarget }) => {
+        // L'écran qui l'ouvre lui-même passe aussi par ici : ce n'est pas un choix.
+        if (currentTarget.open !== ouvert) choisir(currentTarget.open);
+      }}
+    >
+      <summary>
+        {palier.titre}
+        <span class="meta">{palier.but}</span>
+        <span class="meta">
+          <Morceaux morceaux={avancement} />
+        </span>
+      </summary>
+      <ol class="chapters" aria-label={palier.titre}>
+        {props.children}
+      </ol>
+    </details>
   );
 }
 
@@ -153,7 +236,7 @@ function LigneDEtape(props: {
  * l'ouverture a fait défiler la page : l'étape en cours offre alors le retour en haut (U2-D9).
  */
 function useOuvertureSurLEtapeEnCours() {
-  const liste = useRef<HTMLOListElement>(null);
+  const liste = useRef<HTMLElement>(null);
   const { encartOuvert } = useCours();
   const [defilee, setDefilee] = useState(false);
   useLayoutEffect(() => {
@@ -169,7 +252,7 @@ function useOuvertureSurLEtapeEnCours() {
 }
 
 export function Planning() {
-  const { cours, t, etats, aujourdhui, preferences } = useCours();
+  const { cours, t, etats, aujourdhui, preferences, evenements, objectifsAtteints } = useCours();
   const posables = useMemo(() => posablesDuCours(cours), [cours]);
   const modules = useMemo(() => modulesDesPosables(cours), [cours]);
   const { planning, depart, examen } = usePlanningDuCours();
@@ -203,20 +286,36 @@ export function Planning() {
   }, [cours, etats, planning, depart, examen, aujourdhui, sens, but]);
   if (planning === undefined) return null;
   const compte = ligneDExamen(joursAvantExamen(examen, aujourdhui), t);
+  const paliers = paliersDuProgramme(
+    planning,
+    etapes,
+    objectifsAtteints,
+    paliersValides(planning, evenements),
+    aujourdhui,
+  );
+  const ligne = (etape: EtapeDuSemestre, rang: number) => (
+    <LigneDEtape
+      key={`${rang}-${etape.etape.titre}`}
+      etape={etape}
+      rang={rang}
+      avantAuChoix={etape.etape.modules.some((module) => auChoix.has(module))}
+      retourEnHaut={defilee && etape.enCours}
+    />
+  );
   return (
-    <section>
+    <section ref={liste}>
       {compte !== null && <div class="controls">{compte}</div>}
-      <ol class="chapters" ref={liste} aria-label={t.onglet_planning}>
-        {etapes.map((etape, rang) => (
-          <LigneDEtape
-            key={`${rang}-${etape.etape.titre}`}
-            etape={etape}
-            rang={rang + 1}
-            avantAuChoix={etape.etape.modules.some((module) => auChoix.has(module))}
-            retourEnHaut={defilee && etape.enCours}
-          />
-        ))}
-      </ol>
+      {paliers.length === 0 ? (
+        <ol class="chapters" aria-label={t.onglet_planning}>
+          {etapes.map((etape, place) => ligne(etape, place + 1))}
+        </ol>
+      ) : (
+        paliers.map((palier) => (
+          <PalierDuPlan key={palier.palier.id} palier={palier}>
+            {palier.etapes.map(({ etape, rang }) => ligne(etape, rang))}
+          </PalierDuPlan>
+        ))
+      )}
     </section>
   );
 }

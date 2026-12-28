@@ -188,9 +188,9 @@ describe('notice', () => {
     // le pré-test (ADR-0014), la fiche remplie avant sa correction (ADR-0015), le signalement d'une
     // erreur (ADR-0016), la fiche corrigée remplie avant d'être rendue, le jour libre et la pause
     // (ADR-0018), ce que voit le responsable, la carte écoutée (lot AD4, ADR-0019), la marque de
-    // l'invitation à installer, qui reste sur l'appareil (lot U2), puis le genre d'une question au-dessus
-    // de la définition (ADR-0020) : la version est celle de ce dernier changement.
-    expect(NOTICE_VERSION).toBe('2026-12-30');
+    // l'invitation à installer, qui reste sur l'appareil (lot U2), le genre d'une question au-dessus
+    // de la définition (ADR-0020), puis les réglages du programme (ADR-0022) : la version est celle de ce dernier changement.
+    expect(NOTICE_VERSION).toBe('2026-12-31');
   });
 
   it('notice_dit_le_genre_d_une_question_au_dessus_de_la_definition', () => {
@@ -207,17 +207,24 @@ describe('notice', () => {
     });
   });
 
+  it('notice_dit_les_objectifs_coches_et_le_decalage', () => {
+    attendreDansLaNotice({
+      fr: ['les objectifs que tu coches et le décalage de tes dates', 'ils ne servent qu’à toi'],
+      de: ['die Ziele, die du abhakst, und die Verschiebung deiner Daten', 'Sie dienen nur dir'],
+    });
+  });
+
   it('notice_dit_le_jour_libre_et_la_pause', () => {
     attendreDansLaNotice({
       fr: [
         'le jour libre de ta semaine et les dates d’une pause',
         'n’en demande jamais la raison',
-        'Le jour libre et la pause sont facultatifs',
+        'Le jour libre, la pause, les objectifs cochés et le décalage sont facultatifs',
       ],
       de: [
         'dein freier Wochentag und die Daten einer Pause',
         'fragt nie nach dem Grund',
-        'Der freie Tag und die Pause sind freiwillig',
+        'Der freie Tag, die Pause, die abgehakten Ziele und die Verschiebung sind freiwillig',
       ],
     });
   });

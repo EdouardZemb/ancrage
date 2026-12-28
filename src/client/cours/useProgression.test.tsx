@@ -8,7 +8,7 @@ import {
   preparerCours,
 } from '../../domaine/cours/prepare.js';
 import { type CoursServi, seuilDesRebelles } from '../../domaine/cours/servi.js';
-import { absenceDeTest, annulationDeTest } from '../../domaine/evenements.fixture.js';
+import { absenceDeTest, annulationDeTest, cocheDeTest } from '../../domaine/evenements.fixture.js';
 import {
   type Evenement,
   type EvenementDuJournal,
@@ -862,6 +862,35 @@ describe('useProgression', () => {
     });
     expect(progression().absence).toEqual(venue.resultat);
     expect(progression().joursLibres).toBe(joursLibres);
+  });
+
+  it('une_coche_part_avec_la_file_et_celle_d_un_autre_appareil_arrive', async () => {
+    const base = await afficher();
+    await act(async () => {
+      expect(await progression().cocherObjectif('zzzz0001', true)).toBe(true);
+    });
+    const [coche, ...autres] = await fileDuCours(base, ALICE, ID);
+    expect(autres).toEqual([]);
+    expect(coche).toMatchObject({
+      type: 'objectif',
+      cours: ID,
+      unite: 'zzzz0001',
+      resultat: { atteint: true },
+    });
+    expect(schemaEvenement.safeParse(coche).success).toBe(true);
+    expect(progression().objectifsAtteints).toEqual(new Set(['zzzz0001']));
+    expect(progression().evenements).toEqual([]);
+
+    const venue = cocheDeTest(ID, 1, 'zzzz0002', '2026-10-01T08:00:00.000+02:00');
+    vi.mocked(synchroniserCours).mockImplementation(async (locale) => {
+      await recevoirEvenements(locale, ALICE, ID, [venue], 1);
+      return { etat: 'a_jour', enAttente: 0 };
+    });
+    await act(async () => {
+      await progression().cocherObjectif('zzzz0001', false);
+      progression().finDeSeance();
+    });
+    await vi.waitFor(() => expect(progression().objectifsAtteints).toEqual(new Set(['zzzz0002'])));
   });
 
   it('une_annulation_d_un_autre_appareil_retire_sa_reponse_et_elle_seule', async () => {

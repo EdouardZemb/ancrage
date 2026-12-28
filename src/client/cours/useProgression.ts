@@ -17,7 +17,7 @@
  * une réponse nouvelle sont rejouées. Une lecture lente ne peut donc pas effacer une réponse donnée
  * entre-temps.
  *
- * Les absences annoncées (M24) sont tenues à part des réponses : elles donnent les jours libres, et rien
+ * Les réglages, absences annoncées (M24) et objectifs cochés (M26), sont tenus à part des réponses : elles donnent les jours libres, et rien
  * de l'état d'une unité n'en dépend.
  */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
@@ -27,6 +27,7 @@ import { modeDuPremierPassage } from '../../domaine/feuilles/premier-passage.js'
 import { joursLibres, reglageDu } from '../../domaine/journal/absences.js';
 import {
   type Absence,
+  type Coche,
   creerIdEvenement,
   type Evenement,
   type EvenementDuJournal,
@@ -46,6 +47,7 @@ import {
   pourLeRejeu,
 } from '../../domaine/progression/etat-tenu.js';
 import { posablesDuCours } from '../../domaine/seances/heute.js';
+import { objectifsAtteints } from '../../domaine/seances/paliers.js';
 import { identifiantAppareil } from '../appareil.js';
 import {
   demanderSyncArrierePlan,
@@ -83,6 +85,8 @@ export type Progression = Pick<
   | 'joursLibres'
   | 'absence'
   | 'changerAbsence'
+  | 'objectifsAtteints'
+  | 'cocherObjectif'
 > & {
   /**
    * Le journal local est lu (ou illisible) : `evenements` et `etats` sont ceux de l'appareil. Un
@@ -163,6 +167,16 @@ function absenceA(cours: string, instant: number, resultat: ReglageDAbsence): Ab
   };
 }
 
+/** Un objectif coché ou décoché (ADR-0022) à `instant`. */
+function cocheA(cours: string, instant: number, unite: string, atteint: boolean): Coche {
+  return {
+    ...evenementDeBase(cours, horodatageLocal(instant), instant),
+    unite,
+    type: 'objectif',
+    resultat: { atteint },
+  };
+}
+
 /** Un événement de cet appareil, daté à l'heure locale de `instant` (décision 9). */
 function evenementA(cours: string, instant: number, corps: Corps): Evenement {
   return fabriquerEvenement(cours, corps, horodatageLocal(instant), instant);
@@ -214,12 +228,18 @@ async function jugerLesFiches(
   return rangees;
 }
 
-/** `avant` et les absences de `lus`, sans doublon, dans l'ordre ; `avant` lui-même si rien n'est neuf. */
-function avecLesAbsences(
-  avant: readonly Absence[],
+/** Ce que la personne a réglé, au journal sans être une progression : une absence, une coche. */
+type Reglage = Absence | Coche;
+
+const estUnReglage = (evenement: EvenementDuJournal): evenement is Reglage =>
+  evenement.type === 'absence' || evenement.type === 'objectif';
+
+/** `avant` et les réglages de `lus`, sans doublon, dans l'ordre ; `avant` lui-même si rien n'est neuf. */
+function avecLesReglages(
+  avant: readonly Reglage[],
   lus: readonly EvenementDuJournal[],
-): readonly Absence[] {
-  const lues = lus.filter((evenement) => evenement.type === 'absence');
+): readonly Reglage[] {
+  const lues = lus.filter(estUnReglage);
   const toutes = fusionnerEvenements(avant, lues);
   return toutes.length === avant.length ? avant : toutes;
 }
@@ -277,7 +297,7 @@ export function useProgression(
   rejeuCourant.current = rejeu;
   const posables = useMemo(() => posablesDuCours(cours), [cours]);
   const [tenu, setTenu] = useState<EtatTenu>(() => etatTenu([], rejeu));
-  const [absences, setAbsences] = useState<readonly Absence[]>([]);
+  const [reglages, setReglages] = useState<readonly Reglage[]>([]);
   const [charge, setCharge] = useState(false);
   const [erreurEnregistrement, setErreurEnregistrement] = useState(false);
   const [synchro, setSynchro] = useState<EtatSynchro>('en_attente');
@@ -302,7 +322,7 @@ export function useProgression(
   // Le lancement : la copie est refaite en entier, la copie d'avant d'abord (une réponse donnée
   // pendant la lecture reste, le premier reçu fait foi).
   const charger = useCallback((lus: readonly EvenementDuJournal[]) => {
-    setAbsences((avant) => avecLesAbsences(avant, lus));
+    setReglages((avant) => avecLesReglages(avant, lus));
     recalculer(() =>
       setTenu((avant) =>
         etatTenu([...avant.journal, ...lus], rejeuCourant.current, avant.annulees),
@@ -314,7 +334,7 @@ export function useProgression(
   // rejouent.
   // Le rejeu courant passe d'abord : un autre cours ou d'autres réglages refont la copie en entier.
   const ajouter = useCallback((nouveaux: readonly EvenementDuJournal[]) => {
-    setAbsences((avant) => avecLesAbsences(avant, nouveaux));
+    setReglages((avant) => avecLesReglages(avant, nouveaux));
     recalculer(() =>
       setTenu((avant) => apresNouveaux(pourLeRejeu(avant, rejeuCourant.current), nouveaux).tenu),
     );
@@ -358,7 +378,7 @@ export function useProgression(
   useEffect(() => {
     const lancee = ++generation.current;
     setTenu(etatTenu([], rejeuCourant.current));
-    setAbsences([]);
+    setReglages([]);
     setCharge(false);
     void (async () => {
       try {
@@ -539,6 +559,18 @@ export function useProgression(
   const courant = useMemo(() => pourLeRejeu(tenu, rejeu), [tenu, rejeu]);
 
   const aujourdhui = aujourdhuiLocal();
+  const absences = useMemo(
+    () => reglages.filter((reglage) => reglage.type === 'absence'),
+    [reglages],
+  );
+  const atteints = useMemo(
+    () => objectifsAtteints(reglages.filter((reglage) => reglage.type === 'objectif')),
+    [reglages],
+  );
+  const cocherObjectif = useCallback(
+    (unite: string, atteint: boolean) => ranger([cocheA(id, Date.now(), unite, atteint)]),
+    [id, ranger],
+  );
   const libres = useMemo(() => joursLibres(absences), [absences]);
   const absence = useMemo(() => reglageDu(absences, aujourdhui), [absences, aujourdhui]);
   const changerAbsence = useCallback(
@@ -565,6 +597,8 @@ export function useProgression(
     joursLibres: libres,
     absence,
     changerAbsence,
+    objectifsAtteints: atteints,
+    cocherObjectif,
     charge,
     erreurEnregistrement,
     synchro,

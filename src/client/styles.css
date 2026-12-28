@@ -2190,6 +2190,37 @@ p.muted > .linkbtn {
   grid-column: 2 / 4;
 }
 
+/* Un palier du Lernplan (M26-D11), replié sauf celui en cours : sa ligne se touche sur 44 px. */
+details.palier {
+  border-bottom: 1px solid var(--line);
+}
+
+details.palier > summary {
+  padding: 12px 0;
+  font-weight: 700;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+details.palier > summary .meta {
+  display: block;
+  font-weight: 400;
+}
+
+/* Les objectifs d'une étape (M26-D12), au-dessus de la zone à toucher de sa ligne (U2-D4). */
+.chap .objectifs {
+  position: relative;
+  z-index: 1;
+  grid-column: 2 / 4;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chap .objectifs label {
+  display: flex;
+}
+
 /* Un morceau d'une ligne faite de morceaux séparés par « · » (une étape du plan, la ligne du
    jour) : la ligne se coupe entre deux morceaux, jamais dans l'un (U2-D12). */
 .morceau {

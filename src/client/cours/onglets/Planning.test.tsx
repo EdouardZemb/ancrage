@@ -516,6 +516,96 @@ describe('Planning', () => {
     expect(ligne('Woche 1').textContent).toContain('8 neue Karten zum Nachholen');
   });
 
+  it('sans_paliers_ni_objectifs_ni_repli_ni_case', () => {
+    rendre();
+    expect(document.querySelector('details')).toBeNull();
+    expect(screen.queryByRole('checkbox')).toBeNull();
+  });
+
+  describe('paliers et objectifs', () => {
+    const [une, deux, trois] = PLAN.etapes;
+    const A_PALIERS = {
+      paliers: [
+        { id: 'palier01', titre: 'Backstube', but: 'Ein Rezept lesen' },
+        { id: 'palier02', titre: 'Konditorei', but: 'Eine Torte backen' },
+      ],
+      etapes: [
+        {
+          ...une,
+          palier: 'palier01',
+          objectifs: [
+            { id: 'objekt01', texte: 'Ich kann lesen.' },
+            { id: 'objekt02', texte: 'Ich kann wiegen.' },
+          ],
+        },
+        { ...deux, palier: 'palier02' },
+        { ...trois, palier: 'palier02' },
+      ],
+    };
+    const replis = () => [...document.querySelectorAll('details')];
+
+    function rendreLesPaliers(atteints: string[] = [], rangee = true) {
+      const contexte = contexteDeTest({
+        cours: coursAvec({ planning: A_PALIERS }),
+        evenements: [DEPART],
+      });
+      contexte.objectifsAtteints = new Set(atteints);
+      contexte.cocherObjectif = vi.fn(async () => rangee);
+      const { rerender } = rendreDansLeCours(<Planning />, contexte);
+      return { contexte, rerender };
+    }
+
+    it('les_etapes_sont_sous_leur_palier_celui_en_cours_ouvert', () => {
+      rendreLesPaliers(['objekt02']);
+      expect(replis().map((repli) => repli.open)).toEqual([false, true]);
+      expect(replis().map((repli) => repli.querySelector('summary')?.textContent)).toEqual([
+        'BackstubeEin Rezept lesenEtappen offen: 1/1 · Ziele erreicht: 1/2',
+        'KonditoreiEine Torte backenEtappen offen: 1/2',
+      ]);
+      expect(
+        replis().map((repli) => [...repli.querySelectorAll('.num')].map((n) => n.textContent)),
+      ).toEqual([['1'], ['2', '3']]);
+    });
+
+    it('un_repli_choisi_reste', () => {
+      const { contexte, rerender } = rendreLesPaliers();
+      const [premier] = replis();
+      premier.open = true;
+      fireEvent(premier, new Event('toggle'));
+      rerender(
+        <ContexteDuCours.Provider value={{ ...contexte }}>
+          <Planning />
+        </ContexteDuCours.Provider>,
+      );
+      expect(replis().map((repli) => repli.open)).toEqual([true, true]);
+    });
+
+    it('un_objectif_se_coche_et_se_decoche', () => {
+      const { contexte } = rendreLesPaliers(['objekt02']);
+      const cases = within(
+        screen.getByRole('list', { name: 'Das kann ich: Woche 1', hidden: true }),
+      ).getAllByRole<HTMLInputElement>('checkbox', { hidden: true });
+      expect(cases.map((c) => [c.labels?.[0]?.textContent, c.checked])).toEqual([
+        ['Ich kann lesen.', false],
+        ['Ich kann wiegen.', true],
+      ]);
+      fireEvent.click(cases[0]);
+      fireEvent.click(cases[1]);
+      expect(vi.mocked(contexte.cocherObjectif).mock.calls).toEqual([
+        ['objekt01', true],
+        ['objekt02', false],
+      ]);
+    });
+
+    it('une_coche_que_l_appareil_refuse_revient', async () => {
+      rendreLesPaliers([], false);
+      const [une_case] = screen.getAllByRole<HTMLInputElement>('checkbox', { hidden: true });
+      fireEvent.click(une_case);
+      expect(une_case.checked).toBe(true);
+      await vi.waitFor(() => expect(une_case.checked).toBe(false));
+    });
+  });
+
   it('sans_planning_rien', () => {
     const sans = rendreDansLeCours(<Planning />, contexteDeTest({ cours: coursAvec({}) }));
     expect(sans.container.innerHTML).toBe('');

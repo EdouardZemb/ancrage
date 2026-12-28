@@ -22,7 +22,8 @@ export function correctionFermee(
 /**
  * La première fiche à remplir d'une liste déjà rangée (U2-D5, U2-D31) : une fiche à venir, ou une
  * fiche corrigée dont la correction est encore fermée, que la personne n'a pas rendue. C'est elle
- * que la liste des fiches met en avant, et que la fin d'une séance propose.
+ * que la liste des fiches met en avant ; la fin d'une séance ne la cherche que dans la fiche de la
+ * semaine.
  */
 export function premiereARemplir<
   F extends ModuleServiDe<'feuille'> | ModuleServiDe<'feuille-a-venir'>,

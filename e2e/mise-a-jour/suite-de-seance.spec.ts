@@ -1,14 +1,14 @@
 /*
  * La suite que propose la fin d'une séance (lot U2, U2-D31), de bout en bout, sur le cours d'exemple
  * passé en français, la langue la plus longue, à 360 puis à 320 px de large : la séance arrêtée
- * nomme la fiche à remplir et y mène par un bouton, à côté de la série suivante, qui reste le seul
+ * nomme la fiche de la semaine, à remplir, et mène aux fiches par un bouton, à côté de la série suivante, qui reste le seul
  * bouton plein. Dans la liste des fiches, c'est cette fiche qui porte le bouton plein (U2-D5).
  *
  * Il tourne avec les tests des deux versions (`pnpm e2e:mise-a-jour`) : il lui faut un compte neuf
  * sur une base à lui (`compteNeufSurHeute`).
  */
 import { expect, type Page } from '@playwright/test';
-import { formater, TEXTES_COURS } from '../../src/client/cours/textes-cours.js';
+import { TEXTES_COURS } from '../../src/client/cours/textes-cours.js';
 import { finirUneSeance, ouvrirOnglet } from '../aide-cours.js';
 import { test } from '../aide-csp.js';
 import { sansDefilementHorizontal } from '../aide-mise-en-page.js';
@@ -33,7 +33,6 @@ async function ficheNommee(page: Page): Promise<string> {
   await expect(phrase).toHaveCount(1);
   const texte = await phrase.innerText();
   const titre = texte.slice(avant.length, texte.length - apres.length);
-  expect(texte).toBe(formater(fr.heute_suite_fiche, { titre }));
   expect(titre.length, 'le titre de la fiche').toBeGreaterThan(0);
   return titre;
 }

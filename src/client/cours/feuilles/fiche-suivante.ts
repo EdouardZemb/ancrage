@@ -14,8 +14,8 @@ export function fichesRangees(cours: CoursPrepare) {
 
 /**
  * La fiche de la suite (U2-D5, U2-D31) : la première fiche à remplir que la personne n'a pas rendue.
- * La liste des fiches lui donne son bouton plein, et la fin d'une séance la propose. Avant la
- * lecture des saisies, aucune : la lecture peut la dire rendue.
+ * La liste des fiches lui donne son bouton plein ; la fin d'une séance pose la même question à la
+ * seule fiche de la semaine. Avant la lecture des saisies, aucune : la lecture peut la dire rendue.
  */
 export function ficheDeLaSuite<F extends ReturnType<typeof fichesRangees>[number]>(
   fiches: readonly F[],

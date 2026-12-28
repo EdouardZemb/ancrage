@@ -654,7 +654,11 @@ export function Heute() {
     // La portion est faite, et il reste du retard : la journée est finie, continuer reste possible.
     const portionFaite =
       (reste > 0 || courte) && restantes + neuvesRestantes === 0 && etat.arretee === undefined;
-    const finDePortion = portionFaite && <FinDePortion reste={reste} continuer={continuer} />;
+    // Le bouton de la suite est le bouton plein de l'écran, sauf si l'offre de pré-test en porte un.
+    const suitePleine = offre === null;
+    const finDePortion = portionFaite && (
+      <FinDePortion reste={reste} plein={suitePleine} continuer={continuer} />
+    );
     // Un rebelle manqué, écarté pour aujourd'hui, reste dû : il revient demain. Arrêtée, la séance
     // laisse aussi à demain ce qui restait de la portion.
     const ecartesDus = duesDuJour(tous, etats, aujourdhui).length - toutesLesDues.length;
@@ -712,7 +716,10 @@ export function Heute() {
               finDePortion || (
                 <>
                   <p class="muted">{t.heute_fertig}</p>
-                  <SuiteDeSeance plein sinon={<p class="muted">{t.heute_rien_suite}</p>} />
+                  <SuiteDeSeance
+                    plein={suitePleine}
+                    sinon={<p class="muted">{t.heute_rien_suite}</p>}
+                  />
                 </>
               )
             )}

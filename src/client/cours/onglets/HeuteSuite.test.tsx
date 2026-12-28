@@ -4,11 +4,14 @@ import { afterEach, expect, it } from 'vitest';
 import { idsDeFeuille } from '../../../domaine/contenu/feuille.js';
 import {
   CHAPITRE_1,
+  CHAPITRE_2,
   coursAvecFicheAVenirDeTest,
   coursServiDeTest,
   ficheAVenirDeTest,
 } from '../../../domaine/cours/cours.fixture.js';
+import type { CoursServi } from '../../../domaine/cours/servi.js';
 import {
+  contexteDeTest,
   FICHES_RENDUES,
   rendreDansLeCours,
   rendreDansUnCoursVivant,
@@ -20,8 +23,8 @@ import { Heute } from './Heute.js';
 import { cliquer, contexteVu, finirLaSerie, repondreJuste, toutVuHier } from './onglets.fixture.js';
 
 /*
- * La suite que propose la fin d'une séance (lot U2, U2-D31) : la fiche à remplir, celle que la liste
- * des fiches met en avant, sinon le plan du cours. Le cours de test, en allemand, a une fiche
+ * La suite que propose la fin d'une séance (lot U2, U2-D31) : la fiche de la semaine, si elle est à
+ * remplir, sinon le plan du cours. Le cours de test, en allemand, a une fiche
  * corrigée, `fe000001`, que personne n'a remplie ; `contexteVu(n)` en a répondu `n` cartes début
  * octobre, et le test se passe le 17.
  */
@@ -32,6 +35,17 @@ const PLANNING = {
   planning: { etapes: [{ titre: 'Woche 1', seance: '2026-10-10', modules: [CHAPITRE_1] }] },
 };
 const FICHE = formater(t.heute_suite_fiche, { titre: 'Unit 1 – Übungsblatt' });
+const PLAN = formater(t.heute_suite_plan, { plan: t.onglet_planning });
+// Deux semaines : parti le 12/10, le cours ouvre la seconde le 19, et « Heute » offre son pré-test.
+const SEMAINES = {
+  planning: {
+    etapes: [
+      { titre: 'Woche 1', semaine: 1, modules: [CHAPITRE_1] },
+      { titre: 'Woche 2', semaine: 2, modules: [CHAPITRE_2] },
+    ],
+  },
+};
+const DEPART = reponseDeTest(0, 'zz000000', true, '2026-10-12');
 
 /** Le contexte, la fiche du cours de test une fois rendue : elle n'est plus à remplir. */
 function ficheRendue(contexte: ContexteCours): ContexteCours {
@@ -39,8 +53,12 @@ function ficheRendue(contexte: ContexteCours): ContexteCours {
 }
 
 const bouton = (nom: string) => screen.queryByRole('button', { name: nom });
+/** Les boutons pleins de l'écran de fin ; `tousLesPleins`, ceux de tout l'onglet. */
 const pleins = () =>
   [...document.querySelectorAll('.done button.primary')].map((plein) => plein.textContent);
+
+const tousLesPleins = () =>
+  [...document.querySelectorAll('button.primary')].map((plein) => plein.textContent);
 
 afterEach(cleanup);
 
@@ -132,7 +150,7 @@ it('sans_fiche_a_remplir_la_fin_propose_le_plan_du_cours', () => {
 
   finirLaSerie(() => expect(bouton(t.heute_vers_plan), 'pendant la série').toBeNull());
 
-  expect(screen.getByText(t.heute_suite_plan)).toBeTruthy();
+  expect(screen.getByText(PLAN)).toBeTruthy();
   expect(screen.queryByText(t.heute_rien_suite)).toBeNull();
   expect(pleins()).toEqual([t.heute_vers_plan]);
   expect(bouton(t.heute_vers_feuilles)).toBeNull();
@@ -148,7 +166,7 @@ it('une_fiche_a_remplir_passe_avant_le_plan', () => {
 
   expect(screen.getByText(FICHE)).toBeTruthy();
   expect(pleins()).toEqual([t.heute_vers_feuilles]);
-  expect(screen.queryByText(t.heute_suite_plan)).toBeNull();
+  expect(screen.queryByText(PLAN)).toBeNull();
   expect(bouton(t.heute_vers_plan)).toBeNull();
 });
 
@@ -172,6 +190,53 @@ it('avec_un_plan_la_fiche_proposee_est_celle_de_l_etape_la_plus_avancee', () => 
 
   expect(screen.getByText(FICHE)).toBeTruthy();
   expect(screen.queryByText(formater(t.heute_suite_fiche, { titre: unit2.titre }))).toBeNull();
+});
+
+it('une_fiche_plus_ancienne_restee_a_remplir_n_est_pas_proposee', () => {
+  // La fiche de la semaine, la Unit 2, est rendue : la Unit 1, plus ancienne, garde le bouton plein
+  // de la liste des fiches, mais la fin d'une séance ne la propose pas. Elle mène au plan.
+  const unit2 = {
+    ...ficheAVenirDeTest(),
+    id: 'fe000002',
+    numero: 2,
+    titre: 'Unit 2 – Übungsblatt',
+  };
+  const contexte = contexteVu(3, { modules: [...coursServiDeTest().modules, unit2], ...PLANNING });
+  const fiches = new Map([[unit2.id, { rendue: true, elements: {} }]]);
+  rendreDansUnCoursVivant(<Heute />, { ...contexte, saisies: { ...contexte.saisies, fiches } });
+
+  finirLaSerie();
+
+  expect(screen.queryByText(FICHE)).toBeNull();
+  expect(bouton(t.heute_vers_feuilles)).toBeNull();
+  expect(screen.getByText(PLAN)).toBeTruthy();
+  expect(pleins()).toEqual([t.heute_vers_plan]);
+});
+
+it('quand_le_pretest_est_offert_la_suite_ne_porte_pas_un_second_bouton_plein', () => {
+  // L'offre de pré-test a son bouton plein, en tête de l'écran : la suite reste discrète.
+  rendreDansUnCoursVivant(<Heute />, { ...contexteVu(0, SEMAINES), evenements: [DEPART] });
+
+  finirLaSerie();
+
+  expect(screen.getByText(t.heute_fertig)).toBeTruthy();
+  expect(tousLesPleins()).toEqual([t.heute_pretest_starten]);
+  expect(bouton(t.heute_vers_feuilles)?.className).toBe('ghost');
+});
+
+it('quand_le_pretest_est_offert_la_portion_faite_n_a_pas_non_plus_de_second_bouton_plein', () => {
+  // Une petite journée, déjà faite : la semaine 1 répondue hier, la semaine 2 pas encore ouverte.
+  const cours = { ...coursServiDeTest(), ...MEMOIRE_LONGUE, ...SEMAINES } as CoursServi;
+  const hier = contexteDeTest({ cours })
+    .cours.unites.filter((unite) => unite.module !== CHAPITRE_2)
+    .map(({ id }, i) => reponseDeTest(700 + i, id, true, '2026-10-16'));
+  const memoire = new Map<string, unknown>([['heute/courte', '2026-10-17']]);
+  rendreDansLeCours(<Heute />, contexteDeTest({ cours, evenements: [DEPART, ...hier], memoire }));
+
+  expect(screen.getByText(t.heute_portion_fertig)).toBeTruthy();
+  expect(tousLesPleins()).toEqual([t.heute_pretest_starten]);
+  expect(bouton(t.heute_vers_feuilles)?.className).toBe('ghost');
+  expect(bouton(t.heute_portion_weiter)?.className).toBe('ghost');
 });
 
 it('sans_fiche_a_remplir_ni_plan_la_fin_garde_sa_phrase_et_ne_propose_rien', () => {

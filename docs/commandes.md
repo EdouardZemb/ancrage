@@ -25,10 +25,10 @@ Sur le poste, `pnpm` s'appelle par `corepack pnpm …` ; en CI, `corepack enable
   `stryker.config.json`, la liste qui fait foi (côté serveur, elle porte la moitié serveur du
   module `acces`, ADR-0001). Échoue sous un score de 90 % ; rapport dans
   `reports/mutation/`. Les tests de ces fichiers n'ont pas de `describe` (Stryker ne retrouve pas un
-  test placé dans une suite). En CI, la passe se fait en six groupes parallèles, `domaine`,
-  `journee` (ce que « Heute » compose), `seances` (le reste de `seances/`, et `feuilles/`), `ecoute`,
-  `textes` (`cartes/`, `contenu/` et `cours/`) et `serveur`, tirés de la même liste (`mutation.yml`), et chacun échoue sous
-  90 %. Un seul groupe,
+  test placé dans une suite). En CI, la passe se fait en sept groupes parallèles, `domaine`,
+  `progression`, `journee` (ce que « Heute » compose), `seances` (le reste de `seances/`, et
+  `feuilles/`), `ecoute`, `textes` (`cartes/`, `contenu/` et `cours/`) et `serveur`, tirés de la même
+  liste (`mutation.yml`), et chacun échoue sous 90 %. Un seul groupe,
   au poste : `corepack pnpm mutation --mutate "$(node scripts/mutation-groupe.mjs domaine)"`.
 - `node scripts/survivants.ts [rapport]` : la porte des survivants (lot G1), que `mutation.yml`
   lance après chaque groupe. Elle lit `reports/mutation/mutation.json`, que Stryker vient d'écrire,

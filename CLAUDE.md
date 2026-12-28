@@ -17,7 +17,7 @@ fait en français.
 Ce dépôt porte le code d'ancrage depuis la scission (lot S3, ancrage-donnees#186) : il est né le
 07/11/2026 d'un seul commit, d'après `modele-projet`, de nature `code` (M-0006). L'instance (le
 cours, les valeurs, l'hôte, les secrets chiffrés) vit au dépôt de données, `ancrage-donnees`. Ce que
-chaque lot a livré, du lot 1a au lot U3, est dans le journal, [`CHANGELOG.md`](CHANGELOG.md) ; ses
+chaque lot a livré est dans le journal, [`CHANGELOG.md`](CHANGELOG.md) ; ses
 décisions numérotées, dans `docs/conception/lot-<n>.md`.
 
 **Ce qui est en service.**
@@ -32,13 +32,13 @@ décisions numérotées, dans `docs/conception/lot-<n>.md`.
 l'enseignante est donné, et le cours est ouvert à la classe sans relecture préalable, par la
 dérogation écrite dans son manifeste (invariant 9). L'application sert sur Android et sur iPhone.
 
-**La dernière chose faite** est le lot N4 (ancrage#338) : la fin d'une séance propose les notions
-voisines d'une notion solide (`docs/conception/lot-n4.md`). Il est sur le staging avec les lots U3
-(ancrage#271), M25 (ancrage#327) et U5 (ancrage#286), pour la prochaine étiquette. La prod est à la `v0.34.0`.
+**La dernière chose faite** est le lot N5 (ancrage#356) : « Comment ça marche ? » explique une notion
+sous sa carte (`docs/conception/lot-n5.md`). Il est sur le staging avec les lots N4 (ancrage#338), U3
+(ancrage#271), M25 (ancrage#327) et U5 (ancrage#286). La prod est à la `v0.34.0`.
 Un lot au changement visible complète la dernière entrée de `src/client/nouveautes.ts`, ou en ajoute une si
 elle est déjà en prod, ce que la CI refuse d'oublier. Restent à voir au téléphone : la fin d'une
 séance dans l'application installée (`docs/conception/lot-u2.md`, « L'essai ») et, sur le staging, les
-lots N4, U3, M25 et P1 (ancrage#35, l'accueil à plusieurs cours).
+lots N5, N4, U3, M25 et P1 (ancrage#35, l'accueil à plusieurs cours).
 
 **En cours ou à suivre** : le lot U4 (ancrage#272), annuler la dernière réponse. À
 côté, dans la milestone « Les fiches de la semaine » : le contenu du

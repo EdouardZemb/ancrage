@@ -199,7 +199,7 @@ test('une_fiche_remplie_hors_ligne_avant_sa_correction_est_jugee_a_son_arrivee',
     await page.getByRole('button', { name: t.feuilles_abgeben, exact: true }).click();
     await page.getByRole('button', { name: t.feuilles_abgeben_ja }).click();
     await expect(page.getByText(t.feuilles_abgegeben)).toBeVisible();
-    await page.getByRole('button', { name: t.feuilles_zurueck }).click();
+    await page.getByRole('button', { name: t.feuilles_verlassen }).click();
     await expect(ligne(page).getByRole('button', { name: t.feuilles_ansehen })).toBeVisible();
   });
 

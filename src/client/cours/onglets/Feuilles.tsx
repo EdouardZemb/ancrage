@@ -15,18 +15,28 @@
  * fiche à remplir qui n'est pas rendue (U2-D5).
  *
  * Une tâche rend chaque élément dès qu'il est jugé (R17, voir `feuilles/tache.ts`) : l'onglet
- * l'enregistre aussitôt, un événement par élément (ADR-0004), si bien que « Zurück », un rechargement
+ * l'enregistre aussitôt, un événement par élément (ADR-0004), si bien que « ← », un rechargement
  * ou une application fermée ne perdent aucune réponse vue. On va d'une tâche à l'autre dans l'ordre
  * que l'on veut (`feuilles/Etapes.tsx`), finie ou non ; le focus va à la consigne de la tâche ouverte,
  * qu'un lecteur d'écran lit. Un bilan clôt le déroulé, et nomme les étapes encore ouvertes.
  *
  * Le déroulé vit dans la mémoire des onglets, sans préférence stockée (F1-D10) : un changement
- * d'onglet le retrouve à la même tâche, mais « Zurück » ou un rechargement l'oublient, et la
- * reprise se lit alors dans le journal (« Weitermachen »). Ses éléments sont figés à son départ.
+ * d'onglet le retrouve à la même tâche. Le quitter, par « ← » ou par « retour », le garde de même
+ * s'il a commencé et qu'il lui reste une réponse à recevoir (U3-D7) : la liste revient, la ligne de
+ * sa fiche le dit (« angefangen ») et le rouvre à son étape, tâche entamée comprise, quel que soit
+ * l'état de la fiche. Quitté depuis son bilan, il n'est gardé que pour une tâche entamée et pas
+ * jugée, et se rouvre à sa première étape ouverte. Intact ou tout répondu, il est oublié ; « Neu
+ * beginnen », « Fehler », la vue du résultat et une autre fiche l'oublient aussi. Un rechargement
+ * l'oublie, et la reprise se lit alors dans le journal (« Weitermachen »). Ses éléments sont figés à
+ * son départ.
  * Une fiche en cours est une séance (2a-D3) : une réponse donnée et une tâche qui reste, ou la
  * tâche entamée et pas finie (2b-D5, `useEtatDesElements`). Chaque tâche garde son état jusqu'à la
  * sortie de la fiche ; au bilan, la séance prend fin si rien n'attend « Prüfen ».
  * Une tâche d'un genre que cette version n'affiche pas est sautée (F1-D11).
+ *
+ * Sur ses étapes, de la première au dernier écran, une fiche qui se remplit ou se déroule n'a rien
+ * autour d'elle (U3-D1, U3-D6) : ni l'en-tête du cours, ni la barre d'onglets. Son haut tient en une
+ * ligne (`HautDeFiche`), et la barre des étapes suit la tâche.
  *
  * Un troisième écran, après la liste et le déroulé, montre le résultat d'une fiche entamée ou faite,
  * par « Ergebnis » (F3, ancrage-donnees#175). C'est une lecture du journal, qui se dérive à chaque rendu : une
@@ -52,12 +62,13 @@ import {
 import { correctionFermee, ficheARemplir } from '../../../domaine/feuilles/premier-passage.js';
 import type { SaisiesDeFiche } from '../../../domaine/feuilles/saisies.js';
 import { useEtapeDHistorique } from '../../etape-dhistorique.js';
-import { Avancement, focaliser, Ouvrir } from '../composants-cours.js';
-import { useCours } from '../contexte-cours.js';
+import { Avancement, assourdirLeCours, focaliser, Ouvrir } from '../composants-cours.js';
+import { useCours, useSansRienAutour } from '../contexte-cours.js';
 import { ErgebnisDeFeuille } from '../feuilles/ErgebnisDeFeuille.js';
 import {
   BarreDesEtapes,
   EtapesQuiRestent,
+  HautDeFiche,
   PiedDEtape,
   useConsigneALire,
 } from '../feuilles/Etapes.js';
@@ -102,6 +113,11 @@ interface Deroule {
    * la Prüfung, F1-D3) ne change ni ses tâches ni leurs éléments.
    */
   elements: string[];
+  /**
+   * La personne l'a quitté, des réponses encore à donner (U3-D7) : l'onglet montre la liste, et la
+   * ligne de sa fiche le rouvre à son étape, ses tâches telles qu'elles étaient.
+   */
+  quitte?: boolean;
 }
 
 /**
@@ -170,9 +186,29 @@ function tachesDuDeroule(feuille: Feuille, deroule: Deroule) {
   return tachesAffichees(feuille, 'erreurs', duDeroule);
 }
 
+/**
+ * L'étape où reprendre un déroulé qu'on quitte : la sienne, ou depuis son bilan la première encore
+ * ouverte. `undefined` si tous ses éléments ont leur réponse : il n'y a rien à reprendre.
+ */
+function rangAReprendre(feuille: Feuille, deroule: Deroule): number | undefined {
+  const taches = tachesDuDeroule(feuille, deroule);
+  const ouverte = taches.findIndex(({ tache }) =>
+    idsDeTache(tache).some((id) => !Object.hasOwn(deroule.resultats, id)),
+  );
+  if (ouverte === -1) return undefined;
+  return deroule.rang < taches.length ? deroule.rang : ouverte;
+}
+
 export function Feuilles() {
-  const { cours, evenements, saisies, rendreLaFiche, useEtatDOnglet, oublierEtatDOnglet } =
-    useCours();
+  const {
+    cours,
+    evenements,
+    saisies,
+    rendreLaFiche,
+    useEtatDOnglet,
+    oublierEtatDOnglet,
+    seanceSousCle,
+  } = useCours();
   const [deroule, setDeroule] = useEtatDOnglet<Deroule | null>(
     CLE_FEUILLES,
     () => null,
@@ -198,6 +234,8 @@ export function Feuilles() {
   const [vueQuittee, setVueQuittee] = useState<string | null>(null);
   const dernieres = useMemo(() => dernieresReponses(evenements), [evenements]);
   const feuille = cours.feuilles.find(({ id }) => id === deroule?.feuille);
+  /** Le déroulé affiché : celui que l'onglet garde, tant que la personne ne l'a pas quitté. */
+  const deroulee = deroule !== null && deroule.quitte !== true ? feuille : undefined;
 
   /** Un autre déroulé, ou la liste (`null`) : l'état des tâches du précédent est oublié. */
   const ouvrir = (suivant: Deroule | null) => {
@@ -205,8 +243,17 @@ export function Feuilles() {
     setVueQuittee(null);
     setDeroule(suivant);
   };
-  const commencer = (choisie: Feuille, mode: ModeDeDeroule) =>
+  const commencer = (choisie: Feuille, mode: ModeDeDeroule) => {
+    // « Fehler », depuis un écran de fin, change de déroulé sans que rien ne revienne autour.
+    assourdirLeCours();
     ouvrir(deroulement(choisie, mode, dernieres));
+  };
+  /** Le déroulé quitté que l'onglet garde se rouvre à son étape, quel que soit son mode (U3-D7). */
+  const reprendre = () => {
+    if (deroule === null) return;
+    setVueQuittee(null);
+    setDeroule({ ...deroule, quitte: false });
+  };
 
   /** La vue d'une fiche : l'état du déroulé est oublié, puis l'`id` de la fiche est rangé. */
   const voir = (choisie: Feuille) => {
@@ -242,19 +289,31 @@ export function Feuilles() {
     setRemplie(rangee ? null : { fiche: fiche.id, rang });
     return rangee;
   };
-  // Une fiche ouverte est une étape de l'historique (M17-D3) : « retour » la ferme comme « Zurück ».
+  // Une fiche ouverte est une étape de l'historique (M17-D3) : « retour » la ferme comme le bouton.
   const quitter = useEtapeDHistorique(
-    vue !== undefined || aRemplir !== undefined || (deroule !== null && feuille !== undefined),
+    vue !== undefined || aRemplir !== undefined || deroulee !== undefined,
     () => {
       if (vue === undefined && aRemplir !== undefined) {
         setVueQuittee(null);
         setRemplie(null);
         return;
       }
+      // Un déroulé en cours qui a de quoi être repris reste en mémoire, ses tâches aussi. Intact, il
+      // est oublié : l'ouvrir pour voir ne dit pas la fiche commencée.
+      if (vue === undefined && deroule !== null && deroulee && seanceSousCle(CLE_FEUILLES)) {
+        const rang = rangAReprendre(deroulee, deroule);
+        if (rang !== undefined) {
+          setVueQuittee(null);
+          setDeroule({ ...deroule, rang, quitte: true });
+          return;
+        }
+      }
       ouvrir(null);
       if (vue !== undefined) setVueQuittee(vue.id);
     },
   );
+  // Sur ses étapes, une fiche n'a rien autour d'elle (U3-D1, U3-D6) ; sa vue, où l'on lit, si.
+  useSansRienAutour(vue === undefined && (aRemplir !== undefined || deroulee !== undefined));
 
   // La vue, si sa fiche est encore au contenu ; sinon la fiche à venir qu'on remplit, tant qu'elle
   // est à venir et ses saisies lues ; sinon le déroulé ; sinon la liste.
@@ -285,27 +344,31 @@ export function Feuilles() {
       />
     );
   }
-  if (deroule === null || feuille === undefined) {
+  if (deroule === null || deroulee === undefined) {
     return (
       <ListeDesFeuilles
         dernieres={dernieres}
+        gardee={feuille?.id}
+        reprendre={reprendre}
         commencer={commencer}
         voir={voir}
         fermee={fermee}
-        remplir={(fiche) =>
-          setRemplie({ fiche: fiche.id, rang: rangDeReprise(fiche, saisies.fiches.get(fiche.id)) })
-        }
+        remplir={(fiche) => {
+          // Une autre fiche s'ouvre : le déroulé quitté est oublié, avec ses tâches (U3-D7).
+          oublierEtatDOnglet(CLE_FEUILLES);
+          setRemplie({ fiche: fiche.id, rang: rangDeReprise(fiche, saisies.fiches.get(fiche.id)) });
+        }}
         vueQuittee={vueQuittee}
       />
     );
   }
   return (
     <DerouleDeFeuille
-      feuille={feuille}
+      feuille={deroulee}
       deroule={deroule}
       changer={setDeroule}
       retour={quitter}
-      repeter={aDesErreurs(feuille, dernieres) ? () => commencer(feuille, 'erreurs') : undefined}
+      repeter={aDesErreurs(deroulee, dernieres) ? () => commencer(deroulee, 'erreurs') : undefined}
     />
   );
 }
@@ -380,13 +443,19 @@ function LigneAVenir(props: {
 
 function ListeDesFeuilles(props: {
   dernieres: Dernieres;
+  /**
+   * La fiche dont l'onglet garde le déroulé quitté (U3-D7) : sa ligne le reprend, « Weitermachen »,
+   * quel que soit son état, et son résultat reste à côté. Les autres gestes l'oublient.
+   */
+  gardee: string | undefined;
+  reprendre(): void;
   commencer(feuille: Feuille, mode: ModeDeDeroule): void;
   voir(feuille: Feuille): void;
   fermee(feuille: Feuille): boolean;
   remplir(fiche: FicheAVenir): void;
   vueQuittee: string | null;
 }) {
-  const { dernieres, commencer, voir, fermee, remplir, vueQuittee } = props;
+  const { dernieres, gardee, reprendre, commencer, voir, fermee, remplir, vueQuittee } = props;
   const { cours, t, saisies } = useCours();
   // Les fiches corrigées et les fiches à venir, de la plus récente à la plus ancienne (F4-E9,
   // M17-D6).
@@ -413,8 +482,16 @@ function ListeDesFeuilles(props: {
           const { justes, total } = scoreDeFeuille(feuille, dernieres);
           const avecErreurs = aDesErreurs(feuille, dernieres);
           const etat = etatAffiche(feuille, dernieres);
-          const ouverture = ouvertureDeFeuille(t, etat);
+          const reprise = feuille.id === gardee;
+          const ouverture = reprise
+            ? { libelle: t.feuilles_weitermachen, mode: 'reprise' as const }
+            : ouvertureDeFeuille(t, etat);
           const { mode } = ouverture;
+          const ouvrir = () => {
+            if (mode === 'resultat') voir(feuille);
+            else if (mode === 'reprise') reprendre();
+            else commencer(feuille, mode);
+          };
           const autres = boutonsDeFeuille(t, etat, avecErreurs);
           // Au retour d'un résultat, le focus revient sur « Ergebnis », où qu'il soit sur la ligne.
           const repere = feuille.id === vueQuittee ? focaliser : undefined;
@@ -423,12 +500,16 @@ function ListeDesFeuilles(props: {
               <span class="title">
                 {feuille.titre}
                 <br />
-                <span class="meta">{formater(t.feuilles_score, { justes, total })}</span>
+                <span class="meta">
+                  {formater(t.feuilles_score, { justes, total })}
+                  {/* Son déroulé gardé se dit, comme une fiche à remplir commencée (U3-D7). */}
+                  {reprise && ` · ${t.feuilles_marque_angefangen}`}
+                </span>
               </span>
               <Ouvrir
                 nom={ouverture.libelle}
                 repere={mode === 'resultat' ? repere : undefined}
-                ouvrir={() => (mode === 'resultat' ? voir(feuille) : commencer(feuille, mode))}
+                ouvrir={ouvrir}
               />
               {etat !== 'neuve' && (
                 <span class="boutons-feuille">
@@ -489,6 +570,7 @@ function DerouleDeFeuille(props: {
   const etapes = taches.map(({ tache }) =>
     etatDEtape(idsDeTache(tache).map((id) => (dejaRepondu(id) ? 'fait' : 'vide'))),
   );
+  const haut = <HautDeFiche rang={deroule.rang} total={taches.length} quitter={retour} />;
   const barre = <BarreDesEtapes etapes={etapes} rang={deroule.rang} aller={aller} />;
 
   if (courante === undefined) {
@@ -496,7 +578,7 @@ function DerouleDeFeuille(props: {
     const justes = reponses.filter((juste) => juste).length;
     return (
       <section>
-        {barre}
+        {haut}
         <div class="done">
           <h2>{feuille.titre}</h2>
           <div id={idCompte}>
@@ -522,6 +604,7 @@ function DerouleDeFeuille(props: {
             )}
           </div>
         </div>
+        {barre}
       </section>
     );
   }
@@ -552,16 +635,7 @@ function DerouleDeFeuille(props: {
 
   return (
     <section>
-      <div class="controls">
-        <button type="button" class="ghost" onClick={retour}>
-          {t.feuilles_zurueck}
-        </button>
-        <span class="progressline">
-          {feuille.titre} ·{' '}
-          {formater(t.feuilles_aufgabe, { n: deroule.rang + 1, total: taches.length })}
-        </span>
-      </div>
-      {barre}
+      {haut}
       <div class="tache">
         <span class="kind">{partie}</span>
         <p class="consigne" ref={consigne} tabIndex={-1}>
@@ -577,6 +651,7 @@ function DerouleDeFeuille(props: {
           })}
         </HorsEcran>
       )}
+      {barre}
       <PiedDEtape
         key={tache.id}
         rang={deroule.rang}

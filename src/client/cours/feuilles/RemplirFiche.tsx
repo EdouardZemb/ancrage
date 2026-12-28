@@ -26,11 +26,17 @@ import {
   type SaisiesDeFiche,
   type ValeurSaisie,
 } from '../../../domaine/feuilles/saisies.js';
-import { focaliser, Touche } from '../composants-cours.js';
+import { assourdirLeCours, focaliser, Touche } from '../composants-cours.js';
 import { useCours } from '../contexte-cours.js';
 import { SANS_CORRECTION } from '../sans-correction.js';
 import { formater } from '../textes-cours.js';
-import { BarreDesEtapes, EtapesQuiRestent, PiedDEtape, useConsigneALire } from './Etapes.js';
+import {
+  BarreDesEtapes,
+  EtapesQuiRestent,
+  HautDeFiche,
+  PiedDEtape,
+  useConsigneALire,
+} from './Etapes.js';
 import { enOrdre } from './ordre.js';
 
 type FicheAVenir = ModuleServiDe<'feuille-a-venir'>;
@@ -420,17 +426,7 @@ export function RemplirFiche(props: {
   const etapes = etapesDe(fiche, siennes);
   const barre = <BarreDesEtapes etapes={etapes} rang={rang} aller={aller} />;
 
-  const enTete = (
-    <div class="controls">
-      <button type="button" class="ghost" onClick={retour}>
-        {t.feuilles_zurueck}
-      </button>
-      <span class="progressline">
-        {fiche.titre} ·{' '}
-        {rendre === undefined ? t.feuilles_vor_der_korrektur : t.feuilles_nicht_abgegeben}
-      </span>
-    </div>
-  );
+  const enTete = <HautDeFiche rang={rang} total={taches.length} quitter={retour} />;
   const alerte = nonRangee && (
     <p class="erreur" role="alert">
       {t.erreur_enregistrement}
@@ -441,7 +437,6 @@ export function RemplirFiche(props: {
     return (
       <section>
         {enTete}
-        {barre}
         <div class="done">
           <h2>{fiche.titre}</h2>
           {figee ? (
@@ -483,7 +478,11 @@ export function RemplirFiche(props: {
                   type="button"
                   class="primary"
                   ref={focaliser}
-                  onClick={() => setConfirmer(true)}
+                  onClick={() => {
+                    // « Ja, abgeben » paraît sous le doigt, et rendre ne se défait pas.
+                    assourdirLeCours();
+                    setConfirmer(true);
+                  }}
                 >
                   {t.feuilles_abgeben}
                 </button>
@@ -492,6 +491,7 @@ export function RemplirFiche(props: {
           )}
           {alerte}
         </div>
+        {barre}
       </section>
     );
   }
@@ -500,10 +500,6 @@ export function RemplirFiche(props: {
   return (
     <section>
       {enTete}
-      <p class="progressline">
-        {formater(t.feuilles_aufgabe, { n: rang + 1, total: taches.length })}
-      </p>
-      {barre}
       <div class="tache">
         <span class="kind">{partie}</span>
         <p class="consigne" ref={consigne} tabIndex={-1}>
@@ -512,6 +508,7 @@ export function RemplirFiche(props: {
         {saisieDeTache(tache, { valeurs, ecrire, figee, avecNeSaitPas: rendre !== undefined })}
       </div>
       {alerte}
+      {barre}
       <PiedDEtape rang={rang} aller={aller} />
     </section>
   );

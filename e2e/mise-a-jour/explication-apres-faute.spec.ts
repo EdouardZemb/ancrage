@@ -190,7 +190,7 @@ test('l_explication_d_une_faute_se_voit_dans_les_fiches', async ({ page }) => {
 
   // « Ergebnis » : la bonne réponse toujours, les distracteurs après une dernière réponse fausse.
   await weiter.tap();
-  await page.getByRole('button', { name: deCours.feuilles_zurueck, exact: true }).first().tap();
+  await page.getByRole('button', { name: deCours.feuilles_verlassen, exact: true }).tap();
   await unit1.getByRole('button', { name: deCours.feuilles_ergebnis, exact: true }).tap();
   const resultats = cours.locator('.resultats li.element');
   await expect(resultats.first()).toBeVisible();

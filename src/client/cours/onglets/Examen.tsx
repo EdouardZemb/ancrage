@@ -34,7 +34,6 @@
  * onglets, sous une sous-clé de celle des cartes (`CLE_SEANCE_IMPOSEE`), puis ouvre l'onglet des
  * cartes : l'écran du cours la lui passe, et c'est son objet, jamais une copie, qu'il reconnaît.
  */
-import type { ComponentChildren } from 'preact';
 import { useRef, useState } from 'preact/hooks';
 import type { ModuleServiDe } from '../../../domaine/cours/prepare.js';
 import type { SeanceCartes } from '../../../domaine/seances/cartes.js';
@@ -48,7 +47,6 @@ import {
 } from '../../../domaine/seances/examen.js';
 import type { Passage, Remis } from '../../../domaine/seances/examen-garde.js';
 import { useEtapeDHistorique } from '../../etape-dhistorique.js';
-import { useSurditeAuMontage } from '../composants-cours.js';
 import { CLE_EXAMEN, CLE_SEANCE_IMPOSEE, useCours, useSansRienAutour } from '../contexte-cours.js';
 import { Signaler } from '../questions/Signaler.js';
 import { examenEnCours } from '../seances-en-cours.js';
@@ -153,35 +151,22 @@ function ExamenDuModule(props: { module: ModuleServiDe<'examen'> }) {
   if (!ouvert) {
     return <Reprise passage={passage} focus={quitte} reprendre={ouvrir} remettre={remettre} />;
   }
-  return (
-    <ExamenOuvert>
-      {/* Avant de rendre, la liste des questions tient lieu de la confirmation (U3-D5). */}
-      {passage.confirmer ? (
-        <ListeDesQuestions
-          passage={passage}
-          changer={setPassage}
-          quitter={quitter}
-          remettre={remettre}
-        />
-      ) : (
-        <Epreuve
-          passage={passage}
-          changer={setPassage}
-          quitter={quitter}
-          remettre={remettre}
-          saisieEnCours={saisieEnCours}
-        />
-      )}
-    </ExamenOuvert>
-  );
-}
-
-/** L'écran d'un examen ouvert : ses réponses n'écoutent pas le doigt à l'ouverture (U3-D3). */
-function ExamenOuvert(props: { children: ComponentChildren }) {
-  return (
-    <div class="examen-ouvert" ref={useSurditeAuMontage()}>
-      {props.children}
-    </div>
+  // Avant de rendre, la liste des questions tient lieu de la confirmation (U3-D5).
+  return passage.confirmer ? (
+    <ListeDesQuestions
+      passage={passage}
+      changer={setPassage}
+      quitter={quitter}
+      remettre={remettre}
+    />
+  ) : (
+    <Epreuve
+      passage={passage}
+      changer={setPassage}
+      quitter={quitter}
+      remettre={remettre}
+      saisieEnCours={saisieEnCours}
+    />
   );
 }
 

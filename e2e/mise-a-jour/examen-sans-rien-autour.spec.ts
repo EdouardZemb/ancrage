@@ -76,7 +76,7 @@ pourChaqueEcran((compteNeuf, ecran) => {
     const total = await commencer(page, t);
     expect(total, 'questions de l’examen').toBeGreaterThan(10);
     const avancement = cours.locator('.avancement');
-    const ouvert = cours.locator('.examen-ouvert');
+    const corps = page.locator('body');
     const sauter = page.getByRole('button', { name: t.examen_ueberspringen });
     const quitter = page.getByRole('button', { name: t.examen_verlassen });
     const reprendre = page.getByRole('button', { name: t.examen_weiter_beantworten });
@@ -118,6 +118,8 @@ pourChaqueEcran((compteNeuf, ecran) => {
       // Deux touchers de suite, au même endroit : le second tombe là où le retour aux cours
       // reparaît, et ne l'emprunte pas (U3-D3). Il ôte le focus au bouton de la reprise, comme
       // tout toucher à côté : le focus se lit plus bas, après un « retour ».
+      // La question qui vient de paraître écoute de nouveau, sans quoi le premier se perdrait aussi.
+      await expect(corps).not.toHaveAttribute('data-cours-sourd', '');
       const { x, y } = await milieu(quitter);
       await page.mouse.click(x, y);
       await page.mouse.click(x, y);
@@ -142,8 +144,8 @@ pourChaqueEcran((compteNeuf, ecran) => {
       await page.mouse.click(x, y);
       // L'examen qui s'ouvre n'écoute pas le doigt (U3-D3). Sa minuterie est à la page, qu'une
       // machine chargée retarde : le parcours attend que sa marque tombe, pas une durée.
-      await expect(ouvert).toHaveAttribute('data-sourde', '');
-      await expect(ouvert).not.toHaveAttribute('data-sourde', '');
+      await expect(corps).toHaveAttribute('data-cours-sourd', '');
+      await expect(corps).not.toHaveAttribute('data-cours-sourd', '');
       await expect(avancement).toHaveText(formater(t.examen_frage, { n: 10, total }));
       // La marque tombée, le même toucher répond.
       await page.mouse.click(x, y);

@@ -1,12 +1,13 @@
 /*
- * La navigation d'une fiche ouverte, la même avant et après sa correction : la barre des étapes
- * mène à n'importe laquelle et au dernier écran, et le pied va à la précédente ou à la suivante. Rien
- * n'y juge ni ne range : ce qui est saisi reste où chaque écran le garde.
+ * La navigation d'une fiche ouverte, la même avant et après sa correction : la ligne du haut quitte
+ * la fiche et dit l'étape, la barre des étapes mène à n'importe laquelle et au dernier écran, et le
+ * pied va à la précédente ou à la suivante. Rien n'y juge ni ne range : ce qui est saisi reste où
+ * chaque écran le garde.
  */
-import { useEffect, useRef } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
 import { type EtatDEtape, etapesOuvertes } from '../../../domaine/feuilles/avancement.js';
 import { defilementPourVoir, placeDansLaBarre } from '../barre-d-onglets.js';
-import { focaliser } from '../composants-cours.js';
+import { assourdirLeCours, focaliser } from '../composants-cours.js';
 import { useCours } from '../contexte-cours.js';
 import { formater } from '../textes-cours.js';
 
@@ -17,7 +18,30 @@ interface PropsDEtapes {
   aller(rang: number): void;
 }
 
-/** La barre des étapes : une ligne qui défile, l'étape affichée toujours en vue. */
+/**
+ * Le haut d'une fiche ouverte, sur une ligne (U3-D2) : le bouton pour la quitter, « ← » sous son
+ * nom, puis l'étape sur le nombre d'étapes, ou « Ende » au dernier écran. Le titre de la fiche n'y
+ * est pas : la liste l'a montré, et le dernier écran le montre (U3-D6).
+ */
+export function HautDeFiche(props: { rang: number; total: number; quitter(): void }) {
+  const { rang, total, quitter } = props;
+  const { t } = useCours();
+  return (
+    <div class="controls haut-de-fiche">
+      <button type="button" class="ghost" aria-label={t.feuilles_verlassen} onClick={quitter}>
+        ←
+      </button>
+      <span class="progressline">
+        {rang < total ? formater(t.feuilles_aufgabe, { n: rang + 1, total }) : t.feuilles_ende}
+      </span>
+    </div>
+  );
+}
+
+/**
+ * La barre des étapes : une ligne qui défile, l'étape affichée toujours en vue. Elle suit la tâche,
+ * au-dessus du pied, et le cadre du dernier écran (U3-D6).
+ */
 export function BarreDesEtapes(props: PropsDEtapes) {
   const { etapes, rang, aller } = props;
   const { t } = useCours();
@@ -131,15 +155,20 @@ export function EtapesQuiRestent(props: {
 
 /**
  * La consigne d'une étape prend le focus quand on y vient par la navigation : un lecteur d'écran la
- * lit, et la page remonte jusqu'à elle. À l'ouverture de la fiche, rien ne bouge.
+ * lit. La page remonte tout en haut, et non au plus juste comme le ferait le focus : le premier
+ * champ de l'étape est dans le premier écran (U3-D8). À l'ouverture de la fiche, le focus ne bouge pas. Un
+ * second toucher sur « Weiter » ne répond pas à l'étape qui s'ouvre (`assourdirLeCours`).
  */
 export function useConsigneALire(aller: (rang: number) => void) {
   const consigne = useRef<HTMLParagraphElement>(null);
   const aLire = useRef(false);
-  useEffect(() => {
+  // Avant l'affichage : l'étape ne se voit pas d'abord au défilement de celle d'avant.
+  useLayoutEffect(() => {
     if (!aLire.current) return;
     aLire.current = false;
-    consigne.current?.focus();
+    consigne.current?.focus({ preventScroll: true });
+    window.scrollTo(0, 0);
+    assourdirLeCours();
   });
   const allerLire = (rang: number) => {
     aLire.current = true;

@@ -1,8 +1,9 @@
 import { expect, it } from 'vitest';
+import type { UniteDeCarte } from '../cartes/unites.js';
 import { coursServiDeTest } from '../cours/cours.fixture.js';
 import { preparerCours } from '../cours/prepare.js';
 import { reponseHauteDeTest } from '../evenements.fixture.js';
-import { hasardDeterministe } from '../hasard.js';
+import { hasardDeterministe, melanger } from '../hasard.js';
 import type { Evenement } from '../journal/evenement.js';
 import { type EtatUnite, etatsDesUnites } from '../progression/etat.js';
 import {
@@ -910,4 +911,72 @@ it('une_notion_deja_reprise_et_sortie_reste_comptee_une_fois', () => {
   const finie = [false, true, true].reduce((s, juste) => apresReponseDuJour(s, juste), depart);
   expect(sansLaNotionSue(finie, a.id)).toBe(finie);
   expect(bilanDuJour(finie)).toEqual({ elements: 2, premiers: 1, repris: 1 });
+});
+
+/** Les cartes du cours, « Milz » et « Niere » employant « Herz », et « Magen » employant « Milz ». */
+function cartesLiees(): (Posable & { genre: 'carte' })[] {
+  const emploie: Record<string, string[]> = {
+    c1000003: ['c1000001'],
+    c1000004: ['c1000001'],
+    c1000005: ['c1000004'],
+  };
+  return lesPosables().flatMap((p) =>
+    p.genre === 'carte' ? [{ ...p, unite: { ...p.unite, emploie: emploie[p.unite.carte] } }] : [],
+  );
+}
+
+it('sans_planning_les_cartes_neuves_suivent_les_liens_sans_en_bloquer_aucune', () => {
+  const candidates = cartesLiees();
+  const liens = candidates.map(({ unite }) => unite);
+  const liees = new Set(['c1000003', 'c1000004', 'c1000005']);
+  const composer = (quota: number, graine: number, avecLiens: UniteDeCarte[] | undefined = liens) =>
+    composerSeance(
+      candidates,
+      new Map(),
+      AUJOURDHUI,
+      { candidates, quota, liens: avecLiens },
+      hasardDeterministe(graine),
+    ).file;
+  const pretes = candidates.filter(({ unite }) => !liees.has(unite.carte)).length;
+  for (let graine = 1; graine <= 5; graine++) {
+    const peu = composer(pretes, graine);
+    expect(peu.some((p) => p.genre === 'carte' && liees.has(p.unite.carte))).toBe(false);
+    // Une de plus que les prêtes : une carte liée complète, le nombre ne change pas.
+    expect(composer(pretes + 1, graine)).toHaveLength(Math.min(TAILLE_DE_SEANCE, pretes + 1));
+    // Sans lien vers personne, la file est celle d'avant, tirage par tirage.
+    expect(ids(composer(20, graine, []))).toEqual(
+      ids(melanger(candidates, hasardDeterministe(graine)).slice(0, 20)),
+    );
+  }
+});
+
+it('suivre_les_liens_ne_tire_rien_de_plus_au_hasard', () => {
+  const candidates = cartesLiees();
+  const tirages = (liens?: UniteDeCarte[]) => {
+    let appels = 0;
+    const hasard = hasardDeterministe(1);
+    const compte = () => {
+      appels += 1;
+      return hasard();
+    };
+    composerSeance(candidates, new Map(), AUJOURDHUI, { candidates, quota: 5, liens }, compte);
+    return appels;
+  };
+  expect(tirages(candidates.map(({ unite }) => unite))).toBe(tirages());
+});
+
+it('les_cartes_melees_ne_suivent_pas_les_liens', () => {
+  const candidates = cartesLiees();
+  const melees = new Set(ids(candidates));
+  const composer = (liens?: UniteDeCarte[]) =>
+    ids(
+      composerSeance(
+        candidates,
+        new Map(),
+        AUJOURDHUI,
+        { candidates, quota: 20, melees, liens },
+        hasardDeterministe(3),
+      ).file,
+    );
+  expect(composer(candidates.map(({ unite }) => unite))).toEqual(composer());
 });

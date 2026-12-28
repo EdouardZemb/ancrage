@@ -44,7 +44,7 @@ import {
 } from '../stockage/cours-local.js';
 import { titreDePage, useTitreDePage } from '../titre-de-page.js';
 import { useBarreDOnglets } from './barre-d-onglets.js';
-import { assourdirCeQuiRevient } from './composants-cours.js';
+import { assourdirLeCours } from './composants-cours.js';
 import {
   CLE_EXAMEN,
   CLE_SEANCE_IMPOSEE,
@@ -54,6 +54,7 @@ import {
   oubliDOngletSur,
   type PredicatsDeSeance,
   seanceDansLaMemoire,
+  seanceSousCleSur,
   useCours,
 } from './contexte-cours.js';
 import type { LireSon } from './ecoute/charger.js';
@@ -302,6 +303,10 @@ function CoursOuvert(props: {
     () => oubliDOngletSur(memoireDesOnglets, predicatsDeSeance),
     [memoireDesOnglets, predicatsDeSeance],
   );
+  const seanceSousCle = useMemo(
+    () => seanceSousCleSur(memoireDesOnglets, predicatsDeSeance),
+    [memoireDesOnglets, predicatsDeSeance],
+  );
   // Tant qu'un état de la mémoire est une séance en cours, l'application ne se met pas à jour.
   // `useLayoutEffect`, car sa fin passe au démontage même : la règle d'une navigation, évaluée une
   // tâche après le rendu (2a-D2), ne voit plus la séance d'un cours quitté. Celle d'un `useEffect`
@@ -386,6 +391,7 @@ function CoursOuvert(props: {
       lireSon: lireSonDuCours,
       useEtatDOnglet,
       oublierEtatDOnglet,
+      seanceSousCle,
       encartOuvert,
       sansRienAutour: direSansRienAutour,
     }),
@@ -414,6 +420,7 @@ function CoursOuvert(props: {
       lireSonDuCours,
       useEtatDOnglet,
       oublierEtatDOnglet,
+      seanceSousCle,
       encartOuvert,
       direSansRienAutour,
     ],
@@ -433,13 +440,14 @@ function CoursOuvert(props: {
     return () => document.body.classList.remove('dans-un-cours');
   }, [retire]);
   // Sans rien autour, le retour aux cours, rendu hors de ce cours, s'efface par une marque de plus.
+  // À l'ouverture comme à la sortie, ce qui paraît sous le doigt ne l'écoute pas d'abord.
   useLayoutEffect(() => {
     if (retire || !sansRienAutour) return;
     document.body.classList.add('sans-rien-autour');
+    assourdirLeCours();
     return () => {
       document.body.classList.remove('sans-rien-autour');
-      // Ce qui reparaît sous le doigt ne l'écoute pas d'abord.
-      assourdirCeQuiRevient();
+      assourdirLeCours();
     };
   }, [retire, sansRienAutour]);
   if (retire) {

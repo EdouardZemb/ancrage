@@ -1,25 +1,25 @@
 // @vitest-environment happy-dom
 /*
- * Ce qui reparaît quand un écran sans rien autour se quitte (l'en-tête du cours, le retour aux
- * cours) n'écoute pas le doigt pendant 400 ms (U3-D3) : le second de deux touchers sur le bouton
- * pour quitter tombe là où le retour aux cours revient.
+ * Quand l'écran du cours change sous le doigt (un écran sans rien autour s'ouvre ou se quitte, une
+ * étape de fiche s'ouvre), le cours n'écoute pas le doigt pendant 400 ms (U3-D3) : le second de
+ * deux touchers tombe là où autre chose vient de paraître.
  */
 import { afterEach, expect, it, vi } from 'vitest';
-import { assourdirCeQuiRevient } from './composants-cours.js';
+import { assourdirLeCours } from './composants-cours.js';
 
 /** La marque de `body` que lit la feuille de style. */
-const sourd = () => document.body.hasAttribute('data-retour-sourd');
+const sourd = () => document.body.hasAttribute('data-cours-sourd');
 
 afterEach(() => {
   vi.useRealTimers();
-  delete document.body.dataset.retourSourd;
+  delete document.body.dataset.coursSourd;
 });
 
-it('ce_qui_revient_n_ecoute_pas_le_doigt_400_ms', () => {
+it('le_cours_n_ecoute_pas_le_doigt_400_ms', () => {
   vi.useFakeTimers();
   expect(sourd()).toBe(false);
 
-  assourdirCeQuiRevient();
+  assourdirLeCours();
 
   expect(sourd()).toBe(true);
   vi.advanceTimersByTime(399);
@@ -29,11 +29,11 @@ it('ce_qui_revient_n_ecoute_pas_le_doigt_400_ms', () => {
   expect(vi.getTimerCount()).toBe(0);
 });
 
-it('une_seconde_sortie_pendant_le_delai_le_fait_repartir', () => {
+it('un_second_changement_pendant_le_delai_le_fait_repartir', () => {
   vi.useFakeTimers();
-  assourdirCeQuiRevient();
+  assourdirLeCours();
   vi.advanceTimersByTime(300);
-  assourdirCeQuiRevient();
+  assourdirLeCours();
 
   vi.advanceTimersByTime(399);
   expect(sourd()).toBe(true);

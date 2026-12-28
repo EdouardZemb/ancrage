@@ -1398,33 +1398,35 @@ body.sans-rien-autour .retour-cours {
 }
 
 /*
- * À la sortie, ce qui reparaît là où était le bouton pour quitter n'écoute pas le doigt, le temps
- * de la marque `data-retour-sourd` (U3-D3) : un second toucher ne mène pas hors du cours.
+ * Un écran sans rien autour qui s'ouvre ou se quitte, une étape de fiche qui s'ouvre : ce qui paraît
+ * sous le doigt ne l'écoute pas, le temps de la marque `data-cours-sourd` (U3-D3). Un second toucher
+ * ne répond à rien, n'ouvre pas une autre ligne et ne mène pas hors du cours.
  */
-body[data-retour-sourd] .retour-cours,
-body[data-retour-sourd] .top {
+body[data-cours-sourd] .retour-cours,
+body[data-cours-sourd] .cours {
   pointer-events: none;
 }
 
 /*
  * Le haut d'un examen ouvert, sur une ligne (U3-D2) : le bouton pour quitter, un carré de 44 px,
  * l'avancement, puis le temps, à droite. La ligne ne se replie pas : à 320 px, les trois tiennent.
+ * Le haut d'une fiche ouverte est le même, sans le temps : quitter, puis l'étape.
  */
-.haut-d-examen {
+.haut-d-examen,
+.haut-de-fiche {
   flex-wrap: nowrap;
 }
 
-.haut-d-examen > button:first-child {
+.haut-d-examen > button:first-child,
+.haut-de-fiche > button:first-child {
   flex: none;
   min-width: 44px;
   padding-inline: 0;
   font-size: 1.1rem;
 }
 
-/* Un examen que l'on vient d'ouvrir n'écoute pas le doigt, le temps d'un second toucher (U3-D3) ; les
-   notions que propose la fin d'une séance non plus, ni tout cet écran au retour de l'une d'elles
-   (N4-D9). */
-.examen-ouvert[data-sourde],
+/* Les notions que propose la fin d'une séance n'écoutent pas le doigt, le temps d'un second toucher,
+   ni tout cet écran au retour de l'une d'elles (N4-D9). */
 .voisines[data-sourde],
 section[data-sourde] {
   pointer-events: none;
@@ -2671,6 +2673,16 @@ details.rythme > label {
   background: var(--accent);
   border: 2px solid var(--accent);
   color: var(--surface);
+}
+
+/*
+ * Les étapes encore ouvertes, dans le cadre du dernier écran : elles se replient au lieu de défiler,
+ * et toutes se voient. Sur un rang, sept étapes sortaient du cadre et élargissaient la page.
+ */
+.etapes.restantes {
+  flex-wrap: wrap;
+  overflow-x: visible;
+  margin: 0;
 }
 
 /* Dans la correction : le nombre de fautes d'une étape, à côté de son numéro (U1, partie C). */

@@ -7,6 +7,7 @@ import {
   oubliDOngletSur,
   type PredicatsDeSeance,
   seanceDansLaMemoire,
+  seanceSousCleSur,
 } from './contexte-cours.js';
 
 afterEach(cleanup);
@@ -192,6 +193,25 @@ describe('la séance dans la mémoire', () => {
   it('un_onglet_sans_predicat_n_est_pas_une_seance', () => {
     const memoire = new Map<string, unknown>([['textes', 5]]);
     expect(seanceDansLaMemoire(memoire, new Map())).toBeNull();
+  });
+
+  it('la_seance_d_une_cle_est_la_sienne_ou_celle_d_une_sous_cle', () => {
+    const memoire = new Map<string, unknown>([
+      ['feuilles', 0],
+      ['feuilles/a', 0],
+      ['feuillesx', 1],
+      ['quiz', 1],
+    ]);
+    const predicat = { enCours: (n: unknown) => n === 1, seance: 'journalisee' } as const;
+    const predicats: PredicatsDeSeance = new Map([...memoire.keys()].map((c) => [c, predicat]));
+    const seance = seanceSousCleSur(memoire, predicats);
+
+    expect(seance('feuilles')).toBe(false);
+    memoire.set('feuilles/a', 1);
+    expect(seance('feuilles')).toBe(true);
+    memoire.set('feuilles/a', 0);
+    memoire.set('feuilles', 1);
+    expect(seance('feuilles')).toBe(true);
   });
 
   it('l_oubli_retire_la_seance', () => {

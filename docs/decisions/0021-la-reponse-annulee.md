@@ -79,4 +79,6 @@
 ## Révision
 
 À rouvrir si une réponse plus ancienne que la dernière doit pouvoir s'annuler, ou un examen : la forme
-le permet pour une réponse, pas la règle pour un examen.
+le permet pour une réponse, pas la règle pour un examen. Une réponse donnée dans un examen, que rien
+n'annule aujourd'hui, demanderait aussi un changement : la relecture des fautes d'un examen
+(`src/domaine/progression/fautes-d-examen.ts`) s'arrête à la première réponse qui manque.

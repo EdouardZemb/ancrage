@@ -1,6 +1,6 @@
 import type { CoursPrepare } from '../../domaine/cours/prepare.js';
 import { memoireDuCours, seuilDesRebelles } from '../../domaine/cours/servi.js';
-import type { Evenement } from '../../domaine/journal/evenement.js';
+import { type Evenement, horsDesRevisions } from '../../domaine/journal/evenement.js';
 import { ajouterJours, jourDe, joursEntre } from '../../domaine/journal/temps.js';
 import type { NiveauHaut } from '../../domaine/niveaux.js';
 import { cransDesQuestions } from '../../domaine/progression/niveaux.js';
@@ -1299,22 +1299,23 @@ ${p('Le jour de faute est un jour où l’élément a une réponse fausse ; les 
 
 /**
  * Ce que l'en-tête dit des réponses annulées, d'après leur jour quand `depuis` borne le rapport : leur
- * nombre pour une personne ; pour l'ensemble, leur part, si `comptes` passe la règle d'une case. Vide
- * s'il n'y en a pas, ou si la règle les tait.
+ * nombre pour une personne ; pour l'ensemble, leur part. `annulees` et `gardees` comptent celles de chaque
+ * personne. Vide s'il n'y en a pas. L'ensemble se tait aussi si les annulées, ou toutes les réponses dont
+ * elles sont une part, ne passent pas la règle d'une case : une part trahirait le volume d'une seule
+ * personne. Il se tait de même sous 1 %, qui bornerait un total par le bas.
  */
 function phraseDesAnnulees(
-  comptes: readonly number[],
-  gardees: number,
+  annulees: readonly number[],
+  gardees: readonly number[],
   { personne, depuis }: { personne: boolean; depuis: string | undefined },
 ): string {
-  const annulees = sommeDeNombres(comptes);
-  if (annulees === 0 || !admiseDe(personne)(comptes)) return '';
-  const part = annulees / (annulees + gardees);
-  const combien = personne
-    ? nombre(annulees)
-    : Math.round(part * POURCENT) === 0
-      ? `moins de ${pourcent(0.01)} des réponses données`
-      : `${pourcent(part)} des réponses données`;
+  const nombreDAnnulees = sommeDeNombres(annulees);
+  const donnees = annulees.map((n, rang) => n + (gardees[rang] ?? 0));
+  const admise = admiseDe(personne);
+  if (nombreDAnnulees === 0 || !admise(annulees) || !admise(donnees)) return '';
+  const part = nombreDAnnulees / sommeDeNombres(donnees);
+  if (!personne && Math.round(part * POURCENT) === 0) return '';
+  const combien = personne ? nombre(nombreDAnnulees) : `${pourcent(part)} des réponses données`;
   const quand = depuis === undefined ? '' : `, depuis le ${jourFrancais(depuis)}`;
   return `
 <p class="meta">Réponses annulées${quand} : ${combien}. Aucun autre chiffre de ce rapport ne les compte.</p>`;
@@ -1442,8 +1443,11 @@ export function construireRapport(donnees: DonneesDuRapport): string {
   const objectif =
     jusquau === undefined ? 'aucune date d’examen' : `examen le ${jourFrancais(jusquau)}`;
   const nombreDansLaFenetre = reponsesDansLaFenetre(total);
+  // Comme les réponses gardées : ni pré-test, ni réponse anticipée.
   const comptesDesAnnulees = lus.map(
-    ({ annulees }) => annulees.filter((e) => dansLaFenetre(jourDe(e.repondu_a), depuis)).length,
+    ({ annulees }) =>
+      annulees.filter((e) => !horsDesRevisions(e) && dansLaFenetre(jourDe(e.repondu_a), depuis))
+        .length,
   );
   const enFenetre =
     depuis === undefined
@@ -1460,7 +1464,7 @@ export function construireRapport(donnees: DonneesDuRapport): string {
       ? ''
       : `
 <p class="meta">Fenêtre : les tableaux de réussite (${tableauxBornes}) et les reprises du jour ne comptent que les réponses du ${jourFrancais(depuis)} et des jours suivants. Le reste se lit sur tout le journal : voir « Comment lire ces chiffres ».</p>`
-  }${phraseDesAnnulees(comptesDesAnnulees, nombreDansLaFenetre, { personne, depuis })}</header>`;
+  }${phraseDesAnnulees(comptesDesAnnulees, parPersonne.map(reponsesDansLaFenetre), { personne, depuis })}</header>`;
 
   const tuiles: string[] = [];
   const tuile = (valeur: string, texte: string, detail = ''): void => {

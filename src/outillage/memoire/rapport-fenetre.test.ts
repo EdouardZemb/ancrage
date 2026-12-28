@@ -361,9 +361,53 @@ test('le_rapport_d_ensemble_dit_une_part_ou_se_tait_sous_les_seuils_d_une_case',
   expect(ensemble(parPersonne(100, 90, 90), DEPUIS)).not.toContain(ANNULEES);
 });
 
+test('la_part_des_annulees_ne_trahit_pas_le_volume_d_une_personne', () => {
+  const rapport = (parJour: readonly number[], annuleesDeChacune: number) => {
+    const journaux = parJour.map((n, rang) =>
+      journalDeCours(cours, {
+        debut: '2026-02-01',
+        jours: 28,
+        parJour: n,
+        graine: rang,
+        personne: rang + 1,
+      }),
+    );
+    return construireRapport({
+      cours,
+      journaux,
+      annulees: journaux.map((journal) => journal.slice(0, annuleesDeChacune)),
+      aujourdhui: AUJOURDHUI,
+      jusquau: EXAMEN,
+    });
+  };
+  // Les annulées se partagent également, mais une personne fait presque toutes les réponses : 2 %
+  // de tout dirait combien elle en a donné.
+  expect(rapport([150, 1, 1], 28)).not.toContain(ANNULEES);
+  // Une part qui s'arrondit à zéro (24 sur 5 064) bornerait le total par le bas.
+  expect(rapport([60, 60, 60], 8)).not.toContain(ANNULEES);
+  expect(rapport([60, 60, 60], 28)).toContain(ANNULEES);
+});
+
+test('un_pretest_annule_ne_compte_pas_plus_qu_un_pretest_garde', () => {
+  const journal = journalDe(1);
+  const pretests = journal.slice(0, 5).map((reponse) => {
+    if (reponse.type !== 'reponse') throw new Error('une réponse attendue');
+    return { ...reponse, resultat: { ...reponse.resultat, mode: 'pretest' as const } };
+  });
+  const html = construireRapport({
+    cours,
+    journaux: [journal],
+    annulees: [[...pretests, ...journal.slice(5, 7)]],
+    accord: '25/02/2026',
+    aujourdhui: AUJOURDHUI,
+  });
+  expect(html).toContain('Réponses annulées : 2.');
+});
+
 test('les_reponses_annulees_d_une_personne_qui_n_est_plus_active_ne_comptent_pas', () => {
   const journaux = [[], journalDe(1), journalDe(2), journalDe(3)];
-  const inactive = journalDe(4).slice(0, 200);
+  // Avec elle, douze et trois fois quatre, la ligne passerait la règle : 24 annulées, dont la moitié.
+  const inactive = journalDe(4).slice(0, 12);
   const html = construireRapport({
     cours,
     journaux,

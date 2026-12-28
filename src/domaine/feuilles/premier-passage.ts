@@ -20,6 +20,25 @@ export function correctionFermee(
 }
 
 /**
+ * La première fiche à remplir d'une liste déjà rangée (U2-D5, U2-D31) : une fiche à venir, ou une
+ * fiche corrigée dont la correction est encore fermée, que la personne n'a pas rendue. C'est elle
+ * que la liste des fiches met en avant ; la fin d'une séance ne la cherche que dans la fiche de la
+ * semaine.
+ */
+export function premiereARemplir<
+  F extends ModuleServiDe<'feuille'> | ModuleServiDe<'feuille-a-venir'>,
+>(
+  fiches: readonly F[],
+  repondus: { has(element: string): boolean },
+  rendue: (fiche: string) => boolean,
+): F | undefined {
+  return fiches.find(
+    (fiche) =>
+      (fiche.type === 'feuille-a-venir' || correctionFermee(fiche, repondus)) && !rendue(fiche.id),
+  );
+}
+
+/**
  * La tâche sans aucune de ses réponses. L'ordre du contenu les trahirait (la réponse d'un QCM
  * d'abord, chaque cible en face de son terme) : les choix sont mélangés, toujours de la même façon
  * pour un même élément, si bien qu'une fiche reprise les retrouve à leur place.

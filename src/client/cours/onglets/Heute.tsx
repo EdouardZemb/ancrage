@@ -43,7 +43,9 @@
  * qui juge, avant que le journal ne range la réponse, et se garde jusqu'au passage à la suite.
  *
  * Le bilan dit les cartes découvertes, puis ce qui était juste du premier coup, à part de ce qui ne
- * l'a été qu'au retour (M16-D4, M16-D5). La journée finie se conclut là, sans bouton (M16-D6).
+ * l'a été qu'au retour (M16-D4, M16-D5). La journée finie se conclut là, sans envoyer à l'aperçu
+ * (M16-D6) ; les écrans de fin proposent la suite, la fiche à remplir, sinon le plan (U2-D31,
+ * `SuiteDeSeance.tsx`). L'écran sans rien à faire garde son bouton vers l'aperçu.
  *
  * L'écran de fin, ou d'arrêt, liste sous ses boutons ce que la séance a vu manqué (M16), avec la
  * réponse et l'aide. La séance le retient en mémoire : rien n'est écrit, et une ronde neuve repart
@@ -147,6 +149,7 @@ import {
   PretestDeHeute,
 } from './PretestDeHeute.js';
 import { RythmeReglages } from './RythmeReglages.js';
+import { FinDePortion, SuiteDeSeance } from './SuiteDeSeance.js';
 
 /** L'état de la question de tête, selon le genre de l'élément posé. */
 export type QuestionDeTete =
@@ -651,16 +654,10 @@ export function Heute() {
     // La portion est faite, et il reste du retard : la journée est finie, continuer reste possible.
     const portionFaite =
       (reste > 0 || courte) && restantes + neuvesRestantes === 0 && etat.arretee === undefined;
+    // Le bouton de la suite est le bouton plein de l'écran, sauf si l'offre de pré-test en porte un.
+    const suitePleine = offre === null;
     const finDePortion = portionFaite && (
-      <>
-        <p>{t.heute_portion_fertig}</p>
-        {reste > 0 && <p class="muted">{formater(t.heute_portion_rest, { n: reste })}</p>}
-        <div class="controls">
-          <button type="button" class="small-btn" onClick={continuer}>
-            {t.heute_portion_weiter}
-          </button>
-        </div>
-      </>
+      <FinDePortion reste={reste} plein={suitePleine} continuer={continuer} />
     );
     // Un rebelle manqué, écarté pour aujourd'hui, reste dû : il revient demain. Arrêtée, la séance
     // laisse aussi à demain ce qui restait de la portion.
@@ -691,6 +688,7 @@ export function Heute() {
                 {t.heute_encore}
               </button>
             </div>
+            <SuiteDeSeance plein={false} />
             {lienDesRebelles}
           </div>
         ) : seance.faites > 0 ? (
@@ -706,16 +704,22 @@ export function Heute() {
             </p>
             <BilanDeDescente revues={descente.revues} />
             {restantes + neuvesRestantes > 0 ? (
-              <div class="controls">
-                <button type="button" class="primary" onClick={encore}>
-                  {t.heute_encore}
-                </button>
-              </div>
+              <>
+                <div class="controls">
+                  <button type="button" class="primary" onClick={encore}>
+                    {t.heute_encore}
+                  </button>
+                </div>
+                <SuiteDeSeance plein={false} />
+              </>
             ) : (
               finDePortion || (
                 <>
                   <p class="muted">{t.heute_fertig}</p>
-                  <p class="muted">{t.heute_rien_suite}</p>
+                  <SuiteDeSeance
+                    plein={suitePleine}
+                    sinon={<p class="muted">{t.heute_rien_suite}</p>}
+                  />
                 </>
               )
             )}

@@ -12,8 +12,6 @@
  * Il tourne avec les tests des deux versions (`pnpm e2e:mise-a-jour`), sur son compte et sa base :
  * le lien du propriétaire ne sert qu'une fois.
  */
-import { cpSync, readFileSync, writeFileSync } from 'node:fs';
-import path from 'node:path';
 import { expect, type Page } from '@playwright/test';
 import { TEXTES_COURS } from '../../src/client/cours/textes-cours.js';
 import { textes } from '../../src/client/textes.js';
@@ -24,8 +22,13 @@ import {
   ligneDuJourSansMotSeul,
   sansDefilementHorizontal,
 } from '../aide-mise-en-page.js';
-import { DOSSIER_DU_DEPOT, type VersionServie } from './aide-versions.js';
-import { compteNeufSurHeute, encartSousLaBarreDOnglets, vieillirLeCompte } from './compte-neuf.js';
+import type { VersionServie } from './aide-versions.js';
+import {
+  compteNeufSurHeute,
+  encartSousLaBarreDOnglets,
+  exempleEnFrancais,
+  vieillirLeCompte,
+} from './compte-neuf.js';
 
 test.use({ locale: 'fr-FR' });
 
@@ -34,20 +37,6 @@ const de = TEXTES_COURS.de;
 
 /** Les onglets d'interface du cours d'exemple, dans l'ordre de la barre. */
 const ONGLETS = ['heute', 'planning', 'apercu', 'cartes', 'quiz', 'schemas', 'feuilles'] as const;
-
-/**
- * Copie le cours d'exemple dans `dossier`, sa `langue` passée de `de` à `fr`, et rend le dossier.
- * Le remplacement doit avoir lieu : sinon le test lirait un cours allemand.
- */
-function exempleEnFrancais(dossier: string): string {
-  cpSync(path.join(DOSSIER_DU_DEPOT, 'exemple-contenu'), dossier, { recursive: true });
-  const manifeste = path.join(dossier, 'kueche', 'cours.yaml');
-  const texte = readFileSync(manifeste, 'utf8');
-  const enFrancais = texte.replace(/^langue: "de"$/m, 'langue: "fr"');
-  if (enFrancais === texte) throw new Error('la langue du cours d’exemple n’a pas été trouvée');
-  writeFileSync(manifeste, enFrancais);
-  return dossier;
-}
 
 /** Une phrase d'après son modèle, chaque repère `{nom}` lu comme un nombre. */
 function phrase(modele: string): RegExp {

@@ -4,7 +4,12 @@ import { exempleDeCours } from '../contenu/exemple.fixture.js';
 import { idsDeFeuille, idsDeTache } from '../contenu/feuille.js';
 import type { Tache } from '../contenu/modele.js';
 import { coursServiDeTest } from '../cours/cours.fixture.js';
-import { correctionFermee, ficheARemplir, modeDuPremierPassage } from './premier-passage.js';
+import {
+  correctionFermee,
+  ficheARemplir,
+  modeDuPremierPassage,
+  premiereARemplir,
+} from './premier-passage.js';
 import { idsDeTacheAVenir } from './saisies.js';
 
 /* Le premier passage d'une fiche corrigée (ancrage#241), sur la fiche du cours de test, inventée. */
@@ -175,4 +180,38 @@ it('le_mode_est_celui_de_la_fiche_corrigee', () => {
     ['orthographe', 'saisie'],
     ['ouverte', 'montree'],
   ]);
+});
+
+/** Une fiche à venir inventée, et deux fiches corrigées tirées de celle du cours de test. */
+function troisFiches() {
+  const corrigee = fiche();
+  const aVenir = { ...ficheARemplir(corrigee), id: 'fa000001' };
+  const ancienne = { ...corrigee, id: 'fe0000aa' };
+  return { aVenir, corrigee, ancienne };
+}
+
+const jamaisRendue = () => false;
+
+it('la_premiere_a_remplir_est_la_premiere_de_la_liste_qui_n_est_pas_rendue', () => {
+  const { aVenir, corrigee, ancienne } = troisFiches();
+  const liste = [aVenir, corrigee, ancienne];
+  // Rien de répondu, rien de rendu : la première de la liste, à venir ou corrigée.
+  expect(premiereARemplir(liste, new Set(), jamaisRendue)).toBe(aVenir);
+  expect(premiereARemplir([corrigee, aVenir], new Set(), jamaisRendue)).toBe(corrigee);
+  // Rendue, une fiche laisse sa place à la suivante ; toutes rendues, il n'y en a pas.
+  expect(premiereARemplir(liste, new Set(), (id) => id === aVenir.id)).toBe(corrigee);
+  expect(premiereARemplir(liste, new Set(), (id) => id !== ancienne.id)).toBe(ancienne);
+  expect(premiereARemplir(liste, new Set(), () => true)).toBeUndefined();
+  expect(premiereARemplir([], new Set(), jamaisRendue)).toBeUndefined();
+});
+
+it('une_fiche_corrigee_deja_repondue_ne_se_remplit_plus_une_fiche_a_venir_si', () => {
+  const { aVenir, corrigee } = troisFiches();
+  const [premier] = idsDeFeuille(corrigee);
+  // Sa correction est ouverte : la fiche corrigée n'est plus à remplir.
+  expect(premiereARemplir([corrigee], new Set([premier]), jamaisRendue)).toBeUndefined();
+  expect(premiereARemplir([corrigee, aVenir], new Set([premier]), jamaisRendue)).toBe(aVenir);
+  // Une fiche à venir n'a pas de correction : seul son rendu la retire.
+  expect(premiereARemplir([aVenir], new Set([premier]), jamaisRendue)).toBe(aVenir);
+  expect(premiereARemplir([aVenir], new Set([premier]), () => true)).toBeUndefined();
 });

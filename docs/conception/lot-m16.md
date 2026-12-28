@@ -18,7 +18,8 @@ ancrage#210, l'implémentation ancrage#211 puis ancrage#216, pour M16-D4 à M16-
 - **M16-D5. Les cartes découvertes se comptent**, en tête du bilan. Une carte neuve que l'arrêt laisse
   sans réponse n'en est pas.
 - **M16-D6. La première séance rassure** : l'accueil dit qu'on ne doit encore rien savoir, et la journée
-  finie donne rendez-vous au lendemain, sans envoyer à l'aperçu.
+  finie donne rendez-vous au lendemain, sans envoyer à l'aperçu (amendée par U2-D31,
+  `docs/conception/lot-u2.md` : la fin d'une séance propose la fiche de la semaine ou le plan).
 
 ## Les limites
 

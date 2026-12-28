@@ -29,7 +29,8 @@ décisions sont dans `docs/conception/lot-u2.md` :
   (U2-D32).
 
 Dix écarts à la lettre de l'issue ont été acceptés ; le document les liste, avec leur date. La `v0.32.0`
-porte les quatre premières tranches du lot, la `v0.33.0` la cinquième et les corrections de sa revue.
+porte les quatre premières tranches du lot, la `v0.33.0` la cinquième et les corrections de sa revue ;
+ancrage#315, qui ne touche que les parcours, vient après elle.
 
 ## Lot AD4 — 2026-12-28
 

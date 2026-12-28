@@ -22,7 +22,7 @@ tranche :
 Les plans sont venus par ancrage#268, ancrage#277, ancrage#283, ancrage#296 et ancrage#305. Le lot
 ne change ni le journal, ni l'API, ni le format des contenus : il n'ajoute aucun seuil au retour
 arrière. La `v0.32.0` en porte les quatre premières tranches, la `v0.33.0` la cinquième et les
-corrections de la revue finale.
+corrections de la revue finale ; ancrage#315, qui ne touche que les parcours, vient après elle.
 
 ## Les décisions
 
@@ -42,7 +42,8 @@ et U2-D31 amende M16-D6 (`docs/conception/lot-m16.md`).
   cours précède le sien. Il porte son titre, la première ligne de la dernière entrée, les autres
   repliées, la phrase de la notice quand elle a changé, et « Verstanden ». Trois lignes restent le
   défaut du composant, que l'accueil garde. Elle amende A1-D9 : dans un cours, une seule ligne est
-  en tête. Sur un écran de 360 × 640, le début de l'onglet se voit sous l'encart.
+  en tête. Sur un écran de 360 × 640, le début de l'onglet se voit sous l'encart. Le reste se déplie
+  sur place, au lieu du lien que l'issue écrit vers une autre page (écart accepté, ancrage#276).
 - **U2-D3. Tant que l'encart est ouvert dans un cours, rien ne déplace la page au montage d'un
   onglet.** Le champ d'une carte à saisir, celui d'un exercice, celui de l'examen et celui de la
   recherche ne prennent pas le focus, et le plan ne défile pas jusqu'à l'étape en cours. Le refermer
@@ -129,11 +130,12 @@ et U2-D31 amende M16-D6 (`docs/conception/lot-m16.md`).
   barre n'a pas de boîte : chaque bouton garde sa place, ses touches et son rang dans l'ordre du
   focus. Il en va de même tant que l'encart des nouveautés est ouvert : la page est retenue en haut,
   son champ sans le focus (U2-D3), et le début de l'onglet se voit sous l'encart (U2-D2) ; l'encart
-  refermé, la barre va au bas de l'écran. Une question ne rend qu'une barre à la fois. Restent hors
-  de la barre : une liste de propositions, qui suit sa carte ; « Meine Antwort war auch richtig »,
-  qui reste dans son verdict ; le signalement et la ligne des touches, qui suivent la question dans
-  la page ; les écrans de fin d'une série et du pré-test, qui ne sont pas une question ; une fiche,
-  dont l'écran porte plusieurs « Prüfen », et l'examen, dont l'écran est celui du lot U3.
+  refermé, la barre va au bas de l'écran (écart accepté, ancrage#285). Une question ne rend qu'une
+  barre à la fois. Restent hors de la barre : une liste de propositions, qui suit sa carte ; « Meine
+  Antwort war auch richtig », qui reste dans son verdict ; le signalement et la ligne des touches,
+  qui suivent la question dans la page ; les écrans de fin d'une série et du pré-test, qui ne sont
+  pas une question ; une fiche, dont l'écran porte plusieurs « Prüfen », et l'examen, dont l'écran
+  est celui du lot U3.
 - **U2-D14. La page garde la place de la barre.** La hauteur de la barre est lue dès qu'elle paraît
   ou que son contenu change, avant tout défilement de U2-D17, puis à chaque fois qu'elle change.
   Elle s'ajoute à la marge du bas de la page et à sa marge de défilement du bas : la fin de la page,
@@ -219,11 +221,11 @@ et U2-D31 amende M16-D6 (`docs/conception/lot-m16.md`).
   d'une ligne d'exercice et de l'en-tête d'un groupe passent à 0,875 rem. Les trois lignes de
   l'aperçu reçoivent pour cela une classe à elles : la règle `.meta` sert aussi au plan, aux fiches,
   à la recherche et à la boîte d'une carte, qui ne changent pas. Le genre d'une carte et les jours
-  du calendrier de la progression passent à 0,75 rem : avec le numéro d'un repère (U2-D23), ce sont
-  les trois seules tailles de la feuille sous 12 px, et un test qui lit la feuille garde qu'il n'en
-  revient pas. Les tailles restent en `rem` : elles suivent le texte agrandi du téléphone. Les
-  autres textes de 12 à 13,6 px (les dates du plan, les pastilles, une légende) ne changent pas : le
-  critère ne les nomme pas, et le plan est serré à 360 px.
+  du calendrier de la progression passent à 0,75 rem : avec le numéro d'un repère (U2-D23),
+  c'étaient les trois seules tailles de la feuille sous 12 px, et un test qui lit la feuille garde
+  qu'il n'en revient pas. Les tailles restent en `rem` : elles suivent le texte agrandi du
+  téléphone. Les autres textes de 12 à 13,6 px (les dates du plan, les pastilles, une légende) ne
+  changent pas : le critère ne les nomme pas, et le plan est serré à 360 px.
 - **U2-D23. Le numéro d'un repère grandit avec son repère.** Le rayon d'un repère passe de 10 à
   11 unités de son dessin, et son numéro de 10 à 14. C'est dans une carte que le dessin est le plus
   étroit : 278 px à 360 px de large, dans une question, la séance et l'examen. Un dessin large de
@@ -240,8 +242,7 @@ et U2-D31 amende M16-D6 (`docs/conception/lot-m16.md`).
   relever ferait refuser un cours en place. Deux repères de 11 unités se recouvrent à moins de 22.
   Mesuré sur le cours de l'instance, sans rien en citer : c'était le cas sur un schéma des 213, et
   sur deux à 12 unités ; une PR de contenu a écarté ces repères, au dépôt de données
-  (EdouardZemb/ancrage-donnees#330). Rien ne garde ensuite cet écart : une case de l'issue des
-  suites sans urgence (ancrage#11) le dit.
+  (EdouardZemb/ancrage-donnees#330). Rien ne garde ensuite cet écart : c'est une limite du lot.
 - **U2-D24. Le bord de la barre d'onglets dit qu'elle continue.** Tant que des onglets sont hors de
   vue d'un côté, la barre s'estompe de ce côté, sur 24 px : le dernier onglet visible s'y fond. Le
   côté où rien ne manque reste net. L'état se lit sur la barre quand elle défile, quand sa taille
@@ -259,7 +260,7 @@ et U2-D31 amende M16-D6 (`docs/conception/lot-m16.md`).
   attente, elle garde sa phrase. Une question, le singulier. Le nombre est celui des questions de
   l'examen moins celui des réponses données : la liste des réponses est courte tant que la dernière
   question n'est pas atteinte, et pleine après un rechargement. Son bouton pour continuer prend un
-  mot à lui, « Prüfung fortsetzen », « Continuer l'examen », et non celui du passage à la question
+  mot à lui, « Prüfung fortsetzen », « Continuer l’examen », et non celui du passage à la question
   suivante. La confirmation passe déjà à la ligne quand elle ne tient pas : à 360 px de large, ses
   deux boutons gardent 44 px de haut et ne sortent pas de l'écran.
 - **U2-D26. Un nom cité par l'encart est dans la langue de l'écran qui le porte.** Les lignes des
@@ -392,11 +393,11 @@ fin d'une séance est la fiche la plus récente du cours (U2-D31).
 - **L'aperçu d'un cours de cinquante chapitres et vingt étapes**, inventé, à 360 × 740 : vingt
   en-têtes de 44 px, un groupe ouvert, quatre écrans au plus (2 960 px) ; à 320 px de large,
   2 971 px en allemand et 3 046 px en français.
-- **Les questions de schéma**, sur une copie du cours de l'instance, sans rien en citer : 315
-  questions tirées à 360 × 640, dont 2 finissent 22 px sous l'écran.
+- **Les questions de schéma**, sur une copie du cours de l'instance, sans rien en citer :
+  315 questions tirées à 360 × 640, dont 2 finissent 22 px sous l'écran.
 - **Les cibles et les textes** : le premier lien mesuré faisait 36 px, la première liste 14,72 px,
   le compteur de la séance 12,8 px ; les parcours gardent 44 px, 16 px et 14 px.
-- **Les parcours** : treize fichiers de plus dans `e2e:mise-a-jour`, qui joue 59 tests en près de
+- **Les parcours** : treize fichiers de plus dans `e2e:mise-a-jour`, qui joue 58 tests en près de
   cinq minutes. Ceux qui mesurent une mise en page tournent sur trois écrans (U2-D32).
 - **Les mutants**, écrits à la main dans les écrans, que Stryker ne mute pas : chaque PR dit les
   siens, de cinq à quarante-six, tous tués avant la fusion.
@@ -424,9 +425,11 @@ fin d'une séance est la fiche la plus récente du cours (U2-D31).
 ## L'essai
 
 Le propriétaire de l'instance a reçu, pour le staging, la liste de ce qu'il fallait regarder au
-téléphone, et a répondu : pour les tranches 2 à 4 le 27/12/2026, puis, le 28/12/2026, pour les jours
-de suite, l'invitation à installer, la confirmation d'un examen et la suite proposée en fin de
-séance. Ses réponses se notent dans l'issue du lot.
+téléphone, et a répondu : pour les tranches 2 à 4 le 27/12/2026, réponse notée dans l'issue du lot,
+puis, le 28/12/2026, pour les jours de suite, l'invitation à installer, la confirmation d'un examen
+et la suite proposée en fin de séance. La tranche 1 n'a pas de réponse à elle : elle est en prod
+depuis la `v0.32.0`, un parcours garde la place de la barre d'onglets, et la session a vu l'encart
+court sous cette barre, comme dit plus bas.
 
 Il a confié le reste à la session, qui l'a vu le 28/12/2026 sur le staging, à la révision 77c9030,
 dans un navigateur de bureau, sur un compte à l'interface en français :

@@ -34,7 +34,7 @@ dérogation écrite dans son manifeste (invariant 9). L'application sert sur And
 
 **La dernière chose faite** est le lot U2 (ancrage#267) : des listes où la ligne se touche, des réponses
 sous le pouce, des cibles et des textes aux repères des plateformes, une invitation à installer. La
-`v0.33.0`, en prod, le porte, avec la seconde version du lot AD4 ; la `v0.32.0`, les lots U1 et N2.
+`v0.33.0`, en prod, le finit, avec la seconde version d'AD4 ; la `v0.32.0` portait son début, U1 et N2.
 Un lot au changement visible complète la dernière entrée de `src/client/nouveautes.ts`, ou en ajoute une si
 elle est déjà en prod, ce que la CI refuse d'oublier. Restent à voir au téléphone : la fin d'une
 séance dans l'application installée (`docs/conception/lot-u2.md`, « L'essai ») et, sur le staging, le

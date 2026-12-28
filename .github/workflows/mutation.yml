@@ -6,9 +6,9 @@ name: Mutation
 # directement, la configuration de Stryker ou ce workflow est contrôlée, et une passe complète a
 # lieu chaque lundi. Le seuil bloquant est dans `stryker.config.json` (`thresholds.break`).
 #
-# La passe se fait en quatre groupes parallèles (ancrage-donnees#156, puis ancrage#11) : `seances` (les
-# séances et les fiches), `textes` (les cartes, le contenu et l'écoute), `domaine` (le reste du
-# domaine) et `serveur`. Chaque groupe prend dans
+# La passe se fait en six groupes parallèles (ancrage-donnees#156, puis ancrage#11) : `journee` (ce que
+# « Heute » compose), `seances` (les autres séances et les fiches), `ecoute`, `textes` (les cartes et le
+# contenu), `domaine` (le reste du domaine) et `serveur`. Chaque groupe prend dans
 # `stryker.config.json` les globs de ses dossiers (`scripts/mutation-groupe.mjs`), de sorte que la
 # liste reste unique ; chacun est tenu au seuil de 90 %, puis à la porte des survivants
 # (`scripts/survivants.ts`, lot G1).
@@ -61,12 +61,13 @@ jobs:
     name: mutation (${{ matrix.groupe }})
     runs-on: ubuntu-latest
     # Un même groupe prend du simple au double selon la machine : `domaine` a mis 22 min, puis a dépassé
-    # 35 min à 95 % (26/12/2026), d'où le groupe `textes`. Un groupe qui passe 20 min se coupe.
+    # 35 min à 95 % (26/12/2026), d'où le groupe `textes` ; `seances` et `textes`
+    # l'ont dépassé le 28/12/2026, d'où `journee` et `ecoute`. Un groupe qui passe 20 min se coupe.
     timeout-minutes: 35
     strategy:
       fail-fast: false
       matrix:
-        groupe: [domaine, seances, textes, serveur]
+        groupe: [domaine, journee, seances, ecoute, textes, serveur]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

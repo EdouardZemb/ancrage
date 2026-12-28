@@ -1400,10 +1400,11 @@ body.sans-rien-autour .retour-cours {
 /*
  * Un écran sans rien autour qui s'ouvre ou se quitte, une étape de fiche qui s'ouvre : ce qui paraît
  * sous le doigt ne l'écoute pas, le temps de la marque `data-cours-sourd` (U3-D12). Un second toucher
- * ne répond à rien, n'ouvre pas une autre ligne et ne mène pas hors du cours.
+ * ne répond à rien, n'ouvre pas une autre ligne et ne mène pas hors du cours. Toute la page est sourde, et
+ * non le seul cours : le retour aux cours reparaît au-dessus de lui, et le pied de page remonte sous le
+ * doigt quand l'écran neuf est plus court.
  */
-body[data-cours-sourd] .retour-cours,
-body[data-cours-sourd] .cours {
+body[data-cours-sourd] {
   pointer-events: none;
 }
 

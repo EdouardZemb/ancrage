@@ -43,14 +43,50 @@ it('une_date_allemande_se_dit_au_nominatif', () => {
       `Er malt ${preposition} der dritten Schaufel.`,
     );
   }
-  // Un mot qui en contient une n'en est pas une, et « Ist » n'est exclu des noms que seul.
-  expect(phraseDite('Dann malt der 3. Igel', 'de')).toBe('Dann malt der dritte Igel.');
-  expect(phraseDite('Heute zuckt der 3. Igel', 'de')).toBe('Heute zuckt der dritte Igel.');
-  expect(phraseDite('Da rutschte darin der 3. Igel', 'de')).toBe(
-    'Da rutschte darin der dritte Igel.',
-  );
-  expect(phraseDite('Da eMalt der 3. Igel', 'de')).toContain('der dritte Igel');
-  expect(phraseDite('Am Istrand der 3. Woche', 'de')).toBe('Am Istrand der dritten Woche.');
+  dites('de', [
+    ['Laut der 3. Regel malt er.', 'Laut der dritten Regel malt er.'],
+    ['Er malt ab der 3. Woche.', 'Er malt ab der dritten Woche.'],
+    ['Er malt statt der 3. Pelle.', 'Er malt statt der dritten Pelle.'],
+    ['Er malt trotz der 3. Pelle.', 'Er malt trotz der dritten Pelle.'],
+    ['Er malt gegenüber der 2. Pelle.', 'Er malt gegenüber der zweiten Pelle.'],
+    ['Alle malen ausser der 2. Pelle.', 'Alle malen außer der zweiten Pelle.'],
+    ['Er malt nahe der 2. Pelle.', 'Er malt nahe der zweiten Pelle.'],
+    ['Morgen wird der 3. Mai schön.', 'Morgen wird der dritte Mai schön.'],
+    ['Wird der 3. Mai schön?', 'Wird der dritte Mai schön?'],
+  ]);
+});
+
+it('un_ordinal_au_cas_incertain_n_a_pas_de_son', () => {
+  dites('de', [
+    ['Malt der 3. Igel?', undefined],
+    ['Ja. Malt der 3. Igel?', undefined],
+    ['Dann malt der 3. Igel', undefined],
+    ['Und der 3. Mai?', undefined],
+    ['In der 2. und der 3. Woche', undefined],
+    ['Er dankt der 1. Igelin.', undefined],
+    // Un mot qui contient une préposition ou « ist » n'en est pas une.
+    ['Er sitzt darin der 3. Igel', undefined],
+    ['Er grinst der 3. Igelin', undefined],
+    ['Er malt anders der 3. Igelin', undefined],
+    ['Er malt warm der 3. Igelin', undefined],
+    ['Er malt meist der 3. Igelin', undefined],
+    ['Er eMalt der 3. Igelin', undefined],
+    ['Er kennt Mistral der 3. Woche', 'Er kennt Mistral der dritten Woche.'],
+  ]);
+});
+
+it('une_annotation_n_a_pas_de_son', () => {
+  dites('de', [
+    ['Hallo (ugs.)', undefined],
+    ['Maler(in)', undefined],
+    ['die Igel (Pl.)', 'die Igel, Plural.'],
+    ['der Igel (Sg.)', 'der Igel, Singular.'],
+    ['Hallo (Paul)', 'Hallo, Paul.'],
+  ]);
+  dites('fr', [
+    ['Salut (fam.)', undefined],
+    ['un(e) ami(e)', undefined],
+  ]);
 });
 
 it('une_heure_allemande_se_dit', () => {
@@ -58,6 +94,8 @@ it('une_heure_allemande_se_dit', () => {
     ['Um 8:30 Uhr.', 'Um 8 Uhr 30.'],
     ['Um 08:05.', 'Um 8 Uhr 5.'],
     ['Um 14.15 Uhr.', 'Um 14 Uhr 15.'],
+    ['Von 8.30 bis 9.15 Uhr.', 'Von 8 Uhr 30 bis 9 Uhr 15.'],
+    ['Von 8.30 bis 9 Uhr.', 'Von 8 Uhr 30 bis 9 Uhr.'],
     ['Um 9:00 Uhr.', 'Um 9 Uhr.'],
     ['Um 9 Uhr.', 'Um 9 Uhr.'],
     ['Der Igel grüsst.', 'Der Igel grüßt.'],

@@ -148,8 +148,9 @@ le recto d'une carte est une phrase ou un mot de la langue apprise, le verso sa 
   `reponses` s'ajoute au recto ;
 - une question et l'affirmation qui a les mêmes mots ne partagent pas leurs réponses : le verso garde
   son « ? » ;
-- la saisie tolère un accent oublié, et une lettre fausse au milieu d'un mot de cinq lettres ou plus,
-  ni au début, ni dans les trois dernières (quatre en français), ni dans un article, un possessif ou un pronom ; sinon, l'écran nomme le mot en cause. La Prüfung ne tolère
+- la saisie tolère un accent oublié, jamais un accent de trop, et une lettre fausse au milieu d'un mot de
+  cinq lettres ou plus, ni au début, ni dans les trois dernières (quatre en français), ni dans un article,
+  un possessif, un pronom ou un nombre ; sinon, l'écran nomme le mot en cause. La Prüfung ne tolère
   rien (`src/domaine/cartes/saisie-phrase.ts`) ;
 - les libellés nomment les deux langues (« Français → allemand ») ;
 - un texte annoté qui commence par « — » est un dialogue : chaque « — » entre deux espaces ouvre une
@@ -1479,7 +1480,8 @@ Un texte qui garde un signe ou une abréviation inconnus n'a pas de son, ni aucu
 `langue` n'est pas `de`, sauf dans un cours de langue.
 
 Dans un cours de langue (`langue_apprise`), chaque côté se dit par la voix de sa langue, et aucun thème
-n'est annoncé (`src/domaine/ecoute/phrase-dite.ts`). L'écoute prend le sens qui fait dire la langue apprise,
+n'est annoncé (`src/domaine/ecoute/phrase-dite.ts`). Une phrase dont la diction n'est pas sûre reste sans
+son : un ordinal au cas incertain (« und der 3. »), une annotation comme « un(e) » ou « (fam.) ». L'écoute prend le sens qui fait dire la langue apprise,
 dès qu'il a été vu.
 
 Fabriquer les sons, après une PR qui ajoute ou corrige des cartes, avec `piper-tts` et `ffmpeg` :

@@ -20,6 +20,11 @@ function phrase(reponse: string, reponses?: string[]): UniteDeCarte {
   };
 }
 
+const enFrancais = (reponse: string): UniteDeCarte => ({
+  ...phrase(reponse),
+  langueApprise: 'fr',
+});
+
 const VERDICTS = {
   juste: { juste: true, presque: false, frappe: false },
   frappe: { juste: true, presque: false, frappe: true },
@@ -81,10 +86,6 @@ it('un_mot_outil_ne_se_confond_pas_avec_son_voisin', () => {
 });
 
 it('en_francais_une_terminaison_fausse_n_est_pas_une_frappe', () => {
-  const enFrancais = (reponse: string): UniteDeCarte => ({
-    ...phrase(reponse),
-    langueApprise: 'fr',
-  });
   for (const [attendu, saisie] of [
     ['Nous peignons ici.', 'Nous peignions ici'],
     ['Nous chanterons ici.', 'Nous chanterions ici'],
@@ -140,6 +141,38 @@ it('un_accent_oublie_se_tolere_mot_par_mot', () => {
   expect(juger('Er mag Brat', phrase('Er mag Braet'))).toBe('presque');
   // La phrase entière compte, pas un seul de ses mots.
   expect(juger('Fur ihn', phrase('Für uns'))).not.toBe('frappe');
+});
+
+it('un_accent_de_trop_ne_se_tolere_pas', () => {
+  expect(juger('Der Frösch malt', phrase('Der Frosch malt'))).not.toBe('frappe');
+  expect(juger('Er mälte grün', phrase('Er malte grün'))).not.toBe('frappe');
+  expect(juger('Er malte grun', phrase('Er malte grün'))).toBe('frappe');
+  expect(juger('Le hérisson rève', enFrancais('Le hérisson rêvé'))).not.toBe('frappe');
+  expect(juger('Le hérisson reve', enFrancais('Le hérisson rêvé'))).toBe('frappe');
+  expect(juger('Le hérisson rêve', enFrancais('Le hérisson rêvé'))).toBe('frappe');
+  expect(juger('Lete du hérisson', enFrancais('L’été du hérisson'))).toBe('frappe');
+  expect(motEnCause('Der Frösch malt', phrase('Der Frosch malt'))).toEqual({
+    role: 'attendu',
+    mot: 'Frosch',
+  });
+});
+
+it('un_chiffre_change_n_est_pas_une_frappe', () => {
+  for (const [attendu, saisie, mot] of [
+    ['Der Frosch malt um 14:30 Uhr.', 'Der Frosch malt um 15:30 Uhr', '14:30'],
+    ['Der Frosch kostet 12500 Franken.', 'Der Frosch kostet 13500 Franken', '12500'],
+  ]) {
+    expect(juger(saisie, phrase(attendu)), saisie).not.toBe('frappe');
+    expect(motEnCause(saisie, phrase(attendu))).toEqual({ role: 'attendu', mot });
+  }
+});
+
+it('une_autre_phrase_du_cours_a_un_accent_pres_nomme_son_mot', () => {
+  expect(juger('Er malt grun', phrase('Er malt grün'), phrase('Er malt grun'))).not.toBe('frappe');
+  expect(motEnCause('Er malt grun', phrase('Er malt grün'))).toEqual({
+    role: 'attendu',
+    mot: 'grün',
+  });
 });
 
 it('une_espace_en_trop_ou_en_moins_se_tolere', () => {

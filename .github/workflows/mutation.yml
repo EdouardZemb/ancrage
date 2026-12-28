@@ -6,9 +6,9 @@ name: Mutation
 # directement, la configuration de Stryker ou ce workflow est contrôlée, et une passe complète a
 # lieu chaque lundi. Le seuil bloquant est dans `stryker.config.json` (`thresholds.break`).
 #
-# La passe se fait en six groupes parallèles (ancrage-donnees#156, puis ancrage#11) : `journee` (ce que
+# La passe se fait en sept groupes parallèles (ancrage-donnees#156, puis ancrage#11) : `journee` (ce que
 # « Heute » compose), `seances` (les autres séances et les fiches), `ecoute`, `textes` (les cartes et le
-# contenu), `domaine` (le reste du domaine) et `serveur`. Chaque groupe prend dans
+# contenu), `progression`, `domaine` (le reste du domaine) et `serveur`. Chaque groupe prend dans
 # `stryker.config.json` les globs de ses dossiers (`scripts/mutation-groupe.mjs`), de sorte que la
 # liste reste unique ; chacun est tenu au seuil de 90 %, puis à la porte des survivants
 # (`scripts/survivants.ts`, lot G1).
@@ -62,12 +62,13 @@ jobs:
     runs-on: ubuntu-latest
     # Un même groupe prend du simple au double selon la machine : `domaine` a mis 22 min, puis a dépassé
     # 35 min à 95 % (26/12/2026), d'où le groupe `textes` ; `seances` et `textes`
-    # l'ont dépassé le 28/12/2026, d'où `journee` et `ecoute`. Un groupe qui passe 20 min se coupe.
+    # l'ont dépassé le 28/12/2026, d'où `journee` et `ecoute` ; `domaine` encore, le même jour, à
+    # 99 %, d'où `progression`. Un groupe qui passe 20 min se coupe.
     timeout-minutes: 35
     strategy:
       fail-fast: false
       matrix:
-        groupe: [domaine, journee, seances, ecoute, textes, serveur]
+        groupe: [domaine, progression, journee, seances, ecoute, textes, serveur]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -86,9 +87,18 @@ jobs:
         run: |
           fichiers=$(node scripts/mutation-groupe.mjs "$GROUPE")
           echo "fichiers=$fichiers" >> "$GITHUB_OUTPUT"
-      - run: pnpm mutation --mutate "$FICHIERS"
+      # Une passe de 20 min ou plus avertit : le groupe se coupe avant d'atteindre la limite (EM-8).
+      - name: Mutation
         env:
           FICHIERS: ${{ steps.fichiers.outputs.fichiers }}
+          GROUPE: ${{ matrix.groupe }}
+          SEUIL_MINUTES: '20'
+        run: |
+          pnpm mutation --mutate "$FICHIERS"
+          minutes=$((SECONDS / 60))
+          if [ "$minutes" -ge "$SEUIL_MINUTES" ]; then
+            echo "::warning::Le groupe « $GROUPE » a pris $minutes min : le couper (scripts/mutation-groupe.mjs)."
+          fi
       # Tout mutant que rien ne tue porte sa raison sur sa ligne (lot G1).
       - name: Survivants sans raison
         run: node scripts/survivants.ts

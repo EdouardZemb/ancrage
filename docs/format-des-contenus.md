@@ -142,7 +142,7 @@ cartes (un par chapitre), de schémas et les feuilles (une par Unit) sont aussi 
 le recto d'une carte est une phrase ou un mot de la langue apprise, le verso sa traduction. Avec elle :
 - une carte se demande dans les deux sens même si son recto finit par « ? », ou s'il se lit dans son
   verso (« Pizza », « une pizza »). Un type `q` ou `g`, ou un recto qui porte « – », garde un seul sens ;
-- une phrase se compare sans sa ponctuation, « ß » valant « ss » et « œ » « oe »
+- une phrase se compare sans sa ponctuation, sauf entre deux chiffres (« 14.30 » vaut « 14:30 »), « ß » valant « ss » et « œ » « oe »
   (`src/domaine/cartes/phrases.ts`). Une virgule ne sépare plus deux réponses : seule une barre oblique
   entre deux espaces le fait. Une parenthèse peut se taire, sans être une réponse à elle seule.
   `reponses` s'ajoute au recto ;

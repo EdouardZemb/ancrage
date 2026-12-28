@@ -39,6 +39,14 @@ it('une_virgule_ou_deux_points_entre_deux_chiffres_restent', () => {
   expect(formeDePhrase('Zimmer,8')).toBe('zimmer 8');
 });
 
+it('un_point_entre_deux_chiffres_reste', () => {
+  expect(formeDePhrase('3.50 Taler')).not.toBe(formeDePhrase('350 Taler'));
+  expect(formeDePhrase('Um 14.30 Uhr.')).toBe(formeDePhrase('um 14:30 Uhr'));
+  expect(formeDePhrase('Zimmer 8.')).toBe('zimmer 8');
+  expect(formeDePhrase('Zimmer 8. Bitte')).toBe('zimmer 8 bitte');
+  expect(formeDePhrase('Haus.8')).toBe('haus8');
+});
+
 it('les_ecritures_d_un_meme_son_se_valent', () => {
   expect(formeDePhrase('Straße')).toBe(formeDePhrase('Strasse'));
   expect(formeDePhrase('un œuf')).toBe(formeDePhrase('un oeuf'));

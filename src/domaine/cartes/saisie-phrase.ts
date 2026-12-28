@@ -122,7 +122,7 @@ function dUnSeulTenant(mots: readonly string[], espace: string): string {
     .replace(/[\s–-]/g, '');
 }
 
-/** Un numéro se groupe par des traits, par des espaces, ou d'un seul tenant. */
+/** Un numéro groupé par des traits ou par des espaces est le même ; par des espaces, il peut aussi ne pas l'être. */
 function memeTenant(tapes: readonly string[], attendus: readonly string[]): boolean {
   return ['', '_'].some(
     (espace) => dUnSeulTenant(tapes, espace) === dUnSeulTenant(attendus, espace),

@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import type { UniteDeCarte } from '../cartes/unites.js';
 import type { Evenement } from '../journal/evenement.js';
-import { pointsDeDepart, propositions } from './horizon.js';
+import { lesPretesDAbord, pointsDeDepart, propositions } from './horizon.js';
 import { boites, carte, inverse } from './liens.fixture.js';
 
 /* Données factices, écrites à la main (invariant 7). Ce fichier est muté : pas de `describe`. */
@@ -141,4 +141,40 @@ it('un_lien_mort_ou_vers_soi_ne_retient_pas_une_voisine', () => {
   ];
   expect(proposer(cours, ['a'], { a: 4 })).toEqual(['c<a', 'b<a']);
   expect(proposer([carte('a', 'b'), carte('b', { a: 1 })], ['a'], { a: 4 })).toEqual([]);
+});
+
+it('les_cartes_dont_les_liens_sont_vus_passent_devant_chaque_groupe_dans_l_ordre_recu', () => {
+  const [a, b, c, d, e, f] = [
+    carte('a'),
+    carte('b', ['a']),
+    carte('c', ['a', 'd']),
+    carte('d', ['e']),
+    carte('e'),
+    carte('f', ['a']),
+  ];
+  const unites = lesDeuxSens([a, b, c, d, e, f]);
+  const ranger = (etats: Record<string, number>) =>
+    lesPretesDAbord(
+      [f, d, c, b, inverse(c), e].map((unite) => ({ unite })),
+      unites,
+      boites(etats),
+    ).map(({ unite }) => unite.id);
+  expect(ranger({ a: 1 })).toEqual(['f', 'b', 'e', 'd', 'c', 'c:inverse']);
+  // Un seul sens vu suffit, et une carte manquée (boîte 1) est vue.
+  expect(ranger({ 'a:inverse': 1, d: 1 })).toEqual(['f', 'c', 'b', 'c:inverse', 'e', 'd']);
+  // Aucune n'est vue : seules celles sans lien sont prêtes.
+  expect(ranger({})).toEqual(['e', 'f', 'd', 'c', 'b', 'c:inverse']);
+});
+
+it('sans_unites_ou_sans_lien_l_ordre_recu_ne_bouge_pas', () => {
+  const liees = [carte('b', ['a']), carte('a')].map((unite) => ({ unite }));
+  expect(lesPretesDAbord(liees, [], new Map())).toEqual(liees);
+  const seules = [carte('b'), carte('a'), carte('c', ['parti'])].map((unite) => ({ unite }));
+  expect(
+    lesPretesDAbord(
+      seules,
+      seules.map(({ unite }) => unite),
+      new Map(),
+    ),
+  ).toEqual(seules);
 });

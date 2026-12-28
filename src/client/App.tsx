@@ -339,10 +339,12 @@ export function App() {
   // Sans réseau, son retour relit la session : le bandeau disparaît, la session reprend. Le
   // navigateur ne dit pas tout : un serveur muet un moment (un déploiement, un portail) ne donne
   // aucun événement `online`. La page revenue au premier plan, puis chaque demi-minute, relit donc
-  // aussi la session : l'écran éteint hors ligne ne reste pas sans issue (U5-D5).
+  // aussi la session : l'écran éteint hors ligne ne reste pas sans issue (U5-D5). Il en va de même
+  // quand c'est le navigateur qui a dit le réseau parti : son `online` peut ne jamais venir.
   const sansReseau = session.etat === 'hors_ligne' || session.etat === 'injoignable';
+  const aRelire = sansReseau || reseauPerdu;
   useEffect(() => {
-    if (!sansReseau) return;
+    if (!aRelire) return;
     const relire = () => setEssai((n) => n + 1);
     const relireSiVisible = () => {
       if (document.visibilityState === 'visible') relire();
@@ -355,7 +357,7 @@ export function App() {
       document.removeEventListener('visibilitychange', relireSiVisible);
       clearInterval(minuterie);
     };
-  }, [sansReseau]);
+  }, [aRelire]);
 
   // Le réseau perdu en cours de route (U5-D5) : le navigateur le dit, sans attendre un appel qui
   // échoue ni un rechargement. Au démarrage, c'est la session qui le dit : `navigator.onLine` peut

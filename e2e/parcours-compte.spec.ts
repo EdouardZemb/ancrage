@@ -342,8 +342,12 @@ async function fautesSurTouteLaLargeur(page: Page, fautes: number): Promise<void
   const table = page
     .getByRole('heading', { name: formater(de.examen_fehler, { n: fautes }) })
     .locator('xpath=following-sibling::div[1]');
+  // Les fautes sont rangées par groupe replié (U5-D1) : une ligne ne se mesure qu'ouverte.
+  await table.evaluate((element) => {
+    for (const groupe of element.querySelectorAll('details')) groupe.open = true;
+  });
   const largeurs = await table.evaluate((element) =>
-    Array.from(element.children).map((ligne) => ({
+    Array.from(element.querySelectorAll('.fautes > div')).map((ligne) => ({
       ligne: Math.round(ligne.getBoundingClientRect().width),
       phrases: ligne.querySelectorAll(':scope > .contexte').length,
       cellules: Array.from(ligne.children).map((cellule) =>
@@ -357,6 +361,28 @@ async function fautesSurTouteLaLargeur(page: Page, fautes: number): Promise<void
       Array(4 + phrases).fill(ligne),
     );
   }
+}
+
+/**
+ * Sous la note d'un examen rendu, les deux actions sont dans le premier écran d'un téléphone de
+ * 360 × 640, sans défiler (U5-D1) : avant le lot U5, elles suivaient toutes les fautes.
+ */
+async function actionsDuResultatAuPremierEcran(page: Page): Promise<void> {
+  const de = TEXTES_COURS.de;
+  const avant = page.viewportSize();
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.evaluate(() => window.scrollTo(0, 0));
+  // L'encart des nouveautés, ouvert sur ce compte jusqu'à ce qu'il soit lu, ne compte pas : il part
+  // au premier toucher.
+  const bloc = page.locator('.cours .nouveautes');
+  const encart = (await bloc.count()) > 0 ? ((await bloc.boundingBox())?.height ?? 0) : 0;
+  for (const nom of [de.examen_fehler_ueben, de.examen_neue]) {
+    const boite = await page.getByRole('button', { name: nom }).boundingBox();
+    expect(boite, nom).not.toBeNull();
+    expect((boite?.y ?? 0) + (boite?.height ?? 0) - encart, nom).toBeLessThanOrEqual(640);
+    expect(boite?.height, nom).toBeGreaterThanOrEqual(44);
+  }
+  if (avant !== null) await page.setViewportSize(avant);
 }
 
 /**
@@ -608,6 +634,7 @@ async function examenEtProgressionDansLaMarge(page: Page): Promise<void> {
   // Aucune réponse juste : tous les groupes et toutes les fautes sont affichés.
   await expect(page.locator('.cours .grade')).toHaveText('1.0');
   await ongletDansLaMarge(page, 'Prüfung (résultat)');
+  await actionsDuResultatAuPremierEcran(page);
   // Aucune n'est juste : chaque question est une faute.
   await fautesSurTouteLaLargeur(page, total);
 

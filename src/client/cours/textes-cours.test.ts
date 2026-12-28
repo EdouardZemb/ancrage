@@ -109,11 +109,8 @@ describe('textes du cours', () => {
     expect(textesDuCours('de', 'fr').sens_direct).toBe('Französisch → Deutsch');
     // Une carte à écrire ou la maîtrise d'un schéma n'y sont pour rien : tout le reste est repris.
     expect(fr.cartes_su).toBe(TEXTES_COURS.fr.cartes_su);
-    // Ces textes parlent des fiches d'exercices, où le mot reste juste.
-    const permis = new Set(['feuilles_hinweis_ziehen']);
     for (const textes of [fr, textesDuCours('de', 'fr')]) {
       for (const [cle, texte] of Object.entries(textes)) {
-        if (permis.has(cle)) continue;
         expect(texte, cle).not.toMatch(
           /\bnotions?\b|définition|\btermes?\b(?!})|begriff|definition/i,
         );

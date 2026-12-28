@@ -1107,6 +1107,7 @@ const TEXTES_DE_LANGUE: Record<LangueDuCours, Partial<Record<CleTexteCours, stri
     cartes_saisie_modele: 'Auf Französisch …',
     textes_anleitung: 'Erst die markierten Wörter übersetzen, dann Fragen zum Inhalt beantworten.',
     textes_begriff: 'Wort {n} von {total}: Was bedeutet {forme}?',
+    feuilles_hinweis_ziehen: 'Karte ziehen oder antippen, dann das Feld antippen.',
     examen_anleitung:
       'Gemischte Fragen aus den gewählten Kapiteln: Multiple Choice in beide Richtungen, auf Französisch eintippen und Wörter zerlegen. Die Lösungen siehst du erst am Ende. Note nach Schweizer Skala: 6 = beste Note, ab {note} bestanden.',
     examen_anleitung_ohne_woerter:
@@ -1136,6 +1137,7 @@ const TEXTES_DE_LANGUE: Record<LangueDuCours, Partial<Record<CleTexteCours, stri
     textes_anleitung:
       'Traduis d’abord les mots en surbrillance, puis réponds aux questions sur le contenu.',
     textes_begriff: 'Mot {n} sur {total} : que signifie {forme} ?',
+    feuilles_hinweis_ziehen: 'Fais glisser ou touche une étiquette, puis touche la case.',
     examen_anleitung:
       'Des questions mélangées des chapitres choisis : choix multiples dans les deux sens, phrases à écrire en allemand et mots à décomposer. Tu ne vois les solutions qu’à la fin. Note sur l’échelle suisse : 6 = meilleure note, réussi dès {note}.',
     examen_anleitung_ohne_woerter:

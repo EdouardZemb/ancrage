@@ -67,6 +67,8 @@ it('un_mot_outil_ne_se_confond_pas_avec_son_voisin', () => {
     ['Er malt unseren Hund.', 'Er malt unsseren Hund'],
     ['Er malt welche Hunde?', 'Er malt wellche Hunde'],
     ['Er hilft ihnen.', 'Er hilft ihhnen'],
+    ['Keinen Hund malt er.', 'Kleinen Hund malt er'],
+    ['Er malt seinen Hund.', 'Er malt seiinen Hund'],
     ['Il peint votre chien.', 'Il peint vottre chien'],
     ['Il ne peint aucune herbe.', 'Il ne peint auccune herbe'],
   ]) {
@@ -76,6 +78,26 @@ it('un_mot_outil_ne_se_confond_pas_avec_son_voisin', () => {
   expect(juger('Er malt Unseriöses', phrase('Er malt Unserriöses'))).toBe('frappe');
   expect(juger('Er wohnt daheim', phrase('Er wohnt daaheim'))).toBe('frappe');
   expect(juger('Er trinkt Weein', phrase('Er trinkt Weeein'))).toBe('frappe');
+});
+
+it('en_francais_une_terminaison_fausse_n_est_pas_une_frappe', () => {
+  const enFrancais = (reponse: string): UniteDeCarte => ({
+    ...phrase(reponse),
+    langueApprise: 'fr',
+  });
+  for (const [attendu, saisie] of [
+    ['Nous peignons ici.', 'Nous peignions ici'],
+    ['Nous chanterons ici.', 'Nous chanterions ici'],
+    ['Tu plongeais ici.', 'Tu plongerais ici'],
+  ]) {
+    expect(juger(saisie, enFrancais(attendu)), saisie).toBe('presque');
+    // Le même français, en réponse au sens direct d'un cours d'allemand.
+    expect(juger(saisie, { ...phrase(attendu), sens: 'direct' }), saisie).toBe('presque');
+    // La règle de l'allemand, à trois lettres, les admettrait.
+    expect(juger(saisie, phrase(attendu)), saisie).toBe('frappe');
+    expect(juger(saisie, { ...enFrancais(attendu), sens: 'direct' }), saisie).toBe('frappe');
+  }
+  expect(juger('Nous chonterons ici', enFrancais('Nous chanterons ici.'))).toBe('frappe');
 });
 
 it('une_lettre_fausse_au_milieu_d_un_mot_long_est_une_frappe', () => {
@@ -108,6 +130,11 @@ it('un_accent_oublie_se_tolere_mot_par_mot', () => {
   expect(juger('Fur schone Frosche', phrase('Für schöne Frösche'))).toBe('frappe');
   // Un mot écrit avec un digramme et un autre sans tréma, dans la même phrase.
   expect(juger('Fuer schone Frösche', phrase('Für schöne Frösche'))).toBe('frappe');
+  // Un tréma, un « ß », une ligature ou une apostrophe dans la même phrase, ou dans le même mot.
+  expect(juger('Schone Fusse', phrase('Schöne Füße'))).toBe('frappe');
+  expect(juger('Tout ecoeure', phrase('Tout écœuré'))).toBe('frappe');
+  expect(juger("l'ete, a l'ecole", phrase('L’été, à l’école'))).toBe('frappe');
+  expect(juger('l‘ete a l’ecole', phrase("L'été, à l'école"))).toBe('frappe');
   // « a » ne vaut pas « ae », ni « u » « ue ».
   expect(juger('Die nue Tür', phrase('Die neue Tür'))).toBe('presque');
   expect(juger('Er mag Brat', phrase('Er mag Braet'))).toBe('presque');
@@ -119,6 +146,10 @@ it('une_espace_en_trop_ou_en_moins_se_tolere', () => {
   const unite = phrase('Der Frosch isst zu viel.');
   expect(juger('Der Frosch isst zuviel', unite)).toBe('frappe');
   expect(juger('Der Fro sch isst zu viel', unite)).toBe('frappe');
+  for (const saisie of ['Mein Tee Glas ist da', 'Mein Teeglas ist da', 'Mein Tee-Glas-ist da']) {
+    expect(juger(saisie, phrase('Mein Tee-Glas ist da.')), saisie).toBe('frappe');
+  }
+  expect(juger('Mein Tee-Glas-Set', phrase('Mein Tee Glas Set.'))).toBe('frappe');
 });
 
 it('une_autre_ecriture_de_la_carte_a_la_meme_tolerance', () => {

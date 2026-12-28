@@ -17,6 +17,7 @@
  */
 import { Fragment } from 'preact';
 import { useId, useMemo } from 'preact/hooks';
+import { lireLangueApprise } from '../../../domaine/cartes/phrases.js';
 import type { Jeton, TexteAnnote } from '../../../domaine/contenu/modele.js';
 import type { ModuleServiDe } from '../../../domaine/cours/prepare.js';
 import { etatDe } from '../../../domaine/progression/etat.js';
@@ -202,7 +203,9 @@ function TextesDuModule(props: { module: ModuleServiDe<'texte-annote'> }) {
       ) : (
         <>
           <h2>{lecture.texte.titre}</h2>
-          <div class="report">{texteMarque(lecture, cours.cours.langueApprise !== undefined)}</div>
+          <div class="report">
+            {texteMarque(lecture, lireLangueApprise(cours.cours.langueApprise) !== undefined)}
+          </div>
           <Suite lecture={lecture} repondre={repondre} />
           <Annonce
             id={idAnnonce}

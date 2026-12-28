@@ -1,3 +1,4 @@
+import type { LangueApprise } from '../contenu/modele.js';
 import { distance, jugerCanonique } from '../correction.js';
 import { formeDePhrase, motsDe, phrasesDe } from './phrases.js';
 import type { JugementDeCarte } from './saisie.js';
@@ -6,24 +7,32 @@ import { type IndexDesReponses, reponsesAcceptees, type UniteDeCarte } from './u
 /*
  * Le jugement d'une phrase tapée, dans un cours de langue (lot LG1). Une lettre y change souvent la
  * grammaire (« einen », « einem ») : la tolérance d'une lettre fausse est plus étroite que celle d'un
- * terme (LG1-D5), et l'écran nomme le mot en cause (LG1-D6). Limite acceptée : un accent oublié qui
- * fait un autre mot (« schon » pour « schön ») passe, et se signale.
+ * terme (LG1-D5), et l'écran nomme le mot en cause (LG1-D6). Limites acceptées, admises et signalées : un
+ * accent oublié qui fait un autre mot (« schon », « mange ») et un autre temps du verbe d'une seule
+ * lettre (« tranken » pour « trinken »), si ce mot n'est pas ailleurs dans le cours.
  */
 
 /** La longueur d'un mot à partir de laquelle une lettre fausse y est tolérée. */
 const LONGUEUR_DU_MOT = 5;
 
-/** Ce que les deux écritures d'un mot gardent en commun à la fin : la terminaison dit la grammaire. */
-const FIN_COMMUNE = 3;
+/**
+ * Ce que les deux écritures d'un mot gardent en commun à la fin : la terminaison dit la grammaire. Une
+ * lettre de plus en français : « parlons » et « parlions » en partagent trois.
+ */
+const FIN_COMMUNE: Readonly<Record<LangueApprise, number>> = { de: 3, fr: 4 };
 
 /** La forme d'un mot, où « ue » vaut « ü » comme « ae » vaut déjà « ä ». */
 function formeDuMot(mot: string): string {
   return formeDePhrase(mot).replace(/ue/g, 'ü');
 }
 
-/** Un mot sans aucun de ses accents, les digrammes gardés : « a » n'y vaut pas « ae ». */
+/** Un mot sans aucun de ses accents ni apostrophes, les digrammes gardés : « a » n'y vaut pas « ae ». */
 function sansAccents(mot: string): string {
-  return mot.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+  const nu = mot
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\p{M}'’‘]/gu, '');
+  return nu.replace(/ß/g, 'ss').replace(/œ/g, 'oe');
 }
 
 function memeMot(a: string, b: string): boolean {
@@ -40,43 +49,53 @@ function memeMotAuxAccentsPres(a: string, b: string): boolean {
  * longueur les écarte déjà.
  */
 function estUnMotOutil(mot: string): boolean {
-  return (
-    /^(?:k?ein|mein|dein|sein|ihr|unser|euer|eur|dies|jed|jen|welch)(?:e[mnrs]?)?$/i.test(mot) ||
-    /^(?:ihnen|notre|votre|leurs|cette|celle|celui|ceux|elles|aucune?|quelle)$/i.test(mot)
-  );
+  const motsOutils =
+    'einen einem einer eines keine keinen keinem keiner keines meine meinen meinem meiner meines ' +
+    'deine deinen deinem deiner deines seine seinen seinem seiner seines ihren ihrem ihrer ihres ' +
+    'ihnen unser unsere unseren unserem unserer unseres euren eurem eurer eures diese diesen diesem ' +
+    'dieser dieses jeden jedem jeder jedes jenen jenem jener jenes welche welchen welchem welcher ' +
+    'welches notre votre leurs cette celle celui elles aucun aucune quelle';
+  return motsOutils.split(' ').includes(mot.toLowerCase());
 }
 
 /** Une faute de frappe : une lettre d'écart, dans un mot assez long dont le début et la fin sont justes. */
-function uneLettreFausse(tape: string, attendu: string): boolean {
+function uneLettreFausse(tape: string, attendu: string, finCommune: number): boolean {
   const [a, b] = [formeDuMot(tape), formeDuMot(attendu)];
   return (
     Math.min(a.length, b.length) >= LONGUEUR_DU_MOT &&
     ![tape, attendu].some(estUnMotOutil) &&
     a[0] === b[0] &&
-    a.slice(-FIN_COMMUNE) === b.slice(-FIN_COMMUNE) &&
+    a.slice(-finCommune) === b.slice(-finCommune) &&
     distance(a, b) === 1
   );
 }
 
 /** Les phrases qu'une unité accepte, telles qu'elles s'écrivent, sa réponse d'abord. */
 function phrasesAcceptees(unite: UniteDeCarte): string[] {
+  // Stryker disable next-line ArrayDeclaration: la phrase que Stryker ajoute n'est celle d'aucune saisie d'un test.
   return [unite.reponse, ...(unite.reponses ?? [])].flatMap(phrasesDe);
 }
 
-/** La saisie est la phrase attendue, à des accents, à une espace ou à une lettre près. */
+/** Une phrase sans ses espaces ni ses traits d'union : « E-Mail », « E Mail » et « Email » se valent. */
+function dUnSeulTenant(mots: readonly string[]): string {
+  return mots.map(formeDuMot).join('').replace(/-/g, '');
+}
+
+/** La saisie est la phrase attendue, à des accents, à une espace, à un trait d'union ou à une lettre près. */
 function fauteDeFrappe(
   tapes: readonly string[],
   phrase: string,
+  finCommune: number,
   estUnMotDuCours: (mot: string) => boolean,
 ): boolean {
   const attendus = motsDe(phrase);
-  if (tapes.map(formeDuMot).join('') === attendus.map(formeDuMot).join('')) return true;
+  if (dUnSeulTenant(tapes) === dUnSeulTenant(attendus)) return true;
   if (tapes.length !== attendus.length) return false;
   if (tapes.every((mot, i) => memeMotAuxAccentsPres(mot, attendus[i]))) return true;
   const ecarts = tapes.flatMap((mot, i) => (memeMot(mot, attendus[i]) ? [] : [i]));
   if (ecarts.length !== 1) return false;
   const [i] = ecarts;
-  return uneLettreFausse(tapes[i], attendus[i]) && !estUnMotDuCours(tapes[i]);
+  return uneLettreFausse(tapes[i], attendus[i], finCommune) && !estUnMotDuCours(tapes[i]);
 }
 
 /** Le jugement d'une phrase tapée : `jugerLaCarte` y renvoie quand le cours a une langue apprise. */
@@ -95,9 +114,14 @@ export function jugerLaPhrase(
   const motsDuCours = new Set(toutes.flatMap((reponse) => reponse.split(' ')));
   const estUnMotDuCours = (mot: string) => motsDuCours.has(formeDuMot(mot));
   const tapes = motsDe(saisie);
+  // La réponse est dans la langue apprise au sens inverse, dans l'autre au sens direct.
+  const enAllemand = (unite.langueApprise === 'de') === (unite.sens === 'inverse');
+  const finCommune = FIN_COMMUNE[enAllemand ? 'de' : 'fr'];
   const frappe =
     !toutes.includes(g) &&
-    phrasesAcceptees(unite).some((phrase) => fauteDeFrappe(tapes, phrase, estUnMotDuCours));
+    phrasesAcceptees(unite).some((phrase) =>
+      fauteDeFrappe(tapes, phrase, finCommune, estUnMotDuCours),
+    );
   return frappe ? { juste: true, presque: false, frappe: true } : { ...jugement, frappe: false };
 }
 

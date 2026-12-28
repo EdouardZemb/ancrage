@@ -304,7 +304,10 @@ it('pendant_que_l_annulation_se_range_le_casque_ne_juge_rien', async () => {
   // La fin retenue est oubliée : une autre annulation, refusée, ne finit pas l'écoute.
   await screen.findByText('Karte 2 von 2');
   await annuler();
-  await act(async () => ranger(false));
+  await act(async () => {
+    ranger(false);
+    await new Promise((apres) => setTimeout(apres));
+  });
   expect(document.querySelector('.done')).toBeNull();
   expect(offre()).not.toBeNull();
 });

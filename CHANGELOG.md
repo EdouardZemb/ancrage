@@ -10,6 +10,26 @@ Les entrées d'avant le lot S3 racontent des lots passés dans le dépôt d'orig
 données : leurs renvois `ancrage-donnees#NNN` désignent ses issues, qui y restent, et leurs chemins
 `instance/…` sont ceux d'alors.
 
+## Lot M25 — 2026-12-28
+
+Le lot M25 fait tenir le rythme jusqu'à l'examen (ancrage#327, d'après EdouardZemb/ancrage-donnees#335), dans
+un cours qui a un planning et une date d'examen. Ses décisions sont dans `docs/conception/lot-m25.md` :
+- une étape sans carte, qu'une autre suit, sert à rattraper : les cartes neuves de tout ce qui est ouvert se
+  répartissent jusqu'à l'ouverture suivante, et l'écran dit combien par jour (M25-D1 à M25-D3) ;
+- un jour chargé garde un tiers de ses places au plus aux cartes neuves de l'étape en cours, mêlées aux
+  révisions ; le temps choisi borne toute la journée, et rien n'est retiré (M25-D4, M25-D5, M25-D7, M25-D8) ;
+- dans un cours tout en FSRS, les révisions les plus fragiles passent d'abord (M25-D6) ;
+- la dernière révision d'avant l'examen ne vise que ce que FSRS prévoit su à moins de 95 % ce jour-là, dans
+  tout cours qui a une date d'examen, et la vague des trois dernières semaines n'est plus dite un retard
+  (M25-D9, M25-D10) ;
+- ce que l'écran annonce pour demain est ce que « Heute » donne le lendemain (M25-D11).
+
+En simulation, à 45 minutes par jour, 85 % des questions de cartes sont sues le jour de l'examen, contre 73 %
+avant le lot. Le lot ne change ni le journal, ni l'API, ni le format des contenus. De l'« État » sort, sur les
+lots U5 et N3 : « six écrans peu vus disent juste et se rangent » ; « la carte qui grandit (ADR-0020), dont la
+seconde version est aussi sur le staging, pour la `v0.34.0` ». La `v0.34.0`, elle, est en prod depuis le
+28/12/2026.
+
 ## Lot U5 — 2026-12-28
 
 Le lot U5 met au niveau du reste six écrans qu'on ouvre peu (ancrage#286, d'après

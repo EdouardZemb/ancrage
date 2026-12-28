@@ -521,3 +521,62 @@ it('le_haut_d_une_fiche_a_remplir_tient_en_une_ligne_et_la_barre_des_etapes_suit
     within(document.querySelector('.done') as HTMLElement).getByRole('heading').textContent,
   ).toBe(ficheAVenirDeTest().titre);
 });
+
+/** La fiche à remplir dont la tâche d'orthographe est la première, avec deux mots à corriger. */
+function ficheADeuxMots(): CoursServi {
+  const fiche = ficheAVenirDeTest();
+  for (const partie of fiche.parties) {
+    partie.taches = partie.taches.filter(({ genre }) => genre === 'orthographe');
+    for (const tache of partie.taches) {
+      if (tache.genre === 'orthographe') tache.mots.push({ id: 'fb000098', fautif: 'Leeber' });
+    }
+  }
+  fiche.parties = fiche.parties.filter(({ taches }) => taches.length > 0);
+  const servi = coursAvecFicheAVenirDeTest();
+  servi.modules = servi.modules.map((module) =>
+    module.type === 'feuille-a-venir' ? fiche : module,
+  );
+  return servi;
+}
+
+it('la_touche_de_validation_passe_au_champ_suivant_puis_a_l_etape_suivante', async () => {
+  await afficher(ficheADeuxMots());
+  fireEvent.click(screen.getByRole('button', { name: t.feuilles_ausfuellen }));
+  const [premier, second] = screen.getAllByRole('textbox') as HTMLInputElement[];
+  // Le clavier d'un téléphone nomme sa touche (U2-D16).
+  expect(premier.getAttribute('enterkeyhint')).toBe('next');
+  premier.focus();
+  fireEvent.input(premier, { target: { value: 'Tachykardie' } });
+  fireEvent.keyDown(premier, { key: 'a' });
+  expect(document.activeElement).toBe(premier);
+
+  // Un clavier de téléphone peut tenir encore le mot tapé en composition : la touche répond.
+  fireEvent.keyDown(premier, { key: 'Enter', isComposing: true });
+  expect(document.activeElement).toBe(second);
+  // Une touche tenue ne passe pas plus loin.
+  fireEvent.keyDown(second, { key: 'Enter', repeat: true });
+  expect(screen.getAllByRole('textbox')).toHaveLength(2);
+  const suivante = screen.getByRole('button', { name: t.suivante });
+  expect(fireEvent.keyDown(suivante, { key: 'Enter', repeat: true })).toBe(false);
+
+  fireEvent.keyDown(second, { key: 'Enter' });
+  expect(screen.queryByRole('textbox')).toBeNull();
+  // Encore tenue sur le dernier écran, elle ne rend pas la fiche.
+  const abgeben = screen.getByRole('button', { name: t.feuilles_abgeben });
+  expect(fireEvent.keyDown(abgeben, { key: 'Enter', repeat: true })).toBe(false);
+  expect(fireEvent.keyDown(abgeben, { key: 'Enter' })).toBe(true);
+  fireEvent.click(abgeben);
+  const confirmer = screen.getByRole('button', { name: t.feuilles_abgeben_ja });
+  expect(fireEvent.keyDown(confirmer, { key: 'Enter', repeat: true })).toBe(false);
+  await rangee('fb000012', 'Tachykardie');
+});
+
+it('dans_une_reponse_longue_la_touche_va_a_la_ligne', async () => {
+  await afficher();
+  fireEvent.click(screen.getByRole('button', { name: t.feuilles_ausfuellen }));
+  fireEvent.click(etape(8));
+  const longue = champ('Wozu dient die Leber?');
+  expect(longue.getAttribute('enterkeyhint')).toBeNull();
+  expect(fireEvent.keyDown(longue, { key: 'Enter' })).toBe(true);
+  expect(screen.getByText('Schritt 8 von 8')).toBeTruthy();
+});

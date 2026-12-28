@@ -5,7 +5,7 @@
  * retenir, et revient par « retour », pas encore jugée. Seul le jugement entre au journal.
  *
  * Puis la place, en allemand et en français, à 360 × 640 et 320 × 568 : une formule longue sans un
- * blanc et un tableau de cinq colonnes.
+ * blanc et un tableau de cinq colonnes ; et, en mode sombre, un mot du dessin écrit sans couleur.
  *
  * Il tourne avec les tests des deux versions (`pnpm e2e:mise-a-jour`), sur ses comptes et ses bases.
  */
@@ -47,6 +47,7 @@ async function chercher(page: Page, mot = 'dünsten'): Promise<void> {
 const exemplesLongs = (dossier: string, langue: Langue) =>
   exempleRetouche(dossier, [
     [CARTES, FORMULE, FORMULE_LONGUE],
+    ['cartes/03-duensten.svg', ' fill="currentColor">sanfte Hitze', '>sanfte Hitze'],
     [
       CARTES,
       'colonnes: ["Wasser im Topf", "Wärme von 20 auf 100 Grad"]',
@@ -179,6 +180,14 @@ for (const langue of ['de', 'fr'] as const) {
       await chercher(page);
       await page.locator('.recherche .mecanisme-ouvrir').first().tap();
       await page.waitForTimeout(450);
+      // Un mot du dessin sans couleur suit le thème.
+      await page.emulateMedia({ colorScheme: 'dark' });
+      const couleurs = await page
+        .locator('.mecanisme svg text', { hasText: 'sanfte Hitze' })
+        .evaluate((mot) => [getComputedStyle(mot).fill, getComputedStyle(document.body).color]);
+      expect(couleurs[0]).toBe(couleurs[1]);
+      expect(couleurs[0]).not.toBe('rgb(0, 0, 0)');
+      await page.emulateMedia({ colorScheme: 'light' });
       for (const [width, height] of [
         [360, 640],
         [320, 568],

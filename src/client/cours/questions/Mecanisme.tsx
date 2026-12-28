@@ -135,7 +135,6 @@ export function Mecanisme(props: {
   const titreDeLEtage = useRef<HTMLHeadingElement>(null);
   // Le titre de l'écran a le focus à l'ouverture, celui de l'étage quand on en change.
   const change = useRef(false);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `rang` n'est pas lu, c'est son changement qui mène au titre.
   useLayoutEffect(() => {
     if (!change.current) return;
     change.current = false;

@@ -10,7 +10,9 @@ fixé par le code et les tests.** L'implémentation, par tâche :
 - la liste des questions avant de rendre : ancrage#328 ;
 - l'examen sans rien autour : ancrage#336 ;
 - la fiche sans rien autour : ancrage#347 ;
-- le second toucher, relevé par la revue finale : ancrage#350.
+- le second toucher, relevé par la revue finale : ancrage#350 ;
+- la réponse tapée qui se perdait par « Zur Abgabe », relevée par la relecture de la clôture :
+  ancrage#351.
 
 Le plan est venu par ancrage#321. Le lot ne change ni le journal, ni l'API, ni le format des
 contenus, ni la forme de l'examen gardé sur l'appareil : il n'ajoute aucun seuil au retour arrière.
@@ -19,7 +21,7 @@ contenus, ni la forme de l'examen gardé sur l'appareil : il n'ajoute aucun seui
 
 U3-D1 amende U2-D1 et U2-D3, U3-D5 remplace le cadre de U2-D25 (`docs/conception/lot-u2.md`), et U3-D7
 amende F1-R20 (`docs/conception/lot-f1.md`). U3-D12 est née après le plan : elle étend à tout écran
-sans rien autour ce que U3-D3 disait de l'examen.
+sans rien autour ce que le plan ne disait que de l'examen.
 
 - **U3-D1. Un écran dit qu'il n'a rien autour, et l'écran du cours obéit.** Tant qu'un examen est
   ouvert ou qu'une fiche est ouverte sur ses étapes, l'écran du cours ne rend ni son en-tête (le
@@ -66,13 +68,13 @@ sans rien autour ce que U3-D3 disait de l'examen.
   Ce recul est une navigation pour la mise à jour de l'application (2a-D2) : une version qui
   attendait se pose à ce moment, la correction relue de l'appareil, au lieu d'attendre le prochain
   changement d'onglet. Une remise que le journal refuse garde l'étape. Le crochet n'est pas modifié.
-- **U3-D5. Avant de rendre, la liste des questions.** L'état de confirmation d'aujourd'hui devient
+- **U3-D5. Avant de rendre, la liste des questions.** L'état de confirmation d'avant le lot devient
   un écran : une ligne par question, son numéro, le début de son énoncé, et « beantwortet » ou
   « offen » (« répondue », « à faire ») ; une question pas encore vue est « offen », comme une
   question sautée. Toucher une ligne rend sa question, la page en haut. Sous la liste, la phrase
   qui compte les questions sans réponse (U2-D25), puis « Abgeben ». Le bouton « Abgeben » du haut
   disparaît, et avec lui le second bouton de la confirmation : une ligne ramène à l'examen. La
-  liste s'ouvre de trois façons : après la dernière question, comme la confirmation aujourd'hui ;
+  liste s'ouvre de trois façons : après la dernière question, comme la confirmation d'avant ;
   par « Zur Abgabe », à la dernière question ; par l'avancement du haut, qui est un bouton, depuis
   toute question. Elle garde la ligne du haut : son avancement dit le nombre de réponses données
   sur le nombre de questions, et le minuteur y reste monté, qui rend l'examen à l'échéance. Les
@@ -81,7 +83,7 @@ sans rien autour ce que U3-D3 disait de l'examen.
 - **U3-D6. Une fiche : l'étape en haut, la barre des étapes sous la tâche.** Les deux écrans à
   étapes d'une fiche, celui où elle se remplit et celui où elle se déroule, sont sans rien autour,
   de leur première étape à leur écran de fin ; la relecture d'une fiche rendue, qui passe par le
-  premier, aussi. La ligne du haut remplace les lignes d'aujourd'hui. Le titre de la fiche quitte
+  premier, aussi. La ligne du haut remplace les lignes d'avant. Le titre de la fiche quitte
   l'écran d'une étape : la liste l'a montré, avec son état, et l'écran de fin le montre. La barre
   des étapes, qui précédait la question, passe sous la tâche, au-dessus de « Zurück » et
   « Weiter », à l'écran comme dans l'ordre du focus ; sur l'écran de fin, sous son cadre. La vue
@@ -153,11 +155,13 @@ des questions et au passage d'une question à l'autre.
   qui attendait se pose (U3-D4).
 - Un contenu neuf qui ne permet plus l'examen, arrivé pendant qu'il est ouvert, rend les réglages et
   laisse son étape dans l'historique : un « retour » y est sans effet, une fois.
-- Une saisie tapée et pas validée est perdue quand le temps expire sur sa question.
+- Une saisie tapée et pas validée est perdue quand le temps expire sur sa question, ou quand on la
+  saute par « Überspringen ». Quitter, la liste, « Zurück » et « Zur Abgabe » la gardent.
 - Une étape dont la consigne seule dépasserait l'écran mettrait son premier champ dessous.
 - Des « Weiter » touchés à moins de 400 ms d'intervalle ne comptent que pour un, comme des
   « Überspringen » (U3-D12).
-- Le second toucher sur « ← » ôte le focus au bouton de la reprise, comme tout toucher à côté.
+- Un second toucher rapide ôte le focus à ce qui l'a pris, comme tout toucher à côté : le bouton de la
+  reprise après « ← », ou le champ de la question suivante.
 - Quand la liste des questions paraît, ou rend une question à propositions, aucun élément ne prend le
   focus ; et le nom d'une ligne (« Frage 5 ») ne dit pas à un lecteur d'écran si elle est répondue.
 - Le parcours d'une fiche ne se rejoue pas à 1 280 × 800 : l'ordre de ses blocs n'y est gardé que par

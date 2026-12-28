@@ -75,7 +75,12 @@ import { Recherche } from './onglets/Recherche.js';
 import { Schemas } from './onglets/Schemas.js';
 import { Textes } from './onglets/Textes.js';
 import { ecrirePassage, lirePassage } from './passage-garde.js';
-import { ecrirePreferences, lirePreferences, type Preferences } from './preferences.js';
+import {
+  ecrirePreferences,
+  lirePreferences,
+  type Preferences,
+  sansChangerLesOngletsOuverts,
+} from './preferences.js';
 import { examenEnCours } from './seances-en-cours.js';
 import { type CleTexteCours, formater, langueDuCours, textesDuCours } from './textes-cours.js';
 import { type Progression, useProgression } from './useProgression.js';
@@ -245,30 +250,6 @@ function CoursOuvert(props: {
     [id, personne],
   );
 
-  const [preferences, setPreferences] = useState<Preferences>(() =>
-    lirePreferences(personne, cours, progression.aujourdhui),
-  );
-  // Un contenu nouveau peut ne plus connaître un choix gardé : on le relit. Les listes s'ouvrent sur
-  // l'étape en cours, qui suit le départ et les décalages : le journal lu, ou décalé, on les relit aussi.
-  const depart = useMemo(
-    () => departDuPlanning(progression.evenements, progression.aujourdhui),
-    [progression.evenements, progression.aujourdhui],
-  );
-  useLayoutEffect(
-    () =>
-      setPreferences(
-        lirePreferences(personne, cours, progression.aujourdhui, depart, progression.decalages),
-      ),
-    [personne, cours, progression.aujourdhui, depart, progression.decalages],
-  );
-  const changerPreferences = useCallback(
-    (choisies: Preferences) => {
-      setPreferences(choisies);
-      ecrirePreferences(personne, id, choisies);
-    },
-    [personne, id],
-  );
-
   // La mémoire des onglets : un autre contenu du cours la remet à zéro, car les unités d'une série
   // gardée ne seraient plus celles du cours. Seule une Prüfung y revient, sur les questions de ce
   // contenu, après un rechargement comme après un contenu neuf (M15-D4).
@@ -278,6 +259,31 @@ function CoursOuvert(props: {
     if (passage !== null) memoire.set(CLE_EXAMEN, passage);
     return memoire;
   }, [cours, personne]);
+  // Les choix de la personne, relus quand le cours change (il peut ne plus connaître un choix gardé) ou
+  // le jour. Les listes s'ouvrent sur l'étape en cours, qui suit le départ et les décalages (M26-D18) :
+  // le journal lu, ou décalé, on relit aussi.
+  const { aujourdhui: jourDuCours, evenements: journal, decalages: poses } = progression;
+  const depart = useMemo(() => departDuPlanning(journal, jourDuCours), [journal, jourDuCours]);
+  const dernieres = useRef<
+    { jour: string; memoire: unknown; preferences: Preferences } | undefined
+  >(undefined);
+  const lues = useMemo(() => {
+    const suivantes = lirePreferences(personne, cours, jourDuCours, depart, poses);
+    const avant = dernieres.current;
+    if (avant?.memoire !== memoireDesOnglets || avant.jour !== jourDuCours) return suivantes;
+    return sansChangerLesOngletsOuverts(avant.preferences, suivantes, memoireDesOnglets);
+  }, [personne, cours, memoireDesOnglets, jourDuCours, depart, poses]);
+  const [choix, setChoix] = useState<{ de: Preferences; preferences: Preferences }>();
+  const preferences = choix?.de === lues ? choix.preferences : lues;
+  dernieres.current = { jour: jourDuCours, memoire: memoireDesOnglets, preferences };
+  const changerPreferences = useCallback(
+    (choisies: Preferences) => {
+      setChoix({ de: lues, preferences: choisies });
+      ecrirePreferences(personne, id, choisies);
+    },
+    [personne, id, lues],
+  );
+
   // Les prédicats de séance (2a-D3) vont avec elle : ils sont remis à zéro ensemble.
   const predicatsDeSeance = useMemo<PredicatsDeSeance>(() => new Map(), [memoireDesOnglets]);
   // Une Prüfung qui commence ou finit change l'en-tête (M14-D5), hors de l'onglet qui l'écrit.

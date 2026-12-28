@@ -227,8 +227,10 @@ const de = {
   planning_nach_oben: 'Nach oben',
   // Décaler le programme (M26) : le geste, ce qu'il change, et le retour.
   decalage_titre: 'Plan verschieben',
-  decalage_effet:
-    'Was noch kommt, rückt nach hinten. Was schon offen ist, bleibt offen, und der Tag deiner Abschlussprüfung ändert sich nicht.',
+  decalage_effet: 'Was noch kommt, rückt nach hinten. Was schon offen ist, bleibt offen.',
+  decalage_examen_fixe: 'Der Tag deiner Abschlussprüfung ändert sich nicht.',
+  decalage_choisir: '– wählen –',
+  decalage_fait: 'Dein Plan ist geändert.',
   decalage_combien: 'Verschieben um',
   decalage_semaine_1: '1 Woche',
   decalage_semaines_n: '{n} Wochen',
@@ -820,8 +822,10 @@ const fr: Record<CleTexteCours, string> = {
   palier_nochmal: 'Repasser l’examen',
   planning_nach_oben: 'Haut de la page',
   decalage_titre: 'Décaler le programme',
-  decalage_effet:
-    'Ce qui vient recule. Ce qui est déjà ouvert le reste, et la date de ton examen final ne change pas.',
+  decalage_effet: 'Ce qui vient recule. Ce qui est déjà ouvert le reste.',
+  decalage_examen_fixe: 'La date de ton examen final ne change pas.',
+  decalage_choisir: '– choisir –',
+  decalage_fait: 'Ton programme est modifié.',
   decalage_combien: 'Décaler de',
   decalage_semaine_1: '1 semaine',
   decalage_semaines_n: '{n} semaines',

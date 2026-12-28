@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { cleanup, fireEvent, screen } from '@testing-library/preact';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CHAPITRE_1, CHAPITRE_2, coursServiDeTest } from '../../../domaine/cours/cours.fixture.js';
 import type { CoursServi } from '../../../domaine/cours/servi.js';
 import type { Decalage } from '../../../domaine/journal/evenement.js';
@@ -33,6 +33,10 @@ function rendre(
   return contexte.decalerLeProgramme;
 }
 
+const choisir = (semaines: string) =>
+  fireEvent.change(screen.getByRole('combobox', { hidden: true }), {
+    target: { value: semaines },
+  });
 const bouton = (nom: string) => screen.queryByRole('button', { name: nom, hidden: true });
 const cliquer = (nom: string) => fireEvent.click(bouton(nom) as HTMLElement);
 const panneau = () => document.querySelector('section > details')?.textContent ?? '';
@@ -41,15 +45,21 @@ describe('DecalerLeProgramme', () => {
   it('dit_la_nouvelle_date_puis_decale_du_nombre_de_semaines_choisi', () => {
     const decaler = rendre();
     expect(document.querySelector('section > details')?.hasAttribute('open')).toBe(false);
+    expect(panneau()).toContain(t.decalage_examen_fixe);
+    // Rien n'est choisi : ni effet, ni bouton.
+    expect(panneau()).not.toContain('Letzte Etappe');
+    expect(bouton(t.decalage_decaler)).toBeNull();
+    choisir('1');
     expect(panneau()).toContain('Letzte Etappe: ab 26.10.2026 statt ab 19.10.2026');
     const choix = screen.getByRole('combobox', { hidden: true });
     expect([...choix.querySelectorAll('option')].map((o) => o.textContent)).toEqual([
+      t.decalage_choisir,
       '1 Woche',
       '2 Wochen',
       '3 Wochen',
       '4 Wochen',
     ]);
-    fireEvent.change(choix, { target: { value: '3' } });
+    choisir('3');
     expect(panneau()).toContain('ab 09.11.2026 statt');
     expect(panneau()).not.toContain('Achtung');
     cliquer(t.decalage_decaler);
@@ -58,13 +68,37 @@ describe('DecalerLeProgramme', () => {
 
   it('avertit_quand_le_programme_passe_l_examen_final', () => {
     rendre();
-    fireEvent.change(screen.getByRole('combobox', { hidden: true }), { target: { value: '4' } });
+    choisir('4');
     expect(panneau()).toContain('nach der Abschlussprüfung am 12.11.2026');
+  });
+
+  it('le_geste_fait_se_dit_et_le_nombre_est_de_nouveau_a_choisir', async () => {
+    rendre();
+    const etat = () => screen.getByRole('status', { hidden: true }).textContent;
+    expect(etat()).toBe('');
+    choisir('2');
+    cliquer(t.decalage_decaler);
+    await vi.waitFor(() => expect(etat()).toBe(t.decalage_fait));
+    expect(bouton(t.decalage_decaler)).toBeNull();
+    expect(document.activeElement?.textContent).toBe(t.decalage_titre);
+    choisir('2');
+    expect(etat()).toBe('');
+  });
+
+  it('un_geste_que_l_appareil_refuse_ne_se_dit_pas_fait', async () => {
+    const decaler = rendre();
+    vi.mocked(decaler).mockResolvedValue(false);
+    choisir('2');
+    cliquer(t.decalage_decaler);
+    await new Promise((suite) => setTimeout(suite));
+    expect(screen.getByRole('status', { hidden: true }).textContent).toBe('');
+    expect(bouton(t.decalage_decaler)).not.toBeNull();
   });
 
   it('un_second_decalage_s_ajoute_au_premier', () => {
     const premier = { depuis: '2026-10-10', semaines: 2 };
     const decaler = rendre([premier]);
+    choisir('1');
     cliquer(t.decalage_decaler);
     expect(decaler).toHaveBeenCalledExactlyOnceWith([
       premier,
@@ -88,7 +122,7 @@ describe('DecalerLeProgramme', () => {
 
   it('plus_rien_a_venir_seul_le_retour_est_offert', () => {
     rendre([{ depuis: '2026-10-01', semaines: 1 }], { seance: '2026-10-08' });
-    expect(bouton(t.decalage_decaler)).toBeNull();
+    expect(screen.queryByRole('combobox', { hidden: true })).toBeNull();
     expect(bouton(t.decalage_revenir)).not.toBeNull();
     cleanup();
 
@@ -99,10 +133,10 @@ describe('DecalerLeProgramme', () => {
   it('apres_douze_decalages_seul_le_retour_est_offert', () => {
     const pose = { depuis: '2026-10-01', semaines: 1 };
     rendre(Array.from({ length: 11 }, () => pose));
-    expect(bouton(t.decalage_decaler)).not.toBeNull();
+    expect(screen.queryByRole('combobox', { hidden: true })).not.toBeNull();
     cleanup();
     rendre(Array.from({ length: 12 }, () => pose));
-    expect(bouton(t.decalage_decaler)).toBeNull();
+    expect(screen.queryByRole('combobox', { hidden: true })).toBeNull();
     expect(bouton(t.decalage_revenir)).not.toBeNull();
   });
 

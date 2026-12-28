@@ -11,6 +11,7 @@ import {
 } from '../../domaine/cours/cours.fixture.js';
 import { preparerCours } from '../../domaine/cours/prepare.js';
 import type { CoursServi } from '../../domaine/cours/servi.js';
+import { decalageDeTest } from '../../domaine/evenements.fixture.js';
 import { hasardDeterministe } from '../../domaine/hasard.js';
 import { ajouterJours, horodatage, jourDe } from '../../domaine/journal/temps.js';
 import { posablesDuCours } from '../../domaine/seances/heute.js';
@@ -30,7 +31,12 @@ import {
   enregistrerListe,
 } from '../stockage/cours-local.js';
 import { ALICE } from '../stockage/evenements.fixture.js';
-import { ajouterEvenement, evenementsDuCours } from '../stockage/journal-local.js';
+import {
+  ajouterEvenement,
+  ajouterEvenements,
+  evenementsDuCours,
+  recevoirEvenements,
+} from '../stockage/journal-local.js';
 import { ecrireLaSaisie, fichesAvecSaisies, rendreLaFiche } from '../stockage/saisies-locales.js';
 import { type EtatSynchro, synchroniserCours } from '../synchro.js';
 import { textes } from '../textes.js';
@@ -607,6 +613,82 @@ describe('EcranCours', () => {
     expect(await screen.findByText('0 beantwortet · 2 übrig')).toBeTruthy();
     await waitFor(() => expect(synchroniserCours).toHaveBeenCalled());
     expect(screen.getByText('0 beantwortet · 2 übrig')).toBeTruthy();
+  });
+
+  describe('la liste ouverte par défaut', () => {
+    const jour = (n: number): string => {
+      const maintenant = Date.now();
+      const decalage = -new Date(maintenant).getTimezoneOffset();
+      return ajouterJours(jourDe(horodatage(maintenant, decalage)), n);
+    };
+    const chapitre = async () =>
+      (await screen.findByRole<HTMLSelectElement>('combobox', { name: t.choix_chapitre })).value;
+    /** Une réponse d'il y a neuf jours : la semaine 2 est ouverte depuis deux jours. */
+    const ancienne = () => reponseDeTest(1, 'zz000000', true, jour(-9));
+
+    beforeEach(() => {
+      const planning = {
+        decalage: true,
+        etapes: [
+          { titre: 'Woche 1', semaine: 1, modules: [CHAPITRE_1] },
+          { titre: 'Woche 2', semaine: 2, modules: [CHAPITRE_2] },
+        ],
+      };
+      vi.mocked(lireCours).mockResolvedValue(lu({ ...servi, planning }));
+    });
+
+    it('suit_le_depart_du_journal', async () => {
+      await ajouterEvenement(page.base as BaseLocale, ALICE, ancienne());
+      afficher('cartes');
+      expect(await chapitre()).toBe(CHAPITRE_2);
+    });
+
+    it('suit_le_decalage_de_la_personne', async () => {
+      const pose = decalageDeTest(ID, 2, `${jour(-5)}T08:00:00.000+00:00`, [
+        { depuis: jour(-5), semaines: 1 },
+      ]);
+      await ajouterEvenements(page.base as BaseLocale, ALICE, [ancienne(), pose]);
+      afficher('cartes');
+      expect(await chapitre()).toBe(CHAPITRE_1);
+    });
+
+    it('laisse_un_choix_garde', async () => {
+      cartesDirectes();
+      await ajouterEvenement(page.base as BaseLocale, ALICE, ancienne());
+      afficher('cartes');
+      expect(await chapitre()).toBe(CHAPITRE_1);
+    });
+
+    it('ne_change_pas_sous_une_serie_quand_le_journal_arrive_du_serveur', async () => {
+      let arriver: (() => void) | undefined;
+      vi.mocked(synchroniserCours).mockImplementation(async (base) => {
+        await new Promise<void>((suite) => {
+          arriver = suite;
+        });
+        await recevoirEvenements(base, ALICE, ID, [ancienne()], 1);
+        return { etat: 'a_jour', enAttente: 0 };
+      });
+      const { ouvrir } = afficher('cartes');
+      const aller = (onglet: OngletDeTest) => {
+        history.replaceState(null, '', `/cours/${ID}/${onglet}`);
+        ouvrir(onglet);
+      };
+      expect(await chapitre()).toBe(CHAPITRE_1);
+      const serie = () => document.querySelector('.cours section')?.textContent;
+      const avant = serie();
+      // L'aperçu dit que le journal est arrivé.
+      aller('apercu');
+      await waitFor(() => expect(arriver).toBeDefined());
+      arriver?.();
+
+      await screen.findByText(t.synchro_a_jour);
+      // Un onglet pas encore ouvert s'ouvre sur l'étape en cours ; la série commencée, elle, reste.
+      aller('quiz');
+      expect(await chapitre()).toBe(CHAPITRE_2);
+      aller('cartes');
+      expect(await chapitre()).toBe(CHAPITRE_1);
+      expect(serie()).toBe(avant);
+    });
   });
 
   it('onglet_quiz_affiche_une_question', async () => {

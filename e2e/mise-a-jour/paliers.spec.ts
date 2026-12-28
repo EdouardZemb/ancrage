@@ -191,6 +191,7 @@ pourChaqueEcran((compteNeuf, { langue }) => {
     await page.screenshot({ path: test.info().outputPath('decaler.png'), fullPage: true });
     await panneau(page).getByRole('button', { name: t.decalage_decaler }).click();
     await expect(derniere(page)).not.toContainText(avant ?? '');
+    await expect(panneau(page).getByRole('status')).toHaveText(t.decalage_fait);
     const apres = await jour(page);
     await page.screenshot({ path: test.info().outputPath('decale.png'), fullPage: true });
 

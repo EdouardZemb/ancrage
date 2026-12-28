@@ -1,9 +1,10 @@
 /*
  * Décaler le programme (M26-D20), au bas du « Lernplan » d'un cours qui le permet : tout ce qui n'est pas
  * encore ouvert recule d'une à quatre semaines, et le dernier décalage se reprend. Chaque geste dit
- * d'abord ce qu'il change ; l'examen final, lui, reste à son jour.
+ * d'abord ce qu'il change ; l'examen final, lui, reste à son jour. Le geste fait, le nombre de semaines
+ * est de nouveau à choisir : un second toucher ne décale pas deux fois.
  */
-import { useState } from 'preact/hooks';
+import { useRef, useState } from 'preact/hooks';
 import type { Planning } from '../../../domaine/contenu/modele.js';
 import {
   DECALAGES_MAX,
@@ -31,29 +32,48 @@ export function DecalerLeProgramme() {
 function Decaler({ duCours }: { duCours: Planning }) {
   const { cours, t, aujourdhui, decalages, decalerLeProgramme } = useCours();
   const { planning = duCours, depart, examen } = usePlanningDuCours();
-  const [semaines, choisir] = useState(1);
+  const [semaines, choisir] = useState<number>();
+  const [fait, setFait] = useState(false);
+  const titre = useRef<HTMLElement>(null);
   const f = formatsDuCours(cours.cours.langue);
   const nombre = (n: number) =>
     n === 1 ? t.decalage_semaine_1 : formater(t.decalage_semaines_n, { n });
   const effetDe = (liste: readonly Decalage[]) =>
     effetDuDecalage(planning, planningDecale(duCours, depart, liste), depart, aujourdhui, examen);
 
-  const suivants = [...decalages, { depuis: aujourdhui, semaines }];
-  const pousse = suivants.length <= DECALAGES_MAX ? effetDe(suivants) : undefined;
+  const avec = (n: number) => [...decalages, { depuis: aujourdhui, semaines: n }];
+  const offert = decalages.length < DECALAGES_MAX && effetDe(avec(1)) !== undefined;
+  const poser = async (liste: readonly Decalage[]) => {
+    setFait(false);
+    if (!(await decalerLeProgramme(liste))) return;
+    choisir(undefined);
+    setFait(true);
+    // Le bouton touché n'est plus là : le clavier repart du titre du panneau.
+    titre.current?.focus();
+  };
   const dernier = decalages.at(-1);
-  if (pousse === undefined && dernier === undefined) return null;
+  if (!offert && dernier === undefined) return null;
   return (
     <details class="rythme">
-      <summary>{t.decalage_titre}</summary>
-      <p class="muted">{t.decalage_effet}</p>
-      {pousse !== undefined && (
+      <summary ref={titre}>{t.decalage_titre}</summary>
+      <p class="muted">
+        {t.decalage_effet}
+        {examen !== undefined && ` ${t.decalage_examen_fixe}`}
+      </p>
+      <p role="status">{fait && t.decalage_fait}</p>
+      {offert && (
         <>
           <label>
             {t.decalage_combien}
             <select
-              value={String(semaines)}
-              onChange={(e) => choisir(Number(e.currentTarget.value))}
+              value={semaines === undefined ? '' : String(semaines)}
+              onChange={(e) => {
+                const choisi = CHOIX.find((n) => String(n) === e.currentTarget.value);
+                choisir(choisi);
+                setFait(false);
+              }}
             >
+              <option value="">{t.decalage_choisir}</option>
               {CHOIX.map((n) => (
                 <option key={n} value={n}>
                   {nombre(n)}
@@ -61,16 +81,16 @@ function Decaler({ duCours }: { duCours: Planning }) {
               ))}
             </select>
           </label>
-          <Effet effet={pousse} examen={examen} />
-          <div class="controls">
-            <button
-              type="button"
-              class="small-btn"
-              onClick={() => void decalerLeProgramme(suivants)}
-            >
-              {t.decalage_decaler}
-            </button>
-          </div>
+          {semaines !== undefined && (
+            <>
+              <Effet effet={effetDe(avec(semaines))} examen={examen} />
+              <div class="controls">
+                <button type="button" class="small-btn" onClick={() => void poser(avec(semaines))}>
+                  {t.decalage_decaler}
+                </button>
+              </div>
+            </>
+          )}
         </>
       )}
       {dernier !== undefined && (
@@ -86,7 +106,7 @@ function Decaler({ duCours }: { duCours: Planning }) {
             <button
               type="button"
               class="small-btn"
-              onClick={() => void decalerLeProgramme(decalages.slice(0, -1))}
+              onClick={() => void poser(decalages.slice(0, -1))}
             >
               {t.decalage_revenir}
             </button>

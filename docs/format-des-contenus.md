@@ -588,7 +588,12 @@ planning:
   Il ne tire que dans les modules cités par les étapes de son palier et des précédents, la moitié au moins
   dans le sien. C'est à l'auteur d'y mettre assez de matière : sinon l'examen est plus court, et se juge
   sur les questions posées.
-- **Le décalage** est fermé par défaut : le programme d'une classe suit les dates de la classe.
+- **Le décalage** est fermé par défaut : le programme d'une classe suit les dates de la classe. Ouvert, la
+  personne repousse d'une à quatre semaines, douze fois au plus, les étapes et les examens de palier qui ne
+  sont pas encore ouverts, et peut revenir sur le dernier geste. L'examen final garde sa date : une étape
+  ou un examen de palier repoussé peut donc passer après lui, et l'écran en avertit. Dans un programme en
+  semaines, un départ qui avance après le geste (les premières réponses annulées) peut refermer une étape
+  qui était ouverte.
 
 **Un cours monté ne reçoit ces clés qu'à partir de la version qui suit la première étiquette posée après la
 `v0.34.0`** : le manifeste est strict, et l'image précédente les refuserait (invariant 8). Un appareil resté

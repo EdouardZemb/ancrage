@@ -227,6 +227,25 @@ export function lirePreferences(
   };
 }
 
+/**
+ * Les préférences relues, sans changer la liste d'un onglet déjà ouvert : l'étape en cours peut bouger
+ * pendant une série, par un journal reçu ou un décalage, et une autre liste la referait à neuf.
+ * `ouverts` a une entrée par onglet ouvert, sous son nom.
+ */
+export function sansChangerLesOngletsOuverts(
+  avant: Preferences,
+  suivantes: Preferences,
+  ouverts: { has(onglet: string): boolean },
+): Preferences {
+  const { cartes, quiz, schemas } = suivantes;
+  return {
+    ...suivantes,
+    cartes: ouverts.has('cartes') ? { ...cartes, chapitre: avant.cartes.chapitre } : cartes,
+    quiz: ouverts.has('quiz') ? { ...quiz, chapitre: avant.quiz.chapitre } : quiz,
+    schemas: ouverts.has('schemas') ? { ...schemas, schema: avant.schemas.schema } : schemas,
+  };
+}
+
 export function ecrirePreferences(personne: string, cours: string, p: Preferences): void {
   try {
     localStorage.setItem(cle(personne, cours), JSON.stringify(p));

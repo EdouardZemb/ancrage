@@ -10,6 +10,20 @@ Les entrées d'avant le lot S3 racontent des lots passés dans le dépôt d'orig
 données : leurs renvois `ancrage-donnees#NNN` désignent ses issues, qui y restent, et leurs chemins
 `instance/…` sont ceux d'alors.
 
+## Lot LG1 — 2026-12-28
+
+Le lot LG1 sert un cours de langue (ancrage#354). Ses décisions sont dans `docs/conception/lot-lg1.md` :
+- la clé `langue_apprise` du manifeste dit la langue des rectos ; sans elle, rien ne change (LG1-D1, LG1-D2) ;
+- une carte se demande dans les deux sens, même si son recto finit par « ? », et une phrase se compare sans
+  sa ponctuation (LG1-D3, LG1-D4) ;
+- une faute de terminaison ou d'article est comptée fausse, et l'écran nomme le mot en cause (LG1-D5,
+  LG1-D6) ;
+- chaque côté se dit par une voix de sa langue, et l'écoute fait dire la langue apprise (LG1-D7 à LG1-D9) ;
+- les libellés nomment les langues, et un dialogue s'affiche réplique par réplique (LG1-D10, LG1-D11).
+
+Le lot ne change ni le journal, ni l'API en écriture. De l'« État » sort, sur le lot N5 : « « Comment ça
+marche ? » explique une notion sous sa carte ».
+
 ## Lot N5 — 2026-12-28
 
 Le lot N5 ouvre, au verso d'une carte, le mécanisme de sa notion (ancrage#356). Ses décisions sont dans

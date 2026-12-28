@@ -25,6 +25,11 @@ function dice(a: ReadonlySet<string>, b: ReadonlySet<string>): number {
   return communs === 0 ? 0 : (2 * communs) / (a.size + b.size);
 }
 
+/** À quel point deux textes s'écrivent pareil, de 0 à 1. */
+export function ressemblanceDEcriture(a: string, b: string): number {
+  return dice(pairesDeLettres(a), pairesDeLettres(b));
+}
+
 interface Traits {
   /** La réponse en forme canonique. */
   forme: string;

@@ -114,11 +114,15 @@ test('le_bouton_d_annuler_tient_dans_la_ligne_de_l_ecoute', async ({ page }) => 
   await expect(page.getByText(t.ecoute_offline)).toBeVisible();
   const carte = page.locator('.cours .card');
   const hauts: number[] = [];
+  const beenden: number[] = [];
+  const placeDeBeenden = async () =>
+    (await bouton(t.ecoute_beenden).boundingBox())?.x ?? Number.NaN;
   const hautDeLaCarte = async () => (await carte.boundingBox())?.y ?? Number.NaN;
   const LARGEURS = [320, 360, 412];
   for (const width of LARGEURS) {
     await page.setViewportSize({ width, height: 640 });
     hauts.push(await hautDeLaCarte());
+    beenden.push(await placeDeBeenden());
   }
   await bouton(t.ecoute_reponse).click();
   await bouton(t.cartes_su).click();
@@ -129,5 +133,10 @@ test('le_bouton_d_annuler_tient_dans_la_ligne_de_l_ecoute', async ({ page }) => 
     await sansDefilementHorizontal(page);
     await page.screenshot({ path: test.info().outputPath(`ecoute-${width}.png`) });
     expect(Math.abs((await hautDeLaCarte()) - hauts[i]), `descente à ${width} px`).toBeLessThan(1);
+    // « Beenden » n'a pas bougé : le doigt qui le vise ne trouve pas « Rückgängig ».
+    expect(
+      Math.abs((await placeDeBeenden()) - beenden[i]),
+      `« Beenden » à ${width} px`,
+    ).toBeLessThan(1);
   }
 });

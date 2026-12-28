@@ -220,6 +220,17 @@ const annuler = () =>
   act(async () => {
     fireEvent.click(screen.getByRole('button', { name: t.annuler_nom }));
   });
+/** L'annulation de `ctx` ne se range que par la fonction rendue. */
+function retenirLAnnulation(ctx: ContexteCours): (faite: boolean) => void {
+  let ranger: (faite: boolean) => void = () => {};
+  vi.mocked(ctx.annuler).mockImplementation(
+    () =>
+      new Promise<boolean>((resoudre) => {
+        ranger = resoudre;
+      }),
+  );
+  return (faite) => ranger(faite);
+}
 const offre = () => screen.queryByRole('button', { name: t.annuler_nom });
 /** La promesse de rangement du `n`-ième verdict, que nomme une annulation. */
 const rangeeDe = (ctx: ContexteCours, n: number) =>
@@ -269,13 +280,7 @@ it('un_verdict_retire_et_pas_redonne_ne_s_annule_plus_a_la_fin', async () => {
 
 it('pendant_que_l_annulation_se_range_le_casque_ne_juge_rien', async () => {
   const ctx = contexte();
-  let ranger: (faite: boolean) => void = () => {};
-  vi.mocked(ctx.annuler).mockImplementation(
-    () =>
-      new Promise<boolean>((resoudre) => {
-        ranger = resoudre;
-      }),
-  );
+  const ranger = retenirLAnnulation(ctx);
   const { audio, aller, position } = await ecouter(ctx);
   aller(REPONSE);
   commandes.get('nexttrack')?.();
@@ -295,6 +300,61 @@ it('pendant_que_l_annulation_se_range_le_casque_ne_juge_rien', async () => {
   expect(position()).toBeCloseTo(REPONSE);
   commandes.get('previoustrack')?.();
   expect(ctx.enregistrer).toHaveBeenLastCalledWith(A, false, 'ecoutee');
+
+  // La fin retenue est oubliée : une autre annulation, refusée, ne finit pas l'écoute.
+  await screen.findByText('Karte 2 von 2');
+  await annuler();
+  await act(async () => ranger(false));
+  expect(document.querySelector('.done')).toBeNull();
+  expect(offre()).not.toBeNull();
+});
+
+it('une_annulation_refusee_laisse_finir_l_ecoute_que_le_son_a_finie', async () => {
+  const ctx = contexte();
+  const ranger = retenirLAnnulation(ctx);
+  const { audio, aller } = await ecouter(ctx);
+  aller(REPONSE);
+  commandes.get('nexttrack')?.();
+  await screen.findByText('Karte 2 von 2');
+  await annuler();
+  await act(async () => {
+    fireEvent(audio, new Event('ended'));
+  });
+  expect(document.querySelector('.done')).toBeNull();
+  await act(async () => ranger(false));
+  await screen.findByText('1 gewusst · 0 nicht gewusst');
+  expect(offre()).not.toBeNull();
+});
+
+it('annuler_apres_beenden_avant_que_le_verdict_soit_range_rend_la_carte', async () => {
+  const ctx = contexte();
+  let ranger: (faite: boolean) => void = () => {};
+  const verdict = new Promise<boolean>((resoudre) => {
+    ranger = resoudre;
+  });
+  vi.mocked(ctx.enregistrer).mockReturnValueOnce(verdict);
+  // Comme `useProgression` : l'annulation attend sa réponse.
+  vi.mocked(ctx.annuler).mockImplementation(async (rangee) => {
+    await rangee;
+    await new Promise((apres) => setTimeout(apres));
+    return true;
+  });
+  const { aller, position } = await ecouter(ctx);
+  aller(REPONSE);
+  commandes.get('nexttrack')?.();
+  await screen.findByText('Karte 2 von 2');
+  presser(t.ecoute_beenden);
+  await annuler();
+  await act(async () => {
+    ranger(true);
+    await new Promise((apres) => setTimeout(apres, 5));
+  });
+  expect(document.querySelector('.done')).toBeNull();
+  expect(screen.getByText('Karte 1 von 2')).toBeTruthy();
+  expect(position()).toBeCloseTo(REPONSE);
+  // Et l'écoute finit encore.
+  presser(t.ecoute_beenden);
+  await screen.findByText(t.ecoute_nichts);
 });
 
 it('l_ecran_de_fin_rouvre_l_ecoute_en_pause_a_la_reponse_de_la_carte', async () => {

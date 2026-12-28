@@ -212,6 +212,8 @@ function Lecture(props: {
   const [url, setUrl] = useState<string>();
   // Gardé à part du rendu, pour l'écran verrouillé, et dans le rendu, pour le bouton de la page.
   const dernier = useRef<DernierVerdict | undefined>(undefined);
+  /** La fin demandée pendant qu'une annulation se range. */
+  const finRetenue = useRef(false);
   const [offre, setOffre] = useState<DernierVerdict>();
   const [endroit, setEndroit] = useState(() => ouEnEst(reperes, props.reprise?.vers ?? 0));
 
@@ -244,12 +246,13 @@ function Lecture(props: {
 
   // La synchronisation part une fois la dernière réponse rangée.
   const finir = () => {
-    // Le son au bout pendant que l'annulation se range : il va revenir à la réponse.
-    if (annuler.enCours()) return;
     audio.current?.pause();
-    void rangement.current.then(() =>
-      props.finir({ ecoute: ecoute.current, dernier: dernier.current }),
-    );
+    // Une annulation se range, ou se demande avant que le verdict le soit : elle passe d'abord. Rangée,
+    // elle ramène à la réponse ; refusée, l'écoute finit.
+    void rangement.current.then(() => {
+      finRetenue.current = annuler.enCours();
+      if (!finRetenue.current) props.finir({ ecoute: ecoute.current, dernier: dernier.current });
+    });
   };
 
   const allerA = (vers: number) => {
@@ -258,13 +261,20 @@ function Lecture(props: {
     suivre(vers);
   };
 
-  const annuler = useAnnulation(offre, ({ rang }) => {
-    const { ecoute: sansVerdict, vers } = retirerLeVerdict(reperes, rang, ecoute.current);
-    ecoute.current = sansVerdict;
-    dernier.current = undefined;
-    setOffre(undefined);
-    allerA(vers);
-  });
+  const annuler = useAnnulation(
+    offre,
+    ({ rang }) => {
+      const { ecoute: sansVerdict, vers } = retirerLeVerdict(reperes, rang, ecoute.current);
+      ecoute.current = sansVerdict;
+      dernier.current = undefined;
+      finRetenue.current = false;
+      setOffre(undefined);
+      allerA(vers);
+    },
+    () => {
+      if (finRetenue.current) finir();
+    },
+  );
 
   const presser = (bouton: Bouton) => {
     const element = audio.current;

@@ -59,10 +59,12 @@ function retenirLesGestes(ecran: Element | null): () => void {
  * une fois l'annulation rangée, si l'offre tient encore. La carte revenue prend le focus, et non le
  * bouton qui la jugerait ; la page n'écoute pas un second toucher (U4-D9). `enCours` dit si une
  * annulation se range : l'écran verrouillé et le casque, que rien ne retient ici, s'y tiennent.
+ * `refusee` est appelé quand l'appareil n'a pas pu la ranger : l'offre reste.
  */
 export function useAnnulation<O extends { rangee: Promise<boolean> }>(
   offre: O | undefined,
   rendre: (offre: O) => void,
+  refusee?: () => void,
 ): { bouton: ComponentChild; enCours(): boolean } {
   const { t, annuler } = useCours();
   const courante = useRef(offre);
@@ -103,7 +105,11 @@ export function useAnnulation<O extends { rangee: Promise<boolean> }>(
         retenue.current = retenirLesGestes(e.currentTarget.closest('section'));
         void annuler(offre.rangee).then((faite) => {
           lever();
-          if (!faite || courante.current !== offre) return;
+          if (courante.current !== offre) return;
+          if (!faite) {
+            refusee?.();
+            return;
+          }
           revient.current = true;
           rendre(offre);
         });

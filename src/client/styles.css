@@ -1970,13 +1970,15 @@ p.muted > .linkbtn {
   margin: -0.625rem 0;
 }
 
-/* À l'écoute, « Beenden » garde sa place : c'est le compte des cartes qui se coupe. */
+/* À l'écoute, tout tient sur une rangée : c'est le compte des cartes qui se coupe. */
 .ligne-d-ecoute {
   flex-wrap: nowrap;
 }
 
+/* Au bout de la ligne, avec ou sans l'offre d'annuler : le doigt le retrouve où il l'a vu. */
 .ligne-d-ecoute > .small-btn {
   flex: none;
+  margin-left: auto;
 }
 
 @media (max-width: 600px) {

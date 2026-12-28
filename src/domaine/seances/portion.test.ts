@@ -259,6 +259,23 @@ it('portion_fsrs_une_faute_de_la_veille_se_classe_par_la_stabilite_qu_elle_laiss
   expect(portionFsrs(ids, [...journal].reverse(), 3).portion).toEqual(trois.portion);
 });
 
+it('portion_fsrs_une_faute_de_la_veille_passe_entre_deux_notions_bornees', () => {
+  // Deux notions, bornées à trois semaines par leurs niveaux, encadrent la carte manquée hier, à un
+  // jour pour près de trois (0,3) : 23 jours pour 46 (0,5), et 23 pour 155 (0,1). Sans la faute, la
+  // carte passerait devant les deux (1,4) ; avec la stabilité d'avant la faute, derrière (0,02).
+  const cransDe: CransDe = (unite) => (unite === 'mure' ? [] : NIVEAUX_HAUTS);
+  const tresSolide = [reponse('tenue', '2026-08-11'), ...solide('tenue', '2026-08-24')];
+  const journal = [
+    ...solide('moyenne', '2026-09-24'),
+    ...MURE_MANQUEE(),
+    ...tresSolide,
+    reponse('tenue', '2026-09-24'),
+  ];
+  const { portion, echeances } = portionFsrs(['tenue', 'mure', 'moyenne'], journal, 2, { cransDe });
+  expect(echeances).toEqual(['2026-10-15', '2026-10-16', '2026-10-15']);
+  expect(portion).toEqual(['moyenne', 'mure']);
+});
+
 it('portion_fsrs_une_faute_haute_de_la_veille_se_classe_par_la_memoire_d_avant', () => {
   // La faute à un niveau haut n'arrive pas à la mémoire (N3-D6) : la notion revient le lendemain,
   // avec ses 64 jours pour 46 de stabilité (1,4), et non un jour pour 46.

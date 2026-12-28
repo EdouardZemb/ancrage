@@ -693,11 +693,11 @@ it('memoires_fsrs_les_poids_du_cours_et_le_jour_que_le_rejeu_retient', () => {
   expect(memoiresFsrs(recule, { retention: 0.9 }).get('u1')?.jour).toBe('2026-03-05');
 });
 
-it('etats_fsrs_ne_change_pas_avec_les_memoires', () => {
+it('memoires_fsrs_les_crans_d_une_notion_ne_changent_pas_ce_que_la_memoire_recoit', () => {
   const { journal, jours } = justesAuCran(4);
   const suite = [...journal, hauteAMidi(9, 'u1', 'transferer', false, ajouterJours(jours[3], 21))];
   const etats = etatsFsrs(suite, { retention: 0.9 }, TROIS_NIVEAUX);
-  // Les crans ne changent pas ce que la mémoire reçoit : seule la faute haute lui échappe.
+  // Seule la faute haute lui échappe : la boîte de l'état, calculé avec les crans, le confirme.
   expect(memoiresFsrs(suite, { retention: 0.9 }).get('u1')?.jour).toBe(jours[3]);
   expect(boiteDeStabilite(memoiresFsrs(suite, { retention: 0.9 }).get('u1')?.stabilite ?? 0)).toBe(
     etatDe(etats, 'u1').boite,

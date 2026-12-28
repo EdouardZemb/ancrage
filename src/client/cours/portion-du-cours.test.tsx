@@ -3,6 +3,7 @@ import { cleanup, screen } from '@testing-library/preact';
 import { afterEach, expect, it } from 'vitest';
 import { CHAPITRE_1, CHAPITRE_2, coursServiDeTest } from '../../domaine/cours/cours.fixture.js';
 import type { CoursServi } from '../../domaine/cours/servi.js';
+import type { Evenement } from '../../domaine/journal/evenement.js';
 import { ajouterJours } from '../../domaine/journal/temps.js';
 import { posablesDuCours } from '../../domaine/seances/heute.js';
 import { contexteDeTest, rendreDansLeCours, reponseDeTest } from './contexte-cours.fixture.js';
@@ -30,6 +31,15 @@ function Sonde() {
   return <output>{portion === undefined ? 'aucune' : [...portion].join(' ')}</output>;
 }
 
+/** Les identifiants de la portion que rend le hook, dans leur ordre ; `courte`, une petite journée. */
+function rendue(cours: CoursServi, evenements: Evenement[], courte = false): string[] {
+  const memoire = new Map<string, unknown>(courte ? [['heute/courte', '2026-10-17']] : []);
+  rendreDansLeCours(<Sonde />, contexteDeTest({ cours, evenements, memoire }));
+  const portion = (screen.getByRole('status').textContent ?? '').split(' ');
+  cleanup();
+  return portion;
+}
+
 /** La portion du jour d'un cours aux `champs` donnés, et les unités du jeu d'essai. */
 function portionDe(champs: Record<string, unknown>, courte = false) {
   const cours = { ...coursServiDeTest(), ...champs } as CoursServi;
@@ -43,11 +53,7 @@ function portionDe(champs: Record<string, unknown>, courte = false) {
     return [-13, -11, 0].map((jours) => reponseDeTest(++rang, id, true, ajouterJours(fin, jours)));
   });
   evenements.push(reponseDeTest(++rang, fragile, true, '2026-10-09'));
-  const memoire = new Map<string, unknown>(courte ? [['heute/courte', '2026-10-17']] : []);
-  rendreDansLeCours(<Sonde />, contexteDeTest({ cours, evenements, memoire }));
-  const portion = (screen.getByRole('status').textContent ?? '').split(' ');
-  cleanup();
-  return { portion, fragile, derniereSolide };
+  return { portion: rendue(cours, evenements, courte), fragile, derniereSolide };
 }
 
 it('la_portion_prend_les_plus_fragiles_dans_un_cours_en_fsrs_a_planning_et_examen', () => {
@@ -72,6 +78,34 @@ it('la_portion_garde_l_ordre_des_echeances_ailleurs', () => {
   const chapitres = [CHAPITRE_1, CHAPITRE_2];
   const parChapitre = { algorithme: 'par-chapitre', retention: 0.9, examen: EXAMEN, chapitres };
   parEcheance({ memoire: parChapitre, planning: PLANNING });
-  // La petite journée garde son ordre.
-  parEcheance({ memoire: { ...FSRS, examen: EXAMEN }, planning: PLANNING }, true);
+  // La petite journée n'y change pas non plus.
+  parEcheance({ memoire: { ...FSRS, examen: EXAMEN } }, true);
+});
+
+it('la_petite_journee_est_dans_la_portion_les_plus_anciennes_echeances_d_abord', () => {
+  // Vingt solides le même jour : l'habitude donne une portion de 25, les dix fragiles puis quinze
+  // solides. La petite journée en prend vingt, dans l'ordre de M22-D6 : les quinze solides, plus
+  // anciennes, puis cinq fragiles. Qui la finit puis continue ne retrouve que le reste.
+  const champs = { memoire: { ...FSRS, examen: EXAMEN }, planning: PLANNING };
+  const cours = { ...coursServiDeTest(), ...champs } as CoursServi;
+  const ids = posablesDuCours(contexteDeTest({ cours }).cours).map(({ id }) => id);
+  const [solides, fragiles] = [ids.slice(0, 20), ids.slice(20, 30)];
+  let rang = 0;
+  const evenements = [
+    ...solides.flatMap((id) =>
+      ['2026-08-01', '2026-08-03', '2026-08-14'].map((j) => reponseDeTest(++rang, id, true, j)),
+    ),
+    ...fragiles.map((id) => reponseDeTest(++rang, id, true, '2026-10-09')),
+  ];
+  const entiere = rendue(cours, evenements);
+  expect(entiere).toEqual([...fragiles, ...solides.slice(0, 15)]);
+  const petite = rendue(cours, evenements, true);
+  expect(petite).toEqual([...solides.slice(0, 15), ...fragiles.slice(0, 5)]);
+  // Une portion d'une séance est déjà la petite journée.
+  const reduite = portionDe(champs, true);
+  expect(reduite.portion).toEqual(portionDe(champs).portion);
+  // Quand tout tient dans une journée ordinaire, la petite garde vingt des dues, comme avant.
+  const vingtTrois = evenements.filter(({ unite }) => !fragiles.slice(3).includes(unite));
+  expect(rendue(cours, vingtTrois)).toEqual(['aucune']);
+  expect(rendue(cours, vingtTrois, true)).toEqual(solides);
 });

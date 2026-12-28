@@ -107,3 +107,21 @@ it('les_memoires_du_cours_sont_celles_d_un_cours_tout_en_fsrs', () => {
   expect(memoiresDuCours(coursParChapitre())).toBeUndefined();
   expect(memoiresDuCours(preparerCours(coursServiDeTest()))).toBeUndefined();
 });
+
+it('les_memoires_du_cours_gardent_leur_dernier_rejeu', () => {
+  const memoire = { algorithme: 'fsrs', retention: 0.9 } as const;
+  const cours = preparerCours({ ...coursServiDeTest(), memoire });
+  const memoires = memoiresDuCours(cours);
+  const un = reponseDeTest(1, 'u1', true, '2026-03-02');
+  const deux = reponseDeTest(2, 'u2', false, '2026-03-02');
+  const premier = memoires?.([un, deux]);
+  // Une autre liste des mêmes événements : le même rejeu, rendu tel quel.
+  expect(memoires?.([un, deux])).toBe(premier);
+  // Un événement changé, une liste plus courte ou plus longue : un rejeu neuf, et juste.
+  const trois = reponseDeTest(3, 'u2', true, '2026-03-04');
+  for (const journal of [[un, trois], [un], [un, deux, trois]]) {
+    expect(memoires?.(journal)).toEqual(memoiresFsrs(journal, { retention: 0.9 }));
+  }
+  // Un autre cours a son propre rejeu.
+  expect(memoiresDuCours(cours)?.([un, deux])).not.toBe(premier);
+});

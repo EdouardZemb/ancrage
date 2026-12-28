@@ -88,15 +88,12 @@ function revisionsHabituelles(jours: readonly JourActif[]): number {
   );
 }
 
-/** Une due sans mémoire n'existe pas : ce repli, le rapport le plus bas, ne sert que le typage. */
-// Stryker disable next-line ObjectLiteral: équivalent, le repli n'est jamais lu (voir `mesureDe`).
-const SANS_MEMOIRE = { jours: 0, stabilite: 1 };
-
 /**
  * L'ordre des plus fragiles (M25-D6) : la réussite prévue la plus basse d'abord, c'est-à-dire le
  * plus grand nombre de jours depuis la dernière réponse que la mémoire a reçue, rapporté à la
- * stabilité qu'elle a laissée. Deux rapports se comparent par produits en croix, sans division. À
- * rapport égal, la plus ancienne échéance ; puis le tri, stable, garde l'ordre du cours.
+ * stabilité qu'elle a laissée, toujours positive. Le rapport se calcule une fois par unité, sans la
+ * courbe d'oubli : l'ordre est total, et deux passés égaux donnent deux rapports égaux. À rapport
+ * égal, la plus ancienne échéance ; puis le tri, stable, garde l'ordre du cours.
  */
 function parFragilite(
   memoires: ReadonlyMap<string, MemoireFsrs>,
@@ -104,20 +101,16 @@ function parFragilite(
   aujourdhui: string,
 ) {
   const echeance = parEcheance(etats);
-  const mesures = new Map(
+  const rapports = new Map(
     [...memoires].map(([unite, { jour, stabilite }]) => [
       unite,
-      { jours: joursEntre(jour, aujourdhui), stabilite },
+      joursEntre(jour, aujourdhui) / stabilite,
     ]),
   );
-  // Stryker disable next-line LogicalOperator: équivalent, une due a toujours une mémoire, rejouée
-  // du même journal que son état : le repli ne sert que le typage.
-  const mesureDe = (posable: Posable) => mesures.get(posable.id) ?? SANS_MEMOIRE;
-  return (a: Posable, b: Posable): number => {
-    const x = mesureDe(a);
-    const y = mesureDe(b);
-    return y.jours * x.stabilite - x.jours * y.stabilite || echeance(a, b);
-  };
+  // Une due a toujours une mémoire, rejouée du même journal que son état : le repli ne sert que le
+  // typage.
+  const rapportDe = ({ id }: Posable): number => rapports.get(id) ?? 0;
+  return (a: Posable, b: Posable): number => rapportDe(b) - rapportDe(a) || echeance(a, b);
 }
 
 /**

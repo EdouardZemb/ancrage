@@ -309,7 +309,7 @@ export function accueillirLeRetour(titre: HTMLElement): void {
 let minuterieDuCoursSourd: ReturnType<typeof setTimeout> | undefined;
 
 /**
- * L'écran du cours change sous le doigt : un écran sans rien autour s'ouvre ou se quitte (U3-D3),
+ * L'écran du cours change sous le doigt : un écran sans rien autour s'ouvre ou se quitte (U3-D12),
  * une fiche passe à une autre étape ou à un autre déroulé, un examen passe à une autre question ou
  * à la liste des siennes, « Abgeben » demande confirmation. Pendant le temps d'une barre de réponse,
  * le cours et le retour aux cours n'écoutent pas le doigt, par la marque `data-cours-sourd` de

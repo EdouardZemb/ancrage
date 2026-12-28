@@ -38,7 +38,7 @@ autour d'eux (`docs/conception/lot-u3.md`). Il est sur le staging avec le lot U5
 Un lot au changement visible complète la dernière entrée de `src/client/nouveautes.ts`, ou en ajoute une si
 elle est déjà en prod, ce que la CI refuse d'oublier. Restent à voir au téléphone : la fin d'une
 séance dans l'application installée (`docs/conception/lot-u2.md`, « L'essai ») et, sur le staging, le
-lot P1 (ancrage#35), l'accueil à plusieurs cours.
+lot U3 et le lot P1 (ancrage#35), l'accueil à plusieurs cours.
 
 **En cours** : les lots M25 (ancrage#327) et N4 (ancrage#338) ; puis U4 (ancrage#272), annuler
 la dernière réponse. À côté, dans la milestone « Les fiches de la semaine » : le contenu du

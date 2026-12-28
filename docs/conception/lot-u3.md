@@ -17,7 +17,9 @@ contenus, ni la forme de l'examen gardé sur l'appareil : il n'ajoute aucun seui
 
 ## Les décisions
 
-U3-D1 amende U2-D1 et U2-D3, et U3-D5 remplace le cadre de U2-D25 (`docs/conception/lot-u2.md`).
+U3-D1 amende U2-D1 et U2-D3, U3-D5 remplace le cadre de U2-D25 (`docs/conception/lot-u2.md`), et U3-D7
+amende F1-R20 (`docs/conception/lot-f1.md`). U3-D12 est née après le plan : elle étend à tout écran
+sans rien autour ce que U3-D3 disait de l'examen.
 
 - **U3-D1. Un écran dit qu'il n'a rien autour, et l'écran du cours obéit.** Tant qu'un examen est
   ouvert ou qu'une fiche est ouverte sur ses étapes, l'écran du cours ne rend ni son en-tête (le
@@ -121,8 +123,8 @@ U3-D1 amende U2-D1 et U2-D3, et U3-D5 remplace le cadre de U2-D25 (`docs/concept
 - **U3-D12. Un écran qui change sous le doigt ne l'écoute pas d'abord.** Pendant 400 ms, comme la
   barre de U2-D15, tout le cours et le retour aux cours sont sourds au doigt, par une marque de
   `body` (`assourdirLeCours`) : quand un écran sans rien autour s'ouvre ou se quitte, quand une fiche
-  passe à une autre étape ou à un autre déroulé, quand la liste des questions paraît ou rend une
-  question, quand « Abgeben » demande confirmation. Le second de deux touchers ne donne pas une
+  passe à une autre étape ou à un autre déroulé, quand un examen passe à une autre question ou à la
+  liste des siennes, quand « Abgeben » demande confirmation. Le second de deux touchers ne donne pas une
   réponse, ne rend rien, n'ouvre pas une autre fiche et ne mène pas hors du cours. Le clavier et le
   défilement de la page ne sont pas retenus.
 
@@ -131,7 +133,7 @@ U3-D1 amende U2-D1 et U2-D3, et U3-D5 remplace le cadre de U2-D25 (`docs/concept
 | À 360 × 640, cours d'exemple | Avant | Après |
 |---|---|---|
 | Le haut de la question d'un examen chronométré | 196 px | 66 px |
-| Le bas du premier champ d'une étape de fiche | 452 px au plus | dans le premier écran, à chaque étape |
+| Le premier champ d'une étape de fiche | commence à 452 px | finit à 333 px, au plus bas des sept étapes |
 
 - Trois parcours, sur les trois écrans de mesure : `liste-des-questions-d-examen`,
   `examen-sans-rien-autour` (et un passage au clavier, à 1 280 × 800), `fiche-sans-rien-autour`.
@@ -141,8 +143,9 @@ U3-D1 amende U2-D1 et U2-D3, et U3-D5 remplace le cadre de U2-D25 (`docs/concept
 ## La revue finale
 
 Chaque tâche a été relue par une autre session avant sa fusion, puis le lot entier contre l'issue :
-les neuf critères sont tenus, rien de bloquant. Elle a relevé le second toucher (U3-D12), que la
-relecture de sa correction a étendu à « Abgeben ».
+les neuf critères sont tenus, le huitième avec l'écart accepté de U3-D10, rien de bloquant. Elle a
+relevé le second toucher (U3-D12), que les relectures suivantes ont étendu à « Abgeben », à la liste
+des questions et au passage d'une question à l'autre.
 
 ## Les limites
 
@@ -152,7 +155,11 @@ relecture de sa correction a étendu à « Abgeben ».
   laisse son étape dans l'historique : un « retour » y est sans effet, une fois.
 - Une saisie tapée et pas validée est perdue quand le temps expire sur sa question.
 - Une étape dont la consigne seule dépasserait l'écran mettrait son premier champ dessous.
-- Des « Weiter » touchés à moins de 400 ms d'intervalle ne comptent que pour un (U3-D12).
+- Des « Weiter » touchés à moins de 400 ms d'intervalle ne comptent que pour un, comme des
+  « Überspringen » (U3-D12).
+- Le second toucher sur « ← » ôte le focus au bouton de la reprise, comme tout toucher à côté.
+- Quand la liste des questions paraît, ou rend une question à propositions, aucun élément ne prend le
+  focus ; et le nom d'une ligne (« Frage 5 ») ne dit pas à un lecteur d'écran si elle est répondue.
 - Le parcours d'une fiche ne se rejoue pas à 1 280 × 800 : l'ordre de ses blocs n'y est gardé que par
   les tests unitaires.
 

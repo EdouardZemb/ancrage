@@ -137,7 +137,7 @@ et U2-D31 amende M16-D6 (`docs/conception/lot-m16.md`).
   Antwort war auch richtig », qui reste dans son verdict ; le signalement et la ligne des touches,
   qui suivent la question dans la page ; les écrans de fin d'une série et du pré-test, qui ne sont
   pas une question ; une fiche, dont l'écran porte plusieurs « Prüfen », et l'examen, dont l'écran
-  est celui du lot U3.
+  est celui du lot U3 (U3-D9).
 - **U2-D14. La page garde la place de la barre.** La hauteur de la barre est lue dès qu'elle paraît
   ou que son contenu change, avant tout défilement de U2-D17, puis à chaque fois qu'elle change.
   Elle s'ajoute à la marge du bas de la page et à sa marge de défilement du bas : la fin de la page,

@@ -1408,7 +1408,7 @@ describe('sans rien autour', () => {
     expect(encart()).toBeNull();
     expect(screen.queryByRole('link')).toBeNull();
     expect(defiler).toHaveBeenCalledWith(0, 0);
-    // Le second toucher sur le bouton qui l'ouvre ne répond pas à sa question (U3-D3).
+    // Le second toucher sur le bouton qui l'ouvre ne répond pas à sa question (U3-D12).
     expect(document.body.hasAttribute('data-cours-sourd')).toBe(true);
     await waitFor(() => expect(document.body.hasAttribute('data-cours-sourd')).toBe(false));
     // L'encart, pas rendu, compte pour fermé : un champ à taper y prend le focus (U3-D1). Seul

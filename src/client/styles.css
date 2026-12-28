@@ -1399,7 +1399,7 @@ body.sans-rien-autour .retour-cours {
 
 /*
  * Un écran sans rien autour qui s'ouvre ou se quitte, une étape de fiche qui s'ouvre : ce qui paraît
- * sous le doigt ne l'écoute pas, le temps de la marque `data-cours-sourd` (U3-D3). Un second toucher
+ * sous le doigt ne l'écoute pas, le temps de la marque `data-cours-sourd` (U3-D12). Un second toucher
  * ne répond à rien, n'ouvre pas une autre ligne et ne mène pas hors du cours.
  */
 body[data-cours-sourd] .retour-cours,

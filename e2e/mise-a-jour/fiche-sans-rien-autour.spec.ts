@@ -9,7 +9,7 @@
  *
  * Une fiche qui se déroule : une tâche à glisser entamée, quittée par « retour », se retrouve telle
  * qu'elle était par la ligne de sa fiche (U3-D7). Ce qui paraît à l'ouverture et à la sortie n'écoute
- * pas le doigt d'abord (U3-D3).
+ * pas le doigt d'abord (U3-D12).
  *
  * Il tourne avec les tests des deux versions (`pnpm e2e:mise-a-jour`), sur son compte et sa base :
  * le lien du propriétaire ne sert qu'une fois.
@@ -50,7 +50,7 @@ async function rienAutour(page: Page): Promise<void> {
 
 /**
  * Touche `bouton` et rend ce que l'écran qui paraît fait du doigt, à l'image suivante : `none` tant
- * que le cours est sourd (U3-D3). Lu dans la page, d'un seul tenant : les 400 ms ne s'attendent pas.
+ * que le cours est sourd (U3-D12). Lu dans la page, d'un seul tenant : les 400 ms ne s'attendent pas.
  */
 function toucherPuisLire(bouton: Locator): Promise<string> {
   return bouton.evaluate(async (element: HTMLElement) => {

@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 /*
  * Quand l'écran du cours change sous le doigt (un écran sans rien autour s'ouvre ou se quitte, une
- * étape de fiche s'ouvre), le cours n'écoute pas le doigt pendant 400 ms (U3-D3) : le second de
+ * étape de fiche s'ouvre), le cours n'écoute pas le doigt pendant 400 ms (U3-D12) : le second de
  * deux touchers tombe là où autre chose vient de paraître.
  */
 import { afterEach, expect, it, vi } from 'vitest';

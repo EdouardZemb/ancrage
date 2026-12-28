@@ -21,7 +21,7 @@ import {
 } from '../contexte-cours.fixture.js';
 import { useCours } from '../contexte-cours.js';
 import { ETAT_DE_CARTE_NEUF } from '../questions/QuestionCarte.js';
-import { QuestionHaute } from '../questions/QuestionHaute.js';
+import { QuestionHaute, uniteDeLaQuestion } from '../questions/QuestionHaute.js';
 import { heuteEnCours } from '../seances-en-cours.js';
 import { formater, TEXTES_COURS } from '../textes-cours.js';
 import { Cartes } from './Cartes.js';
@@ -434,6 +434,12 @@ it('les_points_d_une_notion_rebelle_gardent_son_etiquette', () => {
     expect(screen.queryByText(t.rebelle_marque) !== null).toBe(rebelle);
     cleanup();
   }
+});
+
+it('la_question_d_un_niveau_ne_porte_pas_les_points_de_la_definition', () => {
+  const [herz] = contexteDeTest({ cours: coursAQuestions() }).cours.unites;
+  const unite = { ...herz, definition: { indispensables: ['a', 'b'] } };
+  expect(uniteDeLaQuestion(unite, CAS)).not.toHaveProperty('definition');
 });
 
 it('le_signalement_vise_la_question_posee', () => {

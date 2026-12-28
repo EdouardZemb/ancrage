@@ -915,6 +915,40 @@ posée après le lot N5** : les schémas sont stricts, et l'image précédente, 
 refuserait (invariant 8). Le staging l'accepte dès la fusion du lot. Le cours d'exemple, qui est dans l'image,
 l'écrit.
 
+### Une définition en points
+
+Par défaut, la personne voit la définition d'un bloc et se juge elle-même. La clé facultative `definition` d'une
+carte la découpe en points (lot N6) : elle coche ceux qu'elle avait dits, et le verdict s'en déduit.
+
+```yaml
+definition:
+  indispensables:                          # de 2 à 4 : il les faut tous
+    - "das Gemüse waschen"
+    - "es klein schneiden"
+  en_plus:                                 # facultatif, de 1 à 3 : bien, sans effet sur le verdict
+    - "…"
+  a_ne_pas_dire:                           # facultatif, de 1 à 3 : un seul suffit pour « pas su »
+    - texte: "das Gemüse garen"
+      pourquoi: "…"                        # facultatif, montré à qui l'avait dit
+```
+
+- `verso` reste la définition entière, en une phrase : le quiz, l'examen, l'écoute, la recherche et l'autre sens de
+  la carte s'en servent. Une définition très courte se passe de points.
+- Chaque texte suit la règle du recto. Deux points égaux sont refusés, comme un point qui répète le recto, le
+  verso, une raison ou la réponse d'une question de sa carte. L'égalité est celle de la forme canonique : ni la casse, ni les points, ni les guillemets ne distinguent
+  deux textes, donc ni « 1.5 » de « 15 » ; une virgule ou un accent, si.
+- Un cours de langue la refuse : son verso est une traduction.
+- Un point à ne pas dire est une confusion courante, pas un piège : il se lit après la réponse, avec sa raison.
+- Les points n'ont pas d'identifiant, et les cases cochées ne se gardent pas. Ce sont des textes du cours, sous le
+  statut de leur carte : ils sont dans la liste à relire, dans ce que `contenus:client` cherche et dans
+  l'instantané, sous `definitions`, seulement si le cours en a.
+- Ajouter ou changer les points ne touche ni l'échéance ni l'histoire de la carte.
+
+**Un cours monté ne reçoit `definition` en production qu'à partir de la version qui suit la première étiquette
+posée après le lot N6** : les schémas sont stricts, et l'image précédente, où ramènerait un retour arrière, la
+refuserait (invariant 8). Le staging l'accepte dès la fusion du lot. Le cours d'exemple, qui est dans l'image,
+l'écrit.
+
 ### Dérogation de diffusion
 
 Un cours qui contient au moins un élément `à vérifier` (voir « Statuts ») ne peut être ouvert à un
@@ -1042,6 +1076,10 @@ cartes:
     # explication:           # voir « L'explication d'une notion »
     #   idee:
     #     - texte: "…"
+    # definition:            # voir « Une définition en points »
+    #   indispensables:      # de deux à quatre
+    #     - "…"
+    #     - "…"
 ```
 
 Règles des cartes :

@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { pointsDeLaDefinition } from '../../domaine/cartes/definition.js';
 import { textesDuDessin } from '../../domaine/contenu/dessin.js';
 import type { ErreurContenu } from '../../domaine/contenu/erreurs.js';
 import { etagesDe, textesDeLEtape } from '../../domaine/contenu/explication-de-carte.js';
@@ -67,6 +68,10 @@ export function textesDuCours(cours: Cours): string[] {
           }
           for (const { etapes } of carte.explication ? etagesDe(carte.explication) : []) {
             etapes.flatMap(textesDeLEtape).forEach(ajouter);
+          }
+          for (const point of carte.definition ? pointsDeLaDefinition(carte.definition) : []) {
+            ajouter(point.texte);
+            if (point.pourquoi !== undefined) ajouter(point.pourquoi);
           }
         }
         break;

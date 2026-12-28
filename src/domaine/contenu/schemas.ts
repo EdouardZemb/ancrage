@@ -199,6 +199,23 @@ const explicationDeCarte = z.strictObject({
   retenir: liens.optional(),
 });
 
+/** Une liste de `min` à `max` points : au-delà, la carte ne se lit plus sur un téléphone (N6-D1). */
+const listeDePoints = <T extends z.ZodType>(point: T, min: number, max: number) => {
+  const nombre = { error: `Attendu de ${min} à ${max} points.` };
+  return z.array(point).min(min, nombre).max(max, nombre);
+};
+
+/** Le verso découpé en points à cocher (lot N6). */
+const definitionDeCarte = z.strictObject({
+  indispensables: listeDePoints(texteDeCarte, 2, 4),
+  en_plus: listeDePoints(texteDeCarte, 1, 3).optional(),
+  a_ne_pas_dire: listeDePoints(
+    z.strictObject({ texte: texteDeCarte, pourquoi: texteDeCarte.optional() }),
+    1,
+    3,
+  ).optional(),
+});
+
 const carte = z
   .strictObject({
     id: identifiant,
@@ -215,6 +232,7 @@ const carte = z
     emploie: liens.optional(),
     questions: z.array(questionDeCarte).min(1, { error: 'La liste est vide.' }).optional(),
     explication: explicationDeCarte.optional(),
+    definition: definitionDeCarte.optional(),
     ...etatFacultatif,
   })
   .superRefine(controlerStatut);

@@ -6,6 +6,7 @@ import {
 } from '../../domaine/contenu/acces-cours.js';
 import type {
   Cours,
+  DefinitionEnPoints,
   Etat,
   ExplicationDeCarte,
   ModuleCartes,
@@ -89,6 +90,8 @@ export interface Reference {
   questions?: ({ carte: string } & QuestionDeCarte)[];
   /** Les explications des cartes (N5-D7), seulement si une carte en a. */
   explications?: ({ carte: string } & ExplicationDeCarte)[];
+  /** Les définitions en points (N6-D3), seulement si une carte en a. */
+  definitions?: ({ carte: string } & DefinitionEnPoints)[];
   /** `manuel`, `chapitre` et `unit` ne sont écrits que si le module les porte. */
   chapitres: {
     module: string;
@@ -273,6 +276,15 @@ function explicationsDeReference(
   return explications.length === 0 ? {} : { explications };
 }
 
+function definitionsDeReference(modules: readonly ModuleCartes[]): Pick<Reference, 'definitions'> {
+  const definitions = modules.flatMap((module) =>
+    module.cartes.flatMap(({ id, definition }) =>
+      definition === undefined ? [] : [{ carte: id, ...definition }],
+    ),
+  );
+  return definitions.length === 0 ? {} : { definitions };
+}
+
 /** Calcule la référence d'un cours dont l'analyse n'a donné aucune erreur. */
 export function calculerReference(cours: Cours): Reference {
   const modules = modulesParType(cours);
@@ -330,6 +342,7 @@ export function calculerReference(cours: Cours): Reference {
     ...notionsDeReference(cours, cartes),
     ...questionsDeReference(cartes),
     ...explicationsDeReference(cartes),
+    ...definitionsDeReference(cartes),
     chapitres: cartes.map((module) => ({
       module: module.id,
       numero: module.numero,

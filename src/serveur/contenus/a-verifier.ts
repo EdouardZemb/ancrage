@@ -1,6 +1,12 @@
+import {
+  pointsDeLaDefinition,
+  SORTES_DE_POINT,
+  type SorteDePoint,
+} from '../../domaine/cartes/definition.js';
 import { etagesDe } from '../../domaine/contenu/explication-de-carte.js';
 import type {
   Cours,
+  DefinitionEnPoints,
   EtageDExplication,
   EtapeDExplication,
   Etat,
@@ -89,6 +95,24 @@ function champsDesQuestions(questions: readonly QuestionDeCarte[] = []): ChampAV
       ...(q.aide === undefined ? [] : [`Merkhilfe: ${q.aide}`]),
     ]),
   );
+}
+
+const NOMS_DES_SORTES: Record<SorteDePoint, string> = {
+  indispensable: 'Muss dabei sein',
+  en_plus: 'Gut, wenn dabei',
+  a_ne_pas_dire: 'Gehört nicht dazu',
+};
+
+/** Les points d'une définition (N6-D3) : un champ par sorte, une ligne par point. */
+function champsDeLaDefinition(definition: DefinitionEnPoints | undefined): ChampAVerifier[] {
+  if (definition === undefined) return [];
+  const points = pointsDeLaDefinition(definition);
+  return SORTES_DE_POINT.flatMap((sorte) => {
+    const lignes = points
+      .filter((point) => point.sorte === sorte)
+      .map(({ texte, pourquoi }) => (pourquoi === undefined ? texte : `${texte} – ${pourquoi}`));
+    return lignes.length === 0 ? [] : [champ(NOMS_DES_SORTES[sorte], lignes)];
+  });
 }
 
 const NOMS_DES_ETAGES: Record<EtageDExplication, string> = {
@@ -225,6 +249,7 @@ function elementsAVerifier(
         champs: [
           champ('Vorderseite', c.recto),
           champ('Rückseite', c.verso),
+          ...champsDeLaDefinition(c.definition),
           ...(c.reponses === undefined ? [] : [champ('Antworten', c.reponses)]),
           ...(c.aide === undefined ? [] : [champ('Merkhilfe', c.aide)]),
           ...(c.confonduAvec === undefined

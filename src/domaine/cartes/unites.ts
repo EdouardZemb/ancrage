@@ -1,9 +1,11 @@
 import type {
+  DefinitionEnPoints,
   ExplicationDeCarte,
   LangueApprise,
   ModuleCartes,
   QuestionDeCarte,
 } from '../contenu/modele.js';
+import { lireDefinition } from './definition-servie.js';
 import { lireExplication } from './explication.js';
 import { formeComparee, formeDePhrase, formesDesPhrases, reponsesDeCarte } from './phrases.js';
 import { lireQuestions } from './questions.js';
@@ -50,6 +52,8 @@ export interface UniteDeCarte {
   questions?: QuestionDeCarte[];
   /** Le mécanisme derrière la notion, sur les deux sens (N5-D9). */
   explication?: ExplicationDeCarte;
+  /** La réponse en points à cocher, sur la directe seulement (N6-D5). */
+  definition?: DefinitionEnPoints;
 }
 
 /** Pour chaque question inverse canonisée, toutes les réponses acceptées, tous modules confondus. */
@@ -89,6 +93,7 @@ export function unitesDeCartes(
       // `null` comme absent : le client lit la clé sans rigueur (F2-D5).
       const distracteurs = carte.distracteurs ?? undefined;
       const questions = lireQuestions(carte.questions);
+      const definition = lireDefinition(carte.definition);
       unites.push({
         id: carte.id,
         ...origine,
@@ -98,6 +103,7 @@ export function unitesDeCartes(
         ...(carte.reponses === undefined ? {} : { autresTermes: carte.reponses }),
         ...(distracteurs?.verso === undefined ? {} : { distracteurs: distracteurs.verso }),
         ...(questions.length === 0 ? {} : { questions }),
+        ...(definition === undefined ? {} : { definition }),
       });
       if (
         estUneQuestion(carte.type) ||

@@ -54,6 +54,8 @@
     "src/domaine/contenu/analyse-paliers.ts",
     "src/domaine/contenu/notions.ts",
     "src/domaine/cours/manuels.ts",
+    "src/domaine/contenu/analyse-definition.ts",
+    "src/domaine/cartes/definition.ts",
     "src/domaine/cartes/gloses.ts",
     "src/domaine/cartes/phrases.ts",
     "src/domaine/cartes/recherche.ts",

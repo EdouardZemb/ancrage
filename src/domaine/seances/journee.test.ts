@@ -1,5 +1,11 @@
 import { expect, it } from 'vitest';
-import { gardeUnePart, journeeDuMatin, type Taille, tiersDe } from './journee.js';
+import {
+  gardeUnePart,
+  journeeDuMatin,
+  joursDePreparation,
+  type Taille,
+  tiersDe,
+} from './journee.js';
 
 /* Données factices, écrites à la main (invariant 7). Les attendus sont calculés à la main. */
 
@@ -47,4 +53,15 @@ it('une_part_se_garde_avec_un_planning_et_une_date_d_examen', () => {
   expect(gardeUnePart(lu)).toBe(true);
   expect(gardeUnePart({ ...lu, examen: undefined })).toBe(false);
   expect(gardeUnePart(undefined)).toBe(false);
+});
+
+it('jours_de_preparation_de_vingt_et_un_jours_avant_l_examen_au_jour_meme', () => {
+  const lu = { planning: { etapes: [] }, depart: '2027-01-01', examen: '2027-06-23' };
+  expect(joursDePreparation(lu, '2027-06-01')).toBeUndefined();
+  expect(joursDePreparation(lu, '2027-06-02')).toBe(21);
+  expect(joursDePreparation(lu, '2027-06-22')).toBe(1);
+  expect(joursDePreparation(lu, '2027-06-23')).toBe(0);
+  expect(joursDePreparation(lu, '2027-06-24')).toBeUndefined();
+  expect(joursDePreparation({ ...lu, examen: undefined }, '2027-06-02')).toBeUndefined();
+  expect(joursDePreparation(undefined, '2027-06-02')).toBeUndefined();
 });

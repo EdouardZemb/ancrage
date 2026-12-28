@@ -145,6 +145,32 @@ test('fsrs_part_du_journal_rejoue_et_projette_a_la_retention_visee', () => {
   expect(pasDue.chargeParJour).toEqual([0]);
 });
 
+test('fsrs_la_projection_ne_ramene_avant_l_examen_que_la_carte_qui_en_a_besoin', () => {
+  // Trois justes à l'échéance : la quatrième se donne le 30 avril, pour 163 jours. À cette graine,
+  // elle est juste aux douze tirages.
+  const journal = [reponse(2, 3, 1, true), reponse(4, 3, 2, true), reponse(15, 3, 3, true)];
+  const jusquA = (examen: string) =>
+    projeter(
+      journal,
+      coursDExemple({ algorithme: 'fsrs', retention: 0.9, examen }),
+      options({
+        algorithme: 'fsrs',
+        aujourdhui: '2026-04-30',
+        jusquau: examen,
+        nouvellesParJour: 0,
+      }),
+    ).chargeParJour;
+  // Quarante jours plus tard, elle sera sue à plus de 95 % (M25-D9).
+  expect(jusquA('2026-06-09')).toEqual([1, ...Array(39).fill(0)]);
+  // Cent jours plus tard, non : elle revient une fois, dans les vingt et un jours d'avant.
+  const loin = jusquA('2026-08-08');
+  expect(loin.slice(0, 79)).toEqual([1, ...Array(78).fill(0)]);
+  const derniere = loin.slice(79).reduce((a, b) => a + b, 0);
+  expect(derniere).toBeGreaterThanOrEqual(1);
+  // Une faute à l'un des tirages s'y reprend le jour même.
+  expect(derniere).toBeLessThan(1.2);
+});
+
 test('fsrs_decouvre_le_cours_dans_l_ordre_et_le_projette_sur_le_meme_tirage', () => {
   const un = projeter([], fsrs, options({ algorithme: 'fsrs', graine: 5 }));
   const deux = projeter([], fsrs, options({ algorithme: 'fsrs', graine: 5 }));

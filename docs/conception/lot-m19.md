@@ -12,6 +12,8 @@ comportement est fixé par le code et les tests.** L'implémentation est ancrage
 - **M19-D1. La dernière révision** remplace le plafond M3-P5. En FSRS, une réponse juste donnée plus de
   21 jours avant l'examen, dont l'échéance tomberait le jour de l'examen ou après, reçoit une
   échéance entre 21 jours avant l'examen et la veille. Toute autre réponse garde l'intervalle de FSRS.
+  Revue par M25-D9 (lot M25) : une carte que FSRS prévoit sue à 95 % au moins le jour de l'examen
+  garde aussi son intervalle.
 - **M19-D2. Le jour se tire de l'identifiant de l'unité**, jamais d'un hasard ni de la charge du jour :
   deux appareils au même journal s'accordent, et les cartes se répartissent d'elles-mêmes.
 - **M19-D3. Seule l'échéance bouge.** La stabilité que garde FSRS, donc la boîte, ne voit pas l'examen.

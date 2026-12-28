@@ -156,7 +156,7 @@ import {
   type RebellesRepondus,
 } from '../ecartes-du-jour.js';
 import { EcouteDeHeute } from '../ecoute/EcouteDeHeute.js';
-import { usePlanningDuCours } from '../planning-du-cours.js';
+import { useLeRestePeutAttendre, usePlanningDuCours } from '../planning-du-cours.js';
 import { useNeuvesDuCours, usePortionDuCours } from '../portion-du-cours.js';
 import { BilanDeDescente, EcranDeDescente } from '../questions/EcranDeDescente.js';
 import { LigneDElement } from '../questions/LigneDElement.js';
@@ -381,6 +381,7 @@ export function Heute() {
   const deborde = portion !== undefined && toutesLesDues.length > 0;
   // Le planning ne règle que les cartes neuves : ce qui est dû reste dû (A1-D7).
   const { planning, depart, examen } = usePlanningDuCours();
+  const restePeutAttendre = useLeRestePeutAttendre();
   // Les cartes neuves du jour et leur quota (M2-P9, M22-D1 à M22-D4), et celles que le but laisse de
   // côté.
   const { candidates, quota, melees, aCote } = useNeuvesDuCours(
@@ -843,7 +844,7 @@ export function Heute() {
       ...(elements > 0 ? [formater(t.heute_resultat, { justes: premiers, faites: elements })] : []),
       ...(repris > 0 ? [formater(t.heute_repris, { n: repris })] : []),
     ].join(' ');
-    // La portion est faite, et il reste du retard : la journée est finie, continuer reste possible.
+    // La portion est faite, et il reste des révisions : la journée est finie, continuer reste possible.
     const portionFaite =
       (reste > 0 || courte) && restantes + neuvesRestantes === 0 && etat.arretee === undefined;
     // Le bouton de la suite est le bouton plein de l'écran, sauf si l'offre de pré-test en porte un.
@@ -1035,7 +1036,7 @@ export function Heute() {
       {avantLePremierGeste && annonce}
       {courte && avantLePremierGeste && (
         <p>
-          {t.heute_courte_ja}{' '}
+          {restePeutAttendre ? t.heute_courte_ja_warten : t.heute_courte_ja}{' '}
           <button type="button" class="linkbtn" onClick={() => choisirCourte(false)}>
             {t.heute_courte_non}
           </button>

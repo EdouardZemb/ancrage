@@ -6,14 +6,11 @@
  * qui le fait paraître, et la mesure de sa place dans un cours ; et le cours d'exemple passé en
  * français, pour les mesures dans la langue la plus longue.
  */
-import { randomBytes } from 'node:crypto';
 import { cpSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, type Locator, type Page, test } from '@playwright/test';
 import Database from 'better-sqlite3';
 import { type Langue, textes } from '../../src/client/textes.js';
-import { creerIdEvenement } from '../../src/domaine/journal/evenement.js';
-import type { NiveauHaut } from '../../src/domaine/niveaux.js';
 import { ajouterAuthentificateur } from '../aide-webauthn.js';
 import { lienDuProprietaire } from '../amorcage.js';
 import { DOSSIER_DU_DEPOT, ORIGINE, servirVersion, type VersionServie } from './aide-versions.js';
@@ -214,52 +211,4 @@ export async function encartSousLaBarreDOnglets(page: Page, encart: Locator): Pr
   // Le début de l'onglet : une bande d'une zone à toucher au moins, pas un seul pixel.
   expect(onglet.y, "haut de l'onglet").toBeLessThanOrEqual(hauteur - DEBUT_DE_L_ONGLET);
   return barre.y;
-}
-
-const JOUR_MS = 24 * 60 * 60 * 1000;
-
-/** Une réponse juste, `jour` jours après le début du journal. */
-export interface Passee {
-  unite: string;
-  jour: number;
-  niveau?: NiveauHaut;
-}
-
-/**
- * Range au serveur, pour le cours d'exemple, des réponses justes inventées dont le journal commence il
- * y a `jours` jours : la page les reçoit au rechargement.
- */
-export function rangerDesReponsesPassees(
-  base: string,
-  jours: number,
-  passees: readonly Passee[],
-): void {
-  const cours = /^id: "(\w+)"/m.exec(
-    readFileSync(path.join(DOSSIER_DU_DEPOT, 'exemple-contenu', 'kueche', 'cours.yaml'), 'utf8'),
-  )?.[1];
-  const ouverte = new Database(base);
-  const { id: personne } = ouverte.prepare('SELECT id FROM personne').get() as { id: string };
-  const ranger = ouverte.prepare(
-    `INSERT INTO evenement (id, personne, cours, numero, unite, type, resultat, repondu_a, appareil, v, recu_a)
-     VALUES (?, ?, ?, ?, ?, 'reponse', ?, ?, 'e2e', 1, ?)`,
-  );
-  const depart = Date.now() - jours * JOUR_MS;
-  [...passees]
-    .sort((a, b) => a.jour - b.jour)
-    .forEach(({ unite, jour, niveau }, rang) => {
-      const instant = depart + jour * JOUR_MS + rang * 1000;
-      const date = new Date(instant).toISOString();
-      const resultat = { juste: true, ...(niveau === undefined ? {} : { niveau }) };
-      ranger.run(
-        creerIdEvenement(instant, new Uint8Array(randomBytes(10))),
-        personne,
-        cours,
-        rang + 1,
-        unite,
-        JSON.stringify(resultat),
-        date.replace('Z', '+00:00'),
-        date,
-      );
-    });
-  ouverte.close();
 }

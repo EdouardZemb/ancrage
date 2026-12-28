@@ -1421,9 +1421,18 @@ body[data-retour-sourd] .top {
   font-size: 1.1rem;
 }
 
-/* Un examen que l'on vient d'ouvrir n'écoute pas le doigt, le temps d'un second toucher (U3-D3). */
-.examen-ouvert[data-sourde] {
+/* Un examen que l'on vient d'ouvrir n'écoute pas le doigt, le temps d'un second toucher (U3-D3) ; les
+   notions que propose la fin d'une séance non plus, ni tout cet écran au retour de l'une d'elles
+   (N4-D9). */
+.examen-ouvert[data-sourde],
+.voisines[data-sourde],
+section[data-sourde] {
   pointer-events: none;
+}
+
+/* Sans rien à proposer, l'écran de fin est celui d'avant : aucun vide de plus (N4-D5). */
+.voisines:empty {
+  display: none;
 }
 
 /* La proposition de reprise d'un examen quitté : son titre, où il en est, puis son bouton. */
@@ -1723,6 +1732,14 @@ p.compte {
   padding: 5px 12px;
   line-height: 1.25;
   text-align: left;
+}
+
+.notions .depuis {
+  display: block;
+  font-size: 0.8125rem;
+  font-weight: 400;
+  color: var(--muted);
+  overflow-wrap: anywhere;
 }
 
 .deux-lignes {

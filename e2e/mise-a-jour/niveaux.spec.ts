@@ -14,15 +14,11 @@ import { formater, TEXTES_COURS } from '../../src/client/cours/textes-cours.js';
 import { TAILLE_DE_SEANCE } from '../../src/domaine/seances/heute.js';
 import { repondreALaTete } from '../aide-cours.js';
 import { test } from '../aide-csp.js';
-import { pageControlee, retourDuReseau } from '../aide-hors-ligne.js';
+import { pageControlee } from '../aide-hors-ligne.js';
 import { barreDeReponseAuBas } from '../aide-mise-en-page.js';
 import type { VersionServie } from './aide-versions.js';
-import {
-  compteNeufSurHeute,
-  exempleRetouche,
-  type Passee,
-  rangerDesReponsesPassees,
-} from './compte-neuf.js';
+import { compteNeufSurHeute, exempleRetouche } from './compte-neuf.js';
+import { journalEnvoye, rangerDesReponsesPassees, solide } from './reponses-passees.js';
 
 type Langue = 'de' | 'fr';
 
@@ -42,14 +38,9 @@ const POINTS_LONGS = [
   'bei ganz kleiner Hitze lange garen und selten umrühren',
 ];
 
-/** Le journal des tests commence il y a deux mois. */
-const JOURS_DE_JOURNAL = 60;
-/** Les rendez-vous de Leitner d'une notion toujours sue, puis ceux de ses niveaux, en jours. */
-const RENDEZ_VOUS = [0, 1, 3, 7];
+/** Les rendez-vous des niveaux d'une notion toujours sue, en jours. */
 const PREMIER_CAS = 15;
 const PREMIERE_EXPLICATION = 31;
-
-const solide = (unite: string): Passee[] => RENDEZ_VOUS.map((jour) => ({ unite, jour }));
 
 /**
  * Une seule carte neuve, le moins que le format admette. Mêlées à quinze neuves, dont les fausses
@@ -116,7 +107,7 @@ test.describe('les niveaux du cours d’exemple', () => {
     serveur = await compteNeufSurHeute(page, base, {
       exemple: exempleRetouche(test.info().outputPath('exemple'), [UNE_SEULE_NEUVE]),
     });
-    rangerDesReponsesPassees(base, JOURS_DE_JOURNAL, [
+    rangerDesReponsesPassees(base, [
       ...solide(DUENSTEN),
       ...solide(SCHMOREN),
       { unite: SCHMOREN, jour: PREMIER_CAS, niveau: 'discerner' },
@@ -169,13 +160,7 @@ test.describe('les niveaux du cours d’exemple', () => {
     await expect(cours.getByText(t.niveau_montee_1)).toBeVisible();
     await expect(cours.locator('ul.rebelles')).toContainText(POURQUOI);
 
-    const envoi = page.waitForRequest(
-      (requete) => requete.method() === 'POST' && requete.url().endsWith('/journal'),
-    );
-    await retourDuReseau(page);
-    const { evenements } = (await envoi).postDataJSON() as {
-      evenements: { unite: string; resultat: object }[];
-    };
+    const evenements = await journalEnvoye(page);
     const de = (id: string) =>
       evenements.filter(({ unite }) => unite === id).map(({ resultat }) => resultat);
     expect(de(DUENSTEN)).toEqual([{ juste: true, mode: 'retournee', niveau: 'discerner' }]);
@@ -197,7 +182,7 @@ for (const [langue, locale] of [
         langue,
         exemple: exempleAuxPointsLongs(test.info().outputPath('exemple'), langue),
       });
-      rangerDesReponsesPassees(base, JOURS_DE_JOURNAL, [
+      rangerDesReponsesPassees(base, [
         ...solide(SCHMOREN),
         { unite: SCHMOREN, jour: PREMIER_CAS, niveau: 'discerner' },
         { unite: SCHMOREN, jour: PREMIERE_EXPLICATION, niveau: 'expliquer' },

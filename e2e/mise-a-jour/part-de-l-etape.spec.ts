@@ -17,12 +17,8 @@ import { planningDuCours } from '../../src/domaine/seances/planning.js';
 import { test } from '../aide-csp.js';
 import { sansDefilementHorizontal } from '../aide-mise-en-page.js';
 import type { VersionServie } from './aide-versions.js';
-import {
-  compteNeufDeLEcran,
-  ECRANS_DE_MESURE,
-  rangerDesReponsesPassees,
-  reglagesDe,
-} from './compte-neuf.js';
+import { compteNeufDeLEcran, ECRANS_DE_MESURE, reglagesDe } from './compte-neuf.js';
+import { rangerDesReponsesPassees } from './reponses-passees.js';
 
 const PAR_JOUR = 10;
 const JOURS_DE_JOURNAL = 10;
@@ -60,8 +56,8 @@ for (const ecran of ECRANS_DE_MESURE) {
       expect(vus).toHaveLength(3 * PAR_JOUR);
       rangerDesReponsesPassees(
         base,
-        JOURS_DE_JOURNAL,
         vus.map((posable, rang) => ({ unite: posable.id, jour: Math.floor(rang / PAR_JOUR) })),
+        JOURS_DE_JOURNAL,
       );
       await page.reload();
 

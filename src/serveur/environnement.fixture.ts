@@ -30,6 +30,8 @@ export const T0 = new Date('2026-10-16T08:00:00.000Z');
 // Dossier qui n'existe pas : le résultat ne dépend pas d'un `dist/client` laissé par un build.
 const CLIENT_ABSENT = path.join(os.tmpdir(), 'ancrage-client-absent');
 
+const VOIX_ABSENTE = path.join(os.tmpdir(), 'ancrage-voix-absente');
+
 const CONTENU_ABSENT = path.join(os.tmpdir(), 'ancrage-contenu-absent');
 
 /** Ce que reçoit le fichier de test, neuf, avant chacun de ses tests. */
@@ -63,9 +65,10 @@ export interface Installation {
   journalServeur: { lignes: string[] };
   /**
    * L'application complète sur la base du test, avec une configuration de CI. Hors d'un test, elle
-   * échoue. `cours` remplace le catalogue de l'installation : un redémarrage sur un autre contenu.
+   * échoue. `cours` remplace le catalogue de l'installation : un redémarrage sur un autre contenu ; `env`
+   * complète la configuration.
    */
-  creerApp: (cours?: Cours[]) => FastifyInstance;
+  creerApp: (cours?: Cours[], env?: Record<string, string>) => FastifyInstance;
 }
 
 /**
@@ -109,12 +112,17 @@ export function installerEnvironnement(
   return {
     horloge,
     journalServeur,
-    creerApp: (catalogue = cours) => {
+    creerApp: (catalogue = cours, env = {}) => {
       if (courante === undefined) {
         throw new Error("l'application ne se crée que pendant un test");
       }
       return creerApp({
-        config: lireConfig({ ANCRAGE_ENV: 'ci', ANCRAGE_CLIENT: CLIENT_ABSENT }),
+        config: lireConfig({
+          ANCRAGE_ENV: 'ci',
+          ANCRAGE_CLIENT: CLIENT_ABSENT,
+          ANCRAGE_VOIX: VOIX_ABSENTE,
+          ...env,
+        }),
         base: courante,
         cours: catalogue,
         notice: valeursDeNoticeDExemple(),

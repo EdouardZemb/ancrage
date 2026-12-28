@@ -61,6 +61,11 @@ describe('Dockerfile', () => {
     );
   });
 
+  it('l_image_porte_le_modele_la_ou_le_serveur_le_cherche', () => {
+    expect(variablesDeLImage().get('ANCRAGE_VOIX')).toBe('/app/voix');
+    expect(etapeFinale()).toContain('COPY --from=voix /voix/modele.onnx /voix/jetons.txt ./voix/');
+  });
+
   it('le_contenu_servi_est_le_montage_du_modele_en_lecture_seule', () => {
     const montages = montagesDuContenu();
 

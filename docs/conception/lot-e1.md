@@ -30,7 +30,7 @@ et ancrage#229 (l'écoute) ; les sons du cours de l'instance sont EdouardZemb/an
   réponse et « précédent » la répète ; après elle, ils jugent la carte. Un appui dans les deux
   premières secondes d'une carte arrivée seule vaut pour la précédente. Sans appui, la carte passe.
 - **E1-D8. Une carte jugée est une carte retournée** (mode `retournee`) : ni la notice ni le journal ne
-  changent.
+  changent. Depuis la version qui suit la `v0.32.0`, elle a son mode, `ecoutee` (ADR-0019, lot AD4).
 - **E1-D9. L'ordre des versions** (invariant 8) : la `v0.28.0` accepte les sons sans montrer l'écoute ;
   les sons entrent ensuite aux données ; la version suivante montre l'écoute.
 

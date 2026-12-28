@@ -63,6 +63,11 @@
  * haut, elle sort sans revenir. La réponse d'une explication ou d'une situation se montre en points à
  * cocher : montrés, ils tiennent la question sous les yeux comme un verdict.
  *
+ * L'horizon (lot N4) : dans un cours sans planning, l'écran de fin et celui de l'arrêt proposent des
+ * notions jamais vues, voisines d'une notion solide sue aujourd'hui (`Horizon.tsx`). La carte touchée se
+ * pose à la place de l'écran de fin, hors de la file : le bilan ne bouge pas, sauf les cartes
+ * découvertes. Manquée, elle peut ouvrir la descente ; on revient ensuite à l'écran de fin.
+ *
  * « Anhören » (E1) ouvre la séance à écouter (`EcouteDeHeute`), quand le cours a des sons et que la
  * personne a déjà vu une carte.
  *
@@ -91,7 +96,7 @@
  */
 
 import { Fragment } from 'preact';
-import { useMemo, useRef, useState } from 'preact/hooks';
+import { useCallback, useMemo, useRef, useState } from 'preact/hooks';
 import type { UniteDeCarte } from '../../../domaine/cartes/unites.js';
 import type { QuestionDeCarte } from '../../../domaine/contenu/modele.js';
 import type { CoursPrepare } from '../../../domaine/cours/prepare.js';
@@ -126,6 +131,7 @@ import {
   sansLesEcartes,
   TAILLE_DE_SEANCE,
 } from '../../../domaine/seances/heute.js';
+import { pointsDeDepart } from '../../../domaine/seances/horizon.js';
 import { joursAvantExamen } from '../../../domaine/seances/planning.js';
 import { joursDeRattrapage } from '../../../domaine/seances/portion.js';
 import { pretestDuJour } from '../../../domaine/seances/pretest.js';
@@ -133,7 +139,7 @@ import { avecRevisions, revisionsDuJour } from '../../../domaine/seances/revisio
 import { optionsDuPoint } from '../../../domaine/seances/schemas.js';
 import { etapeEnCours, modulesDesPosables } from '../../../domaine/seances/semestre.js';
 import { InvitationAInstaller } from '../../InvitationAInstaller.js';
-import { ligneDExamen, ligneDeSerie } from '../composants-cours.js';
+import { accueillirLeRetour, ligneDExamen, ligneDeSerie } from '../composants-cours.js';
 import { useCours } from '../contexte-cours.js';
 import {
   apresUneFaute,
@@ -166,6 +172,7 @@ import { heuteEnCours, pointsMontres, pretestEnCours } from '../seances-en-cours
 import { formater, formatsDuCours } from '../textes-cours.js';
 import { AbsenceReglages } from './AbsenceReglages.js';
 import { CeQuiVient, EffortDuCours, useEtapeARattraper } from './CeQuiVient.js';
+import { CarteDeLHorizon, Horizon, type SuiviDeLHorizon } from './Horizon.js';
 import {
   demarrerPretest,
   type EtatDuPretest,
@@ -217,7 +224,18 @@ export interface EtatDeHeute {
   hautes?: Readonly<Record<string, QuestionDeCarte>>;
   /** La descente et ce qu'elle a compté (lot N2) ; absent tant que la séance n'en a ouvert aucune. */
   descente?: SuiviDeDescente;
+  /** La carte d'une notion proposée et les réponses données là (lot N4) ; absent tant qu'on n'en a touché aucune. */
+  horizon?: SuiviDeLHorizon;
 }
+
+/** Un seul tableau vide : les propositions ne se refont pas à chaque rendu. */
+const AUCUNE_NEUVE: readonly string[] = [];
+
+/** Et un seul tableau sans départ, hors d'un écran de fin. */
+const AUCUNE_NOTION: readonly UniteDeCarte[] = [];
+
+/** Une séance où aucune notion proposée n'a été touchée. */
+const SANS_HORIZON: SuiviDeLHorizon = { posee: null, reponses: 0 };
 
 /**
  * Un verdict est affiché sur la question de tête (M12-D3, M12-D5) : la tête est jugée et attend sa
@@ -436,7 +454,13 @@ export function Heute() {
   const parJour = useMemo(() => reponsesParJour(evenements), [evenements]);
   const reponduCeJour = parJour.get(aujourdhui) ?? 0;
   const [deja, setDeja] = useEtatDOnglet<number>('heute/deja', () => reponduCeJour);
-  if (courante.seance.faites === 0 && !verdictAffiche(courante) && deja !== reponduCeJour) {
+  if (
+    courante.seance.faites === 0 &&
+    !verdictAffiche(courante) &&
+    // Arrêtée sans réponse, elle compte elle-même celles d'une notion proposée (N4-D7).
+    courante.horizon === undefined &&
+    deja !== reponduCeJour
+  ) {
     setDeja(reponduCeJour);
   }
   // La pose des cartes de la séance : à part d'elle, tenue d'une série à la suivante, sans toucher
@@ -465,7 +489,9 @@ export function Heute() {
   const dUnAutreJour =
     !courante.cle.startsWith(`${aujourdhui}|`) &&
     !verdictAffiche(courante) &&
-    (courante.descente?.ouverte ?? null) === null;
+    (courante.descente?.ouverte ?? null) === null &&
+    // Ni la carte d'une notion proposée (N4-D7).
+    (courante.horizon?.posee ?? null) === null;
   if ((courante.cle !== cle && avantLePremierGeste) || dUnAutreJour) {
     etat = composer();
   }
@@ -482,7 +508,7 @@ export function Heute() {
   }
   if (etat !== courante) setCourante(etat);
 
-  const { seance, question, repondue, descente = SANS_DESCENTE } = etat;
+  const { seance, question, repondue, descente = SANS_DESCENTE, horizon = SANS_HORIZON } = etat;
   const tete = seance.file[0];
   /** La question d'un niveau haut que pose la tête ; absente pour une définition. */
   const haute = question?.genre === 'carte' ? question.haute : undefined;
@@ -555,6 +581,23 @@ export function Heute() {
       crans: { ...cransDesNotions([notion], etats), ...etat.crans },
       ...(decouverte ? { neuves: [...(etat.neuves ?? []), id] } : {}),
       descente: apresUneNotion(descente, id, juste, { unites: cours.unites, etats, ecartes }),
+    });
+  };
+  /**
+   * La réponse à une notion proposée : une réponse ordinaire, à part de la file, déjà vide (N4-D6).
+   * Manquée, elle peut ouvrir la descente, qui synchronisera à sa sortie.
+   */
+  const repondreALHorizon = (notion: UniteDeCarte, juste: boolean) => {
+    ranger(notion.id, juste, 'retournee');
+    const suivi = juste
+      ? descente
+      : apresUneFaute(descente, notion, { unites: cours.unites, etats, ecartes });
+    if (suivi.ouverte === null) finir(seance);
+    setCourante({
+      ...etat,
+      neuves: [...(etat.neuves ?? []), notion.id],
+      horizon: { posee: null, reponses: horizon.reponses + 1 },
+      ...(suivi === SANS_DESCENTE ? {} : { descente: suivi }),
     });
   };
   // Un geste de plus sur la question de tête, sans la juger.
@@ -643,7 +686,7 @@ export function Heute() {
   ).length;
   const compteARebours = ligneDExamen(joursAvantExamen(examen, aujourdhui), t);
   // La ligne du jour : les réponses de la descente y comptent, la file n'en sait rien (N2-D8).
-  const faites = deja + seance.faites + descente.reponses;
+  const faites = deja + seance.faites + descente.reponses + horizon.reponses;
   // Les jours de suite, comptés comme dans l'aperçu et la progression, jours libres compris : les
   // trois écrans de fin les disent sous leur titre (U2-D28). Le journal ne montre une réponse qu'une
   // fois rangée : celles que la séance vient de juger comptent déjà pour aujourd'hui.
@@ -680,6 +723,34 @@ export function Heute() {
       duJour: candidates.slice(0, quota),
     };
   }, [candidates, quota, deLaSeance, arretee]);
+
+  // Les notions voisines ne se proposent que là où une carte neuve peut venir, et où aucun planning ne
+  // règle l'ordre (N4-D4) ; une petite journée n'en propose pas. Le journal ne se relit pour elles que
+  // sur un écran de fin, une fois par état, la carte de l'une d'elles comprise (N4-D5).
+  const proposer =
+    (tete === undefined || question === null) &&
+    (seance.faites > 0 || arretee) &&
+    planning === undefined &&
+    !enRattrapage &&
+    !jourLibre &&
+    !courte;
+  const departs = useMemo(
+    () => (proposer ? pointsDeDepart(cours.unites, etats, evenements, aujourdhui) : AUCUNE_NOTION),
+    [proposer, cours, etats, evenements, aujourdhui],
+  );
+  // De retour d'une notion proposée, le focus va au titre, jamais à un bouton, et l'écran n'écoute pas
+  // un second toucher (N4-D9). Un détour par un autre onglet n'est pas un tel retour.
+  const revientDUneNotion = useRef(false);
+  if (horizon.posee !== null || (etat.horizon !== undefined && descente.ouverte !== null)) {
+    revientDUneNotion.current = true;
+  } else if (tete !== undefined) {
+    revientDUneNotion.current = false;
+  }
+  const accueillir = useCallback((titre: HTMLElement | null) => {
+    if (titre === null || !revientDUneNotion.current) return;
+    revientDUneNotion.current = false;
+    accueillirLeRetour(titre);
+  }, []);
 
   if (ecoute) {
     return <EcouteDeHeute posables={posables} fermer={() => setEcoute(false)} />;
@@ -723,6 +794,21 @@ export function Heute() {
           onReponse={repondreALaNotion}
         />
       </section>
+    );
+  }
+
+  if (horizon.posee !== null) {
+    const { posee } = horizon;
+    return (
+      <CarteDeLHorizon
+        key={posee.notion.id}
+        posee={posee}
+        onEtat={(carte) =>
+          setCourante({ ...etat, horizon: { ...horizon, posee: { ...posee, carte } } })
+        }
+        onReponse={repondreALHorizon}
+        revenir={() => setCourante({ ...etat, horizon: { ...horizon, posee: null } })}
+      />
     );
   }
 
@@ -770,6 +856,14 @@ export function Heute() {
           : posable;
       });
     const montees = notionsMontees(etat.crans ?? {}, etats);
+    const voisines = proposer && (
+      <Horizon
+        departs={departs}
+        neuves={etat.neuves ?? AUCUNE_NEUVE}
+        onChoix={(posee) => setCourante({ ...etat, horizon: { ...horizon, posee } })}
+      />
+    );
+    const titre = { tabIndex: -1, ref: accueillir };
     const niveauxMontes = montees > 0 && (
       <p class="muted">
         {montees === 1 ? t.niveau_montee_1 : formater(t.niveau_montee_n, { n: montees })}
@@ -782,7 +876,7 @@ export function Heute() {
         {versLEcoute && <div class="controls">{versLEcoute}</div>}
         {etat.arretee !== undefined ? (
           <div class="done">
-            <h2>{t.heute_arretee}</h2>
+            <h2 {...titre}>{t.heute_arretee}</h2>
             {joursDeSuite}
             {compteARebours}
             {decouvertes}
@@ -799,12 +893,13 @@ export function Heute() {
                 {t.heute_encore}
               </button>
             </div>
+            {voisines}
             <SuiteDeSeance plein={false} />
             {lienDesRebelles}
           </div>
         ) : seance.faites > 0 ? (
           <div class="done">
-            <h2>{t.heute_fin}</h2>
+            <h2 {...titre}>{t.heute_fin}</h2>
             {joursDeSuite}
             {compteARebours}
             {decouvertes}
@@ -822,12 +917,14 @@ export function Heute() {
                     {t.heute_encore}
                   </button>
                 </div>
+                {voisines}
                 <SuiteDeSeance plein={false} />
               </>
             ) : (
               finDePortion || (
                 <>
                   <p class="muted">{t.heute_fertig}</p>
+                  {voisines}
                   <SuiteDeSeance
                     plein={suitePleine}
                     sinon={<p class="muted">{t.heute_rien_suite}</p>}

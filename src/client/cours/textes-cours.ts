@@ -516,6 +516,10 @@ const de = {
   niveau_continuer: 'Weiter',
   niveau_touches: 'Leertaste = umdrehen',
   niveau_touches_points: 'Leertaste = ankreuzen · Enter = weiter',
+  // L'horizon (lot N4) : les notions voisines que propose la fin d'une séance.
+  horizon_titre: 'Verwandte neue Begriffe',
+  horizon_depuis: 'neben «{carte}» · {chapitre}',
+  horizon_retour: 'Zurück zum Ende der Runde',
   niveau_montee_1: '1 Begriff ist eine Stufe gestiegen.',
   niveau_montee_n: '{n} Begriffe sind eine Stufe gestiegen.',
 
@@ -1006,6 +1010,9 @@ const fr: Record<CleTexteCours, string> = {
   niveau_continuer: 'Continuer',
   niveau_touches: 'Espace = retourner',
   niveau_touches_points: 'Espace = cocher · Entrée = continuer',
+  horizon_titre: 'Des notions voisines à découvrir',
+  horizon_depuis: 'à côté de « {carte} » · {chapitre}',
+  horizon_retour: 'Revenir à la fin de la séance',
   niveau_montee_1: '1 notion est montée d’un cran.',
   niveau_montee_n: '{n} notions sont montées d’un cran.',
 

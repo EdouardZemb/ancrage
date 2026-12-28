@@ -89,6 +89,29 @@ export function chiffresDeLApercu(page: Page): Promise<string> {
 }
 
 /**
+ * Juge la carte retournée. Une définition en points (lot N6) se coche : tous ses indispensables pour
+ * « su », rien sinon. Une carte tirée au hasard est parfois l'une, parfois l'autre.
+ */
+export async function jugerLaCarteRetournee(
+  page: Page,
+  su: boolean,
+  t: (typeof TEXTES_COURS)['de' | 'fr'] = de,
+): Promise<void> {
+  const bouton = (nom: string) => page.getByRole('button', { name: nom, exact: true });
+  // `exact` : « Nicht gewusst » contient aussi « gewusst ».
+  const enBloc = bouton(su ? t.cartes_su : t.cartes_pas_su);
+  const enPoints = page.locator('.points .sorte');
+  await expect(enBloc.or(enPoints.first())).toBeVisible();
+  if (await enBloc.isVisible()) return enBloc.click();
+  // Le temps que la page, qui vient de montrer les points, écoute de nouveau (N6-D7).
+  await page.waitForTimeout(450);
+  if (su) {
+    for (const point of await enPoints.first().getByRole('checkbox').all()) await point.check();
+  }
+  await bouton(t.niveau_continuer).click();
+}
+
+/**
  * Répond « Gewusst » à `n` cartes de la série de Karteikarten : chaque carte est retournée, puis
  * jugée sue. La saisie (« Begriffe eintippen ») est décochée d'abord : une carte inverse se
  * retourne alors aussi, et la réponse ne dépend pas de la carte tirée. Chaque réponse est comptée
@@ -107,8 +130,7 @@ export async function repondreGewusst(
   const avant = (await faites()) ?? 0;
   for (let i = 1; i <= n; i++) {
     await page.getByRole('button', { name: t.cartes_retourner }).click();
-    // `exact` : « Nicht gewusst » contient aussi « gewusst ».
-    await page.getByRole('button', { name: t.cartes_su, exact: true }).click();
+    await jugerLaCarteRetournee(page, true, t);
     await expect.poll(faites, { message: 'cartes répondues dans la série' }).toBe(avant + i);
   }
 }
@@ -181,7 +203,7 @@ export async function repondreALaTete(
   const retourner = cours.getByRole('button', { name: t.cartes_retourner });
   if (await visible(retourner)) {
     await retourner.click();
-    await bouton(t.cartes_su).click();
+    await jugerLaCarteRetournee(page, true, t);
     return 'carte';
   }
   if (await visible(cours.getByLabel(t.cartes_saisie_etiquette))) {

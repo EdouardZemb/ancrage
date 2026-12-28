@@ -429,7 +429,15 @@ export function Heute() {
   const reussis = useRef(new Set<string>());
   const composer = (): EtatDeHeute => {
     reussis.current = new Set();
-    const composee = composerSeance(dues, etats, aujourdhui, { candidates, quota, melees }, hasard);
+    // Sans planning, une carte neuve vient après celles qu'elle emploie, quand il y a le choix (N4-D8).
+    const liens = planning === undefined ? cours.unites : undefined;
+    const composee = composerSeance(
+      dues,
+      etats,
+      aujourdhui,
+      { candidates, quota, melees, liens },
+      hasard,
+    );
     // Sans révision, `avecRevisions` n'est pas appelé : même séance, mêmes tirages (C-D11).
     const seance =
       revisions.length === 0 ? composee : avecRevisions(composee, revisions, etats, hasard, melees);

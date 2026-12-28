@@ -451,3 +451,66 @@ it('le_clavier_repond_a_la_carte', () => {
   touche('2');
   expect(contexte.enregistrer).toHaveBeenLastCalledWith(LEBER, true, 'retournee');
 });
+
+/** La séance d'un compte neuf, à `parSeance` cartes neuves par jour, dans ce chapitre ou tous. */
+function seanceDUnCompteNeuf(cours: CoursServi, parSeance = 3, chapitre = 'tous') {
+  const { etat } = poser({
+    cours,
+    evenements: [],
+    parSeance,
+    changer: (contexte) => {
+      const { cartes } = contexte.preferences;
+      contexte.preferences = { ...contexte.preferences, cartes: { ...cartes, chapitre } };
+    },
+  });
+  const { cle, seance } = etat();
+  const cartes = seance.file.map((p) => (p.genre === 'carte' ? p.unite.carte : undefined));
+  return { cle, cartes };
+}
+
+/** Sa file, par cartes. */
+function fileDUnCompteNeuf(cours: CoursServi): (string | undefined)[] {
+  const { cartes } = seanceDUnCompteNeuf(cours);
+  cleanup();
+  return cartes;
+}
+
+it('les_liens_ne_changent_pas_la_cle_de_la_seance', () => {
+  const sansLien = seanceDUnCompteNeuf(coursServiDeTest()).cle;
+  cleanup();
+  expect(seanceDUnCompteNeuf(coursALiens(LIENS)).cle).toBe(sansLien);
+});
+
+it('un_lien_vers_un_autre_chapitre_que_le_choisi_compte_aussi', () => {
+  // Du premier chapitre, seule « Milz » n'emploie rien ; les autres emploient une carte du second.
+  const { unites } = contexteDeTest({ cours: coursServiDeTest() }).cours;
+  const du = (module: string) => [
+    ...new Set(unites.filter((u) => u.module === module).map(({ carte }) => carte)),
+  ];
+  const [ailleurs] = du('mc000002');
+  if (ailleurs === undefined) throw new Error('le second chapitre est vide');
+  const liens = Object.fromEntries(
+    du('mc000001').flatMap((id) => (id === MILZ ? [] : [[id, [ailleurs]]])),
+  );
+  expect(seanceDUnCompteNeuf(coursALiens(liens), 1, 'mc000001').cartes).toEqual([MILZ]);
+});
+
+it('les_cartes_neuves_suivent_les_liens_sauf_dans_un_cours_a_planning', () => {
+  // Toutes les cartes emploient la même, jamais vue, sauf les trois dernières du cours.
+  const { unites } = contexteDeTest({ cours: coursServiDeTest() }).cours;
+  const cartes = [...new Set(unites.map(({ carte }) => carte))];
+  const libres = cartes.slice(-3);
+  const liens = Object.fromEntries(
+    cartes.filter((id) => !libres.includes(id)).map((id) => [id, [libres[0]]]),
+  );
+  const lie = fileDUnCompteNeuf(coursALiens(liens));
+  expect(lie).toHaveLength(3);
+  expect(lie.every((id) => libres.includes(id ?? ''))).toBe(true);
+
+  // Un planning choisit lui-même ses cartes : celle qui serait en tête en emploie une jamais vue.
+  const planning = { etapes: [{ titre: 'Woche 1', semaine: 1, modules: ['mc000001'] }] };
+  const auPlanning = (cours: CoursServi) => fileDUnCompteNeuf({ ...cours, planning });
+  const sansLien = auPlanning(coursServiDeTest());
+  expect(new Set(sansLien).size).toBeGreaterThan(1);
+  expect(auPlanning(coursALiens({ [sansLien[0] ?? '']: [libres[0] ?? ''] }))).toEqual(sansLien);
+});

@@ -6,6 +6,7 @@ import { type Evenement, estUneFauteHaute } from '../journal/evenement.js';
 import { jourDe } from '../journal/temps.js';
 import { type EtatUnite, estDue, etatDe, journalDesRevisions } from '../progression/etat.js';
 import { type ElementFerme, elementsTirables, GENRES_FERMES, idDeLElement } from './feuilles.js';
+import { lesPretesDAbord } from './horizon.js';
 import { tiersDe } from './journee.js';
 
 /*
@@ -31,6 +32,9 @@ export type Posable =
   | { genre: 'point'; id: string; schema: ModuleServiDe<'schema'>; rang: number }
   | { genre: 'exercice'; id: string; famille: FamilleExercices; exercice: Exercice }
   | { genre: 'fermee'; id: string; element: ElementFerme };
+
+/** Un sens d'une carte, parmi les posables. */
+type PosableCarte = Extract<Posable, { genre: 'carte' }>;
 
 /**
  * Tout ce qui peut se poser seul dans le cours, dans son ordre : les cartes, les mots qui ont au
@@ -73,8 +77,10 @@ export function duesDuJour(
 export function cartesNeuves(
   posables: readonly Posable[],
   etats: ReadonlyMap<string, EtatUnite>,
-): Posable[] {
-  return posables.filter((p) => p.genre === 'carte' && etatDe(etats, p.id).boite === 0);
+): PosableCarte[] {
+  return posables.filter(
+    (p): p is PosableCarte => p.genre === 'carte' && etatDe(etats, p.id).boite === 0,
+  );
 }
 
 /**
@@ -161,7 +167,9 @@ export function parEcheance(etats: ReadonlyMap<string, EtatUnite>) {
  *
  * Les cartes neuves `melees` passent avant (M25-D7) : un tiers de la série au plus, sept, tant que les
  * dues remplissent les autres places, davantage quand elles n'y suffisent plus. Elles se mêlent aux
- * dues ; les autres cartes neuves restent en fin de file.
+ * dues ; les autres cartes neuves restent en fin de file. Avec `liens`, les unités du cours, celles
+ * dont toutes les notions employées ont été vues y passent devant les autres (N4-D8) : ni le nombre de
+ * cartes neuves ni les tirages ne changent.
  */
 export function composerSeance(
   posables: readonly Posable[],
@@ -171,7 +179,9 @@ export function composerSeance(
     candidates,
     quota,
     melees = AUCUNE,
-  }: Pick<NeuvesDuJour, 'candidates' | 'quota'> & Partial<Pick<NeuvesDuJour, 'melees'>>,
+    liens,
+  }: Pick<NeuvesDuJour, 'candidates' | 'quota'> &
+    Partial<Pick<NeuvesDuJour, 'melees'>> & { liens?: readonly UniteDeCarte[] },
   hasard: Hasard,
 ): SeanceDuJour {
   const dues = melanger(duesDuJour(posables, etats, aujourdhui), hasard).sort(parEcheance(etats));
@@ -185,10 +195,14 @@ export function composerSeance(
     hasard,
   );
   const places = Math.max(0, Math.min(quota - deLEtape.length, TAILLE_DE_SEANCE - enTete.length));
-  const enFin = melanger(
+  const autres = melanger(
     neuves.filter(({ id }) => !melees.has(id)),
     hasard,
-  ).slice(0, places);
+  );
+  const enFin = (liens === undefined ? autres : lesPretesDAbord(autres, liens, etats)).slice(
+    0,
+    places,
+  );
   return { file: [...enTete, ...enFin], revenus: [], manques: [], faites: 0, justes: 0 };
 }
 

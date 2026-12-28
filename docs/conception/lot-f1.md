@@ -115,7 +115,8 @@ finale. À la demande d'Edouard, la session a fusionné elle-même chaque PR.
   ne déroule que les éléments jamais répondus (le journal, F1-D3), puisque le déroulé ne survit ni à
   « Zurück » ni au rechargement (F1-D10). « Neu beginnen » refait toute la fiche. Une fiche neuve
   garde « Bearbeiten » ; une fiche faite offre « Neu beginnen ». Une fiche entamée ou faite offre
-  aussi « Fehler wiederholen » quand elle a une erreur.
+  aussi « Fehler wiederholen » quand elle a une erreur. U3-D7 l'amende (`docs/conception/lot-u3.md`) :
+  tant que la page n'est pas rechargée, un déroulé quitté se retrouve tel quel.
 
 La revue finale a conclu « With fixes » : quatre points importants, aucun critique. Les arbitrages
 F1-R15 à F1-R18 en viennent, et ses corrections sont dans ancrage-donnees#104.

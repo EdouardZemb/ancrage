@@ -116,7 +116,7 @@ pourChaqueEcran((compteNeuf, ecran) => {
 
     await test.step('quitter rend la barre, l’onglet choisi en vue, et la reprise', async () => {
       // Deux touchers de suite, au même endroit : le second tombe là où le retour aux cours
-      // reparaît, et ne l'emprunte pas (U3-D3). Il ôte le focus au bouton de la reprise, comme
+      // reparaît, et ne l'emprunte pas (U3-D12). Il ôte le focus au bouton de la reprise, comme
       // tout toucher à côté : le focus se lit plus bas, après un « retour ».
       // La question qui vient de paraître écoute de nouveau, sans quoi le premier se perdrait aussi.
       await expect(corps).not.toHaveAttribute('data-cours-sourd', '');
@@ -142,7 +142,7 @@ pourChaqueEcran((compteNeuf, ecran) => {
       await sauter.scrollIntoViewIfNeeded();
       const { x, y } = await milieu(sauter);
       await page.mouse.click(x, y);
-      // L'examen qui s'ouvre n'écoute pas le doigt (U3-D3). Sa minuterie est à la page, qu'une
+      // L'examen qui s'ouvre n'écoute pas le doigt (U3-D12). Sa minuterie est à la page, qu'une
       // machine chargée retarde : le parcours attend que sa marque tombe, pas une durée.
       await expect(corps).toHaveAttribute('data-cours-sourd', '');
       await expect(corps).not.toHaveAttribute('data-cours-sourd', '');

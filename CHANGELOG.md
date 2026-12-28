@@ -23,8 +23,26 @@ Le lot N4 élargit depuis ce qu'on sait, dans un cours sans planning dont les ca
 - rien n'est gardé au-delà de la séance, ni proposition, ni refus (N4-D10).
 
 Le lot ne change ni le journal, ni l'API, ni le format des contenus. De l'« État » sort, sur le
-lot M25 : « tenir le rythme jusqu'à l'examen : un jour chargé garde une part aux cartes neuves de l'étape
-en cours ».
+lot U3 : « un examen et une fiche ouverts n'ont rien autour d'eux ».
+
+## Lot U3 — 2026-12-28
+
+Le lot U3 ne laisse à l'écran, pendant un examen blanc ou une fiche, que ce qui sert à répondre
+(ancrage#271, d'après EdouardZemb/ancrage-donnees#313). Ses décisions sont dans
+`docs/conception/lot-u3.md` :
+- un examen ouvert et une fiche ouverte sur ses étapes n'ont ni en-tête, ni barre d'onglets, ni
+  encart ; leur haut tient en une ligne (U3-D1, U3-D2) ;
+- un examen se quitte et se reprend, par le bouton ou par le « retour » du téléphone, sans rien
+  perdre (U3-D3, U3-D4) ;
+- avant de rendre un examen, ses questions se voient dans une liste, répondues ou à faire (U3-D5) ;
+- une fiche montre sa tâche d'abord, ses étapes dessous ; quittée en route, elle se rouvre à son
+  étape, tâche entamée comprise (U3-D6 à U3-D8) ;
+- un second toucher rapide ne répond pas à l'écran qui vient de s'ouvrir, et ne rend rien (U3-D12).
+
+Le lot ne change ni le journal, ni l'API, ni le format des contenus. De l'« État » sort, sur le
+lot M25 : « tenir le rythme jusqu'à l'examen : un jour chargé garde une part aux cartes neuves de
+l'étape en cours (`docs/conception/lot-m25.md`). Il est sur le staging, comme le lot U5
+(ancrage#286), pour la prochaine étiquette ».
 
 ## Lot M25 — 2026-12-28
 

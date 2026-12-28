@@ -32,15 +32,15 @@ export function resoudreDefinition(
   const points = pointsDeLaDefinition(definition);
   const formes = points.map(({ texte }) => canonique(texte));
   if (aDesDoublons(formes)) refuser('Points en double.');
-  const autresTextes = new Set(
-    [
-      recto,
-      verso,
-      ...points.flatMap(({ pourquoi }) => pourquoi ?? []),
-      ...questions.flatMap(lignesDeReponse),
-    ].map(canonique),
-  );
-  if (formes.some((forme) => autresTextes.has(forme))) {
+  const autresTextes = [
+    recto,
+    verso,
+    ...points.map(({ pourquoi }) => pourquoi),
+    ...questions.flatMap(lignesDeReponse),
+  ]
+    .filter((texte) => texte !== undefined)
+    .map(canonique);
+  if (formes.some((forme) => autresTextes.includes(forme))) {
     refuser('Un point répète un autre texte de sa carte.');
   }
   return definition;

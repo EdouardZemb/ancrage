@@ -25,7 +25,9 @@ repris l'en-tête : ancrage#264 (la ligne réduite) et ancrage#265 (le moment o�
 - **U1-D4. Un panneau de réglage ouvert le reste** quand son réglage change l'écran qui le porte : son
   état vit dans la mémoire de l'onglet. Le gestionnaire lit l'état du panneau, il ne l'inverse jamais.
 - **U1-D5. Dès qu'une question est à l'écran dans l'onglet affiché, l'en-tête du cours tient en une
-  ligne.** L'écran du cours le décide, sur un signal que pose l'onglet affiché (`useEnSeance`). Il se
+  ligne** (remplacée par U2-D1, `docs/conception/lot-u2.md` : il tient en une ligne partout, et le
+  signal `useEnSeance` a disparu). L'écran du cours le décide, sur un signal que pose l'onglet
+  affiché (`useEnSeance`). Il se
   réduit dès l'ouverture de l'onglet, pas à la première réponse : la page remontait alors de 156 px
   sous le doigt. La ligne garde le titre et la recherche, et reçoit le lien vers le compte ; l'en-tête de
   l'application s'efface. L'état calme de l'enregistrement (`synchroCalme` : tout est gardé, ou le sera

@@ -26,6 +26,7 @@ import {
   oubliDOngletSur,
   type PredicatsDeSeance,
   seanceDansLaMemoire,
+  seanceSousCleSur,
   useCours,
 } from '../contexte-cours.js';
 import { TEXTES_COURS } from '../textes-cours.js';
@@ -725,6 +726,7 @@ describe('Feuilles', () => {
       ...contexteDeTest({ cours: coursServiDeTest() }),
       useEtatDOnglet: contexte.useEtatDOnglet,
       oublierEtatDOnglet: contexte.oublierEtatDOnglet,
+      seanceSousCle: contexte.seanceSousCle,
     };
     rendreDansUnCoursVivant(<Feuilles />, sansUnit2);
 
@@ -841,6 +843,7 @@ describe('Feuilles', () => {
       ...base,
       useEtatDOnglet: etatDOngletSur(memoire, predicats),
       oublierEtatDOnglet: oubliDOngletSur(memoire, predicats),
+      seanceSousCle: seanceSousCleSur(memoire, predicats),
     };
     return { contexte, seance: () => seanceDansLaMemoire(memoire, predicats) };
   }
@@ -1527,6 +1530,95 @@ describe('Feuilles', () => {
     expect(hasard).toHaveBeenCalledTimes(tirages);
   });
 
+  it('une_tache_entamee_quittee_depuis_le_bilan_se_retrouve_a_son_etape', () => {
+    // Un terme posé, sans « Prüfen », puis « Ende » : la flèche du bilan ne le perd pas.
+    const { contexte, seance } = avecSeance(
+      contexteDeTest({ cours: coursAvecUneTache(APPARIEMENT), saisies: FICHES_RENDUES }),
+    );
+    rendreDansUnCoursVivant(<Feuilles />, contexte);
+    ouvrirLaUnit2();
+    fireEvent.click(screen.getByRole('button', { name: 'Milz' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Filtert das Blut' }));
+    const tache = document.querySelector('.tache')?.innerHTML;
+    versLaFin();
+
+    quitterLaFiche();
+    expect(seance()).toBe('journalisee');
+    ouvrirLaUnit2(t.feuilles_weitermachen);
+
+    expect(progression()).toBe('Schritt 1 von 1');
+    expect(document.querySelector('.tache')?.innerHTML).toBe(tache);
+  });
+
+  it('la_reprise_garde_l_etape_quittee_et_depuis_le_bilan_va_a_la_premiere_ouverte', () => {
+    rendreDansUnCoursVivant(<Feuilles />, contexteDe());
+    ouvrirLaUnit2();
+    choisir(TACHY, 'schnell');
+    fireEvent.click(suivant());
+    quitterLaFiche();
+    ouvrirLaUnit2(t.feuilles_weitermachen);
+    // L'étape quittée, bien que la première soit encore ouverte.
+    expect(progression()).toBe('Schritt 2 von 2');
+    cleanup();
+
+    // Les deux tâches dans l'autre ordre : la première faite, la seconde entamée, puis le bilan.
+    const inverse = { ...UNIT_2, parties: [...UNIT_2.parties].reverse() };
+    const cours = coursServiDeTest();
+    rendreDansUnCoursVivant(
+      <Feuilles />,
+      contexteDeTest({
+        cours: { ...cours, modules: [...cours.modules, inverse] },
+        saisies: FICHES_RENDUES,
+      }),
+    );
+    ouvrirLaUnit2();
+    choisir(HARN, 'Niere');
+    fireEvent.click(suivant());
+    choisir(TACHY, 'schnell');
+    versLaFin();
+    quitterLaFiche();
+    ouvrirLaUnit2(t.feuilles_weitermachen);
+    expect(progression()).toBe('Schritt 2 von 2');
+    expect(enAttente(BRADY)).toBe(true);
+  });
+
+  it('un_deroule_ouvert_puis_quitte_sans_rien_y_faire_ne_dit_pas_la_fiche_commencee', () => {
+    const { contexte } = contexteAvecSeance();
+    rendreDansUnCoursVivant(<Feuilles />, contexte);
+    ouvrirLaUnit2();
+    fireEvent.click(suivant());
+    quitterLaFiche();
+    expect(score(lignes()[0])).toBe('0/3 richtig');
+    expect(noms(lignes()[0])).toEqual([t.feuilles_bearbeiten]);
+    cleanup();
+
+    // Faite, « Neu beginnen » touché par erreur : sa ligne ouvre encore son résultat.
+    const faite = contexteAvecSeance(['fb000021', true], ['fb000022', true], ['fb000023', true]);
+    rendreDansUnCoursVivant(<Feuilles />, faite.contexte);
+    ouvrirLaUnit2(t.feuilles_neu_beginnen);
+    quitterLaFiche();
+    expect(noms(lignes()[0])[0]).toBe(t.feuilles_ergebnis);
+    expect(score(lignes()[0])).toBe('3/3 richtig');
+  });
+
+  it('un_deroule_des_fautes_se_garde_et_se_reprend_comme_les_autres', () => {
+    const { contexte } = contexteAvecSeance(
+      ['fb000021', false],
+      ['fb000022', false],
+      ['fb000023', true],
+    );
+    rendreDansUnCoursVivant(<Feuilles />, contexte);
+    ouvrirLaUnit2(t.feuilles_fehler);
+    choisir(TACHY, 'schnell');
+    quitterLaFiche();
+    ouvrirLaUnit2(t.feuilles_weitermachen);
+
+    // La même tâche, seule, tachy- répondu : et non une reprise du journal, où rien n'est ouvert.
+    expect(progression()).toBe('Schritt 1 von 1');
+    expect(optionsDe(TACHY).every((x) => x.disabled)).toBe(true);
+    expect(enAttente(BRADY)).toBe(true);
+  });
+
   it('une_fiche_faite_dont_le_deroule_est_garde_se_reprend_par_sa_ligne', () => {
     // Toute répondue, une faute : sa ligne ouvre son résultat, tant qu'aucun déroulé n'est gardé.
     rendreDansUnCoursVivant(
@@ -1689,20 +1781,22 @@ describe('Feuilles', () => {
     expect(bouton(lignes()[0], t.feuilles_weitermachen)).toBeNull();
   });
 
-  it('un_deroule_quitte_depuis_son_bilan_ne_se_garde_pas', () => {
+  it('un_deroule_quitte_depuis_son_bilan_sans_tache_entamee_ne_se_garde_pas', () => {
     const { contexte, seance } = contexteAvecSeance();
     rendreDansUnCoursVivant(<Feuilles />, contexte);
     ouvrirLaUnit2();
     choisir(TACHY, 'schnell');
+    choisir(BRADY, 'langsam');
     versLaFin();
 
-    // Par le bouton du haut comme par le bouton plein : le bilan clôt le déroulé.
+    // La première tâche jugée, la seconde intacte : le journal a tout, le bilan clôt le déroulé.
     quitterLaFiche();
     expect(seance()).toBeNull();
     ouvrirLaUnit2(t.feuilles_weitermachen);
 
-    expect(screen.queryByRole('group', { name: TACHY })).toBeNull();
-    expect(progression()).toBe('Schritt 1 von 2');
+    // Un déroulé neuf, du seul élément sans réponse.
+    expect(progression()).toBe('Schritt 1 von 1');
+    expect(consigne()).toBe('Wählen Sie das Organ.');
   });
 
   it('apres_un_detour_un_deroule_ouvert_l_est_encore_un_deroule_quitte_rend_la_liste', () => {

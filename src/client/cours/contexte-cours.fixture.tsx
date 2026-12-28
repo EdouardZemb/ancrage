@@ -29,6 +29,8 @@ import {
   ContexteDuCours,
   etatDOngletSur,
   oubliDOngletSur,
+  type PredicatsDeSeance,
+  seanceSousCleSur,
 } from './contexte-cours.js';
 import { rejeuDuCours } from './ordonnanceur-du-cours.js';
 import { preferencesParDefaut } from './preferences.js';
@@ -65,7 +67,8 @@ export function contexteDeTest(
   const aujourdhui = options.aujourdhui ?? AUJOURDHUI_DE_TEST;
   const tenu = etatTenu(evenements, rejeuDuCours(cours));
   const memoire = options.memoire ?? new Map<string, unknown>();
-  const oublier = oubliDOngletSur(memoire);
+  const predicats: PredicatsDeSeance = new Map();
+  const oublier = oubliDOngletSur(memoire, predicats);
   return {
     cours,
     // Les libellés dans la langue du cours, comme `EcranCours` (décision 3).
@@ -100,8 +103,9 @@ export function contexteDeTest(
       signaler: vi.fn(async () => true),
     },
     lireSon: vi.fn(async () => undefined),
-    useEtatDOnglet: etatDOngletSur(memoire),
+    useEtatDOnglet: etatDOngletSur(memoire, predicats),
     oublierEtatDOnglet: vi.fn(oublier),
+    seanceSousCle: seanceSousCleSur(memoire, predicats),
     encartOuvert: false,
     // Ce qui défait la déclaration est un espion à lui, lu dans les résultats du premier.
     sansRienAutour: vi.fn(() => vi.fn()),

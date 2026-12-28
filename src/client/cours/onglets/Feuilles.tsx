@@ -15,18 +15,20 @@
  * fiche à remplir qui n'est pas rendue (U2-D5).
  *
  * Une tâche rend chaque élément dès qu'il est jugé (R17, voir `feuilles/tache.ts`) : l'onglet
- * l'enregistre aussitôt, un événement par élément (ADR-0004), si bien que « Zurück », un rechargement
+ * l'enregistre aussitôt, un événement par élément (ADR-0004), si bien que « ← », un rechargement
  * ou une application fermée ne perdent aucune réponse vue. On va d'une tâche à l'autre dans l'ordre
  * que l'on veut (`feuilles/Etapes.tsx`), finie ou non ; le focus va à la consigne de la tâche ouverte,
  * qu'un lecteur d'écran lit. Un bilan clôt le déroulé, et nomme les étapes encore ouvertes.
  *
  * Le déroulé vit dans la mémoire des onglets, sans préférence stockée (F1-D10) : un changement
  * d'onglet le retrouve à la même tâche. Le quitter, par « ← » ou par « retour », le garde de même
- * tant qu'il lui reste une réponse à recevoir (U3-D7) : la liste revient, la ligne de sa fiche le
- * dit (« angefangen ») et le rouvre à son étape, tâche entamée comprise, quel que soit l'état de la
- * fiche. « Neu beginnen », « Fehler », la vue du résultat et une autre fiche l'oublient ; quitté
- * depuis son bilan, ou tout répondu, il est oublié aussi. Un rechargement l'oublie, et la reprise
- * se lit alors dans le journal (« Weitermachen »). Ses éléments sont figés à son départ.
+ * s'il a commencé et qu'il lui reste une réponse à recevoir (U3-D7) : la liste revient, la ligne de
+ * sa fiche le dit (« angefangen ») et le rouvre à son étape, tâche entamée comprise, quel que soit
+ * l'état de la fiche. Quitté depuis son bilan, il n'est gardé que pour une tâche entamée et pas
+ * jugée, et se rouvre à sa première étape ouverte. Intact ou tout répondu, il est oublié ; « Neu
+ * beginnen », « Fehler », la vue du résultat et une autre fiche l'oublient aussi. Un rechargement
+ * l'oublie, et la reprise se lit alors dans le journal (« Weitermachen »). Ses éléments sont figés à
+ * son départ.
  * Une fiche en cours est une séance (2a-D3) : une réponse donnée et une tâche qui reste, ou la
  * tâche entamée et pas finie (2b-D5, `useEtatDesElements`). Chaque tâche garde son état jusqu'à la
  * sortie de la fiche ; au bilan, la séance prend fin si rien n'attend « Prüfen ».
@@ -185,19 +187,28 @@ function tachesDuDeroule(feuille: Feuille, deroule: Deroule) {
 }
 
 /**
- * Le déroulé a encore de quoi être repris : il est sur une étape, et un de ses éléments attend sa
- * réponse. Sur son bilan, ou tout répondu, le quitter l'oublie, comme avant le lot U3.
+ * L'étape où reprendre un déroulé qu'on quitte : la sienne, ou depuis son bilan la première encore
+ * ouverte. `undefined` si tous ses éléments ont leur réponse : il n'y a rien à reprendre.
  */
-function aReprendre(feuille: Feuille, deroule: Deroule): boolean {
-  return (
-    deroule.rang < tachesDuDeroule(feuille, deroule).length &&
-    deroule.elements.some((id) => !Object.hasOwn(deroule.resultats, id))
+function rangAReprendre(feuille: Feuille, deroule: Deroule): number | undefined {
+  const taches = tachesDuDeroule(feuille, deroule);
+  const ouverte = taches.findIndex(({ tache }) =>
+    idsDeTache(tache).some((id) => !Object.hasOwn(deroule.resultats, id)),
   );
+  if (ouverte === -1) return undefined;
+  return deroule.rang < taches.length ? deroule.rang : ouverte;
 }
 
 export function Feuilles() {
-  const { cours, evenements, saisies, rendreLaFiche, useEtatDOnglet, oublierEtatDOnglet } =
-    useCours();
+  const {
+    cours,
+    evenements,
+    saisies,
+    rendreLaFiche,
+    useEtatDOnglet,
+    oublierEtatDOnglet,
+    seanceSousCle,
+  } = useCours();
   const [deroule, setDeroule] = useEtatDOnglet<Deroule | null>(
     CLE_FEUILLES,
     () => null,
@@ -284,11 +295,15 @@ export function Feuilles() {
         setRemplie(null);
         return;
       }
-      // Un déroulé qui a de quoi être repris reste dans la mémoire de l'onglet, ses tâches aussi.
-      if (vue === undefined && deroule !== null && deroulee && aReprendre(deroulee, deroule)) {
-        setVueQuittee(null);
-        setDeroule({ ...deroule, quitte: true });
-        return;
+      // Un déroulé en cours qui a de quoi être repris reste en mémoire, ses tâches aussi. Intact, il
+      // est oublié : l'ouvrir pour voir ne dit pas la fiche commencée.
+      if (vue === undefined && deroule !== null && deroulee && seanceSousCle(CLE_FEUILLES)) {
+        const rang = rangAReprendre(deroulee, deroule);
+        if (rang !== undefined) {
+          setVueQuittee(null);
+          setDeroule({ ...deroule, rang, quitte: true });
+          return;
+        }
       }
       ouvrir(null);
       if (vue !== undefined) setVueQuittee(vue.id);

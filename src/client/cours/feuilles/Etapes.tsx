@@ -156,7 +156,7 @@ export function EtapesQuiRestent(props: {
 /**
  * La consigne d'une étape prend le focus quand on y vient par la navigation : un lecteur d'écran la
  * lit. La page remonte tout en haut, et non au plus juste comme le ferait le focus : le premier
- * champ de l'étape est dans le premier écran (U3-D8). À l'ouverture de la fiche, rien ne bouge.
+ * champ de l'étape est dans le premier écran (U3-D8). À l'ouverture de la fiche, le focus ne bouge pas.
  */
 export function useConsigneALire(aller: (rang: number) => void) {
   const consigne = useRef<HTMLParagraphElement>(null);

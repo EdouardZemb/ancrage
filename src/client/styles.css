@@ -396,6 +396,12 @@ section > button.principal,
   font-weight: 600;
 }
 
+/* Un lien n'a pas de `:disabled` : privé de son adresse, il pâlit comme un bouton inactif. */
+.menu a[aria-disabled="true"] {
+  opacity: 0.4;
+  cursor: default;
+}
+
 .liste,
 .sous-liste {
   margin: 0 0 1rem;

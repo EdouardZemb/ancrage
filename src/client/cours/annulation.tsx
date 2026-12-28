@@ -57,12 +57,13 @@ function retenirLesGestes(ecran: Element | null): () => void {
 /**
  * Le bouton qui annule la réponse de `offre`, ou `null` sans offre. `rendre` remet l'écran d'avant,
  * une fois l'annulation rangée, si l'offre tient encore. La carte revenue prend le focus, et non le
- * bouton qui la jugerait ; la page n'écoute pas un second toucher (U4-D9).
+ * bouton qui la jugerait ; la page n'écoute pas un second toucher (U4-D9). `enCours` dit si une
+ * annulation se range : l'écran verrouillé et le casque, que rien ne retient ici, s'y tiennent.
  */
-export function useAnnulation<O extends OffreDAnnuler<unknown>>(
+export function useAnnulation<O extends { rangee: Promise<boolean> }>(
   offre: O | undefined,
   rendre: (offre: O) => void,
-): ComponentChild {
+): { bouton: ComponentChild; enCours(): boolean } {
   const { t, annuler } = useCours();
   const courante = useRef(offre);
   courante.current = offre;
@@ -84,20 +85,21 @@ export function useAnnulation<O extends OffreDAnnuler<unknown>>(
   useLayoutEffect(() => {
     if (!revient.current) return;
     revient.current = false;
-    const carte = document.querySelector<HTMLElement>('.bloc-question .card');
+    assourdirLeCours();
+    const carte = document.querySelector<HTMLElement>('section .card');
     if (carte === null) return;
     if (!carte.hasAttribute('tabindex')) carte.tabIndex = -1;
     carte.focus({ preventScroll: true });
-    assourdirLeCours();
   });
-  if (offre === undefined) return null;
-  return (
+  const enCours = () => retenue.current !== null;
+  if (offre === undefined) return { bouton: null, enCours };
+  const bouton = (
     <button
       type="button"
       class="linkbtn annuler"
       aria-label={t.annuler_nom}
       onClick={(e) => {
-        if (retenue.current !== null) return;
+        if (enCours()) return;
         retenue.current = retenirLesGestes(e.currentTarget.closest('section'));
         void annuler(offre.rangee).then((faite) => {
           lever();
@@ -110,4 +112,5 @@ export function useAnnulation<O extends OffreDAnnuler<unknown>>(
       {t.annuler}
     </button>
   );
+  return { bouton, enCours };
 }

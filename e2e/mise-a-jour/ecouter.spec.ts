@@ -1,7 +1,8 @@
 /*
  * « Anhören » (lot E1), de bout en bout : sur le cours d'exemple, un compte neuf répond à une carte,
  * puis l'écoute, réseau coupé dès que le son est chargé. Le son est vrai : le navigateur le lit, et
- * les boutons s'y placent. La carte jugée compte, et part au retour du réseau.
+ * les boutons s'y placent. La carte jugée s'annule depuis l'écran de fin, qui rouvre l'écoute en pause à sa
+ * réponse (U4-D11) ; jugée de nouveau, elle compte, et tout part au retour du réseau.
  *
  * Il tourne avec les tests des deux versions, pour son compte neuf (`compte-neuf.ts`).
  */
@@ -10,6 +11,7 @@ import { formater, TEXTES_COURS } from '../../src/client/cours/textes-cours.js';
 import { compteDeHeute, repondreALaTete } from '../aide-cours.js';
 import { test } from '../aide-csp.js';
 import { retourDuReseau } from '../aide-hors-ligne.js';
+import { sansDefilementHorizontal } from '../aide-mise-en-page.js';
 import type { VersionServie } from './aide-versions.js';
 import { compteNeufSurHeute } from './compte-neuf.js';
 
@@ -68,14 +70,64 @@ test('une_carte_vue_s_ecoute_et_se_juge_sans_reseau', async ({ page, context }) 
     await expect(page.getByText(formater(t.ecoute_bilan, { su: 1, revoir: 0 }))).toBeVisible();
   });
 
-  await test.step('4. la réponse part au retour du réseau', async () => {
+  await test.step('4. le verdict annulé, l’écoute se rouvre en pause à la réponse', async () => {
+    await bouton(t.annuler_nom).tap();
+    await expect(page.locator('.card .back')).toBeVisible();
+    await expect(page.locator('.card')).toBeFocused();
+    await expect.poll(position).toBeGreaterThan(5);
+    const [arrete, la] = [
+      await audio.evaluate((son: HTMLAudioElement) => son.paused),
+      await position(),
+    ];
+    expect(arrete).toBe(true);
+    // Le son, relancé, part de là.
+    await audio.evaluate((son: HTMLAudioElement) => son.play());
+    await expect.poll(position).toBeGreaterThan(la + 0.2);
+    await bouton(t.cartes_pas_su).tap();
+    await expect(page.getByText(formater(t.ecoute_bilan, { su: 0, revoir: 1 }))).toBeVisible();
+  });
+
+  await test.step('5. les réponses partent au retour du réseau, l’annulation entre elles', async () => {
     const envoi = page.waitForRequest(
       (requete) => requete.method() === 'POST' && requete.url().endsWith('/journal'),
     );
     await retourDuReseau(page);
     const { evenements } = (await envoi).postDataJSON() as {
-      evenements: { resultat?: { mode?: string } }[];
+      evenements: { type: string; resultat?: { mode?: string; juste?: boolean } }[];
     };
-    expect(evenements.at(-1)?.resultat?.mode).toBe('ecoutee');
+    expect(evenements.slice(-3).map(({ type }) => type)).toEqual([
+      'reponse',
+      'annulation',
+      'reponse',
+    ]);
+    expect(evenements.at(-1)?.resultat).toMatchObject({ mode: 'ecoutee', juste: false });
   });
+});
+
+test('le_bouton_d_annuler_tient_dans_la_ligne_de_l_ecoute', async ({ page }) => {
+  serveur = await compteNeufSurHeute(page, test.info().outputPath('ancrage.sqlite'));
+  const bouton = (nom: string) => page.getByRole('button', { name: nom, exact: true });
+  // Trois cartes vues : la première jugée à l'écoute, il en reste à écouter.
+  for (let i = 0; i < 3; i++) await repondreALaTete(page);
+  await bouton(t.ecoute_ouvrir).click();
+  await bouton(formater(t.ecoute_minuten, { n: 5 })).click();
+  await expect(page.getByText(t.ecoute_offline)).toBeVisible();
+  const carte = page.locator('.cours .card');
+  const hauts: number[] = [];
+  const hautDeLaCarte = async () => (await carte.boundingBox())?.y ?? Number.NaN;
+  const LARGEURS = [320, 360, 412];
+  for (const width of LARGEURS) {
+    await page.setViewportSize({ width, height: 640 });
+    hauts.push(await hautDeLaCarte());
+  }
+  await bouton(t.ecoute_reponse).click();
+  await bouton(t.cartes_su).click();
+  for (const [i, width] of LARGEURS.entries()) {
+    await page.setViewportSize({ width, height: 640 });
+    const boite = await bouton(t.annuler_nom).boundingBox();
+    expect(boite?.height, `hauteur à ${width} px`).toBeGreaterThanOrEqual(44);
+    await sansDefilementHorizontal(page);
+    await page.screenshot({ path: test.info().outputPath(`ecoute-${width}.png`) });
+    expect(Math.abs((await hautDeLaCarte()) - hauts[i]), `descente à ${width} px`).toBeLessThan(1);
+  }
 });

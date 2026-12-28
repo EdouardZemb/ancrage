@@ -1846,6 +1846,15 @@ p.muted > .linkbtn {
   margin: -0.625rem 0;
 }
 
+/* À l'écoute, « Beenden » garde sa place : c'est le compte des cartes qui se coupe. */
+.ligne-d-ecoute {
+  flex-wrap: nowrap;
+}
+
+.ligne-d-ecoute > .small-btn {
+  flex: none;
+}
+
 @media (max-width: 600px) {
   .compteurs {
     flex-grow: 1;

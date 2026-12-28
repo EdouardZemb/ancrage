@@ -2,7 +2,7 @@
  * Ce que font les deux boutons pendant l'écoute (lot E1, E1-D7), ceux de l'écran verrouillé comme ceux
  * de la page. Pendant la question, « suivant » donne la réponse et « précédent » répète la question.
  * Après la réponse, ils la jugent, et la carte suivante commence. Sans appui, la carte passe et rien
- * n'est jugé.
+ * n'est jugé. L'écran de la page, lui seul, retire le dernier verdict (U4-D11).
  */
 import type { Repere } from './montage.js';
 
@@ -57,7 +57,7 @@ export function appuyer(
   const { debut, reponse: debutDeLaReponse, fin } = reperes[rang];
   const juger = (jugee: number, vers: number): Geste => {
     const juste = bouton === 'suivant';
-    // Une carte ne se juge qu'une fois : le journal n'efface rien.
+    // Une carte ne se juge qu'une fois : seule l'annulation retire son verdict.
     if (ecoute.verdicts.has(jugee)) return { ecoute: { ...ecoute, touchee: rang }, vers };
     return {
       ecoute: { verdicts: new Map(ecoute.verdicts).set(jugee, juste), touchee: rang },
@@ -74,4 +74,18 @@ export function appuyer(
     ecoute: { ...ecoute, touchee: rang },
     vers: bouton === 'suivant' ? debutDeLaReponse : debut,
   };
+}
+
+/**
+ * Le verdict de la carte `rang` retiré : le son revient à sa réponse, et l'appui qui suit la juge de
+ * nouveau (U4-D11).
+ */
+export function retirerLeVerdict(
+  reperes: readonly Repere[],
+  rang: number,
+  ecoute: Ecoute,
+): Omit<Geste, 'jugee'> {
+  const verdicts = new Map(ecoute.verdicts);
+  verdicts.delete(rang);
+  return { ecoute: { verdicts, touchee: rang }, vers: reperes[rang].reponse };
 }

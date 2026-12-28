@@ -603,7 +603,7 @@ export function Heute() {
     else reussis.current.delete(id);
     return { rangee, avant: sansOffre(etat), id, reussi, repondus, retournees };
   };
-  const annuler = useAnnulation(etat.annulable, (offre) => {
+  const { bouton: annuler } = useAnnulation(etat.annulable, (offre) => {
     if (offre.reussi) reussis.current.add(offre.id);
     else reussis.current.delete(offre.id);
     setRepondus(offre.repondus);

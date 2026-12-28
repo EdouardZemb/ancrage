@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { appuyer, ECOUTE_NEUVE, ouEnEst } from './gestes.js';
+import { appuyer, ECOUTE_NEUVE, ouEnEst, retirerLeVerdict } from './gestes.js';
 
 const REPERES = [
   { debut: 0, reponse: 7, fin: 12 },
@@ -81,4 +81,25 @@ it('une_carte_ne_se_juge_qu_une_fois', () => {
   expect(second.ecoute.touchee).toBe(0);
   expect(premier.ecoute.touchee).toBe(0);
   expect(ECOUTE_NEUVE.verdicts.size).toBe(0);
+});
+
+it('un_verdict_retire_ramene_a_la_reponse_et_la_carte_se_juge_de_nouveau', () => {
+  const premier = appuyer(REPERES, 8, 'suivant', ECOUTE_NEUVE);
+  const second = appuyer(REPERES, 21, 'precedent', premier.ecoute);
+  const retire = retirerLeVerdict(REPERES, 1, second.ecoute);
+  expect(retire.vers).toBe(20);
+  expect([...retire.ecoute.verdicts]).toEqual([[0, true]]);
+  // L'écoute d'avant n'a pas bougé.
+  expect(second.ecoute.verdicts.size).toBe(2);
+
+  const rejuge = appuyer(REPERES, retire.vers, 'suivant', retire.ecoute);
+  expect(rejuge).toMatchObject({ vers: 25, jugee: { rang: 1, juste: true } });
+});
+
+it('le_verdict_retire_laisse_passer_la_carte_et_un_appui_tardif_la_juge_encore', () => {
+  const juge = appuyer(REPERES, 8, 'suivant', ECOUTE_NEUVE);
+  const { ecoute } = retirerLeVerdict(REPERES, 0, juge.ecoute);
+  expect(ecoute.touchee).toBe(0);
+  // La carte suivante vient de commencer d'elle-même.
+  expect(appuyer(REPERES, 12.5, 'precedent', ecoute).jugee).toEqual({ rang: 0, juste: false });
 });

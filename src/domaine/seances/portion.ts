@@ -9,7 +9,13 @@ import type { Memoires, Ordonnanceur } from '../progression/ordonnanceur.js';
 import { type SensChoisi, unitesDuChoix } from './cartes.js';
 import { decouvertesLe, duesDuJour, type Posable, parEcheance, TAILLE_DE_SEANCE } from './heute.js';
 import { gardeUnePart, journeeDuMatin, type Taille } from './journee.js';
-import { neuvesDuBut, type RythmeChoisi, rythmeDeLEtape, unitesDeLEtape } from './neuves.js';
+import {
+  neuvesDuBut,
+  partageParEtape,
+  type RythmeChoisi,
+  rythmeDeLEtape,
+  unitesDeLEtape,
+} from './neuves.js';
 import { rythmeDuJour } from './rythme.js';
 import { etapeEnCours, finDeLEtape, type PlanningDuJour } from './semestre.js';
 
@@ -253,7 +259,8 @@ export interface Prevision {
   /**
    * Dans combien de jours le retard est rattrapé (M20-D5) : le premier jour, libre exclu, qui contient
    * tout ce qui est dû, les révisions `attendues` comprises. `undefined` si ce jour est à plus de
-   * `RATTRAPAGE_MAX` jours.
+   * `RATTRAPAGE_MAX` jours. Là où une part se garde, 0 si rien n'attend ce soir : un temps choisi plus
+   * court que l'habitude ne fait jamais tenir un jour habituel, et inventerait un retard.
    */
   rattrapage: number | undefined;
 }
@@ -291,9 +298,10 @@ export function prevision(
   const estNeuve = ({ id }: { id: string }) => etatDe(etats, id).boite === 0 && !prises.has(id);
   // Le planning ouvre ses modules sans égard au chapitre choisi (B-D2).
   const unites = unitesDuChoix(cours, lu === undefined ? choix.chapitre : 'tous', choix.sens);
+  const planning = lu && { lu, partageDu: partageParEtape(unites, lu) };
   const nouvelles = (jour: string, place: number, gardees?: number) => {
-    if (lu !== undefined) {
-      return neuvesDuBut(unites, estNeuve, () => 0, jour, lu, {
+    if (planning !== undefined) {
+      return neuvesDuBut(planning.partageDu(jour), estNeuve, () => 0, jour, planning.lu, {
         but,
         place,
         plafond: parSeance,
@@ -322,7 +330,8 @@ export function prevision(
 
   const jours: JourAVenir[] = [];
   let manquent = 0;
-  let rattrapage: number | undefined;
+  // Rien n'attendra ce soir : il n'y a pas de retard, et les jours à venir n'ont que ce qui est connu.
+  let rattrapage: number | undefined = taille.garde && pour.reste === 0 ? 0 : undefined;
   let reste = pour.reste;
   const dernier = Math.max(JOURS_MONTRES, joursEntre(aujourdhui, fin));
   for (let n = 1; n <= dernier || (rattrapage === undefined && n <= RATTRAPAGE_MAX); n++) {
@@ -331,7 +340,10 @@ export function prevision(
     if (jour === fin && aVoir) manquent = aVoir.filter(estNeuve).length;
     const { connues, attendues, libre } = arriveesDu(n);
     // Le partage de ce jour-là, selon ce qui y sera dû.
-    const rythme = lu === undefined ? 0 : rythmeDeLEtape(unites, estNeuve, jour, lu, joursLibres);
+    const rythme =
+      planning === undefined
+        ? 0
+        : rythmeDeLEtape(planning.partageDu(jour), estNeuve, jour, planning.lu, joursLibres);
     const partage = (dues: number) => journeeDuMatin(dues, rythme, taille);
     const auPlus = reste + attendues;
     if (rattrapage === undefined && n <= RATTRAPAGE_MAX && !libre) {

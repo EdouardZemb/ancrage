@@ -80,8 +80,9 @@ export function usePortionDuCours(): PortionDuCours {
   const { portion, gardees } = useMemo(() => {
     const unites = unitesDuChoix(cours, 'tous', sens);
     const neuveCeMatin = ({ id }: { id: string }) => etatDe(matin.etats, id).boite === 0;
+    const partage = lu && unitesDeLEtape(unites, lu, aujourdhui);
     const rythme =
-      lu === undefined ? 0 : rythmeDeLEtape(unites, neuveCeMatin, aujourdhui, lu, joursLibres);
+      lu && partage ? rythmeDeLEtape(partage, neuveCeMatin, aujourdhui, lu, joursLibres) : 0;
     const journee = journeeDuMatin(matin.dues.length, rythme, taille);
     const journal = { evenements, aujourdhui };
     const entiere = portionDuJour(matin, journal, journee.revisions, memoires);
@@ -91,12 +92,11 @@ export function usePortionDuCours(): PortionDuCours {
       const petite = portionDuJour({ ...matin, dues: siennes }, journal, TAILLE_DE_SEANCE);
       return { portion: petite ?? entiere, gardees: 0 };
     }
-    if (entiere === undefined || lu === undefined || journee.gardees === 0) {
+    if (entiere === undefined || partage === undefined || journee.gardees === 0) {
       return { portion: entiere, gardees: 0 };
     }
     // Les cartes de l'étape vues pour la première fois aujourd'hui sont de la journée, elles aussi.
-    const { deLEtape } = unitesDeLEtape(unites, lu, aujourdhui);
-    const siennes = deLEtape.filter(neuveCeMatin).map(({ id }) => id);
+    const siennes = partage.deLEtape.filter(neuveCeMatin).map(({ id }) => id);
     return { portion: new Set([...entiere, ...siennes]), gardees: journee.gardees };
   }, [cours, evenements, aujourdhui, joursLibres, lu, sens, matin, taille, courte, memoires]);
   return {

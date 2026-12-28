@@ -12,8 +12,9 @@ import {
 } from '../contexte-cours.fixture.js';
 import type { ContexteCours } from '../contexte-cours.js';
 import { formater, type LangueDuCours, TEXTES_COURS } from '../textes-cours.js';
-import { Heute } from './Heute.js';
+import { type EtatDeHeute, Heute } from './Heute.js';
 import { cliquer, contexteVu, finirLaSerie } from './onglets.fixture.js';
+import { Progression } from './Progression.js';
 
 /*
  * La taille d'une journée et la part de l'étape en cours, à l'écran (M25-D4, M25-D5, M25-D7, M25-D10,
@@ -58,8 +59,9 @@ function apres(
   contexte: ContexteCours,
   reponses: readonly Evenement[],
   aujourdhui = contexte.aujourdhui,
+  champs: Record<string, unknown> = {},
 ): ContexteCours {
-  const cours = { ...coursServiDeTest(), ...AVEC_EXAMEN } as CoursServi;
+  const cours = { ...coursServiDeTest(), ...AVEC_EXAMEN, ...champs } as CoursServi;
   const evenements = [...contexte.evenements, ...reponses];
   const { preferences, hasard } = contexte;
   return { ...contexteDeTest({ cours, evenements, aujourdhui }), preferences, hasard };
@@ -80,7 +82,100 @@ it('un_jour_trop_court_garde_un_tiers_de_ses_places_a_l_etape_en_cours', () => {
     `In 1 Min. hat heute nicht alles Platz. Diese Portion reicht, der Rest (11) kommt später. ${TROTZDEM}`,
   );
   expect(page()).not.toContain('angestaut');
-  expect(page()).not.toContain(t.heute_portion_pause);
+  expect(page()).not.toContain(t.heute_portion_keine);
+});
+
+it('la_part_gardee_suit_le_sens_choisi', () => {
+  // Cinq cartes de l'étape dans le sens direct, sur quatre jours : deux par jour, et non trois.
+  const contexte = enCours(15, 1);
+  const { cartes } = contexte.preferences;
+  contexte.preferences = { ...contexte.preferences, cartes: { ...cartes, sens: 'direct' } };
+  rendreDansLeCours(<Heute />, contexte);
+  expect(page()).toContain(compte(5, 2));
+});
+
+/** La file de la série que « Heute » compose pour ce contexte. */
+function fileDe(contexte: ContexteCours): string[] {
+  const memoire = new Map<string, unknown>();
+  const { useEtatDOnglet } = contexteDeTest({ memoire });
+  rendreDansLeCours(<Heute />, { ...contexte, useEtatDOnglet });
+  return (memoire.get('heute') as EtatDeHeute).seance.file.map(({ id }) => id);
+}
+
+it('une_serie_mele_les_cartes_de_l_etape_aux_revisions_un_jour_ordinaire', () => {
+  // Dix-neuf dues et deux cartes de l'étape : tout tient dans la journée, mais pas dans une série.
+  // Les deux cartes y sont, une révision attend la suivante.
+  const contexte = enCours(19, 15);
+  const file = fileDe(contexte);
+  expect(file).toHaveLength(20);
+  const etape = deLEtape(contexte).slice(4);
+  expect(file.filter((id) => etape.includes(id))).toHaveLength(2);
+  expect(page()).not.toContain('kommt später');
+});
+
+it('un_jour_ordinaire_pose_les_memes_elements_que_sans_part_gardee', () => {
+  // Dix dues et trois cartes de l'étape : la journée a les mêmes éléments, mêlés seulement.
+  const avec = fileDe(enCours(10, 15));
+  const melees = page();
+  cleanup();
+  const sans = fileDe(enCours(10, 15, { memoire: { algorithme: 'fsrs', retention: 0.9 } }));
+  expect(new Set(avec)).toEqual(new Set(sans));
+  expect(melees).toContain(compte(10, 3));
+  expect(page()).toContain(compte(10, 3));
+});
+
+/** L'étape en cours fait réviser le chapitre 1, su depuis peu, et amène les cartes du chapitre 2. */
+function etapeDeRevision(temps: number, dues: number): ContexteCours {
+  const [semaine1, semaine2, semaine3] = PLANNING.etapes;
+  const planning = {
+    etapes: [
+      semaine1,
+      { ...semaine2, genre: 'revision', modules: [CHAPITRE_1, CHAPITRE_2] },
+      semaine3,
+    ],
+  };
+  const contexte = enCours(0, temps, { planning });
+  const premiers = contexte.cours.unites.filter(({ module }) => module === CHAPITRE_1);
+  const reponses = premiers.flatMap(({ id }, i) =>
+    i < dues
+      ? [reponseDeTest(i, id, true, '2026-10-01')]
+      : [reponseDeTest(i, id, true, '2026-10-01'), reponseDeTest(30 + i, id, true, '2026-10-05')],
+  );
+  return apres(contexte, reponses, contexte.aujourdhui, { planning });
+}
+
+it('les_revisions_d_une_etape_se_melent_aussi_a_ses_cartes_neuves', () => {
+  const contexte = etapeDeRevision(15, 0);
+  const file = fileDe(contexte);
+  expect(page()).toContain('zum Auffrischen');
+  const neuves = file.map((id) => deLEtape(contexte).includes(id));
+  expect(neuves.filter(Boolean)).toHaveLength(3);
+  // En fin de file, elles seraient les trois dernières.
+  expect(neuves.slice(-3)).not.toEqual([true, true, true]);
+});
+
+it('un_jour_qui_deborde_n_a_aucune_revision_d_etape', () => {
+  // Dix dues pour sept places, et cinq éléments de l'étape à rafraîchir.
+  rendreDansLeCours(<Heute />, etapeDeRevision(1, 10));
+  expect(page()).toContain('hat heute nicht alles Platz');
+  expect(page()).not.toContain('zum Auffrischen');
+  cleanup();
+  // Avec le temps qu'il faut, ils viennent.
+  rendreDansLeCours(<Heute />, etapeDeRevision(15, 10));
+  expect(page()).toContain('zum Auffrischen');
+});
+
+it('fortschritt_compte_la_meme_part_que_heute', () => {
+  // Vingt-trois dues : la journée garde une des deux cartes de l'étape, la dernière vient demain.
+  const contexte = enCours(23, null);
+  rendreDansLeCours(<Heute />, contexte);
+  expect(page()).toContain(compte(19, 1));
+  cleanup();
+  rendreDansLeCours(<Progression />, contexte);
+  const neuves = Array.from(document.querySelectorAll('.semaine li .hors-ecran'), (jour) =>
+    Number(/(\d+) neu/.exec(jour.textContent ?? '')?.[1]),
+  );
+  expect(neuves).toEqual([1, 0, 0, 0, 0, 0, 0]);
 });
 
 it('en_retard_la_duree_se_dit_et_les_cartes_de_l_etape_viennent_quand_meme', () => {
@@ -122,7 +217,9 @@ it('sans_carte_gardee_l_ecran_dit_que_rien_de_neuf_ne_vient', () => {
   // Tout le cours vu : l'étape n'a plus de carte neuve à garder.
   rendreDansLeCours(<Heute />, enCours(25, 1));
   expect(page()).toContain(compte(7, 0));
-  expect(page()).toContain(t.heute_portion_pause);
+  // Aujourd'hui seulement : l'étape suivante peut s'ouvrir avant la fin du retard, avec ses cartes.
+  expect(page()).toContain(t.heute_portion_keine);
+  expect(page()).not.toContain(t.heute_portion_pause);
   expect(page()).not.toContain('trotzdem dabei');
 });
 
@@ -135,7 +232,7 @@ it('les_cartes_gardees_deja_vues_aujourd_hui_l_ecran_n_en_dit_rien', () => {
   expect(page()).toContain(compte(4, 0));
   expect(page()).toContain('hat heute nicht alles Platz');
   expect(page()).not.toContain('trotzdem dabei');
-  expect(page()).not.toContain(t.heute_portion_pause);
+  expect(page()).not.toContain(t.heute_portion_keine);
 });
 
 it('la_journee_finie_dit_son_reste_et_continuer_le_rend', () => {

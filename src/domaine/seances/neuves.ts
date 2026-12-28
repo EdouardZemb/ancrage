@@ -92,23 +92,41 @@ export function unitesDeLEtape<U extends { module: string; sens: Sens }>(
 }
 
 /**
- * Le nombre de cartes neuves de l'étape en cours à leur rythme du `jour` (M22-D1), dont la journée
- * garde une part (M25-D4) : `neuveCeMatin` dit celles que la personne n'avait pas vues avant ce
- * jour-là. 0 sans étape en cours, ou à une étape sans carte.
+ * Le même partage, jour après jour. Il ne change qu'à une ouverture, ou quand l'étape en cours finit :
+ * d'ici là, celui de la veille sert, sans relire les unités.
  */
-export function rythmeDeLEtape<U extends { module: string; sens: Sens }>(
+export function partageParEtape<U extends { module: string; sens: Sens }>(
   unites: readonly U[],
+  lu: PlanningDuJour,
+): (jour: string) => UnitesDeLEtape<U> {
+  const partages = new Map<string, UnitesDeLEtape<U>>();
+  return (jour) => {
+    const suivante = ouvertureSuivante(lu.planning, lu.depart, jour);
+    const cle = `${suivante} ${etapeEnCours(lu, jour)?.titre}`;
+    const partage = partages.get(cle) ?? unitesDeLEtape(unites, lu, jour);
+    partages.set(cle, partage);
+    return partage;
+  };
+}
+
+/**
+ * Le nombre de cartes neuves de l'étape en cours, `deLEtape`, à leur rythme du `jour` (M22-D1), dont
+ * la journée garde une part (M25-D4) : `neuveCeMatin` dit celles que la personne n'avait pas vues
+ * avant ce jour-là. 0 sans étape en cours, ou à une étape sans carte.
+ */
+export function rythmeDeLEtape<U>(
+  { deLEtape }: UnitesDeLEtape<U>,
   neuveCeMatin: (unite: U) => boolean,
   jour: string,
   lu: PlanningDuJour,
   libre: JoursLibres,
 ): number {
-  const { deLEtape } = unitesDeLEtape(unites, lu, jour);
   return rythmeDuJour(deLEtape.filter(neuveCeMatin).length, jour, finDeLEtape(lu, jour), libre);
 }
 
 /**
- * Les cartes neuves du `jour` dans un cours qui a un planning. L'étape en cours d'abord, répartie
+ * Les cartes neuves du `jour` dans un cours qui a un planning, dont `unitesDeLEtape` donne le partage
+ * ce jour-là. L'étape en cours d'abord, répartie
  * sur les jours qui restent avant la suivante ; puis, au but `rattrapage`, les autres modules
  * ouverts, répartis sur les jours qui restent avant l'examen, ou avant l'horizon du planning sans
  * examen à venir (M22-D1). Au plus `place` cartes. `decouvertes` compte, dans un groupe, les cartes
@@ -122,8 +140,8 @@ export function rythmeDeLEtape<U extends { module: string; sens: Sens }>(
  * jour qui déborde n'a que ce qui reste de sa part gardée, `gardees` cartes de l'étape comptées du
  * matin : ni rattrapage, ni place à trouver, elle est déjà ôtée des révisions (M25-D5).
  */
-export function neuvesDuBut<U extends { module: string; sens: Sens }>(
-  unites: readonly U[],
+export function neuvesDuBut<U>(
+  { deLEtape, autres, aRattraper }: UnitesDeLEtape<U>,
   estNeuve: (unite: U) => boolean,
   decouvertes: (groupe: readonly U[]) => number,
   jour: string,
@@ -146,7 +164,6 @@ export function neuvesDuBut<U extends { module: string; sens: Sens }>(
   };
   const dansLaPlace = (neuves: U[]) => neuves.slice(0, Math.max(0, place));
 
-  const { deLEtape, autres, aRattraper } = unitesDeLEtape(unites, lu, jour);
   if (gardees !== undefined) {
     const restent = Math.max(0, gardees - decouvertes(deLEtape));
     const neuves = deLEtape.filter(estNeuve).slice(0, restent);
@@ -219,7 +236,7 @@ export function neuvesDuJour(
   }
 
   const { neuves, deLEtape, aCote } = neuvesDuBut(
-    unitesDuChoix(cours, 'tous', choix.sens),
+    unitesDeLEtape(unitesDuChoix(cours, 'tous', choix.sens), lu, aujourdhui),
     ({ id }) => cartes.has(id) && etatDe(etats, id).boite === 0,
     decouvertes,
     aujourdhui,

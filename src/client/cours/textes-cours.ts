@@ -110,6 +110,7 @@ const de = {
   heute_portion_tage_1: 'Morgen ist voraussichtlich alles aufgeholt.',
   heute_portion_tage_n: 'In etwa {n} Tagen ist alles aufgeholt.',
   heute_portion_pause: 'Bis dahin kommen keine neuen Karten.',
+  heute_portion_keine: 'Heute kommen keine neuen Karten dazu.',
   // Un jour chargé sans retard : le temps choisi, ou les cartes de l'étape, prennent la place (M25).
   heute_portion_zeit:
     'In {min} Min. hat heute nicht alles Platz. Diese Portion reicht, der Rest ({n}) kommt später.',
@@ -648,6 +649,7 @@ const fr: Record<CleTexteCours, string> = {
   heute_portion_tage_1: 'Demain, tout devrait être rattrapé.',
   heute_portion_tage_n: 'Dans {n} jours environ, tout sera rattrapé.',
   heute_portion_pause: 'D’ici là, aucune nouvelle carte.',
+  heute_portion_keine: 'Aucune nouvelle carte aujourd’hui.',
   heute_portion_zeit:
     'En {min} min, tout ne tient pas aujourd’hui. Cette portion suffit, le reste ({n}) viendra plus tard.',
   heute_portion_voll:

@@ -3,9 +3,16 @@ import type { Planning } from '../contenu/modele.js';
 import { CHAPITRE_1, CHAPITRE_2 } from '../cours/cours.fixture.js';
 import { pretestDeTest, reponseDeTest } from '../evenements.fixture.js';
 import type { Evenement } from '../journal/evenement.js';
+import { ajouterJours } from '../journal/temps.js';
 import { etatsDesUnites } from '../progression/etat.js';
 import { posablesDuCours } from './heute.js';
-import { type But, neuvesDuJour, rythmeDeLEtape } from './neuves.js';
+import {
+  type But,
+  neuvesDuJour,
+  partageParEtape,
+  rythmeDeLEtape,
+  unitesDeLEtape,
+} from './neuves.js';
 import { datees, etape, leCours, SEMAINES } from './rythme.fixture.js';
 import { horizonDuRythme, unitesDuPlanning } from './rythme.js';
 
@@ -288,7 +295,8 @@ it('rythme_de_l_etape_compte_du_matin', () => {
     libre: (jour: string) => boolean = () => false,
   ) => {
     const neuve = ({ id }: { id: string }) => !vues.includes(id);
-    return rythmeDeLEtape(leCours().unites, neuve, AUJOURDHUI, lu, libre);
+    const partage = unitesDeLEtape(leCours().unites, lu, AUJOURDHUI);
+    return rythmeDeLEtape(partage, neuve, AUJOURDHUI, lu, libre);
   };
   // Dix cartes sur six jours ; cinq, une fois cinq vues ; cinq jours, si demain est libre.
   expect(rythme(AVEC_EXAMEN)).toBe(2);
@@ -303,6 +311,37 @@ it('rythme_de_l_etape_compte_du_matin', () => {
   // Une étape sans carte, ou aucune étape en cours : rien à garder.
   expect(rythme(SANS_CARTE)).toBe(0);
   expect(rythme({ ...AVEC_EXAMEN, planning: datees(['2026-10-20', [CHAPITRE_1]]) })).toBe(0);
+});
+
+it('partage_par_etape_celui_de_chaque_jour_calcule_une_fois_par_etape', () => {
+  // Deux ouvertures à venir, puis la dernière étape, finie le septième jour.
+  const planning = datees(
+    ['2026-10-10', [CHAPITRE_1]],
+    ['2026-10-20', ['sc000001']],
+    ['2026-10-24', [CHAPITRE_2]],
+  );
+  const lu = { planning, depart: '2026-10-10', examen: '2026-12-01' };
+  let lectures = 0;
+  const unites = leCours().unites.map(({ id, module, sens }) => ({
+    id,
+    sens,
+    get module() {
+      lectures++;
+      return module;
+    },
+  }));
+  const partageDu = partageParEtape(unites, lu);
+  const jours = Array.from({ length: 20 }, (_, n) => ajouterJours(AUJOURDHUI, n));
+  const partages = jours.map(partageDu);
+  const lues = lectures;
+  expect(partages).toEqual(jours.map((jour) => unitesDeLEtape(unites, lu, jour)));
+  // Quatre partages : chacune des trois étapes, et après la dernière.
+  expect(new Set(partages).size).toBe(4);
+  // Vingt jours de plus ne relisent aucune unité.
+  lectures = 0;
+  jours.map(partageDu);
+  expect(lectures).toBe(0);
+  expect(lues).toBeGreaterThan(0);
 });
 
 it('neuves_du_jour_une_etape_sans_carte_garde_la_regle_d_avant', () => {

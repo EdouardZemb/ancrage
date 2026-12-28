@@ -21,6 +21,8 @@ dans `src/domaine/seances/portion.ts`.
   les plus fragiles d'abord.
 - **M20-D4. Pendant un rattrapage**, ni carte neuve ni révision d'étape. La portion faite, la journée
   est finie ; un bouton continue avec le reste.
+  Revue par M25-D5 (lot M25) : dans un cours qui a un planning et une date d'examen, l'étape en cours
+  garde alors une part pour ses cartes neuves.
 - **M20-D5. La durée du rattrapage** se tire du retard, de la portion et du nombre de révisions d'un
   jour actif médian. Si elle ne se calcule pas, la phrase ne donne pas de nombre.
 - **M20-D6. Les sept jours** partent de demain : les échéances déjà connues, le retard reporté à

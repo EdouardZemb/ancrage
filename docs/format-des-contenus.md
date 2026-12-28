@@ -335,7 +335,10 @@ de l'étape, à leur rythme du jour, en gardent une part : un tiers des places a
 révisions du matin et cette part dépassent la taille, « Heute » pose la part et les révisions qui
 tiennent à côté, sans rattrapage ni révision d'étape ; les autres révisions restent dues et viennent
 les jours suivants, ou tout de suite par le bouton qui continue. L'écran dit combien attendent, et
-pourquoi : un retard, le temps choisi, ou une journée plus chargée que d'habitude. Chaque séance de 20
+pourquoi : un retard, le temps choisi, ou une journée plus chargée que d'habitude. Les sept jours à
+venir comptent de même : un soir où rien n'attend, ils n'ont que les échéances connues, même si le
+temps choisi est plus court que l'habitude ; tant que des révisions attendent, ils comptent au moins
+un jour habituel, et peuvent alors rester pleins sans qu'une durée se dise. Chaque séance de 20
 prend sept de ces cartes au plus, mêlées aux révisions, et davantage quand il n'y a plus assez de
 révisions pour les autres places. Une petite journée et un jour libre ne gardent rien. Sans date
 d'examen, ou sans planning, rien de cela ne joue : le temps ne borne que les cartes neuves, qui
@@ -445,7 +448,8 @@ une étape `revision` les reçoit dès la version qui les livre, sans changer so
   et dans une étape les plus fragiles d'abord (la boîte croissante, puis l'échéance). Le nombre du
   jour est 20 moins les éléments déjà répondus aujourd'hui, jamais négatif ; la séance n'en prend
   que ce que ses 20 places laissent après les dues et les cartes neuves du jour, qui passent avant
-  elles. Les cartes neuves gardent leur rythme et restent en fin de file.
+  elles. Les cartes neuves gardent leur rythme et restent en fin de file, sauf celles de « La part de
+  l'étape en cours », mêlées au reste.
 - **Ce que c'est** : une réponse comme une autre, sous le mode de son geste : juste, elle compte
   comme toute réponse juste (en Leitner, la boîte monte et repart de l'intervalle de la nouvelle
   boîte ; en FSRS, la stabilité croît, d'autant moins que l'élément est frais), et ce gain reste au

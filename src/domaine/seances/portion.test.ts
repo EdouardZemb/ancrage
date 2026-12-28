@@ -593,22 +593,46 @@ it('sept_jours_un_jour_qui_deborde_garde_la_part_de_l_etape', () => {
   expect(trente.jours.map(({ dues }) => dues)).toEqual([25, 3, 0, 0, 0, 0, 0]);
   // Le 21, l'étape suivante : dix cartes sur sept jours.
   expect(trente.jours.map(({ neuves }) => neuves)).toEqual([5, 5, 5, 2, 2, 2, 1]);
-  expect(trente.rattrapage).toBe(2);
   expect(trente.manquent).toBe(0);
   // Tout tient à trente-trois : rien n'attend.
   expect(vient(33).jours[0]).toMatchObject({ dues: 28, neuves: 5 });
-  expect(vient(33).rattrapage).toBe(1);
   // Douze places : quatre gardées, le tiers, et non les cinq du rythme. Le lendemain, il reste
   // vingt révisions et onze cartes sur deux jours.
   const douze = vient(12);
   expect(douze.jours.slice(0, 4).map(({ dues }) => dues)).toEqual([8, 8, 8, 4]);
   expect(douze.jours.slice(0, 3).map(({ neuves }) => neuves)).toEqual([4, 4, 4]);
   expect(douze.manquent).toBe(3);
-  expect(douze.rattrapage).toBe(4);
   // Sans la taille d'une journée qui garde une part, la portion de vingt, et aucune carte neuve.
   const sans = vient(30, { taille: undefined });
   expect(sans.jours[0]).toMatchObject({ dues: 20, neuves: 0 });
   expect(sans.rattrapage).toBe(2);
+});
+
+it('sept_jours_un_temps_plus_court_que_l_habitude_n_invente_pas_de_retard', () => {
+  // Trente révisions un jour habituel, douze places choisies, cinq révisions connues demain et trois
+  // après-demain : tout tient, avant la journée comme après elle.
+  const pour = {
+    ...prevus({ '2026-10-18': 5, '2026-10-19': 3 }),
+    jours: [actif(40, 10)],
+    taille: choisie(12),
+  };
+  const vient = (reste: number) =>
+    prevision({ ...pour, reste }, leCours(), TOUS, { ...SANS_LIMITE, capacite: 12 }, AVEC_EXAMEN);
+  expect(vient(0).jours.map(({ dues }) => dues)).toEqual([5, 3, 0, 0, 0, 0, 0]);
+  expect(vient(0).rattrapage).toBe(0);
+  // Une seule attend ce soir : c'est un retard, qu'un jour habituel ne rattrape pas en douze places.
+  // Quatre places gardées par jour, puis deux, et une seule le dernier.
+  expect(vient(1).jours.map(({ dues }) => dues)).toEqual([8, 8, 8, 10, 10, 10, 11]);
+  expect(vient(1).rattrapage).toBeUndefined();
+});
+
+it('sept_jours_un_retard_se_rattrape_a_cote_de_la_part_gardee', () => {
+  // Trente révisions par jour, quarante places, dont cinq gardées : cinq de moins chaque jour.
+  const pour = { ...prevus({}), jours: [actif(40, 10)], reste: 8, taille: choisie(40) };
+  const limites = { ...SANS_LIMITE, capacite: 40 };
+  const vient = prevision(pour, leCours(), TOUS, limites, AVEC_EXAMEN);
+  expect(vient.rattrapage).toBe(2);
+  expect(vient.jours.slice(0, 3).map(({ dues }) => dues)).toEqual([35, 3, 0]);
 });
 
 it('sept_jours_a_une_etape_sans_carte_un_jour_qui_deborde_ne_garde_rien', () => {

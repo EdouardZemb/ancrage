@@ -5,7 +5,9 @@
  * la part de la journée que gardent les cartes de l'étape en cours. Le composant n'est posé que là :
  * la prévision qu'il demande ne se refait pas pendant une série.
  */
+import { gardeUnePart } from '../../../domaine/seances/journee.js';
 import { useCours } from '../contexte-cours.js';
+import { usePlanningLu } from '../planning-du-cours.js';
 import { formater } from '../textes-cours.js';
 import { type Journee, usePrevision } from './CeQuiVient.js';
 
@@ -21,6 +23,7 @@ export function JourneePleine({
 }) {
   const { t, preferences } = useCours();
   const { rattrapage, effort } = usePrevision(journee);
+  const lu = usePlanningLu();
   const { reste, prevues } = journee;
   const { temps } = preferences.rythme;
   const phrases = [];
@@ -37,8 +40,9 @@ export function JourneePleine({
         : formater(t.heute_portion_zeit, { min: temps, n: reste }),
     );
   }
-  // Les cartes gardées toutes vues, il n'y a plus rien à en dire.
-  if (gardees === 0) phrases.push(t.heute_portion_pause);
+  // Là où une part se garde, les cartes neuves reviennent avec l'étape suivante, retard ou non : la
+  // phrase ne parle que d'aujourd'hui. Les cartes gardées toutes vues, il n'y a plus rien à en dire.
+  if (gardees === 0) phrases.push(gardeUnePart(lu) ? t.heute_portion_keine : t.heute_portion_pause);
   else if (prevues.length > 0 && effort !== undefined) {
     phrases.push(formater(t.heute_portion_neues, { etape: effort.etape }));
   }

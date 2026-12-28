@@ -37,8 +37,7 @@ import {
 } from '../descente-en-cours.js';
 import type { Preferences } from '../preferences.js';
 import { BilanDeDescente, EcranDeDescente } from '../questions/EcranDeDescente.js';
-import type { EtatDeCarte } from '../questions/QuestionCarte.js';
-import { QuestionCarte } from '../questions/QuestionCarte.js';
+import { ETAT_DE_CARTE_NEUF, type EtatDeCarte, QuestionCarte } from '../questions/QuestionCarte.js';
 import { cartesEnCours } from '../seances-en-cours.js';
 import { formater } from '../textes-cours.js';
 
@@ -50,8 +49,7 @@ interface Serie {
   cle: string;
   imposee: SeanceCartes | undefined;
   seance: SeanceCartes;
-  retournee: boolean;
-  verdict: EtatDeCarte['verdict'];
+  carte: EtatDeCarte;
   descente: SuiviDeDescente;
   /** La dernière réponse, qui peut encore s'annuler (U4-D7) ; absente dès qu'un geste la fait tomber. */
   annulable?: OffreDAnnuler<Serie>;
@@ -92,8 +90,7 @@ export function Cartes(props: {
     seance:
       depart ??
       construireSeance(unitesDuChoix(cours, chapitre, sens), etats, aujourdhui, nouvelles, hasard),
-    retournee: false,
-    verdict: null,
+    carte: ETAT_DE_CARTE_NEUF,
     descente: SANS_DESCENTE,
   });
   const [courante, setCourante] = useEtatDOnglet<Serie>(
@@ -121,6 +118,8 @@ export function Cartes(props: {
     if (finie && !etaitFinie.current) assourdirLeCours();
     etaitFinie.current = finie;
   }, [finie]);
+  // Une explication ouverte est seule sous la ligne des compteurs (N5-D10).
+  const lit = (descente.ouverte?.carte ?? serie.carte).mecanisme === 'ouvert';
   const choisir = (suite: Partial<Preferences['cartes']>) =>
     changerPreferences({ ...preferences, cartes: { ...preferences.cartes, ...suite } });
 
@@ -131,8 +130,7 @@ export function Cartes(props: {
     setCourante({
       ...serie,
       seance: suivante,
-      retournee: false,
-      verdict: null,
+      carte: ETAT_DE_CARTE_NEUF,
       ...(juste
         ? {}
         : { descente: apresUneFaute(descente, unite, { unites: cours.unites, etats }) }),
@@ -154,8 +152,7 @@ export function Cartes(props: {
     setCourante({
       ...sansOffre(serie),
       seance: seanceDeNouvelles(unitesDuChoix(cours, chapitre, sens), etats, nouvelles, hasard),
-      retournee: false,
-      verdict: null,
+      carte: ETAT_DE_CARTE_NEUF,
       descente: SANS_DESCENTE,
     });
   const versLeQuiz = () => {
@@ -168,8 +165,9 @@ export function Cartes(props: {
   return (
     <section>
       <div class="controls">
-        {/* En descendant, les choix de la série se taisent : la halte tient alors sur un petit écran. */}
-        {descente.ouverte === null && (
+        {/* En descendant, et sous une explication ouverte, les choix de la série se taisent : la halte
+            tient alors sur un petit écran. */}
+        {descente.ouverte === null && !lit && (
           <>
             <ChoixDeCartes chapitre={chapitre} sens={sens} choisir={choisir} />
             <label class="inline">
@@ -178,14 +176,17 @@ export function Cartes(props: {
                 checked={saisie}
                 onChange={(e) => {
                   choisir({ saisie: e.currentTarget.checked, saisieChoisie: true });
-                  setCourante({ ...sansOffre(serie), verdict: null });
+                  setCourante({
+                    ...sansOffre(serie),
+                    carte: { ...serie.carte, verdict: null, mecanisme: undefined },
+                  });
                 }}
               />{' '}
               {t.cartes_saisie}
             </label>
           </>
         )}
-        <LigneDesCompteurs bouton={!finie && annuler}>
+        <LigneDesCompteurs bouton={!finie && !lit && annuler}>
           <span class="progressline">
             {formater(t.cartes_progression, {
               faites: seance.faites,
@@ -225,8 +226,8 @@ export function Cartes(props: {
         <QuestionCarte
           unite={unite}
           saisie={saisie}
-          etat={{ retournee: serie.retournee, verdict: serie.verdict }}
-          onEtat={(etat) => setCourante({ ...serie, ...etat })}
+          etat={serie.carte}
+          onEtat={(carte) => setCourante({ ...serie, carte })}
           onReponse={repondre}
           rebelle={rebelles.has(unite.id)}
         />

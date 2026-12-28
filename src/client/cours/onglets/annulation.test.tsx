@@ -4,10 +4,14 @@
  * rend, ce qui fait tomber l'offre, et l'écran pendant que l'annulation se range. Ce qu'une réponse
  * annulée ne compte plus est éprouvé au domaine et dans `useProgression.test.tsx`.
  */
-import { act, cleanup, fireEvent, screen } from '@testing-library/preact';
+import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/preact';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { QuestionDeCarte } from '../../../domaine/contenu/modele.js';
-import { CHAPITRE_1, CHAPITRE_2 } from '../../../domaine/cours/cours.fixture.js';
+import {
+  CHAPITRE_1,
+  CHAPITRE_2,
+  coursAvecChampsDeCarte,
+} from '../../../domaine/cours/cours.fixture.js';
 import type { CoursServi } from '../../../domaine/cours/servi.js';
 import type { Evenement } from '../../../domaine/journal/evenement.js';
 import type { SeanceCartes } from '../../../domaine/seances/cartes.js';
@@ -298,6 +302,39 @@ describe.each(['heute', 'cartes'] as const)('annuler dans %s', (onglet) => {
     });
     aller(onglet);
     expect(enonce()).toBe(seconde);
+  });
+
+  it('une_explication_ouverte_cache_l_offre_et_la_rend_dans_la_file_et_en_descendant', async () => {
+    const explication = { idee: [{ texte: 'Es filtert.' }] };
+    const cours = [HERZ, LEBER].reduce(
+      (servi, id) => coursAvecChampsDeCarte(servi, id, { explication }),
+      coursALiens(LIENS),
+    );
+    // Dues à des jours différents, « Heute » les mêle à coup sûr dans cet ordre.
+    const evenements =
+      onglet === 'heute'
+        ? [
+            reponseDeTest(1, HERZ, false, '2026-10-08'),
+            reponseDeTest(2, NIERE, false, '2026-10-10'),
+          ]
+        : undefined;
+    poser([NIERE, HERZ], { cours, evenements });
+    const lire = async () => {
+      cliquer(t.cartes_retourner);
+      expect(bouton()).not.toBeNull();
+      cliquer(t.mecanisme_ouvrir);
+      expect(document.querySelector('.mecanisme')).not.toBeNull();
+      expect(bouton()).toBeNull();
+      cliquer(t.mecanisme_retour);
+      await waitFor(() => expect(document.querySelector('.mecanisme')).toBeNull());
+      expect(bouton()).not.toBeNull();
+    };
+    expect(enonce()).toBe('Niere');
+    repondre(t.cartes_su);
+    await lire();
+    cliquer(t.cartes_pas_su);
+    cliquer('Leber');
+    await lire();
   });
 
   it('la_reponse_suivante_et_un_detour_font_tomber_l_offre', () => {

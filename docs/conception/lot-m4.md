@@ -381,9 +381,9 @@ Edouard l'a accepté le 15/11/2026.
     n'apporte pas une seconde ronde.
 11. **C-D11, la composition.** `composerSeance` ne change pas. `avecRevisions` prend la séance
     composée, ajoute au plus `max(0, TAILLE_DE_SEANCE − longueur de sa file)` révisions, les mêle
-    aux dues par le hasard de l'onglet et laisse les cartes neuves en fin de file (*depuis le lot M25 : sauf
-    celles de l'étape en cours, mêlées aux révisions, M25-D7*). Sans révision,
-    il n'est pas appelé : même séance, mêmes tirages. Une révision se pose avec l'écran de son
+    aux dues par le hasard de l'onglet et laisse les cartes neuves en fin de file (*depuis le lot M25, dans
+    un cours qui a une date d'examen : sauf celles de l'étape en cours, mêlées aux révisions,
+    M25-D7*). Sans révision, il n'est pas appelé : même séance, mêmes tirages. Une révision se pose avec l'écran de son
     onglet et entre au journal sous le mode de son geste : ni mode, ni type, ni champ nouveau. Une
     révision manquée revient une fois, comme toute faute (M2-P3), et devient due (*depuis le lot M6 : sauf un élément rebelle, qui ne
     revient pas, `docs/conception/lot-m6.md`*). L'écran de fin ne

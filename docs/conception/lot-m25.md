@@ -23,11 +23,12 @@ rien ne change, sauf la dernière révision (D9), qui ne lit que la date, et une
   règle toujours le rattrapage. Revoit M22-D2.
 - **M25-D2. Ailleurs, rien ne change.** Sans étape en cours, ou sous une dernière étape sans carte, le
   plafond reste : répartir jusqu'à l'examen ferait découvrir des cartes la veille. Un cours sans planning
-  ou sans date d'examen garde sa journée, sa portion et ses messages.
+  ou sans date d'examen garde sa journée, sa portion et les messages de « Heute ».
 - **M25-D3. L'écran le dit** avant la première réponse du jour : la journée sert à rattraper, à tant de
   cartes par jour, et il en restera tant à l'ouverture suivante. La ligne ne revient pas avant une série
-  suivante du même jour. Un jour qui déborde dit sa raison à la place (D10) ; un jour libre, elle n'est
-  que dans les réglages. Revoit M20-D8 et M22-D5, qui ne comptaient que l'étape en cours.
+  suivante du même jour. Un jour qui déborde dit sa raison à la place (D10) ; un jour libre, elle
+  n'est qu'au second plan, sous l'absence ou les sept jours. Revoit M20-D8 et M22-D5, qui ne comptaient
+  que l'étape en cours.
 - **M25-D4. La journée a une taille, et l'étape en cours y garde une part.** La taille est le temps
   choisi, révisions comprises ; sans choix, la journée habituelle, ramenée à la portion de M20 quand ce
   qui était dû le matin la dépasse. La part est le rythme de l'étape, un tiers de la taille au plus,
@@ -134,5 +135,6 @@ Au staging, sur un téléphone Android, avec un compte qui a plus de révisions 
 des cartes neuves de l'étape en cours dès la première série ; la raison du jour chargé, et le nombre qui
 attend ; « Peu de temps aujourd'hui », vingt révisions, puis le bouton qui continue ; les réglages, à
 quinze minutes puis sans choix, et ce qu'ils annoncent ; dans « Fortschritt », la barre de demain, à
-comparer le lendemain à « Heute » ; dans « Lernplan », la phrase sous une étape d'avant l'arrivée. L'étape
-sans carte et les trois semaines d'avant l'examen se voient dans les parcours, à une date posée.
+comparer le lendemain à « Heute » ; dans « Lernplan », la phrase sous une étape d'avant l'arrivée. Les
+trois semaines d'avant l'examen se voient dans un parcours, l'examen posé dix jours plus tard ; l'étape
+sans carte, dans les tests de composant (`HeuteEtapeSansCarte.test.tsx`).

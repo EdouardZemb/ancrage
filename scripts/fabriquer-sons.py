@@ -5,9 +5,9 @@ usage : python -I scripts/fabriquer-sons.py <travail.json> <dossier de contenu> 
 `travail.json` vient de `corepack pnpm contenus:sons <travail.json> --contenu <dossier>` : les sons à
 fabriquer, avec le texte à dire et le nom de sa voix, et ceux à retirer. Les voix sont celles de Piper :
 `de_DE-thorsten-high` (données CC0) et, pour un cours de langue, `fr_FR-siwis-medium` (données CC BY
-4.0), dans sa version réentraînée fin 2026 : son `MODEL_CARD` ne cite pas « lessac » (ADR-0017). Chacune
-se donne par son fichier, que nomme la voix, son `.onnx.json` à côté. Il faut `piper-tts` (pip) et
-`ffmpeg`.
+4.0), dans sa version réentraînée fin 2026 : son `MODEL_CARD`, à garder à côté, nomme `hifi_tts_92`
+(ADR-0017). Chacune se donne par son fichier, que nomme la voix, son `.onnx.json` à côté. Il faut
+`piper-tts` (pip) et `ffmpeg`.
 
 Un son est un MP3 mono à 24 kHz et 32 kbit/s constants, sans en-tête Xing, sans étiquette et sans
 réservoir : 96 octets par trame de 24 ms, qui se mettent bout à bout sur le téléphone
@@ -30,6 +30,7 @@ NIVEAU = 0.9
 SEUIL = 0.01
 MARGE_S = 0.05
 TRAME = 96
+VOIX_A_FICHE = "fr_FR-siwis-medium"
 EN_TETE = bytes([0xFF, 0xF3, 0x44])
 
 modeles = {}
@@ -92,6 +93,15 @@ def fabriquer(tache):
     return len(mp3)
 
 
+def exiger_la_voix_libre(chemins):
+    """Deux versions de la voix française ont le même nom : seule sa fiche dit la bonne (ADR-0017)."""
+    if VOIX_A_FICHE not in chemins:
+        return
+    fiche = pathlib.Path(chemins[VOIX_A_FICHE]).with_name("MODEL_CARD")
+    if not fiche.exists() or "hifi_tts_92" not in fiche.read_text(encoding="utf-8"):
+        sys.exit(f"{VOIX_A_FICHE} : mettre à côté son MODEL_CARD, qui nomme hifi_tts_92 (ADR-0017)")
+
+
 def main(fichier, contenu, *fichiers_de_voix):
     travail = json.loads(pathlib.Path(fichier).read_text(encoding="utf-8"))
     racine = pathlib.Path(contenu)
@@ -101,6 +111,7 @@ def main(fichier, contenu, *fichiers_de_voix):
     absentes = {t["voix"] for t in travail["fabriquer"]} - chemins.keys()
     if absentes:
         sys.exit(f"voix à donner : {', '.join(sorted(absentes))}")
+    exiger_la_voix_libre(chemins)
     taches = [(str(racine / t["son"]), t["texte"], t["voix"]) for t in travail["fabriquer"]]
     # Un travail coupé se reprend : ce qui est déjà là n'est pas refait.
     taches = [t for t in taches if not pathlib.Path(t[0]).exists()]

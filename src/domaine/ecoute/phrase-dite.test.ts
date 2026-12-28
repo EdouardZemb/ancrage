@@ -17,9 +17,40 @@ it('une_phrase_allemande_courte_se_dit', () => {
     ['Wir malen z. B. Igel.', 'Wir malen zum Beispiel Igel.'],
     ['Er kommt am 3. Mai.', 'Er kommt am dritten Mai.'],
     ['Er malt um 8.', 'Er malt um 8.'],
+    ['Igel 5a malt.', 'Igel 5 a malt.'],
   ]);
   // Hors d'un cours de langue, rien n'a changé : un mot seul et son point se taisent.
   expect(texteDit('Ja. Ich male.', 'de')).toBeUndefined();
+});
+
+it('une_date_allemande_se_dit_au_nominatif', () => {
+  dites('de', [
+    ['Heute ist der 3. Mai.', 'Heute ist der dritte Mai.'],
+    ['Der 1. Igel malt.', 'Der erste Igel malt.'],
+    ['Ist der 21. Mai frei?', 'Ist der einundzwanzigste Mai frei?'],
+    ['War der 2. Igel da?', 'War der zweite Igel da?'],
+    ['Freitag, der 7. Mai', 'Freitag, der siebte Mai.'],
+    ['Ja. Der 8. Igel malt.', 'Ja. Der achte Igel malt.'],
+    ['Er malt mit der 3. Schaufel.', 'Er malt mit der dritten Schaufel.'],
+    ['In der 3. Woche malt er.', 'In der dritten Woche malt er.'],
+    ['Er malt am Ende der 3. Woche.', 'Er malt am Ende der dritten Woche.'],
+    ['Er malt den 3. Igel.', 'Er malt den dritten Igel.'],
+  ]);
+  for (const preposition of 'an auf von zu bei aus nach seit vor hinter neben unter über während wegen'.split(
+    ' ',
+  )) {
+    expect(phraseDite(`Er malt ${preposition} der 3. Schaufel`, 'de')).toBe(
+      `Er malt ${preposition} der dritten Schaufel.`,
+    );
+  }
+  // Un mot qui en contient une n'en est pas une, et « Ist » n'est exclu des noms que seul.
+  expect(phraseDite('Dann malt der 3. Igel', 'de')).toBe('Dann malt der dritte Igel.');
+  expect(phraseDite('Heute zuckt der 3. Igel', 'de')).toBe('Heute zuckt der dritte Igel.');
+  expect(phraseDite('Da rutschte darin der 3. Igel', 'de')).toBe(
+    'Da rutschte darin der dritte Igel.',
+  );
+  expect(phraseDite('Da eMalt der 3. Igel', 'de')).toContain('der dritte Igel');
+  expect(phraseDite('Am Istrand der 3. Woche', 'de')).toBe('Am Istrand der dritten Woche.');
 });
 
 it('une_heure_allemande_se_dit', () => {
@@ -29,6 +60,7 @@ it('une_heure_allemande_se_dit', () => {
     ['Um 14.15 Uhr.', 'Um 14 Uhr 15.'],
     ['Um 9:00 Uhr.', 'Um 9 Uhr.'],
     ['Um 9 Uhr.', 'Um 9 Uhr.'],
+    ['Der Igel grüsst.', 'Der Igel grüßt.'],
   ]);
 });
 
@@ -62,6 +94,7 @@ it('une_phrase_francaise_se_dit_sans_ses_signes', () => {
     ['Non. Je peins !', 'Non. Je peins!'],
     ['Il dit : « peins »', 'Il dit: peins.'],
     ['Tu peins ? (à une amie)', 'Tu peins? à une amie.'],
+    ['Tu peins ?(à une amie)', 'Tu peins? à une amie.'],
     ['le hérisson (gris)', 'le hérisson, gris.'],
     ['peindre / dessiner', 'peindre, dessiner.'],
     ['Je peins… demain', 'Je peins, demain.'],
@@ -79,6 +112,8 @@ it('une_abreviation_francaise_se_dit_en_entier', () => {
     ['env. dix pelles', 'environ dix pelles.'],
     ['peindre qqch.', 'peindre quelque chose.'],
     ['peindre qch à qqn', 'peindre quelque chose à quelqu’un.'],
+    ['voir qqn demain', 'voir quelqu’un demain.'],
+    ['chez M. Pelle', 'chez monsieur Pelle.'],
     ['M. Hérisson et Mme Pelle', 'monsieur Hérisson et madame Pelle.'],
     ['un aide (m.)', 'un aide, masculin.'],
     ['une aide (f.)', 'une aide, féminin.'],

@@ -1427,7 +1427,7 @@ python -I scripts/fabriquer-sons.py travail.json <dossier> de_DE-thorsten-high.o
 ```
 
 Le travail nomme la voix de chaque son. Pour un cours de langue, donner aussi `fr_FR-siwis-medium.onnx`,
-dans sa version de fin 2026 : son `MODEL_CARD` nomme `hifi_tts_92`, jamais « lessac » (ADR-0017).
+dans sa version de fin 2026 : son `MODEL_CARD`, à garder à côté, nomme `hifi_tts_92` (ADR-0017).
 
 `travail.json` cite les textes du cours : il reste hors des dépôts.
 

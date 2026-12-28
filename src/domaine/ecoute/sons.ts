@@ -163,8 +163,7 @@ export function sonsDuCours(cours: Cours): SonsDuCours {
       const cle = cleDuSon(texte, langue);
       const deja = attendus.get(cle);
       // Stryker disable next-line ConditionalExpression,StringLiteral,CallExpression: garde contre une collision de 64 bits, qu'aucun test ne sait fabriquer.
-      if (deja !== undefined && deja.texte !== texte)
-        throw new Error(`deux textes pour le son ${cle}`);
+      if (deja !== undefined && deja.texte !== texte) throw new Error(`deux textes : ${cle}`);
       attendus.set(cle, { texte, voix: VOIX[langue].nom });
     }
   }

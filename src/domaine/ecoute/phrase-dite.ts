@@ -4,7 +4,7 @@
  * Tag. Ich heisse … »), et un mot seul peut finir par un point. La voix française a ses propres mots.
  */
 import type { LangueApprise } from '../contenu/modele.js';
-import { finirLeTexte, texteAllemand } from './texte-dit.js';
+import { finirLeTexte, ordinal, texteAllemand } from './texte-dit.js';
 
 /**
  * Un signe que la voix ne dirait pas, ou un point qui ne finit pas une phrase : après une initiale,
@@ -32,6 +32,21 @@ function heureAllemande(texte: string): string {
 function heureDite(heures: string, mot: string, minutes: string | undefined): string {
   const reste = Number(minutes ?? 0);
   return `${Number(heures)} ${mot}${reste === 0 ? '' : ` ${reste}`}`;
+}
+
+/**
+ * « der 3. Mai » se dit « der dritte Mai ». `texteAllemand` lui donnerait la terminaison d'après une
+ * préposition ou un nom (« mit der dritten », « Ende der dritten »), qui reste la sienne.
+ */
+function dateAuNominatif(texte: string): string {
+  const preposition =
+    /^(?:in|an|auf|mit|von|zu|bei|aus|nach|seit|vor|hinter|neben|unter|über|während|wegen)\s/i;
+  const nom = /^(?!(?:Ist|War)\s)\p{Lu}/u;
+  return texte.replace(
+    /(?<!\p{L})(\p{L}+\s)?(der)\s([1-9]\d?)\.(?=\s)/giu,
+    (tout, avant = '', der: string, nombre: string) =>
+      preposition.test(avant) || nom.test(avant) ? tout : `${avant}${der} ${ordinal(nombre)}e`,
+  );
 }
 
 /** « 8 h 30 », « 8h30 » et « 8:30 » se disent « 8 heures 30 ». */
@@ -73,9 +88,9 @@ export function phraseDite(texte: string, langue: LangueApprise): string | undef
   const sansGuillemets = texte.normalize('NFC').replace(/[«»„“”"]/g, '');
   const dit =
     langue === 'de'
-      ? texteAllemand(heureAllemande(sansGuillemets))
+      ? texteAllemand(dateAuNominatif(heureAllemande(sansGuillemets)))
       : motsFrancais(heureFrancaise(sansGuillemets.replace(/\s+/g, ' ')));
   // Un nombre collé à des lettres n'a pas de lecture sûre en français (« 2e »).
   if (langue === 'fr' && /\d\p{L}/u.test(dit)) return undefined;
-  return finirLeTexte(dit.replace(/(?<=[.?!])\s*,/g, ''), indicible);
+  return finirLeTexte(dit.replace(/(?<=[.?!])\s?,/g, ''), indicible);
 }

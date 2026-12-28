@@ -245,9 +245,11 @@ export const NOUVEAUTES: readonly Nouveaute[] = [
     lignes: {
       de: [
         'Ein Kurs kann jetzt eine Sprache lehren: Du übst ganze Sätze in beide Richtungen, und nach einem Fehler nennt dir die App das Wort, auf das es ankommt.',
+        'In einem Sprachkurs kannst du dir auch die Karten anhören: Jede Seite wird in ihrer Sprache gesprochen.',
       ],
       fr: [
         'Un cours peut maintenant enseigner une langue : tu travailles des phrases entières dans les deux sens et, après une faute, l’application te nomme le mot à revoir.',
+        'Dans un cours de langue, tu peux aussi écouter tes cartes : chaque côté est dit dans sa langue.',
       ],
     },
   },

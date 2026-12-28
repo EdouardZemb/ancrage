@@ -33,7 +33,7 @@ export function cartesAEcouter(
 ): CarteAEcouter[] {
   const vues = posables.filter((p) => estAEcouter(p, etats));
   const versLaLangueApprise = new Set(
-    vues.flatMap(({ unite }) => (unite.sens === 'inverse' ? [unite.carte] : [])),
+    vues.filter(({ unite }) => unite.sens === 'inverse').map(({ unite }) => unite.carte),
   );
   const retenues = vues.filter(
     ({ unite }) =>

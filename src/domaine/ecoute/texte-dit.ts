@@ -83,7 +83,7 @@ const SIGLES_LUS: ReadonlySet<string> = new Set(['AIDS']);
 const ESZETT: readonly RegExp[] = [
   /(?<=ei|ie|äu)ss(?!ch|p)/giu,
   /(?<=(?<!\p{L})au)ss(?=en|er)/giu,
-  /(?<=gro|grö|gefä|gemä|gesä|fu|fü|sto|stö|sü|blo|spa|mä)ss/giu,
+  /(?<=gro|grö|grü|gefä|gemä|gesä|fu|fü|sto|stö|sü|blo|spa|mä)ss/giu,
   /(?<=(?<!-)ma)ss(?=nahm|einheit|stab|geb|(?!\p{L}))/giu,
   /(?<=stra|gliedma)ss(?=e)/giu,
 ];
@@ -143,7 +143,7 @@ function unitesDites(texte: string): string {
 }
 
 /** Un ordinal de 1 à 99, sans sa terminaison : « fünft », « vierundzwanzigst ». */
-function ordinal(chiffres: string): string {
+export function ordinal(chiffres: string): string {
   const jusquADouze =
     ' erst zweit dritt viert fünft sechst siebt acht neunt zehnt elft zwölft'.split(' ');
   const unites = ' ein zwei drei vier fünf sechs sieben acht neun'.split(' ');

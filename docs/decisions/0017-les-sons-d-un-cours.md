@@ -1,6 +1,7 @@
 # ADR-0017 — Les sons d'un cours : du contenu, fabriqué d'avance, un fichier par texte dit
 
 - **Statut** : accepté le 2026-12-25
+- **Amendé** le 2026-12-28 : un cours de langue a deux voix, une par langue (`ancrage#354`)
 - **Contexte amont** : `ancrage#226` (le lot) ; `EdouardZemb/ancrage-donnees#301` (le retour) ;
   ADR-0001 (les droits), ADR-0003 (le contenu), ADR-0008 (hors ligne et compatibilité), ADR-0011 (le
   contenu de l'instance hors de l'image).
@@ -35,7 +36,7 @@
   verrouillé est fragile sur iPhone.
 - **La fabrication** : `contenus:sons` dit ce qui manque, `scripts/fabriquer-sons.py` le fabrique sur le
   poste, par une voix libre (Piper, `de_DE-thorsten-high`, données CC0). Aucun texte ne sort.
-- **Un cours de langue** (`langue_apprise`, ancrage#354, amendé le 2026-12-28) a deux voix : chaque côté
+- **Un cours de langue** (`langue_apprise`) a deux voix : chaque côté
   d'une carte se dit dans sa langue. La française est `fr_FR-siwis-medium` de Piper, **dans sa version
   réentraînée fin 2026** : corpus SIWIS (Honnet, Lazaridis, Garner, Yamagishi), sur une voix de base du
   corpus Hi-Fi TTS (Bakhturina, Lavrukhin, Ginsburg, Zhang), les deux en CC BY 4.0. L'écran d'écoute de ces

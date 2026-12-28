@@ -1,5 +1,5 @@
 /*
- * Les deux bips de l'écoute (E1-D7) : montant pour « je savais », descendant pour « à revoir ». Ils
+ * Les bips de l'écoute (E1-D7) : montant pour « je savais », descendant pour « à revoir ». Ils
  * se jouent par-dessus le silence qui ouvre la carte suivante. Le son se calcule ici : aucun fichier.
  */
 const ECHANTILLONS_PAR_S = 16000;
@@ -39,3 +39,7 @@ export function bip(notes: readonly number[]): Blob {
 
 export const NOTES_SU = [660, 990] as const;
 export const NOTES_A_REVOIR = [440, 290] as const;
+/** « Parle » : une note seule, avant que le micro n'écoute (E2-D6). */
+export const NOTES_PARLE = [780] as const;
+/** « Je ne suis pas sûr » : deux fois la même note. */
+export const NOTES_DOUTE = [520, 520] as const;

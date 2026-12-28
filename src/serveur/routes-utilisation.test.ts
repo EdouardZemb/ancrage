@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import type { Cours } from '../domaine/contenu/modele.js';
+import { decalageDeTest } from '../domaine/evenements.fixture.js';
 import type { Evenement } from '../domaine/journal/evenement.js';
 import type { Utilisation } from '../domaine/utilisation.js';
 import type { Base } from './base/base.js';
@@ -61,8 +63,8 @@ function proprietaire() {
   return { ...personne, ...connecter(personne) };
 }
 
-async function lire(jeton: string): Promise<Utilisation> {
-  const reponse = await demander(creerApp(), URL_UTILISATION, jeton);
+async function lire(jeton: string, cours?: Cours[]): Promise<Utilisation> {
+  const reponse = await demander(creerApp(cours), URL_UTILISATION, jeton);
   expect(reponse.statusCode).toBe(200);
   expect(reponse.headers['cache-control']).toBe('no-store');
   return reponse.json();
@@ -102,6 +104,33 @@ describe('GET /api/admin/utilisation', () => {
     expect(lu.etapes[0]).toMatchObject({ personnes: 5, reussite: 0 });
     // L'autre cours, que personne n'a.
     expect(duCours(await lire(chef.jeton), ID_A_VERIFIER)).toMatchObject({ personnes: 0 });
+  });
+
+  it('le_programme_decale_d_une_personne_ne_change_pas_les_chiffres_de_la_classe', async () => {
+    horloge.maintenant = LE_JOUR;
+    const chef = proprietaire();
+    const eleves = classe(5);
+    for (const { id } of eleves) repondre(id);
+    // Un planning daté et décalable, dont le geste refermerait la seconde étape pour chaque personne.
+    const etape = (titre: string, seance: string) => ({
+      titre,
+      seance,
+      genre: 'cours' as const,
+      modules: [],
+    });
+    const etapes = [etape('Tag 1', '2026-10-05'), etape('Tag 2', '2026-10-12')];
+    const catalogue = [{ ...COURS_SOURCE, planning: { decalage: true, etapes } }];
+    const avant = duCours(await lire(chef.jeton, catalogue));
+    expect(avant.etapes.map(({ titre, enCours }) => [titre, enCours])).toEqual([
+      ['Tag 2', true],
+      ['Tag 1', false],
+    ]);
+
+    const decalage = decalageDeTest(ID_SOURCE, 9, '2026-10-06T08:00:00.000+02:00', [
+      { depuis: '2026-10-06', semaines: 4 },
+    ]);
+    for (const { id } of eleves) creerDepotJournal(base).ajouter(id, [decalage], RECU_A);
+    expect(duCours(await lire(chef.jeton, catalogue))).toEqual(avant);
   });
 
   it('une_reponse_a_un_niveau_haut_ne_rate_pas_la_definition_mais_compte_dans_l_activite', async () => {

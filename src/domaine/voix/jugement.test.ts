@@ -62,6 +62,18 @@ it('un_son_trop_court_ne_dit_pas_le_terme', () => {
   expect(note(ecoutee(sur('▁')), 'ab')).toBe(Number.NEGATIVE_INFINITY);
 });
 
+it('une_lettre_doublee_se_dit_en_deux_fois', () => {
+  // Un même jeton tenu ne vaut qu'une lettre : un blanc sépare deux fois le même.
+  const [d, a, b, blanc] = [sur('▁'), sur('a'), sur('b'), sur('<blk>')];
+  const simple = ecoutee(d, a, b, b);
+  const double = ecoutee(d, a, b, blanc, b);
+  expect(note(simple, 'ab')).toBe(0);
+  expect(note(simple, 'abb')).toBeLessThan(SEUIL);
+  expect(note(double, 'abb')).toBe(0);
+  expect(note(double, 'ab')).toBeLessThan(SEUIL);
+  expect(juger(simple, ['ab'], ['abb'], VOCABULAIRE)).toBe('juste');
+});
+
 it('un_terme_hors_du_vocabulaire_ne_se_dit_pas', () => {
   expect(note(ecoutee(sur('▁'), sur('a')), 'az')).toBe(Number.NEGATIVE_INFINITY);
 });

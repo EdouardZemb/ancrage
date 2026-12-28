@@ -17,8 +17,8 @@
  * une réponse nouvelle sont rejouées. Une lecture lente ne peut donc pas effacer une réponse donnée
  * entre-temps.
  *
- * Les réglages, absences annoncées (M24) et objectifs cochés (M26), sont tenus à part des réponses :
- * rien de l'état d'une unité n'en dépend. Les absences donnent les jours libres, et une coche ne les
+ * Les réglages, absences annoncées (M24), objectifs cochés et programme décalé (M26), sont tenus à part
+ * des réponses : rien de l'état d'une unité n'en dépend. Les absences donnent les jours libres, et une coche ne les
  * recalcule pas.
  */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
@@ -30,6 +30,8 @@ import {
   type Absence,
   type Coche,
   creerIdEvenement,
+  type Decalage,
+  type DecalageDuProgramme,
   type Evenement,
   type EvenementDuJournal,
   fusionnerEvenements,
@@ -47,6 +49,7 @@ import {
   etatTenu,
   pourLeRejeu,
 } from '../../domaine/progression/etat-tenu.js';
+import { decalagesDuJournal } from '../../domaine/seances/decalage.js';
 import { posablesDuCours } from '../../domaine/seances/heute.js';
 import { objectifsAtteints } from '../../domaine/seances/paliers.js';
 import { identifiantAppareil } from '../appareil.js';
@@ -88,6 +91,8 @@ export type Progression = Pick<
   | 'changerAbsence'
   | 'objectifsAtteints'
   | 'cocherObjectif'
+  | 'decalages'
+  | 'decalerLeProgramme'
 > & {
   /**
    * Le journal local est lu (ou illisible) : `evenements` et `etats` sont ceux de l'appareil. Un
@@ -178,6 +183,20 @@ function cocheA(cours: string, instant: number, unite: string, atteint: boolean)
   };
 }
 
+/** Le programme décalé (ADR-0022), la liste entière, posée à `instant`. */
+function decalageA(
+  cours: string,
+  instant: number,
+  decalages: readonly Decalage[],
+): DecalageDuProgramme {
+  return {
+    ...evenementDeBase(cours, horodatageLocal(instant), instant),
+    unite: cours,
+    type: 'decalage',
+    resultat: { decalages: [...decalages] },
+  };
+}
+
 /** Un événement de cet appareil, daté à l'heure locale de `instant` (décision 9). */
 function evenementA(cours: string, instant: number, corps: Corps): Evenement {
   return fabriquerEvenement(cours, corps, horodatageLocal(instant), instant);
@@ -229,11 +248,11 @@ async function jugerLesFiches(
   return rangees;
 }
 
-/** Ce que la personne a réglé, au journal sans être une progression : une absence, une coche. */
-type Reglage = Absence | Coche;
+/** Ce que la personne a réglé, au journal sans être une progression : une absence, une coche, un décalage. */
+type Reglage = Absence | Coche | DecalageDuProgramme;
 
 const estUnReglage = (evenement: EvenementDuJournal): evenement is Reglage =>
-  evenement.type === 'absence' || evenement.type === 'objectif';
+  evenement.type === 'absence' || evenement.type === 'objectif' || evenement.type === 'decalage';
 
 /** `avant` et les réglages de `lus`, sans doublon, dans l'ordre ; `avant` lui-même si rien n'est neuf. */
 function avecLesReglages(
@@ -587,6 +606,12 @@ export function useProgression(
     (unite: string, atteint: boolean) => ranger([cocheA(id, Date.now(), unite, atteint)]),
     [id, ranger],
   );
+  const poses = useReglagesDuType(reglages, 'decalage');
+  const decalages = useMemo(() => decalagesDuJournal(poses), [poses]);
+  const decalerLeProgramme = useCallback(
+    (choisis: readonly Decalage[]) => ranger([decalageA(id, Date.now(), choisis)]),
+    [id, ranger],
+  );
   const libres = useMemo(() => joursLibres(absences), [absences]);
   const absence = useMemo(() => reglageDu(absences, aujourdhui), [absences, aujourdhui]);
   const changerAbsence = useCallback(
@@ -615,6 +640,8 @@ export function useProgression(
     changerAbsence,
     objectifsAtteints: atteints,
     cocherObjectif,
+    decalages,
+    decalerLeProgramme,
     charge,
     erreurEnregistrement,
     synchro,

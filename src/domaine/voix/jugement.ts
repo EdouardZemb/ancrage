@@ -70,31 +70,35 @@ function poses(terme: string, { rangs }: Vocabulaire): Pose[] {
 /** La meilleure façon de lire `terme` dans le son, tous découpages en jetons permis. */
 function lecture(ecoutee: Ecoutee, terme: string, vocabulaire: Vocabulaire): number {
   const jetons = poses(terme, vocabulaire);
-  // Avant la lettre i : le meilleur chemin qui finit par un blanc, puis par un jeton.
-  const apresBlanc = new Float64Array(terme.length + 1).fill(Number.NEGATIVE_INFINITY);
-  const apresJeton = new Float64Array(terme.length + 1);
-  apresBlanc[0] = 0;
-  const surJeton = new Float64Array(jetons.length).fill(Number.NEGATIVE_INFINITY);
-  const reunir = () => {
-    apresJeton.fill(Number.NEGATIVE_INFINITY);
-    jetons.forEach(({ a }, k) => {
-      apresJeton[a] = Math.max(apresJeton[a], surJeton[k]);
-    });
-  };
+  // Les poses qui finissent où chacune commence. Deux fois le même jeton de suite n'en font qu'un : il
+  // faut un blanc entre eux, et cette suite-là n'est pas directe.
+  const precedentes = jetons.map(({ de, jeton }) =>
+    jetons.flatMap((avant, k) => (avant.a === de && avant.jeton !== jeton ? [k] : [])),
+  );
+  const finales = jetons.flatMap(({ a }, k) => (a === terme.length ? [k] : []));
+  // Le meilleur chemin qui finit sur un blanc avant la lettre i, et celui qui finit sur la pose k.
+  const surBlanc = new Float64Array(terme.length + 1).fill(Number.NEGATIVE_INFINITY);
+  surBlanc[0] = 0;
+  let surJeton = new Float64Array(jetons.length).fill(Number.NEGATIVE_INFINITY);
+  const meilleur = (depart: number, rangs: readonly number[]) =>
+    rangs.reduce((mieux, k) => Math.max(mieux, surJeton[k]), depart);
   for (let t = 0; t < ecoutee.trames; t++) {
     const debut = t * ecoutee.jetons;
-    reunir();
-    jetons.forEach(({ de, jeton }, k) => {
-      const entree = Math.max(apresBlanc[de], apresJeton[de]);
-      surJeton[k] = Math.max(surJeton[k], entree) + ecoutee.valeurs[debut + jeton];
+    const suivant = jetons.map(
+      ({ de, jeton }, k) =>
+        Math.max(surJeton[k], meilleur(surBlanc[de], precedentes[k])) +
+        ecoutee.valeurs[debut + jeton],
+    );
+    jetons.forEach(({ a }, k) => {
+      surBlanc[a] = Math.max(surBlanc[a], surJeton[k]);
     });
     const blanc = ecoutee.valeurs[debut + vocabulaire.blanc];
-    for (let i = 0; i <= terme.length; i++) {
-      apresBlanc[i] = Math.max(apresBlanc[i], apresJeton[i]) + blanc;
-    }
+    surBlanc.forEach((note, i) => {
+      surBlanc[i] = note + blanc;
+    });
+    surJeton = Float64Array.from(suivant);
   }
-  reunir();
-  return Math.max(apresBlanc[terme.length], apresJeton[terme.length]);
+  return meilleur(surBlanc[terme.length], finales);
 }
 
 /** Ce que le son donne au mieux, sans terme imposé. */

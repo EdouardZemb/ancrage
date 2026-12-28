@@ -3,7 +3,7 @@
  * toucher. Les textes sont inventés, ou ceux du cours d'exemple.
  */
 import { expect, it } from 'vitest';
-import { texteDit } from './texte-dit.js';
+import { avecEszett, texteDit } from './texte-dit.js';
 
 const DITS: readonly (readonly [ecrit: string, dit: string])[] = [
   // La fin de phrase.
@@ -197,4 +197,9 @@ it.each([
 
 it('la voix ne parle qu’allemand', () => {
   expect(texteDit('Kochtopf', 'fr')).toBeUndefined();
+});
+
+it('un texte de Suisse retrouve ses eszett, les autres restent tels quels', () => {
+  expect(avecEszett('eine grosse Strasse')).toBe('eine große Straße');
+  expect(avecEszett('Wasser')).toBe('Wasser');
 });

@@ -10,6 +10,22 @@ Les entrées d'avant le lot S3 racontent des lots passés dans le dépôt d'orig
 données : leurs renvois `ancrage-donnees#NNN` désignent ses issues, qui y restent, et leurs chemins
 `instance/…` sont ceux d'alors.
 
+## Lot M26 — 2026-12-29
+
+Le lot M26 donne au programme des objectifs, des paliers et leurs examens (ancrage#355). Ses décisions sont
+dans `docs/conception/lot-m26.md` :
+- une étape porte des objectifs à cocher, et les étapes se rangent sous des paliers repliables (M26-D1 à
+  M26-D3, M26-D11, M26-D12) ;
+- un palier peut avoir son examen, annoncé et offert dans « Heute », qui se repasse et dit quoi revoir
+  (M26-D4, M26-D13 à M26-D17) ;
+- un programme qui le permet se décale d'une à quatre semaines, et revient en arrière (M26-D5, M26-D18 à
+  M26-D22) ;
+- les coches et les décalages vont au journal, sans être une progression (ADR-0022, M26-D6 à M26-D10).
+
+La liste ouverte par défaut dans les cartes, le quiz et les schémas suit désormais le vrai départ de la
+personne, dans tout cours qui a un programme en semaines, tant qu'elle n'a gardé aucun réglage. De
+l'« État » sort, sur le lot LG1 : « un cours peut enseigner une langue, avec deux voix ».
+
 ## Lot LG1 — 2026-12-28
 
 Le lot LG1 sert un cours de langue (ancrage#354). Ses décisions sont dans `docs/conception/lot-lg1.md` :

@@ -8,14 +8,14 @@ const CHAMPS = 'input:not(:disabled)';
 
 /**
  * Une touche pressée dans une tâche : celle de validation, dans un champ d'une ligne, mène au champ
- * suivant ou, après le dernier, à la `suite`, qui reçoit les champs. Tenue, elle ne va pas plus loin ;
- * pendant la composition d'un mot, elle le choisit seulement.
+ * suivant ou, après le dernier, à la `suite`, qui reçoit les champs. Tenue, elle ne va pas plus loin.
+ * `isComposing` ne la retient pas : un clavier de téléphone compose encore le mot qu'on vient de taper.
  */
 export function validerLeChamp(
   e: KeyboardEvent,
   suite: (champs: readonly HTMLInputElement[]) => void,
 ): void {
-  if (e.key !== 'Enter' || e.isComposing || !(e.target instanceof HTMLInputElement)) return;
+  if (e.key !== 'Enter' || !(e.target instanceof HTMLInputElement)) return;
   e.preventDefault();
   const tache = e.target.closest('.tache');
   if (e.repeat || tache === null) return;

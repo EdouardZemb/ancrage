@@ -132,6 +132,7 @@ export function TacheATrous(props: PropsDeTache<'trous'>) {
         <PhraseAvecTrous
           key={phrase.id}
           phrase={phrase}
+          derniere={phrase === tache.phrases.at(-1)}
           saisie={saisies[phrase.id]}
           visee={courante?.id === phrase.id ? courante.rang : null}
           avecListe={avecListe}
@@ -151,6 +152,8 @@ export function TacheATrous(props: PropsDeTache<'trous'>) {
 
 function PhraseAvecTrous(props: {
   phrase: PhraseATrous;
+  /** La dernière de la tâche : la touche de son dernier trou vérifie. */
+  derniere: boolean;
   saisie: readonly string[];
   /** Le rang du trou visé dans cette phrase, `null` s'il n'est pas dans cette phrase. */
   visee: number | null;
@@ -163,7 +166,8 @@ function PhraseAvecTrous(props: {
   /** La touche de validation, pressée dans le dernier champ de la tâche. */
   finir(champs: readonly HTMLInputElement[]): void;
 }) {
-  const { phrase, saisie, visee, avecListe, jugee, rebelle, ecrire, toucher, finir } = props;
+  const { phrase, derniere, saisie, visee, avecListe, jugee, rebelle, ecrire, toucher, finir } =
+    props;
   const { t } = useCours();
   const juste = jugee && phraseJuste(saisie, phrase, avecListe);
   const etiquette = (rang: number) => formater(t.feuilles_luecke, { n: rang + 1 });
@@ -193,7 +197,7 @@ function PhraseAvecTrous(props: {
         {...SANS_CORRECTION}
         autocapitalize="off"
         autocomplete="off"
-        enterkeyhint="next"
+        enterkeyhint={derniere && rang === phrase.reponses.length - 1 ? 'done' : 'next'}
         onInput={(e) => ecrire(rang, e.currentTarget.value)}
         onKeyDown={(e) => validerLeChamp(e, finir)}
       />

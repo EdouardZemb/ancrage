@@ -213,7 +213,7 @@ describe('TacheATrous', () => {
     expect(champs.map((champ) => champ.getAttribute('enterkeyhint'))).toStrictEqual([
       'next',
       'next',
-      'next',
+      'done',
     ]);
     fireEvent.input(champs[0], { target: { value: 'Herz' } });
     fireEvent.keyDown(champs[0], { key: 'Enter' });

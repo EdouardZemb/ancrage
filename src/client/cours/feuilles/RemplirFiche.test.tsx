@@ -548,15 +548,16 @@ it('la_touche_de_validation_passe_au_champ_suivant_puis_a_l_etape_suivante', asy
   premier.focus();
   fireEvent.input(premier, { target: { value: 'Tachykardie' } });
   fireEvent.keyDown(premier, { key: 'a' });
-  // Le mot en cours de composition n'est pas encore choisi.
-  fireEvent.keyDown(premier, { key: 'Enter', isComposing: true });
   expect(document.activeElement).toBe(premier);
 
-  fireEvent.keyDown(premier, { key: 'Enter' });
+  // Un clavier de téléphone peut tenir encore le mot tapé en composition : la touche répond.
+  fireEvent.keyDown(premier, { key: 'Enter', isComposing: true });
   expect(document.activeElement).toBe(second);
   // Une touche tenue ne passe pas plus loin.
   fireEvent.keyDown(second, { key: 'Enter', repeat: true });
   expect(screen.getAllByRole('textbox')).toHaveLength(2);
+  const suivante = screen.getByRole('button', { name: t.suivante });
+  expect(fireEvent.keyDown(suivante, { key: 'Enter', repeat: true })).toBe(false);
 
   fireEvent.keyDown(second, { key: 'Enter' });
   expect(screen.queryByRole('textbox')).toBeNull();
@@ -564,6 +565,9 @@ it('la_touche_de_validation_passe_au_champ_suivant_puis_a_l_etape_suivante', asy
   const abgeben = screen.getByRole('button', { name: t.feuilles_abgeben });
   expect(fireEvent.keyDown(abgeben, { key: 'Enter', repeat: true })).toBe(false);
   expect(fireEvent.keyDown(abgeben, { key: 'Enter' })).toBe(true);
+  fireEvent.click(abgeben);
+  const confirmer = screen.getByRole('button', { name: t.feuilles_abgeben_ja });
+  expect(fireEvent.keyDown(confirmer, { key: 'Enter', repeat: true })).toBe(false);
   await rangee('fb000012', 'Tachykardie');
 });
 

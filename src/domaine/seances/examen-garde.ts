@@ -34,7 +34,7 @@ export interface Passage {
   /** Les instants (`Date.now()`) du début et de la fin du temps accordé ; sans chrono, `null`. */
   debut: number;
   echeance: number | null;
-  /** « Jetzt abgeben? » est affiché. Il l'est jusqu'à ce qu'on le refuse, comme `confirmEnd`. */
+  /** La liste des questions, d'où l'examen se rend, est affichée (U3-D5). */
   confirmer: boolean;
   resultat: Remis | null;
 }

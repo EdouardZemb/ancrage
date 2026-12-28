@@ -1,3 +1,4 @@
+import type { Sens } from '../cartes/unites.js';
 import type { CoursPrepare } from '../cours/prepare.js';
 import { AUCUN_JOUR_LIBRE, type JoursLibres } from '../journal/absences.js';
 import { type Evenement, estUneFauteHaute } from '../journal/evenement.js';
@@ -6,7 +7,7 @@ import { type EtatUnite, etatDe, journalDesRevisions } from '../progression/etat
 import type { Ordonnanceur } from '../progression/ordonnanceur.js';
 import { type SensChoisi, unitesDuChoix } from './cartes.js';
 import { decouvertesLe, duesDuJour, type Posable, parEcheance, TAILLE_DE_SEANCE } from './heute.js';
-import { neuvesDuBut, type RythmeChoisi } from './neuves.js';
+import { neuvesDuBut, type RythmeChoisi, unitesDeLEtape } from './neuves.js';
 import { rythmeDuJour } from './rythme.js';
 import { etapeEnCours, finDeLEtape, type PlanningDuJour } from './semestre.js';
 
@@ -200,8 +201,9 @@ export interface NeuvesAPrevoir extends RythmeChoisi {
 export interface Prevision {
   jours: JourAVenir[];
   /**
-   * Les cartes de l'étape en cours qui ne seront pas vues avant la suivante (M22-D5) ; 0 sans étape
-   * en cours, ou si sa fin n'est plus à venir.
+   * Les cartes de l'étape en cours qui ne seront pas vues avant la suivante (M22-D5) ; à une étape
+   * sans carte qui sert à rattraper, celles de tous les modules ouverts (M25-D3). 0 sans étape en
+   * cours, ou si sa fin n'est plus à venir.
    */
   manquent: number;
 }
@@ -245,9 +247,7 @@ export function prevision(
         }).neuves;
 
   const fin = lu === undefined ? aujourdhui : finDeLEtape(lu, aujourdhui);
-  const cites = new Set(lu && etapeEnCours(lu, aujourdhui)?.modules);
-  const resteALaFin = () =>
-    unites.filter((unite) => cites.has(unite.module) && estNeuve(unite)).length;
+  const aVoir = lu && aVoirAvantLaFin(unites, lu, aujourdhui).unites;
 
   // Les premiers retours, par rang de jour : ceux des cartes neuves d'aujourd'hui d'abord.
   const retours = new Map<number, number>();
@@ -267,7 +267,7 @@ export function prevision(
   for (let n = 1; n <= dernier; n++) {
     const jour = ajouterJours(aujourdhui, n);
     // Le matin de l'étape suivante, avant ses propres cartes.
-    if (jour === fin) manquent = resteALaFin();
+    if (jour === fin && aVoir) manquent = aVoir.filter(estNeuve).length;
     const { connues, attendues, libre } = arriveesDu(n);
     const aRevoir = reste + (n < rattrape ? attendues : connues + (retours.get(n) ?? 0));
     const dues = libre ? 0 : Math.min(plafond, aRevoir);
@@ -325,18 +325,36 @@ export function secondesParElement(jours: readonly JourActif[]): number | undefi
   return elements < ELEMENTS_POUR_UN_RYTHME || duree === 0 ? undefined : duree / elements / 1000;
 }
 
+/**
+ * Ce que l'étape en cours demande de voir avant sa fin : ses cartes ; à une étape sans carte qui
+ * sert à rattraper, celles de tous les modules ouverts (M25-D3).
+ */
+function aVoirAvantLaFin<U extends { module: string; sens: Sens }>(
+  unites: readonly U[],
+  lu: PlanningDuJour,
+  jour: string,
+): { unites: U[]; rattrapage: boolean } {
+  const { deLEtape, autres, aRattraper } = unitesDeLEtape(unites, lu, jour);
+  return { unites: aRattraper ? autres : deLEtape, rattrapage: aRattraper };
+}
+
 /** L'effort pour avoir vu les cartes de l'étape en cours avant la suivante (M20-D8). */
 export interface Effort {
   etape: string;
-  /** Les cartes de l'étape pas encore vues. */
+  /** Les cartes pas encore vues : celles de l'étape, ou, en rattrapage, tout ce qui est ouvert. */
   restantes: number;
   /** Les cartes neuves qu'il faut par jour de révision, comptées de ce matin. */
   parJour: number;
   /** Le jour avant lequel tout doit être vu : l'ouverture suivante, ou l'examen. */
   avant: string;
+  /** L'étape n'a pas de carte : la journée rattrape les modules ouverts (M25-D1). */
+  rattrapage: boolean;
 }
 
-/** L'effort du jour ; `undefined` sans étape en cours, ou si elle n'a pas de carte. */
+/**
+ * L'effort du jour ; `undefined` sans étape en cours, ou si elle n'a pas de carte. Une étape sans
+ * carte qui sert à rattraper a le sien tant qu'il reste une carte ouverte à voir (M25-D3).
+ */
 export function effortDuJour(
   cours: CoursPrepare,
   journal: {
@@ -350,14 +368,20 @@ export function effortDuJour(
 ): Effort | undefined {
   const { etats, evenements, aujourdhui, libre } = journal;
   const etape = etapeEnCours(lu, aujourdhui);
+  // Stryker disable next-line ConditionalExpression: seul le mutant `false` est équivalent. Sans
+  // étape en cours, rien n'est à voir, et le code rend avant `etape.titre` (la condition garde le
+  // typage). `true` est tué par `effort_les_cartes_de_l_etape_en_cours_avant_l_ouverture_suivante`.
   if (etape === undefined) return undefined;
-  const unites = unitesDuChoix(cours, 'tous', sens).filter(({ module }) =>
-    etape.modules.includes(module),
+  const { unites, rattrapage } = aVoirAvantLaFin(
+    unitesDuChoix(cours, 'tous', sens),
+    lu,
+    aujourdhui,
   );
-  if (unites.length === 0) return undefined;
   const restantes = unites.filter(({ id }) => etatDe(etats, id).boite === 0).length;
+  // Une étape ordinaire dit aussi que tout est vu ; un rattrapage fini ne dit rien.
+  if (unites.length === 0 || (rattrapage && restantes === 0)) return undefined;
   const vues = decouvertesLe(evenements, aujourdhui, new Set(unites.map(({ id }) => id)));
   const avant = finDeLEtape(lu, aujourdhui);
   const parJour = rythmeDuJour(restantes + vues, aujourdhui, avant, libre);
-  return { etape: etape.titre, restantes, parJour, avant };
+  return { etape: etape.titre, restantes, parJour, avant, rattrapage };
 }

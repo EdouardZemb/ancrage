@@ -12,7 +12,7 @@ import {
   type NeuvesDuJour,
   type Posable,
 } from './heute.js';
-import { horizonDuRythme, rythmeDuJour, unitesDuPlanning } from './rythme.js';
+import { horizonDuRythme, ouvertureSuivante, rythmeDuJour, unitesDuPlanning } from './rythme.js';
 import { etapeEnCours, finDeLEtape, type PlanningDuJour } from './semestre.js';
 
 /*
@@ -38,6 +38,56 @@ export interface NeuvesDuBut<U> {
   aCote: number;
 }
 
+/** Les unités ouvertes d'un cours qui a un planning, selon que l'étape en cours les cite. */
+export interface UnitesDeLEtape<U> {
+  /** Celles que l'étape en cours cite, vues ou non ; aucune sans étape en cours. */
+  deLEtape: U[];
+  /** Les autres unités ouvertes. Avec les premières, elles gardent l'ordre de M13-D1. */
+  autres: U[];
+  /** L'étape en cours n'a pas de carte, et sert à rattraper les autres (M25-D1). */
+  aRattraper: boolean;
+}
+
+/**
+ * Une ouverture suit `jour`, et l'examen du cours vient après elle. Sans ouverture à venir, sans
+ * date d'examen, ou quand l'examen ne vient pas après cette ouverture, rien ne se rattrape sans le
+ * plafond du cours (M25-D2) : répartir jusqu'à l'examen ferait découvrir des cartes la veille.
+ */
+function uneOuvertureSuitAvantLExamen(
+  { planning, depart, examen }: PlanningDuJour,
+  jour: string,
+): boolean {
+  const suivante = ouvertureSuivante(planning, depart, jour);
+  // Stryker disable next-line ConditionalExpression,LogicalOperator: la condition garde le typage.
+  // Les mutants qui laissent passer une date absente sont équivalents : la comparaison qui suit est
+  // alors fausse. Ceux qui rendent toujours faux sont tués par
+  // `neuves_du_jour_une_etape_sans_carte_qu_une_autre_suit_sert_a_rattraper`.
+  if (suivante === undefined || examen === undefined) return false;
+  // Des dates `AAAA-MM-JJ` se classent comme des chaînes.
+  return examen > suivante;
+}
+
+/**
+ * Les unités ouvertes au `jour`, dans l'ordre de M13-D1, partagées selon l'étape en cours. Une étape
+ * en cours qui n'en cite aucune, au sens que portent `unites`, sert à rattraper les autres quand une
+ * ouverture la suit et que l'examen vient après cette ouverture (M25-D1). Sans étape en cours, sous
+ * une dernière étape ou dans un cours sans date d'examen, la règle de M22-D2 reste (M25-D2).
+ */
+export function unitesDeLEtape<U extends { module: string; sens: Sens }>(
+  unites: readonly U[],
+  lu: PlanningDuJour,
+  jour: string,
+): UnitesDeLEtape<U> {
+  const ouvertes = unitesDuPlanning(lu.planning, lu.depart, jour, unites);
+  const etape = etapeEnCours(lu, jour);
+  const cites = new Set(etape?.modules);
+  const deLEtape = ouvertes.filter(({ module }) => cites.has(module));
+  const autres = ouvertes.filter(({ module }) => !cites.has(module));
+  const aRattraper =
+    deLEtape.length === 0 && etape !== undefined && uneOuvertureSuitAvantLExamen(lu, jour);
+  return { deLEtape, autres, aRattraper };
+}
+
 /**
  * Les cartes neuves du `jour` dans un cours qui a un planning. L'étape en cours d'abord, répartie
  * sur les jours qui restent avant la suivante ; puis, au but `rattrapage`, les autres modules
@@ -46,7 +96,8 @@ export interface NeuvesDuBut<U> {
  * déjà découvertes ce jour-là : le rythme se compte du matin.
  *
  * Sans étape en cours, ou si elle n'a pas de carte, tout ce qui est ouvert avance à son rythme,
- * `plafond` cartes au plus (M22-D2).
+ * `plafond` cartes au plus (M22-D2). Une étape sans carte qu'une autre suit sert à rattraper : le
+ * même rythme, sans le plafond (M25-D1, `unitesDeLEtape`).
  *
  * Un jour `libre` n'a aucune carte neuve, et ne compte pas dans les jours qui restent (M24-D5).
  */
@@ -68,14 +119,16 @@ export function neuvesDuBut<U extends { module: string; sens: Sens }>(
   };
   const dansLaPlace = (neuves: U[]) => neuves.slice(0, Math.max(0, place));
 
-  const ouvertes = unitesDuPlanning(lu.planning, lu.depart, jour, unites);
-  const cites = new Set(etapeEnCours(lu, jour)?.modules);
-  const deLEtape = ouvertes.filter(({ module }) => cites.has(module));
+  const { deLEtape, autres, aRattraper } = unitesDeLEtape(unites, lu, jour);
   if (deLEtape.length === 0) {
-    return { neuves: dansLaPlace(part(ouvertes, horizon).slice(0, plafond)), aCote: 0 };
+    // Rien n'est de l'étape : les autres sont tout ce qui est ouvert.
+    const aLeurRythme = part(autres, horizon);
+    return {
+      neuves: dansLaPlace(aRattraper ? aLeurRythme : aLeurRythme.slice(0, plafond)),
+      aCote: 0,
+    };
   }
 
-  const autres = ouvertes.filter(({ module }) => !cites.has(module));
   const etape = part(deLEtape, finDeLEtape(lu, jour));
   if (but === 'cours') {
     return { neuves: dansLaPlace(etape), aCote: autres.filter(estNeuve).length };

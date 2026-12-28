@@ -43,12 +43,16 @@ function neuves(
 }
 
 /** Les cartes neuves que le but laisse de côté. */
-function aCote(evenements: Evenement[], lu: { planning: Planning; depart: string }, but: But) {
+function aCote(
+  evenements: Evenement[],
+  lu: { planning: Planning; depart: string; examen?: string },
+  but: But,
+) {
   const cours = leCours();
   const etats = etatsDesUnites(evenements, cours.cours.leitner);
   const journal = { etats, evenements, aujourdhui: AUJOURDHUI };
   const choisi = { but, capacite: 1000 };
-  const complet = { ...lu, examen: undefined };
+  const complet = { examen: undefined, ...lu };
   return neuvesDuJour(cours, posablesDuCours(cours), journal, TOUS, choisi, complet).aCote;
 }
 
@@ -203,7 +207,8 @@ it('neuves_du_jour_rattraper_l_etape_d_abord_puis_le_retard_jusqu_a_l_examen', (
 });
 
 it('neuves_du_jour_une_etape_sans_carte_garde_la_regle_d_avant', () => {
-  // L'étape en cours ne cite aucun module de cartes : tout ce qui est ouvert, 15 sur 4 jours.
+  // L'étape en cours ne cite aucun module de cartes, et le cours n'a pas de date d'examen (M25-D2) :
+  // tout ce qui est ouvert, 15 sur 4 jours.
   const planning = datees(
     ['2026-10-10', [CHAPITRE_1]],
     ['2026-10-16', ['sc000001']],
@@ -217,6 +222,93 @@ it('neuves_du_jour_une_etape_sans_carte_garde_la_regle_d_avant', () => {
   const hors = [reponseDeTest(1, 'c2000001', true, A_10H)];
   expect(neuves(hors, TOUS, lu, { plafond: 3 }).quota).toBe(2);
   expect(neuves([], TOUS, lu, { plafond: 3, capacite: 1 }).quota).toBe(1);
+});
+
+/**
+ * L'étape 1 (10/10) cite CHAPITRE_1, la 2 (16/10) un module sans carte, la 3 (21/10) CHAPITRE_2 :
+ * l'ouverture suivante est à 4 jours, et quinze cartes sont ouvertes. Le cours a une date d'examen.
+ */
+const SANS_CARTE = {
+  planning: datees(
+    ['2026-10-10', [CHAPITRE_1]],
+    ['2026-10-16', ['sc000001'], 'revision'],
+    ['2026-10-21', [CHAPITRE_2]],
+  ),
+  depart: '2026-10-10',
+  examen: '2026-12-01',
+};
+
+it('neuves_du_jour_une_etape_sans_carte_qu_une_autre_suit_sert_a_rattraper', () => {
+  // Quinze cartes sur quatre jours : quatre, au-delà du plafond du cours, qui n'y joue plus (M25-D1).
+  expect(neuves([], TOUS, SANS_CARTE, { plafond: 3 })).toEqual({
+    quota: 4,
+    ids: ['c1000001', 'c1000002', 'c1000003', 'c1000004'],
+  });
+  // Quel que soit le but, et rien ne reste à côté.
+  expect(neuves([], TOUS, SANS_CARTE, { plafond: 3, but: 'rattrapage' }).quota).toBe(4);
+  expect(aCote([], SANS_CARTE, 'cours')).toBe(0);
+  // Sous le plafond, la journée est celle d'avant.
+  expect(neuves([], TOUS, SANS_CARTE).quota).toBe(4);
+  // La place du jour borne toujours.
+  expect(neuves([], TOUS, SANS_CARTE, { plafond: 3, capacite: 2 }).quota).toBe(2);
+  // Une carte découverte aujourd'hui compte dans le rythme du matin, et prend une place : trois.
+  const vue = [reponseDeTest(1, 'c1000001', true, A_10H)];
+  expect(neuves(vue, TOUS, SANS_CARTE, { plafond: 3 }).quota).toBe(3);
+  // Un jour libre ne donne rien ; libre demain, il reste trois jours : cinq.
+  const libreLe = (libre: string) => (jour: string) => jour === libre;
+  expect(neuves([], TOUS, SANS_CARTE, { plafond: 3, libre: libreLe(AUJOURDHUI) }).quota).toBe(0);
+  expect(neuves([], TOUS, SANS_CARTE, { plafond: 3, libre: libreLe('2026-10-18') }).quota).toBe(5);
+});
+
+it('neuves_du_jour_un_examen_qui_ne_vient_pas_apres_l_ouverture_suivante_garde_le_plafond', () => {
+  const quota = (examen: string) =>
+    neuves([], TOUS, { ...SANS_CARTE, examen }, { plafond: 3 }).quota;
+  // L'examen, le 19/10, précède l'ouverture du 21/10 : on ne répartit pas jusqu'à lui (M25-D2).
+  expect(quota('2026-10-19')).toBe(3);
+  // Le jour même de l'ouverture, des cartes se découvriraient encore la veille de l'examen.
+  expect(quota('2026-10-21')).toBe(3);
+  // Le lendemain de l'ouverture, l'étape sert à rattraper.
+  expect(quota('2026-10-22')).toBe(4);
+  // Aujourd'hui, ou passé : l'examen ne vient pas après l'ouverture.
+  expect(quota('2026-10-17')).toBe(3);
+  expect(quota('2026-10-15')).toBe(3);
+});
+
+it('neuves_du_jour_une_derniere_etape_sans_carte_garde_le_plafond', () => {
+  // Rien ne suit l'étape sans carte du 16/10 : quinze cartes sur six jours, trois, plafond de deux.
+  const derniere = {
+    planning: datees(['2026-10-10', [CHAPITRE_1]], ['2026-10-16', ['sc000001'], 'revision']),
+    depart: '2026-10-10',
+    examen: '2026-12-01',
+  };
+  expect(neuves([], TOUS, derniere, { plafond: 2 }).quota).toBe(2);
+  // Passé son horizon de sept jours, tout viendrait d'un coup : le plafond le retient.
+  const passee = {
+    planning: datees(['2026-10-01', [CHAPITRE_1]], ['2026-10-05', ['sc000001'], 'revision']),
+    depart: '2026-10-01',
+    examen: '2026-12-01',
+  };
+  expect(neuves([], TOUS, passee, { plafond: 4 }).quota).toBe(4);
+});
+
+it('neuves_du_jour_sans_etape_en_cours_le_plafond_reste', () => {
+  // Avant la première ouverture, le 20/10 : CHAPITRE_2, que rien ne nomme, est ouvert. Dix cartes
+  // sur trois jours, quatre : le plafond de deux les retient, une ouverture a beau suivre.
+  const avant = {
+    planning: datees(['2026-10-20', [CHAPITRE_1]]),
+    depart: '2026-10-20',
+    examen: '2026-12-01',
+  };
+  expect(neuves([], TOUS, avant, { plafond: 2 }).quota).toBe(2);
+});
+
+it('neuves_du_jour_une_etape_dont_les_cartes_sont_vues_n_est_pas_sans_carte', () => {
+  // L'étape 2 a ses cartes, toutes vues : le but règle le rattrapage, comme avant (M22-D1).
+  const vues = leCours()
+    .unites.filter(({ module }) => module === CHAPITRE_2)
+    .map(({ id }, i) => reponseDeTest(i + 1, id, true, HIER_A_10H));
+  const lu = { ...DEUX_ETAPES, examen: '2026-12-01' };
+  expect(neuves(vues, TOUS, lu)).toEqual({ quota: 0, ids: [] });
 });
 
 it('neuves_du_jour_derniere_etape_horizon_de_sept_jours', () => {

@@ -4,9 +4,15 @@
  * finie ou arrêtée, « Fortschritt » en tête. C'est une prévision : elle suppose faite la journée,
  * cartes neuves comprises, dit ce qui manquera à la prochaine étape (M22-D5), et bouge avec chaque réponse.
  * Un jour libre ou de pause (M24) y est vide : ce qui est dû ce jour-là passe au suivant.
+ *
+ * À une étape sans carte qui sert à rattraper (M25-D1), la ligne de l'effort dit le rattrapage : les
+ * cartes de tous les modules ouverts, et ce qu'il en restera à l'ouverture suivante. « Heute » la
+ * montre alors aussi avant la première réponse du jour (M25-D3, `useEtapeARattraper`).
  */
 import { useMemo } from 'preact/hooks';
+import { unitesDuChoix } from '../../../domaine/seances/cartes.js';
 import { type Posable, posablesDuCours } from '../../../domaine/seances/heute.js';
+import { unitesDeLEtape } from '../../../domaine/seances/neuves.js';
 import {
   effortDuJour,
   type JourActif,
@@ -76,7 +82,27 @@ function usePrevision({ jours, reste, prevues }: Journee) {
   return { vient, effort, manquent };
 }
 
-/** Ce qu'il faut de cartes neuves par jour avant l'étape suivante, et ce qui y manquera (M22-D5). */
+/**
+ * L'étape en cours n'a pas de carte au sens choisi, et sert à rattraper (M25-D1). Le compte ne lit
+ * pas le journal : il ne se refait que si le cours, le sens, le planning ou le jour changent.
+ */
+export function useEtapeARattraper(): boolean {
+  const { cours, aujourdhui, preferences } = useCours();
+  const { planning, depart, examen } = usePlanningDuCours();
+  const { sens } = preferences.cartes;
+  return useMemo(
+    () =>
+      planning !== undefined &&
+      unitesDeLEtape(unitesDuChoix(cours, 'tous', sens), { planning, depart, examen }, aujourdhui)
+        .aRattraper,
+    [cours, sens, planning, depart, examen, aujourdhui],
+  );
+}
+
+/**
+ * Ce qu'il faut de cartes neuves par jour avant l'étape suivante, et ce qui y manquera (M22-D5) ; à
+ * une étape qui sert à rattraper, les cartes de tous les modules ouverts (M25-D3).
+ */
 function Effort({
   effort,
   manquent,
@@ -84,11 +110,14 @@ function Effort({
   const { cours, t, preferences } = useCours();
   const { temps } = preferences.rythme;
   if (effort === undefined) return null;
+  const [un, plusieurs] = effort.rattrapage
+    ? [t.vient_rattrapage_1, t.vient_rattrapage_n]
+    : [t.vient_effort_1, t.vient_effort_n];
   return (
     <p>
       {effort.restantes === 0
         ? formater(t.vient_effort_fait, { etape: effort.etape })
-        : formater(effort.parJour === 1 ? t.vient_effort_1 : t.vient_effort_n, {
+        : formater(effort.parJour === 1 ? un : plusieurs, {
             n: effort.parJour,
             etape: effort.etape,
             datum: formatsDuCours(cours.cours.langue).date(effort.avant),
@@ -104,7 +133,10 @@ function Effort({
   );
 }
 
-/** L'effort seul, là où les sept jours ne sont pas affichés : sous une absence annoncée (M24-D8). */
+/**
+ * L'effort seul, là où les sept jours ne sont pas affichés : sous une absence annoncée (M24-D8), et
+ * dans « Heute » avant la première réponse, quand la journée sert à rattraper (M25-D3).
+ */
 export function EffortDuCours(journee: Journee) {
   const { effort, manquent } = usePrevision(journee);
   return <Effort effort={effort} manquent={manquent} />;

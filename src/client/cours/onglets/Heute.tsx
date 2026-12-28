@@ -80,6 +80,10 @@
  * Le jour libre et la pause (M24) se règlent au même endroit (`AbsenceReglages`). Ce jour-là, l'écran le
  * dit, ne donne aucune carte neuve, et garde les révisions à qui veut en faire.
  *
+ * À une étape sans carte qui sert à rattraper (M25-D1), l'écran dit avant la première réponse du jour
+ * combien de cartes neuves il faut par jour, et ce qu'il en restera à l'ouverture suivante (M25-D3,
+ * `EffortDuCours`) ; pas un jour libre ni un jour qui déborde, où aucune carte neuve ne vient.
+ *
  * La pose des cartes (M5-D7) : sous une carte à saisir, un lien passe la séance en cartes
  * retournées, et un autre y rend la saisie. Ce choix est un état d'onglet à part, `heute/pose`,
  * sans prédicat de séance (il ne retient pas la mise à jour) : il tient d'une série à la suivante,
@@ -161,7 +165,7 @@ import { QuestionMot, type TacheDeMot, tacheDeMot } from '../questions/QuestionM
 import { heuteEnCours, pointsMontres, pretestEnCours } from '../seances-en-cours.js';
 import { formater, formatsDuCours } from '../textes-cours.js';
 import { AbsenceReglages } from './AbsenceReglages.js';
-import { CeQuiVient, EffortDuCours } from './CeQuiVient.js';
+import { CeQuiVient, EffortDuCours, useEtapeARattraper } from './CeQuiVient.js';
 import {
   demarrerPretest,
   type EtatDuPretest,
@@ -357,6 +361,7 @@ export function Heute() {
   // Les cartes neuves du jour et leur quota (M2-P9, M22-D1 à M22-D4), et celles que le but laisse de
   // côté.
   const { candidates, quota, aCote } = useNeuvesDuCours(posables, capacite, enRattrapage);
+  const etapeARattraper = useEtapeARattraper();
   // Les révisions du jour (C-D8 à C-D10) : vides hors d'une étape de révision, et sans planning.
   // Elles relisent le journal : elles ne se refont que si le journal, le jour ou le cours changent.
   const modules = useMemo(() => modulesDesPosables(cours), [cours]);
@@ -619,6 +624,16 @@ export function Heute() {
         : t.heute_libre}
     </p>
   );
+  // La journée sert à rattraper, et l'écran le dit en tête avant la première réponse du jour
+  // (M25-D3) : pas un jour libre ni un jour qui déborde, où aucune carte neuve ne vient, ni avant une
+  // série suivante, dont l'écran de fin vient de le dire. Le journal ne se relit qu'à une telle
+  // étape, et hors d'une série entamée.
+  const rattrapageEnTete =
+    etapeARattraper &&
+    !enRattrapage &&
+    !jourLibre &&
+    avantLePremierGeste &&
+    reponduesLe(evenements, aujourdhui).size === 0;
   const neuves = cartesNeuves(seance.file, etats).length;
   // Les révisions encore dans la file et pas dues : une révision manquée est due (C-D13).
   const duesDuMoment = new Set(dues.map(({ id }) => id));
@@ -940,6 +955,7 @@ export function Heute() {
           ].join(' ')}
         </p>
       )}
+      {rattrapageEnTete && <EffortDuCours jours={jours} reste={reste} prevues={duJour} />}
       <div class="controls">
         {ligneDuJour}
         {compteARebours}
@@ -1058,12 +1074,15 @@ export function Heute() {
             </p>
           )}
           <RythmeReglages jours={jours} aCote={0} neuves={duJour.length} dues={dues.length} />
+          {/* La ligne du rattrapage, en tête, tient lieu de celle-ci. */}
           <AbsenceReglages>
-            <EffortDuCours
-              jours={jours}
-              reste={jourLibre ? toutesLesDues.length : reste}
-              prevues={duJour}
-            />
+            {!rattrapageEnTete && (
+              <EffortDuCours
+                jours={jours}
+                reste={jourLibre ? toutesLesDues.length : reste}
+                prevues={duJour}
+              />
+            )}
           </AbsenceReglages>
         </>
       )}

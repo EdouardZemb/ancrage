@@ -1,13 +1,15 @@
 /*
  * Ce que « Heute » dit avant une série, un jour où tout ce qui est dû ne tient pas (M20-D5, M25-D10) :
- * sa raison, combien de révisions attendent, et ce que deviennent les cartes neuves. La raison est un
- * retard, avec sa durée, quand ce qui était dû ce matin dépasse l'habitude ; sinon le temps choisi, ou
- * la part de la journée que gardent les cartes de l'étape en cours. Le composant n'est posé que là :
- * la prévision qu'il demande ne se refait pas pendant une série.
+ * sa raison, combien de révisions attendent, et ce que deviennent les cartes neuves. Dans les trois
+ * semaines d'avant l'examen, la raison est l'examen, sans jour où tout serait rattrapé : les dernières
+ * révisions s'y rangent, et les prendre pour un retard serait faux. Ailleurs, c'est un retard, avec sa
+ * durée, quand ce qui était dû ce matin dépasse l'habitude ; sinon le temps choisi, ou la part de la
+ * journée que gardent les cartes de l'étape en cours. Le composant n'est posé que là : la prévision
+ * qu'il demande ne se refait pas pendant une série.
  */
-import { gardeUnePart } from '../../../domaine/seances/journee.js';
+import { gardeUnePart, joursDePreparation } from '../../../domaine/seances/journee.js';
 import { useCours } from '../contexte-cours.js';
-import { usePlanningLu } from '../planning-du-cours.js';
+import { usePhraseDuReste, usePlanningLu } from '../planning-du-cours.js';
 import { formater } from '../textes-cours.js';
 import { type Journee, usePrevision } from './CeQuiVient.js';
 
@@ -21,13 +23,16 @@ export function JourneePleine({
   /** Le nombre de cartes neuves de l'étape en cours que la journée garde. */
   gardees: number;
 }) {
-  const { t, preferences } = useCours();
+  const { t, preferences, aujourdhui } = useCours();
   const { rattrapage, effort } = usePrevision(journee);
   const lu = usePlanningLu();
   const { reste, prevues } = journee;
   const { temps } = preferences.rythme;
+  const leReste = usePhraseDuReste(reste);
   const phrases = [];
-  if (enRetard) {
+  if (joursDePreparation(lu, aujourdhui) !== undefined) {
+    phrases.push(t.heute_portion_pruefung, leReste);
+  } else if (enRetard) {
     phrases.push(formater(t.heute_portion, { n: reste }));
     if (rattrapage === 1) phrases.push(t.heute_portion_tage_1);
     else if (rattrapage !== undefined) {

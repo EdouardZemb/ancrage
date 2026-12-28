@@ -1,3 +1,5 @@
+import { JOURS_DE_DERNIERE_REVISION } from '../progression/fsrs.js';
+import { joursAvantExamen } from './planning.js';
 import type { PlanningDuJour } from './semestre.js';
 
 /*
@@ -13,6 +15,19 @@ import type { PlanningDuJour } from './semestre.js';
  */
 export function gardeUnePart(lu: PlanningDuJour | undefined): boolean {
   return lu?.examen !== undefined;
+}
+
+/**
+ * Les jours qui restent avant l'examen, tant que les dernières révisions s'y rangent : de 21 au jour
+ * même, 0. Un jour qui déborde alors prépare l'examen, et ce n'est pas un retard (M25-D10).
+ * `undefined` avant ces jours, l'examen passé, et là où aucune part ne se garde (`gardeUnePart`).
+ */
+export function joursDePreparation(
+  lu: PlanningDuJour | undefined,
+  jour: string,
+): number | undefined {
+  const jours = joursAvantExamen(lu?.examen, jour);
+  return jours !== undefined && jours <= JOURS_DE_DERNIERE_REVISION ? jours : undefined;
 }
 
 /** Un tiers, arrondi vers le haut : ce que les cartes neuves de l'étape prennent au plus. */

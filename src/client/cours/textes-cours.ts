@@ -116,9 +116,12 @@ const de = {
     'In {min} Min. hat heute nicht alles Platz. Diese Portion reicht, der Rest ({n}) kommt später.',
   heute_portion_voll:
     'Heute ist mehr dran als sonst. Diese Portion reicht, der Rest ({n}) kommt später.',
+  // Dans les trois semaines d'avant l'examen, une raison à elle, puis le reste (M25-D10).
+  heute_portion_pruefung: 'Jetzt wiederholst du für die Prüfung. Diese Portion reicht für heute.',
   heute_portion_neues: 'Neue Karten aus «{etape}» sind trotzdem dabei.',
   heute_portion_fertig: 'Deine Portion für heute ist geschafft. Bis morgen!',
   heute_portion_rest: 'Der Rest ({n}) kommt in den nächsten Tagen.',
+  heute_portion_rest_warten: 'Der Rest ({n}) kann warten.',
   heute_portion_weiter: 'Trotzdem weitermachen',
 
   // La petite journée, le but et le temps par jour (M22).
@@ -658,9 +661,12 @@ const fr: Record<CleTexteCours, string> = {
     'En {min} min, tout ne tient pas aujourd’hui. Cette portion suffit, le reste ({n}) viendra plus tard.',
   heute_portion_voll:
     'La journée est plus chargée que d’habitude. Cette portion suffit, le reste ({n}) viendra plus tard.',
+  heute_portion_pruefung:
+    'Tes révisions préparent maintenant l’examen. Cette portion suffit pour aujourd’hui.',
   heute_portion_neues: 'De nouvelles cartes de « {etape} » en font quand même partie.',
   heute_portion_fertig: 'Ta portion du jour est faite. À demain !',
   heute_portion_rest: 'Le reste ({n}) viendra les prochains jours.',
+  heute_portion_rest_warten: 'Le reste ({n}) peut attendre.',
   heute_portion_weiter: 'Continuer quand même',
   heute_courte: 'Peu de temps aujourd’hui : {n} cartes seulement',
   heute_courte_ja:

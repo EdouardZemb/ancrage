@@ -15,6 +15,7 @@ import {
   type CarteFsrs,
   etatsFsrs,
   intervalleAvantExamen,
+  type MemoireFsrs,
   memoiresFsrs,
   midiUtc,
   ordonnanceurFsrs,
@@ -313,9 +314,14 @@ function echeanceAvecExamen(avant: number): string | null | undefined {
 const unites = (combien: number): string[] =>
   Array.from({ length: combien }, (_, n) => `${(n * 7919 + 46656).toString(36)}cm5r8.direct`);
 
+/** Une réussite prévue le jour de l'examen qui demande la dernière révision (M25-D9). */
+const FRAGILE = () => 0.9;
+
 it("avant l'examen : un intervalle qui s'arrête la veille au plus tard ne change pas", () => {
   for (const intervalle of [1, 10, 28, 29]) {
-    expect(intervalleAvantExamen('u1', J0, intervalle, ajouterJours(J0, 30))).toBe(intervalle);
+    expect(intervalleAvantExamen('u1', J0, intervalle, ajouterJours(J0, 30), FRAGILE)).toBe(
+      intervalle,
+    );
   }
   const { dernierJour, intervalle } = quatreJustes();
   expect(intervalle).toBeGreaterThan(22);
@@ -327,7 +333,7 @@ it("avant l'examen : une échéance qui tomberait ce jour-là ou après revient 
   // Les deux bords de la règle : le jour même de l'examen, et bien après.
   for (const intervalle of [30, 31, 400]) {
     const places = unites(500).map((unite) =>
-      intervalleAvantExamen(unite, J0, intervalle, ajouterJours(J0, 30)),
+      intervalleAvantExamen(unite, J0, intervalle, ajouterJours(J0, 30), FRAGILE),
     );
     // De 21 jours avant à la veille, bornes comprises, et rien au-delà.
     expect([...new Set(places)].sort((a, b) => a - b)).toEqual(
@@ -338,7 +344,7 @@ it("avant l'examen : une échéance qui tomberait ce jour-là ou après revient 
 
 it("avant l'examen : à 22 jours, la dernière révision tombe dès le lendemain au plus tôt", () => {
   const places = unites(500).map((unite) =>
-    intervalleAvantExamen(unite, J0, 60, ajouterJours(J0, 22)),
+    intervalleAvantExamen(unite, J0, 60, ajouterJours(J0, 22), FRAGILE),
   );
   expect(Math.min(...places)).toBe(1);
   expect(Math.max(...places)).toBe(21);
@@ -346,19 +352,74 @@ it("avant l'examen : à 22 jours, la dernière révision tombe dès le lendemain
 
 it("dans les 21 derniers jours, le jour de l'examen et après : l'intervalle est celui de FSRS", () => {
   for (const avant of [21, 20, 2, 1, 0, -1, -200]) {
-    expect(intervalleAvantExamen('u1', J0, 60, ajouterJours(J0, avant))).toBe(60);
+    expect(intervalleAvantExamen('u1', J0, 60, ajouterJours(J0, avant), FRAGILE)).toBe(60);
   }
-  expect(intervalleAvantExamen('u1', J0, 60, undefined)).toBe(60);
+  expect(intervalleAvantExamen('u1', J0, 60, undefined, FRAGILE)).toBe(60);
   const { dernierJour, intervalle } = quatreJustes();
   expect(echeanceAvecExamen(21)).toBe(ajouterJours(dernierJour, intervalle));
   expect(echeanceAvecExamen(-1)).toBe(ajouterJours(dernierJour, intervalle));
+});
+
+it("avant l'examen : une carte qui sera sue ce jour-là garde son intervalle", () => {
+  const examen = ajouterJours(J0, 30);
+  const avec = (prevue: number) => intervalleAvantExamen('u1', J0, 60, examen, () => prevue);
+  expect(avec(1)).toBe(60);
+  expect(avec(0.95)).toBe(60);
+  expect(avec(0.9499)).toBeLessThan(30);
+  // La réussite se prévoit au jour de l'examen, et seulement pour qui reviendrait trop tard.
+  const prevue = vi.fn(FRAGILE);
+  intervalleAvantExamen('u1', J0, 60, examen, prevue);
+  expect(prevue.mock.calls).toEqual([[30]]);
+  prevue.mockClear();
+  intervalleAvantExamen('u1', J0, 29, examen, prevue);
+  intervalleAvantExamen('u1', J0, 60, ajouterJours(J0, 21), prevue);
+  expect(prevue).not.toHaveBeenCalled();
+});
+
+/**
+ * Les jours, de 22 à l'intervalle de FSRS, où l'examen laisse à `u1` son intervalle après quatre
+ * justes, et ceux où il avance sa dernière révision. La réussite prévue se calcule ici par la formule
+ * de FSRS-6, sans la bibliothèque : R(t) = (1 + f × t / S) ^ -d, où d est le dernier poids et f donne
+ * R(S) = 0,9.
+ */
+function partDesExamens(reglages: { retention: number; parametres?: number[] }) {
+  const journal = quatreJustes().journal;
+  const { stabilite, jour } = memoiresFsrs(journal, reglages).get('u1') as MemoireFsrs;
+  const sans = etatsFsrs(journal, reglages).get('u1')?.echeance ?? '';
+  const oubli = (reglages.parametres ?? FSRS6_DEFAULT_WEIGHTS)[20];
+  const facteur = 0.9 ** (-1 / oubli) - 1;
+  const garde: number[] = [];
+  const avance: number[] = [];
+  for (let avant = 22; avant <= ecart(jour, sans); avant++) {
+    const examen = ajouterJours(jour, avant);
+    const echeance = etatsFsrs(journal, { ...reglages, examen }).get('u1')?.echeance;
+    (echeance === sans ? garde : avance).push(avant);
+    const prevue = (1 + (facteur * avant) / stabilite) ** -oubli;
+    expect([avant, echeance === sans]).toEqual([avant, prevue >= 0.95]);
+  }
+  return { garde, avance };
+}
+
+it("avant l'examen : le seuil lit la stabilité et les poids du cours", () => {
+  const defaut = partDesExamens({ retention: 0.9 });
+  expect(defaut.garde.length).toBeGreaterThan(0);
+  expect(defaut.avance.length).toBeGreaterThan(0);
+  // Un oubli plus rapide : le seuil tombe un autre jour.
+  const parametres = [...FSRS6_DEFAULT_WEIGHTS];
+  parametres[20] = 0.6;
+  const rapide = partDesExamens({ retention: 0.9, parametres });
+  expect(rapide.garde.length).toBeGreaterThan(0);
+  expect(rapide.avance[0]).not.toBe(defaut.avance[0]);
+  // À 95 % de rétention visée, une échéance d'après l'examen est déjà au-dessus du seuil : l'arrondi
+  // des intervalles en laisse au plus le dernier jour.
+  expect(partDesExamens({ retention: 0.95 }).avance.length).toBeLessThanOrEqual(1);
 });
 
 it('les dernières révisions se répartissent : aucun jour ne reçoit le double de la moyenne', () => {
   const combien = 2100;
   const parJour = new Map<number, number>();
   for (const unite of unites(combien)) {
-    const place = intervalleAvantExamen(unite, J0, 400, ajouterJours(J0, 100));
+    const place = intervalleAvantExamen(unite, J0, 400, ajouterJours(J0, 100), FRAGILE);
     parJour.set(place, (parJour.get(place) ?? 0) + 1);
   }
   const moyenne = combien / 21;
@@ -371,13 +432,13 @@ it("le jour de la dernière révision ne dépend que de l'unité et de l'examen"
   const examen = ajouterJours(J0, 200);
   for (const unite of unites(20)) {
     const jourPlace = (jour: string, intervalle: number) =>
-      ajouterJours(jour, intervalleAvantExamen(unite, jour, intervalle, examen));
+      ajouterJours(jour, intervalleAvantExamen(unite, jour, intervalle, examen, FRAGILE));
     expect(jourPlace(ajouterJours(J0, 40), 300)).toBe(jourPlace(J0, 200));
   }
   // Écrit en dur : un autre calcul changerait les échéances de tous les appareils.
   expect(
     ['u1', 'u2', 'cm5r8t23.direct', 'cm5r8t23.inverse'].map((unite) =>
-      intervalleAvantExamen(unite, J0, 300, examen),
+      intervalleAvantExamen(unite, J0, 300, examen, FRAGILE),
     ),
   ).toEqual([194, 185, 187, 180]);
 });
@@ -386,6 +447,7 @@ it('aucun mur la veille : des cartes toujours sues ne reviennent pas toutes les 
   const examen = ajouterJours(J0, 150);
   const parJour = new Map<string, number>();
   const passagesALaFin = new Map<string, number>();
+  const sures: number[] = [];
   const planificateur = ordonnanceurFsrs({ retention: 0.9 });
   const ids = unites(210);
   ids.forEach((unite, n) => {
@@ -398,13 +460,20 @@ it('aucun mur la veille : des cartes toujours sues ne reviennent pas toutes les 
       }
       const revue = reviserFsrs(planificateur, unite, carte, jour, true, examen);
       carte = revue.carte;
+      const derniere = jour;
       jour = ajouterJours(jour, revue.intervalle);
+      // Celle qui n'y repasse pas sera sue à 95 % au moins (M25-D9).
+      if (jour >= examen && !passagesALaFin.has(unite)) {
+        sures.push(planificateur.model.forgettingCurve(revue.carte, ecart(derniere, examen)));
+      }
     }
   });
-  // Chaque carte repasse dans les trois dernières semaines, et une seule fois presque toujours.
-  expect(passagesALaFin.size).toBe(210);
+  // Chaque autre carte repasse dans les trois dernières semaines, et une seule fois presque toujours.
+  expect(passagesALaFin.size + sures.length).toBe(210);
+  expect(sures.length).toBeGreaterThan(0);
+  expect(Math.min(...sures)).toBeGreaterThanOrEqual(0.95);
   const passages = [...passagesALaFin.values()].reduce((a, b) => a + b, 0);
-  expect(passages).toBeLessThan(1.2 * 210);
+  expect(passages).toBeLessThan(1.2 * passagesALaFin.size);
   // Avec un plafond à la moitié des jours restants, les 210 seraient dues la veille.
   for (let avant = 1; avant <= 21; avant++) {
     expect(parJour.get(ajouterJours(examen, -avant)) ?? 0).toBeLessThan(30);
@@ -413,11 +482,15 @@ it('aucun mur la veille : des cartes toujours sues ne reviennent pas toutes les 
 
 it("la place d'avant l'examen ne touche que l'échéance, pas la stabilité", () => {
   const { journal, dernierJour, intervalle } = quatreJustes();
-  const examen = ajouterJours(dernierJour, 22);
+  // L'examen le jour de l'échéance : FSRS y prévoit la rétention visée, sous le seuil.
+  const examen = ajouterJours(dernierJour, intervalle);
   const avec = etatsFsrs(journal, { retention: 0.9, examen }).get('u1');
   const sans = etatsFsrs(journal, { retention: 0.9 }).get('u1');
   expect(avec?.echeance).toBe(
-    ajouterJours(dernierJour, intervalleAvantExamen('u1', dernierJour, intervalle, examen)),
+    ajouterJours(
+      dernierJour,
+      intervalleAvantExamen('u1', dernierJour, intervalle, examen, FRAGILE),
+    ),
   );
   expect(avec?.echeance).not.toBe(sans?.echeance);
   // La boîte se dérive de la stabilité, que la place ne touche pas.
@@ -596,16 +669,16 @@ it('fsrs_une_reprise_du_jour_meme_ne_fait_pas_monter_une_notion_longtemps_sue', 
 });
 
 it('fsrs_la_plus_proche_de_la_borne_et_de_la_derniere_revision_l_emporte', () => {
-  const { journal, etats, jours } = justesAuCran(4);
-  const borne = ajouterJours(jours[3], 21);
-  expect(etats[3].echeance).toBe(borne);
+  const { journal, etats, jours } = justesAuCran(3);
+  const borne = ajouterJours(jours[2], 21);
+  expect(etats[2].echeance).toBe(borne);
   const avec = (examen: string, crans?: typeof TROIS_NIVEAUX) =>
     etatDe(etatsFsrs(journal, { retention: 0.9, examen }, crans), 'u1').echeance ?? '';
   // L'examen proche ramène la révision avant la borne ; loin, la borne passe la première.
-  const proche = ajouterJours(jours[3], 22);
+  const proche = ajouterJours(jours[2], 22);
   expect(avec(proche) < borne).toBe(true);
   expect(avec(proche, TROIS_NIVEAUX)).toBe(avec(proche));
-  const loin = ajouterJours(jours[3], 60);
+  const loin = ajouterJours(jours[2], 40);
   expect(avec(loin) > borne).toBe(true);
   expect(avec(loin, TROIS_NIVEAUX)).toBe(borne);
 });

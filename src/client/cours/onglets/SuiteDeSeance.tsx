@@ -5,6 +5,7 @@ import { dernieresReponses } from '../../../domaine/feuilles/deroulement.js';
 import { planningDuCours } from '../../../domaine/seances/planning.js';
 import { useCours } from '../contexte-cours.js';
 import { ficheDeLaSuite, fichesRangees } from '../feuilles/fiche-suivante.js';
+import { usePhraseDuReste } from '../planning-du-cours.js';
 import { formater } from '../textes-cours.js';
 
 /** Ce que la fin d'une séance propose : une phrase, et le mot du bouton qui mène à l'onglet. */
@@ -82,10 +83,11 @@ export function FinDePortion(props: { reste: number; plein: boolean; continuer()
   const { reste, plein, continuer } = props;
   const { t } = useCours();
   const suite = useSuiteDeSeance();
+  const leReste = usePhraseDuReste(reste);
   return (
     <>
       <p>{t.heute_portion_fertig}</p>
-      {reste > 0 && <p class="muted">{formater(t.heute_portion_rest, { n: reste })}</p>}
+      {reste > 0 && <p class="muted">{leReste}</p>}
       {suite !== undefined && <Proposee suite={suite} plein={plein} />}
       <div class="controls">
         <button

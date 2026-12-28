@@ -1,6 +1,7 @@
 import { useMemo } from 'preact/hooks';
 import type { Planning } from '../../domaine/contenu/modele.js';
 import { memoireDuCours } from '../../domaine/cours/servi.js';
+import { joursDePreparation } from '../../domaine/seances/journee.js';
 import {
   departDuPlanning,
   type GroupeDEtape,
@@ -9,6 +10,7 @@ import {
 } from '../../domaine/seances/planning.js';
 import type { PlanningDuJour } from '../../domaine/seances/semestre.js';
 import { useCours } from './contexte-cours.js';
+import { formater } from './textes-cours.js';
 
 /**
  * Le planning lu du cours, son départ et l'examen de sa mémoire, que « Heute » et le Lernplan se
@@ -38,6 +40,17 @@ export function usePlanningLu(): PlanningDuJour | undefined {
     () => (planning === undefined ? undefined : { planning, depart, examen }),
     [planning, depart, examen],
   );
+}
+
+/**
+ * Ce que deviennent les `reste` éléments qu'une portion laisse : ils viennent les jours suivants, ou
+ * peuvent attendre quand l'examen est demain ou aujourd'hui (M25-D10).
+ */
+export function usePhraseDuReste(reste: number): string {
+  const { t, aujourdhui } = useCours();
+  const jours = joursDePreparation(usePlanningLu(), aujourdhui);
+  const veille = jours !== undefined && jours <= 1;
+  return formater(veille ? t.heute_portion_rest_warten : t.heute_portion_rest, { n: reste });
 }
 
 /**

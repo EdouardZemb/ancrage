@@ -1,6 +1,6 @@
 /*
  * L'encart des nouveautés nomme un bouton comme l'écran (lot U2, U2-D26), de bout en bout, à
- * 360 × 640 : une personne dont l'interface est en français, sur deux cours en allemand, le cours
+ * 360 × 640 puis à 320 × 568 : une personne dont l'interface est en français, sur deux cours en allemand, le cours
  * d'exemple et son voisin inventé, dont la `langue` est passée à `de`.
  *
  * À l'accueil, l'encart est écrit en français : un nom d'un cours qu'il cite y est en allemand,
@@ -29,7 +29,13 @@ import { EXEMPLE, poserLeVoisin } from '../voisin/poser.js';
 import type { VersionServie } from './aide-versions.js';
 import { compteNeufSurHeute, vieillirLeCompte } from './compte-neuf.js';
 
-test.use({ locale: 'fr-FR', viewport: { width: 360, height: 640 } });
+test.use({ locale: 'fr-FR' });
+
+/** Les deux écrans de la mesure : celui du critère, et un plus petit. */
+const ECRANS = [
+  { width: 360, height: 640 },
+  { width: 320, height: 568 },
+];
 
 const DERNIERE = NOUVEAUTES.at(-1);
 const DICTIONNAIRES = { cours: TEXTES_COURS, application: textes } as const;
@@ -93,70 +99,78 @@ test.afterEach(async () => {
   serveur = undefined;
 });
 
-test('l_encart_nomme_un_bouton_comme_l_ecran_qui_le_porte', async ({ page }) => {
-  const fichier = test.info().outputPath('ancrage.sqlite');
-  serveur = await compteNeufSurHeute(page, fichier, {
-    langue: 'fr',
-    exemple: deuxCoursEnAllemand(test.info().outputPath('contenu')),
-    arrivee: 'accueil',
-  });
-  await vieillirLeCompte(page, fichier);
-  await page.reload();
-  const encart = page.getByRole('region');
+for (const ecran of ECRANS) {
+  test.describe(`${ecran.width}_${ecran.height}`, () => {
+    test.use({ viewport: ecran });
 
-  await test.step('à l’accueil, en français : un nom d’un cours est en allemand', async () => {
-    await expect(page.getByTestId('accueil-cours')).toBeVisible();
-    await expect(encart).toHaveAccessibleName(textes.fr.nouveautes_titre);
-    const lignes = await toutLire(encart);
-    const noms = nomsDeLaDerniere('fr');
-    for (const nom of noms) {
-      // Un nom d'un cours est celui de l'onglet, en allemand ; un nom de l'application reste.
-      const attendu = nom.dictionnaire === 'cours' ? nom.de : nom.fr;
-      expect(lignes, `« ${nom.fr} » à l’accueil`).toContain(`« ${attendu} »`);
-      if (attendu !== nom.fr) expect(lignes).not.toContain(`« ${nom.fr} »`);
-    }
-    if (!noms.some((nom) => nom.dictionnaire === 'cours' && nom.de !== nom.fr)) {
-      nonMesure('la dernière nouveauté ne cite aucun nom d’un cours : rien à lire à l’accueil');
-    }
-    await sansDefilementHorizontal(page);
-  });
+    test('l_encart_nomme_un_bouton_comme_l_ecran_qui_le_porte', async ({ page }) => {
+      const fichier = test.info().outputPath('ancrage.sqlite');
+      serveur = await compteNeufSurHeute(page, fichier, {
+        langue: 'fr',
+        exemple: deuxCoursEnAllemand(test.info().outputPath('contenu')),
+        arrivee: 'accueil',
+      });
+      await vieillirLeCompte(page, fichier);
+      await page.reload();
+      const encart = page.getByRole('region');
 
-  await test.step('dans le cours, en allemand : un nom de l’application est en français', async () => {
-    await page.getByTestId('accueil-cours').getByRole('link', { name: EXEMPLE.titre }).click();
-    await expect(page.getByRole('tablist')).toBeVisible();
-    await expect(encart).toHaveAccessibleName(textes.de.nouveautes_titre);
-    // L'en-tête du cours affiche le lien du compte dans la langue de la personne.
-    await expect(
-      page.getByRole('link', { name: textes.fr.compte_lien, exact: true }),
-    ).toBeVisible();
-    const lignes = await toutLire(encart);
-    const noms = nomsDeLaDerniere('de');
-    for (const nom of noms) {
-      const attendu = nom.dictionnaire === 'application' ? nom.fr : nom.de;
-      expect(lignes, `«${nom.de}» dans le cours`).toContain(`«${attendu}»`);
-      if (attendu !== nom.de) expect(lignes).not.toContain(`«${nom.de}»`);
-    }
-    // La phrase de la notice nomme la page comme le pied de page, en français.
-    await expect(encart).toContainText(`«${textes.fr.notice_lien}»`);
-    await expect(
-      page.getByRole('link', { name: textes.fr.notice_lien, exact: true }),
-    ).toBeVisible();
-    if (!noms.some((nom) => nom.dictionnaire === 'application' && nom.de !== nom.fr)) {
-      nonMesure('la dernière nouveauté ne cite aucun nom de l’application : rien à lire au cours');
-    }
-    await sansDefilementHorizontal(page);
-  });
+      await test.step('à l’accueil, en français : un nom d’un cours est en allemand', async () => {
+        await expect(page.getByTestId('accueil-cours')).toBeVisible();
+        await expect(encart).toHaveAccessibleName(textes.fr.nouveautes_titre);
+        const lignes = await toutLire(encart);
+        const noms = nomsDeLaDerniere('fr');
+        for (const nom of noms) {
+          // Un nom d'un cours est celui de l'onglet, en allemand ; un nom de l'application reste.
+          const attendu = nom.dictionnaire === 'cours' ? nom.de : nom.fr;
+          expect(lignes, `« ${nom.fr} » à l’accueil`).toContain(`« ${attendu} »`);
+          if (attendu !== nom.fr) expect(lignes).not.toContain(`« ${nom.fr} »`);
+        }
+        if (!noms.some((nom) => nom.dictionnaire === 'cours' && nom.de !== nom.fr)) {
+          nonMesure('la dernière nouveauté ne cite aucun nom d’un cours : rien à lire à l’accueil');
+        }
+        await sansDefilementHorizontal(page);
+      });
 
-  await test.step('dans le compte : le choix de la langue dit qu’un cours garde la sienne', async () => {
-    await page.getByRole('link', { name: textes.fr.compte_lien, exact: true }).click();
-    const groupe = page.getByRole('group', { name: textes.fr.langue_interface });
-    const phrase = groupe.getByText(textes.fr.langue_des_cours);
-    await expect(phrase).toBeVisible();
-    // Sous les boutons, sur sa propre ligne, dans la largeur de l'écran.
-    const boutons = await groupe.locator('.accoles').boundingBox();
-    const boite = await phrase.boundingBox();
-    expect(boite?.y).toBeGreaterThanOrEqual((boutons?.y ?? 0) + (boutons?.height ?? 0));
-    expect(boite?.x).toBe(boutons?.x);
-    await sansDefilementHorizontal(page);
+      await test.step('dans le cours, en allemand : un nom de l’application est en français', async () => {
+        await page.getByTestId('accueil-cours').getByRole('link', { name: EXEMPLE.titre }).click();
+        await expect(page.getByRole('tablist')).toBeVisible();
+        await expect(encart).toHaveAccessibleName(textes.de.nouveautes_titre);
+        // L'en-tête du cours affiche le lien du compte dans la langue de la personne.
+        await expect(
+          page.getByRole('link', { name: textes.fr.compte_lien, exact: true }),
+        ).toBeVisible();
+        const lignes = await toutLire(encart);
+        const noms = nomsDeLaDerniere('de');
+        for (const nom of noms) {
+          const attendu = nom.dictionnaire === 'application' ? nom.fr : nom.de;
+          expect(lignes, `«${nom.de}» dans le cours`).toContain(`«${attendu}»`);
+          if (attendu !== nom.de) expect(lignes).not.toContain(`«${nom.de}»`);
+        }
+        // La phrase de la notice nomme la page comme le pied de page, en français.
+        await expect(encart).toContainText(`«${textes.fr.notice_lien}»`);
+        await expect(
+          page.getByRole('link', { name: textes.fr.notice_lien, exact: true }),
+        ).toBeVisible();
+        if (!noms.some((nom) => nom.dictionnaire === 'application' && nom.de !== nom.fr)) {
+          nonMesure(
+            'la dernière nouveauté ne cite aucun nom de l’application : rien à lire au cours',
+          );
+        }
+        await sansDefilementHorizontal(page);
+      });
+
+      await test.step('dans le compte : le choix de la langue dit qu’un cours garde la sienne', async () => {
+        await page.getByRole('link', { name: textes.fr.compte_lien, exact: true }).click();
+        const groupe = page.getByRole('group', { name: textes.fr.langue_interface });
+        const phrase = groupe.getByText(textes.fr.langue_des_cours);
+        await expect(phrase).toBeVisible();
+        // Sous les boutons, sur sa propre ligne, dans la largeur de l'écran.
+        const boutons = await groupe.locator('.accoles').boundingBox();
+        const boite = await phrase.boundingBox();
+        expect(boite?.y).toBeGreaterThanOrEqual((boutons?.y ?? 0) + (boutons?.height ?? 0));
+        expect(boite?.x).toBe(boutons?.x);
+        await sansDefilementHorizontal(page);
+      });
+    });
   });
-});
+}

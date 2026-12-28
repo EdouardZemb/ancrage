@@ -11,6 +11,11 @@
  * de l'examen. Les questions d'un examen se tirent au hasard : il se déroule en entier, et chaque
  * question à taper qu'il pose est lue.
  *
+ * Il ne se refait pas à 320 px ni en français, comme les autres mesures du lot : une propriété du
+ * champ et la taille de sa police ne dépendent ni de la langue ni de la largeur. La feuille de
+ * style n'a qu'un seuil de largeur, à 600 px, et ses trois tailles qui suivent la largeur ne sont
+ * pas celles d'un champ : elle dit la même chose d'un champ à 320 et à 360 px.
+ *
  * Il tourne avec les tests des deux versions (`pnpm e2e:mise-a-jour`), sur son compte et sa base :
  * le lien du propriétaire ne sert qu'une fois.
  */

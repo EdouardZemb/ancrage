@@ -916,6 +916,8 @@ parcours('invitation_passkey_reconnexion_et_lien_de_secours', async ({ telephone
       await expect(page.getByText(de.seulement_en_ligne)).toHaveCount(1);
       await expect(page.getByRole('alert')).toHaveCount(0);
       await expect(page.getByRole('button', { name: de.enregistrer })).toBeDisabled();
+      // L'export est un lien, que rien ne grise de lui-même : il se voit inactif comme les boutons.
+      await expect(page.getByText(de.export_lien)).toHaveCSS('opacity', '0.4');
       await expect(page.getByRole('button', { name: de.deconnexion })).toBeEnabled();
       await page.goBack();
       await etatEnAttenteVisible(page, formater(deCours.synchro_en_attente, { n: 2 }));

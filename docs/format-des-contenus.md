@@ -318,6 +318,13 @@ séance propose la suivante. « Peu de temps aujourd'hui » borne la journée à
 l'habitude de la personne (un jour actif bien rempli de ses 21 derniers) de plus d'un quart, et 20
 éléments, « Heute » n'en pose que cette portion, les plus anciennes échéances d'abord, sans carte
 neuve ni révision d'étape. La portion faite, la journée est finie ; un bouton continue avec le reste.
+Dans un cours tout en FSRS (`algorithme: "fsrs"`) qui a un planning et une date d'examen, la portion
+prend les plus fragiles d'abord (lot M25) : les éléments dont la réussite prévue est la plus basse,
+c'est-à-dire le plus de jours depuis la dernière réponse que la mémoire a reçue, pour la stabilité
+qu'elle leur donne. Une carte solide que la dernière révision d'avant l'examen ou ses niveaux font
+revenir tôt passe ainsi après une carte fragile. Un cours `par-chapitre` garde l'ordre des échéances
+pour toute sa portion. « Peu de temps aujourd'hui » prend, dans la portion, les plus anciennes
+échéances.
 Rien n'est à écrire dans le manifeste, et rien n'est gardé : tout se tire du journal. Avec un planning,
 l'écran de fin et Fortschritt disent aussi combien de cartes neuves par jour il faut pour avoir vu
 l'étape en cours avant la suivante, et combien manqueront si le temps choisi n'y suffit pas. À une

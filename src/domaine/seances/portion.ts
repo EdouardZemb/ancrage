@@ -4,7 +4,8 @@ import { AUCUN_JOUR_LIBRE, type JoursLibres } from '../journal/absences.js';
 import { type Evenement, estUneFauteHaute } from '../journal/evenement.js';
 import { ajouterJours, jourDe, joursEntre } from '../journal/temps.js';
 import { type EtatUnite, etatDe, journalDesRevisions } from '../progression/etat.js';
-import type { Ordonnanceur } from '../progression/ordonnanceur.js';
+import type { MemoireFsrs } from '../progression/fsrs.js';
+import type { Memoires, Ordonnanceur } from '../progression/ordonnanceur.js';
 import { type SensChoisi, unitesDuChoix } from './cartes.js';
 import { decouvertesLe, duesDuJour, type Posable, parEcheance, TAILLE_DE_SEANCE } from './heute.js';
 import { neuvesDuBut, type RythmeChoisi, unitesDeLEtape } from './neuves.js';
@@ -88,11 +89,40 @@ function revisionsHabituelles(jours: readonly JourActif[]): number {
 }
 
 /**
+ * L'ordre des plus fragiles (M25-D6) : la réussite prévue la plus basse d'abord, c'est-à-dire le
+ * plus grand nombre de jours depuis la dernière réponse que la mémoire a reçue, rapporté à la
+ * stabilité qu'elle a laissée, toujours positive. Le rapport se calcule une fois par unité, sans la
+ * courbe d'oubli : l'ordre est total, et deux passés égaux donnent deux rapports égaux. À rapport
+ * égal, la plus ancienne échéance ; puis le tri, stable, garde l'ordre du cours.
+ */
+function parFragilite(
+  memoires: ReadonlyMap<string, MemoireFsrs>,
+  etats: ReadonlyMap<string, EtatUnite>,
+  aujourdhui: string,
+) {
+  const echeance = parEcheance(etats);
+  const rapports = new Map(
+    [...memoires].map(([unite, { jour, stabilite }]) => [
+      unite,
+      joursEntre(jour, aujourdhui) / stabilite,
+    ]),
+  );
+  // Une due a toujours une mémoire, rejouée du même journal que son état : le repli ne sert que le
+  // typage.
+  const rapportDe = ({ id }: Posable): number => rapports.get(id) ?? 0;
+  return (a: Posable, b: Posable): number => rapportDe(b) - rapportDe(a) || echeance(a, b);
+}
+
+/**
  * La portion du jour (M20-D3) : `undefined` si ce qui était dû ce matin tient dans `plafond`.
  * Sinon, les identifiants des `plafond` éléments dus ce matin aux plus anciennes échéances ; à
  * échéance égale, l'ordre du cours. « Ce matin » est l'état d'avant la première réponse du jour :
  * les unités répondues aujourd'hui se rejouent sans ces réponses, les autres n'ont pas bougé.
  * L'ensemble ne dépend donc pas de ce qui est fait aujourd'hui.
+ *
+ * Avec des `memoires` (M25-D6), celles d'un cours tout en FSRS, la portion prend les plus fragiles
+ * d'abord (`parFragilite`). Leur rejeu ne se fait que si la journée déborde, et ne lit que les
+ * réponses d'avant aujourd'hui des unités dues ce matin.
  */
 export function portionDuJour(
   posables: readonly Posable[],
@@ -103,6 +133,7 @@ export function portionDuJour(
   },
   ordonnanceur: Ordonnanceur,
   plafond: number,
+  memoires?: Memoires,
 ): ReadonlySet<string> | undefined {
   const { etats, evenements, aujourdhui } = journal;
   const duJour = (evenement: Evenement) => jourDe(evenement.repondu_a) >= aujourdhui;
@@ -114,7 +145,13 @@ export function portionDuJour(
 
   const dues = duesDuJour(posables, matin, aujourdhui);
   if (dues.length <= plafond) return undefined;
-  const portion = dues.sort(parEcheance(matin)).slice(0, plafond);
+  let ordre = parEcheance(matin);
+  if (memoires !== undefined) {
+    const ids = new Set(dues.map(({ id }) => id));
+    const duMatin = evenements.filter((e) => ids.has(e.unite) && !duJour(e));
+    ordre = parFragilite(memoires(duMatin), matin, aujourdhui);
+  }
+  const portion = dues.sort(ordre).slice(0, plafond);
   return new Set(portion.map(({ id }) => id));
 }
 

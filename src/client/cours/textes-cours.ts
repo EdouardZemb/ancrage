@@ -33,6 +33,7 @@ const de = {
   recherche_une: '1 Karte gefunden.',
   recherche_n: '{n} Karten gefunden.',
   recherche_reste: 'Noch {n} weitere. Tippe mehr Buchstaben, um die Suche einzugrenzen.',
+  recherche_plus: '{n} weitere zeigen',
 
   // La séance à écouter (E1).
   ecoute_ouvrir: 'Anhören',
@@ -552,6 +553,7 @@ const fr: Record<CleTexteCours, string> = {
   recherche_une: '1 carte trouvée.',
   recherche_n: '{n} cartes trouvées.',
   recherche_reste: 'Encore {n}. Tape plus de lettres pour préciser.',
+  recherche_plus: 'En montrer {n} de plus',
 
   ecoute_ouvrir: 'Écouter',
   ecoute_titre: 'Écouter des cartes',

@@ -141,8 +141,13 @@ import { avecRevisions, revisionsDuJour } from '../../../domaine/seances/revisio
 import { optionsDuPoint } from '../../../domaine/seances/schemas.js';
 import { etapeEnCours, modulesDesPosables } from '../../../domaine/seances/semestre.js';
 import { InvitationAInstaller } from '../../InvitationAInstaller.js';
-import { type OffreDAnnuler, sansOffre, useAnnulation } from '../annulation.js';
-import { accueillirLeRetour, ligneDExamen, ligneDeSerie } from '../composants-cours.js';
+import { LigneDesCompteurs, type OffreDAnnuler, sansOffre, useAnnulation } from '../annulation.js';
+import {
+  accueillirLeRetour,
+  assourdirLeCours,
+  ligneDExamen,
+  ligneDeSerie,
+} from '../composants-cours.js';
 import { useCours } from '../contexte-cours.js';
 import {
   apresUneFaute,
@@ -606,7 +611,10 @@ export function Heute() {
     setCourante({ ...offre.avant, revenue: true });
   });
   const finir = (suivante: SeanceDuJour) => {
-    if (suivante.file.length === 0) void rangement.current.then(() => finDeSeance());
+    if (suivante.file.length > 0) return;
+    void rangement.current.then(() => finDeSeance());
+    // L'écran de fin arrive sous le doigt : un second toucher n'y annule rien, et n'y relance rien.
+    assourdirLeCours();
   };
 
   /**
@@ -863,8 +871,7 @@ export function Heute() {
     return (
       <section>
         <div class="controls">
-          {ligneDuJour}
-          {annuler}
+          <LigneDesCompteurs bouton={annuler}>{ligneDuJour}</LigneDesCompteurs>
         </div>
         {avance}
         <EcranDeDescente
@@ -1133,10 +1140,9 @@ export function Heute() {
       )}
       {rattrapageEnTete && <EffortDuCours jours={jours} reste={reste} prevues={duJour} />}
       <div class="controls">
-        {ligneDuJour}
+        <LigneDesCompteurs bouton={annuler}>{ligneDuJour}</LigneDesCompteurs>
         {compteARebours}
         {versLEcoute}
-        {annuler}
       </div>
       {avance}
       {aRafraichir > 0 && etapeDeRevision !== undefined && (

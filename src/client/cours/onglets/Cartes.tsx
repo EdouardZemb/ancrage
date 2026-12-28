@@ -15,7 +15,7 @@
  * suivante, comme dans « Heute ». Une notion sue sort de la file ; la carte manquée, elle, y attend
  * toujours : la série ne finit jamais en descendant.
  */
-import { useRef } from 'preact/hooks';
+import { useLayoutEffect, useRef } from 'preact/hooks';
 import type { UniteDeCarte } from '../../../domaine/cartes/unites.js';
 import type { ModeDeReponse } from '../../../domaine/journal/evenement.js';
 import {
@@ -26,8 +26,8 @@ import {
   seanceDeNouvelles,
   unitesDuChoix,
 } from '../../../domaine/seances/cartes.js';
-import { type OffreDAnnuler, sansOffre, useAnnulation } from '../annulation.js';
-import { ChoixDeCartes } from '../composants-cours.js';
+import { LigneDesCompteurs, type OffreDAnnuler, sansOffre, useAnnulation } from '../annulation.js';
+import { assourdirLeCours, ChoixDeCartes } from '../composants-cours.js';
 import { useCours } from '../contexte-cours.js';
 import {
   apresUneFaute,
@@ -114,6 +114,13 @@ export function Cartes(props: {
   const { seance, descente } = serie;
   const unite = seance.file[0];
   const annuler = useAnnulation(serie.annulable, ({ avant }) => setCourante(avant));
+  // L'écran de fin arrive sous le doigt : un second toucher n'y annule rien, et n'y relance rien.
+  const finie = unite === undefined && descente.ouverte === null;
+  const etaitFinie = useRef(finie);
+  useLayoutEffect(() => {
+    if (finie && !etaitFinie.current) assourdirLeCours();
+    etaitFinie.current = finie;
+  }, [finie]);
   const choisir = (suite: Partial<Preferences['cartes']>) =>
     changerPreferences({ ...preferences, cartes: { ...preferences.cartes, ...suite } });
 
@@ -178,11 +185,15 @@ export function Cartes(props: {
             </label>
           </>
         )}
-        <span class="progressline">
-          {formater(t.cartes_progression, { faites: seance.faites, restantes: seance.file.length })}
-          {seance.deLExamen && ` · ${t.cartes_de_l_examen}`}
-        </span>
-        {unite !== undefined && annuler}
+        <LigneDesCompteurs bouton={!finie && annuler}>
+          <span class="progressline">
+            {formater(t.cartes_progression, {
+              faites: seance.faites,
+              restantes: seance.file.length,
+            })}
+            {seance.deLExamen && ` · ${t.cartes_de_l_examen}`}
+          </span>
+        </LigneDesCompteurs>
       </div>
 
       {descente.ouverte !== null ? (

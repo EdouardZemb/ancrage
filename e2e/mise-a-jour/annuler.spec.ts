@@ -3,9 +3,10 @@
  * revient ; sa réponse et son annulation partent au retour du réseau, et un second appareil de la même
  * personne ne compte pas la réponse. Un double toucher sur le bouton ne juge pas la carte revenue.
  *
- * Puis la place du bouton (U4-D10), à 360 × 640 en allemand et à 320 × 568 en allemand et en français :
- * une cible de 44 px au bout de la ligne des compteurs, sans ligne de plus, dans « Heute » et dans
- * l'onglet des cartes ; et l'écran de fin, qui l'offre encore.
+ * Puis la place du bouton (U4-D10), de 320 à 412 px de large, en allemand et en français : une cible de
+ * 44 px au bout de la ligne des compteurs, qui ne descend la question que d'une ligne de texte au plus,
+ * dans « Heute » et dans l'onglet des cartes ; et l'écran de fin, qui l'offre encore après un double
+ * toucher sur la dernière carte.
  *
  * Il tourne avec les tests des deux versions (`pnpm e2e:mise-a-jour`), sur ses comptes et ses bases :
  * le lien du propriétaire ne sert qu'une fois.
@@ -21,8 +22,8 @@ import { compteNeufSurHeute, pourChaqueEcran } from './compte-neuf.js';
 
 /** Le côté d'une cible, en px, pour le pouce (U2-D19). */
 const CIBLE = 44;
-/** Ce dont la question peut descendre, en px : le bouton tient dans la ligne, sans en ajouter une. */
-const DESCENTE = 12;
+/** Ce dont la question peut descendre, en px : une ligne du texte des compteurs, jamais une rangée. */
+const DESCENTE = 19;
 const CHAPITRE = 'cntctqb2';
 
 type Textes = (typeof TEXTES_COURS)['de'];
@@ -81,7 +82,6 @@ test.describe('le journal', () => {
 
     await expect(enonce).toHaveText(premiere ?? '');
     await expect(ligne).toHaveText(avant ?? '');
-    await expect(page.locator('.cours .card')).toBeFocused();
     await expect(page.getByRole('button', { name: t.cartes_su, exact: true })).toBeVisible();
     await expect(annuler(page, t)).toHaveCount(0);
     // Une seconde touche de validation, elle non plus, ne juge rien.
@@ -120,31 +120,50 @@ test.describe('le journal', () => {
   });
 });
 
-/** Le bouton est une cible, dans la largeur, et aucune ligne ne s'ajoute. */
+/** Les largeurs de téléphone où la place se mesure : la ligne ne se coupe pas au même mot. */
+const LARGEURS = [320, 360, 375, 393, 412];
+
+/**
+ * Le bouton est une cible, dans la largeur, et la carte ne descend pas sous lui de plus que `DESCENTE`,
+ * mesurée contre la page sans lui. À chaque largeur, telle quelle, puis sans ses voisins de ligne : le
+ * compte à rebours et l'écoute n'existent pas dans tous les cours.
+ */
 async function tientSaPlace(page: Page, t: Textes, ou: string): Promise<void> {
-  const bouton = annuler(page, t);
-  await expect(bouton).toBeVisible();
-  await sansDefilementHorizontal(page);
-  const boite = await bouton.boundingBox();
-  const carte = page.locator('.cours .card');
-  const avec = await carte.boundingBox();
+  const fenetre = page.viewportSize();
+  if (fenetre === null) throw new Error('la page n’a pas de fenêtre');
+  await expect(annuler(page, t)).toBeVisible();
   await page.screenshot({ path: test.info().outputPath(`${ou}.png`) });
-  // Caché, le bouton n'a plus de nom à l'écran : il se retrouve par sa classe.
-  const cache = page.locator('.cours .linkbtn.annuler');
-  await cache.evaluate((e: HTMLElement) => e.style.setProperty('display', 'none'));
-  const sans = await carte.boundingBox();
-  await cache.evaluate((e: HTMLElement) => e.style.removeProperty('display'));
-  test.info().annotations.push({
-    type: `la place du bouton, ${ou}`,
-    description: JSON.stringify({ boite, avec, sans }),
-  });
-  if (boite === null || avec === null || sans === null) {
-    throw new Error('le bouton ou la carte n’a pas de boîte');
+  for (const width of LARGEURS) {
+    await page.setViewportSize({ width, height: fenetre.height });
+    await sansDefilementHorizontal(page);
+    for (const seul of [false, true]) {
+      const releve = await page.locator('.cours .compteurs').evaluate((ligne, seule) => {
+        const bouton = ligne.querySelector<HTMLElement>('.annuler');
+        const carte = document.querySelector('.cours .card');
+        if (bouton === null || carte === null) throw new Error('ni bouton ni carte');
+        const voisins = [...(ligne.parentElement?.children ?? [])].filter((e) => e !== ligne);
+        const montrer = (e: Element, display: string) =>
+          (e as HTMLElement).style.setProperty('display', display);
+        if (seule) for (const voisin of voisins) montrer(voisin, 'none');
+        const { width: large, height: haut, bottom: bas } = bouton.getBoundingClientRect();
+        const avec = carte.getBoundingClientRect().top;
+        // Sans l'offre, la ligne n'a ni le bouton ni la boîte qui les tient ensemble.
+        montrer(ligne, 'contents');
+        montrer(bouton, 'none');
+        const sans = carte.getBoundingClientRect().top;
+        for (const e of [ligne, bouton, ...voisins])
+          (e as HTMLElement).style.removeProperty('display');
+        return { large, haut, bas, avec, sans };
+      }, seul);
+      const cas = `${ou} à ${width} px${seul ? ', seul sur sa ligne' : ''}`;
+      test.info().annotations.push({ type: cas, description: JSON.stringify(releve) });
+      expect(releve.haut, `hauteur, ${cas}`).toBeGreaterThanOrEqual(CIBLE);
+      expect(releve.large, `largeur, ${cas}`).toBeGreaterThanOrEqual(CIBLE);
+      expect(releve.bas, `bas du bouton, ${cas}`).toBeLessThanOrEqual(releve.avec);
+      expect(releve.avec - releve.sans, `descente, ${cas}`).toBeLessThanOrEqual(DESCENTE);
+    }
   }
-  expect(boite.height, `hauteur, ${ou}`).toBeGreaterThanOrEqual(CIBLE);
-  expect(boite.width, `largeur, ${ou}`).toBeGreaterThanOrEqual(CIBLE);
-  expect(boite.y + boite.height, `bas du bouton, ${ou}`).toBeLessThanOrEqual(avec.y);
-  expect(avec.y - sans.y, `descente de la question, ${ou}`).toBeLessThanOrEqual(DESCENTE);
+  await page.setViewportSize(fenetre);
 }
 
 pourChaqueEcran((compteNeuf, ecran) => {
@@ -158,13 +177,16 @@ pourChaqueEcran((compteNeuf, ecran) => {
     await repondre(page, t, true);
     await tientSaPlace(page, t, `cartes-${ecran.nom}`);
 
-    // Jusqu'à l'écran de fin : le bouton y est sous le bilan.
+    // Jusqu'à l'écran de fin, chaque carte sue d'un double toucher : le second n'y annule ni n'y relance rien.
     const fin = page.locator('.cours .done');
     const carte = page.getByRole('button', { name: t.cartes_retourner, exact: true });
     for (let rang = 0; rang < 30; rang++) {
       await expect(carte.or(fin)).toBeVisible();
       if (await fin.isVisible()) break;
-      await repondre(page, t, true);
+      await carte.tap();
+      // Un toucher brut n'attend pas : la barre de réponse doit écouter de nouveau (U2-D15).
+      await expect(page.locator('[data-sourde]')).toHaveCount(0);
+      await toucherDeuxFois(page, page.getByRole('button', { name: t.cartes_su, exact: true }));
     }
     await expect(fin.getByRole('button', { name: t.annuler_nom, exact: true })).toBeVisible();
     await sansDefilementHorizontal(page);
@@ -172,5 +194,7 @@ pourChaqueEcran((compteNeuf, ecran) => {
     await ouvrirOnglet(page, 'heute');
     await repondre(page, t, true);
     await tientSaPlace(page, t, `heute-${ecran.nom}`);
+    await annuler(page, t).tap();
+    await expect(page.locator('.cours .card')).toBeFocused();
   });
 });

@@ -1650,6 +1650,17 @@ describe('Heute', () => {
       expect(offre()).toBeNull();
     });
 
+    it('commencer_le_pretest_fait_tomber_l_offre_d_annuler', () => {
+      ECRANS.fin(duPlanning(), departLe('2026-10-12'));
+      const annuler = () => screen.queryByRole('button', { name: t.annuler_nom });
+      expect(annuler()).not.toBeNull();
+      cliquer(t.heute_pretest_starten);
+      repondre(5);
+      cliquer(t.heute_pretest_zurueck);
+      expect(screen.getByRole('heading', { name: t.heute_fin })).toBeTruthy();
+      expect(annuler()).toBeNull();
+    });
+
     it('la_seance_reste_gardee_quand_le_journal_grandit_des_reponses_de_pretest', () => {
       const memoire = new Map<string, unknown>();
       const predicats: PredicatsDeSeance = new Map();

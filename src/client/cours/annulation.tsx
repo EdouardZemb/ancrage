@@ -21,6 +21,20 @@ export function sansOffre<E extends { annulable?: unknown }>(etat: E): E {
 }
 
 /**
+ * La ligne des compteurs et, au bout, le bouton d'annuler s'il est offert : dans une même boîte, qui ne
+ * revient pas à la ligne entre eux. Le bouton n'ajoute donc pas de rangée à lui (U4-D10).
+ */
+export function LigneDesCompteurs(props: { bouton: ComponentChild; children: ComponentChild }) {
+  if (!props.bouton) return <>{props.children}</>;
+  return (
+    <div class="compteurs">
+      {props.children}
+      {props.bouton}
+    </div>
+  );
+}
+
+/**
  * Tant que l'annulation se range, l'écran n'obéit ni au doigt ni au clavier (U4-D8) : la carte affichée
  * ne se juge pas. Rend ce qui lève la retenue. Hors de `ecran`, le doigt garde ses gestes.
  */

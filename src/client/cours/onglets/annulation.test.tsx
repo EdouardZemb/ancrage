@@ -13,10 +13,11 @@ import type { Evenement } from '../../../domaine/journal/evenement.js';
 import type { SeanceCartes } from '../../../domaine/seances/cartes.js';
 import {
   contexteDeTest,
+  rendreDansLeCours,
   rendreDansUnCoursNavigable,
   reponseDeTest,
 } from '../contexte-cours.fixture.js';
-import { type ContexteCours, useCours } from '../contexte-cours.js';
+import { type ContexteCours, ContexteDuCours, useCours } from '../contexte-cours.js';
 import { TEXTES_COURS } from '../textes-cours.js';
 import { Cartes } from './Cartes.js';
 import { type EtatDeHeute, Heute } from './Heute.js';
@@ -30,7 +31,10 @@ import {
   touche,
 } from './onglets.fixture.js';
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  delete document.body.dataset.coursSourd;
+});
 
 const t = TEXTES_COURS.de;
 const HERZ = 'c1000001';
@@ -201,6 +205,16 @@ describe.each(['heute', 'cartes'] as const)('annuler dans %s', (onglet) => {
     expect(document.querySelector('.done')).toBeNull();
     expect(enonce()).toBe('Leber');
     reponseRevenue();
+  });
+
+  it('l_ecran_de_fin_arrive_sourd_un_second_toucher_n_y_annule_rien', () => {
+    poser([LEBER, NIERE]);
+    repondre(t.cartes_su);
+    // Une réponse au milieu de la série ne rend pas la page sourde.
+    expect(document.body.dataset.coursSourd).toBeUndefined();
+    repondre(t.cartes_su);
+    expect(document.querySelector('.done')).not.toBeNull();
+    expect(document.body.dataset.coursSourd).toBe('');
   });
 
   it('au_retour_le_focus_va_a_la_carte_et_la_page_n_ecoute_pas_le_doigt', async () => {
@@ -474,6 +488,48 @@ describe('dans heute', () => {
     expect(document.activeElement).toBe(document.querySelector('.card'));
     expect(etat().horizon?.reponses).toBe(0);
     reponseRevenue();
+  });
+
+  it('une_notion_proposee_apres_un_arret_s_annule_depuis_son_ecran', async () => {
+    const solide = ['2026-08-20', '2026-08-21', '2026-08-23', '2026-08-27'].map((jour, n) =>
+      reponseDeTest(n, HERZ, true, jour),
+    );
+    const manquee = reponseDeTest(9, TACHY, false, '2026-10-16');
+    poser([], {
+      cours: coursALiens({ [LEBER]: [HERZ], [NIERE]: [HERZ] }),
+      evenements: [...solide, manquee],
+      changer: (contexte) => {
+        contexte.cours.cours.leitner.nouvellesParSeance = 15;
+        contexte.preferences.cartes.chapitre = 'aucun';
+        // « Herz » vient d'abord.
+        contexte.hasard = () => 0.99;
+      },
+    });
+    repondre(t.cartes_su);
+    cliquer(t.heute_arreter);
+    expect(bouton()).toBeNull();
+    cliquer('Leber');
+    repondre(t.cartes_su);
+    expect(screen.getByRole('heading', { name: t.heute_arretee })).toBeTruthy();
+    expect(document.querySelector('.done')?.contains(bouton())).toBe(true);
+    await annuler();
+    expect(enonce()).toBe('Leber');
+    reponseRevenue();
+  });
+
+  it('au_changement_de_jour_l_offre_tombe_avec_la_seance', () => {
+    const { contexte, unmount } = poser([LEBER, NIERE]);
+    unmount();
+    const vue = rendreDansLeCours(<Heute />, contexte);
+    repondre(t.cartes_su);
+    expect(bouton()).not.toBeNull();
+    vue.rerender(
+      <ContexteDuCours.Provider value={{ ...contexte, aujourdhui: '2026-10-18' }}>
+        <Heute />
+      </ContexteDuCours.Provider>,
+    );
+    expect(progression()).toContain('0');
+    expect(bouton()).toBeNull();
   });
 
   it('une_carte_annulee_n_est_plus_comptee_reussie_a_la_fin', async () => {

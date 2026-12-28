@@ -1821,16 +1821,40 @@ p.muted > .linkbtn {
 }
 
 /*
- * Annuler la dernière réponse (U4-D10) : au bout de la ligne des compteurs, une cible de 44 px (U2-D19)
- * dont la marge mange la hauteur, pour que la question ne descende pas sous elle.
+ * Annuler la dernière réponse (U4-D10) : une cible de 44 px (U2-D19) au bout de la ligne des compteurs,
+ * dans une boîte qui ne se coupe pas entre les deux. Sa marge mange sa hauteur : la question ne descend
+ * pas sous lui.
  */
 .linkbtn.annuler {
+  flex: none;
   min-height: 2.75rem;
   min-width: 2.75rem;
 }
 
-.controls > .linkbtn.annuler {
-  margin: -0.625rem 0 -0.625rem auto;
+.compteurs {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.compteurs > .progressline {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.compteurs > .linkbtn.annuler {
+  margin: -0.625rem 0;
+}
+
+@media (max-width: 600px) {
+  .compteurs {
+    flex-grow: 1;
+  }
+
+  /* Après d'autres commandes, elle prend la place qui reste sur leur ligne, si elle y tient en deux. */
+  .compteurs:not(:first-child) {
+    flex-basis: 13rem;
+  }
 }
 
 /* Le lien qui conteste une réponse refusée : une cible de 44 px (U2-D19). */

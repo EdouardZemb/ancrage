@@ -16,7 +16,7 @@ import {
   secondesParElement,
 } from '../../domaine/seances/portion.js';
 import { useCours } from './contexte-cours.js';
-import { ordonnanceurDuCours } from './ordonnanceur-du-cours.js';
+import { memoiresDuCours, ordonnanceurDuCours } from './ordonnanceur-du-cours.js';
 import { usePlanningDuCours } from './planning-du-cours.js';
 
 export interface PortionDuCours {
@@ -33,26 +33,33 @@ export interface PortionDuCours {
 
 /**
  * Les jours actifs de la personne et la portion du jour (M20, M22), que « Heute » et « Fortschritt »
- * se partagent. Une petite journée est la même portion, au plafond d'une séance.
+ * se partagent. Une petite journée est la même portion, au plafond d'une séance : ses plus anciennes
+ * échéances (M22-D6). Qui la finit puis continue ne retrouve que le reste de la portion.
+ *
+ * Là où le lot M25 joue, dans un cours qui a un planning et une date d'examen, la portion d'un cours
+ * tout en FSRS prend les plus fragiles d'abord (M25-D6). Ailleurs, les plus anciennes échéances,
+ * comme avant.
  */
 export function usePortionDuCours(): PortionDuCours {
   const { cours, etats, evenements, aujourdhui, useEtatDOnglet } = useCours();
   const [jourCourt, setJourCourt] = useEtatDOnglet<string | null>('heute/courte', () => null);
   const courte = jourCourt === aujourdhui;
   const ordonnanceur = useMemo(() => ordonnanceurDuCours(cours), [cours]);
+  const memoiresDuTout = useMemo(() => memoiresDuCours(cours), [cours]);
+  const { planning, examen } = usePlanningDuCours();
+  const leLotJoue = planning !== undefined && examen !== undefined;
+  const memoires = leLotJoue ? memoiresDuTout : undefined;
   const jours = useMemo(() => joursActifs(evenements, aujourdhui), [evenements, aujourdhui]);
   const { capacite } = useTempsChoisi(jours);
-  // Les posables entiers : un rebelle écarté pour aujourd'hui était dû ce matin comme les autres.
-  const portion = useMemo(
-    () =>
-      portionDuJour(
-        posablesDuCours(cours),
-        { etats, evenements, aujourdhui },
-        ordonnanceur,
-        courte ? TAILLE_DE_SEANCE : plafondDuJour(jours),
-      ),
-    [cours, etats, evenements, aujourdhui, ordonnanceur, jours, courte],
-  );
+  const portion = useMemo(() => {
+    // Les posables entiers : un rebelle écarté pour aujourd'hui était dû ce matin comme les autres.
+    const posables = posablesDuCours(cours);
+    const journal = { etats, evenements, aujourdhui };
+    const entiere = portionDuJour(posables, journal, ordonnanceur, plafondDuJour(jours), memoires);
+    if (!courte) return entiere;
+    const siens = entiere === undefined ? posables : posables.filter(({ id }) => entiere.has(id));
+    return portionDuJour(siens, journal, ordonnanceur, TAILLE_DE_SEANCE) ?? entiere;
+  }, [cours, etats, evenements, aujourdhui, ordonnanceur, jours, courte, memoires]);
   return {
     jours,
     portion,

@@ -18,6 +18,13 @@ export function ecrireDessin(viewbox: string, interieur: string): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewbox}">\n${interieur}\n</svg>\n`;
 }
 
+/** Les mots écrits dans un dessin, dans ses `<text>` : des textes du cours comme les autres (N5-D7). */
+export function textesDuDessin(interieur: string): string[] {
+  return [...interieur.matchAll(/>([^<]*)</g)]
+    .map(([, texte]) => texte.trim())
+    .filter((texte) => texte !== '');
+}
+
 /** Un défaut d'un dessin : sa position dans l'intérieur (un indice de caractère), et son message. */
 export interface DefautDuDessin {
   position: number;

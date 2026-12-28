@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { defautsDuDessin, ecrireDessin, lireDessin } from './dessin.js';
+import { defautsDuDessin, ecrireDessin, lireDessin, textesDuDessin } from './dessin.js';
 
 const CADRE_DEBUT = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 340">\n';
 
@@ -17,6 +17,13 @@ const REFERENCE = expect.stringMatching(/^Référence de caractère nommée inte
 const HORS_LISTE = expect.stringMatching(/^Élément interdit dans un dessin : seuls /);
 
 describe('dessin', () => {
+  it('les_mots_d_un_dessin_sortent_sans_leurs_balises_ni_les_blancs_entre_elles', () => {
+    const interieur =
+      '<rect x="1"/>\n<text x="2"> Oben <tspan>links</tspan></text>\n<g><path d="M0"/></g>';
+    expect(textesDuDessin(interieur)).toEqual(['Oben', 'links']);
+    expect(textesDuDessin('<path d="M0"/>')).toEqual([]);
+  });
+
   it('aller_retour_exact', () => {
     const interieur =
       '<path d="M10 10 L20 20" stroke="#c33"/>\n  <circle cx="5" cy="5" r="2"/>\n\n<text x="1">a « b »</text>';

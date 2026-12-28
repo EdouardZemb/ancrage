@@ -35,31 +35,50 @@ function liensQuiFermentUnCycle(liens: Liens): { carte: string; vers: string }[]
   return fermants;
 }
 
+const EMPLOYEE = {
+  soiMeme: "Une carte ne peut pas s'employer elle-même.",
+  deuxFois: 'Carte employée deux fois.',
+};
+const RETENUE = {
+  soiMeme: "L'explication d'une carte ne la retient pas elle-même.",
+  deuxFois: 'Carte retenue deux fois.',
+};
+
 /**
  * `emploie` nomme d'autres cartes du cours, chacune une fois, sans cycle (N1-D1, N1-D2). Les liens d'une
  * question suivent la même règle, sauf le cycle : une situation peut employer une notion qui emploie la
- * sienne (N3-D1).
+ * sienne (N3-D1). Les cartes que retient une explication non plus n'entrent dans aucun cycle (N5-D5).
  */
 function controlerEmplois(analyse: Analyse, cartes: readonly CarteSituee[]): void {
   const parId = new Map(cartes.map((situee) => [situee.carte.id, situee]));
-  const refuser = ({ fichier, rang }: CarteSituee, n: number, message: string, dans = ''): void =>
-    signaler(analyse, fichier, `cartes[${rang}]${dans}.emploie[${n}]`, message);
-  const controler = (situee: CarteSituee, emploie: readonly string[] = [], dans?: string): void =>
-    emploie.forEach((employee, n) => {
-      if (employee === situee.carte.id) {
-        refuser(situee, n, "Une carte ne peut pas s'employer elle-même.", dans);
-      } else if (!parId.has(employee)) {
-        refuser(situee, n, 'Ce terme ne désigne aucune carte de ce cours.', dans);
-      } else if (emploie.indexOf(employee) < n) {
-        refuser(situee, n, 'Carte employée deux fois.', dans);
+  const refuser = (
+    { fichier, rang }: CarteSituee,
+    n: number,
+    message: string,
+    liste = 'emploie',
+  ): void => signaler(analyse, fichier, `cartes[${rang}].${liste}[${n}]`, message);
+  const controler = (
+    situee: CarteSituee,
+    citees: readonly string[] = [],
+    liste?: string,
+    mots = EMPLOYEE,
+  ): void =>
+    citees.forEach((citee, n) => {
+      if (citee === situee.carte.id) {
+        refuser(situee, n, mots.soiMeme, liste);
+      } else if (!parId.has(citee)) {
+        refuser(situee, n, 'Ce terme ne désigne aucune carte de ce cours.', liste);
+      } else if (citees.indexOf(citee) < n) {
+        refuser(situee, n, mots.deuxFois, liste);
       }
     });
 
   for (const situee of cartes) {
     controler(situee, situee.carte.emploie);
     situee.carte.questions?.forEach((question, n) => {
-      controler(situee, question.emploie, `.questions[${n}]`);
+      controler(situee, question.emploie, `questions[${n}].emploie`);
     });
+    controler(situee, situee.carte.explication?.retenir, 'explication.retenir', RETENUE);
   }
 
   // Un lien vers la carte elle-même, ou écrit deux fois, est déjà refusé : pas de second refus.

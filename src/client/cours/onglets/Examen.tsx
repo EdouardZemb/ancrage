@@ -92,21 +92,17 @@ function ExamenDuModule(props: { module: ModuleServiDe<'examen'> }) {
   const affiche = ouvert && passage !== null && passage.resultat === null;
   useSansRienAutour(affiche);
   const quitter = useEtapeDHistorique(affiche, () => {
-    // La remise repasse par ici pour défaire l'étape : il n'y a alors plus rien à quitter.
-    if (affiche && remis.current !== passage.examen) {
+    // La remise repasse par ici pour défaire l'étape : l'examen rendu n'est plus affiché, et il
+    // n'y a alors plus rien à quitter.
+    if (affiche) {
       // Une saisie tapée et pas encore validée est gardée comme la réponse de sa question.
       const reponses = saisieEnCours.current?.();
-      if (reponses !== undefined && reponses !== passage.reponses) {
-        setPassage({ ...passage, reponses });
-      }
+      if (reponses !== undefined) setPassage({ ...passage, reponses });
       setQuitte(true);
     }
     setOuvert(false);
   });
-  const ouvrir = () => {
-    setQuitte(false);
-    setOuvert(true);
-  };
+  const ouvrir = () => setOuvert(true);
 
   const remettre = () => {
     if (passage === null || passage.resultat !== null || remis.current === passage.examen) return;

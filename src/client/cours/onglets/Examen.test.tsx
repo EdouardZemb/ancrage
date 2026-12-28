@@ -197,7 +197,8 @@ function demarrer(): void {
 }
 
 /** Commence un examen et le mène à sa première question à taper, dont il rend le rang. */
-function versUneQuestionATaper(contexte: ContexteCours = contexteDe()): number {
+function versUneQuestionATaper(): number {
+  const contexte = contexteDe();
   const rang = composee(contexte).questions.findIndex((q) => q.options === undefined);
   rendreDansUnCoursVivant(<Examen />, contexte);
   demarrer();
@@ -1368,13 +1369,6 @@ describe('Examen', () => {
       expect(reprise()).not.toBeNull();
       reprendre();
       expect(champ()?.value).toBe('Zwirbelnuss');
-    });
-
-    it('le_champ_d_une_question_a_taper_a_le_focus_nouveautes_non_lues', () => {
-      // L'encart n'est pas rendu autour d'un examen ouvert : le champ prend le focus (U3-D1).
-      versUneQuestionATaper({ ...contexteDe(), encartOuvert: true });
-
-      expect(document.activeElement).toBe(champ());
     });
 
     it('remonte_l_onglet_propose_la_reprise_sans_prendre_le_focus', () => {

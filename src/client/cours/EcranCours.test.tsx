@@ -1377,6 +1377,15 @@ describe('onglet en erreur', () => {
     // Un compte d'avant la dernière nouveauté : l'encart est ouvert sous la barre.
     const commencer = await versLExamen({ ...MOI, creeLe: '2026-10-12T08:00:00.000Z' });
     const encart = () => screen.queryByRole('region', { name: textes.de.nouveautes_titre });
+    // Ce que la question lit de l'encart, à chacun de ses rendus.
+    const { Epreuve: reelle } = await vi.importActual<typeof import('./onglets/ExamenEpreuve.js')>(
+      './onglets/ExamenEpreuve.js',
+    );
+    const encartsLus: boolean[] = [];
+    vi.mocked(Epreuve).mockImplementation((props) => {
+      encartsLus.push(useCours().encartOuvert);
+      return reelle(props);
+    });
     const onglet = screen.getByRole('tab', { selected: true }).textContent as string;
     expect(document.querySelector('header.top')).not.toBeNull();
     expect(encart()).not.toBeNull();
@@ -1392,6 +1401,10 @@ describe('onglet en erreur', () => {
     expect(encart()).toBeNull();
     expect(screen.queryByRole('link')).toBeNull();
     expect(defiler).toHaveBeenCalledWith(0, 0);
+    // L'encart, pas rendu, compte pour fermé : un champ à taper y prend le focus (U3-D1). Seul
+    // le premier rendu, d'avant que l'écran ait dit n'avoir rien autour, le voit encore ouvert.
+    expect(encartsLus.length).toBeGreaterThan(1);
+    expect(encartsLus.slice(1)).toEqual(encartsLus.slice(1).map(() => false));
     expect(document.body.className).toBe('dans-un-cours sans-rien-autour');
     // Le titre du cours reste le seul titre de niveau 1, hors de l'écran ; le panneau porte le nom
     // de son onglet, que la barre ne lui donne plus.

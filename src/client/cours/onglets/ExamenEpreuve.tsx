@@ -9,7 +9,7 @@ import { useLayoutEffect, useRef } from 'preact/hooks';
 import type { ReponseExamen } from '../../../domaine/seances/examen.js';
 import type { Passage } from '../../../domaine/seances/examen-garde.js';
 import { useTouches } from '../clavier.js';
-import { classeDeLaQuestion, focaliser, Touche } from '../composants-cours.js';
+import { classeDeLaQuestion, Touche, useFocusAuMontage } from '../composants-cours.js';
 import { useCours } from '../contexte-cours.js';
 import { DessinSchema } from '../DessinSchema.js';
 import { SANS_CORRECTION } from '../sans-correction.js';
@@ -32,6 +32,7 @@ export function Epreuve(props: {
 }) {
   const { passage, changer, quitter, remettre, saisieEnCours } = props;
   const { cours, t } = useCours();
+  const focus = useFocusAuMontage();
   const { examen, indice, reponses } = passage;
   const question = examen.questions[indice];
   const reponse = reponses[indice];
@@ -124,7 +125,7 @@ export function Epreuve(props: {
             <input
               name="saisie"
               // Rien n'est autour d'un examen ouvert, pas même l'encart des nouveautés (U3-D1).
-              ref={focaliser}
+              ref={focus}
               aria-label={t.examen_antwort}
               placeholder={t.examen_antwort_modele}
               {...SANS_CORRECTION}

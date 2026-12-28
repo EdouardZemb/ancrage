@@ -71,8 +71,9 @@ export function lesPretesDAbord<T extends { unite: UniteDeCarte }>(
 /**
  * Les notions à proposer (N4-D2, N4-D3), `place` au plus et jamais plus de trois : les voisines des
  * `departs`, celles qu'ils emploient ou qui les emploient, dont aucun sens n'a été répondu. D'abord
- * celles dont toutes les notions employées ont été vues, puis celles que le plus de départs touchent,
- * puis l'ordre du cours. Une notion des `exclues` n'est pas proposée.
+ * les `montrees` à l'écran d'avant, à leur place : apprendre l'une n'en chasse aucune autre. Puis celles
+ * dont toutes les notions employées ont été vues, puis celles que le plus de départs touchent, puis
+ * l'ordre du cours. Une notion des `exclues` n'est pas proposée.
  */
 export function propositions(
   departs: readonly UniteDeCarte[],
@@ -80,6 +81,7 @@ export function propositions(
   etats: ReadonlyMap<string, EtatUnite>,
   exclues: ReadonlySet<string>,
   place: number,
+  montrees: readonly string[],
 ): Proposition[] {
   const vues = cartesVues(unites, etats);
   // Une seule lecture par départ : elle parcourt toutes les unités.
@@ -94,9 +96,18 @@ export function propositions(
       const [premiere] = touchees;
       if (premiere === undefined) return [];
       const prete = employees.every(({ carte }) => vues.has(carte));
-      return [{ notion, depuis: premiere.depart, prete, liens: touchees.length }];
+      const rang = montrees.indexOf(notion.id);
+      return [
+        {
+          notion,
+          depuis: premiere.depart,
+          rang: rang < 0 ? montrees.length : rang,
+          prete,
+          liens: touchees.length,
+        },
+      ];
     })
-    .sort((a, b) => Number(b.prete) - Number(a.prete) || b.liens - a.liens)
+    .sort((a, b) => a.rang - b.rang || Number(b.prete) - Number(a.prete) || b.liens - a.liens)
     .slice(0, Math.max(0, Math.min(place, PROPOSITIONS_PAR_ECRAN)))
     .map(({ notion, depuis }) => ({ notion, depuis }));
 }

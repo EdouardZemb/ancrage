@@ -238,7 +238,7 @@ const AUCUNE_NEUVE: readonly string[] = [];
 const AUCUNE_NOTION: readonly UniteDeCarte[] = [];
 
 /** Une séance où aucune notion proposée n'a été touchée. */
-const SANS_HORIZON: SuiviDeLHorizon = { posee: null, reponses: 0 };
+const SANS_HORIZON: SuiviDeLHorizon = { posee: null, reponses: 0, montrees: [] };
 
 /**
  * Un verdict est affiché sur la question de tête (M12-D3, M12-D5) : la tête est jugée et attend sa
@@ -614,7 +614,7 @@ export function Heute() {
     setCourante({
       ...etat,
       neuves: [...(etat.neuves ?? []), notion.id],
-      horizon: { posee: null, reponses: horizon.reponses + 1 },
+      horizon: { ...horizon, posee: null, reponses: horizon.reponses + 1 },
       ...(suivi === SANS_DESCENTE ? {} : { descente: suivi }),
     });
   };
@@ -878,7 +878,10 @@ export function Heute() {
       <Horizon
         departs={departs}
         neuves={etat.neuves ?? AUCUNE_NEUVE}
-        onChoix={(posee) => setCourante({ ...etat, horizon: { ...horizon, posee } })}
+        montrees={horizon.montrees}
+        onChoix={(posee, montrees) =>
+          setCourante({ ...etat, horizon: { ...horizon, posee, montrees } })
+        }
       />
     );
     const titre = { tabIndex: -1, ref: accueillir };

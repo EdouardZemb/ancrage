@@ -17,11 +17,13 @@ export interface NotionPosee extends Proposition {
   carte: EtatDeCarte;
 }
 
-/** Ce que la séance retient de l'horizon : la carte posée, `null` à l'écran de fin, et les réponses. */
+/** Ce que la séance retient de l'horizon : la carte posée, `null` à l'écran de fin, et la suite. */
 export interface SuiviDeLHorizon {
   posee: NotionPosee | null;
   /** Les réponses données là : la progression de « Heute » les ajoute. */
   reponses: number;
+  /** Les notions que montrait la liste où l'on a choisi, dans son ordre : elles y gardent leur place. */
+  montrees: readonly string[];
 }
 
 /** D'où vient une notion : la notion solide, et le chapitre où l'on va. */
@@ -37,14 +39,16 @@ function useProvenance(): (proposition: Proposition) => string {
 /**
  * Les propositions de l'écran de fin (N4-D5). `neuves` : les cartes découvertes dans la séance, que le
  * journal ne montre peut-être pas encore ; elles ne se proposent plus et comptent dans le plafond du
- * jour (N4-D7). `departs` : les notions solides sues aujourd'hui.
+ * jour (N4-D7). `departs` : les notions solides sues aujourd'hui. `montrees` : les notions de la liste
+ * d'avant ; `onChoix` rend celles de la liste où l'on choisit.
  */
 export function Horizon(props: {
   departs: readonly UniteDeCarte[];
   neuves: readonly string[];
-  onChoix(proposition: NotionPosee): void;
+  montrees: readonly string[];
+  onChoix(proposition: NotionPosee, montrees: string[]): void;
 }) {
-  const { departs, neuves, onChoix } = props;
+  const { departs, neuves, montrees, onChoix } = props;
   const { cours, etats, evenements, aujourdhui, ecartes, t } = useCours();
   const provenance = useProvenance();
   const idTitre = useId();
@@ -62,8 +66,19 @@ export function Horizon(props: {
       etats,
       new Set([...ecartes, ...vues]),
       nouvellesParSeance - decouvertes,
+      montrees,
     );
-  }, [departs, neuves, unites, etats, evenements, aujourdhui, ecartes, nouvellesParSeance]);
+  }, [
+    departs,
+    neuves,
+    montrees,
+    unites,
+    etats,
+    evenements,
+    aujourdhui,
+    ecartes,
+    nouvellesParSeance,
+  ]);
   return (
     <div class="voisines" ref={ecran}>
       {proposees.length > 0 && (
@@ -79,7 +94,12 @@ export function Horizon(props: {
                     class="ghost"
                     aria-labelledby={`${idTitre}-${id}`}
                     aria-describedby={`${idTitre}-${id}-depuis`}
-                    onClick={() => onChoix({ ...proposee, carte: ETAT_DE_CARTE_NEUF })}
+                    onClick={() =>
+                      onChoix(
+                        { ...proposee, carte: ETAT_DE_CARTE_NEUF },
+                        proposees.map(({ notion }) => notion.id),
+                      )
+                    }
                   >
                     <span class="deux-lignes" id={`${idTitre}-${id}`}>
                       {question}

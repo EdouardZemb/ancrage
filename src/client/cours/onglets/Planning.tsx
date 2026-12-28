@@ -18,7 +18,10 @@
  */
 import { Fragment } from 'preact';
 import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { etatDe } from '../../../domaine/progression/etat.js';
+import { unitesDuChoix } from '../../../domaine/seances/cartes.js';
 import { posablesDuCours } from '../../../domaine/seances/heute.js';
+import { unitesDeLEtape } from '../../../domaine/seances/neuves.js';
 import { joursAvantExamen } from '../../../domaine/seances/planning.js';
 import {
   chapitreDeLEtape,
@@ -49,8 +52,16 @@ function retournerEnHaut(): void {
     ?.focus({ preventScroll: true });
 }
 
-function LigneDEtape(props: { etape: EtapeDuSemestre; rang: number; retourEnHaut: boolean }) {
-  const { etape, rang, retourEnHaut } = props;
+const AUCUN_MODULE: ReadonlySet<string> = new Set();
+
+function LigneDEtape(props: {
+  etape: EtapeDuSemestre;
+  rang: number;
+  /** Les cartes d'avant l'arrivée ne viennent que si la personne rattrape aussi ce qui précède. */
+  avantAuChoix: boolean;
+  retourEnHaut: boolean;
+}) {
+  const { etape, rang, avantAuChoix, retourEnHaut } = props;
   const { cours, t, etats, preferences } = useCours();
   const ouvrirLesCartes = useOuvrirLesCartes();
   const chapitre = chapitreDeLEtape(cours, etape.etape, etats, preferences.cartes.sens);
@@ -90,10 +101,9 @@ function LigneDEtape(props: { etape: EtapeDuSemestre; rang: number; retourEnHaut
             <br />
             <span class="meta">
               {etape.avantLArrivee
-                ? formater(
-                    preferences.rythme.but === 'cours' ? t.planning_avant_cours : t.planning_avant,
-                    { heute: t.onglet_heute },
-                  )
+                ? formater(avantAuChoix ? t.planning_avant_cours : t.planning_avant, {
+                    heute: t.onglet_heute,
+                  })
                 : etape.retard === 1
                   ? t.planning_retard_1
                   : formater(t.planning_retard_n, { n: etape.retard })}
@@ -179,6 +189,18 @@ export function Planning() {
           ),
     [posables, modules, etats, planning, depart, examen, aujourdhui, sens],
   );
+  // Au but « à jour », l'étape en cours passe seule, sauf si elle n'a pas de carte (M22-D2, M25-D1) :
+  // les modules dont les cartes neuves attendent alors que la personne rattrape aussi le reste.
+  const { but } = preferences.rythme;
+  const auChoix = useMemo(() => {
+    if (planning === undefined || but !== 'cours') return AUCUN_MODULE;
+    const lu = { planning, depart, examen };
+    const unites = unitesDuChoix(cours, 'tous', sens);
+    const { deLEtape, autres } = unitesDeLEtape(unites, lu, aujourdhui);
+    if (deLEtape.length === 0) return AUCUN_MODULE;
+    const neuves = autres.filter(({ id }) => etatDe(etats, id).boite === 0);
+    return new Set(neuves.map(({ module }) => module));
+  }, [cours, etats, planning, depart, examen, aujourdhui, sens, but]);
   if (planning === undefined) return null;
   const compte = ligneDExamen(joursAvantExamen(examen, aujourdhui), t);
   return (
@@ -190,6 +212,7 @@ export function Planning() {
             key={`${rang}-${etape.etape.titre}`}
             etape={etape}
             rang={rang + 1}
+            avantAuChoix={etape.etape.modules.some((module) => auChoix.has(module))}
             retourEnHaut={defilee && etape.enCours}
           />
         ))}

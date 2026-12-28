@@ -329,7 +329,7 @@ c'est-à-dire le plus de jours depuis la dernière réponse que la mémoire a re
 qu'elle leur donne. Une carte solide que la dernière révision d'avant l'examen ou ses niveaux font
 revenir tôt passe ainsi après une carte fragile. Un cours `par-chapitre` garde l'ordre des échéances
 pour toute sa portion. « Peu de temps aujourd'hui » prend, dans la portion, les plus anciennes
-échéances.
+échéances, et complète la séance avec les autres si la portion a moins de révisions.
 
 **La part de l'étape en cours** (lot M25), dans un cours qui a un planning et une date d'examen
 (`memoire.examen`). La journée y a une taille : le temps choisi, révisions comprises ; sans choix, la
@@ -340,12 +340,11 @@ tiennent à côté, sans rattrapage ni révision d'étape ; les autres révision
 les jours suivants, ou tout de suite par le bouton qui continue. L'écran dit combien attendent, et
 pourquoi : un retard, le temps choisi, ou une journée plus chargée que d'habitude. De 21 jours avant
 l'examen au jour même, c'est l'examen que ces révisions préparent, jamais un retard : l'écran ne
-promet alors aucun jour où tout serait rattrapé, et, la veille comme le jour
-même, il dit que le reste peut attendre. Les sept jours à
-venir comptent de même : un soir où rien n'attend, ils n'ont que les échéances connues, même si le
-temps choisi est plus court que l'habitude ; tant que des révisions attendent, ils comptent au moins
-un jour habituel, et peuvent alors rester pleins sans qu'une durée se dise. Chaque séance de 20
-prend sept de ces cartes au plus, mêlées aux révisions, et davantage quand il n'y a plus assez de
+promet alors aucun jour où tout serait rattrapé, et, la veille comme le jour même, il dit que le reste
+peut attendre. Les sept jours à venir comptent de même : un soir où rien n'attend, ils n'ont que les
+échéances connues, même si le temps choisi est plus court que l'habitude ; tant que des révisions
+attendent, ils comptent au moins un jour habituel, et peuvent alors rester pleins sans qu'une durée
+se dise. Chaque séance de 20 prend sept de ces cartes au plus, mêlées aux révisions, et davantage quand il n'y a plus assez de
 révisions pour les autres places. Une petite journée et un jour libre ne gardent rien. Sans date
 d'examen, ou sans planning, rien de cela ne joue : le temps ne borne que les cartes neuves, qui
 viennent après les révisions, et un jour de portion n'en a aucune.
@@ -357,8 +356,9 @@ l'étape en cours avant la suivante, et combien manqueront si le temps choisi n'
 
 **Poser un planning sur un cours déjà commencé** change « Heute » dès que le client le lit : les cartes
 neuves sont celles de l'étape en cours, et il n'en vient plus quand elle est vue (Karteikarten reste
-libre pour prendre de l'avance). Le retard d'avant ne vient que si la personne choisit de le rattraper ;
-« Heute » dit combien de cartes attendent ce choix.
+libre pour prendre de l'avance). Le retard d'avant ne vient que si la personne choisit de le rattraper,
+sauf à une étape sans carte, ou quand l'étape en cours cite son module ; « Heute » dit combien de
+cartes attendent ce choix.
 
 **L'horizon** est la première ouverture d'une étape, de tout genre, strictement après aujourd'hui.
 S'il n'y en a plus, c'est la dernière ouverture plus sept jours, le pas d'un planning relatif. Si

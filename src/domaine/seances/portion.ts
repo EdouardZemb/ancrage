@@ -179,6 +179,25 @@ export function portionDuJour(
   return new Set(portion.map(({ id }) => id));
 }
 
+/**
+ * Une petite journée (M22-D6), de `places` révisions : `undefined` si ce qui était dû ce matin y
+ * tient. Sinon les plus anciennes échéances de la `portion` du jour, pour que qui la finit puis
+ * continue n'en retrouve que le reste. Si la portion a moins de révisions, l'étape en cours y gardant
+ * une part (M25-D5), les plus anciennes échéances des autres complètent. Qui continue alors reçoit
+ * encore cette part : la journée dépasse sa taille de ce complément.
+ */
+export function petitePortion(
+  { dues, etats }: Matin,
+  places: number,
+  portion?: ReadonlySet<string>,
+): ReadonlySet<string> | undefined {
+  if (dues.length <= places) return undefined;
+  const hors = ({ id }: Posable): number => (portion?.has(id) ? 0 : 1);
+  const echeance = parEcheance(etats);
+  const rangees = [...dues].sort((a, b) => hors(a) - hors(b) || echeance(a, b));
+  return new Set(rangees.slice(0, places).map(({ id }) => id));
+}
+
 /** Ce que la prévision lit : les éléments, leur état, le jour, l'habitude, et ce qui reste à faire. */
 export interface PourPrevoir {
   posables: readonly Posable[];

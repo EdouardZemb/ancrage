@@ -20,8 +20,7 @@ export type Route =
   | { ecran: 'appareils' }
   | { ecran: 'admin' }
   | { ecran: 'confidentialite' }
-  | { ecran: 'mesure' }
-  | { ecran: 'essai-micro' };
+  | { ecran: 'mesure' };
 
 /**
  * Les onglets qui ont leur chemin, `/cours/<id>/<onglet>` ; l'aperçu est `/cours/<id>`. La table
@@ -84,8 +83,6 @@ export function route(chemin: string): Route {
         return { ecran: 'confidentialite' };
       case 'mesure':
         return { ecran: 'mesure' };
-      case 'essai-micro':
-        return { ecran: 'essai-micro' };
     }
   } else if (premier === 'invitation' || premier === 'lien') {
     return { ecran: premier, jeton: second };
@@ -130,7 +127,7 @@ export type Visiteur = 'inconnu' | 'anonyme' | 'connecte' | 'proprietaire';
  * rien à faire sur l'écran de connexion. Les écrans d'invitation et de lien restent ouverts à
  * tous : les ouvrir pendant qu'une session existe la remplace, côté serveur. La notice de
  * confidentialité aussi : elle se lit avant de créer un compte (1e-D15). L'écran de mesure aussi :
- * il ne lit rien (M3-P7). L'essai du micro de même.
+ * il ne lit rien (M3-P7).
  */
 export function redirection(ecran: Route, visiteur: Visiteur): string | undefined {
   if (visiteur === 'inconnu') {
@@ -154,7 +151,6 @@ export function redirection(ecran: Route, visiteur: Visiteur): string | undefine
     case 'lien':
     case 'confidentialite':
     case 'mesure':
-    case 'essai-micro':
       return undefined;
   }
 }

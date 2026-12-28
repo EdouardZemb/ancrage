@@ -444,7 +444,7 @@ const de = {
     'Jetzt abgeben? {n} Fragen sind ohne Antwort und zählen als falsch. Was falsch ist, kommt in «Heute» wieder.',
   examen_ohne_antwort_1:
     'Jetzt abgeben? 1 Frage ist ohne Antwort und zählt als falsch. Was falsch ist, kommt in «Heute» wieder.',
-  examen_weiter_beantworten: 'Weiter beantworten',
+  examen_weiter_beantworten: 'Prüfung fortsetzen',
   examen_zurueck: 'Zurück',
   examen_ueberspringen: 'Überspringen',
   examen_zur_abgabe: 'Zur Abgabe',

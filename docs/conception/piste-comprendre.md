@@ -1,9 +1,10 @@
 # Piste : comprendre une notion, par ses prérequis et par paliers
 
-Une piste, travaillée par étapes. Quatre sont faites : le lot N1 ([`lot-n1.md`](lot-n1.md)), `emploie`,
+Une piste, travaillée par étapes. Cinq sont faites : le lot N1 ([`lot-n1.md`](lot-n1.md)), `emploie`,
 `public`, `acquis` et leurs contrôles ; le lot N2 ([`lot-n2.md`](lot-n2.md)), la descente vers les
-notions qu'une carte manquée suppose ; le lot N3 ([`lot-n3.md`](lot-n3.md)), la carte qui grandit ; et
-le lot N4 ([`lot-n4.md`](lot-n4.md)), l'horizon et l'ordre des cartes neuves. Le reste n'est pas engagé : chaque étape devient une issue
+notions qu'une carte manquée suppose ; le lot N3 ([`lot-n3.md`](lot-n3.md)), la carte qui grandit ; le
+lot N4 ([`lot-n4.md`](lot-n4.md)), l'horizon et l'ordre des cartes neuves ; et le lot N5
+([`lot-n5.md`](lot-n5.md)), le mécanisme d'une notion sous sa carte. Le reste n'est pas engagé : chaque étape devient une issue
 « Lot » le jour où l'on décide de la travailler.
 
 ## Le constat

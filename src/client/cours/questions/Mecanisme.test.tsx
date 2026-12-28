@@ -8,6 +8,7 @@ import type { ComponentChild } from 'preact';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { UniteDeCarte } from '../../../domaine/cartes/unites.js';
 import { coursAvecChampsDeCarte, coursServiDeTest } from '../../../domaine/cours/cours.fixture.js';
+import { preparerCours } from '../../../domaine/cours/prepare.js';
 import type { SeanceCartes } from '../../../domaine/seances/cartes.js';
 import {
   AllerRetour,
@@ -17,9 +18,11 @@ import {
 } from '../contexte-cours.fixture.js';
 import type { ContexteCours } from '../contexte-cours.js';
 import { Cartes } from '../onglets/Cartes.js';
+import { Examen } from '../onglets/Examen.js';
 import { Heute } from '../onglets/Heute.js';
 import { CarteDeLHorizon } from '../onglets/Horizon.js';
 import { cliquer, touche } from '../onglets/onglets.fixture.js';
+import { Quiz } from '../onglets/Quiz.js';
 import { Recherche } from '../onglets/Recherche.js';
 import { cartesEnCours, heuteEnCours } from '../seances-en-cours.js';
 import { formater, TEXTES_COURS } from '../textes-cours.js';
@@ -115,6 +118,28 @@ it('l_ecran_prend_la_place_de_la_question_et_du_choix_des_cartes', () => {
   // La question est démontée : ses touches ne jugent plus.
   touche('2');
   expect(contexte.enregistrer).not.toHaveBeenCalled();
+});
+
+it.each([
+  ['le quiz', () => <Quiz />, () => {}],
+  ["l'examen", () => <Examen />, () => cliquer(t.examen_starten)],
+])('%s_ne_l_ouvre_pas_meme_une_fois_la_reponse_donnee', (_nom, onglet, commencer) => {
+  const contexte = contexteExplique();
+  // Toutes les cartes en ont une : celle que le tirage pose aussi.
+  for (const { id } of contexte.cours.unites) {
+    contexte.cours.cours.modules = coursAvecChampsDeCarte(contexte.cours.cours, id, {
+      explication: EXPLICATION,
+    }).modules;
+  }
+  contexte.cours = preparerCours(contexte.cours.cours);
+  expect(contexte.cours.unites.every((unite) => unite.explication !== undefined)).toBe(true);
+  poser(contexte, onglet());
+  commencer();
+  expect(comment()).toBeNull();
+  const option = document.querySelector<HTMLElement>('.options button');
+  expect(option).not.toBeNull();
+  fireEvent.click(option as HTMLElement);
+  expect(comment()).toBeNull();
 });
 
 it('les_etages_se_choisissent_et_se_suivent', () => {

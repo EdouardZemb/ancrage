@@ -46,7 +46,7 @@ test('un_compte_d_avant_la_mise_a_jour_voit_les_nouveautes_une_fois', async ({ p
   await page.setViewportSize({ width: 360, height: 640 });
   await ouvrirOnglet(page, 'exercices');
   await page.getByLabel(deCours.choix_exercice).selectOption('plural');
-  const champ = page.getByLabel(deCours.exercices_antwort);
+  const champ = page.getByRole('textbox', { name: deCours.exercices_antwort, exact: true });
   // Sans encart, le champ prend le focus dès l'affichage. Il nomme la touche du clavier du
   // téléphone qui vérifie (U2-D16).
   await expect(champ).toBeFocused();

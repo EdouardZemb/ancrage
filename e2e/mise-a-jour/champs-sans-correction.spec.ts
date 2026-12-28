@@ -124,7 +124,9 @@ test('le_clavier_ne_corrige_pas_une_reponse_et_un_champ_fait_16_px', async ({ pa
   await test.step('un exercice à saisie', async () => {
     await ouvrirOnglet(page, 'exercices');
     await page.getByLabel(t.choix_exercice).selectOption('plural');
-    await expect(page.getByLabel(t.exercices_antwort)).toBeVisible();
+    await expect(
+      page.getByRole('textbox', { name: t.exercices_antwort, exact: true }),
+    ).toBeVisible();
     const saisies = await champsDeLEcran(page, 'exercices');
     expect(saisies.map(({ majuscules }) => majuscules)).toStrictEqual(['off']);
   });

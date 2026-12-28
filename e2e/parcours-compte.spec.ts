@@ -423,7 +423,9 @@ async function repondreAuHasard(page: Page): Promise<void> {
     await choix.first().click();
     return;
   }
-  await page.getByLabel(TEXTES_COURS.de.exercices_antwort).fill('x');
+  await page
+    .getByRole('textbox', { name: TEXTES_COURS.de.exercices_antwort, exact: true })
+    .fill('x');
   await page.getByRole('button', { name: TEXTES_COURS.de.pruefen }).click();
 }
 

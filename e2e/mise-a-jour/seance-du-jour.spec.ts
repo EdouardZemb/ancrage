@@ -139,7 +139,7 @@ async function fauteSurUnMot(page: Page): Promise<void> {
 async function fauteSurUnExercice(page: Page): Promise<void> {
   await ouvrirOnglet(page, 'exercices');
   for (let essai = 0; essai < ESSAIS_DE_FAUTE; essai++) {
-    const saisie = page.getByLabel(deCours.exercices_antwort);
+    const saisie = page.getByRole('textbox', { name: deCours.exercices_antwort, exact: true });
     if (await saisie.isVisible()) {
       await saisie.fill('x');
       await page.getByRole('button', { name: deCours.pruefen, exact: true }).click();

@@ -1251,6 +1251,23 @@ describe('Examen', () => {
       vi.unstubAllGlobals();
     });
 
+    it('la_liste_s_ouvre_par_son_haut', () => {
+      const defiler = vi.fn();
+      vi.stubGlobal('scrollTo', defiler);
+      rendreDansUnCoursVivant(<Examen />, contexteDe());
+      demarrer();
+      sauter();
+      expect(defiler).not.toHaveBeenCalled();
+
+      versLaListe();
+
+      // La question pouvait être défilée : la liste, plus longue, se montre par son haut.
+      expect(document.querySelector('.questions-d-examen')).not.toBeNull();
+      expect(defiler).toHaveBeenCalledTimes(1);
+      expect(defiler).toHaveBeenCalledWith(0, 0);
+      vi.unstubAllGlobals();
+    });
+
     it('zur_abgabe_a_la_derniere_question_ouvre_la_liste', () => {
       const contexte = contexteDe();
       rendreDansUnCoursVivant(<Examen />, contexte);

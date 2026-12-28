@@ -298,7 +298,7 @@ describe('Feuilles', () => {
 
     // La première tâche du papier, sa partie, sa consigne et ses deux questions.
     expect(screen.queryByRole('list', { name: t.onglet_feuilles })).toBeNull();
-    expect(progression()).toBe('Unit 2 – Übungsblatt · Schritt 1 von 2');
+    expect(progression()).toBe('Schritt 1 von 2');
     expect(document.querySelector('.tache .kind')?.textContent).toBe('Teil A: Vorsilben');
     expect(consigne()).toBe('Wählen Sie die Bedeutung.');
     expect(optionsDe(TACHY).map(texteDe).sort()).toEqual(['halb', 'innen', 'langsam', 'schnell']);
@@ -311,7 +311,7 @@ describe('Feuilles', () => {
 
     fireEvent.click(suivant());
 
-    expect(progression()).toBe('Unit 2 – Übungsblatt · Schritt 2 von 2');
+    expect(progression()).toBe('Schritt 2 von 2');
     expect(document.querySelector('.tache .kind')?.textContent).toBe('Teil B: Organe');
     expect(consigne()).toBe('Wählen Sie das Organ.');
     expect(optionsDe(HARN).map(texteDe).sort()).toEqual(['Herz', 'Leber', 'Milz', 'Niere']);
@@ -331,6 +331,24 @@ describe('Feuilles', () => {
     expect(nouvelle.textContent).toBe('Wählen Sie das Organ.');
     expect(nouvelle.getAttribute('tabindex')).toBe('-1');
     expect(document.activeElement).toBe(nouvelle);
+  });
+
+  it('une_autre_etape_s_ouvre_la_page_en_haut_sa_consigne_au_focus', () => {
+    const defiler = vi.fn();
+    vi.stubGlobal('scrollTo', defiler);
+    rendreDansUnCoursVivant(<Feuilles />, contexteDe());
+    ouvrirLaUnit2();
+    const focus = vi.spyOn(HTMLElement.prototype, 'focus');
+
+    // « Weiter » est au bas d'une tâche défilée : le premier champ de la suivante est dans le
+    // premier écran (U3-D8), ce que le focus seul, qui ne défile qu'au plus juste, ne donne pas.
+    fireEvent.click(suivant());
+
+    expect(consigne()).toBe('Wählen Sie das Organ.');
+    expect(focus.mock.calls).toEqual([[{ preventScroll: true }]]);
+    expect(defiler.mock.calls).toEqual([[0, 0]]);
+    focus.mockRestore();
+    vi.unstubAllGlobals();
   });
 
   it('qcm_enregistre_chaque_question', () => {
@@ -394,7 +412,7 @@ describe('Feuilles', () => {
     const bilan = document.querySelector('.done') as HTMLElement;
     fireEvent.click(within(bilan).getByRole('button', { name: t.feuilles_fehler }));
 
-    expect(progression()).toBe('Unit 2 – Übungsblatt · Schritt 1 von 1');
+    expect(progression()).toBe('Schritt 1 von 1');
     expect(screen.queryByRole('group', { name: TACHY })).toBeNull();
     expect(enAttente(BRADY)).toBe(true);
     choisir(BRADY, 'langsam');
@@ -412,15 +430,15 @@ describe('Feuilles', () => {
     ouvrirLaUnit2(t.feuilles_fehler);
 
     // La première tâche, réduite à sa question fausse.
-    expect(progression()).toBe('Unit 2 – Übungsblatt · Schritt 1 von 2');
+    expect(progression()).toBe('Schritt 1 von 2');
     expect(screen.queryByRole('group', { name: TACHY })).toBeNull();
     choisir(BRADY, 'langsam');
     expect(contexte.enregistrer).toHaveBeenCalledExactlyOnceWith('fb000022', true, 'choix');
     // L'erreur corrigée ne raccourcit pas le déroulé en cours.
-    expect(progression()).toBe('Unit 2 – Übungsblatt · Schritt 1 von 2');
+    expect(progression()).toBe('Schritt 1 von 2');
     expect(optionsDe(BRADY).find((x) => texteDe(x) === 'langsam')?.className).toBe('right');
     fireEvent.click(suivant());
-    expect(progression()).toBe('Unit 2 – Übungsblatt · Schritt 2 von 2');
+    expect(progression()).toBe('Schritt 2 von 2');
     choisir(HARN, 'Niere');
     fireEvent.click(suivant());
 
@@ -447,7 +465,7 @@ describe('Feuilles', () => {
       contexte,
     );
     ouvrirLaUnit2(t.feuilles_fehler);
-    expect(progression()).toBe('Unit 2 – Übungsblatt · Schritt 1 von 1');
+    expect(progression()).toBe('Schritt 1 von 1');
     // La seconde question répondue d'abord : la tâche attend encore la première.
     choisir(BRADY, 'langsam');
     const optionsDeTachy = optionsDe(TACHY).map(texteDe);
@@ -455,7 +473,7 @@ describe('Feuilles', () => {
     // Ailleurs, la première question devient juste et l'organe faux : le déroulé n'en sait rien.
     fireEvent.click(screen.getByTestId('ailleurs'));
 
-    expect(progression()).toBe('Unit 2 – Übungsblatt · Schritt 1 von 1');
+    expect(progression()).toBe('Schritt 1 von 1');
     expect(optionsDe(TACHY).map(texteDe)).toEqual(optionsDeTachy);
     expect(enAttente(TACHY)).toBe(true);
     expect(optionsDe(BRADY).find((x) => texteDe(x) === 'langsam')?.className).toBe('right');
@@ -487,7 +505,7 @@ describe('Feuilles', () => {
     aller('apercu');
     expect(screen.getByText('ailleurs')).toBeTruthy();
     aller('feuilles');
-    expect(progression()).toBe('Unit 2 – Übungsblatt · Schritt 1 von 2');
+    expect(progression()).toBe('Schritt 1 von 2');
     expect(optionsDe(TACHY).find((x) => texteDe(x) === 'schnell')?.className).toBe('right');
     expect(optionsDe(TACHY).every((x) => x.disabled)).toBe(true);
     expect(optionsDe(BRADY).map(texteDe)).toEqual(options);
@@ -506,7 +524,7 @@ describe('Feuilles', () => {
     fireEvent.click(suivant());
     aller('apercu');
     aller('feuilles');
-    expect(progression()).toBe('Unit 2 – Übungsblatt · Schritt 2 von 2');
+    expect(progression()).toBe('Schritt 2 von 2');
     expect(consigne()).toBe('Wählen Sie das Organ.');
   });
 
@@ -517,7 +535,7 @@ describe('Feuilles', () => {
     ouvrirLaUnit2();
     choisir(TACHY, 'schnell');
 
-    fireEvent.click(screen.getByRole('button', { name: t.feuilles_zurueck }));
+    quitterLaFiche();
 
     expect(contexte.enregistrer).toHaveBeenCalledExactlyOnceWith('fb000021', true, 'choix');
     expect(score(lignes()[0])).toBe('1/3 richtig');
@@ -532,7 +550,7 @@ describe('Feuilles', () => {
 
     // « Fehler wiederholen » : la question fausse, sans le choix du déroulé précédent.
     ouvrirLaUnit2(t.feuilles_fehler);
-    expect(progression()).toBe('Unit 2 – Übungsblatt · Schritt 1 von 1');
+    expect(progression()).toBe('Schritt 1 von 1');
     expect(enAttente(BRADY)).toBe(true);
     expect(suivant().className).toBe('ghost');
     choisir(BRADY, 'langsam');
@@ -542,7 +560,7 @@ describe('Feuilles', () => {
 
     // « Neu beginnen » : toute la fiche, neuve, et « Weiter » jusqu'au bilan.
     ouvrirLaUnit2(t.feuilles_neu_beginnen);
-    expect(progression()).toBe('Unit 2 – Übungsblatt · Schritt 1 von 2');
+    expect(progression()).toBe('Schritt 1 von 2');
     expect(enAttente(TACHY) && enAttente(BRADY)).toBe(true);
     faireLaUnit2('langsam');
     expect(document.querySelector('.done')?.textContent).toContain('3 von 3 richtig');
@@ -557,7 +575,7 @@ describe('Feuilles', () => {
     ouvrirLaUnit2();
 
     // Deux tâches à faire, pas trois : celle d'un genre inconnu est sautée (F1-D11).
-    expect(progression()).toBe('Unit 2 – Übungsblatt · Schritt 1 von 2');
+    expect(progression()).toBe('Schritt 1 von 2');
     choisir(TACHY, 'schnell');
     choisir(BRADY, 'langsam');
     fireEvent.click(suivant());
@@ -628,7 +646,7 @@ describe('Feuilles', () => {
 
     // Le retour du déroulé, lui, ne va pas au bouton de la vue ouverte avant.
     ouvrirLaUnit2(t.feuilles_weitermachen);
-    zurueck();
+    quitterLaFiche();
     expect(document.activeElement).not.toBe(bouton(lignes()[0], t.feuilles_ergebnis));
   });
 
@@ -723,17 +741,12 @@ describe('Feuilles', () => {
 
     ouvrirLaUnit2(t.feuilles_weitermachen);
 
-    expect(progression()).toBe('Unit 2 – Übungsblatt · Schritt 1 von 2');
+    expect(progression()).toBe('Schritt 1 von 2');
   });
 
   it('fiche_entamee_se_reprend_par_weitermachen', () => {
-    const contexte = contexteDe();
-    rendreDansUnCoursVivant(<Feuilles />, contexte);
-    ouvrirLaUnit2();
-    choisir(TACHY, 'schnell');
-    choisir(BRADY, 'langsam');
-    fireEvent.click(suivant());
-    fireEvent.click(screen.getByRole('button', { name: t.feuilles_zurueck }));
+    // Le journal seul le dit, sans déroulé gardé : un rechargement, ou un autre appareil.
+    rendreDansUnCoursVivant(<Feuilles />, contexteDe(['fb000021', true], ['fb000022', true]));
 
     // Deux questions sur trois répondues : on reprend, ou on recommence.
     const [unit2, unit1] = lignes();
@@ -746,7 +759,7 @@ describe('Feuilles', () => {
     ouvrirLaUnit2(t.feuilles_weitermachen);
 
     // La première tâche qui a un élément jamais répondu, sans ses deux questions déjà répondues.
-    expect(progression()).toBe('Unit 2 – Übungsblatt · Schritt 1 von 1');
+    expect(progression()).toBe('Schritt 1 von 1');
     expect(consigne()).toBe('Wählen Sie das Organ.');
     expect(screen.queryByRole('group', { name: TACHY })).toBeNull();
     choisir(HARN, 'Niere');
@@ -760,7 +773,7 @@ describe('Feuilles', () => {
 
     ouvrirLaUnit2(t.feuilles_weitermachen);
 
-    expect(progression()).toBe('Unit 2 – Übungsblatt · Schritt 1 von 2');
+    expect(progression()).toBe('Schritt 1 von 2');
     expect(consigne()).toBe('Wählen Sie die Bedeutung.');
     expect(screen.queryByRole('group', { name: TACHY })).toBeNull();
     expect(enAttente(BRADY)).toBe(true);
@@ -771,7 +784,7 @@ describe('Feuilles', () => {
 
     ouvrirLaUnit2(t.feuilles_neu_beginnen);
 
-    expect(progression()).toBe('Unit 2 – Übungsblatt · Schritt 1 von 2');
+    expect(progression()).toBe('Schritt 1 von 2');
     expect(enAttente(TACHY) && enAttente(BRADY)).toBe(true);
   });
 
@@ -791,7 +804,7 @@ describe('Feuilles', () => {
 
     ouvrirLaUnit2(t.feuilles_neu_beginnen);
 
-    expect(progression()).toBe('Unit 2 – Übungsblatt · Schritt 1 von 2');
+    expect(progression()).toBe('Schritt 1 von 2');
     expect(enAttente(TACHY)).toBe(true);
   });
 
@@ -842,7 +855,7 @@ describe('Feuilles', () => {
     rendreDansUnCoursVivant(<Feuilles />, contexte);
     expect(seance()).toBeNull();
     ouvrirLaUnit2(t.feuilles_fehler);
-    expect(progression()).toBe('Unit 2 – Übungsblatt · Schritt 1 von 1');
+    expect(progression()).toBe('Schritt 1 von 1');
     expect(seance()).toBeNull();
 
     choisir(BRADY, 'langsam');
@@ -1395,5 +1408,265 @@ describe('Feuilles', () => {
 
     expect(screen.getByText(/Sie entgiftet\./)).toBeTruthy();
     expect(screen.getByRole('button', { name: t.feuilles_zeigen })).toBeTruthy();
+  });
+
+  /* Une fiche ouverte sur ses étapes n'a rien autour d'elle (lot U3, U3-D1, U3-D2, U3-D6, U3-D7). */
+
+  /** « ← », en haut d'une étape et de l'écran de fin, sous son nom. */
+  const quitterLaFiche = () =>
+    fireEvent.click(screen.getByRole('button', { name: t.feuilles_verlassen }));
+
+  /** Les classes des blocs de l'écran d'une fiche ouverte, dans l'ordre de la page. */
+  const blocs = () =>
+    [...(document.querySelector('section')?.children ?? [])].map((bloc) => bloc.className);
+
+  it('un_deroule_n_a_rien_autour_de_sa_premiere_etape_a_son_bilan_la_liste_et_le_resultat_si', () => {
+    const contexte = contexteDe(['fb000021', true]);
+    rendreDansUnCoursVivant(<Feuilles />, contexte);
+    expect(contexte.sansRienAutour).not.toHaveBeenCalled();
+
+    // La vue d'une fiche corrigée est un écran où l'on lit : elle garde l'en-tête et la barre.
+    ouvrirLaUnit2(t.feuilles_ergebnis);
+    expect(document.querySelector('.resultats')).toBeTruthy();
+    expect(contexte.sansRienAutour).not.toHaveBeenCalled();
+    fireEvent.click(screen.getAllByRole('button', { name: t.feuilles_zurueck })[0] as HTMLElement);
+
+    ouvrirLaUnit2(t.feuilles_weitermachen);
+    expect(contexte.sansRienAutour).toHaveBeenCalledTimes(1);
+    const defaire = vi.mocked(contexte.sansRienAutour).mock.results[0]?.value;
+    versLaFin();
+    expect(document.querySelector('.done')).toBeTruthy();
+    expect(contexte.sansRienAutour).toHaveBeenCalledTimes(1);
+    expect(defaire).not.toHaveBeenCalled();
+
+    quitterLaFiche();
+    expect(lignes()).toHaveLength(2);
+    expect(defaire).toHaveBeenCalledTimes(1);
+  });
+
+  it('le_haut_d_une_etape_tient_en_une_ligne_et_la_barre_des_etapes_suit_la_tache', () => {
+    rendreDansUnCoursVivant(<Feuilles />, contexteDe());
+    ouvrirLaUnit2();
+
+    // Quitter, sous son nom, puis l'étape sur le nombre d'étapes : ni le titre, ni autre ligne.
+    const haut = document.querySelector('.haut-de-fiche') as HTMLElement;
+    expect([...haut.children].map((e) => e.tagName)).toEqual(['BUTTON', 'SPAN']);
+    expect(within(haut).getByRole('button').getAttribute('aria-label')).toBe(
+      t.feuilles_verlassen,
+    );
+    expect(within(haut).getByRole('button').textContent).toBe('←');
+    expect(progression()).toBe('Schritt 1 von 2');
+    expect(document.querySelectorAll('.progressline')).toHaveLength(1);
+    expect(document.querySelector('section')?.textContent).not.toContain('Unit 2 – Übungsblatt');
+    // La barre des étapes vient après la tâche, au-dessus de « Zurück » et « Weiter » (U3-D6).
+    expect(blocs()).toEqual(['controls haut-de-fiche', 'tache', 'etapes', 'controls pied']);
+  });
+
+  it('le_bilan_d_un_deroule_a_la_meme_ligne_son_titre_et_la_barre_sous_son_cadre', () => {
+    rendreDansUnCoursVivant(<Feuilles />, contexteDe());
+    ouvrirLaUnit2();
+    versLaFin();
+
+    expect(progression()).toBe(t.feuilles_ende);
+    expect(blocs()).toEqual(['controls haut-de-fiche', 'done', 'etapes']);
+    const bilan = document.querySelector('.done') as HTMLElement;
+    expect(within(bilan).getByRole('heading').textContent).toBe('Unit 2 – Übungsblatt');
+    // Son bouton plein reste seul de son nom : celui du haut porte le sien.
+    expect(screen.getAllByRole('button', { name: t.feuilles_zurueck })).toHaveLength(1);
+  });
+
+  /** La première tâche de la Unit 2 faite, la seconde ouverte, puis la fiche quittée. */
+  function quitterALaSecondeTache(): void {
+    ouvrirLaUnit2();
+    choisir(TACHY, 'schnell');
+    choisir(BRADY, 'schnell');
+    fireEvent.click(suivant());
+    expect(progression()).toBe('Schritt 2 von 2');
+    quitterLaFiche();
+  }
+
+  it('un_deroule_quitte_est_garde_et_sa_ligne_le_rouvre_a_son_etape', () => {
+    const { contexte, seance } = contexteAvecSeance();
+    rendreDansUnCoursVivant(<Feuilles />, contexte);
+    quitterALaSecondeTache();
+
+    // Gardé, il retient la mise à jour, comme pendant un détour (U3-D7).
+    expect(seance()).toBe('journalisee');
+    const [unit2] = lignes();
+    expect(score(unit2)).toBe('1/3 richtig');
+
+    ouvrirLaUnit2(t.feuilles_weitermachen);
+
+    // Le même déroulé, à son étape : ses deux tâches, la première faite, et non les seuls
+    // éléments jamais répondus.
+    expect(progression()).toBe('Schritt 2 von 2');
+    expect(etape(1).getAttribute('aria-label')).toBe('Schritt 1 von 2, fertig');
+    expect(contexte.sansRienAutour).toHaveBeenCalledTimes(2);
+  });
+
+  it('une_tache_entamee_et_pas_jugee_se_retrouve_telle_quelle_apres_avoir_quitte', () => {
+    const base = contexteDeTest({ cours: coursAvecUneTache(APPARIEMENT), saisies: FICHES_RENDUES });
+    const hasard = vi.fn(base.hasard);
+    const { contexte, seance } = avecSeance({ ...base, hasard });
+    rendreDansUnCoursVivant(<Feuilles />, contexte);
+    ouvrirLaUnit2();
+    fireEvent.click(screen.getByRole('button', { name: 'Milz' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Filtert das Blut' }));
+    const tache = document.querySelector('.tache')?.innerHTML;
+    const tirages = hasard.mock.calls.length;
+
+    quitterLaFiche();
+    // Rien n'est allé au journal : la tâche entamée, gardée, retient seule la mise à jour.
+    expect(contexte.enregistrer).not.toHaveBeenCalled();
+    expect(seance()).toBe('journalisee');
+    ouvrirLaUnit2();
+
+    expect(document.querySelector('.tache')?.innerHTML).toBe(tache);
+    expect(hasard).toHaveBeenCalledTimes(tirages);
+  });
+
+  it('le_retour_du_telephone_garde_le_deroule_comme_le_bouton', () => {
+    rendreDansUnCoursVivant(<Feuilles />, contexteDe());
+    ouvrirLaUnit2();
+    choisir(TACHY, 'schnell');
+    choisir(BRADY, 'schnell');
+    fireEvent.click(suivant());
+
+    history.replaceState(null, '');
+    act(() => {
+      window.dispatchEvent(new Event('popstate'));
+    });
+
+    expect(lignes()).toHaveLength(2);
+    ouvrirLaUnit2(t.feuilles_weitermachen);
+    expect(progression()).toBe('Schritt 2 von 2');
+  });
+
+  it('neu_beginnen_oublie_le_deroule_garde', () => {
+    rendreDansUnCoursVivant(<Feuilles />, contexteDe());
+    quitterALaSecondeTache();
+
+    ouvrirLaUnit2(t.feuilles_neu_beginnen);
+
+    expect(progression()).toBe('Schritt 1 von 2');
+    expect(enAttente(TACHY) && enAttente(BRADY)).toBe(true);
+    expect(etape(1).getAttribute('aria-label')).toBe('Schritt 1 von 2, offen');
+  });
+
+  it('fehler_oublie_le_deroule_garde', () => {
+    rendreDansUnCoursVivant(<Feuilles />, contexteDe());
+    quitterALaSecondeTache();
+
+    ouvrirLaUnit2(t.feuilles_fehler);
+
+    // La seule faute, brady- : une tâche, et non les deux du déroulé gardé.
+    expect(progression()).toBe('Schritt 1 von 1');
+    expect(enAttente(BRADY)).toBe(true);
+  });
+
+  it('la_vue_du_resultat_oublie_le_deroule_garde', () => {
+    const { contexte, seance } = contexteAvecSeance();
+    rendreDansUnCoursVivant(<Feuilles />, contexte);
+    quitterALaSecondeTache();
+
+    ouvrirLaUnit2(t.feuilles_ergebnis);
+    expect(document.querySelector('.resultats')).toBeTruthy();
+    expect(seance()).toBeNull();
+    fireEvent.click(screen.getAllByRole('button', { name: t.feuilles_zurueck })[0] as HTMLElement);
+    ouvrirLaUnit2(t.feuilles_weitermachen);
+
+    // Un déroulé neuf, des seuls éléments jamais répondus : la tâche de l'organe.
+    expect(progression()).toBe('Schritt 1 von 1');
+    expect(consigne()).toBe('Wählen Sie das Organ.');
+  });
+
+  it('une_autre_fiche_oublie_le_deroule_garde', () => {
+    const { contexte, seance } = contexteAvecSeance();
+    rendreDansUnCoursVivant(<Feuilles />, contexte);
+    quitterALaSecondeTache();
+
+    // La fiche de la Unit 1, ouverte puis quittée sans rien y faire.
+    fireEvent.click(bouton(lignes()[1], t.feuilles_bearbeiten) as HTMLElement);
+    expect(progression()).toMatch(/^Schritt 1 von /);
+    quitterLaFiche();
+    expect(seance()).toBeNull();
+
+    ouvrirLaUnit2(t.feuilles_weitermachen);
+    expect(progression()).toBe('Schritt 1 von 1');
+  });
+
+  it('une_fiche_a_remplir_ouverte_oublie_le_deroule_garde', () => {
+    const { contexte, seance } = avecSeance(
+      contexteDeTest({
+        cours: coursAvecUneFicheAVenirAuRang5(),
+        saisies: saisiesRendues(false),
+      }),
+    );
+    rendreDansUnCoursVivant(<Feuilles />, contexte);
+    const unit2 = () => lignes().find((l) => l.textContent?.includes('Unit 2')) as HTMLElement;
+    fireEvent.click(bouton(unit2(), t.feuilles_bearbeiten) as HTMLElement);
+    choisir(TACHY, 'schnell');
+    quitterLaFiche();
+    expect(seance()).toBe('journalisee');
+
+    fireEvent.click(screen.getByRole('button', { name: t.feuilles_ausfuellen }));
+    expect(seance()).toBeNull();
+    quitterLaFiche();
+    fireEvent.click(bouton(unit2(), t.feuilles_weitermachen) as HTMLElement);
+
+    // Un déroulé neuf : tachy-, déjà répondu, n'y est plus.
+    expect(screen.queryByRole('group', { name: TACHY })).toBeNull();
+    expect(enAttente(BRADY)).toBe(true);
+  });
+
+  it('un_deroule_sans_rien_a_faire_ne_se_garde_pas', () => {
+    const { contexte, seance } = contexteAvecSeance();
+    rendreDansUnCoursVivant(<Feuilles />, contexte);
+    ouvrirLaUnit2();
+    choisir(TACHY, 'schnell');
+    choisir(BRADY, 'langsam');
+    fireEvent.click(suivant());
+    choisir(HARN, 'Niere');
+    // Tout est répondu, à la dernière étape : quitter d'ici ne laisse rien à reprendre.
+    expect(seance()).toBe('journalisee');
+
+    quitterLaFiche();
+
+    expect(seance()).toBeNull();
+    expect(bouton(lignes()[0], t.feuilles_weitermachen)).toBeNull();
+  });
+
+  it('un_deroule_quitte_depuis_son_bilan_ne_se_garde_pas', () => {
+    const { contexte, seance } = contexteAvecSeance();
+    rendreDansUnCoursVivant(<Feuilles />, contexte);
+    ouvrirLaUnit2();
+    choisir(TACHY, 'schnell');
+    versLaFin();
+
+    // Par le bouton du haut comme par le bouton plein : le bilan clôt le déroulé.
+    quitterLaFiche();
+    expect(seance()).toBeNull();
+    ouvrirLaUnit2(t.feuilles_weitermachen);
+
+    expect(screen.queryByRole('group', { name: TACHY })).toBeNull();
+    expect(progression()).toBe('Schritt 1 von 2');
+  });
+
+  it('apres_un_detour_un_deroule_ouvert_l_est_encore_un_deroule_quitte_rend_la_liste', () => {
+    const { aller } = rendreDansUnCoursNavigable(
+      { feuilles: () => <Feuilles />, apercu: () => <p>ailleurs</p> },
+      'feuilles',
+      contexteDe(),
+    );
+    quitterALaSecondeTache();
+
+    aller('apercu');
+    aller('feuilles');
+    expect(lignes()).toHaveLength(2);
+
+    ouvrirLaUnit2(t.feuilles_weitermachen);
+    aller('apercu');
+    aller('feuilles');
+    expect(progression()).toBe('Schritt 2 von 2');
   });
 });

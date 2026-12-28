@@ -362,6 +362,7 @@ const de = {
   feuilles_aufgabe: 'Schritt {n} von {total}',
   feuilles_bilan: '{justes} von {total} richtig',
   feuilles_zurueck: 'Zurück zu den Arbeitsblättern',
+  feuilles_verlassen: 'Arbeitsblatt verlassen',
   // La navigation d'une fiche ouverte : ses étapes, dans l'ordre que l'on veut.
   feuilles_etapes: 'Schritte',
   feuilles_etape_faite: 'fertig',
@@ -862,6 +863,7 @@ const fr: Record<CleTexteCours, string> = {
   feuilles_aufgabe: 'Étape {n} sur {total}',
   feuilles_bilan: 'Justes : {justes} sur {total}',
   feuilles_zurueck: 'Retour aux fiches',
+  feuilles_verlassen: 'Quitter la fiche',
   feuilles_etapes: 'Étapes',
   feuilles_etape_faite: 'finie',
   feuilles_etape_entamee: 'commencée',

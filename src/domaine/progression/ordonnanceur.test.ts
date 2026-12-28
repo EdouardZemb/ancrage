@@ -208,8 +208,9 @@ it('par chapitre : les paramètres et l’examen valent pour les chapitres en FS
   const journal = quatreJustesEspacees();
   const parametres = [...FSRS6_DEFAULT_WEIGHTS];
   parametres[2] = 12;
-  // 22 jours après la dernière réponse : la dernière révision se range avant l'examen.
-  const examen = ajouterJours(jourDe(journal.at(-1)?.repondu_a ?? J0), 22);
+  // 100 jours après la dernière réponse, sous le seuil de 95 % : la dernière révision se range avant
+  // l'examen.
+  const examen = ajouterJours(jourDe(journal.at(-1)?.repondu_a ?? J0), 100);
   const retention = 0.9;
   const base: ReglagesMemoire = { algorithme: 'par-chapitre', retention, chapitres: ['ch1'] };
   const de = (memoire: ReglagesMemoire) =>
@@ -230,7 +231,7 @@ it('fsrs : tout le cours, avec les paramètres et l’examen du cours', () => {
   const journal = quatreJustesEspacees();
   const parametres = [...FSRS6_DEFAULT_WEIGHTS];
   parametres[2] = 12;
-  const examen = ajouterJours(jourDe(journal.at(-1)?.repondu_a ?? J0), 22);
+  const examen = ajouterJours(jourDe(journal.at(-1)?.repondu_a ?? J0), 100);
   const memoire: ReglagesMemoire = { algorithme: 'fsrs', retention: 0.9, parametres, examen };
   const attendu = etatsFsrs(journal, { retention: 0.9, parametres, examen });
   expect(attendu).not.toEqual(etatsFsrs(journal, { retention: 0.9, parametres }));

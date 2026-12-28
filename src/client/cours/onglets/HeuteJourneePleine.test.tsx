@@ -4,6 +4,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { CHAPITRE_1, CHAPITRE_2, coursServiDeTest } from '../../../domaine/cours/cours.fixture.js';
 import type { CoursServi } from '../../../domaine/cours/servi.js';
 import type { Evenement } from '../../../domaine/journal/evenement.js';
+import { ajouterJours } from '../../../domaine/journal/temps.js';
 import {
   contexteDeTest,
   rendreDansLeCours,
@@ -110,7 +111,7 @@ it('une_serie_mele_les_cartes_de_l_etape_aux_revisions_un_jour_ordinaire', () =>
   expect(file).toHaveLength(20);
   const etape = deLEtape(contexte).slice(4);
   expect(file.filter((id) => etape.includes(id))).toHaveLength(2);
-  expect(page()).not.toContain('kommt später');
+  expect(page()).not.toContain(') kommt später');
 });
 
 it('un_jour_ordinaire_pose_les_memes_elements_que_sans_part_gardee', () => {
@@ -223,6 +224,73 @@ it('sans_carte_gardee_l_ecran_dit_que_rien_de_neuf_ne_vient', () => {
   expect(page()).not.toContain('trotzdem dabei');
 });
 
+/** Le même cours, son examen dans `jours` jours : le 17 octobre, plus ce nombre. */
+const examenDans = (jours: number) => ({
+  memoire: { ...AVEC_EXAMEN.memoire, examen: ajouterJours('2026-10-17', jours) },
+});
+const PREPARER = 'Jetzt wiederholst du für die Prüfung. Diese Portion reicht für heute.';
+
+it.each([21, 2])('a_%i_jours_de_l_examen_un_jour_qui_deborde_dit_qu_il_le_prepare', (jours) => {
+  // Au-delà de l'habitude, ou d'un temps choisi : la même raison, et aucun jour promis (M25-D10).
+  rendreDansLeCours(<Heute />, enCours(23, null, examenDans(jours)));
+  // Le reste en dernier : ce qui se dit des cartes neuves ne se lit pas de lui.
+  expect(page()).toContain(`${PREPARER} ${TROTZDEM} Der Rest (`);
+  expect(page()).toContain(') kommt in den nächsten Tagen.');
+  expect(page()).not.toContain('angestaut');
+  expect(page()).not.toContain('aufgeholt.');
+  cleanup();
+  rendreDansLeCours(<Heute />, enCours(15, 1, examenDans(jours)));
+  expect(page()).toContain(PREPARER);
+  expect(page()).not.toContain('hat heute nicht alles Platz');
+});
+
+it.each([1, 0])('a_%i_jour_de_l_examen_le_reste_peut_attendre', (jours) => {
+  rendreDansUnCoursVivant(<Heute />, enCours(15, 1, examenDans(jours)));
+  expect(page()).toContain(`${PREPARER} ${TROTZDEM} Der Rest (`);
+  expect(page()).toMatch(/Der Rest \(\d+\) kann warten\./);
+  expect(page()).not.toContain(') kommt in den nächsten Tagen');
+  finirLaSerie();
+  expect(screen.getByText(t.heute_portion_fertig)).toBeTruthy();
+  expect(page()).toMatch(/Der Rest \(\d+\) kann warten\./);
+  // Nulle part « les prochains jours », réglages compris : il n'y en a plus avant l'examen.
+  expect(page()).not.toContain('in den nächsten Tagen');
+});
+
+it.each([
+  [2, t.heute_courte_ja],
+  [1, t.heute_courte_ja_warten],
+  [0, t.heute_courte_ja_warten],
+])('a_%i_jours_de_l_examen_une_petite_journee_dit_ce_que_devient_le_reste', (jours, attendu) => {
+  const memoire = new Map<string, unknown>([['heute/courte', '2026-10-17']]);
+  const { useEtatDOnglet } = contexteDeTest({ memoire });
+  rendreDansLeCours(<Heute />, { ...enCours(23, null, examenDans(jours)), useEtatDOnglet });
+  expect(page()).toContain(attendu);
+});
+
+it('avant_l_examen_l_ecran_dit_aussi_que_rien_de_neuf_ne_vient', () => {
+  rendreDansLeCours(<Heute />, enCours(25, 1, examenDans(10)));
+  expect(page()).toContain(`${PREPARER} ${t.heute_portion_keine} Der Rest (`);
+});
+
+it.each([22, -1])('a_%i_jours_de_l_examen_le_retard_se_dit', (jours) => {
+  rendreDansLeCours(<Heute />, enCours(23, null, examenDans(jours)));
+  expect(page()).toContain('Es hat sich etwas angestaut.');
+  expect(page()).not.toContain(PREPARER);
+});
+
+it('sans_planning_le_message_ne_parle_pas_de_l_examen', () => {
+  const sansPlanning = (jours: number) =>
+    enCours(23, null, { ...examenDans(jours), planning: undefined });
+  rendreDansLeCours(<Heute />, sansPlanning(10));
+  expect(page()).toContain('Es hat sich etwas angestaut.');
+  expect(page()).not.toContain(PREPARER);
+  cleanup();
+  // La veille non plus : la fin de la portion y garde sa phrase.
+  rendreDansUnCoursVivant(<Heute />, sansPlanning(1));
+  finirLaSerie();
+  expect(page()).toMatch(/Der Rest \(\d+\) kommt in den nächsten Tagen\./);
+});
+
 it('les_cartes_gardees_deja_vues_aujourd_hui_l_ecran_n_en_dit_rien', () => {
   const contexte = enCours(15, 1);
   const vues = deLEtape(contexte)
@@ -255,8 +323,11 @@ it('une_carte_de_l_etape_manquee_revient_le_jour_meme', () => {
   expect(page()).toContain('der Rest (11) kommt später.');
 });
 
-it('ce_que_l_ecran_annonce_pour_demain_est_ce_que_heute_donne_le_lendemain', () => {
-  const contexte = enCours(15, 1);
+it.each([
+  ['loin de l_examen', AVEC_EXAMEN],
+  ['dans les trois semaines qui le précèdent', examenDans(13)],
+])('ce_que_l_ecran_annonce_pour_demain_est_ce_que_heute_donne_le_lendemain, %s', (_, champs) => {
+  const contexte = enCours(15, 1, champs);
   rendreDansUnCoursVivant(<Heute />, contexte);
   finirLaSerie();
   const [demain] = Array.from(
@@ -273,7 +344,7 @@ it('ce_que_l_ecran_annonce_pour_demain_est_ce_que_heute_donne_le_lendemain', () 
       reponseDeTest(700 + i, unite, juste, contexte.aujourdhui),
     );
   expect(duJour).toHaveLength(7);
-  rendreDansLeCours(<Heute />, apres(contexte, duJour, '2026-10-18'));
+  rendreDansLeCours(<Heute />, apres(contexte, duJour, '2026-10-18', champs));
   expect(page()).toContain(compte(4, 3));
 });
 
@@ -314,4 +385,11 @@ it.each<LangueDuCours>(['de', 'fr'])('dans_la_langue_du_cours_%s', (langue) => {
   rendreDansLeCours(<Heute />, enCours(15, 1, { langue }));
   expect(page()).toContain(formater(textes.heute_portion_zeit, { min: 1, n: 11 }));
   expect(page()).toContain(formater(textes.heute_portion_neues, { etape: 'Woche 2' }));
+  cleanup();
+  rendreDansLeCours(<Heute />, enCours(15, 1, { langue, ...examenDans(10) }));
+  expect(page()).toContain(textes.heute_portion_pruefung);
+  expect(page()).toContain(formater(textes.heute_portion_rest, { n: 11 }));
+  cleanup();
+  rendreDansLeCours(<Heute />, enCours(15, 1, { langue, ...examenDans(1) }));
+  expect(page()).toContain(textes.heute_portion_rest_warten.split('{n}')[1]);
 });

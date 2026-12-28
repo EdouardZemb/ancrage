@@ -60,7 +60,10 @@ export interface ReglagesFsrs {
   retention: number;
   /** Les 21 poids de FSRS-6 ; sans eux, les poids par défaut. */
   parametres?: readonly number[] | undefined;
-  /** `AAAA-MM-JJ` : ce qui ne reviendrait qu'après repasse dans les trois semaines d'avant (M19-D1). */
+  /**
+   * `AAAA-MM-JJ` : ce qui ne reviendrait qu'après repasse dans les trois semaines d'avant (M19-D1), sauf
+   * ce qui sera su ce jour-là (M25-D9).
+   */
   examen?: string | undefined;
 }
 
@@ -121,15 +124,20 @@ export function revuesDuJournal(evenements: readonly Evenement[]): SuiteDeRevues
 }
 
 /** Les derniers jours d'avant l'examen, la veille comprise, où se rangent les dernières révisions. */
-const JOURS_DE_DERNIERE_REVISION = 21;
+export const JOURS_DE_DERNIERE_REVISION = 21;
+/** La réussite prévue le jour de l'examen à partir de laquelle une carte n'y revient pas (M25-D9). */
+const SEUIL_DE_DERNIERE_REVISION = 0.95;
 
 /**
  * L'intervalle d'une réponse juste donnée au `jour`, une fois l'examen pris en compte (M19-D1) :
  *
  * - une échéance d'avant l'examen ne change pas ;
- * - une échéance qui tomberait le jour de l'examen ou après revient dans les trois semaines qui le
- *   précèdent, pour une dernière révision. Le jour, de 21 jours avant à la veille, se tire de
- *   l'identifiant de l'unité : les cartes se répartissent sur ces jours, sans mur la veille ;
+ * - une échéance qui tomberait le jour de l'examen ou après ne change pas non plus si la réussite
+ *   `prevue` ce jour-là, à autant de jours de la réponse, atteint `SEUIL_DE_DERNIERE_REVISION` : la
+ *   carte sera sue sans y revenir (M25-D9) ;
+ * - sinon elle revient dans les trois semaines qui précèdent l'examen, pour une dernière révision. Le
+ *   jour, de 21 jours avant à la veille, se tire de l'identifiant de l'unité : les cartes se
+ *   répartissent sur ces jours, sans mur la veille ;
  * - une réponse donnée dans ces trois semaines est déjà cette dernière révision : rien ne change, ni
  *   le jour de l'examen, ni après.
  */
@@ -138,10 +146,12 @@ export function intervalleAvantExamen(
   jour: string,
   intervalle: number,
   examen: string | undefined,
+  prevue: (jours: number) => number,
 ): number {
   if (examen === undefined) return intervalle;
   const restant = joursEntre(jour, examen);
   if (restant <= JOURS_DE_DERNIERE_REVISION || intervalle < restant) return intervalle;
+  if (prevue(restant) >= SEUIL_DE_DERNIERE_REVISION) return intervalle;
   return restant - 1 - entier(JOURS_DE_DERNIERE_REVISION, hasardDeterministe(graineDe(unite)));
 }
 
@@ -151,8 +161,8 @@ export type CarteFsrs = ReturnType<ReturnType<typeof ordonnanceurFsrs>['newCard'
 /**
  * Une révision : la carte d'une `unite` (neuve si `carte` est absente) après une réponse donnée au
  * `jour`, et l'intervalle que garde l'échéance d'une réponse juste, en jours entiers, d'au moins un
- * jour, avec la dernière révision d'avant `examen`. Le rejeu et la projection du rapport de suivi
- * calculent par elle, d'une seule façon.
+ * jour, avec la dernière révision d'avant `examen`, que décide la courbe d'oubli du modèle aux poids du
+ * cours. Le rejeu et la projection du rapport de suivi calculent par elle, d'une seule façon.
  */
 export function reviserFsrs(
   planificateur: ReturnType<typeof ordonnanceurFsrs>,
@@ -168,9 +178,16 @@ export function reviserFsrs(
     grade: juste ? Rating.Good : Rating.Again,
     now: maintenant,
   });
+  const { card } = revue;
   return {
-    carte: revue.card,
-    intervalle: intervalleAvantExamen(unite, jour, Math.max(1, revue.card.scheduledDays), examen),
+    carte: card,
+    intervalle: intervalleAvantExamen(
+      unite,
+      jour,
+      Math.max(1, card.scheduledDays),
+      examen,
+      (jours) => planificateur.model.forgettingCurve(card, jours),
+    ),
   };
 }
 

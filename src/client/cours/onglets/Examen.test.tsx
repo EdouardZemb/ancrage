@@ -164,12 +164,13 @@ function versLaListe(): void {
   fireEvent.click(document.querySelector('.avancement') as HTMLButtonElement);
 }
 
-/** Les lignes de la liste des questions : leur numéro, leur énoncé, leur état. */
-function lignesDeLaListe(): { numero: string; enonce: string; etat: string }[] {
+/** Les lignes de la liste des questions : leur numéro, leur énoncé, leur état et sa couleur. */
+function lignesDeLaListe(): { numero: string; enonce: string; etat: string; couleur: string }[] {
   return Array.from(document.querySelectorAll('.questions-d-examen li'), (ligne) => ({
     numero: ligne.querySelector('.num')?.textContent ?? '',
     enonce: ligne.querySelector('.title')?.textContent ?? '',
     etat: ligne.querySelector('.pill')?.textContent ?? '',
+    couleur: ligne.querySelector('.pill')?.className ?? '',
   }));
 }
 
@@ -1200,6 +1201,7 @@ describe('Examen', () => {
           numero: String(rang + 1),
           enonce: enonceAttendu(question),
           etat: rang === 0 ? 'beantwortet' : 'offen',
+          couleur: rang === 0 ? 'pill ok' : 'pill offen',
         })),
       );
       // Le haut de la liste dit les réponses données ; la question n'est plus à l'écran.
@@ -1272,6 +1274,48 @@ describe('Examen', () => {
 
       // La question pouvait être défilée : la liste, plus longue, se montre par son haut.
       expect(document.querySelector('.questions-d-examen')).not.toBeNull();
+      expect(defiler).toHaveBeenCalledTimes(1);
+      expect(defiler).toHaveBeenCalledWith(0, 0);
+      vi.unstubAllGlobals();
+    });
+
+    it('une_saisie_pas_validee_est_gardee_en_ouvrant_la_liste', () => {
+      const contexte = contexteDe();
+      const attendue = composee(contexte);
+      const rang = attendue.questions.findIndex((q) => q.options === undefined);
+      rendreDansUnCoursVivant(<Examen />, contexte);
+      demarrer();
+      for (let i = 0; i < rang; i++) sauter();
+
+      // Tapée, pas validée : ouvrir la liste la garde comme la réponse de sa question, rognée.
+      fireEvent.input(champ() as HTMLInputElement, { target: { value: '  Murmelkrat ' } });
+      versLaListe();
+
+      expect(lignesDeLaListe()[rang]?.etat).toBe('beantwortet');
+      expect(document.querySelector('.progressline')?.textContent).toBe('1 / 20 beantwortet');
+      cliquer(`Frage ${rang + 1}`);
+      expect(champ()?.value).toBe('Murmelkrat');
+
+      // Un champ vidé, ou plein d'espaces, ne défait pas la réponse donnée (comme sa validation).
+      fireEvent.input(champ() as HTMLInputElement, { target: { value: '   ' } });
+      versLaListe();
+      expect(lignesDeLaListe()[rang]?.etat).toBe('beantwortet');
+      cliquer(`Frage ${rang + 1}`);
+      expect(champ()?.value).toBe('Murmelkrat');
+    });
+
+    it('rendre_montre_la_correction_par_son_haut', () => {
+      const defiler = vi.fn();
+      vi.stubGlobal('scrollTo', defiler);
+      rendreDansUnCoursVivant(<Examen />, contexteDe());
+      demarrer();
+      versLaListe();
+      defiler.mockClear();
+
+      cliquer(t.examen_abgeben);
+
+      // « Abgeben » est au bas d'une liste défilée : la note, elle, est en haut de sa page.
+      expect(note()).toBe('1.0');
       expect(defiler).toHaveBeenCalledTimes(1);
       expect(defiler).toHaveBeenCalledWith(0, 0);
       vi.unstubAllGlobals();

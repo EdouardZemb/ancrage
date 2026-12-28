@@ -3,6 +3,7 @@
  * qui ouvre la liste des questions (`ExamenQuestions.tsx`, U3-D5), le chrono, la question, ses
  * propositions ou son champ, puis le retour à la question d'avant et le passage à la suivante.
  */
+import { useRef } from 'preact/hooks';
 import type { ReponseExamen } from '../../../domaine/seances/examen.js';
 import type { Passage } from '../../../domaine/seances/examen-garde.js';
 import { useTouches } from '../clavier.js';
@@ -46,6 +47,19 @@ export function Epreuve(props: {
   const choisir = (i: number) => {
     if (options?.[i] !== undefined) repondre(i);
   };
+  /**
+   * Les réponses, avec la saisie tapée et pas encore validée comme la réponse de sa question : la
+   * liste démonte le champ, qui la perdrait. Comme à la validation, un champ vide ne défait rien.
+   */
+  const formulaire = useRef<HTMLFormElement>(null);
+  const avecLaSaisie = (): ReponseExamen[] => {
+    const champ = formulaire.current?.elements.namedItem('saisie') as HTMLInputElement | undefined;
+    const saisie = champ?.value.trim() ?? '';
+    if (saisie === '') return reponses;
+    const suivantes = [...reponses];
+    suivantes[indice] = saisie;
+    return suivantes;
+  };
 
   const touches = Object.fromEntries(
     NUMEROS_D_OPTIONS.map((numero, i) => [numero, () => choisir(i)]),
@@ -54,12 +68,12 @@ export function Epreuve(props: {
 
   return (
     <section>
-      <div class="controls haut-d-examen">
+      <div class="controls">
         {/* L'avancement ouvre la liste des questions, où l'examen se rend (U3-D5). */}
         <button
           type="button"
           class="ghost avancement"
-          onClick={() => changer({ ...passage, confirmer: true })}
+          onClick={() => changer({ ...passage, reponses: avecLaSaisie(), confirmer: true })}
         >
           {formater(t.examen_frage, { n: indice + 1, total: examen.questions.length })}
         </button>
@@ -77,6 +91,7 @@ export function Epreuve(props: {
         {options === undefined && (
           <form
             key={indice}
+            ref={formulaire}
             class="typed"
             autocomplete="off"
             onSubmit={(e) => {

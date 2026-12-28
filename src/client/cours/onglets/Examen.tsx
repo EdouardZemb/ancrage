@@ -1,10 +1,10 @@
 /*
  * « Prüfung », l'examen blanc (`renderExam`, H:2004-2069, `finishExam`, H:1973-1991) : on règle les
  * chapitres, la taille, le chrono et les modules, on répond aux questions en pouvant revenir en
- * arrière, on remet l'examen après confirmation (ou quand le temps est écoulé), puis on lit la
- * note, les groupes et les fautes. Ce fichier choisit l'écran, remet l'examen et rend sa
- * correction ; les réglages sont dans `ExamenReglages.tsx`, la question en cours et ses touches
- * dans `ExamenEpreuve.tsx`, la liste des questions, d'où l'examen se rend, dans
+ * arrière, on remet l'examen depuis la liste de ses questions (ou quand le temps est écoulé),
+ * puis on lit la note, les groupes et les fautes. Ce fichier choisit l'écran, remet l'examen et
+ * rend sa correction ; les réglages sont dans `ExamenReglages.tsx`, la question en cours et ses
+ * touches dans `ExamenEpreuve.tsx`, la liste des questions, d'où l'examen se rend, dans
  * `ExamenQuestions.tsx`, le chrono dans `ExamenMinuteur.tsx`, et la phrase d'avant d'une question
  * de fiche dans `ExamenContexte.tsx`.
  *
@@ -80,6 +80,8 @@ function ExamenDuModule(props: { module: ModuleServiDe<'examen'> }) {
     const minutes = Math.max(1, Math.round((fin - passage.debut) / MS_PAR_MINUTE));
     const correction = corrigerExamen(cours, passage.examen, passage.reponses);
     setPassage({ ...passage, confirmer: false, resultat: { correction, minutes } });
+    // « Abgeben » est au bas de la liste des questions, défilée : la correction, par son haut.
+    window.scrollTo(0, 0);
     // La synchronisation lit la file : elle attend que l'examen y soit.
     void enregistrerExamen(
       {

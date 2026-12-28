@@ -33,7 +33,7 @@ export function ListeDesQuestions(props: {
 
   return (
     <section>
-      <div class="controls haut-d-examen">
+      <div class="controls">
         <span class="progressline">
           {formater(t.examen_beantwortet, { n: donnees, total: examen.questions.length })}
         </span>

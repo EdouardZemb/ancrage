@@ -77,9 +77,9 @@ Sur le poste, `pnpm` s'appelle par `corepack pnpm …` ; en CI, `corepack enable
   `e2e/mise-a-jour/descente.spec.ts` (lot N2), qui coupe le réseau et mesure la halte à 360 × 640.
   Les parcours du lot U2 y mesurent une mise en page, chacun sur son compte neuf : l'aperçu d'un
   grand cours, la barre de réponse, le bord de la barre d'onglets, les champs sans correction, les
-  zones de 44 px, la confirmation d'un examen, l'invitation à installer, les noms de l'encart, la
-  question qui se place, les repères, le schéma dans l'écran, la suite d'une séance et les textes
-  lisibles. La plupart tournent sur trois écrans, 360 × 640 en allemand puis 320 × 568 en allemand
+  zones de 44 px, la liste des questions d'un examen (née de sa confirmation, lot U3), l'invitation
+  à installer, les noms de l'encart, la question qui se place, les repères, le schéma dans l'écran,
+  la suite d'une séance et les textes lisibles. La plupart tournent sur trois écrans, 360 × 640 en allemand puis 320 × 568 en allemand
   et en français, aucune des deux langues n'étant la plus longue partout : `pourChaqueEcran`
   (`e2e/mise-a-jour/compte-neuf.ts`) déclare les tests d'un parcours sur chacun. La suite prend
   près de cinq minutes.

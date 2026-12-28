@@ -449,6 +449,8 @@ const de = {
     'Jetzt abgeben? {n} Fragen sind ohne Antwort und zählen als falsch. Was falsch ist, kommt in «Heute» wieder.',
   examen_ohne_antwort_1:
     'Jetzt abgeben? 1 Frage ist ohne Antwort und zählt als falsch. Was falsch ist, kommt in «Heute» wieder.',
+  // Sans emploi depuis que la liste des questions remplace la confirmation (U3-D5) : la
+  // proposition de reprise d'un examen quitté le reprend (U3-D3).
   examen_weiter_beantworten: 'Prüfung fortsetzen',
   examen_zurueck: 'Zurück',
   examen_ueberspringen: 'Überspringen',

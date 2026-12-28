@@ -33,16 +33,19 @@ export function paliersValides(
   planning: Planning,
   evenements: readonly Evenement[],
 ): ReadonlySet<string> {
-  const barres = new Map(planning.paliers?.map(({ id, examen }) => [id, examen?.barre]));
-  const valides = new Set<string>();
-  for (const evenement of evenements) {
-    if (evenement.type !== 'examen') continue;
-    const { palier } = evenement.resultat;
-    if (palier === undefined) continue;
-    const barre = barres.get(palier);
-    if (barre !== undefined && atteintLaBarre(evenement.resultat, barre)) valides.add(palier);
-  }
-  return valides;
+  const valide = (id: string, barre: number): boolean =>
+    evenements.some(
+      (evenement) =>
+        // Stryker disable next-line ConditionalExpression: seul `true` est équivalent, une réponse n'a pas de palier.
+        evenement.type === 'examen' &&
+        evenement.resultat.palier === id &&
+        atteintLaBarre(evenement.resultat, barre),
+    );
+  return new Set(
+    planning.paliers?.flatMap(({ id, examen }) =>
+      examen !== undefined && valide(id, examen.barre) ? [id] : [],
+    ),
+  );
 }
 
 export interface PalierDuProgramme {

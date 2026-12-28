@@ -1,4 +1,4 @@
-import type { ExamenDePalier, Palier, Planning } from '../contenu/modele.js';
+import type { EtapeDePlanning, ExamenDePalier, Palier, Planning } from '../contenu/modele.js';
 import type { CoursPrepare } from '../cours/prepare.js';
 import { type Hasard, melanger } from '../hasard.js';
 import type { Evenement } from '../journal/evenement.js';
@@ -34,8 +34,8 @@ export type PalierAExamen = Palier & { examen: ExamenDePalier };
 
 /** Les paliers à examen, dans l'ordre du programme. */
 export function paliersAExamen(planning: Planning): PalierAExamen[] {
-  return (planning.paliers ?? []).filter(
-    (palier): palier is PalierAExamen => palier.examen !== undefined,
+  return (
+    planning.paliers?.filter((palier): palier is PalierAExamen => palier.examen !== undefined) ?? []
   );
 }
 
@@ -45,7 +45,8 @@ export function ouvertureDeLExamen({ examen }: PalierAExamen, depart: string): s
 }
 
 /** Le cours, réduit aux modules que ces étapes citent : ce qu'aucune ne cite n'y est pas. */
-function coursDesModules(cours: CoursPrepare, modules: ReadonlySet<string>): CoursPrepare {
+function coursDesEtapes(cours: CoursPrepare, etapes: readonly EtapeDePlanning[]): CoursPrepare {
+  const modules = new Set(etapes.flatMap((etape) => etape.modules));
   const cite = ({ id }: { id: string }): boolean => modules.has(id);
   const seul = <M extends { id: string }>(module: M | undefined): M | undefined =>
     module !== undefined && cite(module) ? module : undefined;
@@ -77,22 +78,14 @@ export function composerExamenDePalier(
   hasard: Hasard,
 ): Examen {
   const reglages = reglagesDeLExamen(cours);
-  const ordre = (planning.paliers ?? []).map(({ id }) => id);
-  const admis = new Set(ordre.slice(0, ordre.indexOf(palier.id) + 1));
-  const modulesDe = (retenu: (id: string) => boolean): ReadonlySet<string> =>
-    new Set(
-      planning.etapes.flatMap((etape) =>
-        etape.palier !== undefined && retenu(etape.palier) ? etape.modules : [],
-      ),
-    );
-  const duPalier = coursDesModules(
+  // Les paliers sont dans l'ordre des étapes, et les étapes d'un palier se suivent (M26-D3).
+  const { etapes } = planning;
+  const derniere = etapes.findLastIndex((etape) => etape.palier === palier.id);
+  const duPalier = coursDesEtapes(
     cours,
-    modulesDe((id) => id === palier.id),
+    etapes.filter((etape) => etape.palier === palier.id),
   );
-  const deTous = coursDesModules(
-    cours,
-    modulesDe((id) => admis.has(id)),
-  );
+  const deTous = coursDesEtapes(cours, etapes.slice(0, derniere + 1));
   const chapitres = deTous.chapitres.map(({ id }) => id);
   const propositions = cours.unites.filter(({ module }) => chapitres.includes(module));
 
@@ -169,6 +162,7 @@ export function etatsDesExamens(
   aujourdhui: string,
 ): EtatDExamenDePalier[] {
   const paliers = paliersAExamen(planning);
+  // Sans examen de palier, le journal n'est pas relu.
   if (paliers.length === 0) return [];
   const valides = paliersValides(planning, evenements);
   const passages = examensRelus(evenements);

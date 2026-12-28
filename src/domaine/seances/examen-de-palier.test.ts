@@ -153,6 +153,28 @@ it('les_propositions_d_une_carte_viennent_de_tous_les_paliers_admis', () => {
   expect(new Set(nombres)).toEqual(new Set([4]));
 });
 
+it('aucune_proposition_ne_vient_d_un_palier_a_venir', () => {
+  // Les deux préfixes du chapitre 1 cherchent leurs autres propositions parmi les préfixes.
+  const planning = programme([[CHAPITRE_1], [CHAPITRE_2]], 8);
+  const admises = new Set(
+    cours.unites.filter(({ module }) => module === CHAPITRE_1).map(({ reponse }) => reponse),
+  );
+  const proposees = GRAINES.flatMap((graine) =>
+    composer(planning, 0, graine).questions.flatMap(({ options }) => options ?? []),
+  );
+  expect(proposees.length).toBeGreaterThan(0);
+  expect(proposees.filter((option) => !admises.has(option))).toEqual([]);
+});
+
+it('un_cours_de_cartes_seules_a_ses_examens_de_palier', () => {
+  const servi = coursServiDeTest();
+  const c = preparerCours({
+    ...servi,
+    modules: servi.modules.filter(({ type }) => type === 'cartes' || type === 'examen'),
+  });
+  expect(composer(programme([[CHAPITRE_1]], 5), 0, 1, c).questions).toHaveLength(5);
+});
+
 it('sans_module_examen_l_erreur_le_dit', () => {
   const servi = coursServiDeTest();
   const sans = preparerCours({
@@ -164,6 +186,7 @@ it('sans_module_examen_l_erreur_le_dit', () => {
 
 it('les_modules_a_revoir_sont_les_plus_manques_trois_au_plus', () => {
   expect(modulesARevoir(cours, [])).toEqual([]);
+  expect(modulesARevoir(cours, ['inconnu1'])).toEqual([]);
   expect(
     modulesARevoir(cours, [
       'q0000001',
@@ -174,7 +197,6 @@ it('les_modules_a_revoir_sont_les_plus_manques_trois_au_plus', () => {
       'fb000012',
       'fb000008',
       'w0000001',
-      'inconnu1',
     ]),
   ).toEqual([FICHE, EXERCICES, SCHEMA]);
 });
@@ -221,7 +243,15 @@ it('le_verdict_suit_le_meilleur_passage_et_le_dernier_dit_quoi_revoir', () => {
     verdict: 'valide',
     aRevoir: [],
   });
-  expect(etatsDesExamens(cours, { etapes: [] }, DEPART, moinsBon, '2030-03-14')).toEqual([]);
+});
+
+it('sans_examen_de_palier_le_journal_n_est_pas_relu', () => {
+  const piege = new Proxy<Evenement[]>([], {
+    get: () => {
+      throw new Error('le journal a été lu');
+    },
+  });
+  expect(etatsDesExamens(cours, { etapes: [] }, DEPART, piege, '2030-03-14')).toEqual([]);
 });
 
 it('heute_annonce_sept_jours_avant_puis_offre_un_seul_examen', () => {
@@ -257,7 +287,7 @@ it('un_examen_date_s_ouvre_a_sa_date_et_un_palier_sans_examen_n_en_a_pas', () =>
   };
   expect(paliersAExamen(planning).map(({ id }) => id)).toEqual(['palier02']);
   expect(paliersAExamen({ etapes: [] })).toEqual([]);
-  expect(examensDuJour(planning, DEPART, new Set(), '2030-04-02')).toEqual({
+  expect(examensDuJour(planning, DEPART, new Set(), '2030-04-02')).toStrictEqual({
     offre: planning.paliers?.[1],
   });
 });

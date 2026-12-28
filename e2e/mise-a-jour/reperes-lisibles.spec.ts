@@ -1,5 +1,6 @@
 /*
- * Le numéro d'un repère de schéma se lit (lot U2, U2-D23), de bout en bout, à 360 × 640. Il se
+ * Le numéro d'un repère de schéma se lit (lot U2, U2-D23), de bout en bout, à 360 × 640 en
+ * allemand, puis à 320 × 568 en français. Il se
  * compte en unités de son dessin : c'est à l'échelle où le navigateur a rendu le dessin qu'il se
  * mesure. Sur le cours d'exemple, il fait 12 px au moins dans une question, où le dessin est le
  * plus étroit, et dans la vue d'étude. Sur une variante écrite par le test, à douze points, l'encre
@@ -15,15 +16,16 @@ import { RAYON_D_UN_REPERE } from '../../src/client/cours/DessinSchema.js';
 import { TEXTES_COURS } from '../../src/client/cours/textes-cours.js';
 import { ouvrirOnglet } from '../aide-cours.js';
 import { test } from '../aide-csp.js';
-import { DOSSIER_DU_DEPOT, type VersionServie } from './aide-versions.js';
-import { compteNeufSurHeute } from './compte-neuf.js';
-
-const t = TEXTES_COURS.de;
+import { DOSSIER_DU_DEPOT } from './aide-versions.js';
+import { pourChaqueEcran } from './compte-neuf.js';
 
 const NUMERO = 12;
+/**
+ * Dans une question, à 320 px de large : le dessin est plus étroit, et son numéro avec lui. C'est
+ * l'écart accepté de U2-D23 (10,4 px par le calcul) ; le repère demandé s'y reconnaît à sa couleur.
+ */
+const NUMERO_A_320 = 10.4;
 const POINTS = 12;
-
-test.use({ locale: 'de-DE', viewport: { width: 360, height: 640 } });
 
 /**
  * Copie le cours d'exemple dans `dossier`, son premier schéma porté à douze points : sept points
@@ -102,55 +104,54 @@ async function reperes(page: Page, selecteur: string): Promise<Repere[]> {
   }, selecteur);
 }
 
-let serveur: VersionServie | undefined;
+pourChaqueEcran((compteNeuf, ecran) => {
+  const t = TEXTES_COURS[ecran.langue];
 
-test.afterEach(async () => {
-  await serveur?.arreter();
-  serveur = undefined;
-});
+  test('le_numero_d_un_repere_fait_12_px_dans_une_question_et_dans_la_vue_d_etude', async ({
+    page,
+  }) => {
+    await compteNeuf(page);
+    await ouvrirOnglet(page, 'schemas');
+    const exercice = page.getByLabel(t.choix_exercice);
 
-test('le_numero_d_un_repere_fait_12_px_dans_une_question_et_dans_la_vue_d_etude', async ({
-  page,
-}) => {
-  serveur = await compteNeufSurHeute(page, test.info().outputPath('ancrage.sqlite'));
-  await ouvrirOnglet(page, 'schemas');
-  const exercice = page.getByLabel(t.choix_exercice);
+    // Le dessin de chaque exercice, par ce qui lui est propre : celui du précédent ne compte pas.
+    const dessins = {
+      zeigen: '.cours .bloc-question .sv.clickable',
+      benennen: '.cours .bloc-question .sv:not(.clickable)',
+      lernen: '.cours .study .sv',
+    };
+    for (const [mode, dessin] of Object.entries(dessins)) {
+      await test.step(`en « ${mode} »`, async () => {
+        await exercice.selectOption(mode);
+        const lus = await reperes(page, dessin);
+        // La vue d'étude garde ses 12 px aux deux largeurs.
+        const plancher = mode === 'lernen' || ecran.largeur >= 360 ? NUMERO : NUMERO_A_320;
+        expect(lus).toHaveLength(5);
+        for (const { numero, police, diametre, coin, dedans } of lus) {
+          expect(police, `le numéro ${numero}`).toBeGreaterThanOrEqual(plancher);
+          // Le repère a le rayon que dit le composant : c'est bien l'échelle du dessin qui est lue.
+          expect(diametre, `le repère ${numero}`).toBeCloseTo(2 * RAYON_D_UN_REPERE, 1);
+          expect(coin, `l’encre du numéro ${numero}`).toBeLessThanOrEqual(dedans);
+        }
+      });
+    }
+  });
 
-  // Le dessin de chaque exercice, par ce qui lui est propre : celui du précédent ne compte pas.
-  const dessins = {
-    zeigen: '.cours .bloc-question .sv.clickable',
-    benennen: '.cours .bloc-question .sv:not(.clickable)',
-    lernen: '.cours .study .sv',
-  };
-  for (const [mode, dessin] of Object.entries(dessins)) {
-    await test.step(`en « ${mode} »`, async () => {
-      await exercice.selectOption(mode);
-      const lus = await reperes(page, dessin);
-      expect(lus).toHaveLength(5);
-      for (const { numero, police, diametre, coin, dedans } of lus) {
-        expect(police, `le numéro ${numero}`).toBeGreaterThanOrEqual(NUMERO);
-        // Le repère a le rayon que dit le composant : c'est bien l'échelle du dessin qui est lue.
-        expect(diametre, `le repère ${numero}`).toBeCloseTo(2 * RAYON_D_UN_REPERE, 1);
-        expect(coin, `l’encre du numéro ${numero}`).toBeLessThanOrEqual(dedans);
-      }
-    });
-  }
-});
+  test('un_numero_a_deux_chiffres_tient_dans_son_repere', async ({ page }) => {
+    const exemple = exempleADouzePoints(test.info().outputPath('exemple'));
+    await compteNeuf(page, { exemple });
+    await ouvrirOnglet(page, 'schemas');
+    await page.getByLabel(t.choix_exercice).selectOption('lernen');
 
-test('un_numero_a_deux_chiffres_tient_dans_son_repere', async ({ page }) => {
-  const exemple = exempleADouzePoints(test.info().outputPath('exemple'));
-  serveur = await compteNeufSurHeute(page, test.info().outputPath('ancrage.sqlite'), { exemple });
-  await ouvrirOnglet(page, 'schemas');
-  await page.getByLabel(t.choix_exercice).selectOption('lernen');
-
-  const lus = await reperes(page, '.cours .study .sv');
-  expect(lus.map(({ numero }) => numero)).toStrictEqual(
-    Array.from({ length: POINTS }, (_, rang) => String(rang + 1)),
-  );
-  for (const { numero, coin, dedans } of lus) {
-    // L'encre du numéro, jusqu'à son coin le plus éloigné, reste en dedans du trait du repère.
-    expect(dedans, `le bord intérieur du repère ${numero}`).toBeCloseTo(RAYON_D_UN_REPERE - 1, 5);
-    expect(coin, `l’encre du numéro ${numero}`).toBeLessThanOrEqual(dedans);
-    expect(coin, `l’encre du numéro ${numero}`).toBeGreaterThan(dedans / 2);
-  }
+    const lus = await reperes(page, '.cours .study .sv');
+    expect(lus.map(({ numero }) => numero)).toStrictEqual(
+      Array.from({ length: POINTS }, (_, rang) => String(rang + 1)),
+    );
+    for (const { numero, coin, dedans } of lus) {
+      // L'encre du numéro, jusqu'à son coin le plus éloigné, reste en dedans du trait du repère.
+      expect(dedans, `le bord intérieur du repère ${numero}`).toBeCloseTo(RAYON_D_UN_REPERE - 1, 5);
+      expect(coin, `l’encre du numéro ${numero}`).toBeLessThanOrEqual(dedans);
+      expect(coin, `l’encre du numéro ${numero}`).toBeGreaterThan(dedans / 2);
+    }
+  });
 });

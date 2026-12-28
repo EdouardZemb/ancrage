@@ -1,6 +1,6 @@
 /*
  * Une question de schéma tient dans l'écran (lot U2, U2-D18), de bout en bout, sous un doigt, à
- * 360 × 640 puis à 320 × 568 : en « Benennen », les noms sont sur deux colonnes et le dessin
+ * 360 × 640 en allemand puis à 320 × 568 en français, la langue la plus longue : en « Benennen », les noms sont sur deux colonnes et le dessin
  * rétrécit, jamais sous les trois quarts de sa taille ; la question et ses noms se lisent avant
  * tout toucher, à l'arrivée dans l'onglet, à la question suivante et dans la séance ; le verdict se
  * lit au-dessus de la barre. En « Zeigen », le dessin de la variante tient à l'arrivée et garde sa
@@ -17,18 +17,11 @@ import { RAYON_D_UN_REPERE } from '../../src/client/cours/DessinSchema.js';
 import { TEXTES_COURS } from '../../src/client/cours/textes-cours.js';
 import { ouvrirOnglet } from '../aide-cours.js';
 import { test } from '../aide-csp.js';
-import { DOSSIER_DU_DEPOT, type VersionServie } from './aide-versions.js';
-import { compteNeufSurHeute } from './compte-neuf.js';
+import { DOSSIER_DU_DEPOT } from './aide-versions.js';
+import { ECRANS_DE_MESURE, pourChaqueEcran } from './compte-neuf.js';
 
-// Les écrans en allemand, comme sur le téléphone de l'apprenante.
-test.use({ locale: 'de-DE' });
-
-const t = TEXTES_COURS.de;
-
-const ECRANS = [
-  { width: 360, height: 640 },
-  { width: 320, height: 568 },
-] as const;
+/** Les écrans de mesure : en allemand à 360 × 640, puis en français à 320 × 568. */
+const ECRANS = ECRANS_DE_MESURE;
 
 /** La hauteur du dessin de la variante, dans ses unités : sa largeur reste de 320. */
 const HAUTEUR_DU_DESSIN = 560;
@@ -111,13 +104,6 @@ function mesurer(page: Page): Promise<Mesure> {
   });
 }
 
-let serveur: VersionServie | undefined;
-
-test.afterEach(async () => {
-  await serveur?.arreter();
-  serveur = undefined;
-});
-
 /** Les noms sont sur deux colonnes : deux par ligne, le deuxième à droite du premier. */
 function surDeuxColonnes(noms: Mesure['noms']): void {
   expect(noms).toHaveLength(4);
@@ -129,15 +115,14 @@ function surDeuxColonnes(noms: Mesure['noms']): void {
   expect(troisieme[2], 'gauche du troisième nom').toBe(premier[2]);
 }
 
-for (const ecran of ECRANS) {
-  const taille = `${ecran.width}_${ecran.height}`;
+pourChaqueEcran((compteNeuf, ecran) => {
+  const t = TEXTES_COURS[ecran.langue];
   /** À 360 × 640, le schéma haut tient en rétrécissant ; à 320 × 568, il dépasse encore. */
-  const tient = ecran.height === ECRANS[0].height;
+  const tient = ecran.hauteur === ECRANS[0].hauteur;
 
-  test(`une_question_de_schema_tient_dans_l_ecran_a_${taille}`, async ({ page }) => {
+  test('une_question_de_schema_tient_dans_l_ecran', async ({ page }) => {
     const exemple = exempleAuSchemaHaut(test.info().outputPath('exemple'));
-    serveur = await compteNeufSurHeute(page, test.info().outputPath('ancrage.sqlite'), { exemple });
-    await page.setViewportSize(ecran);
+    await compteNeuf(page, { exemple });
     const cours = page.locator('.cours');
     const exercice = page.getByLabel(t.choix_exercice);
     const noms = cours.locator('.bloc-question .options button');
@@ -164,7 +149,7 @@ for (const ecran of ECRANS) {
         .evaluate((dessin: SVGElement) => dessin.style.maxWidth);
       expect(largeurPosee, 'largeur posée sur le dessin').toBe('');
       expect(entier.bloc[0], 'haut du bloc').toBeGreaterThanOrEqual(-1);
-      expect(entier.bloc[1], 'bas du bloc').toBeLessThanOrEqual(ecran.height);
+      expect(entier.bloc[1], 'bas du bloc').toBeLessThanOrEqual(ecran.hauteur);
       // La carte d'un schéma a perdu sa hauteur minimale et ses marges hautes.
       const carte = await cours.locator('.bloc-question .card').evaluate((element) => {
         const style = getComputedStyle(element);
@@ -184,7 +169,7 @@ for (const ecran of ECRANS) {
       // Le verdict s'ajoute sous la carte, et la barre paraît : la page est allée jusqu'à lui.
       expect(verdict.bloc[0], 'haut du bloc au verdict').toBeLessThan(-1);
       expect(verdict.verdict ?? 0, 'bas du verdict').toBeLessThanOrEqual(
-        ecran.height - verdict.place + 0.5,
+        ecran.hauteur - verdict.place + 0.5,
       );
 
       await cours.getByRole('button', { name: t.suivante, exact: true }).tap();
@@ -222,7 +207,7 @@ for (const ecran of ECRANS) {
       // Un défilement tombe sur un pixel entier : le haut peut finir un peu sous celui de l'écran.
       expect(mesure.bloc[0], 'haut du bloc').toBeLessThanOrEqual(2);
       if (tient) {
-        expect(mesure.bloc[1], 'bas du bloc').toBeLessThanOrEqual(ecran.height + 0.5);
+        expect(mesure.bloc[1], 'bas du bloc').toBeLessThanOrEqual(ecran.hauteur + 0.5);
       } else {
         expect(mesure.dessin.largeur).toBe(Math.floor(entier.dessin.largeur * 0.75));
       }
@@ -249,7 +234,7 @@ for (const ecran of ECRANS) {
       const verdict = await question();
       expect(verdict.place, 'place de la barre').toBeGreaterThan(0);
       expect(verdict.verdict ?? 0, 'bas du verdict').toBeLessThanOrEqual(
-        ecran.height - verdict.place + 0.5,
+        ecran.hauteur - verdict.place + 0.5,
       );
       expect(verdict.dessin).toEqual(arrivee?.dessin);
       expect(verdict.repere).toBe(arrivee?.repere);
@@ -307,4 +292,4 @@ for (const ecran of ECRANS) {
       expect(deuxieme?.y ?? 0).toBeGreaterThan(premiere?.y ?? 0);
     });
   });
-}
+});

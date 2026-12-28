@@ -1,6 +1,7 @@
 /*
  * L'invitation à poser l'application sur l'écran d'accueil (lot U2, U2-D29 et U2-D30), de bout en
- * bout, à 360 × 640 : à la fin d'une séance faite dans la page, sur le cours d'exemple, la ligne
+ * bout, à 360 × 640 en allemand, puis à 320 × 568 en français, la langue la plus longue (celle du
+ * téléphone, que suit l'invitation, et celle du cours) : à la fin d'une séance faite dans la page, sur le cours d'exemple, la ligne
  * paraît tout en bas ; refermée, l'appareil s'en souvient, même après la déconnexion. Là où le
  * navigateur offre l'installation, un bouton la lance.
  *
@@ -12,105 +13,97 @@ import { TEXTES_COURS } from '../../src/client/cours/textes-cours.js';
 import { textes } from '../../src/client/textes.js';
 import { finirUneSeance } from '../aide-cours.js';
 import { test } from '../aide-csp.js';
-import type { VersionServie } from './aide-versions.js';
-import { compteNeufSurHeute } from './compte-neuf.js';
+import { pourChaqueEcran } from './compte-neuf.js';
 
-// Les écrans en allemand, sur un petit téléphone.
-test.use({ locale: 'de-DE', viewport: { width: 360, height: 640 } });
-
-const deCours = TEXTES_COURS.de;
-const de = textes.de;
 const CLE = 'ancrage.installation';
-
-let serveur: VersionServie | undefined;
-
-test.afterEach(async () => {
-  await serveur?.arreter();
-  serveur = undefined;
-});
 
 const cleDeLAppareil = (page: Page) => page.evaluate((cle) => localStorage.getItem(cle), CLE);
 
-test('l_invitation_parait_a_la_fin_d_une_seance_et_ne_revient_pas_une_fois_refermee', async ({
-  page,
-}) => {
-  test.setTimeout(90_000);
-  const invitation = page.locator('#onglet-courant .installer');
-  const fermer = invitation.getByRole('button', { name: de.installer_fermer });
+pourChaqueEcran((compteNeuf, ecran) => {
+  const tCours = TEXTES_COURS[ecran.langue];
+  const tx = textes[ecran.langue];
 
-  await test.step('1. à la fin de la séance d’un compte neuf, la ligne est tout en bas', async () => {
-    serveur = await compteNeufSurHeute(page, test.info().outputPath('ancrage.sqlite'));
-    await expect(page.locator('#onglet-courant .card').first()).toBeVisible();
-    await expect(invitation).toHaveCount(0);
+  test('l_invitation_parait_a_la_fin_d_une_seance_et_ne_revient_pas_une_fois_refermee', async ({
+    page,
+  }) => {
+    test.setTimeout(90_000);
+    const invitation = page.locator('#onglet-courant .installer');
+    const fermer = invitation.getByRole('button', { name: tx.installer_fermer });
 
-    await finirUneSeance(page);
+    await test.step('1. à la fin de la séance d’un compte neuf, la ligne est tout en bas', async () => {
+      await compteNeuf(page);
+      await expect(page.locator('#onglet-courant .card').first()).toBeVisible();
+      await expect(invitation).toHaveCount(0);
 
-    await expect(invitation).toContainText(de.installer_phrase);
-    // Le dernier élément de l'écran de fin.
-    expect(
-      await invitation.evaluate((ligne) => ligne.parentElement?.lastElementChild === ligne),
-    ).toBe(true);
-    // De quoi la refermer, sous le doigt.
-    const boite = await fermer.boundingBox();
-    expect(boite?.height, 'hauteur du bouton de fermeture').toBeGreaterThanOrEqual(44);
-    expect(await cleDeLAppareil(page)).toBeNull();
-  });
+      await finirUneSeance(page, tCours);
 
-  await test.step('2. au rechargement, l’écran de fin est parti, et l’invitation avec lui', async () => {
-    await page.reload();
-    await expect(page.locator('#onglet-courant .card').first()).toBeVisible();
-    await expect(invitation).toHaveCount(0);
-  });
-
-  await test.step('3. refermée, elle ne revient pas à la fin de la série suivante', async () => {
-    await finirUneSeance(page);
-    await fermer.click();
-    await expect(invitation).toHaveCount(0);
-    expect(await cleDeLAppareil(page)).toBe('1');
-
-    await page
-      .locator('#onglet-courant')
-      .getByRole('button', { name: deCours.heute_encore })
-      .click();
-    await finirUneSeance(page);
-    await expect(invitation).toHaveCount(0);
-  });
-
-  await test.step('4. la déconnexion garde la clé de l’appareil', async () => {
-    await page.goto('/compte');
-    await page.getByRole('button', { name: de.deconnexion, exact: true }).click();
-    await expect(page.getByRole('button', { name: de.connexion_bouton })).toBeVisible();
-    expect(await cleDeLAppareil(page)).toBe('1');
-  });
-});
-
-test('la_ou_le_navigateur_offre_l_installation_un_bouton_la_lance', async ({ page }) => {
-  test.setTimeout(90_000);
-  const invitation = page.locator('#onglet-courant .installer');
-  serveur = await compteNeufSurHeute(page, test.info().outputPath('ancrage.sqlite'));
-  await expect(page.locator('#onglet-courant .card').first()).toBeVisible();
-
-  // L'offre du navigateur, factice : celle de Chromium ne vient pas à la demande.
-  await page.evaluate(() => {
-    const offre = Object.assign(new Event('beforeinstallprompt', { cancelable: true }), {
-      prompt: async () => {
-        document.documentElement.dataset.installationLancee = 'oui';
-      },
+      await expect(invitation).toContainText(tx.installer_phrase);
+      // Le dernier élément de l'écran de fin.
+      expect(
+        await invitation.evaluate((ligne) => ligne.parentElement?.lastElementChild === ligne),
+      ).toBe(true);
+      // De quoi la refermer, sous le doigt.
+      const boite = await fermer.boundingBox();
+      expect(boite?.height, 'hauteur du bouton de fermeture').toBeGreaterThanOrEqual(44);
+      expect(await cleDeLAppareil(page)).toBeNull();
     });
-    window.dispatchEvent(offre);
+
+    await test.step('2. au rechargement, l’écran de fin est parti, et l’invitation avec lui', async () => {
+      await page.reload();
+      await expect(page.locator('#onglet-courant .card').first()).toBeVisible();
+      await expect(invitation).toHaveCount(0);
+    });
+
+    await test.step('3. refermée, elle ne revient pas à la fin de la série suivante', async () => {
+      await finirUneSeance(page, tCours);
+      await fermer.click();
+      await expect(invitation).toHaveCount(0);
+      expect(await cleDeLAppareil(page)).toBe('1');
+
+      await page
+        .locator('#onglet-courant')
+        .getByRole('button', { name: tCours.heute_encore })
+        .click();
+      await finirUneSeance(page, tCours);
+      await expect(invitation).toHaveCount(0);
+    });
+
+    await test.step('4. la déconnexion garde la clé de l’appareil', async () => {
+      await page.goto('/compte');
+      await page.getByRole('button', { name: tx.deconnexion, exact: true }).click();
+      await expect(page.getByRole('button', { name: tx.connexion_bouton })).toBeVisible();
+      expect(await cleDeLAppareil(page)).toBe('1');
+    });
   });
-  await finirUneSeance(page);
 
-  const installer = invitation.getByRole('button', { name: de.installer_bouton });
-  await expect(installer).toBeVisible();
-  expect((await installer.boundingBox())?.height, 'hauteur du bouton').toBeGreaterThanOrEqual(44);
-  // Le bouton remplace la phrase du geste.
-  await expect(invitation).not.toContainText(de.installer_menu);
-  await installer.click();
+  test('la_ou_le_navigateur_offre_l_installation_un_bouton_la_lance', async ({ page }) => {
+    test.setTimeout(90_000);
+    const invitation = page.locator('#onglet-courant .installer');
+    await compteNeuf(page);
+    await expect(page.locator('#onglet-courant .card').first()).toBeVisible();
 
-  await expect(invitation).toHaveCount(0);
-  expect(await page.evaluate(() => document.documentElement.dataset.installationLancee)).toBe(
-    'oui',
-  );
-  expect(await cleDeLAppareil(page)).toBe('1');
+    // L'offre du navigateur, factice : celle de Chromium ne vient pas à la demande.
+    await page.evaluate(() => {
+      const offre = Object.assign(new Event('beforeinstallprompt', { cancelable: true }), {
+        prompt: async () => {
+          document.documentElement.dataset.installationLancee = 'oui';
+        },
+      });
+      window.dispatchEvent(offre);
+    });
+    await finirUneSeance(page, tCours);
+
+    const installer = invitation.getByRole('button', { name: tx.installer_bouton });
+    await expect(installer).toBeVisible();
+    expect((await installer.boundingBox())?.height, 'hauteur du bouton').toBeGreaterThanOrEqual(44);
+    // Le bouton remplace la phrase du geste.
+    await expect(invitation).not.toContainText(tx.installer_menu);
+    await installer.click();
+
+    await expect(invitation).toHaveCount(0);
+    expect(await page.evaluate(() => document.documentElement.dataset.installationLancee)).toBe(
+      'oui',
+    );
+    expect(await cleDeLAppareil(page)).toBe('1');
+  });
 });

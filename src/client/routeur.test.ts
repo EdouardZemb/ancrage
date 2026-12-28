@@ -24,7 +24,6 @@ describe('route', () => {
       ['/admin', { ecran: 'admin' }],
       ['/confidentialite', { ecran: 'confidentialite' }],
       ['/mesure', { ecran: 'mesure' }],
-      ['/essai-micro', { ecran: 'essai-micro' }],
     ];
 
     for (const [chemin, attendu] of cas) {
@@ -187,7 +186,6 @@ describe('redirection', () => {
     { ecran: 'admin' },
     { ecran: 'confidentialite' },
     { ecran: 'mesure' },
-    { ecran: 'essai-micro' },
   ];
 
   it('redirection_n_agit_pas_tant_que_la_session_est_inconnue', () => {

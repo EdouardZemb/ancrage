@@ -10,6 +10,25 @@ Les entrées d'avant le lot S3 racontent des lots passés dans le dépôt d'orig
 données : leurs renvois `ancrage-donnees#NNN` désignent ses issues, qui y restent, et leurs chemins
 `instance/…` sont ceux d'alors.
 
+## Lot U5 — 2026-12-28
+
+Le lot U5 met au niveau du reste six écrans qu'on ouvre peu (ancrage#286, d'après
+EdouardZemb/ancrage-donnees#319). Ses décisions sont dans `docs/conception/lot-u5.md` :
+- la correction d'un examen blanc montre ses deux actions sous la note, et range les fautes par groupe,
+  repliées (U5-D1, U5-D2) ;
+- un résultat de recherche ouvre sa carte, et la liste en montre trente de plus à la demande (U5-D3,
+  U5-D4) ;
+- hors ligne, le compte et les appareils le disent une fois, calmement, et ce qui veut le serveur est
+  inactif, sauf la déconnexion ; une session expirée propose de se reconnecter (U5-D5, U5-D6) ;
+- la page du compte a trois blocs, la déconnexion en dernier, et les nouveautés se relisent par jour, la
+  plus récente d'abord (U5-D7, U5-D8) ;
+- une adresse fausse se dit, sur l'écran le plus proche (U5-D9) ;
+- la notice ouvre par son sommaire et ramène à l'écran d'avant (U5-D10).
+
+Le lot ne change ni le journal, ni l'API, ni le format des contenus. De l'« État » sort, sur le lot N3 :
+« une notion solide change de question, d'un cas à trancher à une situation neuve. La `v0.33.0`, en prod,
+en porte la première version, qui ne montre rien ».
+
 ## Lot N3 — 2026-12-28
 
 Le lot N3 fait grandir la question d'une notion que la mémoire tient (ancrage#302, ADR-0020). Ses

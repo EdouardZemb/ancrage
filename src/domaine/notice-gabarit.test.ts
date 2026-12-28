@@ -130,6 +130,7 @@ describe('notice', () => {
       fr: [
         'le nombre de questions',
         'le nombre de chapitres',
+        's’il valide un palier du programme, ce palier',
         'User-Agent',
         'le code tiré au hasard sur ton appareil, qui ne dit rien de toi',
         // U2-D30 : la marque de l'invitation à installer, qui reste elle aussi.
@@ -156,6 +157,7 @@ describe('notice', () => {
       de: [
         'die Zahl der Fragen',
         'die Zahl der Kapitel',
+        'wenn sie ein Niveau im Lernplan prüft, dieses Niveau',
         'User-Agent',
         'dem zufällig erzeugten Code deines Geräts, der nichts über dich verrät',
         'Ebenfalls bleibt die Markierung, dass dir die Installation der App auf diesem Gerät nicht mehr vorgeschlagen wird: Sie verrät nichts über dich.',

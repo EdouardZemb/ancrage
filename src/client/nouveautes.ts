@@ -246,7 +246,7 @@ export const NOUVEAUTES: readonly Nouveaute[] = [
     lignes: {
       de: [
         'Ein Kurs kann jetzt eine Sprache lehren: Du übst ganze Sätze in beide Richtungen, und nach einem Fehler nennt dir die App das Wort, auf das es ankommt.',
-        'Im «Lernplan» mancher Kurse stehen die Etappen jetzt unter Niveaus, und du kannst abhaken, was du schon kannst. Eine Prüfung am Ende zeigt, ob du ein Niveau geschafft hast.',
+        'Im «Lernplan» mancher Kurse sind die Etappen jetzt nach Niveaus geordnet, und du kannst abhaken, was du schon kannst. Eine Prüfung am Ende zeigt, ob du ein Niveau geschafft hast.',
         'In einem Sprachkurs kannst du dir auch die Karten anhören: Jede Seite wird in ihrer Sprache gesprochen.',
         'In manchen Kursen steht unter der Antwort einer Karte «So funktioniert es»: erst die Idee, dann oft die Formel und die Theorie. Die Suche öffnet es auch. Danach bist du wieder auf deiner Karte und antwortest wie immer.',
       ],

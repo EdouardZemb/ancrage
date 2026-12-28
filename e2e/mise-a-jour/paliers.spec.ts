@@ -177,7 +177,7 @@ pourChaqueEcran((compteNeuf, { langue }) => {
     // Les fautes disent quoi revoir dans le programme aussi, qui offre toujours l'examen.
     await ouvrirOnglet(page, 'planning');
     const palier = page.locator('details.palier').first();
-    await expect(palier.locator('summary')).toContainText(t.palier_examen_ouvert);
+    await expect(palier.locator('summary')).toContainText(t.palier_examen_a_repasser);
     await expect(palier.locator('.examen-de-palier p')).toBeVisible();
     await sansDefilementHorizontal(page);
     await page.screenshot({ path: test.info().outputPath('programme.png'), fullPage: true });

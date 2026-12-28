@@ -127,7 +127,8 @@ function ExamenDuModule(props: { module: ModuleServiDe<'examen'> }) {
     const minutes = Math.max(1, Math.round((fin - passage.debut) / MS_PAR_MINUTE));
     const correction = corrigerExamen(cours, passage.examen, passage.reponses);
     setPassage({ ...passage, confirmer: false, resultat: { correction, minutes } });
-    viser(null);
+    // Rendu par son chrono depuis la reprise, il s'efface devant le palier que l'on venait passer.
+    if (affiche) viser(null);
     // « Abgeben » est au bas de la liste des questions, défilée : la correction, par son haut.
     window.scrollTo(0, 0);
     // La synchronisation lit la file : elle attend que l'examen y soit.
@@ -267,7 +268,10 @@ function Resultat(props: {
           {formater(t.examen_punkte, {
             points: correction.points,
             questions: correction.questions,
-            pourcent: Math.round((correction.points / correction.questions) * 100),
+            // Au-dessous de la barre d'un palier, l'arrondi ne doit pas l'atteindre.
+            pourcent: (palier === undefined ? Math.round : Math.floor)(
+              (correction.points * 100) / correction.questions,
+            ),
             minutes,
           })}
         </p>

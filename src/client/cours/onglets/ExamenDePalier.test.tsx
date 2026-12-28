@@ -9,6 +9,7 @@ import type { Passage } from '../../../domaine/seances/examen-garde.js';
 import {
   contexteDeTest,
   examenDeTest,
+  ficheOuverteDeTest,
   rendreDansUnCoursNavigable,
   reponseDeTest,
 } from '../contexte-cours.fixture.js';
@@ -36,7 +37,7 @@ const bouton = (name: string) => screen.queryByRole('button', { name });
 const VERS = 'Zur Prüfung «Backstube»';
 
 /** Deux paliers datés ; l'examen du premier s'ouvre à `un`, celui du second à `deux`. */
-function planning(un: string, deux: string) {
+function planning(un: string, deux: string, modules = [CHAPITRE_1]) {
   const examen = (date: string) => ({ date, taille: 5, barre: 0.6 });
   return {
     paliers: [
@@ -44,7 +45,7 @@ function planning(un: string, deux: string) {
       { id: 'palier02', titre: 'Konditorei', but: 'Eine Torte backen', examen: examen(deux) },
     ],
     etapes: [
-      { titre: 'Woche 1', seance: '2026-10-07', modules: [CHAPITRE_1], palier: 'palier01' },
+      { titre: 'Woche 1', seance: '2026-10-07', modules, palier: 'palier01' },
       { titre: 'Woche 2', seance: '2026-10-14', modules: [CHAPITRE_2], palier: 'palier02' },
     ],
   };
@@ -62,12 +63,12 @@ function remis(points: number): Evenement {
 
 function ouvrir(
   depart: 'heute' | 'planning' | 'examen',
-  options: { un?: string; deux?: string; evenements?: Evenement[] } = {},
+  options: { un?: string; deux?: string; evenements?: Evenement[]; modules?: string[] } = {},
 ) {
-  const { un = '2026-10-15', deux = '2026-12-01', evenements = [] } = options;
+  const { un = '2026-10-15', deux = '2026-12-01', evenements = [], modules } = options;
   const memoire = new Map<string, unknown>();
   const contexte = contexteDeTest({
-    cours: { ...coursServiDeTest(), planning: planning(un, deux) } as CoursServi,
+    cours: { ...coursServiDeTest(), planning: planning(un, deux, modules) } as CoursServi,
     evenements: [reponseDeTest(1, 'zz000000', true, '2026-10-10'), ...evenements],
     memoire,
   });
@@ -169,7 +170,7 @@ it('le_programme_dit_la_date_puis_offre_l_examen_et_ce_qu_il_faut_revoir', () =>
   );
   ouvrir('planning', { evenements: manque });
   const [un, deux] = document.querySelectorAll('details.palier');
-  expect(un.querySelector('summary')?.textContent).toContain('Prüfung offen');
+  expect(un.querySelector('summary')?.textContent).toContain(t.palier_examen_a_repasser);
   expect(un.textContent).toContain('Nochmal ansehen: Das Musterorgan');
   expect(deux.querySelector('summary')?.textContent).toContain('Prüfung ab 01.12.2026');
   expect(deux.querySelector('.examen-de-palier')).toBeNull();
@@ -197,4 +198,41 @@ it('un_examen_commence_passe_d_abord_et_un_examen_remis_s_efface', () => {
   // Et de là, vers l'examen libre.
   cliquer(t.palier_freie);
   expect(screen.getByRole('heading', { name: t.examen_titre })).toBeDefined();
+});
+
+it('un_examen_expire_se_rend_et_laisse_la_place_au_palier_vise', () => {
+  const { aller, passage } = ouvrir('examen');
+  cliquer(t.examen_starten);
+  const { echeance } = passage();
+  aller('planning');
+  vi.useFakeTimers({ now: (echeance ?? 0) + 1000, toFake: ['Date'] });
+  try {
+    cliquer(VERS);
+    expect(passage().resultat).not.toBeNull();
+    expect(screen.getByRole('heading', { name: 'Backstube' })).toBeDefined();
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it('une_fiche_pas_encore_rendue_garde_ses_questions', () => {
+  const FICHE = 'fe000001';
+  const { unmount } = ouvrir('planning', { modules: [FICHE] });
+  cliquer(VERS);
+  expect(page()).toContain(t.onglet_vide);
+  expect(bouton(t.examen_starten)).toBeNull();
+  unmount();
+
+  const { passage } = ouvrir('planning', { modules: [FICHE], evenements: [ficheOuverteDeTest()] });
+  cliquer(VERS);
+  cliquer(t.examen_starten);
+  expect(passage().examen.questions.map(({ genre }) => genre)).toContain('feuille');
+});
+
+it('heute_offre_l_examen_aussi_quand_la_seance_est_arretee', () => {
+  ouvrir('heute');
+  repondreJuste();
+  expect(bouton(VERS)).toBeNull();
+  cliquer(t.heute_arreter);
+  expect(bouton(VERS)).not.toBeNull();
 });

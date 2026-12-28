@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import { cleanup, fireEvent, screen, within } from '@testing-library/preact';
+import type { ComponentChild } from 'preact';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CHAPITRE_1, CHAPITRE_2, coursServiDeTest } from '../../../domaine/cours/cours.fixture.js';
 import type { CoursServi } from '../../../domaine/cours/servi.js';
@@ -595,6 +596,30 @@ describe('Planning', () => {
         ['objekt01', true],
         ['objekt02', false],
       ]);
+    });
+
+    it('deux_touchers_refuses_rendent_la_case_comme_elle_etait', async () => {
+      const { contexte } = rendreLesPaliers([], false);
+      const [une_case] = screen.getAllByRole<HTMLInputElement>('checkbox', { hidden: true });
+      fireEvent.click(une_case);
+      fireEvent.click(une_case);
+      expect(contexte.cocherObjectif).toHaveBeenCalledTimes(2);
+      await new Promise((suite) => setTimeout(suite));
+      expect(une_case.checked).toBe(false);
+    });
+
+    it('au_retour_dans_le_programme_l_etape_en_cours_est_de_nouveau_visible', () => {
+      const { rerender, contexte } = rendreLesPaliers();
+      const dans = (onglet: ComponentChild) => (
+        <ContexteDuCours.Provider value={contexte}>{onglet}</ContexteDuCours.Provider>
+      );
+      const second = replis()[1];
+      second.open = false;
+      fireEvent(second, new Event('toggle'));
+      expect(replis()[1].open).toBe(false);
+      rerender(dans(<p>ailleurs</p>));
+      rerender(dans(<Planning />));
+      expect(replis()[1].open).toBe(true);
     });
 
     it('une_coche_que_l_appareil_refuse_revient', async () => {

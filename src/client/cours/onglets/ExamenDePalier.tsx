@@ -80,6 +80,11 @@ export function ExamenDePalierDuJour() {
   );
 }
 
+/** La barre en pour cent, arrondie au-dessus : l'annoncer plus basse serait faux. */
+function enPourcent(barre: number): number {
+  return Math.ceil(Number((barre * 100).toFixed(6)));
+}
+
 /** Les réglages figés de l'examen d'un palier : composé dès leur ouverture, il dit son vrai nombre. */
 export function ReglagesDePalier(props: {
   palier: PalierAExamen;
@@ -108,7 +113,7 @@ export function ReglagesDePalier(props: {
           {formater(t.palier_reglages, {
             n,
             minutes: examen.minutes,
-            pourcent: Math.round(palier.examen.barre * 100),
+            pourcent: enPourcent(palier.examen.barre),
           })}
         </p>
       )}

@@ -866,9 +866,11 @@ describe('useProgression', () => {
 
   it('une_coche_part_avec_la_file_et_celle_d_un_autre_appareil_arrive', async () => {
     const base = await afficher();
+    const { joursLibres } = progression();
     await act(async () => {
       expect(await progression().cocherObjectif('zzzz0001', true)).toBe(true);
     });
+    expect(progression().joursLibres).toBe(joursLibres);
     const [coche, ...autres] = await fileDuCours(base, ALICE, ID);
     expect(autres).toEqual([]);
     expect(coche).toMatchObject({

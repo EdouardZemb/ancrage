@@ -79,6 +79,9 @@ function Morceaux(props: { morceaux: readonly string[] }) {
 function Objectifs(props: { etape: EtapeDePlanning }) {
   const { titre, objectifs } = props.etape;
   const { t, objectifsAtteints, cocherObjectif } = useCours();
+  // Ce qui est gardé au moment où l'appareil refuse, et non au geste : deux touchers se suivent.
+  const gardes = useRef(objectifsAtteints);
+  gardes.current = objectifsAtteints;
   if (objectifs === undefined) return null;
   return (
     <ul class="objectifs" aria-label={formater(t.planning_ziele, { etape: titre })}>
@@ -91,7 +94,8 @@ function Objectifs(props: { etape: EtapeDePlanning }) {
               onChange={async ({ currentTarget }) => {
                 const voulu = currentTarget.checked;
                 // L'appareil a refusé de ranger la coche : la case dit ce qui est gardé.
-                if (!(await cocherObjectif(id, voulu))) currentTarget.checked = !voulu;
+                if (!(await cocherObjectif(id, voulu)))
+                  currentTarget.checked = gardes.current.has(id);
               }}
             />
             {texte}
@@ -191,7 +195,7 @@ function LigneDEtape(props: {
 
 /**
  * Un palier et ses étapes (M26-D11), repliés sauf celui en cours. Le repli que la personne a choisi se
- * garde le temps de l'écran ; sans choix, il suit le jour.
+ * garde tant que l'onglet est affiché ; au retour, l'étape en cours est de nouveau visible.
  */
 function PalierDuPlan(props: {
   palier: PalierDuProgramme;
@@ -200,12 +204,9 @@ function PalierDuPlan(props: {
 }) {
   const { examen } = props;
   const { palier, etapes, ouvertes, objectifs, atteints, courant } = props.palier;
-  const { cours, t, useEtatDOnglet } = useCours();
+  const { cours, t } = useCours();
   const ouvrirLExamen = useOuvrirLExamen();
-  const [choisi, choisir] = useEtatDOnglet<boolean | undefined>(
-    `planning/${palier.id}`,
-    () => undefined,
-  );
+  const [choisi, choisir] = useState<boolean>();
   const ouvert = choisi ?? courant;
   const avancement = [
     formater(t.planning_palier_etapes, { n: ouvertes, total: etapes.length }),
@@ -217,11 +218,13 @@ function PalierDuPlan(props: {
       : [
           examen.verdict === 'valide'
             ? t.palier_examen_valide
-            : examen.ouvert
-              ? t.palier_examen_ouvert
-              : formater(t.palier_examen_ab, {
-                  datum: formatsDuCours(cours.cours.langue).date(examen.ouverture),
-                }),
+            : examen.verdict === 'a-repasser'
+              ? t.palier_examen_a_repasser
+              : examen.ouvert
+                ? t.palier_examen_ouvert
+                : formater(t.palier_examen_ab, {
+                    datum: formatsDuCours(cours.cours.langue).date(examen.ouverture),
+                  }),
         ]),
   ];
   return (

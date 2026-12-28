@@ -17,8 +17,9 @@
  * une réponse nouvelle sont rejouées. Une lecture lente ne peut donc pas effacer une réponse donnée
  * entre-temps.
  *
- * Les réglages, absences annoncées (M24) et objectifs cochés (M26), sont tenus à part des réponses : elles donnent les jours libres, et rien
- * de l'état d'une unité n'en dépend.
+ * Les réglages, absences annoncées (M24) et objectifs cochés (M26), sont tenus à part des réponses :
+ * rien de l'état d'une unité n'en dépend. Les absences donnent les jours libres, et une coche ne les
+ * recalcule pas.
  */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { idsDeTache } from '../../domaine/contenu/feuille.js';
@@ -242,6 +243,26 @@ function avecLesReglages(
   const lues = lus.filter(estUnReglage);
   const toutes = fusionnerEvenements(avant, lues);
   return toutes.length === avant.length ? avant : toutes;
+}
+
+/**
+ * Les réglages d'un type, dans l'ordre du journal : la même liste tant que les siens n'ont pas changé.
+ * Une coche ne refait donc pas les jours libres, dont « Heute » tire sa séance.
+ */
+function useReglagesDuType<T extends Reglage['type']>(
+  reglages: readonly Reglage[],
+  type: T,
+): readonly Extract<Reglage, { type: T }>[] {
+  const garde = useRef<readonly Extract<Reglage, { type: T }>[]>([]);
+  return useMemo(() => {
+    const siens = reglages.filter(
+      (reglage): reglage is Extract<Reglage, { type: T }> => reglage.type === type,
+    );
+    const { current: avant } = garde;
+    const memes = siens.length === avant.length && siens.every((celui, i) => celui === avant[i]);
+    if (!memes) garde.current = siens;
+    return garde.current;
+  }, [reglages, type]);
 }
 
 /** Le jour local de l'appareil, maintenant. */
@@ -559,14 +580,9 @@ export function useProgression(
   const courant = useMemo(() => pourLeRejeu(tenu, rejeu), [tenu, rejeu]);
 
   const aujourdhui = aujourdhuiLocal();
-  const absences = useMemo(
-    () => reglages.filter((reglage) => reglage.type === 'absence'),
-    [reglages],
-  );
-  const atteints = useMemo(
-    () => objectifsAtteints(reglages.filter((reglage) => reglage.type === 'objectif')),
-    [reglages],
-  );
+  const absences = useReglagesDuType(reglages, 'absence');
+  const coches = useReglagesDuType(reglages, 'objectif');
+  const atteints = useMemo(() => objectifsAtteints(coches), [coches]);
   const cocherObjectif = useCallback(
     (unite: string, atteint: boolean) => ranger([cocheA(id, Date.now(), unite, atteint)]),
     [id, ranger],

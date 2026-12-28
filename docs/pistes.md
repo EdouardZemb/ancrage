@@ -20,7 +20,8 @@ feuille de route. On n'y ajoute que ce qui n'a pas encore d'issue.
   notion (retenir, discerner, expliquer, transférer). Sans IA dans l'application. Le lien et ses
   contrôles sont faits (lot N1), la descente après une carte manquée aussi (lot N2), et la carte qui
   grandit, dont la question monte de niveau (lot N3) ; l'ordre des cartes neuves et l'horizon, qui propose
-  les notions voisines d'une notion solide, aussi (lot N4). Reste ce que la piste garde pour plus tard. Détail :
+  les notions voisines d'une notion solide, aussi (lot N4) ; le mécanisme d'une notion s'ouvre sous sa
+  carte (lot N5). Reste ce que la piste garde pour plus tard. Détail :
   [`docs/conception/piste-comprendre.md`](conception/piste-comprendre.md) ; essais sur un cours
   réel : ancrage-donnees#240 et ancrage-donnees#241.
 - **Sources d'inspiration** :

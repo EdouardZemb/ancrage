@@ -1,7 +1,7 @@
 /*
  * Une question de « Prüfung », l'examen en cours (il quitte `Examen.tsx`, lot U3) : son avancement,
- * le chrono, la remise et sa confirmation, la question, ses propositions ou son champ, puis le
- * retour à la question d'avant et le passage à la suivante.
+ * qui ouvre la liste des questions (`ExamenQuestions.tsx`, U3-D5), le chrono, la question, ses
+ * propositions ou son champ, puis le retour à la question d'avant et le passage à la suivante.
  */
 import type { ReponseExamen } from '../../../domaine/seances/examen.js';
 import type { Passage } from '../../../domaine/seances/examen-garde.js';
@@ -32,12 +32,8 @@ export function Epreuve(props: {
   const reponse = reponses[indice];
   const enonce = enonceDe(question, t);
   const options = question.options;
-  const donnees = reponses.filter((x) => x !== undefined).length;
-  // Ce qui manque part du nombre de questions : la liste des réponses est courte tant que la
-  // dernière question n'est pas atteinte, et pleine après un rechargement (U2-D25).
-  const sansReponse = examen.questions.length - donnees;
 
-  /** Après une réponse, ou en sautant : la question suivante, ou la confirmation à la dernière. */
+  /** Après une réponse, ou en sautant : la question suivante, ou la liste à la dernière. */
   const avancer = (suivantes: ReponseExamen[]) =>
     indice < examen.questions.length - 1
       ? changer({ ...passage, reponses: suivantes, indice: indice + 1 })
@@ -58,44 +54,17 @@ export function Epreuve(props: {
 
   return (
     <section>
-      <div class="controls">
-        <span class="progressline">
-          {formater(t.examen_frage, {
-            n: indice + 1,
-            total: examen.questions.length,
-            beantwortet: donnees,
-          })}
-        </span>
-        {passage.echeance !== null && <Minuteur echeance={passage.echeance} remettre={remettre} />}
+      <div class="controls haut-d-examen">
+        {/* L'avancement ouvre la liste des questions, où l'examen se rend (U3-D5). */}
+        <button
+          type="button"
+          class="ghost avancement"
+          onClick={() => changer({ ...passage, confirmer: true })}
+        >
+          {formater(t.examen_frage, { n: indice + 1, total: examen.questions.length })}
+        </button>
         <span style={{ flex: 1 }} />
-        {passage.confirmer ? (
-          <span class="confirm">
-            {sansReponse === 0
-              ? t.examen_jetzt_abgeben
-              : sansReponse === 1
-                ? t.examen_ohne_antwort_1
-                : formater(t.examen_ohne_antwort_n, { n: sansReponse })}{' '}
-            <button type="button" class="ghost" onClick={remettre}>
-              {t.examen_abgeben}
-            </button>
-            {/* Un mot à lui : « Weiter » est le passage à la question suivante (U2-D25). */}
-            <button
-              type="button"
-              class="ghost"
-              onClick={() => changer({ ...passage, confirmer: false })}
-            >
-              {t.examen_weiter_beantworten}
-            </button>
-          </span>
-        ) : (
-          <button
-            type="button"
-            class="ghost"
-            onClick={() => changer({ ...passage, confirmer: true })}
-          >
-            {t.examen_abgeben}
-          </button>
-        )}
+        {passage.echeance !== null && <Minuteur echeance={passage.echeance} remettre={remettre} />}
       </div>
 
       <div class="card" style={{ minHeight: '160px' }}>

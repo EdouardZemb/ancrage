@@ -46,7 +46,7 @@ import type { Preferences } from '../preferences.js';
 import { avecLaProprieteAutocorrect, correctionDe } from '../sans-correction.fixture.js';
 import { formater, TEXTES_COURS } from '../textes-cours.js';
 import { Examen } from './Examen.js';
-import { progression, texteDe } from './onglets.fixture.js';
+import { texteDe } from './onglets.fixture.js';
 
 avecLaProprieteAutocorrect();
 
@@ -154,6 +154,37 @@ function cliquer(nom: string): void {
   fireEvent.click(screen.getByRole('button', { name: nom }));
 }
 
+/** L'avancement d'une question, en haut : c'est aussi le bouton qui ouvre la liste (U3-D5). */
+function progression(): string {
+  return document.querySelector('.avancement')?.textContent ?? '';
+}
+
+/** Ouvre la liste des questions depuis la question affichée. */
+function versLaListe(): void {
+  fireEvent.click(document.querySelector('.avancement') as HTMLButtonElement);
+}
+
+/** Les lignes de la liste des questions : leur numéro, leur énoncé, leur état. */
+function lignesDeLaListe(): { numero: string; enonce: string; etat: string }[] {
+  return Array.from(document.querySelectorAll('.questions-d-examen li'), (ligne) => ({
+    numero: ligne.querySelector('.num')?.textContent ?? '',
+    enonce: ligne.querySelector('.title')?.textContent ?? '',
+    etat: ligne.querySelector('.pill')?.textContent ?? '',
+  }));
+}
+
+/**
+ * Le compte des réponses données, lu en haut de la liste, d'où l'on revient à la question
+ * affichée par sa ligne.
+ */
+function repondues(): string {
+  const rang = /^Frage (\d+) /.exec(progression())?.[1];
+  versLaListe();
+  const compte = document.querySelector('.progressline')?.textContent ?? '';
+  cliquer(`Frage ${rang}`);
+  return compte;
+}
+
 function demarrer(): void {
   cliquer(t.examen_starten);
 }
@@ -229,9 +260,12 @@ const lesPremieresJustes =
   (_, rang) =>
     rang < n ? 'juste' : 'sauter';
 
-/** Tout est sauté : la remise est celle d'un examen vide. */
+/**
+ * Tout est sauté, jusqu'à la liste des questions : la remise est celle d'un examen vide. Un examen
+ * peut avoir moins de vingt questions.
+ */
 function toutSauter(): void {
-  for (let i = 0; i < 20; i++) sauter();
+  for (let i = 0; i < 20 && document.querySelector('.questions-d-examen') === null; i++) sauter();
 }
 
 /** Les lignes du tableau qui suit le titre. */
@@ -319,7 +353,7 @@ describe('Examen', () => {
       expect(composee(contexte, { taille: 20 }).questions).toHaveLength(20);
       demarrer();
 
-      expect(progression()).toBe('Frage 1 / 20 · 0 beantwortet');
+      expect(progression()).toBe('Frage 1 / 20');
       expect(minuteur()?.textContent).toBe('15:00');
       expect(screen.queryByRole('button', { name: t.examen_starten })).toBeNull();
       expect(
@@ -328,7 +362,7 @@ describe('Examen', () => {
       // Dix-neuf fois « Überspringen », puis « Zur Abgabe » à la dernière.
       for (let i = 2; i <= 20; i++) {
         sauter();
-        expect(progression()).toBe(`Frage ${i} / 20 · 0 beantwortet`);
+        expect(progression()).toBe(`Frage ${i} / 20`);
       }
       expect(screen.queryByRole('button', { name: t.examen_ueberspringen })).toBeNull();
       expect(screen.getByRole('button', { name: t.examen_zur_abgabe })).toBeTruthy();
@@ -430,7 +464,7 @@ describe('Examen', () => {
       demarrer();
 
       const attendue = composee(contexte);
-      expect(progression()).toBe(`Frage 1 / ${attendue.questions.length} · 0 beantwortet`);
+      expect(progression()).toBe(`Frage 1 / ${attendue.questions.length}`);
       // Chaque carte posée est du chapitre 2 ; il y en a, et les mots du Baukasten aussi.
       const etiquettes = attendue.questions.map(() => {
         const vue = etiquette();
@@ -556,7 +590,7 @@ describe('Examen', () => {
 
       demarrer();
 
-      expect(progression()).toBe(`Frage 1 / ${attendue.questions.length} · 0 beantwortet`);
+      expect(progression()).toBe(`Frage 1 / ${attendue.questions.length}`);
       for (const question of attendue.questions) {
         expect(enonce()).toBe(enonceAttendu(question));
         expect(['carte', 'mot']).toContain(question.genre);
@@ -952,16 +986,19 @@ describe('Examen', () => {
       // Une option : la réponse est prise, la question suivante s'affiche.
       fireEvent.click(boutonsDOptions()[2]);
 
-      expect(progression()).toBe('Frage 2 / 20 · 1 beantwortet');
+      expect(progression()).toBe('Frage 2 / 20');
+      expect(repondues()).toBe('1 / 20 beantwortet');
       expect(enonce()).not.toBe(premierEnonce);
       zurueck();
-      expect(progression()).toBe('Frage 1 / 20 · 1 beantwortet');
+      expect(progression()).toBe('Frage 1 / 20');
+      expect(repondues()).toBe('1 / 20 beantwortet');
       expect(enonce()).toBe(premierEnonce);
       expect(boutonsDOptions().map((bouton) => bouton.className)).toEqual(['', '', 'sel', '']);
 
       // Une autre option remplace la réponse : elle ne compte pas deux fois.
       fireEvent.click(boutonsDOptions()[0]);
-      expect(progression()).toBe('Frage 2 / 20 · 1 beantwortet');
+      expect(progression()).toBe('Frage 2 / 20');
+      expect(repondues()).toBe('1 / 20 beantwortet');
       zurueck();
       expect(boutonsDOptions().map((bouton) => bouton.className)).toEqual(['sel', '', '', '']);
       // « Überspringen » ne répond à rien et ne défait rien.
@@ -969,7 +1006,8 @@ describe('Examen', () => {
       sauter();
       zurueck();
       zurueck();
-      expect(progression()).toBe('Frage 1 / 20 · 1 beantwortet');
+      expect(progression()).toBe('Frage 1 / 20');
+      expect(repondues()).toBe('1 / 20 beantwortet');
       expect(boutonsDOptions().map((bouton) => bouton.className)).toEqual(['sel', '', '', '']);
     });
 
@@ -991,7 +1029,8 @@ describe('Examen', () => {
 
       fireEvent.keyDown(window, { key: '2' });
 
-      expect(progression()).toBe('Frage 2 / 20 · 1 beantwortet');
+      expect(progression()).toBe('Frage 2 / 20');
+      expect(repondues()).toBe('1 / 20 beantwortet');
       zurueck();
       expect(boutonsDOptions().map((bouton) => bouton.className)).toEqual(['', 'sel', '', '']);
     });
@@ -1009,7 +1048,8 @@ describe('Examen', () => {
       fireEvent.keyDown(window, { key: '1' });
       fireEvent.keyDown(champ() as HTMLInputElement, { key: '1' });
 
-      expect(progression()).toBe(`Frage ${rang + 1} / 20 · 0 beantwortet`);
+      expect(progression()).toBe(`Frage ${rang + 1} / 20`);
+      expect(repondues()).toBe('0 / 20 beantwortet');
     });
 
     it('saisie_vide_reste_sans_reponse', () => {
@@ -1029,21 +1069,25 @@ describe('Examen', () => {
       expect(barres()).toHaveLength(0);
       // Rien, puis des espaces : la question reste sans réponse, et l'examen continue.
       saisir('');
-      expect(progression()).toBe(`Frage ${rang + 2} / 20 · 0 beantwortet`);
+      expect(progression()).toBe(`Frage ${rang + 2} / 20`);
+      expect(repondues()).toBe('0 / 20 beantwortet');
       zurueck();
       expect(champ()?.value).toBe('');
       saisir('   ');
-      expect(progression()).toBe(`Frage ${rang + 2} / 20 · 0 beantwortet`);
+      expect(progression()).toBe(`Frage ${rang + 2} / 20`);
+      expect(repondues()).toBe('0 / 20 beantwortet');
 
       // Une vraie saisie est rognée, et se retrouve en revenant.
       zurueck();
       saisir(`  ${reponseAttendue(question)}  `);
-      expect(progression()).toBe(`Frage ${rang + 2} / 20 · 1 beantwortet`);
+      expect(progression()).toBe(`Frage ${rang + 2} / 20`);
+      expect(repondues()).toBe('1 / 20 beantwortet');
       zurueck();
       expect(champ()?.value).toBe(reponseAttendue(question));
       // Revenir et valider un champ vidé ne défait pas la réponse (comme le prototype, H:2063).
       saisir('');
-      expect(progression()).toBe(`Frage ${rang + 2} / 20 · 1 beantwortet`);
+      expect(progression()).toBe(`Frage ${rang + 2} / 20`);
+      expect(repondues()).toBe('1 / 20 beantwortet');
     });
 
     it('le_champ_d_une_autre_question_ne_reprend_pas_la_saisie_precedente', () => {
@@ -1127,38 +1171,152 @@ describe('Examen', () => {
   });
 
   describe('remise', () => {
-    it('abgeben_demande_confirmation', () => {
+    it('l_avancement_ouvre_la_liste_des_questions', () => {
+      const contexte = contexteDe();
+      const attendue = composee(contexte);
+      rendreDansUnCoursVivant(<Examen />, contexte);
+      demarrer();
+      repondre(attendue.questions[0], 'juste');
+      sauter();
+      // Le haut d'une question n'a plus de bouton « Abgeben » (U3-D5).
+      expect(screen.queryByRole('button', { name: t.examen_abgeben })).toBeNull();
+
+      versLaListe();
+
+      // Une ligne par question : son numéro, son énoncé, son état. Sautée ou pas encore vue, une
+      // question est « offen ».
+      expect(screen.getByRole('heading', { name: 'Alle Fragen' })).toBeTruthy();
+      expect(lignesDeLaListe()).toEqual(
+        attendue.questions.map((question, rang) => ({
+          numero: String(rang + 1),
+          enonce: enonceAttendu(question),
+          etat: rang === 0 ? 'beantwortet' : 'offen',
+        })),
+      );
+      // Le haut de la liste dit les réponses données ; la question n'est plus à l'écran.
+      expect(document.querySelector('.progressline')?.textContent).toBe('1 / 20 beantwortet');
+      expect(document.querySelector('.card')).toBeNull();
+      // Rien n'est encore remis.
+      expect(confirmation()).toBe(sansReponse(19));
+      expect(contexte.enregistrerExamen).not.toHaveBeenCalled();
+      expect(note()).toBe('');
+    });
+
+    it('abgeben_est_le_dernier_bouton_de_la_liste_et_rend', () => {
       const contexte = contexteDe();
       rendreDansUnCoursVivant(<Examen />, contexte);
       demarrer();
       sauter();
+      versLaListe();
 
-      cliquer(t.examen_abgeben);
-
-      // La confirmation remplace le bouton ; rien n'est encore remis.
-      expect(confirmation()).toBe(sansReponse(20));
-      const cadre = document.querySelector('.confirm') as HTMLElement;
-      // Son bouton pour continuer a son mot, qui n'est pas celui de la question suivante (U2-D25).
+      // Vingt lignes, puis « Abgeben », seul bouton du cadre : plus de second bouton (U3-D5).
+      const boutons = screen.getAllByRole('button');
       expect(
-        within(cadre)
-          .getAllByRole('button')
-          .map((bouton) => bouton.textContent),
-      ).toEqual(['Abgeben', 'Prüfung fortsetzen']);
-      expect(t.examen_weiter_beantworten).not.toBe(t.suivante);
-      expect(contexte.enregistrerExamen).not.toHaveBeenCalled();
-      expect(note()).toBe('');
+        boutons.map((bouton) => bouton.getAttribute('aria-label') ?? bouton.textContent),
+      ).toEqual([...Array.from({ length: 20 }, (_, rang) => `Frage ${rang + 1}`), 'Abgeben']);
+      const cadre = document.querySelector('.confirm') as HTMLElement;
+      expect(within(cadre).getAllByRole('button')).toEqual([boutons[20]]);
+      expect(screen.queryByRole('button', { name: t.examen_weiter_beantworten })).toBeNull();
 
-      // « Prüfung fortsetzen » revient à l'examen, à la même question.
-      cliquer(t.examen_weiter_beantworten);
-      expect(confirmation()).toBeNull();
-      expect(progression()).toBe('Frage 2 / 20 · 0 beantwortet');
-      expect(contexte.enregistrerExamen).not.toHaveBeenCalled();
-
-      // « Abgeben » de la confirmation remet l'examen.
-      cliquer(t.examen_abgeben);
       cliquer(t.examen_abgeben);
       expect(contexte.enregistrerExamen).toHaveBeenCalledTimes(1);
       expect(note()).not.toBe('');
+    });
+
+    it('toucher_une_ligne_rend_sa_question_et_sa_reponse', () => {
+      const contexte = contexteDe();
+      const attendue = composee(contexte);
+      const rang = attendue.questions.findIndex((question) => question.options !== undefined);
+      const defiler = vi.fn();
+      vi.stubGlobal('scrollTo', defiler);
+      rendreDansUnCoursVivant(<Examen />, contexte);
+      demarrer();
+      for (let i = 0; i < rang; i++) sauter();
+      repondre(attendue.questions[rang], 'juste');
+      sauter();
+      versLaListe();
+      defiler.mockClear();
+
+      cliquer(`Frage ${rang + 1}`);
+
+      // La question de la ligne, sa réponse choisie, la page en haut ; la liste est refermée.
+      expect(progression()).toBe(`Frage ${rang + 1} / 20`);
+      expect(enonce()).toBe(enonceAttendu(attendue.questions[rang]));
+      const choisie = reponseDe(attendue.questions[rang], 'juste') as number;
+      expect(boutonsDOptions().map((bouton) => bouton.getAttribute('aria-pressed'))).toEqual(
+        boutonsDOptions().map((_, i) => String(i === choisie)),
+      );
+      expect(document.querySelector('.questions-d-examen')).toBeNull();
+      expect(defiler).toHaveBeenCalledWith(0, 0);
+      vi.unstubAllGlobals();
+    });
+
+    it('zur_abgabe_a_la_derniere_question_ouvre_la_liste', () => {
+      const contexte = contexteDe();
+      rendreDansUnCoursVivant(<Examen />, contexte);
+      demarrer();
+      for (let i = 0; i < 19; i++) sauter();
+      expect(lignesDeLaListe()).toEqual([]);
+
+      cliquer(t.examen_zur_abgabe);
+
+      expect(lignesDeLaListe()).toHaveLength(20);
+    });
+
+    it('un_chiffre_tape_sur_la_liste_ne_repond_a_rien', () => {
+      const contexte = contexteDe();
+      const attendue = composee(contexte);
+      // La question affichée a des propositions : sur elle, le chiffre répondrait.
+      const rang = attendue.questions.findIndex((question) => question.options !== undefined);
+      rendreDansUnCoursVivant(<Examen />, contexte);
+      demarrer();
+      for (let i = 0; i < rang; i++) sauter();
+      versLaListe();
+
+      fireEvent.keyDown(document, { key: '1' });
+
+      expect(lignesDeLaListe().map(({ etat }) => etat)).toEqual(
+        attendue.questions.map(() => 'offen'),
+      );
+      expect(document.querySelector('.progressline')?.textContent).toBe('0 / 20 beantwortet');
+    });
+
+    it('la_liste_garde_le_minuteur_dont_l_echeance_rend_l_examen', () => {
+      vi.useFakeTimers(DEPART);
+      const contexte = contexteDe();
+      rendreDansUnCoursVivant(<Examen />, contexte);
+      demarrer();
+      sauter();
+      versLaListe();
+      expect(minuteur()?.textContent).toBe('15:00');
+      expect(contexte.enregistrerExamen).not.toHaveBeenCalled();
+
+      avancer(15 * 60_000);
+
+      expect(contexte.enregistrerExamen).toHaveBeenCalledTimes(1);
+      expect(note()).toBe('1.0');
+    });
+
+    it('en_francais_la_liste_dit_ses_etats_et_son_titre', () => {
+      const cours = { ...coursServiDeTest(), langue: 'fr' };
+      const contexte = contexteDe({ cours });
+      const attendue = composee(contexte);
+      rendreDansUnCoursVivant(<Examen />, contexte);
+      fireEvent.click(screen.getByRole('button', { name: contexte.t.examen_starten }));
+      const premiere = reponseDe(attendue.questions[0], 'juste');
+      if (typeof premiere === 'number') fireEvent.click(boutonsDOptions()[premiere]);
+      else saisir(premiere as string);
+      expect(progression()).toBe('Question 2 / 20');
+
+      versLaListe();
+
+      expect(screen.getByRole('heading', { name: 'Toutes les questions' })).toBeTruthy();
+      expect(lignesDeLaListe().map(({ etat }) => etat)).toEqual([
+        'répondue',
+        ...Array.from({ length: 19 }, () => 'à faire'),
+      ]);
+      expect(document.querySelector('.progressline')?.textContent).toBe('répondues : 1 / 20');
+      expect(screen.getByRole('button', { name: 'Question 3' })).toBeTruthy();
     });
 
     it('la_derniere_question_demande_la_confirmation', () => {
@@ -1208,10 +1366,11 @@ describe('Examen', () => {
       repondre(attendue.questions[0], 'juste');
       repondre(attendue.questions[1], 'fausse');
       sauter();
+      expect(progression()).toBe('Frage 4 / 20');
 
-      cliquer(t.examen_abgeben);
+      versLaListe();
 
-      expect(progression()).toBe('Frage 4 / 20 · 2 beantwortet');
+      expect(document.querySelector('.progressline')?.textContent).toBe('2 / 20 beantwortet');
       expect(confirmation()).toBe(sansReponse(18));
     });
 
@@ -1223,19 +1382,24 @@ describe('Examen', () => {
       demarrer();
       for (let rang = 0; rang < 8; rang++) repondre(attendue.questions[rang], 'juste');
       for (let i = 0; i < 6; i++) zurueck();
-      expect(progression()).toBe('Frage 3 / 20 · 8 beantwortet');
+      expect(progression()).toBe('Frage 3 / 20');
 
-      cliquer(t.examen_abgeben);
+      versLaListe();
       expect(confirmation()).toBe(sansReponse(12));
 
-      // Une réponse redonnée pendant la confirmation la laisse ouverte, et ne change pas le compte.
+      // Une réponse redonnée depuis la liste ne change pas le compte.
+      cliquer('Frage 3');
       repondre(attendue.questions[2], 'fausse');
-      expect(progression()).toBe('Frage 4 / 20 · 8 beantwortet');
+      expect(progression()).toBe('Frage 4 / 20');
+      versLaListe();
       expect(confirmation()).toBe(sansReponse(12));
 
-      // Une question de plus a sa réponse : la confirmation, restée ouverte, le compte.
+      // Une question de plus a sa réponse : la liste le compte.
+      cliquer('Frage 4');
       for (let rang = 3; rang < 9; rang++) repondre(attendue.questions[rang], 'juste');
-      expect(progression()).toBe('Frage 10 / 20 · 9 beantwortet');
+      expect(progression()).toBe('Frage 10 / 20');
+      versLaListe();
+      expect(document.querySelector('.progressline')?.textContent).toBe('9 / 20 beantwortet');
       expect(confirmation()).toBe(sansReponse(11));
     });
 
@@ -1261,11 +1425,18 @@ describe('Examen', () => {
 
       rendreDansUnCoursVivant(<Examen />, contexte);
 
-      expect(progression()).toBe('Frage 11 / 20 · 3 beantwortet');
+      // Gardé sur sa liste, il y revient : ses états, son compte, sa phrase.
+      expect(lignesDeLaListe().map(({ etat }) => etat)).toEqual(
+        reponses.map((reponse) => (reponse === undefined ? 'offen' : 'beantwortet')),
+      );
+      expect(document.querySelector('.progressline')?.textContent).toBe('3 / 20 beantwortet');
       expect(confirmation()).toBe(sansReponse(17));
+      // Une ligne rend sa question, pas celle où le passage en était.
+      cliquer('Frage 5');
+      expect(progression()).toBe('Frage 5 / 20');
     });
 
-    it('en_francais_la_confirmation_compte_et_son_bouton_a_son_mot', () => {
+    it('en_francais_la_liste_compte_ce_qui_manque', () => {
       const cours = { ...coursServiDeTest(), langue: 'fr' };
       const contexte = contexteDe({ cours });
       const attendue = composee(contexte);
@@ -1297,8 +1468,7 @@ describe('Examen', () => {
         within(cadre)
           .getAllByRole('button')
           .map((bouton) => bouton.textContent),
-      ).toEqual(['Rendre', 'Continuer l’examen']);
-      expect(contexte.t.examen_weiter_beantworten).not.toBe(contexte.t.suivante);
+      ).toEqual(['Rendre']);
     });
 
     it('une_faute_se_signale_sous_l_identifiant_de_sa_carte', async () => {
@@ -1602,7 +1772,7 @@ describe('Examen', () => {
       expect(minuteur()).toBeNull();
       avancer(3 * 3600_000);
 
-      expect(progression()).toBe('Frage 1 / 20 · 0 beantwortet');
+      expect(progression()).toBe('Frage 1 / 20');
       expect(contexte.enregistrerExamen).not.toHaveBeenCalled();
     });
 
@@ -1629,7 +1799,8 @@ describe('Examen', () => {
       avancer(5 * 60_000);
       fireEvent.click(screen.getByTestId('retour'));
 
-      expect(progression()).toBe('Frage 3 / 20 · 1 beantwortet');
+      expect(progression()).toBe('Frage 3 / 20');
+      expect(repondues()).toBe('1 / 20 beantwortet');
       expect(enonce()).toBe(enonceAvant);
       expect(minuteur()?.textContent).toBe('9:00');
       expect(contexte.enregistrerExamen).not.toHaveBeenCalled();
@@ -1940,7 +2111,7 @@ describe('Examen', () => {
       expect(note()).toBe('');
       // Une autre épreuve repart de zéro.
       demarrer();
-      expect(progression()).toBe('Frage 1 / 20 · 0 beantwortet');
+      expect(progression()).toBe('Frage 1 / 20');
       expect(minuteur()?.textContent).toBe('15:00');
     });
 

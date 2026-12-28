@@ -197,11 +197,13 @@ export const NOUVEAUTES: readonly Nouveaute[] = [
         'Bei Begriffen, die du sicher kennst, fragt «Heute» in einigen Kursen mehr als die Definition.',
         'Das ist ein Fall, eine Erklärung oder eine neue Situation. Bei längeren Antworten hakst du ab, was du gewusst hast.',
         'Am Ende der Runde siehst du, wie viele Begriffe eine Stufe gestiegen sind.',
+        'Eine Prüfung gibst du neu aus der Liste aller Fragen ab: Sie zeigt, welche noch offen sind, und ein Tipp auf eine Zeile bringt dich zu ihrer Frage zurück. Die Liste öffnet sich nach der letzten Frage, oder wenn du oben auf die Nummer der Frage tippst.',
       ],
       fr: [
         'Dans certains cours, « Aujourd’hui » demande plus que la définition des notions que tu connais bien.',
         'C’est un cas à trancher, une explication ou une situation neuve. Pour les réponses longues, tu coches ce que tu avais dit.',
         'À la fin de la séance, tu vois combien de notions sont montées d’un cran.',
+        'Un examen blanc se rend maintenant depuis la liste de toutes ses questions : elle dit lesquelles restent sans réponse, et toucher une ligne te ramène à sa question. La liste s’ouvre après la dernière question, ou quand tu touches le numéro de la question, en haut.',
       ],
     },
   },

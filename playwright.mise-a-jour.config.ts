@@ -28,8 +28,10 @@ import { ORIGINE } from './e2e/mise-a-jour/aide-versions.js';
 // (`e2e/mise-a-jour/compte-neuf.ts`) : 360 × 640 en allemand, puis 320 × 568 en allemand et en
 // français. Ce sont `apercu-d-un-grand-cours`, `barre-de-reponse`,
 // `bord-de-la-barre-d-onglets`, `champs-sans-correction`, `cibles-de-44-px`,
-// `confirmation-d-examen`, `invitation-a-installer`, `noms-de-l-encart`, `question-qui-se-place`,
-// `reperes-lisibles`, `schema-dans-l-ecran`, `suite-de-seance` et `textes-lisibles`.
+// `invitation-a-installer`, `noms-de-l-encart`, `question-qui-se-place`, `reperes-lisibles`,
+// `schema-dans-l-ecran`, `suite-de-seance` et `textes-lisibles`.
+// Celui du lot U3 mesure de même, sur les trois écrans : `liste-des-questions-d-examen`, né de
+// `confirmation-d-examen` du lot U2.
 export default defineConfig({
   testDir: './e2e/mise-a-jour',
   workers: 1,

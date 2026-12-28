@@ -1124,7 +1124,7 @@ describe('EcranCours', () => {
     const { unmount } = afficher('examen');
     fireEvent.click(await screen.findByRole('button', { name: t.examen_starten }));
     fireEvent.click(screen.getByRole('button', { name: t.examen_ueberspringen }));
-    const ligne = document.querySelector('.progressline')?.textContent;
+    const ligne = document.querySelector('.avancement')?.textContent;
     const enonce = document.querySelector('.card .front')?.textContent;
     expect(ligne).toContain('2');
 
@@ -1132,11 +1132,12 @@ describe('EcranCours', () => {
     unmount();
     const suite = afficher('examen');
     await screen.findByRole('button', { name: t.examen_ueberspringen });
-    expect(document.querySelector('.progressline')?.textContent).toBe(ligne);
+    expect(document.querySelector('.avancement')?.textContent).toBe(ligne);
     expect(document.querySelector('.card .front')?.textContent).toBe(enonce);
     expect(seanceEnCours()).toBe('retenue');
 
-    fireEvent.click(screen.getByRole('button', { name: t.examen_abgeben }));
+    // L'examen se rend de la liste des questions, que l'avancement ouvre (U3-D5).
+    fireEvent.click(document.querySelector('.avancement') as HTMLButtonElement);
     fireEvent.click(screen.getByRole('button', { name: t.examen_abgeben }));
     const examens = async () =>
       (await evenementsDuCours(page.base as BaseLocale, ALICE, ID)).filter(
@@ -1164,7 +1165,8 @@ describe('EcranCours', () => {
     // Le stockage de l'appareil refuse : la remise n'entre pas au journal.
     const base = page.base;
     page.base = undefined;
-    fireEvent.click(screen.getByRole('button', { name: t.examen_abgeben }));
+    // L'examen se rend de la liste des questions, que l'avancement ouvre (U3-D5).
+    fireEvent.click(document.querySelector('.avancement') as HTMLButtonElement);
     fireEvent.click(screen.getByRole('button', { name: t.examen_abgeben }));
     expect(await screen.findByRole('button', { name: t.examen_neue })).toBeTruthy();
     await screen.findByText(t.erreur_enregistrement);

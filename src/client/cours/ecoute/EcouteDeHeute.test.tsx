@@ -14,6 +14,7 @@ import { contexteDeTest, rendreDansLeCours, reponseDeTest } from '../contexte-co
 import type { ContexteCours } from '../contexte-cours.js';
 import { Heute } from '../onglets/Heute.js';
 import { TEXTES_COURS } from '../textes-cours.js';
+import { lecturePlacee } from './lecture.fixture.js';
 
 /* L'écoute dans « Heute » (lot E1). Données factices, écrites à la main (invariant 7). */
 
@@ -84,19 +85,9 @@ async function ecouter(ctx: ContexteCours) {
   presser('5 Minuten');
   await screen.findByText(t.ecoute_offline);
   const audio = rendu.container.querySelector('audio') as HTMLAudioElement;
-  let position = 0;
-  Object.defineProperty(audio, 'currentTime', {
-    get: () => position,
-    set: (valeur) => {
-      position = valeur;
-    },
-  });
+  const lecture = lecturePlacee(audio);
   fireEvent(audio, new Event('playing'));
-  const aller = (valeur: number) => {
-    position = valeur;
-    fireEvent(audio, new Event('timeupdate'));
-  };
-  return { ...rendu, audio, aller, position: () => position };
+  return { ...rendu, audio, ...lecture };
 }
 
 it('l_ecoute_n_est_offerte_qu_avec_des_sons_et_une_carte_vue', () => {

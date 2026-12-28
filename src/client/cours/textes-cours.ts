@@ -71,6 +71,8 @@ const de = {
   voix_quelle: 'Spracherkennung: FastConformer von NVIDIA,',
   voix_mikrofon: 'Ohne Mikrofon geht es nicht. Erlaube es im Browser, oder höre die Karten nur an.',
   voix_start: 'Die Spracherkennung startet nicht. Höre die Karten ohne sie an.',
+  voix_tasten:
+    'Du musst nichts drücken: Nach der Antwort zählt, was die App verstanden hat. Mit «weiter» (gewusst) und «zurück» (nicht gewusst) korrigierst du sie, auch auf dem Sperrbildschirm und am Kopfhörer. Unsichere und lange Antworten zählen nur, wenn du drückst.',
   voix_parle: 'Jetzt sprechen …',
   voix_juge: 'Einen Moment …',
   voix_juste: 'Verstanden: richtig. Stimmt das nicht? Tippe auf «Nicht gewusst».',
@@ -659,6 +661,8 @@ const fr: Record<CleTexteCours, string> = {
   voix_mikrofon:
     'Il faut le micro. Autorise-le dans le navigateur, ou écoute simplement les cartes.',
   voix_start: 'La reconnaissance vocale ne démarre pas. Écoute les cartes sans elle.',
+  voix_tasten:
+    'Tu n’as rien à toucher : après la réponse, c’est ce que l’application a compris qui compte. « Suivant » (su) et « précédent » (pas su) la corrigent, aussi sur l’écran verrouillé et sur un casque. Une réponse incertaine ou longue ne compte que si tu appuies.',
   voix_parle: 'Parle…',
   voix_juge: 'Un instant…',
   voix_juste: 'Compris : juste. Ce n’est pas ça ? Touche « Pas su ».',

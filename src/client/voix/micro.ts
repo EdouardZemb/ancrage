@@ -5,6 +5,9 @@
  */
 import { FREQUENCE } from '../../domaine/voix/spectre.js';
 
+/** Généreux pour une voix : une compression forte coûterait des consonnes au jugement. */
+const DEBIT = 128_000;
+
 /** Une réponse en cours d'enregistrement. */
 export interface Prise {
   /** Arrête d'enregistrer et rend le son, à la fréquence du modèle. */
@@ -34,7 +37,7 @@ export async function ouvrirLeMicro(): Promise<Micro> {
   });
   return {
     enregistrer() {
-      const enregistreur = new MediaRecorder(flux);
+      const enregistreur = new MediaRecorder(flux, { audioBitsPerSecond: DEBIT });
       const morceaux: Blob[] = [];
       const fini = new Promise<void>((resoudre, rejeter) => {
         enregistreur.ondataavailable = ({ data }) => morceaux.push(data);

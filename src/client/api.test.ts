@@ -8,6 +8,7 @@ import {
   envoyerJournal,
   lireCours,
   lireJournal,
+  lireLaVoix,
   lireMoi,
   lireSon,
   listerCours,
@@ -505,6 +506,15 @@ describe('cours et journal', () => {
     expect(
       await lireJournal('cs000001', 0, 'p-alice', autre.recuperer).catch((e) => e),
     ).toMatchObject({ statut: 409, code: 'autre_personne' });
+  });
+
+  it('un_serveur_sans_modele_de_la_voix_n_est_pas_une_erreur', async () => {
+    const description = { taille: 3, empreinte: 'e1', jetons: 'a 0' };
+    expect(await lireLaVoix(faux(() => json(description, 200)).recuperer)).toEqual(description);
+    const absent = faux(() => json({ erreur: 'introuvable' }, 404));
+    expect(await lireLaVoix(absent.recuperer)).toBeUndefined();
+    const expire = faux(() => json({ erreur: 'non_connecte' }, 401));
+    await expect(lireLaVoix(expire.recuperer)).rejects.toMatchObject({ code: 'non_connecte' });
   });
 
   it('les_routes_du_journal_traduisent_les_erreurs_du_serveur', async () => {

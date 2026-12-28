@@ -108,7 +108,7 @@ export function ChoixDeLaVoix(props: { voulue: boolean; vouloir(voulue: boolean)
             />
             {t.voix_an}
           </label>
-          <button type="button" class="small-btn" onClick={() => void effacer(etat.modele)}>
+          <button type="button" class="ghost" onClick={() => void effacer(etat.modele)}>
             {formater(t.voix_loeschen, { n: enMegaoctets(etat.modele) })}
           </button>
         </div>

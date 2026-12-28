@@ -404,7 +404,7 @@ function Lecture(props: {
         onSeeked={(e) => suivre(e.currentTarget.currentTime)}
       />
       <p role="status">{t.ecoute_offline}</p>
-      <p class="muted">{t.ecoute_tasten}</p>
+      <p class="muted">{oreille === undefined ? t.ecoute_tasten : t.voix_tasten}</p>
     </section>
   );
 }

@@ -23,6 +23,13 @@ export interface ContexteApp {
    */
   moi: Moi | undefined;
   /**
+   * L'appareil n'a pas de réseau (U5-D5) : la session a été lue sans lui, ou le navigateur dit
+   * l'avoir perdu. Le bandeau le dit ; un écran qui veut le serveur éteint alors ses gestes.
+   */
+  horsLigne: boolean;
+  /** La session a pris fin, et la personne connue de l'appareil continue (décision 14). */
+  sessionExpiree: boolean;
+  /**
    * Après une connexion : relit `GET /api/moi` et réserve l'appareil à la personne
    * (`adopterPersonne`) ; rend la personne, ou `undefined` sans session.
    */
@@ -133,4 +140,23 @@ export function useChargement<T>(charger: () => Promise<T>, libelles?: Libelles)
   }, [recharger]);
 
   return { donnees, erreur, recharger };
+}
+
+/**
+ * Relance un chargement resté en échec quand le réseau revient (U5-D5) : hors ligne, l'écran ne
+ * propose pas de réessayer, il reprend seul.
+ */
+export function useRelanceAuRetour(chargement: {
+  erreur: string | undefined;
+  recharger(): unknown;
+}): void {
+  const { horsLigne } = useApp();
+  const courant = useDernier(chargement);
+  const avant = useRef(horsLigne);
+  useEffect(() => {
+    if (avant.current && !horsLigne && courant.current.erreur !== undefined) {
+      void courant.current.recharger();
+    }
+    avant.current = horsLigne;
+  }, [horsLigne, courant]);
 }

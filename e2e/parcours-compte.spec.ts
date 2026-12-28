@@ -890,6 +890,8 @@ parcours('invitation_passkey_reconnexion_et_lien_de_secours', async ({ telephone
       // Playwright coupe le réseau de la page et de son service worker (Chromium).
       await page.context().setOffline(true);
       expect(await page.evaluate(essayerLaSante)).toBe('injoignable');
+      // Le bandeau vient sans rechargement : le navigateur dit que le réseau est parti (U5-D5).
+      await expect(page.getByTestId('bandeau-session')).toHaveText(de.session_hors_ligne);
 
       // Sans réseau, l'application vient du précache, le cours et le journal d'IndexedDB.
       const rechargee = await page.reload();
@@ -902,6 +904,16 @@ parcours('invitation_passkey_reconnexion_et_lien_de_secours', async ({ telephone
       await deuxReponsesEnAttente(page);
       // Sur un onglet sans question aussi, ce qui attend reste écrit, et se voit.
       await ouvrirOnglet(page, 'apercu');
+      await etatEnAttenteVisible(page, formater(deCours.synchro_en_attente, { n: 2 }));
+
+      // Hors ligne, le compte le dit une fois, sans alerte, et éteint ce qui veut le serveur ; la
+      // déconnexion reste à portée (U5-D5). Les deux réponses attendent toujours au retour.
+      await page.getByRole('link', { name: de.compte_lien }).click();
+      await expect(page.getByText(de.seulement_en_ligne)).toHaveCount(1);
+      await expect(page.getByRole('alert')).toHaveCount(0);
+      await expect(page.getByRole('button', { name: de.enregistrer })).toBeDisabled();
+      await expect(page.getByRole('button', { name: de.deconnexion })).toBeEnabled();
+      await page.goBack();
       await etatEnAttenteVisible(page, formater(deCours.synchro_en_attente, { n: 2 }));
     }
   });

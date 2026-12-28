@@ -64,7 +64,7 @@ type EtatDeconnexion = ReturnType<typeof useDeconnexion>;
 export function SectionDeconnexion(props: { moi: Moi; etat: EtatDeconnexion; occupe: boolean }) {
   const { moi, occupe } = props;
   const { action, enAttente, setEnAttente } = props.etat;
-  const { t, fermerSession } = useApp();
+  const { t, fermerSession, horsLigne } = useApp();
   const abandon = enAttente === undefined ? undefined : textesDAbandon(t, enAttente);
 
   const seDeconnecter = (abandonner: boolean) => {
@@ -97,7 +97,15 @@ export function SectionDeconnexion(props: { moi: Moi; etat: EtatDeconnexion; occ
       >
         {t.deconnexion}
       </button>
-      <MessageErreur message={action.erreur} />
+      {/* Hors ligne, l'échec du réseau se dit calmement, sans mettre le serveur en cause (U5-D5) ;
+          les réponses qui attendent gardent leur message et leur bouton. */}
+      {horsLigne && action.erreur === t.erreur_reseau ? (
+        <p class="muted" role="status">
+          {t.deconnexion_hors_ligne}
+        </p>
+      ) : (
+        <MessageErreur message={action.erreur} />
+      )}
       {abandon !== undefined && (
         <BoutonConfirme
           libelle={abandon.libelle}

@@ -2,12 +2,14 @@ import { useState } from 'preact/hooks';
 import { annulerLienDeConnexion, appeler, creerLienDeConnexion, lireAppareils } from '../api.js';
 import {
   BoutonConfirme,
+  EchecDeChargement,
   formaterDate,
   LienAPartager,
   LienInterne,
   MessageErreur,
+  SeulementEnLigne,
 } from '../composants.js';
-import { useAgir, useApp, useChargement } from '../contexte.js';
+import { useAgir, useApp, useChargement, useRelanceAuRetour } from '../contexte.js';
 import { formater } from '../cours/textes-cours.js';
 import { signalerClesAcceptees } from '../passkeys-signal.js';
 import { DetailAppareil, DetailPasskey, nomAppareil } from './detail-appareil.js';
@@ -35,7 +37,7 @@ import { DetailAppareil, DetailPasskey, nomAppareil } from './detail-appareil.js
  * signalée au téléphone.
  */
 export function Appareils() {
-  const { t, langue, moi } = useApp();
+  const { t, langue, moi, horsLigne } = useApp();
   const appareils = useChargement(async () => {
     const lus = await lireAppareils(moi?.id);
     // Seulement après une lecture réussie (un refus ou une panne ne signale rien), d'un serveur qui
@@ -48,8 +50,11 @@ export function Appareils() {
     }
     return lus;
   });
+  useRelanceAuRetour(appareils);
   const action = useAgir(appareils.recharger);
   const { agir } = action;
+  // Hors ligne, aucun geste de l'écran ne peut réussir (U5-D5).
+  const eteint = action.occupe || horsLigne;
   const [lien, setLien] = useState<string | undefined>();
 
   const deconnecter = (id: string) =>
@@ -81,12 +86,9 @@ export function Appareils() {
         <LienInterne vers="/">{t.retour_accueil}</LienInterne>
       </p>
       <h2>{t.appareils_titre}</h2>
-      <MessageErreur message={appareils.erreur ?? action.erreur} />
-      {appareils.erreur !== undefined && (
-        <button type="button" class="secondaire" onClick={() => appareils.recharger()}>
-          {t.reessayer}
-        </button>
-      )}
+      <SeulementEnLigne />
+      <EchecDeChargement message={appareils.erreur} reessayer={() => appareils.recharger()} />
+      {appareils.erreur === undefined && !horsLigne && <MessageErreur message={action.erreur} />}
       {donnees === undefined && appareils.erreur === undefined && <p>{t.chargement}</p>}
 
       {donnees !== undefined && (
@@ -112,7 +114,7 @@ export function Appareils() {
                     <button
                       type="button"
                       class="secondaire"
-                      disabled={action.occupe}
+                      disabled={eteint}
                       aria-label={`${t.deconnecter} : ${nomAppareil(session.appareil, t.appareil_autre)}, ${formaterDate(session.utiliseLe, langue)}`}
                       onClick={() => deconnecter(session.id)}
                     >
@@ -145,7 +147,7 @@ export function Appareils() {
                     libelle={t.supprimer}
                     confirmer={t.confirmer}
                     description={`${t.supprimer} : ${t.passkeys_titre}, ${nomAppareil(passkey.appareil, t.appareil_autre)}, ${formaterDate(passkey.creeLe, langue)}`}
-                    disabled={action.occupe}
+                    disabled={eteint}
                     onConfirme={() => supprimer(passkey.id)}
                   />
                 </li>
@@ -161,17 +163,12 @@ export function Appareils() {
                 <p class="detail">
                   {formater(t.lien_actif, { date: formaterDate(lienActif.expireLe, langue) })}
                 </p>
-                <button
-                  type="button"
-                  class="secondaire"
-                  disabled={action.occupe}
-                  onClick={annulerLien}
-                >
+                <button type="button" class="secondaire" disabled={eteint} onClick={annulerLien}>
                   {t.lien_annuler}
                 </button>
               </>
             )}
-            <button type="button" class="secondaire" disabled={action.occupe} onClick={creerLien}>
+            <button type="button" class="secondaire" disabled={eteint} onClick={creerLien}>
               {t.lien_autre_appareil}
             </button>
             <p class="detail">{t.lien_remplace}</p>

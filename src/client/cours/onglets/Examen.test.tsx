@@ -1510,30 +1510,6 @@ describe('Examen', () => {
       expect(history.state).toEqual({ etape: true });
     });
 
-    it('les_reponses_sont_sourdes_400_ms_a_l_ouverture_et_a_la_reprise', () => {
-      vi.useFakeTimers(DEPART);
-      rendreDansUnCoursVivant(<Examen />, contexteDe());
-      const sourd = () =>
-        (document.querySelector('.examen-ouvert') as HTMLElement | null)?.dataset.sourde;
-
-      demarrer();
-      expect(sourd()).toBe('');
-      avancer(399);
-      expect(sourd()).toBe('');
-      avancer(1);
-      expect(sourd()).toBeUndefined();
-      // D'une question à l'autre, et vers la liste, rien ne redevient sourd.
-      sauter();
-      versLaListe();
-      expect(sourd()).toBeUndefined();
-
-      quitter();
-      reprendre();
-      expect(sourd()).toBe('');
-      avancer(400);
-      expect(sourd()).toBeUndefined();
-    });
-
     it('un_examen_quitte_reste_une_seance_retenue_sous_les_memes_cles', () => {
       const memoire = new Map<string, unknown>();
       const predicats: PredicatsDeSeance = new Map();

@@ -1398,11 +1398,12 @@ body.sans-rien-autour .retour-cours {
 }
 
 /*
- * À la sortie, ce qui reparaît là où était le bouton pour quitter n'écoute pas le doigt, le temps
- * de la marque `data-retour-sourd` (U3-D3) : un second toucher ne mène pas hors du cours.
+ * Un écran sans rien autour qui s'ouvre ou se quitte, une étape de fiche qui s'ouvre : ce qui paraît
+ * sous le doigt ne l'écoute pas, le temps de la marque `data-cours-sourd` (U3-D3). Un second toucher
+ * ne répond à rien, n'ouvre pas une autre ligne et ne mène pas hors du cours.
  */
-body[data-retour-sourd] .retour-cours,
-body[data-retour-sourd] .top {
+body[data-cours-sourd] .retour-cours,
+body[data-cours-sourd] .cours {
   pointer-events: none;
 }
 
@@ -1424,10 +1425,8 @@ body[data-retour-sourd] .top {
   font-size: 1.1rem;
 }
 
-/* Un examen que l'on vient d'ouvrir n'écoute pas le doigt, le temps d'un second toucher (U3-D3) ; les
-   notions que propose la fin d'une séance non plus, ni tout cet écran au retour de l'une d'elles
-   (N4-D9). */
-.examen-ouvert[data-sourde],
+/* Les notions que propose la fin d'une séance n'écoutent pas le doigt, le temps d'un second toucher,
+   ni tout cet écran au retour de l'une d'elles (N4-D9). */
 .voisines[data-sourde],
 section[data-sourde] {
   pointer-events: none;

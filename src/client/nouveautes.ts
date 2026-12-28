@@ -220,7 +220,7 @@ export const NOUVEAUTES: readonly Nouveaute[] = [
         'Eine falsche Adresse sagt jetzt, dass es sie nicht gibt, und zeigt die nächstliegende Seite.',
         'Die Datenschutzseite beginnt mit ihrem Inhalt und führt mit einem Tippen zurück.',
         'Vor dem Abgeben einer Probeprüfung siehst du alle Fragen in einer Liste, beantwortet oder offen: Tippe eine an, um zu ihr zurückzukehren.',
-        'Während einer Probeprüfung und auf einem Arbeitsblatt siehst du nur noch die Frage, ohne Reiter. Oben stehen in einer Zeile der Pfeil zum Verlassen, der Stand und, in einer Prüfung mit Zeitlimit, die Zeit. Deine Antworten bleiben erhalten: «Prüfung fortsetzen» oder die Zeile des Arbeitsblatts bringt dich zurück. Die Zeit einer Prüfung läuft dabei weiter.',
+        'Während einer Probeprüfung und auf einem Arbeitsblatt siehst du nur noch die Frage, ohne Reiter; auf dem Arbeitsblatt stehen die Schritte 1, 2, 3 … jetzt darunter. Oben stehen in einer Zeile der Pfeil zum Verlassen, der Stand und, in einer Prüfung mit Zeitlimit, die Zeit. Deine Antworten bleiben erhalten: «Prüfung fortsetzen» oder die Zeile des Arbeitsblatts bringt dich zurück. Die Zeit einer Prüfung läuft dabei weiter.',
         'In einem Kurs ohne Programm schlägt dir das Ende einer Runde neue Begriffe vor, die an einen Begriff anknüpfen, den du schon sicher kannst: Tippe einen an, um ihn gleich zu lernen.',
       ],
       fr: [
@@ -234,7 +234,7 @@ export const NOUVEAUTES: readonly Nouveaute[] = [
         'Une adresse fausse le dit maintenant, et montre la page la plus proche.',
         'La page de confidentialité commence par son sommaire, et ramène d’un toucher à l’écran d’avant.',
         'Avant de rendre un examen blanc, tu vois toutes ses questions dans une liste, répondues ou à faire : touche une ligne pour y revenir.',
-        'Pendant un examen blanc et sur une fiche, tu ne vois plus que la question, sans les onglets. En haut, sur une ligne : la flèche pour quitter, l’avancement et, dans un examen à temps limité, le temps qui reste. Tes réponses sont gardées : « Continuer l’examen » ou la ligne de la fiche t’y ramène. Le temps d’un examen, lui, continue.',
+        'Pendant un examen blanc et sur une fiche, tu ne vois plus que la question, sans les onglets ; sur la fiche, les étapes 1, 2, 3… sont maintenant en dessous. En haut, sur une ligne : la flèche pour quitter, l’avancement et, dans un examen à temps limité, le temps qui reste. Tes réponses sont gardées : « Continuer l’examen » ou la ligne de la fiche t’y ramène. Le temps d’un examen, lui, continue.',
         'Dans un cours sans programme, la fin d’une séance te propose des notions nouvelles, liées à une notion que tu tiens déjà bien : touche l’une d’elles pour l’apprendre tout de suite.',
       ],
     },

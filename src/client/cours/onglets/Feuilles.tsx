@@ -62,7 +62,7 @@ import {
 import { correctionFermee, ficheARemplir } from '../../../domaine/feuilles/premier-passage.js';
 import type { SaisiesDeFiche } from '../../../domaine/feuilles/saisies.js';
 import { useEtapeDHistorique } from '../../etape-dhistorique.js';
-import { Avancement, focaliser, Ouvrir } from '../composants-cours.js';
+import { Avancement, assourdirLeCours, focaliser, Ouvrir } from '../composants-cours.js';
 import { useCours, useSansRienAutour } from '../contexte-cours.js';
 import { ErgebnisDeFeuille } from '../feuilles/ErgebnisDeFeuille.js';
 import {
@@ -243,8 +243,11 @@ export function Feuilles() {
     setVueQuittee(null);
     setDeroule(suivant);
   };
-  const commencer = (choisie: Feuille, mode: ModeDeDeroule) =>
+  const commencer = (choisie: Feuille, mode: ModeDeDeroule) => {
+    // « Fehler », depuis un écran de fin, change de déroulé sans que rien ne revienne autour.
+    assourdirLeCours();
     ouvrir(deroulement(choisie, mode, dernieres));
+  };
   /** Le déroulé quitté que l'onglet garde se rouvre à son étape, quel que soit son mode (U3-D7). */
   const reprendre = () => {
     if (deroule === null) return;

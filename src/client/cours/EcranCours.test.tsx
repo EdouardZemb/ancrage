@@ -1397,6 +1397,8 @@ describe('sans rien autour', () => {
     expect(screen.getByRole('tabpanel').getAttribute('aria-labelledby')).toBe('onglet-examen');
     expect(document.body.className).toBe('dans-un-cours');
     expect(defiler).not.toHaveBeenCalled();
+    // La marque d'un test d'avant, démonté depuis peu, est tombée.
+    await waitFor(() => expect(document.body.hasAttribute('data-cours-sourd')).toBe(false));
 
     fireEvent.click(commencer);
 
@@ -1406,6 +1408,9 @@ describe('sans rien autour', () => {
     expect(encart()).toBeNull();
     expect(screen.queryByRole('link')).toBeNull();
     expect(defiler).toHaveBeenCalledWith(0, 0);
+    // Le second toucher sur le bouton qui l'ouvre ne répond pas à sa question (U3-D3).
+    expect(document.body.hasAttribute('data-cours-sourd')).toBe(true);
+    await waitFor(() => expect(document.body.hasAttribute('data-cours-sourd')).toBe(false));
     // L'encart, pas rendu, compte pour fermé : un champ à taper y prend le focus (U3-D1). Seul
     // le premier rendu, d'avant que l'écran ait dit n'avoir rien autour, le voit encore ouvert.
     expect(encartsLus.length).toBeGreaterThan(1);
@@ -1428,7 +1433,7 @@ describe('sans rien autour', () => {
     // Tout revient, l'encart compris : il n'a pas été lu. Ce qui revient n'écoute pas le doigt
     // d'abord : un second toucher, là où était le bouton, n'emprunte pas le retour aux cours.
     await waitFor(() => expect(screen.getByRole('tablist')).toBeTruthy());
-    expect(document.body.hasAttribute('data-retour-sourd')).toBe(true);
+    expect(document.body.hasAttribute('data-cours-sourd')).toBe(true);
     expect(document.querySelector('header.top')).not.toBeNull();
     expect(encart()).not.toBeNull();
     expect(screen.getByRole('tab', { selected: true }).id).toBe('onglet-examen');
@@ -1436,7 +1441,7 @@ describe('sans rien autour', () => {
     expect(screen.getByRole('tabpanel').hasAttribute('aria-label')).toBe(false);
     expect(document.body.className).toBe('dans-un-cours');
     expect(screen.getByRole('button', { name: t.examen_weiter_beantworten })).toBeTruthy();
-    await waitFor(() => expect(document.body.hasAttribute('data-retour-sourd')).toBe(false));
+    await waitFor(() => expect(document.body.hasAttribute('data-cours-sourd')).toBe(false));
     vi.unstubAllGlobals();
   });
 
@@ -1454,11 +1459,16 @@ describe('sans rien autour', () => {
     expect(document.querySelector('header.top')).toBeNull();
     expect(document.body.className).toBe('dans-un-cours sans-rien-autour');
     expect(screen.getByRole('tabpanel').getAttribute('aria-label')).toBe(t.onglet_feuilles);
+    // Un second toucher sur la ligne ne répond pas à la question qui paraît, puis la fiche écoute.
+    expect(document.body.hasAttribute('data-cours-sourd')).toBe(true);
+    await waitFor(() => expect(document.body.hasAttribute('data-cours-sourd')).toBe(false));
     expect(screen.getByText('Schritt 1 von 8')).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: t.feuilles_verlassen }));
 
     await waitFor(() => expect(screen.getByRole('tablist')).toBeTruthy());
+    // Ni la liste : une autre ligne ouverte par ce toucher oublierait le déroulé gardé.
+    expect(document.body.hasAttribute('data-cours-sourd')).toBe(true);
     expect(document.querySelector('header.top')).not.toBeNull();
     expect(screen.getByRole('tab', { selected: true }).id).toBe('onglet-feuilles');
     expect(document.body.className).toBe('dans-un-cours');

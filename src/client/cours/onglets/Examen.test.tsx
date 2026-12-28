@@ -1611,10 +1611,16 @@ describe('Examen', () => {
       for (let i = 0; i < rang; i++) sauter();
       repondre(attendue.questions[rang], 'juste');
       sauter();
+      // Ni la liste qui paraît, avec « Abgeben », ni la question n'écoutent d'abord le doigt.
+      const oublierLaMarque = () => delete document.body.dataset.coursSourd;
+      oublierLaMarque();
       versLaListe();
+      expect(document.body.dataset.coursSourd).toBe('');
+      oublierLaMarque();
       defiler.mockClear();
 
       cliquer(`Frage ${rang + 1}`);
+      expect(document.body.dataset.coursSourd).toBe('');
 
       // La question de la ligne, sa réponse choisie, la page en haut ; la liste est refermée.
       expect(progression()).toBe(`Frage ${rang + 1} / 20`);

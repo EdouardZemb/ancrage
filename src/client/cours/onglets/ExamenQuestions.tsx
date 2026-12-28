@@ -10,7 +10,7 @@
  */
 import { useLayoutEffect } from 'preact/hooks';
 import type { Passage } from '../../../domaine/seances/examen-garde.js';
-import { Ouvrir } from '../composants-cours.js';
+import { assourdirLeCours, Ouvrir } from '../composants-cours.js';
 import { useCours } from '../contexte-cours.js';
 import { formater } from '../textes-cours.js';
 import { compteDesReponses, HautDExamen } from './ExamenHaut.js';
@@ -29,8 +29,12 @@ export function ListeDesQuestions(props: {
   // Ce qui manque part du nombre de questions : la liste des réponses est courte tant que la
   // dernière question n'est pas atteinte, et pleine après un rechargement (U2-D25).
   const sansReponse = compte.total - compte.n;
-  // La liste remplace une question que la page pouvait montrer défilée : son haut d'abord.
-  useLayoutEffect(() => window.scrollTo(0, 0), []);
+  // La liste remplace une question que la page pouvait montrer défilée : son haut d'abord. Un second
+  // toucher n'y rend pas l'examen, pas plus qu'il ne répond à la question qu'une ligne ouvre.
+  useLayoutEffect(() => {
+    window.scrollTo(0, 0);
+    assourdirLeCours();
+  }, []);
 
   return (
     <section>
@@ -55,6 +59,7 @@ export function ListeDesQuestions(props: {
                 changer({ ...passage, indice: rang, confirmer: false });
                 // La ligne touchée peut être au bas d'une liste défilée : la question, en haut.
                 window.scrollTo(0, 0);
+                assourdirLeCours();
               }}
             />
           </li>

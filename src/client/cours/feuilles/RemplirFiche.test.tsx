@@ -236,7 +236,11 @@ it('abgeben_demande_confirmation_fige_la_fiche_et_la_rouvre_en_lecture_seule', a
   await rangee('fb000001', 'Organ im Brustkorb');
   for (let i = 0; i < 8; i += 1) weiter();
 
+  // « Ja, abgeben » paraît à la place d'« Abgeben » : un second toucher ne rend pas la fiche.
+  const sourd = () => document.body.hasAttribute('data-cours-sourd');
+  await waitFor(() => expect(sourd()).toBe(false));
   fireEvent.click(screen.getByRole('button', { name: t.feuilles_abgeben }));
+  expect(sourd()).toBe(true);
   expect(screen.getByText(t.feuilles_abgeben_frage)).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: t.feuilles_abgeben_nein }));
   expect((await saisies()).rendue).toBe(false);

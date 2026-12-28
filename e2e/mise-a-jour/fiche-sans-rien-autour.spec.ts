@@ -202,6 +202,8 @@ pourChaqueEcran((compteNeuf, ecran) => {
     expect(await toucherPuisLire(reprendre), 'la fiche qui s’ouvre').toBe('none');
     await rienAutour(page);
     const quitter = page.getByRole('button', { name: t.feuilles_verlassen, exact: true });
+    // La marque de l'ouverture est tombée : celle qui se lit ensuite est de la sortie.
+    await expect(page.locator('body')).not.toHaveAttribute('data-cours-sourd', '');
     expect(await toucherPuisLire(quitter), 'la liste qui revient').toBe('none');
     await reprendre.click();
 

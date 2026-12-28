@@ -15,6 +15,7 @@ import {
   type JourActif,
   joursActifs,
   matinDuJour,
+  petitePortion,
   plafondDuJour,
   portionDuJour,
   secondesParElement,
@@ -45,9 +46,8 @@ export interface PortionDuCours {
 
 /**
  * Les jours actifs de la personne et la portion du jour (M20, M22), que « Heute » et « Fortschritt »
- * se partagent. Une petite journée est la même portion, au plafond d'une séance et sans carte gardée :
- * ses plus anciennes échéances (M22-D6). Qui la finit puis continue ne retrouve que le reste de la
- * portion.
+ * se partagent. Une petite journée est la même portion, au plafond d'une séance et sans carte gardée,
+ * dont les places vont aux révisions (`petitePortion`, M22-D6).
  *
  * Là où le lot M25 joue, dans un cours qui a un planning et une date d'examen (`gardeUnePart`), la
  * journée a une taille, que borne le temps choisi, et l'étape en cours y garde une part pour ses
@@ -87,10 +87,8 @@ export function usePortionDuCours(): PortionDuCours {
     const journal = { evenements, aujourdhui };
     const entiere = portionDuJour(matin, journal, journee.revisions, memoires);
     if (courte) {
-      const siennes =
-        entiere === undefined ? matin.dues : matin.dues.filter(({ id }) => entiere.has(id));
-      const petite = portionDuJour({ ...matin, dues: siennes }, journal, TAILLE_DE_SEANCE);
-      return { portion: petite ?? entiere, gardees: 0 };
+      const places = Math.min(TAILLE_DE_SEANCE, journee.revisions + journee.gardees);
+      return { portion: petitePortion(matin, places, entiere), gardees: 0 };
     }
     if (entiere === undefined || partage === undefined || journee.gardees === 0) {
       return { portion: entiere, gardees: 0 };

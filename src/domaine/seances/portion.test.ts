@@ -15,6 +15,7 @@ import { type EtatUnite, etatsDesUnites } from '../progression/etat.js';
 import type { CransDe } from '../progression/niveaux.js';
 import { type Memoires, memoiresDe, ordonnanceurDe } from '../progression/ordonnanceur.js';
 import { type Posable, posablesDuCours } from './heute.js';
+import { journeeDuMatin } from './journee.js';
 import { neuvesDuJour } from './neuves.js';
 import {
   capaciteDuJour,
@@ -24,6 +25,7 @@ import {
   joursActifs,
   matinDuJour,
   type PourPrevoir,
+  petitePortion,
   plafondDuJour,
   portionDuJour,
   prevision,
@@ -237,6 +239,32 @@ const SOLIDE = () => solide('solide', '2026-08-14');
 const FRAGILE = () => [reponse('fragile', '2026-10-09')];
 /** Sue trois fois puis manquée hier : la faute lui laisse près de trois jours de stabilité (0,4). */
 const MURE_MANQUEE = () => [...solide('mure', '2026-08-14'), reponse('mure', '2026-10-16', false)];
+
+it('petite_portion_les_plus_anciennes_de_la_portion_puis_celles_des_autres', () => {
+  const matin = {
+    dues: poses('a', 'b', 'c', 'd', 'e'),
+    etats: new Map([
+      ['a', etat('2026-10-14')],
+      ['b', etat('2026-10-16')],
+      ['c', etat('2026-10-13')],
+      ['d', etat('2026-10-15')],
+      ['e', etat('2026-10-12')],
+    ]),
+  };
+  const petite = (places: number, portion?: ReadonlySet<string>) => {
+    const ids = petitePortion(matin, places, portion);
+    return ids && [...ids];
+  };
+  // La portion a trois révisions : deux places prennent ses plus anciennes échéances.
+  const portion = new Set(['a', 'b', 'd']);
+  expect(petite(2, portion)).toEqual(['a', 'd']);
+  // Quatre places : ses trois, puis la plus ancienne des autres.
+  expect(petite(4, portion)).toEqual(['a', 'd', 'b', 'e']);
+  // Sans portion, les plus anciennes de toutes ; et rien à choisir quand tout tient.
+  expect(petite(2)).toEqual(['e', 'c']);
+  expect(petite(5, portion)).toBeUndefined();
+  expect(petite(6)).toBeUndefined();
+});
 
 it('portion_fsrs_les_plus_fragiles_d_abord', () => {
   const journal = [...SOLIDE(), ...FRAGILE()];
@@ -590,6 +618,8 @@ it('sept_jours_un_jour_qui_deborde_garde_la_part_de_l_etape', () => {
       lu,
     );
   const trente = vient(30);
+  // Les vingt-cinq faites demain reviendront, et la barre du surlendemain n'en sait rien : au-delà de
+  // demain, une estimation (M25-D11).
   expect(trente.jours.map(({ dues }) => dues)).toEqual([25, 3, 0, 0, 0, 0, 0]);
   // Le 21, l'étape suivante : dix cartes sur sept jours.
   expect(trente.jours.map(({ neuves }) => neuves)).toEqual([5, 5, 5, 2, 2, 2, 1]);
@@ -624,6 +654,21 @@ it('sept_jours_un_temps_plus_court_que_l_habitude_n_invente_pas_de_retard', () =
   // Quatre places gardées par jour, puis deux, et une seule le dernier.
   expect(vient(1).jours.map(({ dues }) => dues)).toEqual([8, 8, 8, 10, 10, 10, 11]);
   expect(vient(1).rattrapage).toBeUndefined();
+});
+
+it('sept_jours_qui_remplit_son_temps_choisi_n_a_pas_de_duree_promise', () => {
+  // Quarante-cinq révisions un jour habituel, le temps choisi entier : rien ne dit que le retard baisse
+  // d'un jour à l'autre, et aucune durée ne se dit (M20-D5). À quarante, il baisse de cinq par jour.
+  const dans = (elements: number) =>
+    prevision(
+      { ...prevus({}), jours: [actif(elements)], reste: 9, taille: choisie(45) },
+      leCours(),
+      TOUS,
+      { ...SANS_LIMITE, capacite: 45 },
+      SANS_CARTE,
+    ).rattrapage;
+  expect(dans(45)).toBeUndefined();
+  expect(dans(40)).toBe(2);
 });
 
 it('sept_jours_un_retard_se_rattrape_a_cote_de_la_part_gardee', () => {
@@ -668,6 +713,28 @@ it('sept_jours_la_journee_finie_les_revisions_de_demain_sont_connues', () => {
   // Là où aucune part ne se garde, le compte d'avant.
   expect(demain({ taille: undefined })).toEqual([15, 1]);
   expect(demain({ taille: { ...choisie(30), garde: false } })).toEqual([30, undefined]);
+});
+
+it('la_barre_de_demain_s_ecarte_quand_l_habitude_change', () => {
+  // Sans temps choisi, la journée vient de l'habitude (M25-D11). Vingt-quatre éléments un jour actif :
+  // trente places, dont cinq gardées, et quarante révisions attendent demain.
+  const habitude = [actif(24)];
+  const taille = (jours: JourActif[]) => tailleDuJour(jours, null, AVEC_EXAMEN);
+  const pour = { ...prevus({ '2026-10-18': 40 }), jours: habitude, reste: 0 };
+  const limites = { ...SANS_LIMITE, capacite: 30 };
+  const [demain] = prevision(
+    { ...pour, taille: taille(habitude) },
+    leCours(),
+    TOUS,
+    limites,
+    AVEC_EXAMEN,
+  ).jours;
+  expect(demain).toMatchObject({ dues: 25, neuves: 5 });
+  // Demain matin, aujourd'hui est un jour actif de plus. Pareil au premier, la barre disait juste ;
+  // plus rempli, la journée est plus grande qu'elle ne le disait.
+  const revisions = (duJour: number) => journeeDuMatin(40, 5, taille([...habitude, actif(duJour)]));
+  expect(revisions(24)).toEqual({ revisions: 25, gardees: 5 });
+  expect(revisions(28)).toEqual({ revisions: 30, gardees: 5 });
 });
 
 it('taille_du_jour_le_temps_choisi_ou_la_journee_habituelle', () => {

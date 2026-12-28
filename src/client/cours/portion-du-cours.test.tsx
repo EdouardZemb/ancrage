@@ -103,7 +103,7 @@ it('la_petite_journee_est_dans_la_portion_les_plus_anciennes_echeances_d_abord',
   expect(petite).toEqual([...solides.slice(0, 15), ...fragiles.slice(0, 5)]);
   // Une portion d'une séance est déjà la petite journée.
   const reduite = portionDe(champs, true);
-  expect(reduite.portion).toEqual(portionDe(champs).portion);
+  expect(new Set(reduite.portion)).toEqual(new Set(portionDe(champs).portion));
   // Quand tout tient dans une journée ordinaire, la petite garde vingt des dues, comme avant.
   const vingtTrois = evenements.filter(({ unite }) => !fragiles.slice(3).includes(unite));
   expect(rendue(cours, vingtTrois)).toEqual(['aucune']);

@@ -1,14 +1,6 @@
 import { expect, it } from 'vitest';
 import type { Cours, ModuleCartes } from '../contenu/modele.js';
-import {
-  cheminDuSon,
-  cleDuChemin,
-  cleDuSon,
-  sonsDeLUnite,
-  sonsDuCours,
-  sonsParUnite,
-  themeDit,
-} from './sons.js';
+import { cheminDuSon, cleDuChemin, cleDuSon, sonsDuCours, sonsParUnite, themeDit } from './sons.js';
 
 const carte = (id: string, recto: string, verso: string) => ({
   id,
@@ -40,6 +32,8 @@ function cours(sons?: readonly string[], langue = 'de'): Cours {
   };
 }
 
+const ALLEMANDE = 'de_DE-thorsten-high';
+const FRANCAISE = 'fr_FR-siwis-medium';
 const KELLE = cleDuSon('Kelle.');
 const GERAETE = cleDuSon('Geräte.');
 const SUPPE = cleDuSon('Löffel für Suppe.');
@@ -69,21 +63,13 @@ it('un son se range par sa clé, et seul ce nom est celui d’un son', () => {
   }
 });
 
-it('une carte a ses deux sons, ou aucun', () => {
-  const suppe = { question: 'Kelle', reponse: 'Löffel für Suppe' };
-  expect(sonsDeLUnite(suppe, 'de')).toEqual({ question: KELLE, reponse: SUPPE });
-  expect(sonsDeLUnite({ question: 'Kd.', reponse: 'Topf' }, 'de')).toBeUndefined();
-  expect(sonsDeLUnite({ question: 'Topf', reponse: 'Kd.' }, 'de')).toBeUndefined();
-  expect(sonsDeLUnite(suppe, 'fr')).toBeUndefined();
-});
-
 it('le cours dit les sons à fabriquer et ceux en trop', () => {
   const neuf = sonsDuCours(cours());
   // Les deux sens de `c1` partagent leurs textes ; `c2` ne se dit pas, son verso n'est pas demandé.
   expect([...neuf.attendus]).toEqual([
-    [GERAETE, 'Geräte.'],
-    [KELLE, 'Kelle.'],
-    [SUPPE, 'Löffel für Suppe.'],
+    [GERAETE, { texte: 'Geräte.', voix: ALLEMANDE }],
+    [KELLE, { texte: 'Kelle.', voix: ALLEMANDE }],
+    [SUPPE, { texte: 'Löffel für Suppe.', voix: ALLEMANDE }],
   ]);
   expect(neuf.manquants).toEqual([GERAETE, KELLE, SUPPE]);
   expect(neuf.enTrop).toEqual([]);
@@ -104,6 +90,9 @@ it('les_cles_se_lisent_par_unite_sans_celles_qui_ne_se_disent_pas', () => {
     question: cleDuSon('Kelle.'),
     reponse: cleDuSon('Löffel für Suppe.'),
   });
+  // Un verso qui ne se dit pas tait la carte autant qu'un recto.
+  const muet = { ...MODULE, cartes: [carte('c3', 'Topf', 'Kd.')] };
+  expect(sonsParUnite({ ...cours(), modules: [muet] }).size).toBe(0);
   expect(cles.get('c1:inverse')?.question).toBe(cleDuSon('Löffel für Suppe.'));
   expect(sonsParUnite(cours([], 'fr')).size).toBe(0);
 });
@@ -119,4 +108,31 @@ it('un_theme_qui_ne_se_dit_pas_laisse_la_carte_s_ecouter', () => {
   const sansTheme = { ...cours(), modules: [{ ...MODULE, titre: '★ · Teil 1' }] };
   expect(sonsParUnite(sansTheme).get('c1')).toEqual({ question: KELLE, reponse: SUPPE });
   expect([...sonsDuCours(sansTheme).attendus.keys()]).toEqual([KELLE, SUPPE]);
+});
+
+it('un_cours_de_langue_dit_chaque_cote_dans_sa_langue', () => {
+  const cartes = [carte('c1', 'Ich male.', 'Je peins.'), carte('c2', 'Kelle', '★')];
+  const langue = (langueApprise: 'de' | 'fr', liste = cartes): Cours => ({
+    ...cours(undefined, langueApprise === 'de' ? 'fr' : 'de'),
+    langueApprise,
+    modules: [{ ...MODULE, cartes: liste }],
+  });
+  const allemand = cleDuSon('Ich male.');
+  const francais = cleDuSon('Je peins.', 'fr');
+  expect(francais).not.toBe(cleDuSon('Je peins.'));
+
+  // Ni thème annoncé, ni son pour la carte dont un côté ne se dit pas.
+  const cles = sonsParUnite(langue('de'));
+  expect([...cles]).toEqual([
+    ['c1', { question: allemand, reponse: francais }],
+    ['c1:inverse', { question: francais, reponse: allemand }],
+  ]);
+  expect([...sonsDuCours(langue('de')).attendus]).toEqual([
+    [allemand, { texte: 'Ich male.', voix: ALLEMANDE }],
+    [francais, { texte: 'Je peins.', voix: FRANCAISE }],
+  ]);
+
+  // Dans l'autre sens, le recto est en français et le verso en allemand.
+  const envers = langue('fr', [carte('c1', 'Je peins.', 'Ich male.')]);
+  expect(sonsParUnite(envers).get('c1')).toEqual({ question: francais, reponse: allemand });
 });

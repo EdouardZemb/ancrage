@@ -1413,7 +1413,11 @@ erreur, sa carte ne s'écoute pas. Tout autre fichier du dossier est refusé.
 Le texte dit n'est pas le texte écrit (`src/domaine/ecoute/texte-dit.ts`) : une abréviation courante se
 dit en toutes lettres, un sigle s'épelle, un suffixe s'annonce, une parenthèse se dit entre deux pauses.
 Un texte qui garde un signe ou une abréviation inconnus n'a pas de son, ni aucun texte d'un cours dont
-`langue` n'est pas `de`.
+`langue` n'est pas `de`, sauf dans un cours de langue.
+
+Dans un cours de langue (`langue_apprise`), chaque côté se dit par la voix de sa langue, et aucun thème
+n'est annoncé (`src/domaine/ecoute/phrase-dite.ts`). L'écoute prend le sens qui fait dire la langue apprise,
+dès qu'il a été vu.
 
 Fabriquer les sons, après une PR qui ajoute ou corrige des cartes, avec `piper-tts` et `ffmpeg` :
 
@@ -1421,6 +1425,9 @@ Fabriquer les sons, après une PR qui ajoute ou corrige des cartes, avec `piper-
 corepack pnpm contenus:sons travail.json --contenu <dossier>
 python -I scripts/fabriquer-sons.py travail.json <dossier> de_DE-thorsten-high.onnx
 ```
+
+Le travail nomme la voix de chaque son. Pour un cours de langue, donner aussi `fr_FR-siwis-medium.onnx`,
+dans sa version de fin 2026 : son `MODEL_CARD` nomme `hifi_tts_92`, jamais « lessac » (ADR-0017).
 
 `travail.json` cite les textes du cours : il reste hors des dépôts.
 

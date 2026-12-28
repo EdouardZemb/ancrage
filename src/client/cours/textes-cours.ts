@@ -58,6 +58,9 @@ const de = {
   ecoute_bilan: '{su} gewusst · {revoir} nicht gewusst',
   ecoute_nichts: 'Du hast keine Karte bewertet: Dein Fortschritt bleibt gleich.',
   ecoute_revoir: 'Diese Karten kommen wieder',
+  // Le crédit que demande la licence de la voix française (LG1-D7).
+  ecoute_voix:
+    'Französische Stimme: synthetisch, nach SIWIS (Honnet, Lazaridis, Garner, Yamagishi) und Hi-Fi TTS (Bakhturina, Lavrukhin, Ginsburg, Zhang),',
 
   // La séance du jour (M2) : ce qui est dû aujourd'hui, de tous les types, puis des cartes neuves.
   // L'accueil, tant que la personne n'a encore rien répondu dans ce cours (M13-D6).
@@ -614,6 +617,8 @@ const fr: Record<CleTexteCours, string> = {
   ecoute_bilan: '{su} sues · {revoir} pas sues',
   ecoute_nichts: 'Tu n’as jugé aucune carte : ta progression ne change pas.',
   ecoute_revoir: 'Ces cartes vont revenir',
+  ecoute_voix:
+    'Voix française : synthétique, d’après SIWIS (Honnet, Lazaridis, Garner, Yamagishi) et Hi-Fi TTS (Bakhturina, Lavrukhin, Ginsburg, Zhang),',
 
   heute_willkommen:
     'Bienvenue ! Une courte séance t’attend ici chaque jour : d’abord ce que tu dois revoir, puis quelques nouvelles cartes. Tu n’as rien besoin de savoir d’avance : ce que tu ne sais pas revient.',

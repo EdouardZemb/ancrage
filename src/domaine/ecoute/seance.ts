@@ -22,7 +22,8 @@ export function estAEcouter(
 /**
  * Les cartes à écouter, dans l'ordre où la séance les prend : les dues, l'échéance la plus ancienne
  * d'abord, puis les autres déjà vues, la prochaine échéance d'abord ; à échéance égale, le hasard.
- * Une carte n'y est qu'une fois, dans un seul sens : l'un donnerait la réponse de l'autre. L'appelant
+ * Une carte n'y est qu'une fois, dans un seul sens : l'un donnerait la réponse de l'autre. Dans un
+ * cours de langue, c'est celui qui fait dire la langue apprise, s'il est déjà vu (LG1-D9). L'appelant
  * s'arrête quand la durée est atteinte, et saute une carte qui n'a pas ses sons.
  */
 export function cartesAEcouter(
@@ -31,7 +32,16 @@ export function cartesAEcouter(
   hasard: Hasard,
 ): CarteAEcouter[] {
   const vues = posables.filter((p) => estAEcouter(p, etats));
+  const versLaLangueApprise = new Set(
+    vues.flatMap(({ unite }) => (unite.sens === 'inverse' ? [unite.carte] : [])),
+  );
+  const retenues = vues.filter(
+    ({ unite }) =>
+      unite.langueApprise === undefined ||
+      unite.sens === 'inverse' ||
+      !versLaLangueApprise.has(unite.carte),
+  );
   // Triées par échéance, les dues viennent d'elles-mêmes en tête.
-  const rangees = melanger(vues, hasard).sort(parEcheance(etats));
+  const rangees = melanger(retenues, hasard).sort(parEcheance(etats));
   return uniquesPar(rangees, ({ unite }) => unite.carte);
 }

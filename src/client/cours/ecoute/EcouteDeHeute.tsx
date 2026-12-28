@@ -96,6 +96,14 @@ export function EcouteDeHeute(props: {
             ))}
           </div>
           <div class="controls">{retour}</div>
+          {cours.cours.langueApprise !== undefined && (
+            <p class="muted">
+              {t.ecoute_voix}{' '}
+              <a href="https://creativecommons.org/licenses/by/4.0/" rel="license noreferrer">
+                CC BY 4.0
+              </a>
+            </p>
+          )}
         </section>
       );
     case 'chargement':

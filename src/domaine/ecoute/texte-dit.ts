@@ -209,24 +209,39 @@ function indicible(texte: string): boolean {
   );
 }
 
-/**
- * Le texte que la voix dit pour `texte`, ou `undefined` s'il n'a pas de son : le cours n'est pas en
- * allemand, seule langue de la voix, ou le texte garde quelque chose d'indicible.
- */
-export function texteDit(texte: string, langue: string): string | undefined {
-  if (langue !== 'de') return undefined;
+/** Un texte allemand, ses abréviations, ses signes et ses nombres mis en mots. */
+export function texteAllemand(texte: string): string {
   const sansGuillemets = texte.replace(/[«»„“”"]/g, '');
   let dit = sansTiretsDAffixe(sansParentheses(sansAbreviations(sansGuillemets)));
   for (const double of ESZETT) dit = dit.replace(double, 'ß');
   dit = unitesDites(dit);
   for (const [signe, mots] of SIGNES) dit = dit.replace(signe, mots);
-  dit = ordinauxDits(dit.replace(/\s+/g, ' '));
-  dit = dit
+  return ordinauxDits(dit.replace(/\s+/g, ' '));
+}
+
+/**
+ * Les sigles épelés, la ponctuation nettoyée et la phrase finie : ce qui part à la voix, ou
+ * `undefined` s'il ne reste rien, ou quelque chose que `estIndicible` refuse.
+ */
+export function finirLeTexte(
+  texte: string,
+  estIndicible: (texte: string) => boolean,
+): string | undefined {
+  const dit = texte
     .replace(/[\p{L}\d]+/gu, motDit)
+    .replace(/\s+/g, ' ')
     .replace(/\s(?=[,;:.?!])/g, '')
     .replace(/[,;]{2,}/g, (suite) => (suite.includes(';') ? ';' : ','))
     .replace(/^[,;\s]+|[,;:\s]+$/g, '')
     .replace(/,(?=[.?!:])/g, '');
-  if (dit === '' || indicible(dit)) return undefined;
+  if (dit === '' || estIndicible(dit)) return undefined;
   return /[.?!]$/.test(dit) ? dit : `${dit}.`;
+}
+
+/**
+ * Le texte que la voix dit pour `texte`, ou `undefined` s'il n'a pas de son : le cours n'est pas en
+ * allemand, ou le texte garde quelque chose d'indicible. Un cours de langue passe par `phraseDite`.
+ */
+export function texteDit(texte: string, langue: string): string | undefined {
+  return langue === 'de' ? finirLeTexte(texteAllemand(texte), indicible) : undefined;
 }

@@ -1,0 +1,104 @@
+import { expect, it } from 'vitest';
+import { phraseDite } from './phrase-dite.js';
+import { texteDit } from './texte-dit.js';
+
+/* Des phrases inventées (invariant 3). */
+
+const dites = (langue: 'de' | 'fr', cas: readonly (readonly [string, string | undefined])[]) => {
+  for (const [ecrit, dit] of cas) expect(phraseDite(ecrit, langue), ecrit).toBe(dit);
+};
+
+it('une_phrase_allemande_courte_se_dit', () => {
+  dites('de', [
+    ['Ich male.', 'Ich male.'],
+    ['Malst du?', 'Malst du?'],
+    ['Ja. Ich male den Igel.', 'Ja. Ich male den Igel.'],
+    ['Der „Igel“ malt', 'Der Igel malt.'],
+    ['Wir malen z. B. Igel.', 'Wir malen zum Beispiel Igel.'],
+    ['Er kommt am 3. Mai.', 'Er kommt am dritten Mai.'],
+    ['Er malt um 8.', 'Er malt um 8.'],
+  ]);
+  // Hors d'un cours de langue, rien n'a changé : un mot seul et son point se taisent.
+  expect(texteDit('Ja. Ich male.', 'de')).toBeUndefined();
+});
+
+it('une_heure_allemande_se_dit', () => {
+  dites('de', [
+    ['Um 8:30 Uhr.', 'Um 8 Uhr 30.'],
+    ['Um 08:05.', 'Um 8 Uhr 5.'],
+    ['Um 14.15 Uhr.', 'Um 14 Uhr 15.'],
+    ['Um 9:00 Uhr.', 'Um 9 Uhr.'],
+    ['Um 9 Uhr.', 'Um 9 Uhr.'],
+  ]);
+});
+
+it('ce_que_la_voix_dirait_mal_n_a_pas_de_son', () => {
+  dites('de', [
+    ['', undefined],
+    ['Ich male ★', undefined],
+    ['A. Igel malt', undefined],
+    ['St. Igel malt', undefined],
+    ['Der Igel xyz. malt', undefined],
+    ['Der Igel ung., malt', undefined],
+    ['Der Igel nam. 3 malt', undefined],
+  ]);
+  dites('fr', [
+    ['', undefined],
+    ['Je peins ★', undefined],
+    ['La 2e pelle', undefined],
+    ['Le Dr. Hérisson', undefined],
+    ['Le n. peint', undefined],
+    ['Un hérisson adj. gris', undefined],
+    ['Au 3. il peint', undefined],
+    ['Le hérissenv. peint', undefined],
+  ]);
+});
+
+it('une_phrase_francaise_se_dit_sans_ses_signes', () => {
+  dites('fr', [
+    ['je peins', 'je peins.'],
+    ['Tu  peins ?', 'Tu peins?'],
+    ['à 8  h 30', 'à 8 heures 30.'],
+    ['Non. Je peins !', 'Non. Je peins!'],
+    ['Il dit : « peins »', 'Il dit: peins.'],
+    ['Tu peins ? (à une amie)', 'Tu peins? à une amie.'],
+    ['le hérisson (gris)', 'le hérisson, gris.'],
+    ['peindre / dessiner', 'peindre, dessiner.'],
+    ['Je peins… demain', 'Je peins, demain.'],
+    ['50 % à 3 €', '50 pour cent à 3 euros.'],
+    ['un + un = deux', 'un plus un veut dire deux.'],
+    ['l’OMS', 'l’O M S.'],
+  ]);
+});
+
+it('une_abreviation_francaise_se_dit_en_entier', () => {
+  dites('fr', [
+    ['une bête, p. ex. un hérisson', 'une bête, par exemple un hérisson.'],
+    ['une bête, p.ex. un hérisson', 'une bête, par exemple un hérisson.'],
+    ['le hérisson, etc.', 'le hérisson, et cetera.'],
+    ['env. dix pelles', 'environ dix pelles.'],
+    ['peindre qqch.', 'peindre quelque chose.'],
+    ['peindre qch à qqn', 'peindre quelque chose à quelqu’un.'],
+    ['M. Hérisson et Mme Pelle', 'monsieur Hérisson et madame Pelle.'],
+    ['un aide (m.)', 'un aide, masculin.'],
+    ['une aide (f.)', 'une aide, féminin.'],
+    ['des aides (pl.)', 'des aides, pluriel.'],
+    ['vous (plur.)', 'vous, pluriel.'],
+    ['tu (sg.)', 'tu, singulier.'],
+    ['toi (sing.)', 'toi, singulier.'],
+    ['le 1er hérisson', 'le premier hérisson.'],
+    ['la 1re pelle', 'la première pelle.'],
+  ]);
+});
+
+it('une_heure_francaise_se_dit', () => {
+  dites('fr', [
+    ['à 8 h 30', 'à 8 heures 30.'],
+    ['à 8h05', 'à 8 heures 5.'],
+    ['à 14:15', 'à 14 heures 15.'],
+    ['à 1 h', 'à 1 heure.'],
+    ['à 2 h', 'à 2 heures.'],
+    ['à 9 h 00.', 'à 9 heures.'],
+    ['21 hérissons', '21 hérissons.'],
+  ]);
+});

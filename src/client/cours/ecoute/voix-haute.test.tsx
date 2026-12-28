@@ -177,6 +177,20 @@ it('un_appui_corrige_le_verdict', async () => {
   expect(ctx.enregistrer).toHaveBeenCalledExactlyOnceWith(COURTE, true, 'ecoutee');
 });
 
+it('une_carte_reentendue_ne_se_juge_pas_deux_fois', async () => {
+  const ctx = contexte(COURTE, 'c1000004:inverse');
+  const { aller } = await commencer(ctx);
+  const FIN = REPONSE + 1 + 3.984;
+  for (let fois = 1; fois <= 2; fois++) {
+    aller(PAROLE + 0.1);
+    await screen.findByText(t.voix_parle);
+    aller(PAROLE + 4.7);
+    await screen.findByText(t.voix_juste);
+    aller(FIN + 3.3);
+    expect(ctx.enregistrer).toHaveBeenCalledTimes(1);
+  }
+});
+
 it('une_reponse_longue_s_ecoute_comme_avant', async () => {
   const { aller } = await commencer(contexte(LONGUE));
   aller(PAROLE + 0.1);

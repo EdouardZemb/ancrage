@@ -299,6 +299,8 @@ function Lecture(props: {
       },
       ranger: (rang, juste) => {
         const { verdicts, touchee } = ecoute.current;
+        // Une carte ne se juge qu'une fois par séance, même réentendue en reculant le son.
+        if (verdicts.has(rang)) return;
         ecoute.current = { verdicts: new Map(verdicts).set(rang, juste), touchee };
         ranger(rang, juste);
       },

@@ -81,11 +81,12 @@ export function commencerLesTours(options: {
   };
 
   /** Le jugement est là, ou n'a pas pu se faire : la réponse se donne. */
-  const conclure = (celui: Tour, entendu: Entendu | undefined) => {
+  const conclure = (celui: Tour, entendu?: Entendu, duree = 0) => {
     if (tour !== celui || celui.etape === 'fini') return;
     celui.etape = 'fini';
     if (entendu !== undefined) {
       entendus[entendu]++;
+      durees.push(duree);
       if (entendu === 'juste' || entendu === 'autre') {
         enAttente = { rang: celui.rang, juste: entendu === 'juste' };
       }
@@ -103,7 +104,7 @@ export function commencerLesTours(options: {
       try {
         celui.reponse = oreille.ecouter();
       } catch {
-        conclure(celui, undefined);
+        conclure(celui);
         return;
       }
       celui.etape = 'parle';
@@ -117,11 +118,8 @@ export function commencerLesTours(options: {
     montrer('juge');
     const debut = maintenant();
     reponse.juger(attendu).then(
-      (entendu) => {
-        durees.push(maintenant() - debut);
-        conclure(celui, entendu);
-      },
-      () => conclure(celui, undefined),
+      (entendu) => conclure(celui, entendu, maintenant() - debut),
+      () => conclure(celui),
     );
   };
 
@@ -155,7 +153,7 @@ export function commencerLesTours(options: {
         if (tour.reponse) juger(tour, tour.reponse, attendu);
       } else if (tour.etape === 'juge' && position > repere.reponse - PRES_DE_LA_REPONSE_S) {
         if (tour.reculs++ < RECULS_AU_PLUS) return position - RECUL_S;
-        conclure(tour, undefined);
+        conclure(tour);
       }
       return undefined;
     },

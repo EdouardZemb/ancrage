@@ -154,7 +154,7 @@ it('un_jugement_qui_n_arrive_pas_ne_retient_pas_la_seance', async () => {
   await s.aller(14);
   await s.rendre('juste');
   expect(s.position()).toBe(14);
-  s.tours.finir();
+  expect(s.tours.finir().durees).toEqual([]);
   expect(s.ranger).not.toHaveBeenCalled();
 });
 

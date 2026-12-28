@@ -62,6 +62,8 @@
     "src/domaine/cartes/saisie-phrase.ts",
     "src/domaine/ecoute/*.ts",
     "!src/domaine/ecoute/*.test.ts",
+    "src/domaine/voix/*.ts",
+    "!src/domaine/voix/*.test.ts",
     "src/domaine/notice.ts",
     "src/domaine/cours-perdus.ts",
     "src/domaine/nouveautes.ts",

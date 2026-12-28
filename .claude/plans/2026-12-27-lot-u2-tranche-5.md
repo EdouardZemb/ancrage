@@ -238,62 +238,68 @@ Plan maître : `.claude/plans/2026-12-27-lot-u2.md`
       Les phrases de la tranche vont dans une entrée 8 : la version qui suit la `v0.31.0` est
       prévue au commit de la fin de la tranche 4, avec l'entrée 7 telle qu'elle y est. L'encart ne
       montre que l'entrée la plus récente : si cette version n'est pas partie à la clôture du lot,
-      l'entrée 8 rejoint la 7 avant l'étiquette.
+      l'entrée 8 rejoint la 7 avant l'étiquette. La `v0.32.0` est partie le 27/12/2026, sur ce
+      commit : l'entrée 7 est publiée, et l'entrée 8 reste.
 - [x] `lint`, `types`, `duplication`, `test`, `build`, `e2e`, `e2e:mise-a-jour`.
 - [x] Relire le diff contre le dernier critère de la tranche E et U2-D25, par une autre session ;
       corriger ; la CI verte, puis la fusion.
 
 ### Tâche 3 : les deux langues (U2-D26, U2-D27)
 
-- [ ] Tests d'abord, sur des entrées inventées : la fonction qui rend une ligne (un nom d'un cours,
+- [x] Tests d'abord, sur des entrées inventées : la fonction qui rend une ligne (un nom d'un cours,
       un nom de l'application, un nom inconnu, deux noms dans une ligne, les deux formes de
       guillemets, la même langue des deux côtés, un mot cité qui paraît aussi hors des guillemets,
       « Weiter » et « Continuer » par la table, deux langues de cours) ; le test qui classe chaque
       nom cité par chaque entrée ; l'encart d'un cours en allemand pour une personne en français, et
       l'inverse ; l'encart de l'accueil pour des cours d'une langue, de deux, et sans cours ; la
       phrase de la notice ; la phrase du compte.
-- [ ] Bout en bout : une personne en français, sur le cours d'exemple et son voisin passé à
+- [x] Bout en bout : une personne en français, sur le cours d'exemple et son voisin passé à
       l'allemand, lit à l'accueil un nom d'onglet tel que le cours l'affiche ; dans le cours, encart
       déplié, le lien du compte tel que l'en-tête l'affiche.
-- [ ] La fonction, la table, l'encart, l'accueil, le compte.
-- [ ] Dans les nouveautés : le compte dit qu'un cours garde sa langue, à la suite d'une ligne.
-- [ ] `lint`, `types`, `duplication`, `test`, `build`, `e2e`, `e2e:mise-a-jour`.
-- [ ] Relire le diff contre les troisième et quatrième critères de la tranche E, U2-D26 et U2-D27,
+      Le parcours lit les noms que cite la dernière nouveauté, la seule que l'encart montre : tant
+      qu'elle ne cite aucun nom d'un cours, il le note à son rapport, et l'accueil est gardé par un
+      test de l'écran, sur une entrée inventée.
+- [x] La fonction, la table, l'encart, l'accueil, le compte.
+- [x] Dans les nouveautés : le compte dit qu'un cours garde sa langue. Que l'encart nomme un
+      bouton comme l'écran ne s'annonce pas : la liste du compte, elle, garde la langue de la
+      personne, et qui a la même langue des deux côtés n'y verrait rien.
+- [x] `lint`, `types`, `duplication`, `test`, `build`, `e2e`, `e2e:mise-a-jour`.
+- [x] Relire le diff contre les troisième et quatrième critères de la tranche E, U2-D26 et U2-D27,
       par une autre session ; corriger ; la CI verte, puis la fusion.
 
 ### Tâche 4 : les jours de suite en fin de séance (U2-D28)
 
-- [ ] Tests d'abord, dans les tests de « Heute » : la ligne sur l'écran de la séance arrêtée, d'une
+- [x] Tests d'abord, dans les tests de « Heute » : la ligne sur l'écran de la séance arrêtée, d'une
       série faite et de la portion faite, avec le compte du jour, au singulier pour un jour ;
       absente à zéro, pendant une série, quand il n'y a rien à faire, et à la fin de l'écoute.
-- [ ] Bout en bout : au bout de la séance d'un compte neuf, la ligne dit un jour.
-- [ ] L'écran, avec les textes de la progression.
-- [ ] Dans les nouveautés : la fin de la séance dit les jours de suite.
-- [ ] `lint`, `types`, `duplication`, `test`, `build`, `e2e`, `e2e:mise-a-jour`.
-- [ ] Relire le diff contre le troisième critère de la tranche D et U2-D28, par une autre session ;
+- [x] Bout en bout : au bout de la séance d'un compte neuf, la ligne dit un jour.
+- [x] L'écran, avec les textes de la progression.
+- [x] Dans les nouveautés : la fin de la séance dit les jours de suite.
+- [x] `lint`, `types`, `duplication`, `test`, `build`, `e2e`, `e2e:mise-a-jour`.
+- [x] Relire le diff contre le troisième critère de la tranche D et U2-D28, par une autre session ;
       corriger ; la CI verte, puis la fusion.
 
 ### Tâche 5 : l'invitation à installer (U2-D29, U2-D30)
 
-- [ ] Tests d'abord, du module : l'évènement retenu, lancé une fois ; `appinstalled` ;
+- [x] Tests d'abord, du module : l'évènement retenu, lancé une fois ; `appinstalled` ;
       l'application installée, par l'affichage et par la propriété de Safari ; la clé de
       l'appareil, lue et écrite, et le stockage refusé ; le geste à dire, d'après le navigateur.
-- [ ] Tests d'abord, de l'écran : la ligne sur l'écran de la séance arrêtée et sur celui d'une série
+- [x] Tests d'abord, de l'écran : la ligne sur l'écran de la séance arrêtée et sur celui d'une série
       faite, avec le bouton quand l'évènement est retenu et la phrase du geste sinon, dans la langue
       de la personne ; absente sur la portion faite dès le montage, à la fin de l'écoute, quand il
       n'y a rien à faire, pendant une série, dans l'application installée et une fois refermée ;
       refermée, elle ne revient pas à la fin de la série suivante ni après un nouveau montage ; la
       déconnexion, le changement de personne et la suppression du compte gardent la clé.
-- [ ] Bout en bout, à 360 × 640 : à la fin de la séance d'un compte neuf, la ligne paraît, son
+- [x] Bout en bout, à 360 × 640 : à la fin de la séance d'un compte neuf, la ligne paraît, son
       bouton de fermeture fait 44 px ; refermée, la clé de l'appareil est posée, et elle y est
       encore après une déconnexion ; avec l'évènement factice, le bouton lance l'installation ; au
       rechargement de la page, aucune invitation.
-- [ ] Le module, l'écoute dès `main.tsx`, l'écran, les textes dans les deux langues, vérifiés sur la
+- [x] Le module, l'écoute dès `main.tsx`, l'écran, les textes dans les deux langues, vérifiés sur la
       documentation des systèmes.
-- [ ] La notice, dans les deux langues, ses tests, sa version d'après U2-D30, et son annonce dans
+- [x] La notice, dans les deux langues, ses tests, sa version d'après U2-D30, et son annonce dans
       la dernière entrée des nouveautés ; la ligne des nouveautés.
-- [ ] `lint`, `types`, `duplication`, `test`, `build`, `e2e`, `e2e:mise-a-jour`.
-- [ ] Relire le diff contre les critères de la tranche D, U2-D29 et U2-D30, par une autre session ;
+- [x] `lint`, `types`, `duplication`, `test`, `build`, `e2e`, `e2e:mise-a-jour`.
+- [x] Relire le diff contre les critères de la tranche D, U2-D29 et U2-D30, par une autre session ;
       corriger ; la CI verte, puis la fusion.
 - [ ] La PR de données qui régénère `references/notice.json`, aussitôt après, fusionnée par la
       session tous les contrôles verts.

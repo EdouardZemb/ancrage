@@ -510,8 +510,11 @@ describe('Heute', () => {
     expect(screen.queryByText(/Noch \d+ fällig/)).toBeNull();
     expect(t.heute_fertig).toContain('Bis morgen!');
     // La journée s'arrête là (M16-D6) : ni ronde de plus, ni envoi vers l'aperçu. Seuls des réglages
-    // repliés ont encore un bouton.
-    const boutons = screen.queryAllByRole('button').filter((b) => b.closest('details') === null);
+    // repliés ont encore un bouton, et l'invitation à installer, tout en bas, qui n'est pas de la
+    // séance (U2-D29).
+    const boutons = screen
+      .queryAllByRole('button')
+      .filter((b) => b.closest('details, .installer') === null);
     expect(boutons).toEqual([]);
   });
 

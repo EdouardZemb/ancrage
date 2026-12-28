@@ -3,6 +3,7 @@ import { type NouveautesAMontrer, nouveautesAMontrer } from '../domaine/nouveaut
 import { LienInterne } from './composants.js';
 import { useApp } from './contexte.js';
 import { formater } from './cours/textes-cours.js';
+import { type LanguesDeLEcran, rendreLesNoms } from './noms-cites.js';
 import { marquerLesNouveautesVues, NOUVEAUTES, nouveauteVue } from './nouveautes.js';
 import { type Langue, textes } from './textes.js';
 
@@ -22,13 +23,19 @@ function Lignes(props: { lignes: readonly string[] }) {
   );
 }
 
-/** La phrase qui dit que la notice a changé, et le lien vers elle. */
-function NoticeChangee(props: { langue: Langue }) {
+/**
+ * La phrase qui dit que la notice a changé, et le lien vers elle. Avec `ecran`, elle nomme la page
+ * comme le lien du pied de page, dans la langue de la personne (U2-D26).
+ */
+function NoticeChangee(props: { langue: Langue; ecran?: LanguesDeLEcran }) {
   const t = textes[props.langue];
+  const phrase =
+    props.ecran === undefined
+      ? t.nouveautes_notice
+      : rendreLesNoms(t.nouveautes_notice, props.langue, props.ecran);
   return (
     <p>
-      {t.nouveautes_notice}{' '}
-      <LienInterne vers="/confidentialite">{t.nouveautes_lire_la_notice}</LienInterne>
+      {phrase} <LienInterne vers="/confidentialite">{t.nouveautes_lire_la_notice}</LienInterne>
     </p>
   );
 }
@@ -63,18 +70,27 @@ export function useEncartNouveautes(): EtatDeLEncart {
  * porte, d'après un état que cet écran tient (`useEncartNouveautes`) : l'écran d'un cours sait ainsi
  * s'il est ouvert (U2-D3). « Verstanden » le ferme et pose la marque de l'appareil ; suivre le lien
  * de la notice ne la pose pas, et l'encart est encore là au retour.
+ *
+ * Un nom qu'une ligne cite est celui que l'écran affiche (U2-D26) : un nom d'un cours dans la langue
+ * des cours de l'écran, `languesDesCours`, un nom de l'application dans celle de la personne.
  */
 export function EncartNouveautesTenu(props: {
   langue: Langue;
+  /** La langue de chaque cours que l'écran porte : celle du cours, ou celles de l'accueil. */
+  languesDesCours: readonly Langue[];
   etat: EtatDeLEncart;
   /** Le nombre de lignes montrées sans déplier : trois, sauf dans un cours. */
   lignesEnTete?: number;
 }) {
   const { aMontrer, fermer } = props.etat;
+  const { langue: deLaPersonne } = useApp();
   if (aMontrer === undefined) return null;
   const t = textes[props.langue];
   const enTete = props.lignesEnTete ?? LIGNES_EN_TETE;
-  const lignes = aMontrer.derniere.lignes[props.langue];
+  const ecran = { cours: props.languesDesCours, application: deLaPersonne };
+  const lignes = aMontrer.derniere.lignes[props.langue].map((ligne) =>
+    rendreLesNoms(ligne, props.langue, ecran),
+  );
   const suite = lignes.slice(enTete);
   return (
     <section class="nouveautes" aria-labelledby="titre-nouveautes" lang={props.langue}>
@@ -86,7 +102,7 @@ export function EncartNouveautesTenu(props: {
           <Lignes lignes={suite} />
         </details>
       )}
-      {aMontrer.notice && <NoticeChangee langue={props.langue} />}
+      {aMontrer.notice && <NoticeChangee langue={props.langue} ecran={ecran} />}
       <button type="button" class="principal" onClick={fermer}>
         {t.nouveautes_compris}
       </button>
@@ -95,11 +111,20 @@ export function EncartNouveautesTenu(props: {
 }
 
 /** L'encart qui tient son propre état : celui de l'accueil, avec trois lignes en tête. */
-export function EncartNouveautes(props: { langue: Langue }) {
-  return <EncartNouveautesTenu langue={props.langue} etat={useEncartNouveautes()} />;
+export function EncartNouveautes(props: { langue: Langue; languesDesCours: readonly Langue[] }) {
+  return (
+    <EncartNouveautesTenu
+      langue={props.langue}
+      languesDesCours={props.languesDesCours}
+      etat={useEncartNouveautes()}
+    />
+  );
 }
 
-/** Toutes les nouveautés, la plus récente d'abord, dans un bloc replié de « Compte » (A1-D7). */
+/**
+ * Toutes les nouveautés, la plus récente d'abord, dans un bloc replié de « Compte » (A1-D7). Cette
+ * liste n'est pas l'encart : elle garde la langue de la personne, noms cités compris (U2-D26).
+ */
 export function ToutesLesNouveautes() {
   const { t, langue } = useApp();
   return (

@@ -54,6 +54,8 @@ test('arreter_la_seance_laisse_le_reste_pour_la_suite', async ({ page }) => {
 
   await test.step('3. l’écran de fin dit ce qui reste, et rien n’est jugé', async () => {
     await expect(cours.getByRole('heading', { name: deCours.heute_arretee })).toBeVisible();
+    // Sous le titre, les jours de suite (U2-D28) : un compte neuf en est à son premier jour.
+    await expect(cours.locator('.done h2 + .serie')).toHaveText(deCours.progression_serie_1);
     await expect(cours).toContainText(formater(deCours.heute_laisses_n, { n: laisses }));
     // Le bilan compte l'élément répondu, une fois, même revenu en fin de file.
     expect((await resultatDeHeute(page))?.faites).toBe(1);

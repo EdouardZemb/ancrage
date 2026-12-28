@@ -272,6 +272,12 @@ input[type="radio"] {
   margin-bottom: 0.25rem;
 }
 
+/* La phrase sous le choix prend sa propre ligne (U2-D27). */
+.choix-langue p {
+  flex-basis: 100%;
+  margin: 0;
+}
+
 /* Un choix entre deux ou trois options (la langue, l'apparence) : des boutons accolés, sur une
    ligne, tous à la même police. L'option choisie se marque par son fond, sa bordure et un trait en
    bas, d'après `aria-pressed` : la choisir ne change ni sa police ni sa taille (U2-D11). Sur un
@@ -1455,6 +1461,26 @@ progress.avance {
   padding: 24px;
   gap: 12px;
   justify-items: start;
+}
+
+/* L'invitation à installer, tout en bas d'un écran de fin (U2-D29). */
+.installer {
+  display: grid;
+  gap: 8px;
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.installer p {
+  margin: 0;
+}
+
+/* Les jours de suite, sous le titre d'un écran de fin (U2-D28). */
+.done .serie {
+  margin: 0;
+  font-weight: 600;
+  color: var(--accent);
 }
 
 form.typed {

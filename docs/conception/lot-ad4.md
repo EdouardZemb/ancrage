@@ -47,7 +47,8 @@ les tests** ; ce document garde les décisions. L'implémentation est ancrage#27
   « inconnues ».
 - Il n'y a pas d'historique au-delà de quatre semaines.
 
-## Ce qui reste
+## La seconde version
 
-La version suivante émet la carte écoutée, l'ajoute à la notice et écrit le seuil du retour arrière dans
-`docs/exploitation.md`. Elle ne se pose qu'une fois la première en prod.
+Une fois la `v0.32.0` en prod, ancrage#311 a fait émettre la carte écoutée, l'a ajoutée à la notice et a
+écrit le seuil du retour arrière dans `docs/exploitation.md`. Une écoute d'avant cette version reste au
+journal comme une carte retournée : « Utilisation » ne la compte pas.

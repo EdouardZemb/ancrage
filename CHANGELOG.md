@@ -10,6 +10,18 @@ Les entrées d'avant le lot S3 racontent des lots passés dans le dépôt d'orig
 données : leurs renvois `ancrage-donnees#NNN` désignent ses issues, qui y restent, et leurs chemins
 `instance/…` sont ceux d'alors.
 
+## Lot AD4 — 2026-12-28
+
+Le lot AD4 dit au propriétaire, dans l'administration, si l'application sert (ancrage#269). Ses décisions
+sont dans `docs/conception/lot-ad4.md` :
+- « Utilisation » montre l'activité de la classe, les questions les plus ratées, l'avancement par chapitre,
+  les fonctions employées et les versions installées ; un nombre de une à quatre personnes reste masqué,
+  dès le serveur (AD4-D1 à AD4-D3) ;
+- une courte liste nomme les personnes à relancer, pour une seule raison (AD4-D4) ;
+- une carte écoutée a son mode au journal, `ecoutee`, accepté par la `v0.32.0` et émis par la version
+  suivante (ADR-0019) ;
+- la notice et l'encart des nouveautés le disent, et la CI refuse une nouveauté publiée qui change.
+
 ## Lot N2 — 2026-12-27
 
 Après une carte manquée, le lot N2 propose de descendre vers les notions qu'elle suppose (ancrage#287).

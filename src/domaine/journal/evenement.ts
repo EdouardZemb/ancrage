@@ -23,8 +23,8 @@ import { estDateIso, horodatage, joursEntre } from './temps.js';
 export const VERSION_EVENEMENT = 1;
 
 /**
- * Le mode d'une carte révisée à l'écoute (ADR-0019). Cette version l'accepte et ne l'émet pas encore :
- * l'écoute range `retournee` jusqu'à la version suivante (invariant 8).
+ * Le mode d'une carte révisée à l'écoute (ADR-0019). La `v0.32.0` est la première à l'accepter : le
+ * serveur ne redescend plus sous elle (`docs/exploitation.md`).
  */
 export const MODE_ECOUTEE = 'ecoutee';
 

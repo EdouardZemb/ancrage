@@ -88,6 +88,8 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+const CLE_DE_L_INVITATION = 'ancrage.installation';
+
 /** Tout ce qu'Alice laisse sur l'appareil : identité, liste, contenu, journal, file, préférences. */
 async function appareilDAlice(): Promise<BaseLocale> {
   const base = await ouvrirBaseDeTest();
@@ -98,6 +100,8 @@ async function appareilDAlice(): Promise<BaseLocale> {
   await ajouterEvenement(base, ALICE, reponseDeTest(AUTRE_COURS_DE_TEST, 2));
   ecrirePreferences(ALICE, servi.id, preferencesParDefaut(preparerCours(servi)));
   sessionStorage.setItem(cleDeLaPruefung(ALICE), '{}');
+  // L'invitation à installer, refermée sur cet appareil : elle n'est à personne (U2-D30).
+  localStorage.setItem(CLE_DE_L_INVITATION, '1');
   return base;
 }
 
@@ -183,6 +187,8 @@ describe('resoudreSession', () => {
     expect(await evenementsDuCours(base, ALICE, COURS_DE_TEST)).toEqual([]);
     expect(localStorage.getItem(cleDesPreferences(ALICE))).toBeNull();
     expect(sessionStorage.getItem(cleDeLaPruefung(ALICE))).toBeNull();
+    // L'invitation à installer, refermée sur l'appareil, le reste pour la personne suivante.
+    expect(localStorage.getItem(CLE_DE_L_INVITATION)).toBe('1');
     // Sa file, elle, reste : elle partira sous sa session.
     expect(await fileDuCours(base, ALICE, COURS_DE_TEST)).toHaveLength(1);
     expect(await fileDuCours(base, ALICE, AUTRE_COURS_DE_TEST)).toHaveLength(1);
@@ -302,6 +308,8 @@ async function verifierAppareilEfface(
   expect(localStorage.getItem(cleDesPreferences(ALICE))).toBeNull();
   expect(sessionStorage.getItem(cleDeLaPruefung(ALICE))).toBeNull();
   expect(localStorage.getItem('ancrage.appareil')).not.toBeNull();
+  // L'invitation refermée le reste, après la déconnexion comme après la suppression du compte.
+  expect(localStorage.getItem(CLE_DE_L_INVITATION)).toBe('1');
   expect(supprimes).toEqual(noms);
   expect(desinscrits).toEqual(['sw', 'ancien']);
 }

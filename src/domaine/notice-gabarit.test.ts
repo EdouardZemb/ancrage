@@ -132,6 +132,8 @@ describe('notice', () => {
         'le nombre de chapitres',
         'User-Agent',
         'le code tiré au hasard sur ton appareil, qui ne dit rien de toi',
+        // U2-D30 : la marque de l'invitation à installer, qui reste elle aussi.
+        'Reste aussi la marque qui dit de ne plus te proposer d’installer l’application sur cet appareil : elle ne dit rien de toi.',
         'nécessaires au service',
         // ADR-0013 : le mode de chaque réponse, les statistiques d'ensemble, le suivi avec accord.
         'la manière dont tu as répondu',
@@ -156,6 +158,7 @@ describe('notice', () => {
         'die Zahl der Kapitel',
         'User-Agent',
         'dem zufällig erzeugten Code deines Geräts, der nichts über dich verrät',
+        'Ebenfalls bleibt die Markierung, dass dir die Installation der App auf diesem Gerät nicht mehr vorgeschlagen wird: Sie verrät nichts über dich.',
         'für den Dienst nötig',
         'die Art, wie du geantwortet hast',
         'nie, was du geantwortet hast',
@@ -184,8 +187,24 @@ describe('notice', () => {
     // Le texte change avec ADR-0013 (le suivi avec accord), puis d'un geste oublié, l'association :
     // le pré-test (ADR-0014), la fiche remplie avant sa correction (ADR-0015), le signalement d'une
     // erreur (ADR-0016), la fiche corrigée remplie avant d'être rendue, le jour libre et la pause
-    // (ADR-0018), puis ce que voit le responsable (lot AD4) : la version est celle de ce dernier changement.
-    expect(NOTICE_VERSION).toBe('2026-12-28');
+    // (ADR-0018), ce que voit le responsable, la carte écoutée (lot AD4, ADR-0019), la marque de
+    // l'invitation à installer, qui reste sur l'appareil (lot U2), puis le genre d'une question au-dessus
+    // de la définition (ADR-0020) : la version est celle de ce dernier changement.
+    expect(NOTICE_VERSION).toBe('2026-12-30');
+  });
+
+  it('notice_dit_le_genre_d_une_question_au_dessus_de_la_definition', () => {
+    attendreDansLaNotice({
+      fr: ['un cas, une explication ou une situation neuve'],
+      de: ['ein Fall, eine Erklärung oder eine neue Situation'],
+    });
+  });
+
+  it('notice_dit_la_carte_ecoutee', () => {
+    attendreDansLaNotice({
+      fr: ['carte retournée, carte écoutée, texte tapé'],
+      de: ['Karte umgedreht, Karte angehört, Text getippt'],
+    });
   });
 
   it('notice_dit_le_jour_libre_et_la_pause', () => {
@@ -246,7 +265,7 @@ describe('notice', () => {
         'Seule exception',
         'à la main',
         'se vident de même la prochaine fois qu’ils joignent le serveur, s’ils le font dans les 100 jours',
-        'seul ce code reste',
+        'seuls ce code et cette marque restent',
         'sur chaque appareil qu’elle vide',
         'Un compte supprimé y reste donc 90 jours environ',
         'Trois choses n’y sont pas : l’empreinte du jeton de chaque session',
@@ -259,7 +278,7 @@ describe('notice', () => {
         'Einzige Ausnahme',
         'von Hand',
         'leeren sich ebenso, sobald sie das nächste Mal den Server erreichen',
-        'Nur dieser Code bleibt',
+        'Nur dieser Code und diese Markierung bleiben',
         'auf jedem Gerät, das sie leert',
         'Ein gelöschtes Konto bleibt darin also etwa 90 Tage',
         'Drei Dinge sind nicht darin: der Fingerabdruck des Tokens jeder Sitzung',

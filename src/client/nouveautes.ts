@@ -7,7 +7,10 @@
  * ne change plus : on en ajoute une, au numéro suivant. Toutes les nouveautés visibles y sont, douze
  * lignes au plus, les trois plus utiles en tête : l'encart replie les autres (A1-D9). Dans un cours,
  * il n'en montre qu'une (U2-D2) : la première ligne est la plus utile de toutes. `comptesAvant` se
- * choisit une à deux semaines après la mise en ligne prévue. Un `NOTICE_VERSION` neuf s'annonce par
+ * choisit une à deux semaines après la mise en ligne prévue. Un nom entre guillemets est le texte
+ * exact d'un bouton ou d'un onglet : l'encart le rend dans la langue de l'écran qui le porte
+ * (U2-D26). Un nom qu'aucun écran ne porte, ou que plusieurs clés portent avec des traductions
+ * différentes, se déclare dans `noms-cites.ts` (`AUTRES_NOMS`, `CLES_CHOISIES`) : un test le demande. Un `NOTICE_VERSION` neuf s'annonce par
  * `notice` : un test le demande (A1-D8). Aucun texte d'un cours ici (invariant 3).
  *
  * La marque est rangée par personne dans `localStorage`, comme les préférences d'un cours : elle se
@@ -165,9 +168,39 @@ export const NOUVEAUTES: readonly Nouveaute[] = [
     // La 7 part telle quelle avec la version qui suit la v0.31.0 : la tranche 5 du lot U2 écrit ici.
     numero: 8,
     comptesAvant: '2027-02-15',
+    notice: '2026-12-29',
     lignes: {
-      de: ['Vor dem Abgeben einer Prüfung siehst du, wie viele Fragen noch ohne Antwort sind.'],
-      fr: ['Avant de rendre un examen blanc, tu vois combien de questions restent sans réponse.'],
+      de: [
+        'Am Ende von «Heute» siehst du, wie viele Tage in Folge du schon gelernt hast.',
+        'Im Browser schlägt dir das Ende einer Runde vor, die App auf deinen Startbildschirm zu legen. Einmal geschlossen, kommt der Vorschlag auf diesem Gerät nicht wieder.',
+        'Vor dem Abgeben einer Prüfung siehst du, wie viele Fragen noch ohne Antwort sind.',
+        'Unter «Konto» steht bei der Sprache neu, dass ein Kurs in seiner eigenen Sprache bleibt.',
+        'Wer die App betreut, sieht neu auch, wie viele Personen ihre Karten anhören. Mehr dazu unter «Datenschutz».',
+      ],
+      fr: [
+        'Dans « Aujourd’hui », la fin de la séance dit depuis combien de jours d’affilée tu révises.',
+        'Dans le navigateur, la fin d’une séance te propose de poser l’application sur ton écran d’accueil. Une fois refermée, la proposition ne revient pas sur cet appareil.',
+        'Avant de rendre un examen blanc, tu vois combien de questions restent sans réponse.',
+        'Dans « Compte », le choix de la langue dit maintenant qu’un cours garde la sienne.',
+        'La personne qui s’occupe de l’application voit maintenant aussi combien de personnes écoutent leurs cartes. Le détail est dans « Confidentialité ».',
+      ],
+    },
+  },
+  {
+    numero: 9,
+    comptesAvant: '2027-02-22',
+    notice: '2026-12-30',
+    lignes: {
+      de: [
+        'Bei Begriffen, die du sicher kennst, fragt «Heute» in einigen Kursen mehr als die Definition.',
+        'Das ist ein Fall, eine Erklärung oder eine neue Situation. Bei längeren Antworten hakst du ab, was du gewusst hast.',
+        'Am Ende der Runde siehst du, wie viele Begriffe eine Stufe gestiegen sind.',
+      ],
+      fr: [
+        'Dans certains cours, « Aujourd’hui » demande plus que la définition des notions que tu connais bien.',
+        'C’est un cas à trancher, une explication ou une situation neuve. Pour les réponses longues, tu coches ce que tu avais dit.',
+        'À la fin de la séance, tu vois combien de notions ont monté d’un cran.',
+      ],
     },
   },
 ];

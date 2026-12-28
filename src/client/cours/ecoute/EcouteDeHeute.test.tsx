@@ -67,7 +67,8 @@ function contexte(sons = true): ContexteCours {
       cours: sons ? { ...servi, sons: true } : servi,
       evenements: [
         reponseDeTest(0, A, false, '2026-10-08'),
-        reponseDeTest(1, B, false, '2026-10-10'),
+        // La veille du jour de test : la suite de jours n'est pas à zéro.
+        reponseDeTest(1, B, false, '2026-10-16'),
       ],
     }),
     lireSon: vi.fn(async () => new Uint8Array(4000)),
@@ -136,11 +137,11 @@ it('les_boutons_du_casque_jugent_les_cartes_et_la_fin_montre_celles_a_revoir', a
 
   // La réponse : « précédent » la range à revoir, et la carte suivante commence.
   commandes.get('previoustrack')?.();
-  expect(ctx.enregistrer).toHaveBeenLastCalledWith(A, false, 'retournee');
+  expect(ctx.enregistrer).toHaveBeenLastCalledWith(A, false, 'ecoutee');
   await screen.findByText('Karte 2 von 2');
   aller(position() + REPONSE);
   commandes.get('nexttrack')?.();
-  expect(ctx.enregistrer).toHaveBeenLastCalledWith(B, true, 'retournee');
+  expect(ctx.enregistrer).toHaveBeenLastCalledWith(B, true, 'ecoutee');
   expect(ctx.enregistrer).toHaveBeenCalledTimes(2);
   expect(bipsJoues).toEqual(['blob:2', 'blob:1']);
 
@@ -192,13 +193,18 @@ it('la_page_porte_les_memes_gestes_et_s_arrete_quand_on_veut', async () => {
   await screen.findByRole('button', { name: t.cartes_su });
   expect([classe(t.cartes_pas_su), classe(t.cartes_su)]).toEqual(['no', 'yes']);
   fireEvent.click(screen.getByRole('button', { name: t.cartes_su }));
-  expect(ctx.enregistrer).toHaveBeenCalledWith(A, true, 'retournee');
+  expect(ctx.enregistrer).toHaveBeenCalledWith(A, true, 'ecoutee');
   garderUnePlace();
   presser(t.ecoute_beenden);
   await screen.findByText('1 gewusst · 0 nicht gewusst');
   // La fin de l'écoute n'est pas une question : ni barre, ni place gardée (U2-D14).
   expect(barres()).toHaveLength(0);
   expect(placeGardee()).toBe('');
+  // Ni les jours de suite, que disent les écrans de fin de la séance du jour (U2-D28) : la suite
+  // en compte pourtant deux, hier et aujourd'hui.
+  expect(document.querySelector('.serie')).toBeNull();
+  // Ni l'invitation à installer, qui suit une séance du jour (U2-D29).
+  expect(document.querySelector('.installer')).toBeNull();
   expect(ctx.finDeSeance).toHaveBeenCalledTimes(1);
 });
 

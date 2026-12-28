@@ -34,6 +34,7 @@ import { ecrireLaSaisie, fichesAvecSaisies, rendreLaFiche } from '../stockage/sa
 import { type EtatSynchro, synchroniserCours } from '../synchro.js';
 import { textes } from '../textes.js';
 import { ficheOuverteDeTest, reponseDeTest } from './contexte-cours.fixture.js';
+import { useCours } from './contexte-cours.js';
 import { EcranCours, synchroCalme, texteDeSynchro } from './EcranCours.js';
 import { Quiz } from './onglets/Quiz.js';
 import { TEXTES_COURS } from './textes-cours.js';
@@ -52,6 +53,11 @@ vi.mock('../synchro.js', async (original) => ({
 vi.mock('../api.js', async (original) => ({
   ...(await original<typeof import('../api.js')>()),
   lireCours: vi.fn(),
+}));
+// Une liste inventée : la vraie change à chaque version. Seul un compte daté la voit.
+vi.mock('../nouveautes.js', async (original) => ({
+  ...(await original<typeof import('../nouveautes.js')>()),
+  NOUVEAUTES: (await import('../nouveautes.fixture.js')).NOUVEAUTES_QUI_CITENT,
 }));
 // Le quiz, réel, mais dont un test fait échouer le rendu (1e-D13).
 vi.mock('./onglets/Quiz.js', async (original) => {
@@ -874,6 +880,10 @@ describe('EcranCours', () => {
       [...encart.querySelectorAll('li')].filter((ligne) => !pli?.contains(ligne)),
     ).toHaveLength(1);
     expect(document.activeElement).not.toBe(champ);
+    // Elle nomme un bouton comme l'écran (U2-D26) : l'onglet dans la langue du cours, l'allemand,
+    // et le lien du compte dans celle de la personne, le français, comme l'en-tête.
+    expect(encart.querySelector('li')?.textContent).toBe('In «Heute» steht «Compte».');
+    expect(screen.getByRole('link', { name: textes.fr.compte_lien })).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: textes.de.nouveautes_compris }));
 
@@ -1315,6 +1325,18 @@ describe('EcranCours', () => {
     expect(await screen.findByText(textes.fr.cours_introuvable)).toBeTruthy();
     expect(screen.queryByRole('tablist')).toBeNull();
   });
+});
+
+it('le_cours_donne_aux_onglets_la_langue_de_la_personne', async () => {
+  // Le cours est en allemand, la personne en français : ce qui tient à l'application, comme
+  // l'invitation à l'installer, se dit dans sa langue (U2-D29).
+  vi.mocked(Quiz).mockImplementation(() => (
+    <p data-testid="langue-de-la-personne">{useCours().langueDeLaPersonne}</p>
+  ));
+
+  afficher('quiz');
+
+  expect((await screen.findByTestId('langue-de-la-personne')).textContent).toBe('fr');
 });
 
 describe('onglet en erreur', () => {

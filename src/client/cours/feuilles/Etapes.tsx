@@ -7,7 +7,7 @@
 import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
 import { type EtatDEtape, etapesOuvertes } from '../../../domaine/feuilles/avancement.js';
 import { defilementPourVoir, placeDansLaBarre } from '../barre-d-onglets.js';
-import { focaliser } from '../composants-cours.js';
+import { assourdirLeCours, focaliser } from '../composants-cours.js';
 import { useCours } from '../contexte-cours.js';
 import { formater } from '../textes-cours.js';
 
@@ -156,7 +156,8 @@ export function EtapesQuiRestent(props: {
 /**
  * La consigne d'une étape prend le focus quand on y vient par la navigation : un lecteur d'écran la
  * lit. La page remonte tout en haut, et non au plus juste comme le ferait le focus : le premier
- * champ de l'étape est dans le premier écran (U3-D8). À l'ouverture de la fiche, le focus ne bouge pas.
+ * champ de l'étape est dans le premier écran (U3-D8). À l'ouverture de la fiche, le focus ne bouge pas. Un
+ * second toucher sur « Weiter » ne répond pas à l'étape qui s'ouvre (`assourdirLeCours`).
  */
 export function useConsigneALire(aller: (rang: number) => void) {
   const consigne = useRef<HTMLParagraphElement>(null);
@@ -167,6 +168,7 @@ export function useConsigneALire(aller: (rang: number) => void) {
     aLire.current = false;
     consigne.current?.focus({ preventScroll: true });
     window.scrollTo(0, 0);
+    assourdirLeCours();
   });
   const allerLire = (rang: number) => {
     aLire.current = true;

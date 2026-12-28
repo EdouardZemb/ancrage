@@ -9,7 +9,12 @@ import { useLayoutEffect, useRef } from 'preact/hooks';
 import type { ReponseExamen } from '../../../domaine/seances/examen.js';
 import type { Passage } from '../../../domaine/seances/examen-garde.js';
 import { useTouches } from '../clavier.js';
-import { classeDeLaQuestion, Touche, useFocusAuMontage } from '../composants-cours.js';
+import {
+  assourdirLeCours,
+  classeDeLaQuestion,
+  Touche,
+  useFocusAuMontage,
+} from '../composants-cours.js';
 import { useCours } from '../contexte-cours.js';
 import { DessinSchema } from '../DessinSchema.js';
 import { SANS_CORRECTION } from '../sans-correction.js';
@@ -42,9 +47,11 @@ export function Epreuve(props: {
   /**
    * Une autre question : la page d'abord ramenée en haut, où elle commence (U3-D8). Avant le
    * rendu, et non après : le champ d'une question à taper prend ensuite le focus, et le navigateur
-   * le garde en vue au-dessus du clavier.
+   * le garde en vue au-dessus du clavier. Le second de deux touchers ne répond pas à cette question
+   * (`assourdirLeCours`).
    */
   const aller = (rang: number, suivantes: ReponseExamen[] = reponses) => {
+    assourdirLeCours();
     window.scrollTo(0, 0);
     changer({ ...passage, reponses: suivantes, indice: rang });
   };

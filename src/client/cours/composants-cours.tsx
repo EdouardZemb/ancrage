@@ -273,8 +273,8 @@ export const PLACE_DE_LA_BARRE = '--place-barre';
 const SURDITE_DE_LA_BARRE_MS = 400;
 
 /**
- * La référence d'un écran qui s'ouvre sous le doigt (un examen que l'on commence ou reprend,
- * U3-D3) : monté, il n'écoute pas le doigt pendant le temps d'une barre de réponse, par la marque
+ * La référence d'un écran qui s'ouvre sous le doigt (les notions que propose la fin d'une séance,
+ * N4-D9) : monté, il n'écoute pas le doigt pendant le temps d'une barre de réponse, par la marque
  * `data-sourde`. Un second toucher au même endroit n'y choisit rien. Les touches du clavier ne
  * sont pas retenues.
  */
@@ -305,21 +305,24 @@ export function accueillirLeRetour(titre: HTMLElement): void {
   if (ecran !== null) assourdir(ecran);
 }
 
-/** La minuterie de ce qui revient sourd : une seule pour la page, qui n'a qu'un cours ouvert. */
-let minuterieDeCeQuiRevient: ReturnType<typeof setTimeout> | undefined;
+/** La minuterie du cours sourd : une seule pour la page, qui n'a qu'un cours ouvert. */
+let minuterieDuCoursSourd: ReturnType<typeof setTimeout> | undefined;
 
 /**
- * Un écran sans rien autour se quitte (U3-D3) : l'en-tête du cours et le retour aux cours
- * reparaissent là où était son bouton pour quitter. Pendant le temps d'une barre de réponse, ils
- * n'écoutent pas le doigt, par la marque `data-retour-sourd` de `body` : le second de deux touchers
- * ne mène pas hors du cours. Les touches du clavier ne sont pas retenues.
+ * L'écran du cours change sous le doigt : un écran sans rien autour s'ouvre ou se quitte (U3-D3),
+ * une fiche passe à une autre étape ou à un autre déroulé, un examen passe à une autre question ou
+ * à la liste des siennes, « Abgeben » demande confirmation. Pendant le temps d'une barre de réponse,
+ * le cours et le retour aux cours n'écoutent pas le doigt, par la marque `data-cours-sourd` de
+ * `body` : le second de deux touchers ne donne pas une réponse, ne rend rien, n'ouvre pas
+ * une autre ligne de la liste, et ne mène pas hors du cours. Les touches du clavier ne sont pas
+ * retenues.
  */
-export function assourdirCeQuiRevient(): void {
-  clearTimeout(minuterieDeCeQuiRevient);
-  document.body.dataset.retourSourd = '';
-  minuterieDeCeQuiRevient = setTimeout(() => {
-    minuterieDeCeQuiRevient = undefined;
-    delete document.body.dataset.retourSourd;
+export function assourdirLeCours(): void {
+  clearTimeout(minuterieDuCoursSourd);
+  document.body.dataset.coursSourd = '';
+  minuterieDuCoursSourd = setTimeout(() => {
+    minuterieDuCoursSourd = undefined;
+    delete document.body.dataset.coursSourd;
   }, SURDITE_DE_LA_BARRE_MS);
 }
 

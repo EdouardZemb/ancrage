@@ -1041,10 +1041,28 @@ parcours('invitation_passkey_reconnexion_et_lien_de_secours', async ({ telephone
     await expect(titre(visiteuse, GABARIT_DE_NOTICE.de.titre)).toBeVisible();
     await expect(notice).toHaveAttribute('lang', 'de');
 
-    // « Retour » ramène à la connexion, que le lien avait quittée sans recharger.
-    await visiteuse.goBack();
+    // Le sommaire (U5-D10) : une ligne de 44 px par titre ; le dernier amène sa section à
+    // l'écran, sans fragment dans l'adresse.
+    const titres = GABARIT_DE_NOTICE.de.sections.map((section) => section.titre);
+    const sommaire = notice.getByRole('navigation', { name: de.notice_sommaire });
+    await expect(sommaire.getByRole('link')).toHaveText(titres);
+    for (const lien of await sommaire.getByRole('link').all()) {
+      expect((await lien.boundingBox())?.height, 'titre du sommaire').toBeGreaterThanOrEqual(44);
+    }
+    const dernier = titres.at(-1) as string;
+    await expect(notice.getByRole('heading', { name: dernier })).not.toBeInViewport();
+    await sommaire.getByRole('link', { name: dernier }).click();
+    await expect(notice.getByRole('heading', { name: dernier })).toBeInViewport();
+    await expect(visiteuse).toHaveURL(`${origine}/confidentialite`);
+    await sansDefilementHorizontal(visiteuse);
+
+    // Le lien de retour ramène à la connexion, d'où elle venait, sans recharger.
+    await visiteuse.getByRole('link', { name: de.retour }).click();
     await expect(visiteuse).toHaveURL(`${origine}/connexion`);
     await expect(titre(visiteuse, de.connexion_titre)).toBeVisible();
+    // « Retour » du navigateur rouvre la notice : le sommaire n'a rien ajouté à l'historique.
+    await visiteuse.goBack();
+    await expect(visiteuse).toHaveURL(`${origine}/confidentialite`);
   });
 
   await parcours.step('14. elle change son nom affiché', async () => {

@@ -215,6 +215,7 @@ export const NOUVEAUTES: readonly Nouveaute[] = [
         'Ohne Verbindung sagt das Konto ruhig, was gerade nicht geht, statt Fehler zu melden.',
         '«Konto» ist neu geordnet: dein Name und deine Geräte, Darstellung und Sprache, zuletzt deine Daten und das Abmelden.',
         'Eine falsche Adresse sagt jetzt, dass es sie nicht gibt, und zeigt die nächstliegende Seite.',
+        'Die Datenschutzseite beginnt mit ihrem Inhalt und führt mit einem Tippen zurück.',
       ],
       fr: [
         'Après un examen blanc, « Revoir les fautes en cartes » et « Nouvel examen » sont juste sous la note, et les fautes sont rangées par chapitre.',
@@ -222,6 +223,7 @@ export const NOUVEAUTES: readonly Nouveaute[] = [
         'Sans connexion, le compte dit calmement ce qui attend, au lieu d’afficher des erreurs.',
         '« Compte » est rangé autrement : ton nom et tes appareils, l’apparence et la langue, puis tes données et la déconnexion.',
         'Une adresse fausse le dit maintenant, et montre la page la plus proche.',
+        'La page de confidentialité commence par son sommaire, et ramène d’un toucher à l’écran d’avant.',
       ],
     },
   },

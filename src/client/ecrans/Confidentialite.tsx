@@ -2,6 +2,8 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { estUneCibleAdmise, type ValeursDeNotice } from '../../domaine/notice.js';
 import { GABARIT_DE_NOTICE, noticeComposee } from '../../domaine/notice-gabarit.js';
+import { cheminDAvantLaNotice } from '../chemin-d-avant.js';
+import { LienInterne } from '../composants.js';
 import { useApp } from '../contexte.js';
 import { chargerNotice, lireNoticeLocale } from '../notice-locale.js';
 import { baseDeLaPage } from '../stockage/base-de-la-page.js';
@@ -34,6 +36,9 @@ function decoupageDes(liens: ValeursDeNotice['liens']): Decoupage {
       return cible === undefined ? morceau : <a href={cible}>{morceau}</a>;
     });
 }
+
+/** L'identifiant d'une section, tiré de son rang : le sommaire y mène (U5-D10). */
+const idDeSection = (rang: number): string => `notice-${rang + 1}`;
 
 type EtatNotice =
   | { etat: 'chargement' }
@@ -74,6 +79,8 @@ function useValeursDeNotice(): EtatNotice {
  * Son texte est le gabarit du code (`notice-gabarit.ts`), rempli des valeurs de l'instance, que
  * l'écran lit du serveur et dont l'appareil garde la dernière copie (S1-D8). Sans réseau ni copie,
  * l'article ne montre que son titre et une phrase qui le dit (S1-D9).
+ *
+ * Elle ouvre par la liste de ses titres, et un lien ramène à l'écran d'avant (U5-D10).
  */
 export function Confidentialite() {
   const { t, langue } = useApp();
@@ -84,9 +91,24 @@ export function Confidentialite() {
   const valeurs = etat.etat === 'prete' ? etat.valeurs : undefined;
   const avecLiens = useMemo(() => decoupageDes(valeurs?.liens ?? []), [valeurs]);
   const notice = valeurs === undefined ? undefined : noticeComposee(affichee, valeurs);
+  // Le retour (U5-D10) : le dernier écran montré avant la notice, ou l'accueil. Une navigation
+  // ordinaire, pas un pas en arrière.
+  const avant = cheminDAvantLaNotice();
+  // Un titre du sommaire fait défiler jusqu'à sa section et y pose le focus, sans fragment dans
+  // l'adresse ni entrée d'historique : « retour » quitte la notice, pas une section.
+  const allerALaSection = (evenement: Event, id: string) => {
+    evenement.preventDefault();
+    const section = document.getElementById(id);
+    section?.scrollIntoView();
+    section?.focus();
+  };
 
   return (
     <>
+      <LienInterne vers={avant ?? '/'} class="retour-cours">
+        {avant === undefined ? t.retour_accueil : t.retour}
+      </LienInterne>
+
       <fieldset class="choix-langue">
         <legend>{t.langue_choix}</legend>
         <div class="accoles">
@@ -116,8 +138,22 @@ export function Confidentialite() {
         ) : (
           <>
             <p>{notice.introduction}</p>
-            {notice.sections.map((section) => (
-              <section key={section.titre}>
+            <nav class="sommaire" aria-label={textes[affichee].notice_sommaire}>
+              <ul>
+                {notice.sections.map((section, rang) => (
+                  <li key={section.titre}>
+                    <a
+                      href={`#${idDeSection(rang)}`}
+                      onClick={(evenement) => allerALaSection(evenement, idDeSection(rang))}
+                    >
+                      {section.titre}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+            {notice.sections.map((section, rang) => (
+              <section key={section.titre} id={idDeSection(rang)} tabIndex={-1}>
                 <h3>{section.titre}</h3>
                 {section.liste !== undefined && (
                   <ul>

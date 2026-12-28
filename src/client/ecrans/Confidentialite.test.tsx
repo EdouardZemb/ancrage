@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { valeursDeNoticeDExemple } from '../../domaine/contenu/exemple.fixture.js';
 import type { ValeursDeNotice } from '../../domaine/notice.js';
 import { GABARIT_DE_NOTICE } from '../../domaine/notice-gabarit.js';
+import { retenirLeChemin } from '../chemin-d-avant.js';
 import { contexteAppDeTest, rendreDansLApp } from '../contexte.fixture.js';
 import { json } from '../reponse.fixture.js';
 import { fermerLesBasesDeTest, ouvrirBaseDeTest } from '../stockage/base-locale.fixture.js';
@@ -59,6 +60,7 @@ beforeEach(async () => {
 
 afterEach(() => {
   cleanup();
+  retenirLeChemin(undefined);
   vi.unstubAllGlobals();
   fermerLesBasesDeTest();
 });
@@ -113,7 +115,9 @@ describe('Confidentialite', () => {
       screen.queryByRole('heading', { level: 2, name: GABARIT_DE_NOTICE.de.titre }),
     ).toBeNull();
     expect(article().lang).toBe('fr');
-    expect(within(article()).getByText(GABARIT_DE_NOTICE.fr.sections[0]?.titre ?? '')).toBeTruthy();
+    expect(
+      within(article()).getByRole('heading', { name: GABARIT_DE_NOTICE.fr.sections[0]?.titre }),
+    ).toBeTruthy();
     expect(within(article()).getByText(NOTICE.valeurs.fr.transferts)).toBeTruthy();
     expect(
       screen.getByRole('button', { name: textes.de.langue_fr }).getAttribute('aria-pressed'),
@@ -218,7 +222,80 @@ describe('Confidentialite', () => {
     afficher('fr');
 
     expect(await screen.findByText(NOTICE.valeurs.fr.transferts)).toBeTruthy();
-    expect(screen.queryAllByRole('link')).toEqual([]);
+    // Hors du sommaire, dont les liens restent dans la page, l'article n'a aucun lien.
+    const liens = within(article())
+      .queryAllByRole('link')
+      .filter((lien) => !lien.getAttribute('href')?.startsWith('#notice-'));
+    expect(liens).toEqual([]);
     expect(article().textContent).toContain('contact@exemple.test');
+  });
+
+  it('notice_ouvre_par_la_liste_de_ses_titres_dans_sa_langue', async () => {
+    // U5-D10 : autant d'entrées que de sections, dans l'ordre, dans la langue de la notice.
+    afficher('de');
+    for (const langue of ['de', 'fr'] as const) {
+      fireEvent.click(screen.getByRole('button', { name: textes.de[`langue_${langue}`] }));
+      const sommaire = await screen.findByRole('navigation', {
+        name: textes[langue].notice_sommaire,
+      });
+      const titres = GABARIT_DE_NOTICE[langue].sections.map(({ titre }) => titre);
+      expect(
+        within(sommaire)
+          .getAllByRole('link')
+          .map((lien) => lien.textContent),
+      ).toEqual(titres);
+      // Le sommaire précède la première section.
+      const premiere = screen.getByRole('heading', { level: 3, name: titres[0] });
+      expect(
+        sommaire.compareDocumentPosition(premiere) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    }
+  });
+
+  it('notice_un_titre_du_sommaire_mene_a_sa_section_sans_changer_l_adresse', async () => {
+    afficher('fr');
+    const sommaire = await screen.findByRole('navigation', { name: textes.fr.notice_sommaire });
+    const titres = GABARIT_DE_NOTICE.fr.sections.map(({ titre }) => titre);
+    const adresse = location.href;
+    const entrees = history.length;
+    const defilements = vi.fn();
+    Element.prototype.scrollIntoView = defilements;
+
+    const rang = titres.length - 1;
+    const lien = within(sommaire).getByRole('link', { name: titres[rang] });
+    const clic = new MouseEvent('click', { bubbles: true, cancelable: true });
+    lien.dispatchEvent(clic);
+
+    const section = screen.getByRole('heading', { level: 3, name: titres[rang] }).parentElement;
+    expect(section?.id).toBe(`notice-${rang + 1}`);
+    expect(document.activeElement).toBe(section);
+    expect(defilements.mock.contexts).toEqual([section]);
+    // Ni fragment, ni entrée d'historique : « retour » quitte la notice, pas une section.
+    expect(clic.defaultPrevented).toBe(true);
+    expect(location.href).toBe(adresse);
+    expect(history.length).toBe(entrees);
+    // Chaque section a son identifiant, tiré de son rang.
+    expect(
+      titres.map(
+        (titre) => screen.getByRole('heading', { level: 3, name: titre }).parentElement?.id,
+      ),
+    ).toEqual(titres.map((_, n) => `notice-${n + 1}`));
+  });
+
+  it('notice_ramene_au_dernier_ecran_ou_a_l_accueil', () => {
+    // Ouverte directement : l'accueil.
+    afficher('de');
+    const accueil = screen.getByRole('link', { name: textes.de.retour_accueil });
+    expect(accueil.getAttribute('href')).toBe('/');
+    expect(screen.queryByRole('link', { name: textes.de.retour })).toBeNull();
+
+    // Après un écran de l'application : cet écran.
+    cleanup();
+    retenirLeChemin('/cours/abc12345/quiz');
+    afficher('de');
+    const retour = screen.getByRole('link', { name: textes.de.retour });
+    expect(retour.getAttribute('href')).toBe('/cours/abc12345/quiz');
+    expect(retour.className).toBe('retour-cours');
+    expect(screen.queryByRole('link', { name: textes.de.retour_accueil })).toBeNull();
   });
 });

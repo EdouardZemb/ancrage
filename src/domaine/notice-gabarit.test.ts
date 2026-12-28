@@ -188,9 +188,17 @@ describe('notice', () => {
     // le pré-test (ADR-0014), la fiche remplie avant sa correction (ADR-0015), le signalement d'une
     // erreur (ADR-0016), la fiche corrigée remplie avant d'être rendue, le jour libre et la pause
     // (ADR-0018), ce que voit le responsable, la carte écoutée (lot AD4, ADR-0019), la marque de
-    // l'invitation à installer, qui reste sur l'appareil (lot U2), puis le genre d'une question au-dessus
-    // de la définition (ADR-0020) : la version est celle de ce dernier changement.
-    expect(NOTICE_VERSION).toBe('2026-12-30');
+    // l'invitation à installer, qui reste sur l'appareil (lot U2), le genre d'une question au-dessus de
+    // la définition (ADR-0020), puis la réponse annulée (lot U4, ADR-0021) : la version
+    // est celle de ce dernier changement.
+    expect(NOTICE_VERSION).toBe('2026-12-31');
+  });
+
+  it('notice_dit_la_reponse_annulee', () => {
+    attendreDansLaNotice({
+      fr: ['une réponse que tu annules y reste, suivie de son annulation'],
+      de: ['eine Antwort, die du rückgängig machst, bleibt darin, gefolgt von ihrer Rücknahme'],
+    });
   });
 
   it('notice_dit_le_genre_d_une_question_au_dessus_de_la_definition', () => {

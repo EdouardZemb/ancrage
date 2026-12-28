@@ -4,7 +4,7 @@ import { LienInterne } from './composants.js';
 import { useApp } from './contexte.js';
 import { formater } from './cours/textes-cours.js';
 import { type LanguesDeLEcran, rendreLesNoms } from './noms-cites.js';
-import { marquerLesNouveautesVues, NOUVEAUTES, nouveauteVue } from './nouveautes.js';
+import { ECRITE_LE, marquerLesNouveautesVues, NOUVEAUTES, nouveauteVue } from './nouveautes.js';
 import { type Langue, textes } from './textes.js';
 
 /**
@@ -122,7 +122,8 @@ export function EncartNouveautes(props: { langue: Langue; languesDesCours: reado
 }
 
 /** Le jour d'une nouveauté, écrit à la façon de la langue : « 27 décembre 2026 ». */
-function jourEcrit(ecriteLe: string, langue: Langue): string {
+function jourEcrit(ecriteLe: string | undefined, langue: Langue): string {
+  if (ecriteLe === undefined) return '';
   const jour = new Date(`${ecriteLe}T00:00:00Z`);
   return new Intl.DateTimeFormat(langue, { dateStyle: 'long', timeZone: 'UTC' }).format(jour);
 }
@@ -139,7 +140,7 @@ export function ToutesLesNouveautes() {
       <summary>{t.nouveautes_titre}</summary>
       {[...NOUVEAUTES].reverse().map((nouveaute, rang) => (
         <details key={nouveaute.numero} open={rang === 0 ? true : undefined}>
-          <summary>{jourEcrit(nouveaute.ecriteLe, langue)}</summary>
+          <summary>{jourEcrit(ECRITE_LE[nouveaute.numero], langue)}</summary>
           <Lignes lignes={nouveaute.lignes[langue]} />
           {nouveaute.notice !== undefined && <NoticeChangee langue={langue} />}
         </details>

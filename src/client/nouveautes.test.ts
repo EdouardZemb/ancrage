@@ -3,6 +3,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { NOTICE_VERSION } from '../domaine/notice-gabarit.js';
 import { TEXTES_COURS } from './cours/textes-cours.js';
 import {
+  ECRITE_LE,
   effacerLesNouveautesVues,
   marquerLesNouveautesVues,
   NOUVEAUTES,
@@ -24,9 +25,10 @@ it('la_derniere_version_de_la_notice_est_annoncee', () => {
 
 it('chaque_nouveaute_a_son_numero_et_une_a_douze_lignes_dans_les_deux_langues', () => {
   expect(NOUVEAUTES.map(({ numero }) => numero)).toEqual(NOUVEAUTES.map((_, rang) => rang + 1));
-  for (const { numero, comptesAvant, ecriteLe, lignes } of NOUVEAUTES) {
+  for (const { numero, comptesAvant, lignes } of NOUVEAUTES) {
     expect(comptesAvant, `${numero}`).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     // Le jour où elle a été écrite (U5-D8) : un vrai jour, avant le seuil des comptes.
+    const ecriteLe = ECRITE_LE[numero] ?? '';
     expect(new Date(`${ecriteLe}T00:00:00Z`).toISOString().slice(0, 10), `${numero}`).toBe(
       ecriteLe,
     );
@@ -40,8 +42,10 @@ it('chaque_nouveaute_a_son_numero_et_une_a_douze_lignes_dans_les_deux_langues', 
 });
 
 it('les_nouveautes_sont_datees_dans_l_ordre_de_leurs_numeros', () => {
-  const dates = NOUVEAUTES.map(({ ecriteLe }) => ecriteLe);
+  const dates = NOUVEAUTES.map(({ numero }) => ECRITE_LE[numero]);
   expect(dates).toEqual([...dates].sort());
+  // Aucun jour sans entrée.
+  expect(Object.keys(ECRITE_LE)).toHaveLength(NOUVEAUTES.length);
 });
 
 it('la_premiere_nouveaute_cite_les_libelles_reels', () => {

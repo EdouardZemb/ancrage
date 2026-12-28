@@ -20,7 +20,6 @@ vi.mock('./nouveautes.js', async (original) => {
   const entree = (numero: number, notice?: string) => ({
     numero,
     comptesAvant: '2027-01-11',
-    ecriteLe: numero === 1 ? '2026-11-24' : '2026-11-27',
     ...(notice === undefined ? {} : { notice }),
     // Lues à l'affichage : chaque test choisit les siennes.
     get lignes() {
@@ -28,7 +27,11 @@ vi.mock('./nouveautes.js', async (original) => {
       return { de: [`Neuheit ${numero}`, ...suite], fr: [`Nouveauté ${numero}`, ...suite] };
     },
   });
-  return { ...reel, NOUVEAUTES: [entree(1, '2026-12-23'), entree(2)] };
+  return {
+    ...reel,
+    NOUVEAUTES: [entree(1, '2026-12-23'), entree(2)],
+    ECRITE_LE: { 1: '2026-11-24', 2: '2026-11-27' },
+  };
 });
 
 const { de, fr } = textes;

@@ -23,7 +23,6 @@ export const NOUVEAUTES: readonly Nouveaute[] = [
   {
     numero: 1,
     comptesAvant: '2027-01-11',
-    ecriteLe: '2026-12-24',
     notice: '2026-12-23',
     lignes: {
       de: [
@@ -59,7 +58,6 @@ export const NOUVEAUTES: readonly Nouveaute[] = [
   {
     numero: 2,
     comptesAvant: '2027-01-18',
-    ecriteLe: '2026-12-25',
     lignes: {
       de: [
         'In den Arbeitsblättern springst du frei zwischen den Schritten, vor und zurück. Was du eingetragen hast, bleibt stehen.',
@@ -72,7 +70,6 @@ export const NOUVEAUTES: readonly Nouveaute[] = [
   {
     numero: 3,
     comptesAvant: '2027-01-25',
-    ecriteLe: '2026-12-26',
     lignes: {
       de: [
         'Karten anhören statt lesen: Tippe in «Heute» auf «Anhören», zum Beispiel beim Spazieren. Das geht auch mit gesperrtem Bildschirm und ohne Internet, sobald alles geladen ist.',
@@ -91,7 +88,6 @@ export const NOUVEAUTES: readonly Nouveaute[] = [
   {
     numero: 4,
     comptesAvant: '2027-02-01',
-    ecriteLe: '2026-12-26',
     notice: '2026-12-26',
     lignes: {
       de: [
@@ -109,7 +105,6 @@ export const NOUVEAUTES: readonly Nouveaute[] = [
   {
     numero: 5,
     comptesAvant: '2027-02-01',
-    ecriteLe: '2026-12-26',
     lignes: {
       de: [
         'Neue Karten kommen in «Heute» wieder jeden Tag, auch wenn viel fällig ist: Dein Tag bleibt so lang wie gewohnt. Unter «Ziel und Zeit pro Tag» kannst du weiterhin 15, 30 oder 45 Minuten wählen.',
@@ -123,7 +118,6 @@ export const NOUVEAUTES: readonly Nouveaute[] = [
     // Elle redit la 4, que la 5, posée le jour même, a cachée à qui n'avait pas ouvert l'application entre elles.
     numero: 6,
     comptesAvant: '2027-02-01',
-    ecriteLe: '2026-12-26',
     notice: '2026-12-27',
     lignes: {
       de: [
@@ -142,7 +136,6 @@ export const NOUVEAUTES: readonly Nouveaute[] = [
     // Elle reprend les lignes du lot U1, entrées dans la 6 après le commit que porte la v0.31.0.
     numero: 7,
     comptesAvant: '2027-02-08',
-    ecriteLe: '2026-12-27',
     notice: '2026-12-28',
     lignes: {
       de: [
@@ -175,7 +168,6 @@ export const NOUVEAUTES: readonly Nouveaute[] = [
     // La 7 part telle quelle avec la version qui suit la v0.31.0 : la tranche 5 du lot U2 écrit ici.
     numero: 8,
     comptesAvant: '2027-02-15',
-    ecriteLe: '2026-12-27',
     notice: '2026-12-29',
     lignes: {
       de: [
@@ -199,7 +191,6 @@ export const NOUVEAUTES: readonly Nouveaute[] = [
   {
     numero: 9,
     comptesAvant: '2027-02-22',
-    ecriteLe: '2026-12-28',
     notice: '2026-12-30',
     lignes: {
       de: [
@@ -217,7 +208,6 @@ export const NOUVEAUTES: readonly Nouveaute[] = [
   {
     numero: 10,
     comptesAvant: '2027-03-01',
-    ecriteLe: '2026-12-28',
     lignes: {
       de: [
         'Nach einer Probeprüfung stehen «Fehler als Karteikarten üben» und «Neue Prüfung» gleich unter der Note, und die Fehler sind nach Kapitel geordnet.',
@@ -234,6 +224,25 @@ export const NOUVEAUTES: readonly Nouveaute[] = [
     },
   },
 ];
+
+/**
+ * Le jour où chaque entrée a été écrite, par numéro (`AAAA-MM-JJ`) : celui sous lequel elle se relit
+ * dans le compte (U5-D8). `comptesAvant` est un seuil à venir, pas la date d'une version. Les jours
+ * sont rangés ici, hors de la liste : une entrée déjà publiée ne change plus, pas même d'un champ.
+ * Une entrée neuve y ajoute le sien, ce qu'un test demande.
+ */
+export const ECRITE_LE: Readonly<Record<number, string>> = {
+  1: '2026-12-24',
+  2: '2026-12-25',
+  3: '2026-12-26',
+  4: '2026-12-26',
+  5: '2026-12-26',
+  6: '2026-12-26',
+  7: '2026-12-27',
+  8: '2026-12-27',
+  9: '2026-12-28',
+  10: '2026-12-28',
+};
 
 const PREFIXE = 'ancrage.nouveautes.';
 

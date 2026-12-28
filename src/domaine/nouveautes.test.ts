@@ -4,7 +4,6 @@ import { type Nouveaute, nouveautesAMontrer } from './nouveautes.js';
 const nouveaute = (numero: number, comptesAvant: string, notice?: string): Nouveaute => ({
   numero,
   comptesAvant,
-  ecriteLe: '2026-01-01',
   ...(notice === undefined ? {} : { notice }),
   lignes: { de: [`Neu ${numero}`], fr: [`Nouveau ${numero}`] },
 });

@@ -164,6 +164,8 @@ test('le_clavier_ne_corrige_pas_une_reponse_et_un_champ_fait_16_px', async ({ pa
     const saisies = await champsDeLEcran(page, `fiche rendue, étape ${n}`);
     expect(saisies.length).toBeGreaterThan(0);
     expect(new Set(saisies.map(({ majuscules }) => majuscules))).toStrictEqual(new Set(['off']));
+    // Une fiche ouverte n'a pas de barre d'onglets (U3-D1) : on la quitte pour changer d'onglet.
+    await page.getByRole('button', { name: t.feuilles_verlassen, exact: true }).click();
   });
 
   await test.step('les listes des autres onglets', async () => {

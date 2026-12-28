@@ -580,7 +580,7 @@ async function feuillesDansLaMarge(page: Page): Promise<void> {
   await ongletDansLaMarge(page, 'Arbeitsblätter (tâche 2, un terme glissé)');
 
   // La vue « Ergebnis » de la Unit 1, entamée : elle tient dans la marge, et n'écrit rien.
-  await page.getByRole('button', { name: de.feuilles_zurueck, exact: true }).tap();
+  await page.getByRole('button', { name: de.feuilles_verlassen, exact: true }).tap();
   await unit1.getByRole('button', { name: de.feuilles_ergebnis, exact: true }).tap();
   await expect(page.locator('.cours .resultats').first()).toBeVisible();
   await ongletDansLaMarge(page, 'Arbeitsblätter (Ergebnis)');

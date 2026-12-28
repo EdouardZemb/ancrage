@@ -54,6 +54,7 @@ import {
   oubliDOngletSur,
   type PredicatsDeSeance,
   seanceDansLaMemoire,
+  seanceSousCleSur,
   useCours,
 } from './contexte-cours.js';
 import type { LireSon } from './ecoute/charger.js';
@@ -302,6 +303,10 @@ function CoursOuvert(props: {
     () => oubliDOngletSur(memoireDesOnglets, predicatsDeSeance),
     [memoireDesOnglets, predicatsDeSeance],
   );
+  const seanceSousCle = useMemo(
+    () => seanceSousCleSur(memoireDesOnglets, predicatsDeSeance),
+    [memoireDesOnglets, predicatsDeSeance],
+  );
   // Tant qu'un état de la mémoire est une séance en cours, l'application ne se met pas à jour.
   // `useLayoutEffect`, car sa fin passe au démontage même : la règle d'une navigation, évaluée une
   // tâche après le rendu (2a-D2), ne voit plus la séance d'un cours quitté. Celle d'un `useEffect`
@@ -386,6 +391,7 @@ function CoursOuvert(props: {
       lireSon: lireSonDuCours,
       useEtatDOnglet,
       oublierEtatDOnglet,
+      seanceSousCle,
       encartOuvert,
       sansRienAutour: direSansRienAutour,
     }),
@@ -414,6 +420,7 @@ function CoursOuvert(props: {
       lireSonDuCours,
       useEtatDOnglet,
       oublierEtatDOnglet,
+      seanceSousCle,
       encartOuvert,
       direSansRienAutour,
     ],

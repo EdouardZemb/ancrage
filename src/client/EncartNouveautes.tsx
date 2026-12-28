@@ -4,7 +4,7 @@ import { LienInterne } from './composants.js';
 import { useApp } from './contexte.js';
 import { formater } from './cours/textes-cours.js';
 import { type LanguesDeLEcran, rendreLesNoms } from './noms-cites.js';
-import { marquerLesNouveautesVues, NOUVEAUTES, nouveauteVue } from './nouveautes.js';
+import { ECRITE_LE, marquerLesNouveautesVues, NOUVEAUTES, nouveauteVue } from './nouveautes.js';
 import { type Langue, textes } from './textes.js';
 
 /**
@@ -121,8 +121,16 @@ export function EncartNouveautes(props: { langue: Langue; languesDesCours: reado
   );
 }
 
+/** Le jour d'une nouveauté, écrit à la façon de la langue : « 27 décembre 2026 ». */
+function jourEcrit(ecriteLe: string | undefined, langue: Langue): string {
+  if (ecriteLe === undefined) return '';
+  const jour = new Date(`${ecriteLe}T00:00:00Z`);
+  return new Intl.DateTimeFormat(langue, { dateStyle: 'long', timeZone: 'UTC' }).format(jour);
+}
+
 /**
- * Toutes les nouveautés, la plus récente d'abord, dans un bloc replié de « Compte » (A1-D7). Cette
+ * Toutes les nouveautés, la plus récente d'abord, dans un bloc replié de « Compte » (A1-D7). Chacune
+ * est sous le jour où elle a été écrite, la première ouverte, les autres repliées (U5-D8). Cette
  * liste n'est pas l'encart : elle garde la langue de la personne, noms cités compris (U2-D26).
  */
 export function ToutesLesNouveautes() {
@@ -130,11 +138,12 @@ export function ToutesLesNouveautes() {
   return (
     <details class="toutes-les-nouveautes">
       <summary>{t.nouveautes_titre}</summary>
-      {[...NOUVEAUTES].reverse().map((nouveaute) => (
-        <div key={nouveaute.numero}>
+      {[...NOUVEAUTES].reverse().map((nouveaute, rang) => (
+        <details key={nouveaute.numero} open={rang === 0 ? true : undefined}>
+          <summary>{jourEcrit(ECRITE_LE[nouveaute.numero], langue)}</summary>
           <Lignes lignes={nouveaute.lignes[langue]} />
           {nouveaute.notice !== undefined && <NoticeChangee langue={langue} />}
-        </div>
+        </details>
       ))}
     </details>
   );

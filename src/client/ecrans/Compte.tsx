@@ -7,7 +7,6 @@ import { formater } from '../cours/textes-cours.js';
 import { ToutesLesNouveautes } from '../EncartNouveautes.js';
 import { signalerNom } from '../passkeys-signal.js';
 import { refusDuNom } from '../refus-du-nom.js';
-import { cheminDOuverture } from '../routeur.js';
 import { declarerSeance } from '../seance.js';
 import { LANGUES, type Langue } from '../textes.js';
 import { lireSignalements } from './admin-commun.js';
@@ -16,13 +15,14 @@ import { SectionDeconnexion, useDeconnexion } from './CompteDeconnexion.js';
 import { SectionDonnees, useActionDonnees } from './CompteDonnees.js';
 
 /**
- * Le compte d'une personne connectée (`/compte`, l'ancien accueil) : son nom, les cours qu'elle a
- * le droit de voir (leurs titres viennent de l'API ; chacun mène à son cours), le nom affiché
- * qu'elle peut changer, la langue de l'interface, le mode clair ou sombre de l'appareil
- * (`ChoixApparence`), les liens vers ses appareils et l'administration
- * (propriétaire seulement), la déconnexion (`SectionDeconnexion`), et ses données (1e-D4, 1e-D5) :
- * leur export, et la suppression du compte (`SectionDonnees`). L'en-tête de l'application y mène
- * depuis tout écran. Les nouveautés de l'application s'y relisent (A1-D7).
+ * Le compte d'une personne connectée (`/compte`), en trois blocs titrés (U5-D7). En tête, un lien
+ * vers l'accueil, où sont ses cours. Puis la personne : le nom affiché qu'elle peut changer, les
+ * liens vers ses appareils et l'administration (propriétaire seulement). Puis l'apparence et la
+ * langue : le mode clair ou sombre de l'appareil (`ChoixApparence`), la langue de l'interface, et
+ * les nouveautés de l'application, qui s'y relisent (A1-D7). Enfin ses données (1e-D4, 1e-D5),
+ * leur export et la suppression du compte (`SectionDonnees`), et la déconnexion
+ * (`SectionDeconnexion`), dernier geste de la page. L'en-tête de l'application y mène depuis tout
+ * écran.
  *
  * Le nom affiché (1e-D6) suit la règle du serveur, appliquée avant la requête (`nomAfficheValide`).
  * Une fois enregistré, il devient celui de l'écran et de l'appareil (`definirMoi`), et le
@@ -108,43 +108,20 @@ export function Compte() {
 
       <SeulementEnLigne />
 
-      <section aria-labelledby="titre-cours">
-        <h3 id="titre-cours">{t.cours_titre}</h3>
-        <EchecDeChargement message={cours.erreur} reessayer={() => cours.recharger()} />
-        {cours.donnees === undefined && cours.erreur === undefined && <p>{t.chargement}</p>}
-        {cours.donnees?.length === 0 && <p>{t.cours_aucun}</p>}
-        {cours.donnees !== undefined && cours.donnees.length > 0 && (
-          <ul class="liste" data-testid="liste-cours">
-            {cours.donnees.map((unCours) => (
-              <li key={unCours.id}>
-                <LienInterne vers={cheminDOuverture(unCours.id)}>{unCours.titre}</LienInterne>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+      {/* Les cours sont sur l'accueil : un seul lien y mène, en tête (U5-D7), même quand la liste
+          n'a pas pu se lire (hors ligne, l'accueil a la sienne) et pendant qu'elle se lit : rien
+          ne bouge sous le doigt à son arrivée. Sans aucun cours, la phrase le dit, sans lien,
+          puisque l'accueil renverrait ici (P1-D1). */}
+      <EchecDeChargement message={cours.erreur} reessayer={() => cours.recharger()} />
+      {cours.donnees?.length === 0 && <p>{t.cours_aucun}</p>}
+      {cours.donnees?.length !== 0 && (
+        <LienInterne vers="/" class="retour-cours">
+          ← {t.cours_titre}
+        </LienInterne>
+      )}
 
-      <nav class="menu" aria-label="ancrage">
-        <LienInterne vers="/appareils">{t.appareils_titre}</LienInterne>
-        {moi.proprietaire && (
-          <LienInterne vers="/admin">
-            {t.admin_lien}
-            {nbSignales > 0 && (
-              <>
-                {' '}
-                <span class="badge">
-                  {nbSignales === 1
-                    ? t.admin_signalements_un
-                    : formater(t.admin_signalements, { n: nbSignales })}
-                </span>
-              </>
-            )}
-          </LienInterne>
-        )}
-      </nav>
-
-      <section aria-labelledby="titre-nom">
-        <h3 id="titre-nom">{t.nom_titre}</h3>
+      <section aria-labelledby="titre-personne">
+        <h3 id="titre-personne">{t.compte_bloc_personne}</h3>
         <form onSubmit={enregistrerLeNom} noValidate>
           <label for="compte-nom-affiche">{t.nom_affiche}</label>
           <input
@@ -169,34 +146,57 @@ export function Compte() {
           </button>
           {!horsLigne && <MessageErreur message={nomAction.erreur} />}
         </form>
+        <nav class="menu" aria-label="ancrage">
+          <LienInterne vers="/appareils">{t.appareils_titre}</LienInterne>
+          {moi.proprietaire && (
+            <LienInterne vers="/admin">
+              {t.admin_lien}
+              {nbSignales > 0 && (
+                <>
+                  {' '}
+                  <span class="badge">
+                    {nbSignales === 1
+                      ? t.admin_signalements_un
+                      : formater(t.admin_signalements, { n: nbSignales })}
+                  </span>
+                </>
+              )}
+            </LienInterne>
+          )}
+        </nav>
       </section>
 
-      <fieldset class="choix-langue">
-        <legend>{t.langue_interface}</legend>
-        <div class="accoles">
-          {LANGUES.map((code) => (
-            <button
-              key={code}
-              type="button"
-              class="accole"
-              aria-pressed={langue === code}
-              disabled={eteint}
-              onClick={() => choisirLangue(code)}
-            >
-              {t[`langue_${code}`]}
-            </button>
-          ))}
-        </div>
-        {/* Ce choix ne traduit pas un cours, qui est écrit dans sa langue (U2-D27). */}
-        <p class="muted">{t.langue_des_cours}</p>
-      </fieldset>
+      <section aria-labelledby="titre-apparence">
+        <h3 id="titre-apparence">{t.compte_bloc_apparence}</h3>
+        <ChoixApparence />
+        <fieldset class="choix-langue">
+          <legend>{t.langue_interface}</legend>
+          <div class="accoles">
+            {LANGUES.map((code) => (
+              <button
+                key={code}
+                type="button"
+                class="accole"
+                aria-pressed={langue === code}
+                disabled={eteint}
+                onClick={() => choisirLangue(code)}
+              >
+                {t[`langue_${code}`]}
+              </button>
+            ))}
+          </div>
+          {/* Ce choix ne traduit pas un cours, qui est écrit dans sa langue (U2-D27). */}
+          <p class="muted">{t.langue_des_cours}</p>
+        </fieldset>
+        <ToutesLesNouveautes />
+      </section>
 
-      <ChoixApparence />
-
-      <ToutesLesNouveautes />
-
-      <SectionDeconnexion moi={moi} etat={deconnexion} occupe={occupe} />
-      <SectionDonnees moi={moi} action={donneesAction} occupe={eteint} />
+      {/* Ce qui ne se défait pas vient en dernier, la déconnexion tout en bas. */}
+      <section aria-labelledby="titre-donnees">
+        <h3 id="titre-donnees">{t.compte_bloc_donnees}</h3>
+        <SectionDonnees moi={moi} action={donneesAction} occupe={eteint} />
+        <SectionDeconnexion moi={moi} etat={deconnexion} occupe={occupe} />
+      </section>
     </>
   );
 }

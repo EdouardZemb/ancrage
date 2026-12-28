@@ -165,13 +165,14 @@ const fr = {
   apparence_light: 'Clair',
   apparence_dark: 'Sombre',
   apparence_telephone: 'Comme le téléphone',
-  nom_titre: 'Ton nom affiché',
   enregistrer: 'Enregistrer',
   // Les données de la personne (1e-D4, 1e-D5) : leur export, et la suppression du compte. La
   // suppression vide le serveur et cet appareil ; les autres appareils se vident à leur prochain
   // contact avec le serveur, dans les 100 jours de la session, sinon ils gardent leur copie
   // jusqu'à la déconnexion (2d-D5).
-  donnees_titre: 'Mes données',
+  compte_bloc_personne: 'Ton nom et tes appareils',
+  compte_bloc_apparence: 'Apparence et langue',
+  compte_bloc_donnees: 'Tes données et la déconnexion',
   export_lien: 'Télécharger mes données',
   suppression_bouton: 'Supprimer mon compte',
   suppression_question: 'Supprimer ton compte, {nom} ?',
@@ -354,9 +355,10 @@ const de: Record<CleTexte, string> = {
   apparence_light: 'Hell',
   apparence_dark: 'Dunkel',
   apparence_telephone: 'Wie das Gerät',
-  nom_titre: 'Dein Anzeigename',
   enregistrer: 'Speichern',
-  donnees_titre: 'Meine Daten',
+  compte_bloc_personne: 'Dein Name und deine Geräte',
+  compte_bloc_apparence: 'Darstellung und Sprache',
+  compte_bloc_donnees: 'Deine Daten und Abmelden',
   export_lien: 'Meine Daten herunterladen',
   suppression_bouton: 'Mein Konto löschen',
   suppression_question: 'Dein Konto löschen, {nom}?',

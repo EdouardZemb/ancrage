@@ -1,8 +1,9 @@
 # Piste : comprendre une notion, par ses prérequis et par paliers
 
-Une piste, travaillée par étapes. Trois sont faites : le lot N1 ([`lot-n1.md`](lot-n1.md)), `emploie`,
+Une piste, travaillée par étapes. Quatre sont faites : le lot N1 ([`lot-n1.md`](lot-n1.md)), `emploie`,
 `public`, `acquis` et leurs contrôles ; le lot N2 ([`lot-n2.md`](lot-n2.md)), la descente vers les
-notions qu'une carte manquée suppose ; et le lot N3 ([`lot-n3.md`](lot-n3.md)), la carte qui grandit. Le reste n'est pas engagé : chaque étape devient une issue
+notions qu'une carte manquée suppose ; le lot N3 ([`lot-n3.md`](lot-n3.md)), la carte qui grandit ; et
+le lot N4 ([`lot-n4.md`](lot-n4.md)), l'horizon et l'ordre des cartes neuves. Le reste n'est pas engagé : chaque étape devient une issue
 « Lot » le jour où l'on décide de la travailler.
 
 ## Le constat
@@ -74,8 +75,9 @@ emploient mérite d'être expliquée, pas seulement retenue.
 
 Dans l'ordre où cela vaudrait la peine :
 
-1. **L'ordre** : dans la séance du jour, une carte neuve ne se pose pas avant les cartes qu'elle
-   emploie. Le principe de pré-entraînement (Mayer) le soutient.
+1. **L'ordre**, fait autrement par le lot N4 : sans planning, les cartes neuves dont les notions employées
+   sont déjà vues passent d'abord, et aucune n'est bloquée. L'idée de départ : une carte neuve ne se pose pas
+   avant les cartes qu'elle emploie. Le principe de pré-entraînement (Mayer) le soutient.
 2. **Le prérequis après une faute**, fait autrement par le lot N2 : une halte propose les notions
    employées, et la personne choisit d'y descendre. L'idée de départ : l'aide montre les notions
    employées, comme elle montre `confondu_avec` ; un prérequis fragile revient dans la séance.
@@ -83,7 +85,9 @@ Dans l'ordre où cela vaudrait la peine :
    de niveau, à son échéance, dans la même carte. L'idée de départ : les exercices des paliers 2 à 4 d'une notion s'ouvrent dès que
    sa carte a été vue, et se mêlent aux révisions. Une tâche ouverte, jugée par la personne, doit y
    trouver sa place : c'est le cœur du lot.
-4. **Plus tard** : la petite carte d'une notion (avant, après) ; un bouton « je ne comprends pas ce
+4. **L'horizon**, fait par le lot N4 : à la fin d'une séance, une notion solide propose ses voisines jamais
+   vues.
+5. **Plus tard** : la petite carte d'une notion (avant, après) ; un bouton « je ne comprends pas ce
    mot », à peser contre la minimisation (ADR-0007), comme le bouton « signaler »
    (ancrage-donnees#92).
 

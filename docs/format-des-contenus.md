@@ -290,9 +290,11 @@ Sinon il est fermé. Rien n'est gardé : tout se dérive du manifeste, du journa
 **Ce que « Heute » en fait.** Ce qui est dû reste dû, même d'un module fermé. Pour les cartes
 neuves, la règle dépend du planning.
 
-- **Sans planning** (ou avec un planning que le client ne comprend pas), rien ne change : les cartes
-  neuves viennent du choix fait dans Karteikarten, chapitre et sens, et leur nombre est au plus le
-  plafond `nouvelles_par_seance` moins les cartes découvertes aujourd'hui.
+- **Sans planning** (ou avec un planning que le client ne comprend pas), les cartes neuves viennent du
+  choix fait dans Karteikarten, chapitre et sens, et leur nombre est au plus le plafond
+  `nouvelles_par_seance` moins les cartes découvertes aujourd'hui. Celles dont les notions employées sont
+  déjà vues passent d'abord, et la fin d'une séance propose des notions voisines, hors de ce choix aussi
+  (lot N4).
 - **Avec un planning**, elles viennent des modules ouverts, l'étape la plus récente d'abord (lot
   M13) : les modules des étapes ouvertes, de la plus récente à la plus ancienne et dans l'ordre où
   chacune les cite, puis les modules qu'aucune étape ne nomme, dans l'ordre du cours. Ce que la

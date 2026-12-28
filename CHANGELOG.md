@@ -10,6 +10,21 @@ Les entrées d'avant le lot S3 racontent des lots passés dans le dépôt d'orig
 données : leurs renvois `ancrage-donnees#NNN` désignent ses issues, qui y restent, et leurs chemins
 `instance/…` sont ceux d'alors.
 
+## Lot N4 — 2026-12-28
+
+Le lot N4 élargit depuis ce qu'on sait, dans un cours sans planning dont les cartes ont des liens
+(ancrage#338). Ses décisions sont dans `docs/conception/lot-n4.md` :
+- la fin d'une séance propose jusqu'à trois notions jamais vues, voisines d'une notion solide sue dans la
+  journée, d'où qu'elles viennent dans le cours (N4-D1 à N4-D3, N4-D5) ;
+- toucher l'une pose sa carte ; la réponse est ordinaire, et la notion compte dans les cartes neuves du
+  jour, dont le plafond borne aussi les propositions (N4-D4, N4-D6, N4-D7) ;
+- les cartes neuves dont les notions employées sont déjà vues passent d'abord, sans en bloquer aucune
+  (N4-D8) ;
+- rien n'est gardé au-delà de la séance, ni proposition, ni refus (N4-D10).
+
+Le lot ne change ni le journal, ni l'API, ni le format des contenus. De l'« État » sort, sur le
+lot U3 : « un examen et une fiche ouverts n'ont rien autour d'eux ».
+
 ## Lot U3 — 2026-12-28
 
 Le lot U3 ne laisse à l'écran, pendant un examen blanc ou une fiche, que ce qui sert à répondre

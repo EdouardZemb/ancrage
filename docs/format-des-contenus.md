@@ -149,7 +149,7 @@ le recto d'une carte est une phrase ou un mot de la langue apprise, le verso sa 
 - une question et l'affirmation qui a les mêmes mots ne partagent pas leurs réponses : le verso garde
   son « ? » ;
 - la saisie tolère un accent oublié, et une lettre fausse au milieu d'un mot de cinq lettres ou plus,
-  ni au début, ni dans les trois dernières, ni dans un article, un possessif ou un pronom ; sinon, l'écran nomme le mot en cause. La Prüfung ne tolère
+  ni au début, ni dans les trois dernières (quatre en français), ni dans un article, un possessif ou un pronom ; sinon, l'écran nomme le mot en cause. La Prüfung ne tolère
   rien (`src/domaine/cartes/saisie-phrase.ts`) ;
 - les libellés nomment les deux langues (« Français → allemand ») ;
 - un texte annoté qui commence par « — » est un dialogue : chaque « — » entre deux espaces ouvre une

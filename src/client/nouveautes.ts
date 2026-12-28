@@ -213,17 +213,42 @@ export const NOUVEAUTES: readonly Nouveaute[] = [
         'Nach einer Probeprüfung stehen «Fehler als Karteikarten üben» und «Neue Prüfung» gleich unter der Note, und die Fehler sind nach Kapitel geordnet.',
         'In der Suche öffnet ein Treffer genau seine Karte, und ein Knopf zeigt weitere Treffer.',
         'Ohne Verbindung sagt das Konto ruhig, was gerade nicht geht, statt Fehler zu melden.',
+        '«Konto» ist neu geordnet: dein Name und deine Geräte, Darstellung und Sprache, zuletzt deine Daten und das Abmelden.',
+        'Eine falsche Adresse sagt jetzt, dass es sie nicht gibt, und zeigt die nächstliegende Seite.',
+        'Die Datenschutzseite beginnt mit ihrem Inhalt und führt mit einem Tippen zurück.',
         'Vor dem Abgeben einer Probeprüfung siehst du alle Fragen in einer Liste, beantwortet oder offen: Tippe eine an, um zu ihr zurückzukehren.',
       ],
       fr: [
         'Après un examen blanc, « Revoir les fautes en cartes » et « Nouvel examen » sont juste sous la note, et les fautes sont rangées par chapitre.',
         'Dans la recherche, un résultat ouvre sa carte, et un bouton montre les résultats suivants.',
         'Sans connexion, le compte dit calmement ce qui attend, au lieu d’afficher des erreurs.',
+        '« Compte » est rangé autrement : ton nom et tes appareils, l’apparence et la langue, puis tes données et la déconnexion.',
+        'Une adresse fausse le dit maintenant, et montre la page la plus proche.',
+        'La page de confidentialité commence par son sommaire, et ramène d’un toucher à l’écran d’avant.',
         'Avant de rendre un examen blanc, tu vois toutes ses questions dans une liste, répondues ou à faire : touche une ligne pour y revenir.',
       ],
     },
   },
 ];
+
+/**
+ * Le jour où chaque entrée a été écrite, par numéro (`AAAA-MM-JJ`) : celui sous lequel elle se relit
+ * dans le compte (U5-D8). `comptesAvant` est un seuil à venir, pas la date d'une version. Les jours
+ * sont rangés ici, hors de la liste : une entrée déjà publiée ne change plus, pas même d'un champ.
+ * Une entrée neuve y ajoute le sien, ce qu'un test demande.
+ */
+export const ECRITE_LE: Readonly<Record<number, string>> = {
+  1: '2026-12-24',
+  2: '2026-12-25',
+  3: '2026-12-26',
+  4: '2026-12-26',
+  5: '2026-12-26',
+  6: '2026-12-26',
+  7: '2026-12-27',
+  8: '2026-12-27',
+  9: '2026-12-28',
+  10: '2026-12-28',
+};
 
 const PREFIXE = 'ancrage.nouveautes.';
 

@@ -6,10 +6,14 @@
 import { useEffect, useState } from 'preact/hooks';
 import type { Onglet } from '../domaine/cours/prepare.js';
 
+/**
+ * `inconnu` : le chemin lu n'était pas connu, et l'écran rendu est le plus proche (U5-D9). Il ne dit
+ * rien du cours lui-même : un cours sans droit et un cours qui n'existe pas ont un chemin connu.
+ */
 export type Route =
-  | { ecran: 'accueil' }
+  | { ecran: 'accueil'; inconnu?: true }
   | { ecran: 'compte' }
-  | { ecran: 'cours'; cours: string; onglet: Onglet }
+  | { ecran: 'cours'; cours: string; onglet: Onglet; inconnu?: true }
   | { ecran: 'connexion' }
   | { ecran: 'invitation'; jeton: string }
   | { ecran: 'lien'; jeton: string }
@@ -42,23 +46,29 @@ const ONGLETS_A_CHEMIN: ReadonlySet<string> = new Set(
 
 /**
  * L'écran d'un chemin. La requête, le fragment et la barre finale sont ignorés ; tout chemin
- * inconnu mène à l'accueil. Dans un cours, un onglet inconnu mène à son aperçu (décision 20).
+ * inconnu mène à l'accueil. Dans un cours, un onglet inconnu mène à son aperçu (décision 20). Dans
+ * les deux cas, la route le dit (`inconnu`).
  */
 export function route(chemin: string): Route {
   const [sansRequete = ''] = chemin.split(/[?#]/, 1);
   const segments = sansRequete.split('/').filter((segment) => segment !== '');
   const [premier, second, troisieme, ...reste] = segments;
+  const inconnue: Route = { ecran: 'accueil', inconnu: true };
 
-  if (premier === undefined || reste.length > 0) {
+  if (premier === undefined) {
     return { ecran: 'accueil' };
+  }
+  if (reste.length > 0) {
+    return inconnue;
   }
   if (premier === 'cours' && second !== undefined) {
-    const onglet =
-      troisieme !== undefined && ONGLETS_A_CHEMIN.has(troisieme) ? (troisieme as Onglet) : 'apercu';
-    return { ecran: 'cours', cours: second, onglet };
+    if (troisieme === undefined) return { ecran: 'cours', cours: second, onglet: 'apercu' };
+    return ONGLETS_A_CHEMIN.has(troisieme)
+      ? { ecran: 'cours', cours: second, onglet: troisieme as Onglet }
+      : { ecran: 'cours', cours: second, onglet: 'apercu', inconnu: true };
   }
   if (troisieme !== undefined) {
-    return { ecran: 'accueil' };
+    return inconnue;
   }
   if (second === undefined) {
     switch (premier) {
@@ -80,7 +90,7 @@ export function route(chemin: string): Route {
   } else if (premier === 'invitation' || premier === 'lien') {
     return { ecran: premier, jeton: second };
   }
-  return { ecran: 'accueil' };
+  return inconnue;
 }
 
 /**

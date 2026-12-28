@@ -130,7 +130,19 @@ test('un_compte_d_avant_la_mise_a_jour_voit_les_nouveautes_une_fois', async ({ p
   // Le triangle dit que le bloc s'ouvre : le navigateur ne le dessine que pour un `list-item`.
   await expect(page.getByText(de.nouveautes_titre)).toHaveCSS('display', 'list-item');
   await page.getByText(de.nouveautes_titre).tap();
-  // Deux entrées annoncent chacune un changement de la notice : toute la liste se lit ici.
-  await expect(page.getByText(de.nouveautes_notice).first()).toBeVisible();
+  // Chacune est sous son jour, la plus récente seule ouverte ; un jour se touche sur 44 px (U5-D8).
+  const entrees = page.locator('details.toutes-les-nouveautes details');
+  expect(
+    await entrees.evaluateAll((liste) => liste.map((e) => (e as HTMLDetailsElement).open)),
+  ).toEqual((await entrees.all()).map((_, rang) => rang === 0));
+  const jour = await entrees.nth(1).locator('summary').boundingBox();
+  expect(jour?.height, 'hauteur du jour d’une nouveauté').toBeGreaterThanOrEqual(44);
+  // Deux entrées annoncent chacune un changement de la notice : toute la liste se lit ici, une
+  // entrée ouverte après l'autre.
+  const annonce = entrees.filter({ hasText: de.nouveautes_notice }).first();
+  if (!(await annonce.evaluate((e) => (e as HTMLDetailsElement).open))) {
+    await annonce.locator('summary').tap();
+  }
+  await expect(annonce.getByText(de.nouveautes_notice)).toBeVisible();
   await sansDefilementHorizontal(page);
 });

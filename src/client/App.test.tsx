@@ -346,6 +346,12 @@ async function appareilDAlice(): Promise<BaseLocale> {
   return base;
 }
 
+/** Le compte a fini de lire la liste des cours : son lien est là, et la lecture a eu sa réponse. */
+async function listeDesCoursLue(): Promise<void> {
+  expect(await screen.findByRole('link', { name: `← ${de.cours_titre}` })).toBeTruthy();
+  await act(() => new Promise<void>((resolve) => setTimeout(resolve, 50)));
+}
+
 function bandeau(): HTMLElement | null {
   return screen.queryByTestId('bandeau-session');
 }
@@ -374,7 +380,7 @@ async function supprimerLeCompte(): Promise<void> {
 async function renommerPendantQueBertheSeConnecte(): Promise<void> {
   history.replaceState(null, '', '/compte');
   render(<App />);
-  expect(await screen.findByTestId('liste-cours')).toBeTruthy();
+  await listeDesCoursLue();
   serveur.session = BERTHE_FR;
   fireEvent.input(screen.getByRole('textbox', { name: de.nom_affiche }), {
     target: { value: 'Neuer Name' },
@@ -1070,6 +1076,24 @@ describe('compte (1e-D4, 1e-D5, 1e-D6)', () => {
     expect(bandeau()).toBeNull();
   });
 
+  it('compte_l_en_tete_ne_lie_pas_la_page_ou_l_on_est', async () => {
+    // U5-D7 : sur le compte, « Konto » est un texte, marqué comme la page courante.
+    serveur.session = ALICE_DE;
+    history.replaceState(null, '', '/compte');
+    render(<App />);
+    await screen.findByRole('heading', { name: 'Hallo Lernende Test' });
+    const enTete = within(document.querySelector('header.app') as HTMLElement);
+    expect(enTete.queryByRole('link', { name: de.compte_lien })).toBeNull();
+    const courant = enTete.getByText(de.compte_lien);
+    expect(courant.tagName).toBe('SPAN');
+    expect(courant.getAttribute('aria-current')).toBe('page');
+
+    // Ailleurs, il redevient un lien, sans marque.
+    fireEvent.click(screen.getByRole('link', { name: de.appareils_titre }));
+    const lien = await enTete.findByRole('link', { name: de.compte_lien });
+    expect(lien.getAttribute('aria-current')).toBeNull();
+  });
+
   it('compte_le_reseau_perdu_page_ouverte_se_dit_sans_rechargement_et_repart_seul', async () => {
     serveur.session = ALICE_DE;
     history.replaceState(null, '', '/compte');
@@ -1329,7 +1353,7 @@ describe('compte (1e-D4, 1e-D5, 1e-D6)', () => {
 
     render(<App />);
     // La liste des cours est lue sous la session d'Alice ; ensuite seulement, Berthe se connecte.
-    expect(await screen.findByTestId('liste-cours')).toBeTruthy();
+    await listeDesCoursLue();
     const supprimer = screen.getByRole('button', { name: de.suppression_bouton });
     serveur.session = BERTHE_FR;
     fireEvent.click(supprimer);
@@ -1384,7 +1408,7 @@ describe('compte (1e-D4, 1e-D5, 1e-D6)', () => {
     // Ses données s'exportent comme celles de tout le monde ; son compte ne se supprime pas ici
     // (1e-D4), et le texte qui dit ce que la suppression efface n'a pas lieu d'être.
     expect(await screen.findByRole('link', { name: de.export_lien })).toBeTruthy();
-    expect(screen.getByRole('heading', { name: de.donnees_titre })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: de.compte_bloc_donnees })).toBeTruthy();
     expect(screen.queryByRole('button', { name: de.suppression_bouton })).toBeNull();
     expect(screen.queryByText(de.suppression_explication)).toBeNull();
   });
@@ -1773,7 +1797,7 @@ describe('autre personne (R36)', () => {
     serveur.session = ALICE_DE;
     history.replaceState(null, '', '/compte');
     render(<App />);
-    expect(await screen.findByTestId('liste-cours')).toBeTruthy();
+    await listeDesCoursLue();
 
     // Un autre onglet connecte Berthe : le cookie du navigateur est désormais le sien.
     serveur.session = BERTHE_FR;
@@ -1830,7 +1854,7 @@ describe('écran en erreur (1e-D13)', () => {
 
     // L'en-tête sert à partir : un autre écran s'affiche, l'erreur ne le suit pas.
     fireEvent.click(screen.getByRole('link', { name: de.compte_lien }));
-    expect(await screen.findByTestId('liste-cours')).toBeTruthy();
+    await listeDesCoursLue();
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
@@ -2026,7 +2050,170 @@ describe('plusieurs cours (P1-D1)', () => {
   });
 });
 
+describe('une adresse fausse (U5-D9)', () => {
+  const SECOND: CoursResume = { id: 'cs000002', titre: 'Zweiter Kurs', langue: 'de' };
+  const ligne = () => screen.queryByTestId('adresse-fausse');
+  /** Alice, avec deux cours, a ouvert une adresse fausse : l'accueil est là, ses écoutes posées. */
+  async function accueilSousUneAdresseFausse(): Promise<void> {
+    await appareilDAlice();
+    serveur.session = ALICE_DE;
+    serveur.cours = [RESUME, SECOND];
+    history.replaceState(null, '', '/nimporte');
+    render(<App />);
+    await screen.findByRole('link', { name: /^Zweiter Kurs/ });
+    await act(() => new Promise<void>((resolve) => setTimeout(resolve, 50)));
+  }
+
+  afterEach(() => {
+    // Le stockage qui lève d'un test est d'abord rendu.
+    vi.restoreAllMocks();
+    sessionStorage.clear();
+  });
+
+  it('chemin_inconnu_l_accueil_le_dit_remplace_l_adresse_et_l_oublie_au_premier_pas', async () => {
+    await appareilDAlice();
+    serveur.session = ALICE_DE;
+    serveur.cours = [RESUME, SECOND];
+    history.replaceState(null, '', '/nimporte/quoi');
+    const entrees = history.length;
+
+    render(<App />);
+
+    const lien = await screen.findByRole('link', { name: new RegExp(`^${servi.titre}`) });
+    expect(ligne()?.textContent).toBe(de.adresse_fausse);
+    expect(ligne()?.getAttribute('role')).toBe('status');
+    // L'adresse est celle de l'écran montré, à la place de la fausse.
+    expect(location.pathname).toBe('/');
+    expect(history.length).toBe(entrees);
+
+    // Le premier pas voulu par la personne l'efface, pour de bon.
+    fireEvent.click(lien);
+    expect(await screen.findByRole('heading', { name: servi.titre })).toBeTruthy();
+    expect(ligne()).toBeNull();
+    expect(sessionStorage.length).toBe(0);
+  });
+
+  it('chemin_inconnu_la_redirection_vers_le_seul_cours_garde_la_ligne', async () => {
+    await appareilDAlice();
+    serveur.session = ALICE_DE;
+    history.replaceState(null, '', '/nimporte');
+
+    render(<App />);
+
+    expect(await screen.findByRole('heading', { name: servi.titre })).toBeTruthy();
+    expect(location.pathname).toBe(`/cours/${ID}/heute`);
+    expect(ligne()?.textContent).toBe(de.adresse_fausse);
+    // Un rechargement (une mise à jour de l'application) la garde.
+    cleanup();
+    const chargement = vi.spyOn(performance, 'getEntriesByType');
+    chargement.mockReturnValue([{ type: 'reload' } as unknown as PerformanceEntry]);
+    render(<App />);
+    expect(await screen.findByRole('heading', { name: servi.titre })).toBeTruthy();
+    expect(ligne()?.textContent).toBe(de.adresse_fausse);
+
+    // Une adresse juste ouverte autrement dans le même onglet (corrigée dans la barre) ne l'hérite
+    // pas, et la marque s'en va.
+    cleanup();
+    chargement.mockReturnValue([{ type: 'navigate' } as unknown as PerformanceEntry]);
+    render(<App />);
+    expect(await screen.findByRole('heading', { name: servi.titre })).toBeTruthy();
+    expect(ligne()).toBeNull();
+    expect(sessionStorage.length).toBe(0);
+  });
+
+  it('un_geste_ancien_ne_fait_pas_d_une_redirection_un_pas_de_la_personne', async () => {
+    await accueilSousUneAdresseFausse();
+
+    // Une touche, puis, bien plus tard, une navigation que la personne n'a pas faite.
+    const horloge = vi.spyOn(Date, 'now');
+    horloge.mockReturnValue(1_000_000);
+    fireEvent.keyDown(document.body, { key: 'Tab' });
+    horloge.mockReturnValue(1_000_000 + 1000);
+    act(() => naviguer('/', { remplacer: true }));
+    expect(ligne()?.textContent).toBe(de.adresse_fausse);
+
+    // La même touche, suivie de près d'une navigation : c'est son pas.
+    horloge.mockReturnValue(1_000_000 + 2000);
+    fireEvent.keyDown(document.body, { key: 'Enter' });
+    horloge.mockReturnValue(1_000_000 + 2999);
+    act(() => naviguer('/compte'));
+    await waitFor(() => expect(ligne()).toBeNull());
+  });
+
+  it('le_bouton_retour_du_navigateur_efface_la_ligne', async () => {
+    await accueilSousUneAdresseFausse();
+    expect(ligne()).not.toBeNull();
+
+    act(() => {
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    });
+    await waitFor(() => expect(ligne()).toBeNull());
+  });
+
+  it('onglet_inconnu_l_apercu_du_cours_le_dit', async () => {
+    await appareilDAlice();
+    serveur.session = ALICE_DE;
+    history.replaceState(null, '', `/cours/${ID}/nimporte`);
+
+    render(<App />);
+
+    expect(await screen.findByRole('heading', { name: servi.titre })).toBeTruthy();
+    await waitFor(() => expect(location.pathname).toBe(`/cours/${ID}`));
+    expect(ligne()?.textContent).toBe(de.adresse_fausse);
+  });
+
+  it('un_chemin_connu_ne_dit_rien_et_un_cours_absent_non_plus', async () => {
+    await appareilDAlice();
+    serveur.session = ALICE_DE;
+    // Un cours qui n'existe pas, ou sans droit : le même écran, sans ligne (invariant 1).
+    history.replaceState(null, '', '/cours/zz999999/heute');
+
+    render(<App />);
+
+    await screen.findByRole('link', { name: de.compte_lien });
+    await act(() => new Promise<void>((resolve) => setTimeout(resolve, 50)));
+    expect(ligne()).toBeNull();
+    expect(location.pathname).toBe('/cours/zz999999/heute');
+  });
+
+  it('un_stockage_qui_leve_n_empeche_ni_l_ecran_ni_la_ligne', async () => {
+    await appareilDAlice();
+    serveur.session = ALICE_DE;
+    serveur.cours = [RESUME, SECOND];
+    vi.spyOn(window, 'sessionStorage', 'get').mockImplementation(() => {
+      throw new Error('stockage refusé');
+    });
+    history.replaceState(null, '', '/nimporte');
+
+    render(<App />);
+
+    expect(await screen.findByRole('link', { name: /^Zweiter Kurs/ })).toBeTruthy();
+    expect(ligne()?.textContent).toBe(de.adresse_fausse);
+  });
+});
+
 describe('notice de confidentialité (1e-D15)', () => {
+  it('notice_ramene_a_l_ecran_d_ou_l_on_vient_et_une_notice_ouverte_seule_a_l_accueil', async () => {
+    // U5-D10 : une navigation ordinaire vers le dernier écran montré, pas un pas en arrière.
+    serveur.session = ALICE_DE;
+    history.replaceState(null, '', '/compte');
+    render(<App />);
+    await screen.findByRole('heading', { name: 'Hallo Lernende Test' });
+    fireEvent.click(
+      within(screen.getByRole('contentinfo')).getByRole('link', { name: de.notice_lien }),
+    );
+    const retour = await screen.findByRole('link', { name: de.retour });
+    expect(retour.getAttribute('href')).toBe('/compte');
+    // La notice elle-même n'est pas un écran d'avant : redessinée, elle ramène au même endroit.
+    fireEvent.click(screen.getByRole('button', { name: de.langue_fr }));
+    expect(screen.getByRole('link', { name: de.retour }).getAttribute('href')).toBe('/compte');
+    const entrees = history.length;
+    fireEvent.click(retour);
+    await screen.findByRole('heading', { name: 'Hallo Lernende Test' });
+    expect(location.pathname).toBe('/compte');
+    expect(history.length).toBe(entrees + 1);
+  });
+
   it('pied_de_page_mene_a_la_notice', async () => {
     // Avant tout compte : depuis la connexion et depuis l'invitation (ADR-0007 §3).
     const ecrans: [string, string][] = [

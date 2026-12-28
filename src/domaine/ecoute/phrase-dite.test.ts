@@ -56,6 +56,7 @@ it('une_date_allemande_se_dit_au_nominatif', () => {
     ['Wird der 3. Mai schön?', 'Wird der dritte Mai schön?'],
     ['Malt heute der 3. Mai?', 'Malt heute der dritte Mai?'],
     ['Heute ist Montag der 21. September.', 'Heute ist Montag der einundzwanzigste September.'],
+    ['In der 2. Mai-Woche malt er.', 'In der zweiten Mai-Woche malt er.'],
     ['Der 1. und der 2. Oktober', 'Der erste und der zweite Oktober.'],
     ['Ende der 3. Woche malt er.', 'Ende der dritten Woche malt er.'],
     ['Anfang der 3. Woche malt er.', 'Anfang der dritten Woche malt er.'],
@@ -92,6 +93,7 @@ it('une_annotation_n_a_pas_de_son', () => {
     ['die Igel (Pl.)', 'die Igel, Plural.'],
     ['der Igel (Sg.)', 'der Igel, Singular.'],
     ['der Igel (m.)', 'der Igel, maskulin.'],
+    ['Igel, Maler (etc.)', 'Igel, Maler, et cetera.'],
     ['Igel, Maler (usw.)', 'Igel, Maler, und so weiter.'],
     ['Hallo (Paul)', 'Hallo, Paul.'],
   ]);

@@ -46,7 +46,7 @@ function memeMotAuxAccentsPres(a: string, b: string): boolean {
   return memeMot(a, b) || sansAccents(a) === sansAccents(b);
 }
 
-/** Le même repli, où « wuerde », « würde » et « wurde » se valent. */
+/** Le même repli, où « wuerde » et « würde » valent « wurde ». */
 function sansAccentsNiDigrammes(mot: string): string {
   return sansAccents(mot).replace(/([aou])e/g, '$1');
 }
@@ -57,6 +57,7 @@ function sansAccentsNiDigrammes(mot: string): string {
  */
 function memeMotAccentsOublies(tape: string, attendu: string): boolean {
   const attendues = lettresDe(attendu);
+  const telles = attendu.replace(/['’‘]/g, '');
   return (
     memeMot(tape, attendu) ||
     (sansAccents(tape) === sansAccents(attendu) &&
@@ -64,7 +65,7 @@ function memeMotAccentsOublies(tape: string, attendu: string): boolean {
         (lettre, i) =>
           lettre === attendues[i] ||
           lettre === sansAccents(lettre) ||
-          (i === 0 && /[àâçéèê]/.test(lettre) && /^\p{Lu}/u.test(attendu)),
+          (/[àâçéèêî]/.test(lettre) && /\p{Lu}/u.test(telles[i])),
       ))
   );
 }
@@ -95,7 +96,7 @@ function uneLettreFausse(tape: string, attendu: string, finCommune: number): boo
     ![tape, attendu].some(estUnMotOutil) &&
     !/\d/.test(tape + attendu) &&
     // Seul l'accent diffère : il est de trop, ou c'en est un autre.
-    sansAccentsNiDigrammes(tape) !== sansAccentsNiDigrammes(attendu) &&
+    sansAccentsNiDigrammes(tape) !== sansAccents(attendu) &&
     a[0] === b[0] &&
     a.slice(-finCommune) === b.slice(-finCommune) &&
     distance(a, b) === 1
@@ -108,12 +109,9 @@ function phrasesAcceptees(unite: UniteDeCarte): string[] {
   return [unite.reponse, ...(unite.reponses ?? [])].flatMap(phrasesDe);
 }
 
-/** Une phrase sans espaces ni traits d'union, sauf entre deux chiffres : « E-Mail » et « Email » se valent. */
+/** Une phrase sans ses espaces ni ses traits : « E-Mail », « E Mail » et « Email » se valent, « 2–3 » et « 2-3 » aussi. */
 function dUnSeulTenant(mots: readonly string[]): string {
-  return mots
-    .map(formeDuMot)
-    .join('')
-    .replace(/(?<!\d)-|-(?!\d)/g, '');
+  return mots.map(formeDuMot).join('').replace(/[-–]/g, '');
 }
 
 /** La saisie est la phrase attendue, à des accents, à une espace, à un trait d'union ou à une lettre près. */

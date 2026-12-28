@@ -44,7 +44,7 @@ function dateAuNominatif(texte: string): string | undefined {
     /^(?:in|an|auf|mit|von|zu|bei|aus|nach|seit|vor|hinter|neben|unter|über|während|wegen|ab|laut|statt|trotz|gegenüber|au(?:ss|ß)er|nahe|anfang|mitte|ende)$/i;
   const etre = /^(?:ist|war|wird)$/i;
   const devantUnMois =
-    /(?<!\p{L})(der)\s([1-9]\d?)\.(?=\s(?:Januar|Februar|März|April|Mai|Juni|Juli|August|(?:\p{L}+em|Okto)ber)(?!\p{L}))/giu;
+    /(?<!\p{L})(der)\s([1-9]\d?)\.(?=\s(?:Januar|Februar|März|April|Mai|Juni|Juli|August|(?:\p{L}+em|Okto)ber)(?![\p{L}-]))/giu;
   let sur = true;
   const moisDits = texte.replace(
     devantUnMois,
@@ -114,7 +114,7 @@ export function phraseDite(texte: string, langue: LangueApprise): string | undef
   if (
     annotee(
       sansGuillemets,
-      langue === 'de' ? 'm|f|n|Pl|Sg|usw|engl' : 'm|f|pl|plur|sg|sing|etc|env',
+      langue === 'de' ? 'm|f|n|Pl|Sg|usw|etc|bzw|ca|engl|dt|lat' : 'm|f|pl|plur|sg|sing|etc|env',
     )
   )
     return undefined;

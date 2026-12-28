@@ -95,3 +95,35 @@ it('un_groupe_inconnu_se_dit_comme_un_groupe', () => {
   expect(r.status).toBe(1);
   expect(r.stderr).toContain('Groupe de mutation inconnu : « client »');
 });
+
+/** L'étape du workflow qui lance Stryker, jouée avec un faux `pnpm` et un autre seuil. */
+function jouerLaPasse(seuil: string, code: string) {
+  const workflow = parse(readFileSync(join(RACINE, '.github/workflows/mutation.yml'), 'utf8'));
+  const etape = workflow.jobs.mutation.steps.find((e: { name?: string }) => e.name === 'Mutation');
+  writeFileSync(join(dossier, 'pnpm'), '#!/bin/sh\necho "pnpm $*"\nexit "$CODE"\n', {
+    mode: 0o755,
+  });
+  return spawnSync('bash', ['-e', '-c', etape.run], {
+    encoding: 'utf8',
+    env: {
+      PATH: `${dossier}:${process.env.PATH}`,
+      CODE: code,
+      FICHIERS: 'a.ts,b.ts',
+      GROUPE: 'domaine',
+      SEUIL_MINUTES: seuil,
+    },
+  });
+}
+
+it('une_passe_trop_longue_avertit_sans_echouer', () => {
+  const r = jouerLaPasse('0', '0');
+  expect(r.status).toBe(0);
+  expect(r.stdout).toContain('pnpm mutation --mutate a.ts,b.ts');
+  expect(r.stdout).toMatch(/::warning::.*« domaine »/);
+});
+
+it('une_passe_courte_ne_dit_rien_et_un_echec_reste_un_echec', () => {
+  expect(jouerLaPasse('20', '0').stdout).not.toContain('::warning::');
+  expect(jouerLaPasse('20', '0').status).toBe(0);
+  expect(jouerLaPasse('0', '1').status).toBe(1);
+});

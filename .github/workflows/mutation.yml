@@ -63,7 +63,7 @@ jobs:
     # Un même groupe prend du simple au double selon la machine : `domaine` a mis 22 min, puis a dépassé
     # 35 min à 95 % (26/12/2026), d'où le groupe `textes` ; `seances` et `textes`
     # l'ont dépassé le 28/12/2026, d'où `journee` et `ecoute` ; `domaine` encore, le même jour, à
-    # 97 %, d'où `progression`. Un groupe qui passe 20 min se coupe.
+    # 99 %, d'où `progression`. Un groupe qui passe 20 min se coupe.
     timeout-minutes: 35
     strategy:
       fail-fast: false
@@ -87,9 +87,18 @@ jobs:
         run: |
           fichiers=$(node scripts/mutation-groupe.mjs "$GROUPE")
           echo "fichiers=$fichiers" >> "$GITHUB_OUTPUT"
-      - run: pnpm mutation --mutate "$FICHIERS"
+      # Une passe de 20 min ou plus avertit : le groupe se coupe avant d'atteindre la limite (EM-8).
+      - name: Mutation
         env:
           FICHIERS: ${{ steps.fichiers.outputs.fichiers }}
+          GROUPE: ${{ matrix.groupe }}
+          SEUIL_MINUTES: '20'
+        run: |
+          pnpm mutation --mutate "$FICHIERS"
+          minutes=$((SECONDS / 60))
+          if [ "$minutes" -ge "$SEUIL_MINUTES" ]; then
+            echo "::warning::Le groupe « $GROUPE » a pris $minutes min : le couper (scripts/mutation-groupe.mjs)."
+          fi
       # Tout mutant que rien ne tue porte sa raison sur sa ligne (lot G1).
       - name: Survivants sans raison
         run: node scripts/survivants.ts

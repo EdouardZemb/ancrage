@@ -46,6 +46,8 @@ const schemaGarde = z.strictObject({
   chapitres: z.array(z.string()),
   minutes: z.number(),
   chrono: z.boolean(),
+  /** Le palier jugé, s'il y en a un (M26-D17). */
+  palier: z.string().optional(),
   /** Une question sans réponse vaut `null`, qu'un trou de tableau devient en JSON. */
   reponses: z.array(z.union([z.number(), z.string(), z.null()])),
   indice: z.number(),
@@ -70,6 +72,7 @@ export function garderPassage(passage: Passage): PassageGarde {
     chapitres: examen.chapitres,
     minutes: examen.minutes,
     chrono: examen.chrono,
+    ...(examen.palier === undefined ? {} : { palier: examen.palier }),
     reponses: examen.questions.map((_, i) => reponses[i] ?? null),
     indice,
     debut,
@@ -150,7 +153,13 @@ export function relirePassage(lu: unknown, cours: CoursPrepare): Passage | undef
     return undefined;
   }
   const { chapitres, minutes, chrono, indice, debut, echeance, confirmer, remis } = garde;
-  const examen: Examen = { questions: avecContextes(questions), chapitres, minutes, chrono };
+  const examen: Examen = {
+    questions: avecContextes(questions),
+    chapitres,
+    minutes,
+    chrono,
+    ...(garde.palier === undefined ? {} : { palier: garde.palier }),
+  };
   const reponses = garde.reponses.map((reponse) => reponse ?? undefined);
   return {
     examen,

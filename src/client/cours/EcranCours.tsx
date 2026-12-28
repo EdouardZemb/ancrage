@@ -343,6 +343,8 @@ function CoursOuvert(props: {
     joursLibres,
     absence,
     changerAbsence,
+    objectifsAtteints,
+    cocherObjectif,
   } = progression;
   const enregistrerExamen = useCallback<ContexteCours['enregistrerExamen']>(
     async (resultat, reponses) => {
@@ -387,6 +389,8 @@ function CoursOuvert(props: {
       joursLibres,
       absence,
       changerAbsence,
+      objectifsAtteints,
+      cocherObjectif,
       preferences,
       changerPreferences,
       hasard: Math.random,
@@ -417,6 +421,8 @@ function CoursOuvert(props: {
       joursLibres,
       absence,
       changerAbsence,
+      objectifsAtteints,
+      cocherObjectif,
       preferences,
       changerPreferences,
       aller,

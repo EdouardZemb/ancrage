@@ -81,6 +81,10 @@ export interface ContexteCours {
   absence: ReglageDAbsence;
   /** Annonce le réglage entier, à partir d'aujourd'hui (ADR-0018). Comme `enregistrer`, ne rejette jamais. */
   changerAbsence(reglage: ReglageDAbsence): Promise<boolean>;
+  /** Les objectifs du programme que la personne a cochés (M26-D6), par leur identifiant. */
+  objectifsAtteints: ReadonlySet<string>;
+  /** Coche ou décoche un objectif (ADR-0022). Comme `enregistrer`, ne rejette jamais. */
+  cocherObjectif(objectif: string, atteint: boolean): Promise<boolean>;
   preferences: Preferences;
   changerPreferences(p: Preferences): void;
   hasard: Hasard;

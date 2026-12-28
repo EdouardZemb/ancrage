@@ -4,13 +4,14 @@
  */
 import { useMemo, useState } from 'preact/hooks';
 import { divisionsDuCours, nomDuChapitre } from '../../../domaine/cours/manuels.js';
-import type { Chapitre, ModuleServiDe } from '../../../domaine/cours/prepare.js';
+import type { Chapitre, CoursPrepare, ModuleServiDe } from '../../../domaine/cours/prepare.js';
 import { dernieresReponses } from '../../../domaine/feuilles/deroulement.js';
 import { correctionFermee } from '../../../domaine/feuilles/premier-passage.js';
 import {
   chapitresDeDepart,
   composerExamen,
   coursDeLExamen,
+  type Examen,
   examenAvecMotsPossible,
   modulesDeLExamen,
 } from '../../../domaine/seances/examen.js';
@@ -23,6 +24,30 @@ import { formater } from '../textes-cours.js';
 import { libelleDuGroupe } from './examen-libelles.js';
 
 export const MS_PAR_MINUTE = 60_000;
+
+/** Un examen qui commence maintenant, sans aucune réponse. */
+export function passageNeuf(examen: Examen): Passage {
+  const debut = Date.now();
+  return {
+    examen,
+    reponses: [],
+    indice: 0,
+    debut,
+    echeance: examen.chrono ? debut + examen.minutes * MS_PAR_MINUTE : null,
+    confirmer: false,
+    resultat: null,
+  };
+}
+
+/** Le cours sans les fiches pas encore rendues, qui gardent leurs questions (ancrage#241). */
+export function useSansFichesFermees(cours: CoursPrepare): CoursPrepare {
+  const { evenements } = useCours();
+  const repondus = useMemo(() => dernieresReponses(evenements), [evenements]);
+  return {
+    ...cours,
+    feuilles: cours.feuilles.filter((feuille) => !correctionFermee(feuille, repondus)),
+  };
+}
 
 /** Une case par chapitre, « {n} · {titre} », que les deux modes des cases partagent (A2-D11). */
 function CasesDeChapitres(props: {
@@ -49,8 +74,7 @@ export function Reglages(props: {
   commencer(passage: Passage): void;
 }) {
   const { module } = props;
-  const { cours, t, etats, evenements, aujourdhui, preferences, changerPreferences, hasard } =
-    useCours();
+  const { cours, t, etats, aujourdhui, preferences, changerPreferences, hasard } = useCours();
   const { chapitresChoisis, taille, chrono, avecModules } = preferences.examen;
   // Au départ, les chapitres des étapes ouvertes, qui suivent le planning de jour en jour ; un choix
   // de la personne, lui, reste (M13-D4).
@@ -63,13 +87,8 @@ export function Reglages(props: {
   const auDepart = chapitresDeDepart(cours, fermes);
   const chapitres = chapitresChoisis ? preferences.examen.chapitres : auDepart;
   // Le cours sans les modules des étapes à venir, sauf si un chapitre à venir est choisi (M13-D5).
-  const duPlanning = coursDeLExamen(cours, chapitres, fermes);
-  // Une fiche pas encore rendue garde ses questions, même en prenant de l'avance (ancrage#241).
-  const repondus = useMemo(() => dernieresReponses(evenements), [evenements]);
-  const coursTire = {
-    ...duPlanning,
-    feuilles: duPlanning.feuilles.filter((feuille) => !correctionFermee(feuille, repondus)),
-  };
+  // Une fiche pas encore rendue n'y est pas, même en prenant de l'avance.
+  const coursTire = useSansFichesFermees(coursDeLExamen(cours, chapitres, fermes));
   // Sans schéma, texte annoté, exercices ni élément de feuille à poser, la case ne mêle rien à
   // l'examen : les mots de la morphologie viennent avec leurs chapitres.
   const modules = modulesDeLExamen(coursTire);
@@ -118,16 +137,7 @@ export function Reglages(props: {
       setSansQuestion(true);
       return;
     }
-    const debut = Date.now();
-    props.commencer({
-      examen,
-      reponses: [],
-      indice: 0,
-      debut,
-      echeance: chrono ? debut + examen.minutes * MS_PAR_MINUTE : null,
-      confirmer: false,
-      resultat: null,
-    });
+    props.commencer(passageNeuf(examen));
   };
 
   return (

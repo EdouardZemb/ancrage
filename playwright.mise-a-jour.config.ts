@@ -24,7 +24,9 @@ import { ORIGINE } from './e2e/mise-a-jour/aide-versions.js';
 // Celui des nouveautés (`nouveautes.spec.ts`, lot A1) y est aussi : il vieillit son compte dans sa base.
 // Celui de l'écoute (`ecouter.spec.ts`, lot E1) y est aussi, sur son compte.
 // Ceux du lot U2 y sont aussi, chacun sur son compte neuf : ils mesurent une mise en page, sur un
-// petit téléphone. Ce sont `apercu-d-un-grand-cours`, `barre-de-reponse`,
+// petit téléphone, la plupart sur les trois écrans de `ECRANS_DE_MESURE`
+// (`e2e/mise-a-jour/compte-neuf.ts`) : 360 × 640 en allemand, puis 320 × 568 en allemand et en
+// français. Ce sont `apercu-d-un-grand-cours`, `barre-de-reponse`,
 // `bord-de-la-barre-d-onglets`, `champs-sans-correction`, `cibles-de-44-px`,
 // `confirmation-d-examen`, `invitation-a-installer`, `noms-de-l-encart`, `question-qui-se-place`,
 // `reperes-lisibles`, `schema-dans-l-ecran`, `suite-de-seance` et `textes-lisibles`.

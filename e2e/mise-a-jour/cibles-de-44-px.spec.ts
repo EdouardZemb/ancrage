@@ -1,7 +1,8 @@
 /*
- * Ce qui se touche fait 44 px de haut (lot U2, U2-D19), de bout en bout, à 360 × 640, sous un doigt
- * puis sans écran tactile. Le serveur sert le cours d'exemple et son voisin inventé : le retour aux
- * cours ne paraît qu'à qui en a plusieurs.
+ * Ce qui se touche fait 44 px de haut (lot U2, U2-D19), de bout en bout, à 360 × 640 en allemand,
+ * sous un doigt puis sans écran tactile, puis à 320 × 568 en allemand et en français, sous un
+ * doigt. Le serveur sert le cours d'exemple et son voisin inventé : le retour aux cours ne paraît
+ * qu'à qui en a plusieurs.
  *
  * Le parcours lit la boîte de chaque cible, pas son style : un onglet, une liste déroulante, le
  * libellé d'une case ou d'un bouton radio, un bouton plein, une brique à choisir, le lien qui
@@ -18,7 +19,7 @@ import { ouvrirOnglet } from '../aide-cours.js';
 import { test } from '../aide-csp.js';
 import { EXEMPLE, poserLeVoisin } from '../voisin/poser.js';
 import type { VersionServie } from './aide-versions.js';
-import { compteNeufSurHeute } from './compte-neuf.js';
+import { compteNeufDeLEcran, ECRANS_DE_MESURE, reglagesDe } from './compte-neuf.js';
 
 /** La hauteur d'une cible, en px, pour le pouce (Android en demande 48, iOS 44). */
 const CIBLE = 44;
@@ -30,12 +31,9 @@ const EN_TETE_AU_PLUS = 34;
 const LIGNE_D_UN_LIEN = 32;
 /** Où le doigt se pose : à un quart de pixel du bord d'une cible de 44 px centrée sur le lien. */
 const DU_MILIEU_AU_BORD = CIBLE / 2 - 0.25;
-const ECRAN = { width: 360, height: 640 };
 const HEUTE = new RegExp(`/cours/${EXEMPLE.id}/heute$`);
 /** L'aperçu est à l'adresse du cours. */
 const APERCU = new RegExp(`/cours/${EXEMPLE.id}$`);
-
-const t = TEXTES_COURS.de;
 
 interface Boite {
   x: number;
@@ -87,13 +85,25 @@ test.afterEach(async () => {
   serveur = undefined;
 });
 
-for (const tactile of [true, false]) {
-  const nom = tactile ? 'sous_un_doigt' : 'sans_ecran_tactile';
+/**
+ * Sous un doigt puis sans écran tactile, à 360 px en allemand ; puis sous un doigt, à 320 px, en
+ * allemand et en français.
+ */
+const [A_360, A_320_DE, A_320_FR] = ECRANS_DE_MESURE;
+const CAS = [
+  { ecran: A_360, tactile: true },
+  { ecran: A_360, tactile: false },
+  { ecran: A_320_DE, tactile: true },
+  { ecran: A_320_FR, tactile: true },
+];
+
+for (const { ecran, tactile } of CAS) {
+  const nom = `${tactile ? 'sous_un_doigt' : 'sans_ecran_tactile'}_a_${ecran.nom}`;
+  const t = TEXTES_COURS[ecran.langue];
 
   test.describe(nom, () => {
     test.use({
-      locale: 'de-DE',
-      viewport: ECRAN,
+      ...reglagesDe(ecran),
       isMobile: tactile,
       hasTouch: tactile,
       deviceScaleFactor: 1,
@@ -135,7 +145,7 @@ for (const tactile of [true, false]) {
       const bouton = (libelle: string) => cours.getByRole('button', { name: libelle, exact: true });
 
       await test.step('hors d’un cours, le lien du compte', async () => {
-        serveur = await compteNeufSurHeute(page, test.info().outputPath('ancrage.sqlite'), {
+        serveur = await compteNeufDeLEcran(page, ecran, {
           exemple: poserLeVoisin(test.info().outputPath('exemple')),
           arrivee: 'accueil',
         });
@@ -200,12 +210,24 @@ for (const tactile of [true, false]) {
         await hautes(bouton(t.heute_arreter), 'lien d’arrêt de la séance');
       });
 
-      await test.step('les listes et la case des cartes, sur deux lignes comme avant', async () => {
+      await test.step('les listes et la case des cartes, chacune sur sa ligne', async () => {
         await ouvrirOnglet(page, 'cartes');
         const [chapitre, sens] = await hautes(cours.locator('.controls select'), 'liste', 2);
         const [saisie] = await hautes(cours.locator('label.inline'), 'case des cartes');
         if (chapitre === undefined || sens === undefined || saisie === undefined) {
           throw new Error('une liste ou la case manque');
+        }
+        expect(sens.y, 'le sens sous le chapitre').toBeGreaterThanOrEqual(
+          chapitre.y + chapitre.hauteur,
+        );
+        if (ecran.largeur < 360) {
+          // À 320 px, dans les deux langues, la case ne tient plus après la liste du sens : elle
+          // passe sur une troisième ligne, entière, sans rien recouvrir.
+          expect(saisie.y, 'la case sous le sens').toBeGreaterThanOrEqual(sens.y + sens.hauteur);
+          expect(saisie.x + saisie.largeur, 'la case dans l’écran').toBeLessThanOrEqual(
+            ecran.largeur,
+          );
+          return;
         }
         // La liste du sens et la case se suivent sur la ligne d'après celle du chapitre.
         const milieu = ({ y, hauteur }: Boite) => y + hauteur / 2;
@@ -213,9 +235,6 @@ for (const tactile of [true, false]) {
           Math.abs(milieu(saisie) - milieu(sens)),
           'la case sur la ligne du sens',
         ).toBeLessThan(1);
-        expect(sens.y, 'le sens sous le chapitre').toBeGreaterThanOrEqual(
-          chapitre.y + chapitre.hauteur,
-        );
         expect(saisie.x, 'la case après le sens').toBeGreaterThan(sens.x + sens.largeur);
       });
 

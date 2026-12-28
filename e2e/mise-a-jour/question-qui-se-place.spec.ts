@@ -1,6 +1,7 @@
 /*
  * Une question se tient entre le haut de l'écran et la barre de réponse (lot U2, U2-D17), de bout
- * en bout, sous un doigt, à 360 × 640 puis à 320 × 568 : une carte qui tient ne déplace pas la
+ * en bout, sous un doigt, à 360 × 640 en allemand puis à 320 × 568 en français, la langue la plus
+ * longue : une carte qui tient ne déplace pas la
  * page ; retournée, avec une aide longue, elle remonte, et son aide finit au-dessus de la barre ;
  * après une faute, le verdict et l'aide d'une carte à saisir aussi. Le dessin d'un schéma à
  * toucher, que la page vient d'amener sous le doigt, ne l'écoute pas un instant (U2-D15).
@@ -15,17 +16,10 @@ import { TEXTES_COURS } from '../../src/client/cours/textes-cours.js';
 import { ouvrirOnglet } from '../aide-cours.js';
 import { test } from '../aide-csp.js';
 import { DOSSIER_DU_DEPOT, type VersionServie } from './aide-versions.js';
-import { compteNeufSurHeute } from './compte-neuf.js';
+import { compteNeufSurHeute, ECRANS_DE_MESURE, pourChaqueEcran } from './compte-neuf.js';
 
-// Les écrans en allemand, comme sur le téléphone de l'apprenante.
-test.use({ locale: 'de-DE' });
-
-const t = TEXTES_COURS.de;
-
-const ECRANS = [
-  { width: 360, height: 640 },
-  { width: 320, height: 568 },
-] as const;
+/** Les écrans de mesure : en allemand à 360 × 640, puis en français à 320 × 568. */
+const ECRANS = ECRANS_DE_MESURE;
 
 /** Une aide inventée, de plusieurs lignes sur un petit écran. */
 const AIDE_LONGUE =
@@ -85,14 +79,13 @@ test.afterEach(async () => {
   serveur = undefined;
 });
 
-for (const ecran of ECRANS) {
-  const taille = `${ecran.width}_${ecran.height}`;
+pourChaqueEcran((compteNeuf, ecran) => {
+  const t = TEXTES_COURS[ecran.langue];
 
-  test(`une_question_se_place_au_dessus_de_la_barre_a_${taille}`, async ({ page }) => {
-    serveur = await compteNeufSurHeute(page, test.info().outputPath('ancrage.sqlite'), {
+  test('une_question_se_place_au_dessus_de_la_barre', async ({ page }) => {
+    await compteNeuf(page, {
       exemple: exempleAuxAidesLongues(test.info().outputPath('exemple')),
     });
-    await page.setViewportSize(ecran);
     const cours = page.locator('.cours');
     const carte = cours.getByRole('button', { name: t.cartes_retourner, exact: true });
     const aide = cours.locator('.aide');
@@ -103,14 +96,14 @@ for (const ecran of ECRANS) {
       await expect(page.getByTestId('version')).toContainText('·');
       const boite = await carte.boundingBox();
       const bas = (boite?.y ?? 0) + (boite?.height ?? 0);
-      if (ecran.height === ECRANS[0].height) {
+      if (ecran.hauteur === ECRANS[0].hauteur) {
         // À 360 × 640, la première carte de la séance tient sous la barre d'onglets.
         expect(await defilement(page)).toBe(0);
-        expect(bas, 'bas de la carte').toBeLessThanOrEqual(ecran.height);
+        expect(bas, 'bas de la carte').toBeLessThanOrEqual(ecran.hauteur);
       } else {
         // Sur le plus petit écran, elle dépasse : la page a défilé juste assez.
         expect(await defilement(page)).toBeGreaterThan(0);
-        expect(Math.abs(bas - ecran.height), 'bas de la carte').toBeLessThanOrEqual(1);
+        expect(Math.abs(bas - ecran.hauteur), 'bas de la carte').toBeLessThanOrEqual(1);
       }
     });
 
@@ -137,47 +130,52 @@ for (const ecran of ECRANS) {
       expect(verdict?.y ?? -1, 'haut du verdict').toBeGreaterThanOrEqual(0);
     });
   });
-}
+});
 
-test('le_dessin_qu_amene_la_page_n_ecoute_pas_le_doigt_un_instant', async ({ page }) => {
-  serveur = await compteNeufSurHeute(page, test.info().outputPath('ancrage.sqlite'));
-  // Un écran bas : la carte du schéma dépasse, et la page défile à l'arrivée dans l'onglet.
-  await page.setViewportSize({ width: 360, height: 420 });
-  const cours = page.locator('.cours');
-  await ouvrirOnglet(page, 'schemas');
-  await page.getByLabel(t.choix_exercice).selectOption('zeigen');
-  await expect(cours.locator('.sv.clickable')).toBeVisible();
-  await ouvrirOnglet(page, 'apercu');
-  await page.locator('#onglet-schemas').scrollIntoViewIfNeeded();
-  const onglet = await page.locator('#onglet-schemas').boundingBox();
-  if (onglet === null) throw new Error('l’onglet des schémas n’a pas de boîte');
+test.describe('le dessin', () => {
+  test.use({ locale: 'de-DE' });
+  const t = TEXTES_COURS.de;
 
-  // Le temps de la page s'arrête : le délai ne passe que quand le parcours le fait passer, et un
-  // toucher tombe dedans ou après lui, quelle que soit la lenteur de la machine.
-  await page.clock.install();
-  await page.clock.pauseAt(Date.now() + 1000);
+  test('le_dessin_qu_amene_la_page_n_ecoute_pas_le_doigt_un_instant', async ({ page }) => {
+    serveur = await compteNeufSurHeute(page, test.info().outputPath('ancrage.sqlite'));
+    // Un écran bas : la carte du schéma dépasse, et la page défile à l'arrivée dans l'onglet.
+    await page.setViewportSize({ width: 360, height: 420 });
+    const cours = page.locator('.cours');
+    await ouvrirOnglet(page, 'schemas');
+    await page.getByLabel(t.choix_exercice).selectOption('zeigen');
+    await expect(cours.locator('.sv.clickable')).toBeVisible();
+    await ouvrirOnglet(page, 'apercu');
+    await page.locator('#onglet-schemas').scrollIntoViewIfNeeded();
+    const onglet = await page.locator('#onglet-schemas').boundingBox();
+    if (onglet === null) throw new Error('l’onglet des schémas n’a pas de boîte');
 
-  /** Touche le milieu du premier repère du dessin, là où il est maintenant. */
-  const toucherLePremierRepere = async () => {
-    const repere = await cours.locator('.sv.clickable [role="button"]').first().boundingBox();
-    if (repere === null) throw new Error('le dessin n’a pas de repère');
-    await page.touchscreen.tap(repere.x + repere.width / 2, repere.y + repere.height / 2);
-  };
+    // Le temps de la page s'arrête : le délai ne passe que quand le parcours le fait passer, et un
+    // toucher tombe dedans ou après lui, quelle que soit la lenteur de la machine.
+    await page.clock.install();
+    await page.clock.pauseAt(Date.now() + 1000);
 
-  await page.touchscreen.tap(onglet.x + onglet.width / 2, onglet.y + onglet.height / 2);
-  await expect(cours.locator('.sv.clickable')).toBeVisible();
-  expect(await defilement(page), 'la page a défilé à l’arrivée').toBeGreaterThan(0);
-  await expect(cours.locator('.bloc-question')).toHaveAttribute('data-deplace', '');
+    /** Touche le milieu du premier repère du dessin, là où il est maintenant. */
+    const toucherLePremierRepere = async () => {
+      const repere = await cours.locator('.sv.clickable [role="button"]').first().boundingBox();
+      if (repere === null) throw new Error('le dessin n’a pas de repère');
+      await page.touchscreen.tap(repere.x + repere.width / 2, repere.y + repere.height / 2);
+    };
 
-  // Pendant le délai, un doigt qui retombe sur un repère ne répond à rien.
-  await toucherLePremierRepere();
-  await page.clock.runFor(SURDITE_MS - 1);
-  await expect(cours.locator('.bloc-question')).toHaveAttribute('data-deplace', '');
-  await expect(cours.locator('.verdict')).toHaveCount(0);
+    await page.touchscreen.tap(onglet.x + onglet.width / 2, onglet.y + onglet.height / 2);
+    await expect(cours.locator('.sv.clickable')).toBeVisible();
+    expect(await defilement(page), 'la page a défilé à l’arrivée').toBeGreaterThan(0);
+    await expect(cours.locator('.bloc-question')).toHaveAttribute('data-deplace', '');
 
-  // Le délai passé, le dessin écoute de nouveau : le même toucher répond.
-  await page.clock.runFor(1);
-  await expect(cours.locator('.bloc-question')).not.toHaveAttribute('data-deplace', '');
-  await toucherLePremierRepere();
-  await expect(cours.locator('.verdict')).toHaveCount(1);
+    // Pendant le délai, un doigt qui retombe sur un repère ne répond à rien.
+    await toucherLePremierRepere();
+    await page.clock.runFor(SURDITE_MS - 1);
+    await expect(cours.locator('.bloc-question')).toHaveAttribute('data-deplace', '');
+    await expect(cours.locator('.verdict')).toHaveCount(0);
+
+    // Le délai passé, le dessin écoute de nouveau : le même toucher répond.
+    await page.clock.runFor(1);
+    await expect(cours.locator('.bloc-question')).not.toHaveAttribute('data-deplace', '');
+    await toucherLePremierRepere();
+    await expect(cours.locator('.verdict')).toHaveCount(1);
+  });
 });

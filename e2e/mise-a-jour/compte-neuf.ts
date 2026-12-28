@@ -71,17 +71,96 @@ export async function compteNeufSurHeute(
 }
 
 /**
- * Copie le cours d'exemple dans `dossier`, sa `langue` passée de `de` à `fr`, et rend le dossier.
- * Le remplacement doit avoir lieu : sinon le test lirait un cours allemand.
+ * Copie dans `dossier` le cours d'exemple, ou la variante `source` qu'un parcours en a faite, sa
+ * `langue` passée de `de` à `fr`, et rend le dossier. Le remplacement doit avoir lieu : sinon le
+ * test lirait un cours allemand.
  */
-export function exempleEnFrancais(dossier: string): string {
-  cpSync(path.join(DOSSIER_DU_DEPOT, 'exemple-contenu'), dossier, { recursive: true });
+export function exempleEnFrancais(
+  dossier: string,
+  source = path.join(DOSSIER_DU_DEPOT, 'exemple-contenu'),
+): string {
+  cpSync(source, dossier, { recursive: true });
   const manifeste = path.join(dossier, 'kueche', 'cours.yaml');
   const texte = readFileSync(manifeste, 'utf8');
   const enFrancais = texte.replace(/^langue: "de"$/m, 'langue: "fr"');
   if (enFrancais === texte) throw new Error('la langue du cours d’exemple n’a pas été trouvée');
   writeFileSync(manifeste, enFrancais);
   return dossier;
+}
+
+/**
+ * Les écrans d'une mesure de mise en page (lot U2, critère « Partout » de son issue) : une mesure
+ * faite à 360 px, en allemand, se refait à 320 px dans la langue la plus longue. Aucune des deux
+ * ne l'est partout (le français l'est le plus souvent, l'allemand dans l'onglet des cartes) : à
+ * 320 px, la mesure se fait dans les deux, celle du téléphone étant celle du cours.
+ */
+export const ECRANS_DE_MESURE = [
+  { nom: '360_640_de', largeur: 360, hauteur: 640, langue: 'de' },
+  { nom: '320_568_de', largeur: 320, hauteur: 568, langue: 'de' },
+  { nom: '320_568_fr', largeur: 320, hauteur: 568, langue: 'fr' },
+] as const;
+
+export type EcranDeMesure = (typeof ECRANS_DE_MESURE)[number];
+
+/** Ce que `test.use` reçoit pour cet écran : la langue du téléphone et sa fenêtre. */
+export function reglagesDe(ecran: EcranDeMesure) {
+  return {
+    locale: ecran.langue === 'fr' ? 'fr-FR' : 'de-DE',
+    viewport: { width: ecran.largeur, height: ecran.hauteur },
+  };
+}
+
+/** Ce qu'un parcours peut demander à son compte neuf : sa variante de l'exemple, et où il arrive. */
+interface OptionsDeCompte {
+  exemple?: string;
+  arrivee?: 'heute' | 'accueil';
+}
+
+/**
+ * Un compte neuf pour cet écran, sur la base et le contenu du test en cours : le cours d'exemple, ou
+ * la variante `exemple` d'un parcours, passé en français si l'écran l'est. Il arrive sur « Heute »,
+ * ou sur l'accueil d'un serveur à plusieurs cours (`arrivee`).
+ */
+export function compteNeufDeLEcran(
+  page: Page,
+  ecran: EcranDeMesure,
+  options: OptionsDeCompte = {},
+): Promise<VersionServie> {
+  const exemple =
+    ecran.langue === 'fr'
+      ? exempleEnFrancais(test.info().outputPath('exemple-en-francais'), options.exemple)
+      : options.exemple;
+  return compteNeufSurHeute(page, test.info().outputPath('ancrage.sqlite'), {
+    langue: ecran.langue,
+    exemple,
+    arrivee: options.arrivee,
+  });
+}
+
+/**
+ * Déclare les tests de `declarer` une fois par écran de mesure, chacun dans son groupe, à la
+ * langue et à la fenêtre de l'écran. `compteNeuf` y pose le compte du test (`compteNeufDeLEcran`),
+ * dont le serveur est arrêté après chaque test.
+ */
+export function pourChaqueEcran(
+  declarer: (
+    compteNeuf: (page: Page, options?: OptionsDeCompte) => Promise<void>,
+    ecran: EcranDeMesure,
+  ) => void,
+): void {
+  for (const ecran of ECRANS_DE_MESURE) {
+    test.describe(ecran.nom, () => {
+      test.use(reglagesDe(ecran));
+      let serveur: VersionServie | undefined;
+      test.afterEach(async () => {
+        await serveur?.arreter();
+        serveur = undefined;
+      });
+      declarer(async (page, options) => {
+        serveur = await compteNeufDeLEcran(page, ecran, options);
+      }, ecran);
+    });
+  }
 }
 
 /**

@@ -201,6 +201,38 @@ describe('TacheATrous', () => {
     ]);
   });
 
+  it('la_touche_de_validation_passe_au_trou_suivant_puis_verifie', () => {
+    const onRepondu = vi.fn();
+    rendreDansLeCours(
+      <div class="tache">
+        <TacheATrous tache={tacheDe(undefined)} onRepondu={onRepondu} />
+      </div>,
+      contexteDeTest(),
+    );
+    const champs = screen.getAllByRole('textbox') as HTMLInputElement[];
+    expect(champs.map((champ) => champ.getAttribute('enterkeyhint'))).toStrictEqual([
+      'next',
+      'next',
+      'next',
+    ]);
+    fireEvent.input(champs[0], { target: { value: 'Herz' } });
+    fireEvent.keyDown(champs[0], { key: 'Enter' });
+    expect(document.activeElement).toBe(champs[1]);
+    fireEvent.input(champs[2], { target: { value: 'Cervix' } });
+
+    // Un trou est resté vide : la touche y ramène, et rien n'est jugé.
+    fireEvent.keyDown(champs[2], { key: 'Enter' });
+    expect(onRepondu).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(champs[1]);
+
+    fireEvent.input(champs[1], { target: { value: 'Blut' } });
+    fireEvent.keyDown(champs[2], { key: 'Enter' });
+    expect(onRepondu).toHaveBeenCalledExactlyOnceWith([
+      { id: 'fb000041', juste: true, mode: 'saisie' },
+      { id: 'fb000042', juste: true, mode: 'saisie' },
+    ]);
+  });
+
   it('trous_sans_liste_jugent_en_canonique', () => {
     const onRepondu = vi.fn();
     rendreDansLeCours(

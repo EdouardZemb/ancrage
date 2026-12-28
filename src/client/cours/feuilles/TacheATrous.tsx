@@ -34,6 +34,7 @@ import {
   useEtatDesElements,
   useRebellesFiges,
 } from './tache.js';
+import { validerLeChamp } from './touche-de-validation.js';
 
 /** Une case : le rang du trou dans la phrase que `id` désigne. */
 interface Case {
@@ -104,6 +105,12 @@ export function TacheATrous(props: PropsDeTache<'trous'>) {
     if (resultats !== undefined) onRepondu(resultats);
   };
 
+  /** Après le dernier trou tapé : la tâche est jugée, ou le premier trou resté vide attend. */
+  const finir = (champs: readonly HTMLInputElement[]) => {
+    if (remplie) verifier();
+    else champs.find(({ value }) => value.trim() === '')?.focus();
+  };
+
   return (
     <>
       {avecListe && (
@@ -132,6 +139,7 @@ export function TacheATrous(props: PropsDeTache<'trous'>) {
           rebelle={rebelle(phrase.id)}
           ecrire={(rang, valeur) => ecrire(phrase, rang, valeur)}
           toucher={(rang) => toucher(phrase, rang)}
+          finir={finir}
         />
       ))}
       <button type="button" class="small-btn" disabled={jugee || !remplie} onClick={verifier}>
@@ -152,8 +160,10 @@ function PhraseAvecTrous(props: {
   rebelle: boolean;
   ecrire(rang: number, valeur: string): void;
   toucher(rang: number): void;
+  /** La touche de validation, pressée dans le dernier champ de la tâche. */
+  finir(champs: readonly HTMLInputElement[]): void;
 }) {
-  const { phrase, saisie, visee, avecListe, jugee, rebelle, ecrire, toucher } = props;
+  const { phrase, saisie, visee, avecListe, jugee, rebelle, ecrire, toucher, finir } = props;
   const { t } = useCours();
   const juste = jugee && phraseJuste(saisie, phrase, avecListe);
   const etiquette = (rang: number) => formater(t.feuilles_luecke, { n: rang + 1 });
@@ -183,7 +193,9 @@ function PhraseAvecTrous(props: {
         {...SANS_CORRECTION}
         autocapitalize="off"
         autocomplete="off"
+        enterkeyhint="next"
         onInput={(e) => ecrire(rang, e.currentTarget.value)}
+        onKeyDown={(e) => validerLeChamp(e, finir)}
       />
     );
 

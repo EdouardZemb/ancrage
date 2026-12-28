@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from 'preact/hooks';
 import type { ReponseSante } from '../domaine/sante.js';
 import { adresseFausseRetenue, retenirAdresseFausse } from './adresse-fausse.js';
 import { lireMoi, type Moi } from './api.js';
+import { retenirLeChemin } from './chemin-d-avant.js';
 import { LienInterne, Rattrapage } from './composants.js';
 import { ContexteApp, useApp } from './contexte.js';
 import { EcranCours } from './cours/EcranCours.js';
@@ -427,6 +428,12 @@ export function App() {
       document.removeEventListener('keydown', noter, true);
     };
   }, [adresseFausse]);
+
+  // Le dernier écran montré hors de la notice : elle y ramène (U5-D10). Une adresse fausse n'en
+  // est pas un.
+  useEffect(() => {
+    if (ecran.ecran !== 'confidentialite' && !cheminInconnu) retenirLeChemin(chemin);
+  }, [chemin, ecran.ecran, cheminInconnu]);
 
   const contexte = useMemo(
     () => ({

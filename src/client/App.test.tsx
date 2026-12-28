@@ -2193,6 +2193,27 @@ describe('une adresse fausse (U5-D9)', () => {
 });
 
 describe('notice de confidentialité (1e-D15)', () => {
+  it('notice_ramene_a_l_ecran_d_ou_l_on_vient_et_une_notice_ouverte_seule_a_l_accueil', async () => {
+    // U5-D10 : une navigation ordinaire vers le dernier écran montré, pas un pas en arrière.
+    serveur.session = ALICE_DE;
+    history.replaceState(null, '', '/compte');
+    render(<App />);
+    await screen.findByRole('heading', { name: 'Hallo Lernende Test' });
+    fireEvent.click(
+      within(screen.getByRole('contentinfo')).getByRole('link', { name: de.notice_lien }),
+    );
+    const retour = await screen.findByRole('link', { name: de.retour });
+    expect(retour.getAttribute('href')).toBe('/compte');
+    // La notice elle-même n'est pas un écran d'avant : redessinée, elle ramène au même endroit.
+    fireEvent.click(screen.getByRole('button', { name: de.langue_fr }));
+    expect(screen.getByRole('link', { name: de.retour }).getAttribute('href')).toBe('/compte');
+    const entrees = history.length;
+    fireEvent.click(retour);
+    await screen.findByRole('heading', { name: 'Hallo Lernende Test' });
+    expect(location.pathname).toBe('/compte');
+    expect(history.length).toBe(entrees + 1);
+  });
+
   it('pied_de_page_mene_a_la_notice', async () => {
     // Avant tout compte : depuis la connexion et depuis l'invitation (ADR-0007 §3).
     const ecrans: [string, string][] = [

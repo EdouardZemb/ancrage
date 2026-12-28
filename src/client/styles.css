@@ -629,6 +629,26 @@ p.ok {
   overflow-wrap: anywhere;
 }
 
+/* Le sommaire de la notice (U5-D10) : une ligne de 44 px par titre, sans puce. */
+.notice .sommaire ul {
+  padding-left: 0;
+  list-style: none;
+}
+
+.notice .sommaire li {
+  margin: 0;
+}
+
+.notice .sommaire a {
+  display: block;
+  padding: 10px 0;
+}
+
+/* La section rejointe par le sommaire prend le focus sans cadre : c'est un repère de lecture. */
+.notice section:focus {
+  outline: none;
+}
+
 /* --- Le cadre : en-tête et pied de page ------------------------------------------------------- */
 
 header.app,

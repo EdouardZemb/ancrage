@@ -18,6 +18,7 @@ const fr = {
   version_appareil: 'Appareil : {revision}',
   reessayer: 'Réessayer',
   retour_accueil: '← Accueil',
+  retour: '← Retour',
 
   // Les nouveautés après une mise à jour (lot A1)
   nouveautes_titre: 'Quoi de neuf',
@@ -102,6 +103,7 @@ const fr = {
   notice_lien: 'Confidentialité',
   // La notice sans réseau, et sans copie sur l'appareil (S1-D8, S1-D9)
   notice_hors_ligne: 'Cette page s’affiche quand l’appareil est en ligne.',
+  notice_sommaire: 'Sommaire',
 
   // La session vue de l'appareil (décisions 14 et 15) : le bandeau au-dessus de chaque écran, et
   // le démarrage sans réseau d'un appareil qui ne connaît personne.
@@ -236,6 +238,7 @@ const de: Record<CleTexte, string> = {
   version_appareil: 'Gerät: {revision}',
   reessayer: 'Erneut versuchen',
   retour_accueil: '← Startseite',
+  retour: '← Zurück',
 
   nouveautes_titre: 'Was ist neu',
   nouveautes_suite: 'Weitere Neuerungen ({n})',
@@ -308,6 +311,7 @@ const de: Record<CleTexte, string> = {
   compte_lien: 'Konto',
   notice_lien: 'Datenschutz',
   notice_hors_ligne: 'Diese Seite erscheint, wenn das Gerät online ist.',
+  notice_sommaire: 'Inhalt',
 
   session_hors_ligne: 'Offline – deine Antworten werden später synchronisiert',
   adresse_fausse: 'Diese Adresse gibt es nicht. Du siehst die nächstliegende Seite.',

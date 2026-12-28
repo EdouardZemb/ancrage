@@ -96,7 +96,7 @@
  */
 
 import { Fragment } from 'preact';
-import { useMemo, useRef, useState } from 'preact/hooks';
+import { useCallback, useMemo, useRef, useState } from 'preact/hooks';
 import type { UniteDeCarte } from '../../../domaine/cartes/unites.js';
 import type { QuestionDeCarte } from '../../../domaine/contenu/modele.js';
 import type { CoursPrepare } from '../../../domaine/cours/prepare.js';
@@ -131,6 +131,7 @@ import {
   sansLesEcartes,
   TAILLE_DE_SEANCE,
 } from '../../../domaine/seances/heute.js';
+import { pointsDeDepart } from '../../../domaine/seances/horizon.js';
 import { joursAvantExamen } from '../../../domaine/seances/planning.js';
 import { joursDeRattrapage } from '../../../domaine/seances/portion.js';
 import { pretestDuJour } from '../../../domaine/seances/pretest.js';
@@ -138,7 +139,7 @@ import { avecRevisions, revisionsDuJour } from '../../../domaine/seances/revisio
 import { optionsDuPoint } from '../../../domaine/seances/schemas.js';
 import { etapeEnCours, modulesDesPosables } from '../../../domaine/seances/semestre.js';
 import { InvitationAInstaller } from '../../InvitationAInstaller.js';
-import { focaliser, ligneDExamen, ligneDeSerie } from '../composants-cours.js';
+import { accueillirLeRetour, ligneDExamen, ligneDeSerie } from '../composants-cours.js';
 import { useCours } from '../contexte-cours.js';
 import {
   apresUneFaute,
@@ -229,6 +230,9 @@ export interface EtatDeHeute {
 
 /** Un seul tableau vide : les propositions ne se refont pas à chaque rendu. */
 const AUCUNE_NEUVE: readonly string[] = [];
+
+/** Et un seul tableau sans départ, hors d'un écran de fin. */
+const AUCUNE_NOTION: readonly UniteDeCarte[] = [];
 
 /** Une séance où aucune notion proposée n'a été touchée. */
 const SANS_HORIZON: SuiviDeLHorizon = { posee: null, reponses: 0 };
@@ -450,7 +454,13 @@ export function Heute() {
   const parJour = useMemo(() => reponsesParJour(evenements), [evenements]);
   const reponduCeJour = parJour.get(aujourdhui) ?? 0;
   const [deja, setDeja] = useEtatDOnglet<number>('heute/deja', () => reponduCeJour);
-  if (courante.seance.faites === 0 && !verdictAffiche(courante) && deja !== reponduCeJour) {
+  if (
+    courante.seance.faites === 0 &&
+    !verdictAffiche(courante) &&
+    // Arrêtée sans réponse, elle compte elle-même celles d'une notion proposée (N4-D7).
+    courante.horizon === undefined &&
+    deja !== reponduCeJour
+  ) {
     setDeja(reponduCeJour);
   }
   // La pose des cartes de la séance : à part d'elle, tenue d'une série à la suivante, sans toucher
@@ -714,6 +724,34 @@ export function Heute() {
     };
   }, [candidates, quota, deLaSeance, arretee]);
 
+  // Les notions voisines ne se proposent que là où une carte neuve peut venir, et où aucun planning ne
+  // règle l'ordre (N4-D4) ; une petite journée n'en propose pas. Le journal ne se relit pour elles que
+  // sur un écran de fin, une fois par état, la carte de l'une d'elles comprise (N4-D5).
+  const proposer =
+    (tete === undefined || question === null) &&
+    (seance.faites > 0 || arretee) &&
+    planning === undefined &&
+    !enRattrapage &&
+    !jourLibre &&
+    !courte;
+  const departs = useMemo(
+    () => (proposer ? pointsDeDepart(cours.unites, etats, evenements, aujourdhui) : AUCUNE_NOTION),
+    [proposer, cours, etats, evenements, aujourdhui],
+  );
+  // De retour d'une notion proposée, le focus va au titre, jamais à un bouton, et l'écran n'écoute pas
+  // un second toucher (N4-D9). Un détour par un autre onglet n'est pas un tel retour.
+  const revientDUneNotion = useRef(false);
+  if (horizon.posee !== null || (etat.horizon !== undefined && descente.ouverte !== null)) {
+    revientDUneNotion.current = true;
+  } else if (tete !== undefined) {
+    revientDUneNotion.current = false;
+  }
+  const accueillir = useCallback((titre: HTMLElement | null) => {
+    if (titre === null || !revientDUneNotion.current) return;
+    revientDUneNotion.current = false;
+    accueillirLeRetour(titre);
+  }, []);
+
   if (ecoute) {
     return <EcouteDeHeute posables={posables} fermer={() => setEcoute(false)} />;
   }
@@ -818,19 +856,14 @@ export function Heute() {
           : posable;
       });
     const montees = notionsMontees(etat.crans ?? {}, etats);
-    // Les notions voisines : là où une carte neuve peut venir, et où aucun planning ne règle l'ordre
-    // (N4-D4). Une petite journée n'en propose pas.
-    const voisines = planning === undefined && !enRattrapage && !jourLibre && !courte && (
+    const voisines = proposer && (
       <Horizon
+        departs={departs}
         neuves={etat.neuves ?? AUCUNE_NEUVE}
         onChoix={(posee) => setCourante({ ...etat, horizon: { ...horizon, posee } })}
       />
     );
-    // De retour d'une notion proposée, le focus va au titre, jamais à un bouton (N4-D9).
-    const titre = {
-      tabIndex: -1,
-      ref: etat.horizon === undefined ? undefined : focaliser,
-    };
+    const titre = { tabIndex: -1, ref: accueillir };
     const niveauxMontes = montees > 0 && (
       <p class="muted">
         {montees === 1 ? t.niveau_montee_1 : formater(t.niveau_montee_n, { n: montees })}

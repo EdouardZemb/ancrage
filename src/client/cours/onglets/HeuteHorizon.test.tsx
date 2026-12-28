@@ -24,6 +24,7 @@ import {
   coursALiens,
   descriptionDe,
   finirLaSerie,
+  progression,
   repondreJuste,
   touche,
 } from './onglets.fixture.js';
@@ -295,6 +296,113 @@ it('le_plafond_atteint_ne_propose_rien', () => {
 it('un_cours_sans_lien_garde_son_ecran_de_fin', () => {
   poser({ cours: coursServiDeTest() });
   finirLaSerie();
+  expect(liste()).toBeNull();
+});
+
+it('sans_proposition_rien_ne_s_ajoute_a_l_ecran_de_fin', () => {
+  // Vide, le bloc ne prend pas de place : la feuille de style l'ôte par `:empty`.
+  poser({ cours: coursServiDeTest() });
+  finirLaSerie();
+  expect(document.querySelector('.voisines')?.childNodes).toHaveLength(0);
+});
+
+it('la_carte_dit_d_ou_elle_vient_et_son_niveau_si_elle_porte_des_questions', () => {
+  const cours = coursALiens(LIENS);
+  for (const module of cours.modules) {
+    if (module.type !== 'cartes') continue;
+    module.cartes = module.cartes.map((carte) =>
+      carte.id === LEBER
+        ? {
+            ...carte,
+            questions: [
+              { id: 'qleber01', niveau: 'discerner', question: 'Welche?', reponse: 'Die' },
+            ],
+          }
+        : carte,
+    );
+  }
+  poser({ cours });
+  finirLaSerie();
+  cliquer('Leber');
+  const depuis = formater(t.horizon_depuis, { carte: 'Herz', chapitre: 'Anfangskapitel' });
+  expect(screen.getByText(depuis)).toBeTruthy();
+  expect(document.querySelector('.card')?.textContent).toContain(t.niveau_retenir);
+  cliquer(t.horizon_retour);
+  cliquer('Niere');
+  expect(document.querySelector('.card')?.textContent).not.toContain(t.niveau_retenir);
+});
+
+it('la_ligne_du_jour_compte_une_fois_la_notion_apprise', () => {
+  poser();
+  finirLaSerie();
+  cliquer('Milz');
+  cliquer(t.cartes_retourner);
+  cliquer(t.cartes_pas_su);
+  // « Herz », puis « Milz » : deux réponses, vues de la halte de la descente.
+  expect(progression()).toContain(formater(t.heute_progression, { faites: 2, restantes: 0 }));
+});
+
+it('arretee_sans_reponse_la_seance_ne_compte_pas_deux_fois_la_notion', () => {
+  // « Magen » attend son explication ; « Herz », solide, a été sue ailleurs aujourd'hui.
+  const cours = coursALiens(LIENS);
+  for (const module of cours.modules) {
+    if (module.type !== 'cartes') continue;
+    module.cartes = module.cartes.map((carte) =>
+      carte.id === MAGEN
+        ? {
+            ...carte,
+            questions: [
+              { id: 'qmagen01', niveau: 'expliquer', question: 'Warum?', points: ['Säure'] },
+            ],
+          }
+        : carte,
+    );
+  }
+  poser({ cours, evenements: [...solide(HERZ), reponse(HERZ, '2026-10-17'), ...solide(MAGEN)] });
+  cliquer(t.cartes_retourner);
+  cliquer(t.heute_arreter);
+  cliquer('Leber');
+  cliquer(t.cartes_retourner);
+  cliquer(t.cartes_pas_su);
+  expect(progression()).toContain(formater(t.heute_progression, { faites: 2, restantes: 0 }));
+});
+
+it('un_detour_par_un_autre_onglet_ne_deplace_pas_le_focus', () => {
+  const { aller } = poser();
+  finirLaSerie();
+  cliquer('Leber');
+  cliquer(t.horizon_retour);
+  expect(document.activeElement).toBe(titre(t.heute_fin));
+  aller('apercu');
+  aller('heute');
+  expect(document.activeElement).not.toBe(titre(t.heute_fin));
+});
+
+it('un_second_toucher_n_ouvre_rien_au_retour_d_une_carte', () => {
+  vi.useFakeTimers();
+  try {
+    poser();
+    finirLaSerie();
+    expect(document.querySelector<HTMLElement>('.voisines')?.dataset.sourde).toBe('');
+    vi.advanceTimersByTime(400);
+    cliquer('Leber');
+    repondreJuste();
+    const ecran = titre(t.heute_fin).closest('section');
+    expect(ecran?.dataset.sourde).toBe('');
+    vi.advanceTimersByTime(400);
+    expect(ecran?.dataset.sourde).toBeUndefined();
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it('la_portion_faite_des_l_ouverture_et_l_ecran_sans_rien_a_faire_ne_proposent_rien', () => {
+  const sue = [...solide(HERZ), reponse(HERZ, '2026-10-17')];
+  poser({ evenements: sue });
+  expect(titre(t.heute_rien)).toBeTruthy();
+  expect(liste()).toBeNull();
+  cleanup();
+  poser({ evenements: sue, memoire: new Map<string, unknown>([['heute/courte', '2026-10-17']]) });
   expect(liste()).toBeNull();
 });
 

@@ -517,7 +517,7 @@ const de = {
   niveau_touches: 'Leertaste = umdrehen',
   niveau_touches_points: 'Leertaste = ankreuzen · Enter = weiter',
   // L'horizon (lot N4) : les notions voisines que propose la fin d'une séance.
-  horizon_titre: 'Neue Begriffe ganz in der Nähe',
+  horizon_titre: 'Verwandte neue Begriffe',
   horizon_depuis: 'neben «{carte}» · {chapitre}',
   horizon_retour: 'Zurück zum Ende der Runde',
   niveau_montee_1: '1 Begriff ist eine Stufe gestiegen.',

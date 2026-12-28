@@ -57,17 +57,19 @@ export function propositions(
   const vues = new Set(
     unites.filter(({ id }) => etatDe(etats, id).boite > 0).map(({ carte }) => carte),
   );
+  // Une seule lecture par départ : elle parcourt toutes les unités.
+  const lies = departs.map((depart) => ({ depart, employees: notionsEmployees(depart, unites) }));
   return unites
     .filter(({ id, sens, carte }) => sens === 'direct' && !vues.has(carte) && !exclues.has(id))
     .flatMap((notion) => {
       const employees = notionsEmployees(notion, unites);
-      const touchees = departs.filter(
-        (depart) => employees.includes(depart) || notionsEmployees(depart, unites).includes(notion),
+      const touchees = lies.filter(
+        (lie) => employees.includes(lie.depart) || lie.employees.includes(notion),
       );
-      const [depuis] = touchees;
-      if (depuis === undefined) return [];
+      const [premiere] = touchees;
+      if (premiere === undefined) return [];
       const prete = employees.every(({ carte }) => vues.has(carte));
-      return [{ notion, depuis, prete, liens: touchees.length }];
+      return [{ notion, depuis: premiere.depart, prete, liens: touchees.length }];
     })
     .sort((a, b) => Number(b.prete) - Number(a.prete) || b.liens - a.liens)
     .slice(0, Math.max(0, Math.min(place, PROPOSITIONS_PAR_ECRAN)))

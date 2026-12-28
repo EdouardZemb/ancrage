@@ -6,11 +6,7 @@
 import { useId, useMemo } from 'preact/hooks';
 import type { UniteDeCarte } from '../../../domaine/cartes/unites.js';
 import { decouvertesLe } from '../../../domaine/seances/heute.js';
-import {
-  type Proposition,
-  pointsDeDepart,
-  propositions,
-} from '../../../domaine/seances/horizon.js';
+import { type Proposition, propositions } from '../../../domaine/seances/horizon.js';
 import { useSurditeAuMontage } from '../composants-cours.js';
 import { useCours } from '../contexte-cours.js';
 import { ETAT_DE_CARTE_NEUF, type EtatDeCarte, QuestionCarte } from '../questions/QuestionCarte.js';
@@ -41,13 +37,14 @@ function useProvenance(): (proposition: Proposition) => string {
 /**
  * Les propositions de l'écran de fin (N4-D5). `neuves` : les cartes découvertes dans la séance, que le
  * journal ne montre peut-être pas encore ; elles ne se proposent plus et comptent dans le plafond du
- * jour (N4-D7). Seul un écran de fin monte ce composant : le journal ne se relit pas pendant une série.
+ * jour (N4-D7). `departs` : les notions solides sues aujourd'hui.
  */
 export function Horizon(props: {
+  departs: readonly UniteDeCarte[];
   neuves: readonly string[];
   onChoix(proposition: NotionPosee): void;
 }) {
-  const { neuves, onChoix } = props;
+  const { departs, neuves, onChoix } = props;
   const { cours, etats, evenements, aujourdhui, ecartes, t } = useCours();
   const provenance = useProvenance();
   const idTitre = useId();
@@ -60,13 +57,13 @@ export function Horizon(props: {
     const decouvertes = deLaSeance.size + decouvertesLe(evenements, aujourdhui, autres);
     const vues = unites.filter(({ id }) => deLaSeance.has(id)).map(({ carte }) => carte);
     return propositions(
-      pointsDeDepart(unites, etats, evenements, aujourdhui),
+      departs,
       unites,
       etats,
       new Set([...ecartes, ...vues]),
       nouvellesParSeance - decouvertes,
     );
-  }, [neuves, unites, etats, evenements, aujourdhui, ecartes, nouvellesParSeance]);
+  }, [departs, neuves, unites, etats, evenements, aujourdhui, ecartes, nouvellesParSeance]);
   return (
     <div class="voisines" ref={ecran}>
       {proposees.length > 0 && (

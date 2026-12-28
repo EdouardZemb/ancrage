@@ -283,11 +283,26 @@ export function useSurditeAuMontage(): RefObject<HTMLDivElement | null> {
   useLayoutEffect(() => {
     const element = ecran.current;
     if (element === null) return;
-    element.dataset.sourde = '';
-    const minuterie = setTimeout(() => delete element.dataset.sourde, SURDITE_DE_LA_BARRE_MS);
+    const minuterie = assourdir(element);
     return () => clearTimeout(minuterie);
   }, []);
   return ecran;
+}
+
+/** L'élément n'écoute pas le doigt, le temps d'une barre de réponse ; rend sa minuterie. */
+function assourdir(element: HTMLElement): ReturnType<typeof setTimeout> {
+  element.dataset.sourde = '';
+  return setTimeout(() => delete element.dataset.sourde, SURDITE_DE_LA_BARRE_MS);
+}
+
+/**
+ * Le titre d'un écran où l'on revient d'une carte (N4-D9) : il prend le focus, et la `section` qui le
+ * porte n'écoute pas le doigt, le temps d'un second toucher.
+ */
+export function accueillirLeRetour(titre: HTMLElement): void {
+  titre.focus();
+  const ecran = titre.closest('section');
+  if (ecran !== null) assourdir(ecran);
 }
 
 /** La minuterie de ce qui revient sourd : une seule pour la page, qui n'a qu'un cours ouvert. */

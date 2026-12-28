@@ -161,7 +161,7 @@ import { QuestionMot, type TacheDeMot, tacheDeMot } from '../questions/QuestionM
 import { heuteEnCours, pointsMontres, pretestEnCours } from '../seances-en-cours.js';
 import { formater, formatsDuCours } from '../textes-cours.js';
 import { AbsenceReglages } from './AbsenceReglages.js';
-import { CeQuiVient, EffortDuCours } from './CeQuiVient.js';
+import { CeQuiVient, EffortDuCours, useEtapeARattraper } from './CeQuiVient.js';
 import {
   demarrerPretest,
   type EtatDuPretest,
@@ -357,6 +357,7 @@ export function Heute() {
   // Les cartes neuves du jour et leur quota (M2-P9, M22-D1 à M22-D4), et celles que le but laisse de
   // côté.
   const { candidates, quota, aCote } = useNeuvesDuCours(posables, capacite, enRattrapage);
+  const etapeARattraper = useEtapeARattraper();
   // Les révisions du jour (C-D8 à C-D10) : vides hors d'une étape de révision, et sans planning.
   // Elles relisent le journal : elles ne se refont que si le journal, le jour ou le cours changent.
   const modules = useMemo(() => modulesDesPosables(cours), [cours]);
@@ -619,6 +620,9 @@ export function Heute() {
         : t.heute_libre}
     </p>
   );
+  // La journée sert à rattraper, et l'écran le dit avant la première réponse (M25-D3) : pas un jour
+  // libre ni un jour qui déborde, où aucune carte neuve ne vient.
+  const rattrape = etapeARattraper && !enRattrapage && !jourLibre;
   const neuves = cartesNeuves(seance.file, etats).length;
   // Les révisions encore dans la file et pas dues : une révision manquée est due (C-D13).
   const duesDuMoment = new Set(dues.map(({ id }) => id));
@@ -940,6 +944,9 @@ export function Heute() {
           ].join(' ')}
         </p>
       )}
+      {rattrape && avantLePremierGeste && (
+        <EffortDuCours jours={jours} reste={reste} prevues={duJour} />
+      )}
       <div class="controls">
         {ligneDuJour}
         {compteARebours}
@@ -1058,12 +1065,15 @@ export function Heute() {
             </p>
           )}
           <RythmeReglages jours={jours} aCote={0} neuves={duJour.length} dues={dues.length} />
+          {/* La ligne du rattrapage, en tête, tient lieu de celle-ci. */}
           <AbsenceReglages>
-            <EffortDuCours
-              jours={jours}
-              reste={jourLibre ? toutesLesDues.length : reste}
-              prevues={duJour}
-            />
+            {!rattrape && (
+              <EffortDuCours
+                jours={jours}
+                reste={jourLibre ? toutesLesDues.length : reste}
+                prevues={duJour}
+              />
+            )}
           </AbsenceReglages>
         </>
       )}

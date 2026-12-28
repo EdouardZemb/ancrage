@@ -145,6 +145,10 @@ const de = {
   vient_effort_1:
     'Mit 1 neuen Karte pro Tag hast du «{etape}» vor dem {datum} ganz gesehen. Noch nicht gesehen: {reste}.',
   vient_effort_fait: 'Du hast alle Karten von «{etape}» gesehen.',
+  vient_rattrapage_n:
+    '«{etape}» bringt keine neuen Karten: Zeit, Früheres aufzuholen. Mit {n} neuen Karten pro Tag hast du vor dem {datum} alles Bisherige gesehen. Noch nicht gesehen: {reste}.',
+  vient_rattrapage_1:
+    '«{etape}» bringt keine neuen Karten: Zeit, Früheres aufzuholen. Mit 1 neuen Karte pro Tag hast du vor dem {datum} alles Bisherige gesehen. Noch nicht gesehen: {reste}.',
   vient_manquent: 'Mit {min} Min. pro Tag fehlen dir dann voraussichtlich noch etwa {n}.',
   vient_manquent_habitude:
     'Wenn du wie gewohnt lernst, fehlen dir dann voraussichtlich noch etwa {n}.',
@@ -665,6 +669,10 @@ const fr: Record<CleTexteCours, string> = {
   vient_effort_1:
     'Avec 1 nouvelle carte par jour, tu auras vu tout « {etape} » avant le {datum}. Pas encore vues : {reste}.',
   vient_effort_fait: 'Tu as vu toutes les cartes de « {etape} ».',
+  vient_rattrapage_n:
+    '« {etape} » n’apporte aucune nouvelle carte : c’est le moment de rattraper ce qui précède. Avec {n} nouvelles cartes par jour, tu auras tout vu avant le {datum}. Pas encore vues : {reste}.',
+  vient_rattrapage_1:
+    '« {etape} » n’apporte aucune nouvelle carte : c’est le moment de rattraper ce qui précède. Avec 1 nouvelle carte par jour, tu auras tout vu avant le {datum}. Pas encore vues : {reste}.',
   vient_manquent: 'Avec {min} min par jour, il t’en manquera sans doute environ {n}.',
   vient_manquent_habitude:
     'Si tu révises comme d’habitude, il t’en manquera sans doute environ {n}.',

@@ -12,6 +12,7 @@ import type { Evenement } from '../journal/evenement.js';
 import { ajouterJours } from '../journal/temps.js';
 import { type EtatUnite, etatsDesUnites } from '../progression/etat.js';
 import { type Posable, posablesDuCours } from './heute.js';
+import { neuvesDuJour } from './neuves.js';
 import {
   capaciteDuJour,
   capaciteHabituelle,
@@ -426,8 +427,14 @@ it('effort_les_cartes_de_l_etape_en_cours_avant_l_ouverture_suivante', () => {
     restantes: 8,
     parJour: 2,
     avant: '2026-10-21',
+    rattrapage: false,
   });
   expect(effort([], 'mix')).toMatchObject({ restantes: 15, parJour: 4 });
+  // Une date d'examen, après l'ouverture suivante, n'en fait pas un rattrapage : l'étape a ses cartes.
+  expect(effort([], 'mix', { ...LU, examen: '2026-12-01' })).toMatchObject({
+    restantes: 15,
+    rattrapage: false,
+  });
   expect(effort([], 'mix', { ...LU, examen: '2026-10-19' })).toMatchObject({
     parJour: 8,
     avant: '2026-10-19',
@@ -450,6 +457,117 @@ it('effort_aucun_sans_etape_en_cours_ou_sans_carte', () => {
   const [premiere] = PLANNING.etapes;
   const vide = { ...LU, planning: { etapes: [{ ...premiere, modules: ['sc000001'] }] } };
   expect(effort([], 'direct', vide)).toBeUndefined();
+  // Une dernière étape sans carte, même avec une date d'examen : rien ne la suit (M25-D2).
+  expect(effort([], 'direct', { ...vide, examen: '2026-12-01' })).toBeUndefined();
+});
+
+it('effort_une_etape_dont_toutes_les_cartes_sont_vues_le_dit', () => {
+  const vues = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => reponse(`c100000${n}`, '2026-10-15'));
+  expect(effort(vues, 'direct')).toMatchObject({ restantes: 0, rattrapage: false });
+});
+
+/**
+ * Une étape sans carte, le 16/10, entre deux ouvertures (M25-D1) : les chapitres 1 et 2 sont ouverts,
+ * le schéma s'ouvre le 21/10, et le cours a une date d'examen.
+ */
+const SANS_CARTE: PlanningDuJour = {
+  planning: {
+    etapes: [
+      { titre: 'Woche 1', seance: '2026-10-07', genre: 'cours', modules: [CHAPITRE_1] },
+      { titre: 'Woche 2', seance: '2026-10-14', genre: 'cours', modules: [CHAPITRE_2] },
+      { titre: 'Woche 3', seance: '2026-10-16', genre: 'revision', modules: ['ex000001'] },
+      { titre: 'Woche 4', seance: '2026-10-21', genre: 'cours', modules: ['sc000001'] },
+    ],
+  },
+  depart: '2026-10-07',
+  examen: '2026-12-01',
+};
+
+/** Les treize cartes directes des deux chapitres ouverts. */
+const DIRECTES = [
+  ...[1, 2, 3, 4, 5, 6, 7, 8].map((n) => `c100000${n}`),
+  ...[1, 2, 3, 4, 5].map((n) => `c200000${n}`),
+];
+
+it('effort_une_etape_sans_carte_qu_une_autre_suit_compte_tout_ce_qui_est_ouvert', () => {
+  // Treize directes des deux chapitres, sur les quatre jours d'avant le 21/10 (M25-D3).
+  expect(effort([], 'direct', SANS_CARTE)).toEqual({
+    etape: 'Woche 3',
+    restantes: 13,
+    parJour: 4,
+    avant: '2026-10-21',
+    rattrapage: true,
+  });
+  expect(effort([], 'mix', SANS_CARTE)).toMatchObject({ restantes: 25, parJour: 7 });
+  // Une carte vue hier n'est plus à rattraper : douze en quatre jours.
+  const hier = [reponse('c1000001', '2026-10-16')];
+  expect(effort(hier, 'direct', SANS_CARTE)).toMatchObject({ restantes: 12, parJour: 3 });
+  // Vue aujourd'hui, elle compte encore dans le rythme du matin.
+  const ceMatin = [reponse('c2000001', AUJOURDHUI)];
+  expect(effort(ceMatin, 'direct', SANS_CARTE)).toMatchObject({ restantes: 12, parJour: 4 });
+});
+
+it('effort_aucun_a_une_etape_sans_carte_quand_rien_ne_reste_a_rattraper', () => {
+  const toutes = DIRECTES.map((id) => reponse(id, '2026-10-15'));
+  expect(effort(toutes, 'direct', SANS_CARTE)).toBeUndefined();
+  // La dernière vue aujourd'hui : rien ne reste, l'écran ne dit rien.
+  const laDerniere = [...toutes.slice(1), reponse(DIRECTES[0], AUJOURDHUI)];
+  expect(effort(laDerniere, 'direct', SANS_CARTE)).toBeUndefined();
+});
+
+it('effort_aucun_a_une_etape_sans_carte_sans_date_d_examen_ou_l_examen_d_abord', () => {
+  expect(effort([], 'direct', { ...SANS_CARTE, examen: undefined })).toBeUndefined();
+  expect(effort([], 'direct', { ...SANS_CARTE, examen: '2026-10-19' })).toBeUndefined();
+});
+
+it('ce_qui_manquera_a_l_ouverture_qui_suit_une_etape_sans_carte', () => {
+  const pour = { ...prevus({}), jours: [], reste: 0 };
+  const vient = (capacite: number, lu = SANS_CARTE) =>
+    prevision(pour, leCours(), TOUS, { ...SANS_LIMITE, capacite }, lu);
+  // Vingt-cinq cartes ouvertes et trois jours avant le 21/10, sans le plafond du cours, qui est de
+  // quatre (M25-D1) : 9, 8 et 8. Rien ne manque à l'ouverture.
+  const large = vient(1000);
+  expect(large.jours.map(({ neuves }) => neuves)).toEqual([9, 8, 8, 0, 0, 0, 0]);
+  expect(large.manquent).toBe(0);
+  // Trois places par jour : neuf cartes vues, seize manquent le matin du 21/10 (M25-D3).
+  expect(vient(3).manquent).toBe(16);
+  // Sans date d'examen, l'étape ne sert pas à rattraper : le plafond reste, et rien ne se dit.
+  const sansExamen = vient(1000, { ...SANS_CARTE, examen: undefined });
+  expect(sansExamen.jours.slice(0, 3).map(({ neuves }) => neuves)).toEqual([4, 4, 4]);
+  expect(sansExamen.manquent).toBe(0);
+});
+
+it('la_barre_de_demain_est_ce_que_heute_donne_le_lendemain_a_une_etape_sans_carte', () => {
+  const cours = leCours();
+  const posables = posablesDuCours(cours);
+  const choisi = { but: 'cours', capacite: 1000 } as const;
+  const heute = (evenements: Evenement[], aujourdhui: string) => {
+    const etats = etatsDesUnites(evenements, LEITNER);
+    return neuvesDuJour(
+      cours,
+      posables,
+      { etats, evenements, aujourdhui },
+      TOUS,
+      choisi,
+      SANS_CARTE,
+    );
+  };
+  // Aujourd'hui : vingt-cinq cartes sur quatre jours, sept, l'étape la plus récente d'abord.
+  const duJour = heute([], AUJOURDHUI);
+  const ids = duJour.candidates.slice(0, duJour.quota).map(({ id }) => id);
+  expect(ids).toEqual([
+    ...[1, 2, 3, 4, 5].map((n) => `c200000${n}`),
+    'c2000001:inverse',
+    'c2000002:inverse',
+  ]);
+  // La barre de demain, la journée supposée faite : dix-huit cartes sur trois jours.
+  const pour = { posables, etats: new Map(), aujourdhui: AUJOURDHUI, jours: [], reste: 0 };
+  const prevues = new Set(ids);
+  const [demain] = prevision(pour, cours, TOUS, { ...choisi, prevues }, SANS_CARTE).jours;
+  expect(demain.neuves).toBe(6);
+  // Le lendemain, ces sept cartes réussies la veille.
+  const faites = ids.map((id) => reponse(id, AUJOURDHUI));
+  expect(heute(faites, '2026-10-18').quota).toBe(demain.neuves);
 });
 
 const libreLe =

@@ -13,7 +13,7 @@ import {
   type Posable,
 } from './heute.js';
 import { horizonDuRythme, rythmeDuJour, unitesDuPlanning } from './rythme.js';
-import { etapeEnCours, finDeLEtape, type PlanningDuJour } from './semestre.js';
+import { etapeEnCours, finDeLEtape, type PlanningDuJour, sertARattraper } from './semestre.js';
 
 /*
  * Les cartes neuves du jour (M22) : ce qu'il faut voir aujourd'hui pour atteindre le but que la
@@ -38,6 +38,28 @@ export interface NeuvesDuBut<U> {
   aCote: number;
 }
 
+/** Les unités ouvertes d'un cours qui a un planning, selon que l'étape en cours les cite. */
+export interface UnitesDeLEtape<U> {
+  /** Celles que l'étape en cours cite, vues ou non ; aucune sans étape en cours. */
+  deLEtape: U[];
+  /** Les autres unités ouvertes. Avec les premières, elles gardent l'ordre de M13-D1. */
+  autres: U[];
+  /** L'étape en cours n'a pas de carte, et sert à rattraper les autres (M25-D1). */
+  aRattraper: boolean;
+}
+
+export function unitesDeLEtape<U extends { module: string; sens: Sens }>(
+  unites: readonly U[],
+  lu: PlanningDuJour,
+  jour: string,
+): UnitesDeLEtape<U> {
+  const ouvertes = unitesDuPlanning(lu.planning, lu.depart, jour, unites);
+  const cites = new Set(etapeEnCours(lu, jour)?.modules);
+  const deLEtape = ouvertes.filter(({ module }) => cites.has(module));
+  const autres = ouvertes.filter(({ module }) => !cites.has(module));
+  return { deLEtape, autres, aRattraper: deLEtape.length === 0 && sertARattraper(lu, jour) };
+}
+
 /**
  * Les cartes neuves du `jour` dans un cours qui a un planning. L'étape en cours d'abord, répartie
  * sur les jours qui restent avant la suivante ; puis, au but `rattrapage`, les autres modules
@@ -46,7 +68,8 @@ export interface NeuvesDuBut<U> {
  * déjà découvertes ce jour-là : le rythme se compte du matin.
  *
  * Sans étape en cours, ou si elle n'a pas de carte, tout ce qui est ouvert avance à son rythme,
- * `plafond` cartes au plus (M22-D2).
+ * `plafond` cartes au plus (M22-D2). Une étape sans carte qu'une autre suit sert à rattraper : le
+ * même rythme, sans le plafond (M25-D1, `sertARattraper`).
  *
  * Un jour `libre` n'a aucune carte neuve, et ne compte pas dans les jours qui restent (M24-D5).
  */
@@ -68,14 +91,16 @@ export function neuvesDuBut<U extends { module: string; sens: Sens }>(
   };
   const dansLaPlace = (neuves: U[]) => neuves.slice(0, Math.max(0, place));
 
-  const ouvertes = unitesDuPlanning(lu.planning, lu.depart, jour, unites);
-  const cites = new Set(etapeEnCours(lu, jour)?.modules);
-  const deLEtape = ouvertes.filter(({ module }) => cites.has(module));
+  const { deLEtape, autres, aRattraper } = unitesDeLEtape(unites, lu, jour);
   if (deLEtape.length === 0) {
-    return { neuves: dansLaPlace(part(ouvertes, horizon).slice(0, plafond)), aCote: 0 };
+    // Rien n'est de l'étape : les autres sont tout ce qui est ouvert.
+    const aLeurRythme = part(autres, horizon);
+    return {
+      neuves: dansLaPlace(aRattraper ? aLeurRythme : aLeurRythme.slice(0, plafond)),
+      aCote: 0,
+    };
   }
 
-  const autres = ouvertes.filter(({ module }) => !cites.has(module));
   const etape = part(deLEtape, finDeLEtape(lu, jour));
   if (but === 'cours') {
     return { neuves: dansLaPlace(etape), aCote: autres.filter(estNeuve).length };

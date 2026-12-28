@@ -183,7 +183,7 @@ test('le_clavier_ne_corrige_pas_une_reponse_et_un_champ_fait_16_px', async ({ pa
 
   await test.step('la saisie de l’examen', async () => {
     await ouvrirOnglet(page, 'examen');
-    const progression = cours.locator('.progressline');
+    const progression = cours.locator('.avancement');
     const saisie = cours.locator('form.typed input');
     let lue = false;
     for (let examen = 1; examen <= EXAMENS_AU_PLUS && !lue; examen += 1) {

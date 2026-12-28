@@ -1028,6 +1028,28 @@ body.dans-un-cours .retour-cours::after,
   min-width: 0;
 }
 
+/*
+ * La liste des questions d'un examen, avant de le rendre (U3-D5) : une ligne de 44 px par question,
+ * qui se touche entière (U2-D4) ; son numéro, son énoncé coupé sur une ligne, son état.
+ */
+.questions-d-examen .chap {
+  grid-template-columns: 2rem minmax(0, 1fr) auto auto;
+  gap: 0 10px;
+  min-height: 44px;
+  padding: 0;
+}
+
+.questions-d-examen .num {
+  font-size: 1rem;
+}
+
+.questions-d-examen .title {
+  overflow: hidden;
+  font-weight: 400;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .chap .bar {
   grid-column: 2 / 4;
   display: flex;

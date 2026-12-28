@@ -606,7 +606,7 @@ async function examenEtProgressionDansLaMarge(page: Page): Promise<void> {
   await page.getByRole('combobox', { name: de.examen_fragen }).selectOption('20');
   await page.getByRole('button', { name: de.examen_starten }).click();
 
-  const progression = page.locator('.cours .progressline');
+  const progression = page.locator('.cours .avancement');
   await expect(progression).toContainText('Frage 1 / ');
   const total = Number(/ \/ (\d+)/.exec((await progression.textContent()) ?? '')?.[1]);
   expect(total, 'questions de l’examen').toBeGreaterThan(1);
@@ -629,7 +629,7 @@ async function examenEtProgressionDansLaMarge(page: Page): Promise<void> {
   }
   const confirmation = page.locator('.cours .confirm');
   await expect(confirmation).toBeVisible();
-  await ongletDansLaMarge(page, 'Prüfung (confirmation de la remise)');
+  await ongletDansLaMarge(page, 'Prüfung (liste des questions, avant la remise)');
   await confirmation.getByRole('button', { name: de.examen_abgeben }).click();
 
   // Aucune réponse juste : tous les groupes et toutes les fautes sont affichés.

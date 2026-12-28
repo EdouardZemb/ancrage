@@ -440,13 +440,20 @@ const de = {
   examen_keine: 'Keine',
   examen_bisher: 'Bisher behandelt',
   examen_starten: 'Prüfung starten',
-  examen_frage: 'Frage {n} / {total} · {beantwortet} beantwortet',
+  examen_frage: 'Frage {n} / {total}',
+  examen_beantwortet: '{n} / {total} beantwortet',
+  examen_alle_fragen: 'Alle Fragen',
+  examen_zur_frage: 'Frage {n}',
+  examen_frage_beantwortet: 'beantwortet',
+  examen_frage_offen: 'offen',
   examen_abgeben: 'Abgeben',
   examen_jetzt_abgeben: 'Jetzt abgeben? Was falsch ist, kommt in «Heute» wieder.',
   examen_ohne_antwort_n:
     'Jetzt abgeben? {n} Fragen sind ohne Antwort und zählen als falsch. Was falsch ist, kommt in «Heute» wieder.',
   examen_ohne_antwort_1:
     'Jetzt abgeben? 1 Frage ist ohne Antwort und zählt als falsch. Was falsch ist, kommt in «Heute» wieder.',
+  // Sans emploi depuis que la liste des questions remplace la confirmation (U3-D5) : la
+  // proposition de reprise d'un examen quitté le reprend (U3-D3).
   examen_weiter_beantworten: 'Prüfung fortsetzen',
   examen_zurueck: 'Zurück',
   examen_ueberspringen: 'Überspringen',
@@ -921,7 +928,12 @@ const fr: Record<CleTexteCours, string> = {
   examen_keine: 'Aucun',
   examen_bisher: 'Déjà abordés',
   examen_starten: 'Commencer l’examen',
-  examen_frage: 'Question {n} / {total} · répondues : {beantwortet}',
+  examen_frage: 'Question {n} / {total}',
+  examen_beantwortet: 'répondues : {n} / {total}',
+  examen_alle_fragen: 'Toutes les questions',
+  examen_zur_frage: 'Question {n}',
+  examen_frage_beantwortet: 'répondue',
+  examen_frage_offen: 'à faire',
   examen_abgeben: 'Rendre',
   examen_jetzt_abgeben: 'Rendre maintenant ? Ce qui est faux revient dans « Aujourd’hui ».',
   examen_ohne_antwort_n:

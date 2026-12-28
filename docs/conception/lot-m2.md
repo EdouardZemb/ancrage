@@ -65,6 +65,8 @@ l'instance qui reste en Leitner.
 10. **M2-P10, l'origine des cartes neuves.** Elles viennent du chapitre et du sens choisis dans
     Karteikarten (`unitesDuChoix`), le premier chapitre tant que rien n'est choisi. Quand ce choix
     n'a plus de carte neuve, « Heute » n'en propose plus. Les dues viennent de tout le cours.
+    Revue par N4-D3 et N4-D8 (lot N4) : dans un cours sans planning dont les cartes ont des liens, la fin
+    d'une séance propose aussi des notions hors de ce choix, et les cartes aux liens déjà vus passent d'abord.
 
 M2-P9 et M2-P10 sont deux écarts à la spec, qui promettait des nouveautés « dans la limite
 `nouvelles_par_seance` » sans dire d'où elles viennent. Edouard les a décidés le 12/11/2026, après

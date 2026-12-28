@@ -32,7 +32,7 @@ Plan maître : `.claude/plans/2026-12-27-lot-u2.md`
   attente, elle garde sa phrase. Une question, le singulier. Le nombre est celui des questions de
   l'examen moins celui des réponses données : la liste des réponses est courte tant que la dernière
   question n'est pas atteinte, et pleine après un rechargement. Son bouton pour continuer prend un
-  mot à lui, « Weiter beantworten », « Continuer l'examen », et non celui du passage à la question
+  mot à lui, « Prüfung fortsetzen », « Continuer l'examen », et non celui du passage à la question
   suivante. La confirmation passe déjà à la ligne quand elle ne tient pas : à 360 px de large, ses
   deux boutons gardent 44 px de haut et ne sortent pas de l'écran.
 - **U2-D26. Un nom cité par l'encart est dans la langue de l'écran qui le porte.** Les lignes des
@@ -156,8 +156,9 @@ Plan maître : `.claude/plans/2026-12-27-lot-u2.md`
   gardée que par les tests unitaires.
 - `matchMedia('(display-mode: standalone)')` — happy-dom le résout, à faux — seul le cas installé
   demande de remplacer `matchMedia` dans un test.
-- `navigator.standalone` — propre à Safari sur iOS, absent ailleurs — sa seule présence dit l'iPhone
-  ou l'iPad, et choisit la phrase du partage ; un test pose la propriété.
+- `navigator.standalone` — propre à Safari sur iOS, absent ailleurs — vrai, il dit l'application
+  installée. L'iPhone ou l'iPad, lui, se reconnaît à l'agent du navigateur, ou à un Mac qui se
+  touche (`maxTouchPoints`) : c'est ce qui choisit la phrase du partage ; un test pose chacun.
 - Le `localStorage` refusé — une fenêtre privée peut lever à la lecture comme à l'écriture — la
   lecture rend « pas refermée », l'écriture ne lève pas : l'invitation revient, sans erreur.
 - Les guillemets — une ligne en allemand écrit «Nom», une ligne en français « Nom », avec des
@@ -301,12 +302,12 @@ Plan maître : `.claude/plans/2026-12-27-lot-u2.md`
 - [x] `lint`, `types`, `duplication`, `test`, `build`, `e2e`, `e2e:mise-a-jour`.
 - [x] Relire le diff contre les critères de la tranche D, U2-D29 et U2-D30, par une autre session ;
       corriger ; la CI verte, puis la fusion.
-- [ ] La PR de données qui régénère `references/notice.json`, aussitôt après, fusionnée par la
+- [x] La PR de données qui régénère `references/notice.json`, aussitôt après, fusionnée par la
       session tous les contrôles verts.
 
 ### Tâche 6 : l'essai sur le staging
 
-- [ ] Essayer d'abord soi-même ce qui s'essaie sans téléphone.
+- [x] Essayer d'abord soi-même ce qui s'essaie sans téléphone.
 - [ ] Dire à Edouard ce qu'il regarde au téléphone : la fin d'une séance dans le navigateur, avec
       les jours de suite et l'invitation, sur Android et sur un iPhone ; la même fin dans
       l'application installée, sans invitation ; l'encart des nouveautés à l'accueil et dans le

@@ -75,6 +75,11 @@ Sur le poste, `pnpm` s'appelle par `corepack pnpm …` ; en CI, `corepack enable
   `e2e/mise-a-jour/aide-apres-faute.spec.ts` (lot M9) et
   `e2e/mise-a-jour/explication-apres-faute.spec.ts` (lot M10), chacun sur son compte et sa base, et
   `e2e/mise-a-jour/descente.spec.ts` (lot N2), qui coupe le réseau et mesure la halte à 360 × 640.
+  Les parcours du lot U2 y mesurent une mise en page, chacun sur son compte neuf : l'aperçu d'un
+  grand cours, la barre de réponse, le bord de la barre d'onglets, les champs sans correction, les
+  zones de 44 px, la confirmation d'un examen, l'invitation à installer, les noms de l'encart, la
+  question qui se place, les repères, le schéma dans l'écran, la suite d'une séance et les textes
+  lisibles.
 
 ## Le contenu et la mémoire
 

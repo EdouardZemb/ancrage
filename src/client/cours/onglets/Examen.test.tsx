@@ -1143,12 +1143,12 @@ describe('Examen', () => {
         within(cadre)
           .getAllByRole('button')
           .map((bouton) => bouton.textContent),
-      ).toEqual(['Abgeben', 'Weiter beantworten']);
+      ).toEqual(['Abgeben', 'Prüfung fortsetzen']);
       expect(t.examen_weiter_beantworten).not.toBe(t.suivante);
       expect(contexte.enregistrerExamen).not.toHaveBeenCalled();
       expect(note()).toBe('');
 
-      // « Weiter beantworten » revient à l'examen, à la même question.
+      // « Prüfung fortsetzen » revient à l'examen, à la même question.
       cliquer(t.examen_weiter_beantworten);
       expect(confirmation()).toBeNull();
       expect(progression()).toBe('Frage 2 / 20 · 0 beantwortet');

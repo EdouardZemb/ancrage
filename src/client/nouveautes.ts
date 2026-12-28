@@ -246,13 +246,13 @@ export const NOUVEAUTES: readonly Nouveaute[] = [
     lignes: {
       de: [
         'Ein Kurs kann jetzt eine Sprache lehren: Du übst ganze Sätze in beide Richtungen, und nach einem Fehler nennt dir die App das Wort, auf das es ankommt.',
-        'Im «Lernplan» mancher Kurse stehen die Etappen jetzt unter Niveaus, und du kannst abhaken, was du schon kannst.',
+        'Im «Lernplan» mancher Kurse stehen die Etappen jetzt unter Niveaus, und du kannst abhaken, was du schon kannst. Eine Prüfung am Ende zeigt, ob du ein Niveau geschafft hast.',
         'In einem Sprachkurs kannst du dir auch die Karten anhören: Jede Seite wird in ihrer Sprache gesprochen.',
         'In manchen Kursen steht unter der Antwort einer Karte «So funktioniert es»: erst die Idee, dann oft die Formel und die Theorie. Die Suche öffnet es auch. Danach bist du wieder auf deiner Karte und antwortest wie immer.',
       ],
       fr: [
         'Un cours peut maintenant enseigner une langue : tu travailles des phrases entières dans les deux sens et, après une faute, l’application te nomme le mot à revoir.',
-        'Dans le « Programme » de certains cours, les étapes sont maintenant rangées par paliers, et tu peux cocher ce que tu sais déjà faire.',
+        'Dans le « Programme » de certains cours, les étapes sont maintenant rangées par paliers, et tu peux cocher ce que tu sais déjà faire. Un examen, à la fin, dit si tu as validé un palier.',
         'Dans un cours de langue, tu peux aussi écouter tes cartes : chaque côté est dit dans sa langue.',
         'Dans certains cours, sous la réponse d’une carte, « Comment ça marche ? » explique la notion : l’idée d’abord, puis souvent la formule et la théorie. La recherche l’ouvre aussi. Tu retrouves ensuite ta carte, et tu réponds comme d’habitude.',
       ],

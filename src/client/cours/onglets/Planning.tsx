@@ -19,18 +19,19 @@
  * par la seule couleur. Ni pourcentage, ni rouge : rien n'est bloqué, et « Heute » reste
  * l'entrée de la séance. Les titres des étapes sont des textes du cours servi (invariant 3).
  */
+
 import { type ComponentChildren, Fragment } from 'preact';
 import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { EtapeDePlanning } from '../../../domaine/contenu/modele.js';
 import { etatDe } from '../../../domaine/progression/etat.js';
 import { unitesDuChoix } from '../../../domaine/seances/cartes.js';
+import {
+  type EtatDExamenDePalier,
+  etatsDesExamens,
+} from '../../../domaine/seances/examen-de-palier.js';
 import { posablesDuCours } from '../../../domaine/seances/heute.js';
 import { unitesDeLEtape } from '../../../domaine/seances/neuves.js';
-import {
-  type PalierDuProgramme,
-  paliersDuProgramme,
-  paliersValides,
-} from '../../../domaine/seances/paliers.js';
+import { type PalierDuProgramme, paliersDuProgramme } from '../../../domaine/seances/paliers.js';
 import { joursAvantExamen } from '../../../domaine/seances/planning.js';
 import {
   chapitreDeLEtape,
@@ -43,6 +44,7 @@ import { useCours } from '../contexte-cours.js';
 import { useOuvrirLesCartes } from '../ouvrir-les-cartes.js';
 import { usePlanningDuCours } from '../planning-du-cours.js';
 import { formater, formatsDuCours } from '../textes-cours.js';
+import { ARevoir, useOuvrirLExamen } from './ExamenDePalier.js';
 
 /**
  * La classe de la pastille de chaque état : `unit` est le gris neutre, `frei` l'accent clair, `ok`
@@ -191,9 +193,15 @@ function LigneDEtape(props: {
  * Un palier et ses étapes (M26-D11), repliés sauf celui en cours. Le repli que la personne a choisi se
  * garde le temps de l'écran ; sans choix, il suit le jour.
  */
-function PalierDuPlan(props: { palier: PalierDuProgramme; children: ComponentChildren }) {
+function PalierDuPlan(props: {
+  palier: PalierDuProgramme;
+  examen: EtatDExamenDePalier | undefined;
+  children: ComponentChildren;
+}) {
+  const { examen } = props;
   const { palier, etapes, ouvertes, objectifs, atteints, courant } = props.palier;
-  const { t, useEtatDOnglet } = useCours();
+  const { cours, t, useEtatDOnglet } = useCours();
+  const ouvrirLExamen = useOuvrirLExamen();
   const [choisi, choisir] = useEtatDOnglet<boolean | undefined>(
     `planning/${palier.id}`,
     () => undefined,
@@ -204,6 +212,17 @@ function PalierDuPlan(props: { palier: PalierDuProgramme; children: ComponentChi
     ...(objectifs === 0
       ? []
       : [formater(t.planning_palier_ziele, { n: atteints, total: objectifs })]),
+    ...(examen === undefined
+      ? []
+      : [
+          examen.verdict === 'valide'
+            ? t.palier_examen_valide
+            : examen.ouvert
+              ? t.palier_examen_ouvert
+              : formater(t.palier_examen_ab, {
+                  datum: formatsDuCours(cours.cours.langue).date(examen.ouverture),
+                }),
+        ]),
   ];
   return (
     <details
@@ -224,6 +243,14 @@ function PalierDuPlan(props: { palier: PalierDuProgramme; children: ComponentChi
       <ol class="chapters" aria-label={palier.titre}>
         {props.children}
       </ol>
+      {examen?.ouvert && (
+        <div class="examen-de-palier">
+          <ARevoir modules={examen.aRevoir} />
+          <button type="button" class="ghost" onClick={() => ouvrirLExamen(examen.palier)}>
+            {formater(t.palier_zur_pruefung, { palier: palier.titre })}
+          </button>
+        </div>
+      )}
     </details>
   );
 }
@@ -284,15 +311,19 @@ export function Planning() {
     const neuves = autres.filter(({ id }) => etatDe(etats, id).boite === 0);
     return new Set(neuves.map(({ module }) => module));
   }, [cours, etats, planning, depart, examen, aujourdhui, sens, but]);
+  const examens = useMemo(
+    () =>
+      planning === undefined
+        ? []
+        : etatsDesExamens(cours, planning, depart, evenements, aujourdhui),
+    [cours, planning, depart, evenements, aujourdhui],
+  );
   if (planning === undefined) return null;
   const compte = ligneDExamen(joursAvantExamen(examen, aujourdhui), t);
-  const paliers = paliersDuProgramme(
-    planning,
-    etapes,
-    objectifsAtteints,
-    paliersValides(planning, evenements),
-    aujourdhui,
+  const valides = new Set(
+    examens.flatMap(({ palier, verdict }) => (verdict === 'valide' ? [palier.id] : [])),
   );
+  const paliers = paliersDuProgramme(planning, etapes, objectifsAtteints, valides, aujourdhui);
   const ligne = (etape: EtapeDuSemestre, rang: number) => (
     <LigneDEtape
       key={`${rang}-${etape.etape.titre}`}
@@ -311,7 +342,11 @@ export function Planning() {
         </ol>
       ) : (
         paliers.map((palier) => (
-          <PalierDuPlan key={palier.palier.id} palier={palier}>
+          <PalierDuPlan
+            key={palier.palier.id}
+            palier={palier}
+            examen={examens.find((examen) => examen.palier.id === palier.palier.id)}
+          >
             {palier.etapes.map(({ etape, rang }) => ligne(etape, rang))}
           </PalierDuPlan>
         ))

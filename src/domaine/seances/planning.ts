@@ -85,8 +85,16 @@ export function departDuPlanning(evenements: readonly Evenement[], aujourdhui: s
  * permet mais que ni le serveur ni `lirePlanning` ne laissent passer, s'ouvre au départ.
  */
 export function ouvertureDe(etape: EtapeDePlanning, depart: string): string {
-  if (etape.seance !== undefined) return etape.seance;
-  return ajouterJours(depart, 7 * ((etape.semaine ?? 1) - 1));
+  return jourDOuverture(etape.seance, etape.semaine, depart);
+}
+
+/** Le jour d'une date écrite, ou d'une semaine comptée depuis le départ ; sans l'une ni l'autre, lui. */
+export function jourDOuverture(
+  date: string | undefined,
+  semaine: number | undefined,
+  depart: string,
+): string {
+  return date ?? ajouterJours(depart, 7 * ((semaine ?? 1) - 1));
 }
 
 /** Les modules cités par le planning qu'aucune étape ouverte ne cite (A1-D6). */

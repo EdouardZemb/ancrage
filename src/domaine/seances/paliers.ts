@@ -17,6 +17,14 @@ export function objectifsAtteints(coches: readonly Coche[]): ReadonlySet<string>
   return atteints;
 }
 
+/** Un examen a atteint la barre de son palier, en part de ses questions. */
+export function atteintLaBarre(
+  { points, questions }: { points: number; questions: number },
+  barre: number,
+): boolean {
+  return points / questions >= barre;
+}
+
 /**
  * Les paliers dont un passage a atteint la barre (M26-D14). Un passage moins bon, avant ou après, ne
  * retire rien ; un examen libre ne nomme pas de palier, et n'en valide aucun.
@@ -29,10 +37,10 @@ export function paliersValides(
   const valides = new Set<string>();
   for (const evenement of evenements) {
     if (evenement.type !== 'examen') continue;
-    const { palier, points, questions } = evenement.resultat;
+    const { palier } = evenement.resultat;
     if (palier === undefined) continue;
     const barre = barres.get(palier);
-    if (barre !== undefined && points / questions >= barre) valides.add(palier);
+    if (barre !== undefined && atteintLaBarre(evenement.resultat, barre)) valides.add(palier);
   }
   return valides;
 }

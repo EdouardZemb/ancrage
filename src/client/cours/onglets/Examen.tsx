@@ -38,6 +38,7 @@ import { useRef, useState } from 'preact/hooks';
 import type { ModuleServiDe } from '../../../domaine/cours/prepare.js';
 import type { SeanceCartes } from '../../../domaine/seances/cartes.js';
 import {
+  type CorrectionExamen,
   corrigerExamen,
   type Examen as ExamenComposee,
   elementDeQuestion,
@@ -45,13 +46,21 @@ import {
   type ReponseExamen,
   reponseAttendue,
 } from '../../../domaine/seances/examen.js';
+import {
+  modulesARevoir,
+  type PalierAExamen,
+  paliersAExamen,
+} from '../../../domaine/seances/examen-de-palier.js';
 import type { Passage, Remis } from '../../../domaine/seances/examen-garde.js';
+import { atteintLaBarre, paliersValides } from '../../../domaine/seances/paliers.js';
 import { useEtapeDHistorique } from '../../etape-dhistorique.js';
 import { CLE_EXAMEN, CLE_SEANCE_IMPOSEE, useCours, useSansRienAutour } from '../contexte-cours.js';
+import { usePlanningDuCours } from '../planning-du-cours.js';
 import { Signaler } from '../questions/Signaler.js';
 import { examenEnCours } from '../seances-en-cours.js';
 import { formater, formatsDuCours } from '../textes-cours.js';
 import { Contexte } from './ExamenContexte.js';
+import { ARevoir, ReglagesDePalier, usePalierVise } from './ExamenDePalier.js';
 import { Epreuve } from './ExamenEpreuve.js';
 import { Reprise } from './ExamenHaut.js';
 import { ListeDesQuestions } from './ExamenQuestions.js';
@@ -78,6 +87,12 @@ function ExamenDuModule(props: { module: ModuleServiDe<'examen'> }) {
   // L'examen déjà remis. Un double clic, ou le chrono qui expire pendant une remise, repasse par
   // ici avec le même état de départ : seul cet objet, lu à l'instant même, les distingue.
   const remis = useRef<ExamenComposee | null>(null);
+  // Le palier visé (M26-D17) : un examen commencé passe avant lui, un examen déjà remis s'efface.
+  const { planning } = usePlanningDuCours();
+  const [vise, viser] = usePalierVise();
+  const paliers = planning === undefined ? [] : paliersAExamen(planning);
+  const palierDe = (id: string | null | undefined) => paliers.find((palier) => palier.id === id);
+  const palierVise = palierDe(vise);
 
   // Un examen s'ouvre par un geste, commencer ou reprendre, et « ouvert » n'est gardé nulle part :
   // remonté après un détour ou un rechargement, l'onglet propose la reprise (U3-D3). Ouvert, il n'a
@@ -112,6 +127,7 @@ function ExamenDuModule(props: { module: ModuleServiDe<'examen'> }) {
     const minutes = Math.max(1, Math.round((fin - passage.debut) / MS_PAR_MINUTE));
     const correction = corrigerExamen(cours, passage.examen, passage.reponses);
     setPassage({ ...passage, confirmer: false, resultat: { correction, minutes } });
+    viser(null);
     // « Abgeben » est au bas de la liste des questions, défilée : la correction, par son haut.
     window.scrollTo(0, 0);
     // La synchronisation lit la file : elle attend que l'examen y soit.
@@ -122,6 +138,7 @@ function ExamenDuModule(props: { module: ModuleServiDe<'examen'> }) {
         note: correction.note,
         minutes,
         chapitres: correction.chapitres,
+        ...(passage.examen.palier === undefined ? {} : { palier: passage.examen.palier }),
       },
       correction.reponses,
     ).then((range) => {
@@ -132,20 +149,28 @@ function ExamenDuModule(props: { module: ModuleServiDe<'examen'> }) {
     });
   };
 
-  if (passage === null) {
-    return (
-      <Reglages
-        module={module}
-        commencer={(neuf) => {
-          setPassage(neuf);
-          ouvrir();
-        }}
-      />
-    );
+  const commencer = (neuf: Passage) => {
+    viser(null);
+    setPassage(neuf);
+    ouvrir();
+  };
+  const libre = () => {
+    viser(null);
+    setPassage(null);
+  };
+  if (palierVise !== undefined && (passage === null || passage.resultat !== null)) {
+    return <ReglagesDePalier palier={palierVise} commencer={commencer} libre={libre} />;
   }
+  if (passage === null) return <Reglages module={module} commencer={commencer} />;
   if (passage.resultat !== null) {
+    const palier = palierDe(passage.examen.palier);
     return (
-      <Resultat module={module} remis={passage.resultat} recommencer={() => setPassage(null)} />
+      <Resultat
+        module={module}
+        remis={passage.resultat}
+        palier={palier}
+        recommencer={palier === undefined ? libre : () => viser(palier.id)}
+      />
     );
   }
   if (!ouvert) {
@@ -170,9 +195,40 @@ function ExamenDuModule(props: { module: ModuleServiDe<'examen'> }) {
   );
 }
 
+/**
+ * Le palier est validé, ou ce qu'il faut revoir (M26-D14, M26-D15) : d'après la correction affichée,
+ * sans attendre le journal, et les passages d'avant.
+ */
+function VerdictDuPalier(props: { palier: PalierAExamen; correction: CorrectionExamen }) {
+  const { palier, correction } = props;
+  const { cours, t, evenements } = useCours();
+  const { planning } = usePlanningDuCours();
+  const atteint = atteintLaBarre(correction, palier.examen.barre);
+  const dejaValide =
+    !atteint && planning !== undefined && paliersValides(planning, evenements).has(palier.id);
+  const aRevoir = modulesARevoir(
+    cours,
+    correction.reponses.filter(({ juste }) => !juste).map(({ unite }) => unite),
+  );
+  return (
+    <>
+      <span class={`pill ${atteint || dejaValide ? 'ok' : 'ko'}`}>
+        {atteint ? t.palier_valide : dejaValide ? t.palier_deja_valide : t.palier_pas_valide}
+      </span>
+      {!atteint && !dejaValide && <ARevoir modules={aRevoir} />}
+    </>
+  );
+}
+
 /** Le résultat d'un examen remis (H:2030-2048). */
-function Resultat(props: { module: ModuleServiDe<'examen'>; remis: Remis; recommencer(): void }) {
-  const { module, remis, recommencer } = props;
+function Resultat(props: {
+  module: ModuleServiDe<'examen'>;
+  remis: Remis;
+  /** Le palier que l'examen jugeait, si le programme l'a encore. */
+  palier: PalierAExamen | undefined;
+  recommencer(): void;
+}) {
+  const { module, remis, palier, recommencer } = props;
   const { cours, t, aller, useEtatDOnglet } = useCours();
   const [, imposer] = useEtatDOnglet<SeanceCartes | undefined>(CLE_SEANCE_IMPOSEE, () => undefined);
   const { correction, minutes } = remis;
@@ -198,11 +254,15 @@ function Resultat(props: { module: ModuleServiDe<'examen'>; remis: Remis; recomm
   return (
     <section>
       <div class="done" style={{ justifyItems: 'center', textAlign: 'center' }}>
-        <span class="kind">{t.examen_resultat}</span>
+        <span class="kind">{palier?.titre ?? t.examen_resultat}</span>
         <span class="grade">{formatsDuCours(cours.cours.langue).note(correction.note)}</span>
-        <span class={`pill ${bestanden ? 'ok' : 'ko'}`}>
-          {bestanden ? t.examen_bestanden : t.examen_nicht_bestanden}
-        </span>
+        {palier === undefined ? (
+          <span class={`pill ${bestanden ? 'ok' : 'ko'}`}>
+            {bestanden ? t.examen_bestanden : t.examen_nicht_bestanden}
+          </span>
+        ) : (
+          <VerdictDuPalier palier={palier} correction={correction} />
+        )}
         <p>
           {formater(t.examen_punkte, {
             points: correction.points,
@@ -220,7 +280,7 @@ function Resultat(props: { module: ModuleServiDe<'examen'>; remis: Remis; recomm
           </button>
         )}
         <button type="button" class="ghost" onClick={recommencer}>
-          {t.examen_neue}
+          {palier === undefined ? t.examen_neue : t.palier_nochmal}
         </button>
       </div>
 

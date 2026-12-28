@@ -2202,6 +2202,12 @@ details.palier > summary {
   overflow-wrap: anywhere;
 }
 
+details.palier > .examen-de-palier {
+  padding: 12px 0;
+}
+details.palier > .examen-de-palier > p {
+  margin-top: 0;
+}
 details.palier > summary .meta {
   display: block;
   font-weight: 400;

@@ -141,3 +141,12 @@ it('un_rang_hors_de_l_examen_ou_une_forme_inconnue_est_refuse', () => {
   expect(relirePassage(null, cours)).toBeUndefined();
   expect(relirePassage(garde, cours)).toBeDefined();
 });
+
+it('un_examen_de_palier_garde_son_palier_un_examen_libre_n_en_a_pas', () => {
+  const libre = passage();
+  expect(garderPassage(libre)).not.toHaveProperty('palier');
+  expect(relirePassage(garderPassage(libre), cours)?.examen).not.toHaveProperty('palier');
+  const duPalier = { ...libre, examen: { ...libre.examen, palier: 'palier01' } };
+  const relu = relirePassage(JSON.parse(JSON.stringify(garderPassage(duPalier))), cours);
+  expect(relu?.examen.palier).toBe('palier01');
+});

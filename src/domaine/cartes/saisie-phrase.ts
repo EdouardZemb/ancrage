@@ -34,11 +34,24 @@ function memeMotAuxAccentsPres(a: string, b: string): boolean {
   return memeMot(a, b) || sansAccents(a) === sansAccents(b);
 }
 
+/**
+ * Un article, un possessif, un démonstratif, un pronom ou une négation, en allemand ou en français : y
+ * changer une lettre change le sens (« keinen », « kleinen »). Les plus courts n'y sont pas, la
+ * longueur les écarte déjà.
+ */
+function estUnMotOutil(mot: string): boolean {
+  return (
+    /^(?:k?ein|mein|dein|sein|ihr|unser|euer|eur|dies|jed|jen|welch)(?:e[mnrs]?)?$/i.test(mot) ||
+    /^(?:ihnen|notre|votre|leurs|cette|celle|celui|ceux|elles|aucune?|quelle)$/i.test(mot)
+  );
+}
+
 /** Une faute de frappe : une lettre d'écart, dans un mot assez long dont le début et la fin sont justes. */
 function uneLettreFausse(tape: string, attendu: string): boolean {
   const [a, b] = [formeDuMot(tape), formeDuMot(attendu)];
   return (
     Math.min(a.length, b.length) >= LONGUEUR_DU_MOT &&
+    ![tape, attendu].some(estUnMotOutil) &&
     a[0] === b[0] &&
     a.slice(-FIN_COMMUNE) === b.slice(-FIN_COMMUNE) &&
     distance(a, b) === 1

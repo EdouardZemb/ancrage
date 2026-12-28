@@ -44,7 +44,16 @@ export function OuvrirLeMecanisme(props: {
 }) {
   const { t } = useCours();
   return (
-    <button type="button" class="ghost mecanisme-ouvrir" ref={props.repere} onClick={props.ouvrir}>
+    <button
+      type="button"
+      class="ghost mecanisme-ouvrir"
+      ref={props.repere}
+      onClick={props.ouvrir}
+      onKeyDown={(evenement) => {
+        // « Entrée » restée enfoncée sur le bouton du retour arrive ici avec le focus : elle rouvrirait.
+        if (evenement.repeat) evenement.preventDefault();
+      }}
+    >
       {t.mecanisme_ouvrir}
       {props.terme !== undefined && <HorsEcran> {props.terme}</HorsEcran>}
     </button>
@@ -74,10 +83,14 @@ export function QuestionOuMecanisme(props: {
   const { t } = useCours();
   const possible = explication !== undefined && (etat.retournee || etat.verdict !== null);
   const ouverte = possible && etat.mecanisme === 'ouvert';
-  const fermer = useEtapeDHistorique(ouverte, () => {
-    assourdirLeCours();
-    onEtat({ ...etat, mecanisme: 'lu' });
-  });
+  const fermer = useEtapeDHistorique(
+    ouverte,
+    () => {
+      assourdirLeCours();
+      onEtat({ ...etat, mecanisme: 'lu' });
+    },
+    { gererLeDefilement: true },
+  );
   if (explication !== undefined && ouverte) {
     return (
       <Mecanisme
@@ -165,7 +178,6 @@ export function Mecanisme(props: {
         {t[NOMS[etage]]}
       </h3>
       {etapes.map((etape, n) => (
-        // biome-ignore lint/suspicious/noArrayIndexKey: les étapes d'un étage ne changent ni d'ordre ni de nombre.
         <Etape key={`${etage}-${n}`} etape={etape} />
       ))}
       {suivant !== undefined && (
@@ -205,7 +217,6 @@ function Etape(props: { etape: EtapeDExplication }) {
       {calcul !== undefined && (
         <ol class="calcul">
           {calcul.map((ligne, n) => (
-            // biome-ignore lint/suspicious/noArrayIndexKey: deux pas d'un calcul peuvent s'écrire pareil, et leur ordre ne change pas.
             <li key={n}>{ligne}</li>
           ))}
         </ol>
@@ -215,7 +226,6 @@ function Etape(props: { etape: EtapeDExplication }) {
           <thead>
             <tr>
               {tableau.colonnes.map((colonne, n) => (
-                // biome-ignore lint/suspicious/noArrayIndexKey: une colonne tient à sa place.
                 <th key={n} scope="col">
                   {colonne}
                 </th>
@@ -224,10 +234,8 @@ function Etape(props: { etape: EtapeDExplication }) {
           </thead>
           <tbody>
             {tableau.lignes.map((ligne, n) => (
-              // biome-ignore lint/suspicious/noArrayIndexKey: une ligne tient à sa place.
               <tr key={n}>
                 {ligne.map((valeur, m) => (
-                  // biome-ignore lint/suspicious/noArrayIndexKey: une case tient à sa place.
                   <td key={m}>{valeur}</td>
                 ))}
               </tr>

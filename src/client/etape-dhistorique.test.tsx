@@ -36,8 +36,9 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-function Ecran(props: { ouvert: boolean; fermer(): void }) {
-  const quitter = useEtapeDHistorique(props.ouvert, props.fermer);
+function Ecran(props: { ouvert: boolean; fermer(): void; gererLeDefilement?: boolean }) {
+  const { gererLeDefilement } = props;
+  const quitter = useEtapeDHistorique(props.ouvert, props.fermer, { gererLeDefilement });
   return (
     <button type="button" onClick={quitter}>
       zu
@@ -146,4 +147,25 @@ it('demonte_l_ecran_n_ecoute_plus', () => {
   aller(1);
 
   expect(fermer).not.toHaveBeenCalled();
+});
+
+it('le_defilement_n_est_retire_au_navigateur_que_le_temps_de_l_etape_et_si_on_le_demande', async () => {
+  const reglage = () => history.scrollRestoration;
+  const unTour = () => new Promise((suite) => setTimeout(suite, 0));
+  history.scrollRestoration = 'auto';
+  const fermer = vi.fn();
+  const { rerender } = render(<Ecran ouvert={true} fermer={fermer} />);
+  expect(reglage()).toBe('auto');
+  cleanup();
+
+  const ecran = (ouvert: boolean) => <Ecran ouvert={ouvert} fermer={fermer} gererLeDefilement />;
+  rerender(ecran(false));
+  rerender(ecran(true));
+  expect(reglage()).toBe('manual');
+  aller(rang - 1);
+  rerender(ecran(false));
+  // Le navigateur rétablit le défilement après `popstate` : le réglage tient jusque-là.
+  expect(reglage()).toBe('manual');
+  await unTour();
+  expect(reglage()).toBe('auto');
 });

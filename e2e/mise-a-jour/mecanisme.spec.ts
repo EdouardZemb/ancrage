@@ -11,6 +11,7 @@
  */
 import { expect, type Page } from '@playwright/test';
 import { formater, TEXTES_COURS } from '../../src/client/cours/textes-cours.js';
+import { ouvrirOnglet } from '../aide-cours.js';
 import { test } from '../aide-csp.js';
 import { pageControlee } from '../aide-hors-ligne.js';
 import { barreDeReponseAuBas, sansDefilementHorizontal } from '../aide-mise-en-page.js';
@@ -36,11 +37,11 @@ test.afterEach(async () => {
 const bouton = (page: Page, nom: string) => page.getByRole('button', { name: nom, exact: true });
 const titre = (page: Page) => page.locator('.mecanisme h2');
 
-/** Cherche « dünsten » et attend son seul résultat. */
-async function chercher(page: Page): Promise<void> {
+/** Cherche `mot`, dont « dünsten » est un résultat. */
+async function chercher(page: Page, mot = 'dünsten'): Promise<void> {
   await page.locator('#onglet-recherche').tap();
-  await page.getByRole('searchbox').fill('dünsten');
-  await expect(page.locator('.recherche .rebelles b').first()).toHaveText('dünsten');
+  await page.getByRole('searchbox').fill(mot);
+  await expect(page.locator('.recherche .rebelles b', { hasText: /^dünsten$/ })).toBeVisible();
 }
 
 const exemplesLongs = (dossier: string, langue: Langue) =>
@@ -81,12 +82,14 @@ test.describe('le mécanisme d’une notion', () => {
     await context.setOffline(true);
 
     // La recherche : le bouton passe devant la zone qui ouvre la carte.
-    await chercher(page);
+    await chercher(page, 'en');
     const adresse = page.url();
     await page.setViewportSize({ width: 412, height: 420 });
     const comment = page.locator('.recherche .mecanisme-ouvrir').first();
     await comment.scrollIntoViewIfNeeded();
-    const defilement = await page.evaluate(() => window.scrollY);
+    const ouEstLaPage = () => page.evaluate(() => window.scrollY);
+    const defilement = await ouEstLaPage();
+    expect(defilement, 'la page a défilé jusqu’au bouton').toBeGreaterThan(50);
     await comment.tap();
     await expect(titre(page)).toContainText('dünsten');
     await expect(titre(page)).toBeFocused();
@@ -96,7 +99,23 @@ test.describe('le mécanisme d’une notion', () => {
     await page.waitForTimeout(450);
     await bouton(page, t.mecanisme_retour_recherche).tap();
     await expect(comment).toBeFocused();
-    expect(Math.abs((await page.evaluate(() => window.scrollY)) - defilement)).toBeLessThan(2);
+    // Le navigateur rétablit le sien juste après le retour : la place se lit une fois la page posée.
+    await page.waitForTimeout(450);
+    expect(Math.abs((await ouEstLaPage()) - defilement)).toBeLessThan(2);
+    // De même par « retour », après un détour par un autre onglet.
+    await comment.tap();
+    await expect(titre(page)).toBeFocused();
+    await ouvrirOnglet(page, 'apercu');
+    await page.locator('#onglet-recherche').tap();
+    await expect(titre(page)).toBeFocused();
+    await page.goBack();
+    await expect(comment).toBeFocused();
+    await page.waitForTimeout(450);
+    expect(Math.abs((await ouEstLaPage()) - defilement)).toBeLessThan(2);
+    await expect(comment).toBeInViewport();
+    expect(await page.evaluate(() => history.scrollRestoration)).toBe('auto');
+    await page.getByRole('searchbox').fill('dünsten');
+    await expect(page.locator('.recherche .rebelles li')).toHaveCount(1);
     await page.setViewportSize({ width: 412, height: 839 });
 
     // La carte, au clavier.
@@ -139,12 +158,9 @@ test.describe('le mécanisme d’une notion', () => {
   });
 });
 
-for (const [langue, locale] of [
-  ['de', 'de-DE'],
-  ['fr', 'fr-FR'],
-] as const) {
+for (const langue of ['de', 'fr'] as const) {
   test.describe(`la place, en ${langue}`, () => {
-    test.use({ locale });
+    test.use({ locale: langue === 'de' ? 'de-DE' : 'fr-FR' });
 
     test(`une_formule_longue_et_cinq_colonnes_tiennent_en_${langue}`, async ({ page }) => {
       page.setDefaultTimeout(10_000);

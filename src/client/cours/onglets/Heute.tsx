@@ -1115,7 +1115,7 @@ export function Heute() {
           }}
         />
       )}
-      {tete.genre === 'carte' && question.genre === 'carte' && lienDePose !== null && !lit && (
+      {tete.genre === 'carte' && question.genre === 'carte' && lienDePose !== null && (
         <p class="muted">{lienDePose}</p>
       )}
       {tete.genre === 'mot' && question.genre === 'mot' && cours.morphologie !== undefined && (

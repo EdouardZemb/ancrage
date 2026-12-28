@@ -156,7 +156,10 @@ export function Cartes(props: {
                 checked={saisie}
                 onChange={(e) => {
                   choisir({ saisie: e.currentTarget.checked, saisieChoisie: true });
-                  setCourante({ ...serie, carte: { ...serie.carte, verdict: null } });
+                  setCourante({
+                    ...serie,
+                    carte: { ...serie.carte, verdict: null, mecanisme: undefined },
+                  });
                 }}
               />{' '}
               {t.cartes_saisie}

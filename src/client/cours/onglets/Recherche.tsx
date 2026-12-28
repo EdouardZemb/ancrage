@@ -29,8 +29,15 @@ const LIMITE = 30;
 /** Le nombre de résultats montrés, gardé avec la saisie : une sous-clé de la sienne. */
 const CLE_MONTRES = 'recherche/montres';
 
-/** La carte dont l'explication est ouverte à la place de la liste, gardée de même (lot N5). */
+/** L'explication lue à la place de la liste, gardée de même (lot N5). */
 const CLE_MECANISME = 'recherche/mecanisme';
+
+/** Une explication ouverte depuis un résultat, ou dont on revient, et où était la page. */
+interface ExplicationLue {
+  carte: string;
+  defilement: number;
+  ouverte: boolean;
+}
 
 /** Où se trouve chaque module de cartes : son chapitre, et la première étape qui le nomme. */
 function lieuxDesModules(cours: CoursPrepare): ReadonlyMap<string, string> {
@@ -73,25 +80,31 @@ export function Recherche() {
     if (rang !== undefined) (liste.current?.children[rang] as HTMLElement | undefined)?.focus();
   });
   // L'explication d'un résultat (N5-D9) prend la place de la liste. Au retour, la page retrouve son
-  // défilement, et le bouton du résultat le focus.
-  const [lue, setLue] = useEtatDOnglet<string | null>(
+  // défilement, et le bouton du résultat le focus. Lue, elle retient encore la mise à jour, que la
+  // fermeture, une navigation, appliquerait : la recherche serait perdue (N5-D11).
+  const [lue, setLue] = useEtatDOnglet<ExplicationLue | null>(
     CLE_MECANISME,
     () => null,
-    (carte) => carte !== null,
+    (explication) => explication !== null,
   );
-  const explication = cours.unites.find(({ id }) => id === lue)?.explication;
-  const defilement = useRef(0);
-  const revientDe = useRef<string | null>(null);
+  const explication = lue?.ouverte
+    ? cours.unites.find(({ id }) => id === lue.carte)?.explication
+    : undefined;
+  const revient = useRef(false);
   const lire = (carte: string) => {
-    defilement.current = window.scrollY;
     assourdirLeCours();
-    setLue(carte);
+    setLue({ carte, defilement: window.scrollY, ouverte: true });
   };
-  const fermer = useEtapeDHistorique(explication !== undefined, () => {
-    revientDe.current = lue;
-    assourdirLeCours();
-    setLue(null);
-  });
+  const fermer = useEtapeDHistorique(
+    explication !== undefined,
+    () => {
+      if (lue === null) return;
+      revient.current = true;
+      assourdirLeCours();
+      setLue({ ...lue, ouverte: false });
+    },
+    { gererLeDefilement: true },
+  );
   // Le clavier s'ouvre avec l'écran, sauf au retour sur des résultats, qu'il cacherait, et sous
   // l'encart des nouveautés, que le défilement jusqu'au champ ôterait de la vue (U2-D3) : il
   // s'ouvre alors quand l'encart se referme.
@@ -106,10 +119,10 @@ export function Recherche() {
     [index, saisie, montres],
   );
   useLayoutEffect(() => {
-    if (lue !== null || revientDe.current === null) return;
-    const rang = unites.findIndex(({ id }) => id === revientDe.current);
-    revientDe.current = null;
-    window.scrollTo(0, defilement.current);
+    if (!revient.current || lue === null || lue.ouverte) return;
+    revient.current = false;
+    const rang = unites.findIndex(({ id }) => id === lue.carte);
+    window.scrollTo(0, lue.defilement);
     liste.current?.children[rang]
       ?.querySelector<HTMLElement>('.mecanisme-ouvrir')
       ?.focus({ preventScroll: true });
@@ -126,7 +139,7 @@ export function Recherche() {
   if (lue !== null && explication !== undefined) {
     return (
       <Mecanisme
-        carte={lue}
+        carte={lue.carte}
         explication={explication}
         retour={t.mecanisme_retour_recherche}
         fermer={fermer}
@@ -157,9 +170,10 @@ export function Recherche() {
             {...SANS_CORRECTION}
             value={saisie}
             onInput={(evenement) => {
-              // Une autre recherche repart de trente résultats.
+              // Une autre recherche repart de trente résultats, et de rien de lu.
               setSaisie(evenement.currentTarget.value);
               setMontres(LIMITE);
+              setLue(null);
             }}
           />
         </form>

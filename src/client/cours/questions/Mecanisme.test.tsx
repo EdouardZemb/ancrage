@@ -6,6 +6,7 @@
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/preact';
 import type { ComponentChild } from 'preact';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import type { UniteDeCarte } from '../../../domaine/cartes/unites.js';
 import { coursAvecChampsDeCarte, coursServiDeTest } from '../../../domaine/cours/cours.fixture.js';
 import type { SeanceCartes } from '../../../domaine/seances/cartes.js';
 import {
@@ -17,10 +18,12 @@ import {
 import type { ContexteCours } from '../contexte-cours.js';
 import { Cartes } from '../onglets/Cartes.js';
 import { Heute } from '../onglets/Heute.js';
+import { CarteDeLHorizon } from '../onglets/Horizon.js';
 import { cliquer, touche } from '../onglets/onglets.fixture.js';
 import { Recherche } from '../onglets/Recherche.js';
 import { cartesEnCours, heuteEnCours } from '../seances-en-cours.js';
 import { formater, TEXTES_COURS } from '../textes-cours.js';
+import { EcranDeDescente } from './EcranDeDescente.js';
 import { ETAT_DE_CARTE_NEUF, type EtatDeCarte } from './QuestionCarte.js';
 import { QuestionHaute } from './QuestionHaute.js';
 
@@ -178,17 +181,27 @@ it.each([
   expect(document.querySelector('.card .front')?.textContent).toBe('Leber');
 });
 
-it('un_verdict_de_saisie_revient_tel_quel_sans_que_weiter_prenne_le_focus', () => {
+/** « Herz » à taper dans l'onglet des cartes. */
+function poserASaisir(): void {
   const contexte = contexteExplique();
   contexte.preferences = {
     ...contexte.preferences,
     cartes: { ...contexte.preferences.cartes, saisie: true },
   };
   poser(contexte, cartes(contexte, `${HERZ}:inverse`));
-  expect(comment()).toBeNull();
+}
+
+/** Tape un autre terme, et vérifie. */
+function verifierUneFaute(): void {
   const champ = screen.getByLabelText(t.cartes_saisie_etiquette);
   fireEvent.input(champ, { target: { value: 'Leber' } });
   fireEvent.submit(champ.closest('form') as HTMLFormElement);
+}
+
+it('un_verdict_de_saisie_revient_tel_quel_sans_que_weiter_prenne_le_focus', () => {
+  poserASaisir();
+  expect(comment()).toBeNull();
+  verifierUneFaute();
   expect(document.activeElement?.textContent).toBe(t.cartes_suivante);
   cliquer(t.mecanisme_ouvrir);
   // Le terme, quel que soit le sens posé.
@@ -244,15 +257,17 @@ it('un_detour_la_retrouve_ouverte', () => {
   expect(ouvert()).not.toBeNull();
 });
 
-it('ouverte_elle_retient_la_mise_a_jour_avant_toute_reponse', () => {
+it('ouverte_puis_lue_elle_retient_la_mise_a_jour_avant_toute_reponse', () => {
   const file = [{}];
   const seance = { faites: 0, file };
   const carte = (mecanisme?: string) => ({ retournee: true, mecanisme });
   expect(cartesEnCours({ seance, carte: carte('ouvert') })).toBe(true);
-  expect(cartesEnCours({ seance, carte: carte('lu') })).toBe(false);
+  expect(cartesEnCours({ seance, carte: carte('lu') })).toBe(true);
+  expect(cartesEnCours({ seance, carte: carte() })).toBe(false);
   const question = (mecanisme?: string) => ({ genre: 'carte', etat: carte(mecanisme) });
   expect(heuteEnCours({ seance, repondue: null, question: question('ouvert') })).toBe(true);
-  expect(heuteEnCours({ seance, repondue: null, question: question('lu') })).toBe(false);
+  expect(heuteEnCours({ seance, repondue: null, question: question('lu') })).toBe(true);
+  expect(heuteEnCours({ seance, repondue: null, question: question() })).toBe(false);
 });
 
 it('dans_heute_elle_est_seule_et_la_carte_lue_ne_se_recompose_pas', () => {
@@ -261,14 +276,20 @@ it('dans_heute_elle_est_seule_et_la_carte_lue_ne_se_recompose_pas', () => {
     evenements: [reponseDeTest(1, HERZ, true, '2026-10-10')],
   });
   contexte.cours.cours.leitner = { ...contexte.cours.cours.leitner, nouvellesParSeance: 0 };
+  contexte.cours.cours.sons = true;
   const rendu = poser(contexte, <Heute />);
   expect(document.querySelector('.card .front')?.textContent).toBe('Herz');
   expect(document.querySelector('details.rythme')).not.toBeNull();
+  expect(screen.getByRole('button', { name: t.ecoute_ouvrir })).toBeTruthy();
   ouvrir();
   expect(document.querySelector('details.rythme')).toBeNull();
+  expect(screen.queryByRole('button', { name: t.ecoute_ouvrir })).toBeNull();
   expect(screen.queryByRole('button', { name: t.heute_arreter })).toBeNull();
   expect(document.querySelector('.progressline')).not.toBeNull();
+  // La sourdine de l'ouverture levée, la fermeture pose la sienne.
+  delete document.body.dataset.coursSourd;
   cliquer(t.mecanisme_retour);
+  expect(document.body.dataset.coursSourd).toBe('');
   // Relue, la carte compte comme un geste : l'arrêt se propose, elle reste retournée.
   expect(screen.getByRole('button', { name: t.heute_arreter })).toBeTruthy();
   expect(document.querySelector('.card .back')).not.toBeNull();
@@ -287,9 +308,86 @@ it('la_recherche_l_ouvre_sur_un_resultat_et_y_revient', async () => {
   expect(screen.queryByRole('searchbox')).toBeNull();
   // Elle ne mène pas à la carte.
   expect(contexte.aller).not.toHaveBeenCalled();
+  expect(contexte.seanceSousCle('recherche')).toBe(true);
   cliquer(t.mecanisme_retour_recherche);
   await waitFor(() => expect(ouvert()).toBeNull());
   expect(document.activeElement).toBe(bouton());
+  // Le retour, une navigation, n'applique pas la mise à jour : la recherche serait perdue.
+  expect(contexte.seanceSousCle('recherche')).toBe(true);
   expect(defiler).toHaveBeenCalled();
   defiler.mockRestore();
+  fireEvent.input(screen.getByRole('searchbox'), { target: { value: 'Herz' } });
+  expect(contexte.seanceSousCle('recherche')).toBe(false);
+});
+
+it('apres_un_detour_la_recherche_retrouve_son_defilement', async () => {
+  const contexte = contexteExplique({ memoire: new Map<string, unknown>([['recherche', 'Her']]) });
+  const defiler = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+  const hauteur = vi.spyOn(window, 'scrollY', 'get').mockReturnValue(316);
+  poser(
+    contexte,
+    <AllerRetour>
+      <Recherche />
+    </AllerRetour>,
+  );
+  cliquer(`${t.mecanisme_ouvrir} Herz`);
+  hauteur.mockReturnValue(0);
+  fireEvent.click(screen.getByTestId('ailleurs'));
+  fireEvent.click(screen.getByTestId('retour'));
+  cliquer(t.mecanisme_retour_recherche);
+  await waitFor(() => expect(ouvert()).toBeNull());
+  expect(defiler).toHaveBeenLastCalledWith(0, 316);
+  defiler.mockRestore();
+  hauteur.mockRestore();
+});
+
+it('une_touche_restee_enfoncee_ne_rouvre_pas_l_explication', () => {
+  const contexte = contexteExplique();
+  poser(contexte, cartes(contexte, HERZ));
+  touche(' ');
+  const bouton = comment() as HTMLElement;
+  // `fireEvent` rend faux quand l'action du navigateur, ici le clic, est refusée.
+  expect(fireEvent.keyDown(bouton, { key: 'Enter' })).toBe(true);
+  expect(fireEvent.keyDown(bouton, { key: 'Enter', repeat: true })).toBe(false);
+});
+
+it('la_saisie_changee_oublie_que_l_explication_a_ete_lue', () => {
+  poserASaisir();
+  verifierUneFaute();
+  cliquer(t.mecanisme_ouvrir);
+  cliquer(t.mecanisme_retour);
+  // Décochée, puis recochée : le champ revient, vide.
+  fireEvent.click(screen.getByLabelText(t.cartes_saisie));
+  fireEvent.click(screen.getByLabelText(t.cartes_saisie));
+  verifierUneFaute();
+  expect(document.activeElement?.textContent).toBe(t.cartes_suivante);
+});
+
+it('la_carte_d_une_descente_ou_de_l_horizon_se_lit_seule', () => {
+  const contexte = contexteExplique();
+  const herz = contexte.cours.unites.find(({ id }) => id === HERZ) as UniteDeCarte;
+  const leber = contexte.cours.unites.find(({ id }) => id === LEBER) as UniteDeCarte;
+  const poserLaCarte = (carte: EtatDeCarte) => {
+    cleanup();
+    const chemin = {
+      haltes: [{ unite: leber, notions: [herz] }],
+      question: herz,
+      repondues: [],
+    };
+    const rendu = poser(
+      contexte,
+      <>
+        <EcranDeDescente ouverte={{ chemin, carte }} onChemin={vi.fn()} onReponse={vi.fn()} />
+        <CarteDeLHorizon
+          posee={{ notion: herz, depuis: leber, carte }}
+          onEtat={vi.fn()}
+          onReponse={vi.fn()}
+          revenir={vi.fn()}
+        />
+      </>,
+    );
+    return rendu.container.querySelectorAll('.cran, .retour').length;
+  };
+  expect(poserLaCarte({ ...ETAT_DE_CARTE_NEUF, retournee: true })).toBe(4);
+  expect(poserLaCarte({ ...ETAT_DE_CARTE_NEUF, retournee: true, mecanisme: 'ouvert' })).toBe(0);
 });

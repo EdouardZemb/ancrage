@@ -43,6 +43,7 @@ export function Epreuve(props: {
   const reponse = reponses[indice];
   const enonce = enonceDe(question, t);
   const options = question.options;
+  const derniere = indice === examen.questions.length - 1;
 
   /**
    * Une autre question : la page d'abord ramenée en haut, où elle commence (U3-D8). Avant le
@@ -57,9 +58,9 @@ export function Epreuve(props: {
   };
   /** Après une réponse, ou en sautant : la question suivante, ou la liste à la dernière. */
   const avancer = (suivantes: ReponseExamen[]) =>
-    indice < examen.questions.length - 1
-      ? aller(indice + 1, suivantes)
-      : changer({ ...passage, reponses: suivantes, confirmer: true });
+    derniere
+      ? changer({ ...passage, reponses: suivantes, confirmer: true })
+      : aller(indice + 1, suivantes);
   const repondre = (valeur: ReponseExamen) => {
     const suivantes = [...reponses];
     suivantes[indice] = valeur;
@@ -70,7 +71,8 @@ export function Epreuve(props: {
   };
   /**
    * Les réponses, avec la saisie tapée et pas encore validée comme la réponse de sa question : la
-   * liste démonte le champ, qui la perdrait. Comme à la validation, un champ vide ne défait rien.
+   * liste et la question d'avant démontent le champ, qui la perdrait. Comme à la validation, un champ
+   * vide ne défait rien. « Überspringen » seul ne la garde pas : sauter, c'est ne pas répondre.
    */
   const formulaire = useRef<HTMLFormElement>(null);
   const avecLaSaisie = (): ReponseExamen[] => {
@@ -169,12 +171,16 @@ export function Epreuve(props: {
           type="button"
           class="ghost"
           disabled={indice === 0}
-          onClick={() => aller(indice - 1)}
+          onClick={() => aller(indice - 1, avecLaSaisie())}
         >
           {t.examen_zurueck}
         </button>
-        <button type="button" class="ghost" onClick={() => avancer(reponses)}>
-          {indice === examen.questions.length - 1 ? t.examen_zur_abgabe : t.examen_ueberspringen}
+        <button
+          type="button"
+          class="ghost"
+          onClick={() => avancer(derniere ? avecLaSaisie() : reponses)}
+        >
+          {derniere ? t.examen_zur_abgabe : t.examen_ueberspringen}
         </button>
       </div>
     </section>

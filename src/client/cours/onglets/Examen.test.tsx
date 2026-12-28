@@ -1721,6 +1721,41 @@ describe('Examen', () => {
       expect(lignesDeLaListe()).toHaveLength(20);
     });
 
+    it('une_saisie_pas_validee_est_gardee_par_zur_abgabe_et_par_zurueck', () => {
+      // Un tirage dont la dernière question se tape.
+      const contexte = contexteDe();
+      const graine = Array.from({ length: 200 }, (_, i) => i + 1).find(
+        (candidate) => composee(contexte, {}, candidate).questions[19]?.options === undefined,
+      ) as number;
+      contexte.hasard = hasardDeterministe(graine);
+      rendreDansUnCoursVivant(<Examen />, contexte);
+      demarrer();
+      for (let i = 0; i < 19; i++) sauter();
+
+      // Tapée, pas validée : « Zur Abgabe » mène à la liste, qui la compte.
+      fireEvent.input(champ() as HTMLInputElement, { target: { value: ' Murmelkrat ' } });
+      cliquer(t.examen_zur_abgabe);
+      expect(lignesDeLaListe()[19]?.etat).toBe('beantwortet');
+      cliquer('Frage 20');
+      expect(champ()?.value).toBe('Murmelkrat');
+
+      // Revenir à la question d'avant la garde de même ; la sauter, ensuite, n'en défait rien.
+      fireEvent.input(champ() as HTMLInputElement, { target: { value: 'Zwirbelnuss' } });
+      zurueck();
+      expect(progression()).toBe('Frage 19 / 20');
+      sauter();
+      expect(champ()?.value).toBe('Zwirbelnuss');
+    });
+
+    it('sauter_une_question_n_y_repond_pas', () => {
+      const rang = versUneQuestionATaper();
+      fireEvent.input(champ() as HTMLInputElement, { target: { value: 'Murmelkrat' } });
+      sauter();
+      zurueck();
+      expect(progression()).toBe(`Frage ${rang + 1} / 20`);
+      expect(champ()?.value).toBe('');
+    });
+
     it('un_chiffre_tape_sur_la_liste_ne_repond_a_rien', () => {
       const contexte = contexteDe();
       const attendue = composee(contexte);

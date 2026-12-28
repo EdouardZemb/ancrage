@@ -11,10 +11,13 @@
  * aussi, une parenthèse, une ponctuation, une opération et une comparaison usuelles. Ni « | » (sachant
  * que), ni « ← » (devient) n'en sont.
  */
-const ORDINAIRE = /[\s0-9⁰¹²³⁴-⁹₀-₉⁺⁻⁼⁽⁾₊₋₌₍₎()[\]{}.,;:…%+\-−*×·⋅/÷^=≠≈<>≤≥]/u;
+const ORDINAIRE = /[\s0-9⁰¹²³⁴-⁹₀-₉⁺⁻⁼⁽⁾₊₋₌₍₎()[\]{}.,;:…%±+\-−*×·⋅/÷^=≠≈<>≤≥]/u;
 
-/** Ce qui continue un mot : l'erreur d'un mot sans nom ne se dit qu'une fois. */
-const SUITE_D_UN_MOT = /[\p{L}\p{M}]/u;
+/** Une lettre ou sa marque : l'erreur d'un mot sans nom ne se dit qu'une fois. */
+const LETTRE = /[\p{L}\p{M}]/u;
+
+/** Un chiffre en indice collé à un signe en fait un autre : « T₂ » n'est pas « T ». */
+const CHIFFRE_EN_INDICE = /[₀-₉]/u;
 
 export interface DefautDeFormule {
   /** Le lieu, sous celui de l'étape. */
@@ -24,37 +27,54 @@ export interface DefautDeFormule {
 
 /**
  * Lit la formule de gauche à droite : à chaque place, le plus long signe nommé, sinon un caractère
- * ordinaire, sinon un défaut. Un message dit un rang, jamais le texte du cours.
+ * ordinaire, sinon un défaut. Un message dit un rang, jamais le texte du cours. Une lettre et sa marque
+ * se comparent de même façon, écrites en un caractère ou en deux.
  */
-export function defautsDeLaFormule(formule: string, signes: readonly string[]): DefautDeFormule[] {
+export function defautsDeLaFormule(
+  formuleEcrite: string,
+  signesEcrits: readonly string[],
+): DefautDeFormule[] {
+  const formule = formuleEcrite.normalize('NFC');
+  const signes = signesEcrits.map((signe) => signe.normalize('NFC'));
   const defauts: DefautDeFormule[] = [];
   const parLongueur = [...signes].sort((a, b) => b.length - a.length);
   const employes = new Set<string>();
   const caracteres = [...formule];
   let rang = 0;
+  let apresUnSigne = false;
   while (rang < caracteres.length) {
     const reste = caracteres.slice(rang).join('');
     const signe = parLongueur.find((candidat) => reste.startsWith(candidat));
     if (signe !== undefined) {
       employes.add(signe);
       rang += [...signe].length;
+      apresUnSigne = true;
       continue;
     }
-    if (!ORDINAIRE.test(caracteres[rang])) {
+    const lettre = LETTRE.test(caracteres[rang]);
+    if (
+      !ORDINAIRE.test(caracteres[rang]) ||
+      (apresUnSigne && CHIFFRE_EN_INDICE.test(caracteres[rang]))
+    ) {
       defauts.push({
         lieu: 'formule',
         message: `Le caractère ${rang + 1} de la formule n'a pas de nom dans symboles.`,
       });
-      while (SUITE_D_UN_MOT.test(caracteres[rang + 1] ?? '')) rang += 1;
+      while (lettre && LETTRE.test(caracteres[rang + 1] ?? '')) rang += 1;
     }
+    apresUnSigne = false;
     rang += 1;
   }
+  // Une lecture arrêtée par un signe sans nom ne dit pas lequel des autres manque.
+  const lueEnEntier = defauts.length === 0;
   signes.forEach((signe, n) => {
     const refuser = (message: string) => defauts.push({ lieu: `symboles[${n}].signe`, message });
     if (signes.indexOf(signe) < n) refuser('Signe nommé deux fois.');
     else if ([...signe].every((caractere) => ORDINAIRE.test(caractere))) {
       refuser('Un chiffre, une ponctuation ou une opération usuelle ne se nomme pas.');
-    } else if (!employes.has(signe)) refuser("Ce signe ne paraît pas dans la formule de l'étape.");
+    } else if (lueEnEntier && !employes.has(signe)) {
+      refuser("Ce signe ne paraît pas dans la formule de l'étape.");
+    }
   });
   return defauts;
 }

@@ -67,7 +67,7 @@ cartes:
               - ["3 Liter", "1008 Kilojoule"]
       theorie:
         - titre: "Was der Dampf mitbringt"
-          texte: "Wasser schluckt beim Verdampfen viel Wärme. Trifft der Dampf auf das kühlere Gemüse, wird er wieder flüssig und gibt sie dort ab."
+          texte: "Wasser schluckt beim Verdampfen viel Wärme. Trifft der Dampf auf das kühlere Gemüse, wird er wieder flüssig und gibt sie dort ab. Beim Schmoren arbeitet derselbe Dampf, nur viel länger."
           formule: "W = d × L"
           symboles:
             - signe: "W"
@@ -79,7 +79,7 @@ cartes:
           calcul:
             - "Ein Esslöffel Wasser, 0,015 Kilogramm, wird zu Dampf und wieder flüssig:"
             - "W = 0,015 × 2260 = 33,9 Kilojoule"
-      retenir: ["nn87mkdj"]
+      retenir: ["jhv7tnjb"]
   - id: "jhv7tnjb"
     type: "t"
     recto: "schmoren"

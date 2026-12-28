@@ -27,6 +27,19 @@ it('un_mot_sans_nom_ne_se_dit_qu_une_fois_et_la_lecture_reprend_apres_lui', () =
   expect(lieux('max(a) + min', ['a'])).toEqual([sansNom(1), sansNom(10)]);
 });
 
+it('un_signe_sans_nom_n_accuse_pas_les_autres', () => {
+  expect(lieux('∂L ÷ ∂w = 2', ['L', 'w'])).toEqual([sansNom(1), sansNom(6)]);
+  expect(lieux('ab = 2', ['b'])).toEqual([sansNom(1)]);
+});
+
+it('un_chiffre_en_indice_colle_a_un_signe_en_fait_un_autre', () => {
+  expect(lieux('T₂ − T₁', ['T'])).toEqual([sansNom(2), sansNom(7)]);
+  expect(lieux('T₂ − T₁', ['T₁', 'T₂'])).toEqual([]);
+  expect(lieux('x²', ['x'])).toEqual([]);
+  expect(lieux('(x)₂ + x ₂', ['x'])).toEqual([]);
+  expect(lieux('₂ + x', ['x'])).toEqual([]);
+});
+
 it('le_plus_long_signe_l_emporte', () => {
   expect(lieux('e + exp(e)', ['e', 'exp'])).toEqual([]);
   expect(lieux('exp(1)', ['e', 'exp'])).toEqual([
@@ -37,16 +50,21 @@ it('le_plus_long_signe_l_emporte', () => {
 });
 
 it('une_lettre_et_sa_marque_ou_une_lettre_mathematique_se_lisent_entieres', () => {
-  // « y » nommé ne nomme pas « ŷ » écrit en deux caractères.
-  expect(lieux('y\u0302 = y', ['y'])).toEqual([sansNom(2)]);
-  expect(lieux('y\u0302 = 1', ['y\u0302'])).toEqual([]);
+  // « y » nommé ne nomme pas « ŷ », écrit en un caractère ou en deux.
+  expect(lieux('y\u0302 = y', ['y'])).toEqual([sansNom(1)]);
+  for (const formule of ['y\u0302 = 1', '\u0177 = 1']) {
+    expect(lieux(formule, ['y\u0302'])).toEqual([]);
+    expect(lieux(formule, ['\u0177'])).toEqual([]);
+  }
+  // Une lettre qui n'a pas de forme en un caractère : sa marque n'a pas de nom.
+  expect(lieux('q\u0302 = q', ['q'])).toEqual([sansNom(2)]);
   expect(lieux('𝑥 = h', ['𝑥'])).toEqual([sansNom(5)]);
 });
 
 it('chaque_caractere_ordinaire_s_ecrit_sans_nom', () => {
-  const ordinaires = ' 0123456789⁰¹²³⁴⁵⁶⁷⁸⁹₀₁₂₃₄₅₆₇₈₉⁺⁻⁼⁽⁾₊₋₌₍₎()[]{}.,;:…%+-−*×·⋅/÷^=≠≈<>≤≥';
+  const ordinaires = ' 0123456789⁰¹²³⁴⁵⁶⁷⁸⁹₀₁₂₃₄₅₆₇₈₉⁺⁻⁼⁽⁾₊₋₌₍₎()[]{}.,;:…%±+-−*×·⋅/÷^=≠≈<>≤≥';
   expect(lieux(ordinaires, [])).toEqual([]);
-  for (const autre of '|←→∂√Σ∑∏∇±!?_"½ⁿ') expect(lieux(autre, [])).toEqual([sansNom(1)]);
+  for (const autre of '|←→∂√Σ∑∏∇!?_"½ⁿ') expect(lieux(autre, [])).toEqual([sansNom(1)]);
 });
 
 it('un_signe_en_double_inutile_ou_ordinaire_est_refuse', () => {

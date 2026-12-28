@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { defautsDuDessin, ecrireDessin, lireDessin, textesDuDessin } from './dessin.js';
+import {
+  balisesFermees,
+  defautsDuDessin,
+  ecrireDessin,
+  idsDuDessin,
+  lireDessin,
+  textesDuDessin,
+} from './dessin.js';
 
 const CADRE_DEBUT = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 340">\n';
 
@@ -22,6 +29,40 @@ describe('dessin', () => {
       '<rect x="1"/>\n<text x="2"> Oben <tspan>links</tspan></text>\n<g><path d="M0"/></g>';
     expect(textesDuDessin(interieur)).toEqual(['Oben', 'links']);
     expect(textesDuDessin('<path d="M0"/>')).toEqual([]);
+    expect(textesDuDessin('<text>Gem&#252;se &amp; Salz &#x2192; Topf</text>')).toEqual([
+      'Gemüse & Salz → Topf',
+    ]);
+    expect(textesDuDessin('<g aria-label="a > b"><text>Topf</text></g>')).toEqual(['Topf']);
+  });
+
+  it('chaque_balise_se_ferme_par_la_sienne', () => {
+    for (const juste of ['<rect/>', '<g><rect/><text x="a > b">x</text ></g>', 'Text', '<g\n/>']) {
+      expect(balisesFermees(juste)).toBe(true);
+    }
+    for (const faux of [
+      '<text>Offen',
+      '</g><g>',
+      '<g><rect></g></rect>',
+      '<path><circle/></g>',
+      '<rect',
+      '<text>a < b</text>',
+    ]) {
+      expect(balisesFermees(faux)).toBe(false);
+    }
+  });
+
+  it('un_id_se_lit_comme_le_lit_le_navigateur', () => {
+    for (const balise of [
+      '<g id="a"/>',
+      "<g id = 'a'/>",
+      '<g id=a />',
+      '<g x="1"id="a"/>',
+      '<g ID="a"/>',
+      '<g id="&#97;"/>',
+    ]) {
+      expect(idsDuDessin(balise)).toEqual(['a']);
+    }
+    expect(idsDuDessin('<g data-id="a" x="id=b"/><text>id="c"</text>')).toEqual([]);
   });
 
   it('aller_retour_exact', () => {

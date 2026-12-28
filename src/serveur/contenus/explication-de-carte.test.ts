@@ -212,6 +212,23 @@ it('ses_textes_sont_des_textes_du_cours', () => {
   }
 });
 
+it('sa_formule_et_les_cases_de_son_tableau_en_sont_aussi', () => {
+  const formule = [
+    {
+      texte: 'Rechne.',
+      formule: 'Muster = Bogen ÷ 2',
+      symboles: [
+        { signe: 'Muster', nom: 'M' },
+        { signe: 'Bogen', nom: 'B' },
+      ],
+      tableau: { colonnes: ['a', 'b'], lignes: [['acht grosse Bögen', 'vier']] },
+    },
+  ];
+  const textes = textesDuCours(lu({ idee: IDEE, formule }, {}));
+  expect(textes).toContain('Muster = Bogen ÷ 2');
+  expect(textes).toContain('acht grosse Bögen');
+});
+
 it('les_mots_d_un_dessin_sont_des_textes_du_cours', () => {
   const dessin = '<text x="1" y="1">Der Stapel wird kleiner</text>\n<rect/>';
   expect(textesDuCours(lu(ENTIERE, { [SVG]: svg(dessin) }))).toContain('Der Stapel wird kleiner');

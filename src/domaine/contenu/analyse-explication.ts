@@ -1,5 +1,6 @@
 import { type Analyse, signaler } from './analyse-commun.js';
 import { lireDessinCite } from './analyse-dessin.js';
+import { idsDuDessin } from './dessin.js';
 import { ETAGES } from './explication-de-carte.js';
 import { defautsDeLaFormule } from './formule.js';
 import type { EtapeDExplication, ExplicationDeCarte } from './modele.js';
@@ -9,8 +10,6 @@ import type { ExplicationEcrite } from './schemas.js';
  * L'explication d'une carte (lot N5) : ses formules lues avec leurs signes, et ses dessins joints. Ses
  * liens (`retenir`) attendent que tous les modules soient lus (`analyse-notions.ts`).
  */
-
-const ID_DU_DESSIN = /\sid\s*=\s*["']([^"']*)["']/g;
 
 export function resoudreExplication(
   analyse: Analyse,
@@ -36,7 +35,7 @@ export function resoudreExplication(
     const lieuDuDessin = `${lieuDeLEtape}.dessin`;
     const lu = lireDessinCite(analyse, fichier, lieuDuDessin, nom, references);
     if (lu === undefined) return etape;
-    const ids = [...lu.dessin.matchAll(ID_DU_DESSIN)].map(([, id]) => id);
+    const ids = idsDuDessin(lu.dessin);
     if (ids.some((id) => idsDesDessins.has(id))) {
       signaler(
         analyse,

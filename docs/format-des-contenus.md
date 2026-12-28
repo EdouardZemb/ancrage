@@ -818,9 +818,10 @@ explication:
 - Seul `texte` est obligatoire dans une étape. Tous les textes suivent la règle du recto. Une liste écrite
   n'est jamais vide.
 - **Une formule s'écrit en texte**, avec des signes Unicode (`×`, `−`, `₂`, `ŷ`). Elle se lit de gauche à
-  droite, au plus long signe : ce qui n'est ni un signe de `symboles`, ni un chiffre, une parenthèse, une
-  ponctuation ou une opération usuelle est refusé, comme un signe nommé deux fois ou absent de la formule.
-  `←` et `|` se nomment donc. `T₂` et `T₁` sont deux signes, chacun avec son nom.
+  droite, au plus long signe. S'écrivent sans nom les blancs, les chiffres (en exposant et en indice aussi),
+  `( ) [ ] { }`, `. , ; : … %` et `+ - − ± * × · / ÷ ^ = ≠ ≈ < > ≤ ≥`. Tout le reste se nomme dans
+  `symboles`, `←` et `|` compris. Un chiffre en indice collé à un signe en fait un autre : `T₂` et `T₁` ont
+  chacun leur nom. Sont refusés aussi un signe nommé deux fois, et un signe absent de la formule.
 - `symboles` demande `formule`, et `dessin` demande `titre`.
 - Un dessin a le cadre d'un SVG de schéma et suit les mêmes refus (« Module `schema` »), sans repère à
   toucher. Deux dessins d'une même explication n'ont aucun `id` en commun.
@@ -1099,7 +1100,7 @@ Règles des schémas :
   largeur et la hauteur de la `viewBox` ;
 - deux points sont distants d'au moins 19 ;
 - `terme` est unique dans le schéma ;
-- dans l'intérieur, il y a autant de balises ouvertes que de fermetures, `/>` ou `</…>`.
+- dans l'intérieur, chaque balise se ferme, par `/>` ou par la balise de son nom.
 
 ## Module `texte-annote`
 

@@ -1,5 +1,5 @@
 import { type Analyse, signaler } from './analyse-commun.js';
-import { defautsDuDessin, lireDessin } from './dessin.js';
+import { balisesFermees, defautsDuDessin, lireDessin } from './dessin.js';
 import type { Dessin } from './modele.js';
 
 /*
@@ -51,20 +51,17 @@ export function lireDessinCite(
 }
 
 /**
- * Comme le prototype : autant de balises ouvertes que de fermetures `/>` ou `</…>`. Puis, le client insérant le
- * dessin tel quel dans la page, rien qui puisse exécuter du code ou charger une ressource hors du
+ * Chaque balise se ferme (`balisesFermees`). Puis, le client insérant le dessin tel quel dans la page, rien qui puisse exécuter du code ou charger une ressource hors du
  * dessin (`defautsDuDessin`, R37) : chaque défaut est situé à sa ligne du fichier, sans citer le
  * texte.
  */
 function controlerBalises(analyse: Analyse, fichierDessin: string, interieur: string) {
-  const ouvertes = interieur.match(/<(?!\/)/g)?.length ?? 0;
-  const fermetures = interieur.match(/\/>|<\/\w+>/g)?.length ?? 0;
-  if (ouvertes !== fermetures) {
+  if (!balisesFermees(interieur)) {
     signaler(
       analyse,
       fichierDessin,
       '',
-      `Balise non fermée : ${ouvertes} balises ouvertes pour ${fermetures} fermetures « /> » ou « </…> ».`,
+      'Balise non fermée, ou fermée par une autre : chacune finit par « /> », ou attend celle de son nom.',
     );
   }
   for (const { position, message } of defautsDuDessin(interieur)) {

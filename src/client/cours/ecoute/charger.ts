@@ -3,6 +3,7 @@
  * voulue. Tout reste en mémoire : une fois chargée, la séance se joue sans réseau, et rien n'est à
  * effacer de l'appareil.
  */
+import type { UniteDeCarte } from '../../../domaine/cartes/unites.js';
 import {
   dureeDeCarte,
   monter,
@@ -11,6 +12,7 @@ import {
 } from '../../../domaine/ecoute/montage.js';
 import type { CarteAEcouter } from '../../../domaine/ecoute/seance.js';
 import type { Cote } from '../../../domaine/ecoute/sons.js';
+import type { ADire } from '../../../domaine/voix/dicible.js';
 
 /** Ce que la voix dit d'un côté d'une unité ; `undefined` sans son. Rejette sans réseau. */
 export type LireSon = (unite: string, cote: Cote) => Promise<Uint8Array | undefined>;
@@ -18,6 +20,8 @@ export type LireSon = (unite: string, cote: Cote) => Promise<Uint8Array | undefi
 export interface SeanceAEcouter {
   cartes: CarteAEcouter[];
   reperes: Repere[];
+  /** Ce que chaque carte fait dire à voix haute, par rang ; `undefined` pour une carte à écouter. */
+  aDire: (ADire | undefined)[];
   son: Blob;
 }
 
@@ -26,16 +30,18 @@ const CARTES_A_LA_FOIS = 6;
 
 /**
  * Charge les premières `cartes` qui ont leurs deux sons, jusqu'à `minutes`, avec le thème de chacune
- * s'il se dit. `undefined` si aucune n'en a. `surAvance` reçoit la part chargée, de 0 à 1.
+ * s'il se dit. `undefined` si aucune n'en a. `surAvance` reçoit la part chargée, de 0 à 1. `aDireDe` dit ce
+ * qu'une carte fait dire à voix haute ; sans lui, la séance s'écoute seulement.
  */
 export async function chargerLaSeance(
   cartes: readonly CarteAEcouter[],
   minutes: number,
   lireSon: LireSon,
   surAvance: (part: number) => void,
+  aDireDe: (unite: UniteDeCarte) => ADire | undefined = () => undefined,
 ): Promise<SeanceAEcouter | undefined> {
   const voulue = minutes * 60;
-  const retenues: { carte: CarteAEcouter; sons: SonsDeCarte }[] = [];
+  const retenues: { carte: CarteAEcouter; sons: SonsDeCarte; aDire: ADire | undefined }[] = [];
   let duree = 0;
 
   // Un chapitre n'a qu'un thème : il ne se charge qu'une fois, par une carte qui se dit. Le serveur ne
@@ -53,7 +59,9 @@ export async function chargerLaSeance(
       lireSon(carte.id, 'reponse'),
     ]);
     if (question === undefined || reponse === undefined) return undefined;
-    return { carte, sons: { theme: await lireLeTheme(carte), question, reponse } };
+    const aDire = aDireDe(carte.unite);
+    const theme = await lireLeTheme(carte);
+    return { carte, aDire, sons: { theme, question, reponse, aDire: aDire !== undefined } };
   };
 
   for (let i = 0; i < cartes.length && duree < voulue; i += CARTES_A_LA_FOIS) {
@@ -69,6 +77,7 @@ export async function chargerLaSeance(
   return {
     cartes: retenues.map(({ carte }) => carte),
     reperes,
+    aDire: retenues.map(({ aDire }) => aDire),
     son: new Blob(morceaux as BlobPart[], { type: 'audio/mpeg' }),
   };
 }

@@ -4,8 +4,10 @@
  * ordinaire.
  */
 import { canonique } from '../cartes/reponses.js';
-import type { UniteDeCarte } from '../cartes/unites.js';
-import { ressemblanceDEcriture } from '../seances/proximite.js';
+import { reponsesAcceptees, type UniteDeCarte } from '../cartes/unites.js';
+import type { CoursPrepare } from '../cours/prepare.js';
+import { avecEszett } from '../ecoute/texte-dit.js';
+import { dice, pairesDeLettres } from '../seances/proximite.js';
 import { VOISINES } from './jugement.js';
 
 /** Un à trois mots, dont le premier a trois lettres au moins ; pas deux capitales de suite. */
@@ -30,17 +32,60 @@ export function reponsesDicibles({
 
 /**
  * Les réponses du cours qui s'écrivent le plus comme les `attendues`, sans les attendues elles-mêmes,
- * quelle que soit leur graphie : ce sont celles que l'oreille confondrait.
+ * quelle que soit leur graphie : ce sont celles que l'oreille confondrait. `toutes` les donne avec leurs
+ * paires de lettres, comptées une fois pour le cours.
  */
-export function voisinesDe(attendues: readonly string[], toutes: readonly string[]): string[] {
-  const acceptees = new Set(attendues.map(canonique));
-  return toutes
-    .filter((autre) => !acceptees.has(canonique(autre)))
-    .map((autre) => ({
-      autre,
-      proche: Math.max(...attendues.map((a) => ressemblanceDEcriture(a, autre))),
-    }))
+export function voisinesDe(
+  attendues: readonly string[],
+  toutes: ReadonlyMap<string, ReadonlySet<string>>,
+  estAcceptee = (autre: string) => attendues.some((a) => canonique(a) === canonique(autre)),
+): string[] {
+  const siennes = attendues.map(pairesDeLettres);
+  return [...toutes]
+    .map(([autre, paires]) => ({ autre, proche: Math.max(...siennes.map((a) => dice(a, paires))) }))
     .sort((a, b) => b.proche - a.proche)
-    .slice(0, VOISINES)
-    .map(({ autre }) => autre);
+    .map(({ autre }) => autre)
+    .filter((autre) => !estAcceptee(autre))
+    .slice(0, VOISINES);
+}
+
+/** Ce que la personne doit dire, et ce que l'oreille confondrait avec. */
+export interface ADire {
+  attendues: string[];
+  voisines: string[];
+}
+
+/**
+ * La réponse d'une carte est en allemand, la seule langue du modèle. Dans un cours de langue, une
+ * inverse fait dire la langue apprise, et une directe, l'autre.
+ */
+const enAllemand = ({ sens, langueApprise }: UniteDeCarte, langue: string): boolean =>
+  langueApprise === undefined ? langue === 'de' : (langueApprise === 'de') === (sens === 'inverse');
+
+/** Un texte écrit à la suisse vaut aussi avec ses « ß » : le modèle écrit l'allemand d'Allemagne. */
+const graphies = (termes: readonly string[]): string[] => [
+  ...new Set(termes.flatMap((terme) => [terme, avecEszett(terme)])),
+];
+
+/**
+ * Ce que chaque carte d'un cours fait dire ; `undefined` pour une carte qui reste à l'écoute
+ * ordinaire. Les autres réponses acceptées à la même question ne sont pas des voisines.
+ */
+export function cartesADire({
+  cours,
+  unites,
+  index,
+}: Pick<CoursPrepare, 'unites' | 'index'> & { cours: { langue: string } }): (
+  unite: UniteDeCarte,
+) => ADire | undefined {
+  const reponsesDe = (unite: UniteDeCarte) =>
+    enAllemand(unite, cours.langue) ? reponsesDicibles(unite) : [];
+  const toutes = new Map(unites.flatMap(reponsesDe).map((r) => [r, pairesDeLettres(r)]));
+  return (unite) => {
+    const attendues = reponsesDe(unite);
+    if (attendues.length === 0) return undefined;
+    const acceptees = reponsesAcceptees(unite, index);
+    const voisines = voisinesDe(attendues, toutes, (autre) => acceptees.has(canonique(autre)));
+    return { attendues: graphies(attendues), voisines: graphies(voisines) };
+  };
 }

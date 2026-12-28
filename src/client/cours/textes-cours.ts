@@ -58,6 +58,27 @@ const de = {
   ecoute_bilan: '{su} gewusst · {revoir} nicht gewusst',
   ecoute_nichts: 'Du hast keine Karte bewertet: Dein Fortschritt bleibt gleich.',
   ecoute_revoir: 'Diese Karten kommen wieder',
+  // Répondre à voix haute (E2).
+  voix_titre: 'Laut antworten',
+  voix_erklaerung:
+    'Nach dem Ton sagst du die Antwort laut. Die App hört zu, sagt dir mit einem Ton, ob es stimmt, und spielt die richtige Antwort. Deine Stimme bleibt auf diesem Gerät. Das geht nur bei kurzen Antworten auf Deutsch.',
+  voix_laden: 'Spracherkennung laden ({n} MB)',
+  voix_laedt: 'Spracherkennung wird geladen … {n} %',
+  voix_fehler_laden:
+    'Die Spracherkennung konnte nicht geladen werden. Versuche es im WLAN nochmals.',
+  voix_an: 'Laut antworten (Test)',
+  voix_loeschen: 'Spracherkennung löschen ({n} MB)',
+  voix_quelle: 'Spracherkennung: FastConformer von NVIDIA,',
+  voix_mikrofon: 'Ohne Mikrofon geht es nicht. Erlaube es im Browser, oder höre die Karten nur an.',
+  voix_start: 'Die Spracherkennung startet nicht. Höre die Karten ohne sie an.',
+  voix_parle: 'Jetzt sprechen …',
+  voix_juge: 'Einen Moment …',
+  voix_juste: 'Verstanden: richtig. Stimmt das nicht? Tippe auf «Nicht gewusst».',
+  voix_autre: 'Verstanden: nicht richtig. Stimmt das nicht? Tippe auf «Gewusst».',
+  voix_doute: 'Nicht sicher verstanden: Hast du es gewusst?',
+  voix_silence: 'Nichts gehört.',
+  voix_bilan:
+    'Laut geantwortet: {juges} bewertet, {doute} unsicher, {silence} nichts gehört. Eine Bewertung dauerte {s} s.',
   // Le crédit que demande la licence de la voix française (LG1-D7).
   ecoute_voix:
     'Französische Stimme: synthetisch, nach SIWIS (Honnet, Lazaridis, Garner, Yamagishi) und Hi-Fi TTS (Bakhturina, Lavrukhin, Ginsburg, Zhang),',
@@ -626,6 +647,26 @@ const fr: Record<CleTexteCours, string> = {
   ecoute_bilan: '{su} sues · {revoir} pas sues',
   ecoute_nichts: 'Tu n’as jugé aucune carte : ta progression ne change pas.',
   ecoute_revoir: 'Ces cartes vont revenir',
+  voix_titre: 'Répondre à voix haute',
+  voix_erklaerung:
+    'Après le son, tu dis la réponse à voix haute. L’application écoute, te dit par un son si c’est juste, puis donne la bonne réponse. Ta voix reste sur cet appareil. Seulement pour les réponses courtes en allemand.',
+  voix_laden: 'Charger la reconnaissance vocale ({n} Mo)',
+  voix_laedt: 'Chargement de la reconnaissance vocale… {n} %',
+  voix_fehler_laden: 'La reconnaissance vocale n’a pas pu se charger. Réessaie en Wi-Fi.',
+  voix_an: 'Répondre à voix haute (essai)',
+  voix_loeschen: 'Effacer la reconnaissance vocale ({n} Mo)',
+  voix_quelle: 'Reconnaissance vocale : FastConformer de NVIDIA,',
+  voix_mikrofon:
+    'Il faut le micro. Autorise-le dans le navigateur, ou écoute simplement les cartes.',
+  voix_start: 'La reconnaissance vocale ne démarre pas. Écoute les cartes sans elle.',
+  voix_parle: 'Parle…',
+  voix_juge: 'Un instant…',
+  voix_juste: 'Compris : juste. Ce n’est pas ça ? Touche « Pas su ».',
+  voix_autre: 'Compris : pas juste. Ce n’est pas ça ? Touche « Su ».',
+  voix_doute: 'Pas sûr d’avoir compris : tu savais ?',
+  voix_silence: 'Rien entendu.',
+  voix_bilan:
+    'À voix haute : {juges} jugées, {doute} incertaines, {silence} sans rien entendre. Un jugement a pris {s} s.',
   ecoute_voix:
     'Voix française : synthétique, d’après SIWIS (Honnet, Lazaridis, Garner, Yamagishi) et Hi-Fi TTS (Bakhturina, Lavrukhin, Ginsburg, Zhang),',
 

@@ -48,6 +48,8 @@ export default defineConfig({
       },
     }),
   ],
+  // Le worker de la voix (`src/client/voix/travailleur.ts`) est un module, comme la page.
+  worker: { format: 'es' },
   build: {
     outDir: '../../dist/client',
     emptyOutDir: true,

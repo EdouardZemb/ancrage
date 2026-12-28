@@ -36,7 +36,8 @@ et U2-D31 amende M16-D6 (`docs/conception/lot-m16.md`).
   titre, coupé s'il le faut, la recherche et le lien du compte, qui dit sa langue ; l'en-tête de
   l'application s'efface. L'état calme de l'enregistrement se tait dans tout le cours ; celui qui
   attend la personne reste écrit, sur sa ligne. Le titre du cours devient le titre de niveau 1 de la
-  page, à la taille de la ligne : il n'est plus écrit en grand nulle part.
+  page, à la taille de la ligne : il n'est plus écrit en grand nulle part. U3-D1 l'amende
+  (`docs/conception/lot-u3.md`) : un examen ou une fiche ouverts n'ont pas d'en-tête.
 - **U2-D2. Dans un cours, l'encart passe sous la barre d'onglets, montre une nouveauté et replie les
   autres.** La barre d'onglets ne bouge donc pas quand il s'ouvre ou se referme, et le titre du
   cours précède le sien. Il porte son titre, la première ligne de la dernière entrée, les autres
@@ -50,7 +51,8 @@ et U2-D31 amende M16-D6 (`docs/conception/lot-m16.md`).
   rend le focus au champ, et fait défiler le plan. Cela vaut pour chaque champ qui apparaît tant que
   l'encart est ouvert, celui de la question suivante compris : l'issue ne rend le focus qu'une fois
   l'encart refermé. L'écran du cours sait si l'encart est ouvert, et le dit aux onglets par le
-  contexte du cours.
+  contexte du cours. U3-D1 l'amende : pendant un examen ouvert, l'encart compte pour fermé, et le
+  champ prend le focus.
 - **U2-D4. Dans une liste, toute la ligne ouvre.** Dans l'aperçu (chapitres et exercices), le plan
   (les étapes qui ont des cartes), la liste des fiches et les résultats de la recherche, la ligne
   garde un bouton d'ouverture : un signe « › » sans fond, à droite, dont la zone à toucher couvre
@@ -135,7 +137,7 @@ et U2-D31 amende M16-D6 (`docs/conception/lot-m16.md`).
   Antwort war auch richtig », qui reste dans son verdict ; le signalement et la ligne des touches,
   qui suivent la question dans la page ; les écrans de fin d'une série et du pré-test, qui ne sont
   pas une question ; une fiche, dont l'écran porte plusieurs « Prüfen », et l'examen, dont l'écran
-  est celui du lot U3.
+  est celui du lot U3 (U3-D9).
 - **U2-D14. La page garde la place de la barre.** La hauteur de la barre est lue dès qu'elle paraît
   ou que son contenu change, avant tout défilement de U2-D17, puis à chaque fois qu'elle change.
   Elle s'ajoute à la marge du bas de la page et à sa marge de défilement du bas : la fin de la page,
@@ -262,7 +264,8 @@ et U2-D31 amende M16-D6 (`docs/conception/lot-m16.md`).
   question n'est pas atteinte, et pleine après un rechargement. Son bouton pour continuer prend un
   mot à lui, « Prüfung fortsetzen », « Continuer l’examen », et non celui du passage à la question
   suivante. La confirmation passe déjà à la ligne quand elle ne tient pas : à 360 px de large, ses
-  deux boutons gardent 44 px de haut et ne sortent pas de l'écran.
+  deux boutons gardent 44 px de haut et ne sortent pas de l'écran. Depuis U3-D5, c'est la liste des
+  questions qui porte ce compte, et une ligne ramène à l'examen.
 - **U2-D26. Un nom cité par l'encart est dans la langue de l'écran qui le porte.** Les lignes des
   nouveautés et la phrase de la notice citent des noms entre guillemets. Au rendu, un nom qui est un
   texte de l'interface d'un cours (`TEXTES_COURS`) est donné dans la langue du cours ; un nom qui
@@ -404,7 +407,8 @@ fin d'une séance est la fiche la plus récente du cours (U2-D31).
 
 ## Les limites
 
-- La fiche et l'examen restent hors de la barre de réponse : c'est le lot U3 (ancrage#271).
+- La fiche et l'examen restent hors de la barre de réponse : U3-D9 (`docs/conception/lot-u3.md`)
+  l'a tranché.
 - L'application installée et un iPhone n'ont pas de parcours de bout en bout : l'invitation qui s'y
   tait, le geste du partage et le clavier s'y lisent à l'essai. La phrase du partage nomme Safari,
   même dans un autre navigateur d'un iPhone.

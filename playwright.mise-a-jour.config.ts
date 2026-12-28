@@ -33,7 +33,8 @@ import { ORIGINE } from './e2e/mise-a-jour/aide-versions.js';
 // `invitation-a-installer`, `noms-de-l-encart`, `question-qui-se-place`, `reperes-lisibles`,
 // `schema-dans-l-ecran`, `suite-de-seance` et `textes-lisibles`.
 // Ceux du lot U3 mesurent de même, sur les trois écrans : `liste-des-questions-d-examen`, né de
-// `confirmation-d-examen` du lot U2, et `examen-sans-rien-autour`, qui passe aussi à 1 280 × 800.
+// `confirmation-d-examen` du lot U2, `examen-sans-rien-autour`, qui passe aussi à 1 280 × 800, et
+// `fiche-sans-rien-autour`.
 export default defineConfig({
   testDir: './e2e/mise-a-jour',
   workers: 1,

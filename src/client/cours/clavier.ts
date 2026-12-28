@@ -50,3 +50,22 @@ export function useTouches(touches: Record<string, () => void>, actif: boolean):
     return () => window.removeEventListener('keydown', ecouter);
   }, [actif]);
 }
+
+/**
+ * La touche qui vient d'agir, encore tenue, n'a plus d'effet nulle part jusqu'à ce qu'on la relâche
+ * (N6-D8) : ses répétitions iraient sinon au champ ou au bouton que l'écran d'après focalise, et
+ * rangeraient une réponse à une question jamais lue. Une frappe neuve passe, et lève la retenue.
+ */
+export function taireLaToucheTenue(): void {
+  const lever = () => {
+    window.removeEventListener('keydown', taire, true);
+    window.removeEventListener('keyup', lever, true);
+  };
+  const taire = (e: KeyboardEvent) => {
+    if (!e.repeat) return lever();
+    e.preventDefault();
+    e.stopPropagation();
+  };
+  window.addEventListener('keydown', taire, true);
+  window.addEventListener('keyup', lever, true);
+}

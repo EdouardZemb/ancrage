@@ -4,9 +4,10 @@
  * et une définition en points s'en servent ; ni les points ni un texte n'entrent au journal.
  */
 import { type ComponentChildren, Fragment } from 'preact';
-import { useId, useLayoutEffect } from 'preact/hooks';
+import { useId, useLayoutEffect, useState } from 'preact/hooks';
 import type { AideDeCarte } from '../../../domaine/cartes/unites.js';
 import { useBlocDeQuestion } from '../bloc-de-question.js';
+import { taireLaToucheTenue } from '../clavier.js';
 import {
   assourdirLeCours,
   BarreDeReponse,
@@ -59,13 +60,18 @@ export function PointsACocher(props: {
   const bloc = useBlocDeQuestion(element, 'points');
   const basculer = (rang: number) =>
     onCoches(coches.includes(rang) ? coches.filter((c) => c !== rang) : [...coches, rang]);
-  // La carte retournée a disparu avec son focus : il passe au premier point.
-  const premier = mecanisme?.relu ? undefined : focaliser;
+  // La carte retournée a disparu avec son focus : il passe au premier point, une fois pour toutes. Un
+  // réglage touché après l'explication ne le reprend pas.
+  const [premier] = useState(() => ({ repere: mecanisme?.relu ? undefined : focaliser }));
   return (
     <>
       <form
         onSubmit={(e) => {
           e.preventDefault();
+          // Le formulaire s'en va avec sa barre : ni le second toucher d'un double toucher, ni Entrée
+          // encore tenue, ne vont à ce qui le suit (N6-D8).
+          assourdirLeCours();
+          taireLaToucheTenue();
           props.onContinuer();
         }}
         // Encore tenues après avoir retourné la carte, Entrée rangerait une faute sans un point coché,
@@ -88,7 +94,7 @@ export function PointsACocher(props: {
                   point={point}
                   coche={coches.includes(point.rang)}
                   basculer={() => basculer(point.rang)}
-                  repere={point.rang === 0 ? premier : undefined}
+                  repere={point.rang === 0 ? premier.repere : undefined}
                 />
               ));
               if (titre === undefined) return <Fragment key={cle}>{cases}</Fragment>;

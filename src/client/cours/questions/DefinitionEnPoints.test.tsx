@@ -193,6 +193,33 @@ it('l_ecran_n_ecoute_pas_le_second_toucher_du_retournement', () => {
   expect(document.body.dataset.coursSourd).toBe('');
 });
 
+it('la_reponse_rangee_l_ecran_n_ecoute_ni_un_second_toucher_ni_entree_encore_tenue', () => {
+  poser(contexteEnPoints(), HERZ, `${LEBER}:inverse`);
+  cliquer(t.cartes_retourner);
+  delete document.body.dataset.coursSourd;
+  fireEvent.click(continuer());
+  expect(document.body.dataset.coursSourd).toBe('');
+  // La carte d'après a le focus dans son champ : la touche tenue n'y juge pas une saisie vide.
+  const champ = screen.getByLabelText(t.cartes_saisie_etiquette);
+  const vues: boolean[] = [];
+  champ.addEventListener('keydown', (e) => vues.push((e as KeyboardEvent).repeat));
+  expect(fireEvent.keyDown(champ, { key: 'Enter', repeat: true })).toBe(false);
+  expect(vues).toEqual([]);
+  fireEvent.keyUp(champ, { key: 'Enter' });
+  fireEvent.keyDown(champ, { key: 'x' });
+  fireEvent.keyDown(champ, { key: 'x', repeat: true });
+  expect(vues).toEqual([false, true]);
+});
+
+it('une_frappe_neuve_leve_la_retenue_sans_attendre_la_touche_relachee', () => {
+  poser(contexteEnPoints(), HERZ, `${LEBER}:inverse`);
+  cliquer(t.cartes_retourner);
+  fireEvent.click(continuer());
+  const champ = screen.getByLabelText(t.cartes_saisie_etiquette);
+  expect(fireEvent.keyDown(champ, { key: 'x' })).toBe(true);
+  expect(fireEvent.keyDown(champ, { key: 'x', repeat: true })).toBe(true);
+});
+
 it('l_autre_sens_garde_su_et_pas_su', () => {
   const contexte = poser(contexteEnPoints(), `${HERZ}:inverse`);
   const saisie = screen.getByLabelText(t.cartes_saisie) as HTMLInputElement;
@@ -228,6 +255,11 @@ it('le_mecanisme_s_ouvre_et_la_carte_revient_avec_ses_points_coches', () => {
   expect(caseDe(MUSKEL).checked).toBe(true);
   expect(caseDe(PUMPE).checked).toBe(false);
   expect(document.activeElement).toBe(screen.getByRole('button', { name: t.mecanisme_ouvrir }));
+  // Un réglage touché ensuite garde le focus : le premier point ne le prend pas.
+  const saisie = screen.getByLabelText(t.cartes_saisie);
+  saisie.focus();
+  fireEvent.click(saisie);
+  expect(document.activeElement).toBe(saisie);
 });
 
 it('la_descente_et_l_horizon_posent_les_memes_points', () => {

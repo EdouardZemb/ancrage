@@ -132,7 +132,12 @@ test.describe('la définition en points du cours d’exemple', () => {
     await page.keyboard.press('Space');
     await expect(cochees(page)).toHaveCount(2);
     await expect(page.locator('.compte')).toHaveText(t.definition_manque_1);
-    await page.keyboard.press('Enter');
+    // Entrée, tenue, range cette réponse et pas la suivante.
+    for (let frappe = 0; frappe < 8; frappe++) {
+      await page.keyboard.down('Enter');
+      await page.waitForTimeout(40);
+    }
+    await page.keyboard.up('Enter');
     await expect(page.locator('.points')).toHaveCount(0);
 
     const reponses = await journalEnvoye(page);

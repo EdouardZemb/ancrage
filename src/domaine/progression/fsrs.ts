@@ -175,6 +175,50 @@ export function reviserFsrs(
 }
 
 /**
+ * Ce que la mémoire garde d'une unité (M25-D6) : la stabilité, en jours, que lui a laissée la dernière
+ * réponse qu'elle a reçue, et le jour de cette réponse. Une faute laisse une stabilité positive.
+ */
+export interface MemoireFsrs {
+  stabilite: number;
+  jour: string;
+}
+
+/**
+ * Le rejeu de chaque unité qui a reçu une réponse, dans l'ordre du journal : son état, et ce que sa
+ * mémoire garde, absent tant qu'elle n'a rien reçu. `etatsFsrs` et `memoiresFsrs` lisent le même
+ * rejeu : ce que la mémoire reçoit se décide à un seul endroit (`apresReponse`).
+ */
+function rejouerFsrs(
+  evenements: readonly Evenement[],
+  reglages: ReglagesFsrs,
+  cransDe: CransDe,
+  rendre: (unite: string, etat: EtatUnite, memoire: MemoireFsrs | undefined) => void,
+): void {
+  const planificateur = ordonnanceurFsrs(reglages);
+  for (const { unite, jours, justes, niveaux } of revuesDuJournal(evenements)) {
+    const crans = cransDe(unite);
+    let carte: CarteFsrs | undefined;
+    let memoire: MemoireFsrs | undefined;
+    let etat = ETAT_NEUF;
+    jours.forEach((jour, rang) => {
+      const juste = justes[rang] === true;
+      // La première réponse n'a pas de jour d'avant : la comparaison à `undefined` est fausse.
+      const autreJour = jours[rang - 1] < jour;
+      etat = apresReponse(etat, { jour, juste, niveau: niveaux[rang], autreJour }, crans, () => {
+        const revue = reviserFsrs(planificateur, unite, carte, jour, juste, reglages.examen);
+        carte = revue.carte;
+        memoire = { stabilite: revue.carte.stability, jour };
+        return {
+          boite: juste ? boiteDeStabilite(revue.carte.stability) : 1,
+          echeance: juste ? ajouterJours(jour, revue.intervalle) : jour,
+        };
+      });
+    });
+    rendre(unite, etat, memoire);
+  }
+}
+
+/**
  * L'état de chaque unité qui a reçu une réponse, dans l'ordre du journal, selon FSRS-6 réglé pour
  * la `retention` visée (0,9 : neuf rappels sur dix), les `parametres` du cours et son `examen`.
  *
@@ -193,26 +237,25 @@ export function etatsFsrs(
   reglages: ReglagesFsrs,
   cransDe: CransDe = SANS_CRAN,
 ): ReadonlyMap<string, EtatUnite> {
-  const planificateur = ordonnanceurFsrs(reglages);
   const etats = new Map<string, EtatUnite>();
-  for (const { unite, jours, justes, niveaux } of revuesDuJournal(evenements)) {
-    const crans = cransDe(unite);
-    let carte: CarteFsrs | undefined;
-    let etat = ETAT_NEUF;
-    jours.forEach((jour, rang) => {
-      const juste = justes[rang] === true;
-      // La première réponse n'a pas de jour d'avant : la comparaison à `undefined` est fausse.
-      const autreJour = jours[rang - 1] < jour;
-      etat = apresReponse(etat, { jour, juste, niveau: niveaux[rang], autreJour }, crans, () => {
-        const revue = reviserFsrs(planificateur, unite, carte, jour, juste, reglages.examen);
-        carte = revue.carte;
-        return {
-          boite: juste ? boiteDeStabilite(revue.carte.stability) : 1,
-          echeance: juste ? ajouterJours(jour, revue.intervalle) : jour,
-        };
-      });
-    });
+  rejouerFsrs(evenements, reglages, cransDe, (unite, etat) => {
     etats.set(unite, etat);
-  }
+  });
   return etats;
+}
+
+/**
+ * Ce que la mémoire garde de chaque unité qu'elle a reçue (M25-D6), par le rejeu des états. Les
+ * crans d'une notion n'y changent rien : ils bornent une échéance, jamais ce que la mémoire reçoit.
+ * Une unité qui n'a reçu qu'une faute à un niveau haut n'y est pas.
+ */
+export function memoiresFsrs(
+  evenements: readonly Evenement[],
+  reglages: ReglagesFsrs,
+): ReadonlyMap<string, MemoireFsrs> {
+  const memoires = new Map<string, MemoireFsrs>();
+  rejouerFsrs(evenements, reglages, SANS_CRAN, (unite, _etat, memoire) => {
+    if (memoire !== undefined) memoires.set(unite, memoire);
+  });
+  return memoires;
 }

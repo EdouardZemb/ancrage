@@ -6,7 +6,8 @@ import { pretestDeTest, reponseDeTest, reponseHauteDeTest } from '../evenements.
 import { hasardDeterministe } from '../hasard.js';
 import type { Evenement } from '../journal/evenement.js';
 import { etatsDesUnites } from '../progression/etat.js';
-import { posablesDuCours, TAILLE_DE_SEANCE } from './heute.js';
+import { composerSeance, posablesDuCours, TAILLE_DE_SEANCE } from './heute.js';
+import { neuvesDuJour } from './neuves.js';
 import { avecRevisions, revisionsDuJour } from './revisions.js';
 import { modulesDesPosables } from './semestre.js';
 
@@ -341,6 +342,23 @@ it('avec_revisions_les_neuves_restent_en_fin_de_file', () => {
   }
 });
 
+it('avec_revisions_les_neuves_de_l_etape_restent_melees', () => {
+  const dues = ['c1000001', 'c1000002'];
+  const etats = etatsDe(dues.flatMap((id) => vu(id, '2026-10-10')));
+  // c1000006 et c1000007 sont neuves : la première seule est de l'étape en cours (M25-D7).
+  const seance = seanceDe([...dues, 'c1000006', 'c1000007']);
+  const aReviser = seanceDe(['c1000004', 'c1000005']).file;
+  const melees = new Set(['c1000006']);
+  const places = new Set<number>();
+  for (let graine = 1; graine <= 20; graine++) {
+    const ids = IDS(avecRevisions(seance, aReviser, etats, hasardDeterministe(graine), melees));
+    expect(ids).toHaveLength(6);
+    expect(ids[5]).toBe('c1000007');
+    places.add(ids.indexOf('c1000006'));
+  }
+  expect(places.size).toBeGreaterThan(2);
+});
+
 it('avec_revisions_sans_place_rend_la_seance_telle_quelle', () => {
   const cours = leCours();
   const posables = posablesDuCours(cours);
@@ -368,4 +386,58 @@ it('avec_revisions_garde_revenus_faites_et_justes', () => {
   expect(rendue.faites).toBe(4);
   expect(rendue.justes).toBe(3);
   expect(IDS(rendue).sort()).toEqual(['c1000001', 'c1000004']);
+});
+
+it('a_une_etape_qui_sert_a_rattraper_les_cartes_neuves_passent_avant_les_revisions_d_etape', () => {
+  // Le cours n'admet qu'une carte neuve par jour. L'étape du 16/10, sans module, est suivie d'une
+  // autre le 24/10 : sept jours, aujourd'hui compris.
+  const cours = preparerCours({
+    ...coursServiDeTest(),
+    leitner: { intervalles: [0, 3, 6, 9, 12, 15], nouvellesParSeance: 1 },
+  });
+  const posables = posablesDuCours(cours);
+  const planning = datees(
+    ['2026-10-03', [CHAPITRE_1, CHAPITRE_2, SCHEMA, MORPHOLOGIE]],
+    ['2026-10-16', [], 'revision'],
+    ['2026-10-24', [EXERCICES]],
+  );
+  // Seize éléments dus (vus le 10/10), et trois cartes vues le 15/10, révisables sans être dues.
+  const dus = [
+    ...[1, 2, 3, 4, 5].map((n) => `q000000${n}`),
+    ...[1, 2, 3].map((n) => `w000000${n}`),
+    ...[1, 2, 3, 4, 5, 6, 7, 8].map((n) => `c100000${n}`),
+  ];
+  const revisables = ['c2000001', 'c2000002', 'c2000003'];
+  const evenements = [
+    ...dus.flatMap((id) => vu(id, '2026-10-10')),
+    ...revisables.flatMap((id) => vu(id)),
+  ];
+  const etats = etatsDesUnites(evenements, cours.cours.leitner);
+  const journal = { etats, evenements, aujourdhui: AUJOURDHUI };
+  const serie = (examen: string | undefined) => {
+    const lu = { planning, depart: '2026-10-03', examen };
+    const choix = { chapitre: 'tous', sens: 'mix' } as const;
+    const neuves = neuvesDuJour(
+      cours,
+      posables,
+      journal,
+      choix,
+      { but: 'cours', capacite: 1000 },
+      lu,
+    );
+    const hasard = hasardDeterministe(1);
+    const seance = composerSeance(posables, etats, AUJOURDHUI, neuves, hasard);
+    const aReviser = revisionsDuJour(posables, modulesDesPosables(cours), journal, lu);
+    const ids = IDS(avecRevisions(seance, aReviser, etats, hasard));
+    return {
+      taille: ids.length,
+      neuves: neuves.quota,
+      revisions: ids.filter((id) => revisables.includes(id)).length,
+    };
+  };
+  // Quatorze cartes neuves ouvertes sur sept jours : deux, au-delà du plafond (M25-D1). La série de
+  // vingt n'a plus que deux places pour les trois révisions d'étape : c'est accepté.
+  expect(serie('2026-12-01')).toEqual({ taille: 20, neuves: 2, revisions: 2 });
+  // Sans date d'examen, le plafond reste : une carte neuve, et les trois révisions.
+  expect(serie(undefined)).toEqual({ taille: 20, neuves: 1, revisions: 3 });
 });

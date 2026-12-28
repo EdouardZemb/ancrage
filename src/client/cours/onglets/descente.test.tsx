@@ -27,7 +27,7 @@ import { heuteEnCours } from '../seances-en-cours.js';
 import { formater, TEXTES_COURS } from '../textes-cours.js';
 import { Cartes } from './Cartes.js';
 import { type EtatDeHeute, Heute, questionDe } from './Heute.js';
-import { cliquer, contexteVu, progression, touche } from './onglets.fixture.js';
+import { cliquer, contexteVu, coursALiens, progression, touche } from './onglets.fixture.js';
 
 afterEach(cleanup);
 
@@ -50,22 +50,7 @@ const LIENS: Record<string, string[]> = {
   [MAGEN]: [HYPER],
 };
 
-function coursLie(liens = LIENS): CoursServi {
-  const servi = coursServiDeTest();
-  return {
-    ...servi,
-    modules: servi.modules.map((module) =>
-      module.type === 'cartes'
-        ? {
-            ...module,
-            cartes: module.cartes.map((carte) =>
-              liens[carte.id] === undefined ? carte : { ...carte, emploie: liens[carte.id] },
-            ),
-          }
-        : module,
-    ),
-  };
-}
+const coursLie = (liens = LIENS): CoursServi => coursALiens(liens);
 
 type Options = Parameters<typeof contexteDeTest>[0] & {
   saisie?: boolean;

@@ -7,6 +7,7 @@ import {
   planningDuCours,
   rangementParEtape,
 } from '../../domaine/seances/planning.js';
+import type { PlanningDuJour } from '../../domaine/seances/semestre.js';
 import { useCours } from './contexte-cours.js';
 
 /**
@@ -28,6 +29,15 @@ export function usePlanningDuCours(): {
   );
   const examen = useMemo(() => memoireDuCours(cours.cours)?.examen, [cours]);
   return { planning, depart, examen };
+}
+
+/** Le même, d'une seule pièce, comme le lisent les calculs du jour ; `undefined` sans planning. */
+export function usePlanningLu(): PlanningDuJour | undefined {
+  const { planning, depart, examen } = usePlanningDuCours();
+  return useMemo(
+    () => (planning === undefined ? undefined : { planning, depart, examen }),
+    [planning, depart, examen],
+  );
 }
 
 /**

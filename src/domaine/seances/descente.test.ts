@@ -11,28 +11,9 @@ import {
   remonter,
   revenirAuDepart,
 } from './descente.js';
+import { boites, carte, inverse } from './liens.fixture.js';
 
 /* Données factices, écrites à la main (invariant 7). Ce fichier est muté : pas de `describe`. */
-
-function carte(id: string, emploie?: unknown): UniteDeCarte {
-  return {
-    id,
-    carte: id,
-    module: 'mc000001',
-    numero: 1,
-    type: 'k',
-    sens: 'direct',
-    question: `Terme ${id}`,
-    reponse: `Définition ${id}`,
-    ...(emploie === undefined ? {} : { emploie: emploie as string[] }),
-  };
-}
-
-const inverse = (unite: UniteDeCarte): UniteDeCarte => ({
-  ...unite,
-  id: `${unite.id}:inverse`,
-  sens: 'inverse',
-});
 
 /** La mayonnaise suppose l'émulsion et l'œuf, l'émulsion le tensioactif, qui suppose la molécule. */
 const MAYONNAISE = carte('mayonnaise', ['emulsion', 'oeuf']);
@@ -43,13 +24,6 @@ const COURS = [MAYONNAISE, EMULSION, TENSIOACTIF, carte('oeuf'), carte('molecule
   inverse(u),
 ]);
 
-const boites = (paires: Record<string, number>): Map<string, EtatUnite> =>
-  new Map(
-    Object.entries(paires).map(([id, boite]) => [
-      id,
-      { boite, echeance: '2026-10-17', justes: 1, fausses: 0 },
-    ]),
-  );
 const ids = (liste: readonly UniteDeCarte[]) => liste.map(({ id }) => id);
 const RIEN = new Set<string>();
 const NEUF = boites({});

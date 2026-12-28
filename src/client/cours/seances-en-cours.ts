@@ -35,14 +35,17 @@ export function pointsMontres(question: QuestionPosee | null | undefined): boole
  * « Heute » : la file n'est pas vide, et une réponse a été comptée ou attend sa suite. La file
  * n'avance qu'à la suite : sans `repondue`, la séance ne serait pas en cours pendant le verdict de
  * la première réponse. Une réponse montrée en points, à cocher, retient de même la séance (N3-D11). Une
- * descente ouverte est en cours même quand la file est vide (N2-D9).
+ * descente ouverte est en cours même quand la file est vide (N2-D9), la carte d'une notion proposée à la
+ * fin aussi (N4-D7).
  */
 export function heuteEnCours(s: {
   seance: { faites: number; file: readonly unknown[] };
   repondue: boolean | null;
   question?: QuestionPosee | null;
   descente?: { ouverte: unknown };
+  horizon?: { posee: unknown };
 }): boolean {
+  if (s.horizon !== undefined && s.horizon.posee !== null) return true;
   if (s.descente !== undefined && s.descente.ouverte !== null) return true;
   return (
     s.seance.file.length > 0 &&

@@ -6,6 +6,7 @@ import { type Evenement, estUneFauteHaute } from '../journal/evenement.js';
 import { jourDe } from '../journal/temps.js';
 import { type EtatUnite, estDue, etatDe, journalDesRevisions } from '../progression/etat.js';
 import { type ElementFerme, elementsTirables, GENRES_FERMES, idDeLElement } from './feuilles.js';
+import { tiersDe } from './journee.js';
 
 /*
  * La séance du jour, « Heute » (M2) : une file qui mêle tout ce qui est dû aujourd'hui, quel que
@@ -112,9 +113,16 @@ export interface NeuvesDuJour {
    * aujourd'hui, dans la place du jour ; avec un planning, toutes les candidates (M22). Jamais négatif.
    */
   quota: number;
+  /**
+   * Celles de l'étape en cours, que chaque série mêle à ses révisions (M25-D7). Vide là où aucune part
+   * ne leur est gardée (`gardeUnePart`) : les cartes neuves y viennent toutes en fin de file.
+   */
+  melees: ReadonlySet<string>;
   /** Les cartes neuves ouvertes que le but laisse de côté (M22-D1). */
   aCote: number;
 }
+
+const AUCUNE: ReadonlySet<string> = new Set();
 
 /** La séance du jour : la file à poser, les éléments déjà revenus une fois, le compte des réponses. */
 export interface SeanceDuJour {
@@ -148,21 +156,40 @@ export function parEcheance(etats: ReadonlyMap<string, EtatUnite>) {
 /**
  * La file du jour (M2-P2) : les dues, mélangées puis triées par échéance croissante d'un tri stable
  * (à échéance égale, le hasard départage), les `TAILLE_DE_SEANCE` premières gardées puis mélangées
- * pour l'ordre de passage ; ensuite, dans la place qui reste, au plus `neuves.quota` cartes
- * neuves des `neuves.candidates`, mélangées (M2-P9, M2-P10).
+ * pour l'ordre de passage ; ensuite, dans la place qui reste, au plus `quota` cartes neuves des
+ * `candidates`, mélangées (M2-P9, M2-P10).
+ *
+ * Les cartes neuves `melees` passent avant (M25-D7) : un tiers de la série au plus, sept, tant que les
+ * dues remplissent les autres places, davantage quand elles n'y suffisent plus. Elles se mêlent aux
+ * dues ; les autres cartes neuves restent en fin de file.
  */
 export function composerSeance(
   posables: readonly Posable[],
   etats: ReadonlyMap<string, EtatUnite>,
   aujourdhui: string,
-  neuves: Omit<NeuvesDuJour, 'aCote'>,
+  {
+    candidates,
+    quota,
+    melees = AUCUNE,
+  }: Pick<NeuvesDuJour, 'candidates' | 'quota'> & Partial<Pick<NeuvesDuJour, 'melees'>>,
   hasard: Hasard,
 ): SeanceDuJour {
   const dues = melanger(duesDuJour(posables, etats, aujourdhui), hasard).sort(parEcheance(etats));
-  const gardees = melanger(dues.slice(0, TAILLE_DE_SEANCE), hasard);
-  const places = Math.max(0, Math.min(neuves.quota, TAILLE_DE_SEANCE - gardees.length));
-  const tirees = melanger(cartesNeuves(neuves.candidates, etats), hasard).slice(0, places);
-  return { file: [...gardees, ...tirees], revenus: [], manques: [], faites: 0, justes: 0 };
+  const neuves = cartesNeuves(candidates, etats);
+  const deLEtape = melanger(
+    neuves.filter(({ id }) => melees.has(id)),
+    hasard,
+  ).slice(0, Math.max(tiersDe(TAILLE_DE_SEANCE), TAILLE_DE_SEANCE - dues.length));
+  const enTete = melanger(
+    [...dues.slice(0, TAILLE_DE_SEANCE - deLEtape.length), ...deLEtape],
+    hasard,
+  );
+  const places = Math.max(0, Math.min(quota - deLEtape.length, TAILLE_DE_SEANCE - enTete.length));
+  const enFin = melanger(
+    neuves.filter(({ id }) => !melees.has(id)),
+    hasard,
+  ).slice(0, places);
+  return { file: [...enTete, ...enFin], revenus: [], manques: [], faites: 0, justes: 0 };
 }
 
 /** Les posables sans les identifiants écartés pour aujourd'hui (T2-D3), dans leur ordre. */

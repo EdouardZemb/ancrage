@@ -3,17 +3,19 @@
  * chaque cours ou rattraper aussi, si le cours a un planning, et 15, 30 ou 45 minutes au plus, ou, au
  * départ, autant que d'habitude (M22-D9). Le
  * choix se garde avec les autres préférences du cours, sur l'appareil. Rien ici ne retire une
- * révision : le temps ne borne que les cartes neuves.
+ * révision : le temps ne borne que les cartes neuves ; dans un cours qui a un planning et une date
+ * d'examen, il borne toute la journée, et une révision qui n'y tient pas reste due (M25-D5, M25-D8).
  *
  * Sous les choix, ce que la journée donne avec eux (U1-D3) : les cartes neuves, les révisions et leur
  * durée. Le plafond en cartes du temps choisi ne se dit que s'il est atteint : ailleurs, c'est
  * l'effort de l'étape qui fixe les cartes neuves, et le nombre ferait attendre une autre journée.
  */
 
+import { gardeUnePart } from '../../../domaine/seances/journee.js';
 import type { JourActif } from '../../../domaine/seances/portion.js';
 import { SECONDES_SUPPOSEES, secondesParElement } from '../../../domaine/seances/portion.js';
 import { useCours } from '../contexte-cours.js';
-import { usePlanningDuCours } from '../planning-du-cours.js';
+import { usePlanningLu } from '../planning-du-cours.js';
 import { useTempsChoisi } from '../portion-du-cours.js';
 import { MINUTES_PAR_JOUR, type Preferences } from '../preferences.js';
 import { formater } from '../textes-cours.js';
@@ -35,7 +37,7 @@ export function RythmeReglages({
   const { t, preferences, changerPreferences, useEtatDOnglet } = useCours();
   // Ouvert, le panneau le reste quand un choix change l'écran qui le porte (U1-D4).
   const [ouvert, setOuvert] = useEtatDOnglet<boolean>('heute/rythme-ouvert', () => false);
-  const { planning } = usePlanningDuCours();
+  const lu = usePlanningLu();
   const { but, temps } = preferences.rythme;
   const { capacite, estimee } = useTempsChoisi(jours);
   const changer = (suite: Partial<Preferences['rythme']>) =>
@@ -55,9 +57,9 @@ export function RythmeReglages({
       )}
       <details class="rythme" open={ouvert} onToggle={(e) => setOuvert(e.currentTarget.open)}>
         <summary>
-          {planning === undefined ? t.rythme_titre_temps : t.rythme_titre} ({libelleDuTemps(temps)})
+          {lu === undefined ? t.rythme_titre_temps : t.rythme_titre} ({libelleDuTemps(temps)})
         </summary>
-        {planning !== undefined && (
+        {lu !== undefined && (
           <fieldset>
             <legend>{t.rythme_but}</legend>
             {buts.map(({ valeur, libelle }) => (
@@ -97,7 +99,7 @@ export function RythmeReglages({
             neuves + dues >= capacite &&
             `${formater(t.rythme_plafond, { min: temps, n: capacite })} `}
           {estimee && `${formater(t.rythme_estimation, { s: SECONDES_SUPPOSEES })} `}
-          {t.rythme_revisions}
+          {gardeUnePart(lu) ? t.rythme_revisions_tout : t.rythme_revisions}
         </p>
       </details>
     </>

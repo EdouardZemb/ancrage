@@ -51,6 +51,19 @@ export function unitesDuPlanning<U extends { module: string; sens: Sens }>(
   return unites.filter(({ module }) => !fermes.has(module)).sort((a, b) => rangDe(a) - rangDe(b));
 }
 
+/** Les ouvertures du planning, dans l'ordre des jours : des `AAAA-MM-JJ` se classent comme des chaînes. */
+const ouverturesDe = (planning: Planning, depart: string): string[] =>
+  planning.etapes.map((etape) => ouvertureDe(etape, depart)).sort();
+
+/** La première ouverture strictement après `aujourdhui` ; `undefined` quand plus rien ne s'ouvre. */
+export function ouvertureSuivante(
+  planning: Planning,
+  depart: string,
+  aujourdhui: string,
+): string | undefined {
+  return ouverturesDe(planning, depart).find((ouverture) => ouverture > aujourdhui);
+}
+
 /**
  * Le jour avant lequel tout ce qui est ouvert devrait être vu (B-D4) : la première ouverture,
  * strictement après aujourd'hui ; sinon la dernière plus `JOURS_APRES_LA_DERNIERE_ETAPE` ; puis,
@@ -62,9 +75,8 @@ export function horizonDuRythme(
   aujourdhui: string,
   examen: string | undefined,
 ): string {
-  // Des dates `AAAA-MM-JJ` se classent comme des chaînes.
-  const ouvertures = planning.etapes.map((etape) => ouvertureDe(etape, depart)).sort();
-  const suivante = ouvertures.find((ouverture) => ouverture > aujourdhui);
+  const ouvertures = ouverturesDe(planning, depart);
+  const suivante = ouvertureSuivante(planning, depart, aujourdhui);
   const derniere = ouvertures[ouvertures.length - 1] ?? aujourdhui;
   const horizon = suivante ?? ajouterJours(derniere, JOURS_APRES_LA_DERNIERE_ETAPE);
   // Sans examen, l'horizon ne se borne qu'à lui-même.

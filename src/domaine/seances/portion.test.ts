@@ -10,20 +10,25 @@ import {
 } from '../evenements.fixture.js';
 import type { Evenement } from '../journal/evenement.js';
 import { ajouterJours } from '../journal/temps.js';
+import { NIVEAUX_HAUTS } from '../niveaux.js';
 import { type EtatUnite, etatsDesUnites } from '../progression/etat.js';
+import type { CransDe } from '../progression/niveaux.js';
+import { type Memoires, memoiresDe, ordonnanceurDe } from '../progression/ordonnanceur.js';
 import { type Posable, posablesDuCours } from './heute.js';
+import { neuvesDuJour } from './neuves.js';
 import {
   capaciteDuJour,
   capaciteHabituelle,
   effortDuJour,
   type JourActif,
   joursActifs,
-  joursDeRattrapage,
+  matinDuJour,
   type PourPrevoir,
   plafondDuJour,
   portionDuJour,
   prevision,
   secondesParElement,
+  tailleDuJour,
 } from './portion.js';
 import type { PlanningDuJour } from './semestre.js';
 
@@ -69,6 +74,10 @@ const joursAVenir = (
   choix: Parameters<typeof prevision>[2],
   lu?: PlanningDuJour,
 ) => prevision(pour, cours, choix, SANS_LIMITE, lu).jours;
+
+/** Dans combien de jours le retard est rattrapé, dans un cours sans planning. */
+const joursDeRattrapage = (pour: PourPrevoir) =>
+  prevision(pour, leCours(), TOUS, SANS_LIMITE).rattrapage;
 
 /** Les posables et leur état, `n` par échéance. */
 function prevus(parJour: Record<string, number>) {
@@ -143,7 +152,7 @@ const leitner = () =>
 function portion(ids: string[], evenements: Evenement[], plafond: number, rejeu = leitner()) {
   const etats = etatsDesUnites(evenements, LEITNER);
   const journal = { etats, evenements, aujourdhui: AUJOURDHUI };
-  const rendue = portionDuJour(poses(...ids), journal, rejeu, plafond);
+  const rendue = portionDuJour(matinDuJour(poses(...ids), journal, rejeu), journal, plafond);
   return rendue && [...rendue];
 }
 
@@ -184,6 +193,183 @@ it('portion_ne_change_pas_avec_les_reponses_du_jour', () => {
   );
 });
 
+/** Un cours tout en FSRS (M25-D6) : la portion, les états du journal, et les mémoires, espionnées. */
+function portionFsrs(
+  ids: string[],
+  evenements: Evenement[],
+  plafond: number,
+  options: { examen?: string; cransDe?: CransDe } = {},
+) {
+  const { examen, cransDe } = options;
+  const reglages = {
+    leitner: LEITNER,
+    memoire: { algorithme: 'fsrs', retention: 0.9, examen } as const,
+    cransDe,
+  };
+  const rejeu = ordonnanceurDe(reglages);
+  const memoires = vi.fn(memoiresDe(reglages) as Memoires);
+  const journal = { etats: rejeu(evenements), evenements, aujourdhui: AUJOURDHUI };
+  const matin = matinDuJour(poses(...ids), journal, rejeu);
+  const rendue = portionDuJour(matin, journal, plafond, memoires);
+  const parEcheance = portionDuJour(matin, journal, plafond);
+  const echeances = ids.map((id) => journal.etats.get(id)?.echeance);
+  return {
+    portion: rendue && [...rendue],
+    parEcheance: parEcheance && [...parEcheance],
+    echeances,
+    memoires,
+  };
+}
+
+/**
+ * Une carte sue trois fois à l'échéance, la dernière le `jour` : FSRS lui laisse 46 jours de
+ * stabilité, et la ferait revenir 46 jours après.
+ */
+const solide = (unite: string, jour: string) => [
+  reponse(unite, ajouterJours(jour, -13)),
+  reponse(unite, ajouterJours(jour, -11)),
+  reponse(unite, jour),
+];
+
+/** Sue trois fois, la dernière le 14 août, due depuis le 29 septembre : 64 jours pour 46 (1,4). */
+const SOLIDE = () => solide('solide', '2026-08-14');
+/** Sue une fois le 9 octobre, due depuis le 11 : 8 jours pour 2,3 de stabilité (3,5). */
+const FRAGILE = () => [reponse('fragile', '2026-10-09')];
+/** Sue trois fois puis manquée hier : la faute lui laisse près de trois jours de stabilité (0,4). */
+const MURE_MANQUEE = () => [...solide('mure', '2026-08-14'), reponse('mure', '2026-10-16', false)];
+
+it('portion_fsrs_les_plus_fragiles_d_abord', () => {
+  const journal = [...SOLIDE(), ...FRAGILE()];
+  const { portion, parEcheance, echeances } = portionFsrs(['solide', 'fragile'], journal, 1);
+  expect(echeances).toEqual(['2026-09-29', '2026-10-11']);
+  expect(portion).toEqual(['fragile']);
+  // Sans mémoires, l'ordre d'avant : la plus ancienne échéance.
+  expect(parEcheance).toEqual(['solide']);
+});
+
+it('portion_fsrs_une_faute_de_la_veille_se_classe_par_la_stabilite_qu_elle_laisse', () => {
+  const journal = [
+    ...MURE_MANQUEE(),
+    ...SOLIDE(),
+    ...FRAGILE(),
+    // Découverte et manquée hier : un jour pour 0,2 de stabilité (4,7), la plus fragile de toutes.
+    reponse('manquee', '2026-10-16', false),
+  ];
+  const ids = ['mure', 'solide', 'fragile', 'manquee'];
+  const trois = portionFsrs(ids, journal, 3);
+  expect(trois.echeances).toEqual(['2026-10-16', '2026-09-29', '2026-10-11', '2026-10-16']);
+  expect(trois.portion).toEqual(['manquee', 'fragile', 'solide']);
+  expect(trois.parEcheance).toEqual(['solide', 'fragile', 'mure']);
+  expect(portionFsrs(ids, journal, 1).portion).toEqual(['manquee']);
+  // Deux appareils reçoivent le même journal dans un autre ordre : la même portion.
+  expect(portionFsrs(ids, [...journal].reverse(), 3).portion).toEqual(trois.portion);
+});
+
+it('portion_fsrs_une_faute_de_la_veille_passe_entre_deux_notions_bornees', () => {
+  // Deux notions, bornées à trois semaines par leurs niveaux, encadrent la carte manquée hier, à un
+  // jour pour près de trois (0,3) : 23 jours pour 46 (0,5), et 23 pour 155 (0,1). Sans la faute, la
+  // carte passerait devant les deux (1,4) ; avec la stabilité d'avant la faute, derrière (0,02).
+  const cransDe: CransDe = (unite) => (unite === 'mure' ? [] : NIVEAUX_HAUTS);
+  const tresSolide = [reponse('tenue', '2026-08-11'), ...solide('tenue', '2026-08-24')];
+  const journal = [
+    ...solide('moyenne', '2026-09-24'),
+    ...MURE_MANQUEE(),
+    ...tresSolide,
+    reponse('tenue', '2026-09-24'),
+  ];
+  const { portion, echeances } = portionFsrs(['tenue', 'mure', 'moyenne'], journal, 2, { cransDe });
+  expect(echeances).toEqual(['2026-10-15', '2026-10-16', '2026-10-15']);
+  expect(portion).toEqual(['moyenne', 'mure']);
+});
+
+it('portion_fsrs_une_faute_haute_de_la_veille_se_classe_par_la_memoire_d_avant', () => {
+  // La faute à un niveau haut n'arrive pas à la mémoire (N3-D6) : la notion revient le lendemain,
+  // avec ses 64 jours pour 46 de stabilité (1,4), et non un jour pour 46.
+  const journal = [
+    ...solide('notion', '2026-08-14'),
+    reponseHauteDeTest(++rang, 'notion', 'discerner', false, a('2026-10-16')),
+    ...MURE_MANQUEE(),
+  ];
+  const { portion, parEcheance, echeances } = portionFsrs(['mure', 'notion'], journal, 1);
+  expect(echeances).toEqual(['2026-10-16', '2026-10-17']);
+  expect(portion).toEqual(['notion']);
+  expect(parEcheance).toEqual(['mure']);
+});
+
+it('portion_fsrs_une_notion_bornee_se_classe_par_sa_memoire', () => {
+  // Sue trois fois, la notion reviendrait 46 jours après le 24 septembre : ses niveaux la ramènent
+  // à trois semaines, le 15 octobre (N3-D5). 23 jours pour 46 de stabilité (0,5) : elle passe après
+  // la carte sue une fois le 14 octobre, due le 16, à 3 jours pour 2,3 (1,3).
+  const cransDe: CransDe = (unite) => (unite === 'notion' ? NIVEAUX_HAUTS : []);
+  const journal = [...solide('notion', '2026-09-24'), reponse('recente', '2026-10-14')];
+  const options = { cransDe };
+  const { portion, parEcheance, echeances } = portionFsrs(
+    ['notion', 'recente'],
+    journal,
+    1,
+    options,
+  );
+  expect(echeances).toEqual(['2026-10-15', '2026-10-16']);
+  expect(portion).toEqual(['recente']);
+  expect(parEcheance).toEqual(['notion']);
+});
+
+it('portion_fsrs_une_derniere_revision_avancee_passe_apres_les_fragiles', () => {
+  // L'examen du 25 octobre ramène la carte solide dans ses trois dernières semaines, le 8 (M19-D1) :
+  // 33 jours pour 46 de stabilité (0,7), derrière la carte fragile, due le 11.
+  const journal = [...solide('vieille', '2026-09-14'), ...FRAGILE()];
+  const options = { examen: '2026-10-25' };
+  const { portion, parEcheance, echeances } = portionFsrs(
+    ['vieille', 'fragile'],
+    journal,
+    1,
+    options,
+  );
+  expect(echeances).toEqual(['2026-10-08', '2026-10-11']);
+  expect(portion).toEqual(['fragile']);
+  expect(parEcheance).toEqual(['vieille']);
+});
+
+it('portion_fsrs_a_rapport_egal_la_plus_ancienne_echeance_puis_l_ordre_du_cours', () => {
+  // Le même passé, donc le même rapport ; la dernière révision tire un jour par carte : le 11
+  // octobre pour l'une, le 8 pour l'autre.
+  const tirees = [...solide('robuste', '2026-09-14'), ...solide('vieille', '2026-09-14')];
+  const options = { examen: '2026-10-25' };
+  const parJour = portionFsrs(['robuste', 'vieille'], tirees, 1, options);
+  expect(parJour.echeances).toEqual(['2026-10-11', '2026-10-08']);
+  expect(parJour.portion).toEqual(['vieille']);
+  // Le même passé et la même échéance : l'ordre du cours.
+  const jumelles = [...solide('b', '2026-08-14'), ...solide('a', '2026-08-14')];
+  expect(portionFsrs(['b', 'a'], jumelles, 1).portion).toEqual(['b']);
+  expect(portionFsrs(['a', 'b'], jumelles, 1).portion).toEqual(['a']);
+});
+
+it('portion_fsrs_une_reponse_datee_du_lendemain_ne_compte_pas', () => {
+  // Un autre appareil, dont l'horloge avance : sa réponse n'est pas du matin.
+  const journal = [...SOLIDE(), ...FRAGILE(), reponse('fragile', '2026-10-18')];
+  expect(portionFsrs(['solide', 'fragile'], journal, 1).portion).toEqual(['fragile']);
+});
+
+it('portion_fsrs_ne_rejoue_que_les_dues_du_matin_et_seulement_si_la_journee_deborde', () => {
+  const duMatin = [...SOLIDE(), ...FRAGILE()];
+  const journal = [
+    ...duMatin,
+    // Sue hier : pas due ce matin.
+    reponse('pas_due', '2026-10-16'),
+    reponse('fragile', AUJOURDHUI),
+    reponse('neuve', AUJOURDHUI, false),
+  ];
+  const ids = ['solide', 'fragile', 'pas_due', 'neuve'];
+  const deborde = portionFsrs(ids, journal, 1);
+  expect(deborde.portion).toEqual(['fragile']);
+  // Les mémoires ne reçoivent que les réponses d'avant aujourd'hui des unités dues ce matin.
+  expect(deborde.memoires.mock.calls).toEqual([[duMatin]]);
+  // Tout tient : rien ne se rejoue.
+  const tient = portionFsrs(ids, journal, 2);
+  expect(tient.portion).toBeUndefined();
+  expect(tient.memoires).not.toHaveBeenCalled();
+});
+
 it('rattrapage_compte_les_jours_avec_les_revisions_habituelles', () => {
   // Un jour actif de 40, dont 10 découverts : portion de 50, 30 révisions habituelles.
   const pour = { ...prevus({}), jours: [actif(40, 10)] };
@@ -194,6 +380,25 @@ it('rattrapage_compte_les_jours_avec_les_revisions_habituelles', () => {
   // Vingt de moins chaque jour : 20 × 29 + 20 au dernier jour admis.
   expect(joursDeRattrapage({ ...pour, reste: 600 })).toBe(30);
   expect(joursDeRattrapage({ ...pour, reste: 601 })).toBeUndefined();
+  // Pas davantage dans une étape de six semaines, que la prévision mène pourtant jusqu'au bout.
+  const [ouverte, suivante] = PLANNING.etapes;
+  const planning = { etapes: [ouverte, { ...suivante, seance: '2026-11-28' }] };
+  const longue = prevision({ ...pour, reste: 601 }, leCours(), TOUS, SANS_LIMITE, {
+    ...LU,
+    planning,
+  });
+  expect(longue.rattrapage).toBeUndefined();
+});
+
+it('la_prevision_ne_va_pas_plus_loin_que_les_jours_montres_et_le_rattrapage', () => {
+  // Sans planning, chaque jour prévu demande une fois s'il est libre.
+  const demandes = (reste: number) => {
+    const libre = vi.fn(() => false);
+    joursDeRattrapage({ ...prevus({}), jours: [actif(40, 10)], reste, libre });
+    return libre.mock.calls.length;
+  };
+  expect(demandes(0)).toBe(7);
+  expect(demandes(181)).toBe(10);
 });
 
 it('rattrapage_un_jour_charge_compte_pour_ce_qui_y_est_prevu', () => {
@@ -368,6 +573,122 @@ it('ce_qui_manquera_a_une_etape_plus_longue_que_les_jours_montres', () => {
   expect(vient.jours).toHaveLength(7);
 });
 
+/** Le même planning, avec une date d'examen : une part de la journée se garde à l'étape (M25-D2). */
+const AVEC_EXAMEN: PlanningDuJour = { ...LU, examen: '2026-12-01' };
+const choisie = (n: number) => ({ ordinaire: n, chargee: n, garde: true });
+
+it('sept_jours_un_jour_qui_deborde_garde_la_part_de_l_etape', () => {
+  // Demain vingt-huit révisions pour trente places, dont cinq gardées aux quinze cartes de l'étape,
+  // sur trois jours : vingt-cinq révisions, et trois attendent le lendemain.
+  const pour = { ...prevus({ '2026-10-18': 28 }), jours: [], reste: 0 };
+  const vient = (places: number, plus: Partial<PourPrevoir> = {}, lu = AVEC_EXAMEN) =>
+    prevision(
+      { ...pour, taille: choisie(places), ...plus },
+      leCours(),
+      TOUS,
+      { ...SANS_LIMITE, capacite: places, but: 'rattrapage' },
+      lu,
+    );
+  const trente = vient(30);
+  expect(trente.jours.map(({ dues }) => dues)).toEqual([25, 3, 0, 0, 0, 0, 0]);
+  // Le 21, l'étape suivante : dix cartes sur sept jours.
+  expect(trente.jours.map(({ neuves }) => neuves)).toEqual([5, 5, 5, 2, 2, 2, 1]);
+  expect(trente.manquent).toBe(0);
+  // Tout tient à trente-trois : rien n'attend.
+  expect(vient(33).jours[0]).toMatchObject({ dues: 28, neuves: 5 });
+  // Douze places : quatre gardées, le tiers, et non les cinq du rythme. Le lendemain, il reste
+  // vingt révisions et onze cartes sur deux jours.
+  const douze = vient(12);
+  expect(douze.jours.slice(0, 4).map(({ dues }) => dues)).toEqual([8, 8, 8, 4]);
+  expect(douze.jours.slice(0, 3).map(({ neuves }) => neuves)).toEqual([4, 4, 4]);
+  expect(douze.manquent).toBe(3);
+  // Sans la taille d'une journée qui garde une part, la portion de vingt, et aucune carte neuve.
+  const sans = vient(30, { taille: undefined });
+  expect(sans.jours[0]).toMatchObject({ dues: 20, neuves: 0 });
+  expect(sans.rattrapage).toBe(2);
+});
+
+it('sept_jours_un_temps_plus_court_que_l_habitude_n_invente_pas_de_retard', () => {
+  // Trente révisions un jour habituel, douze places choisies, cinq révisions connues demain et trois
+  // après-demain : tout tient, avant la journée comme après elle.
+  const pour = {
+    ...prevus({ '2026-10-18': 5, '2026-10-19': 3 }),
+    jours: [actif(40, 10)],
+    taille: choisie(12),
+  };
+  const vient = (reste: number) =>
+    prevision({ ...pour, reste }, leCours(), TOUS, { ...SANS_LIMITE, capacite: 12 }, AVEC_EXAMEN);
+  expect(vient(0).jours.map(({ dues }) => dues)).toEqual([5, 3, 0, 0, 0, 0, 0]);
+  expect(vient(0).rattrapage).toBe(0);
+  // Une seule attend ce soir : c'est un retard, qu'un jour habituel ne rattrape pas en douze places.
+  // Quatre places gardées par jour, puis deux, et une seule le dernier.
+  expect(vient(1).jours.map(({ dues }) => dues)).toEqual([8, 8, 8, 10, 10, 10, 11]);
+  expect(vient(1).rattrapage).toBeUndefined();
+});
+
+it('sept_jours_un_retard_se_rattrape_a_cote_de_la_part_gardee', () => {
+  // Trente révisions par jour, quarante places, dont cinq gardées : cinq de moins chaque jour.
+  const pour = { ...prevus({}), jours: [actif(40, 10)], reste: 8, taille: choisie(40) };
+  const limites = { ...SANS_LIMITE, capacite: 40 };
+  const vient = prevision(pour, leCours(), TOUS, limites, AVEC_EXAMEN);
+  expect(vient.rattrapage).toBe(2);
+  expect(vient.jours.slice(0, 3).map(({ dues }) => dues)).toEqual([35, 3, 0]);
+});
+
+it('sept_jours_a_une_etape_sans_carte_un_jour_qui_deborde_ne_garde_rien', () => {
+  // Seize cartes à rattraper, et trente-et-une révisions demain pour trente places.
+  const pour = { ...prevus({ '2026-10-18': 31 }), jours: [], reste: 0, taille: choisie(30) };
+  const limites = { ...SANS_LIMITE, capacite: 30 };
+  const [demain] = prevision(pour, leCours(), TOUS, limites, SANS_CARTE).jours;
+  expect(demain).toMatchObject({ dues: 30, neuves: 0 });
+});
+
+it('sept_jours_la_journee_finie_les_revisions_de_demain_sont_connues', () => {
+  // Trente révisions un jour habituel. Dix attendent, et cinq sont prévues demain, pour trente places.
+  const pour = {
+    ...prevus({ [AUJOURDHUI]: 10, '2026-10-18': 5 }),
+    jours: [actif(40, 10)],
+    reste: 10,
+    taille: choisie(30),
+  };
+  const direct = { chapitre: 'tous', sens: 'direct' } as const;
+  const demain = (plus: Partial<PourPrevoir> = {}, prevues: string[] = [], lu = AVEC_EXAMEN) => {
+    const limites = { ...SANS_LIMITE, capacite: 30, prevues: new Set(prevues) };
+    const vient = prevision({ ...pour, ...plus }, leCours(), direct, limites, lu);
+    return [vient.jours[0].dues, vient.rattrapage];
+  };
+  // Rien n'est plus prévu aujourd'hui : quinze demain, qui tiennent.
+  expect(demain()).toEqual([15, 1]);
+  // Une révision ou une carte neuve encore à faire : ses retours ne sont pas connus, et la journée
+  // de demain compte au moins les trente d'un jour habituel. Trois places y restent à l'étape.
+  expect(demain({ reste: 9 })).toEqual([27, undefined]);
+  expect(demain({}, ['c1000001'])).toEqual([27, undefined]);
+  // Seule celle de demain est sûre : après, un jour habituel ne tient jamais dans douze places.
+  expect(demain({ taille: choisie(12) })).toEqual([9, undefined]);
+  // Là où aucune part ne se garde, le compte d'avant.
+  expect(demain({ taille: undefined })).toEqual([15, 1]);
+  expect(demain({ taille: { ...choisie(30), garde: false } })).toEqual([30, undefined]);
+});
+
+it('taille_du_jour_le_temps_choisi_ou_la_journee_habituelle', () => {
+  // Quarante éléments un jour bien rempli : une portion de cinquante.
+  const jours = [actif(40)];
+  expect(tailleDuJour(jours, null, AVEC_EXAMEN)).toEqual({
+    ordinaire: 225,
+    chargee: 50,
+    garde: true,
+  });
+  // Quinze minutes, à huit secondes : la même taille, que le jour soit chargé ou non.
+  expect(tailleDuJour(jours, 15, AVEC_EXAMEN)).toEqual(choisie(112));
+  // Au rythme de la personne : un élément toutes les vingt secondes.
+  const lent = { reponses: journee('2026-10-01', 50, 20), decouverts: 0 };
+  expect(tailleDuJour([lent], 15, AVEC_EXAMEN)).toEqual(choisie(45));
+  // Sans date d'examen, ou sans planning : la portion, quel que soit le temps choisi.
+  const portion = { ordinaire: 50, chargee: 50, garde: false };
+  expect(tailleDuJour(jours, 15, LU)).toEqual(portion);
+  expect(tailleDuJour(jours, null, undefined)).toEqual(portion);
+});
+
 it('capacite_du_jour_au_rythme_de_la_personne_ou_a_huit_secondes', () => {
   expect(capaciteDuJour(30)).toBe(225);
   expect(capaciteDuJour(30, undefined)).toBe(225);
@@ -426,8 +747,14 @@ it('effort_les_cartes_de_l_etape_en_cours_avant_l_ouverture_suivante', () => {
     restantes: 8,
     parJour: 2,
     avant: '2026-10-21',
+    rattrapage: false,
   });
   expect(effort([], 'mix')).toMatchObject({ restantes: 15, parJour: 4 });
+  // Une date d'examen, après l'ouverture suivante, n'en fait pas un rattrapage : l'étape a ses cartes.
+  expect(effort([], 'mix', { ...LU, examen: '2026-12-01' })).toMatchObject({
+    restantes: 15,
+    rattrapage: false,
+  });
   expect(effort([], 'mix', { ...LU, examen: '2026-10-19' })).toMatchObject({
     parJour: 8,
     avant: '2026-10-19',
@@ -450,6 +777,122 @@ it('effort_aucun_sans_etape_en_cours_ou_sans_carte', () => {
   const [premiere] = PLANNING.etapes;
   const vide = { ...LU, planning: { etapes: [{ ...premiere, modules: ['sc000001'] }] } };
   expect(effort([], 'direct', vide)).toBeUndefined();
+  // Une dernière étape sans carte, même avec une date d'examen : rien ne la suit (M25-D2).
+  expect(effort([], 'direct', { ...vide, examen: '2026-12-01' })).toBeUndefined();
+});
+
+it('effort_une_etape_dont_toutes_les_cartes_sont_vues_le_dit', () => {
+  const vues = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => reponse(`c100000${n}`, '2026-10-15'));
+  expect(effort(vues, 'direct')).toMatchObject({ restantes: 0, rattrapage: false });
+});
+
+/**
+ * Une étape sans carte, le 16/10, entre deux ouvertures (M25-D1) : les chapitres 1 et 2 sont ouverts,
+ * le schéma s'ouvre le 21/10, et le cours a une date d'examen.
+ */
+const SANS_CARTE: PlanningDuJour = {
+  planning: {
+    etapes: [
+      { titre: 'Woche 1', seance: '2026-10-07', genre: 'cours', modules: [CHAPITRE_1] },
+      { titre: 'Woche 2', seance: '2026-10-14', genre: 'cours', modules: [CHAPITRE_2] },
+      { titre: 'Woche 3', seance: '2026-10-16', genre: 'revision', modules: ['ex000001'] },
+      { titre: 'Woche 4', seance: '2026-10-21', genre: 'cours', modules: ['sc000001'] },
+    ],
+  },
+  depart: '2026-10-07',
+  examen: '2026-12-01',
+};
+
+/** Les treize cartes directes des deux chapitres ouverts. */
+const DIRECTES = [
+  ...[1, 2, 3, 4, 5, 6, 7, 8].map((n) => `c100000${n}`),
+  ...[1, 2, 3, 4, 5].map((n) => `c200000${n}`),
+];
+
+it('effort_une_etape_sans_carte_qu_une_autre_suit_compte_tout_ce_qui_est_ouvert', () => {
+  // Treize directes des deux chapitres, sur les quatre jours d'avant le 21/10 (M25-D3).
+  expect(effort([], 'direct', SANS_CARTE)).toEqual({
+    etape: 'Woche 3',
+    restantes: 13,
+    parJour: 4,
+    avant: '2026-10-21',
+    rattrapage: true,
+  });
+  expect(effort([], 'mix', SANS_CARTE)).toMatchObject({ restantes: 25, parJour: 7 });
+  // Une carte vue hier n'est plus à rattraper : douze en quatre jours.
+  const hier = [reponse('c1000001', '2026-10-16')];
+  expect(effort(hier, 'direct', SANS_CARTE)).toMatchObject({ restantes: 12, parJour: 3 });
+  // Vue aujourd'hui, elle compte encore dans le rythme du matin.
+  const ceMatin = [reponse('c2000001', AUJOURDHUI)];
+  expect(effort(ceMatin, 'direct', SANS_CARTE)).toMatchObject({ restantes: 12, parJour: 4 });
+});
+
+it('effort_aucun_a_une_etape_sans_carte_quand_rien_ne_reste_a_rattraper', () => {
+  const toutes = DIRECTES.map((id) => reponse(id, '2026-10-15'));
+  expect(effort(toutes, 'direct', SANS_CARTE)).toBeUndefined();
+  // La dernière vue aujourd'hui : rien ne reste, l'écran ne dit rien.
+  const laDerniere = [...toutes.slice(1), reponse(DIRECTES[0], AUJOURDHUI)];
+  expect(effort(laDerniere, 'direct', SANS_CARTE)).toBeUndefined();
+});
+
+it('effort_aucun_a_une_etape_sans_carte_sans_date_d_examen_ou_l_examen_d_abord', () => {
+  expect(effort([], 'direct', { ...SANS_CARTE, examen: undefined })).toBeUndefined();
+  expect(effort([], 'direct', { ...SANS_CARTE, examen: '2026-10-19' })).toBeUndefined();
+  // Le jour de l'ouverture suivante non plus : l'examen ne vient pas après elle.
+  expect(effort([], 'direct', { ...SANS_CARTE, examen: '2026-10-21' })).toBeUndefined();
+  expect(effort([], 'direct', { ...SANS_CARTE, examen: '2026-10-22' })).toMatchObject({
+    rattrapage: true,
+  });
+});
+
+it('ce_qui_manquera_a_l_ouverture_qui_suit_une_etape_sans_carte', () => {
+  const pour = { ...prevus({}), jours: [], reste: 0 };
+  const vient = (capacite: number, lu = SANS_CARTE) =>
+    prevision(pour, leCours(), TOUS, { ...SANS_LIMITE, capacite }, lu);
+  // Vingt-cinq cartes ouvertes et trois jours avant le 21/10, sans le plafond du cours, qui est de
+  // quatre (M25-D1) : 9, 8 et 8. Rien ne manque à l'ouverture.
+  const large = vient(1000);
+  expect(large.jours.map(({ neuves }) => neuves)).toEqual([9, 8, 8, 0, 0, 0, 0]);
+  expect(large.manquent).toBe(0);
+  // Trois places par jour : neuf cartes vues, seize manquent le matin du 21/10 (M25-D3).
+  expect(vient(3).manquent).toBe(16);
+  // Sans date d'examen, l'étape ne sert pas à rattraper : le plafond reste, et rien ne se dit.
+  const sansExamen = vient(1000, { ...SANS_CARTE, examen: undefined });
+  expect(sansExamen.jours.slice(0, 3).map(({ neuves }) => neuves)).toEqual([4, 4, 4]);
+  expect(sansExamen.manquent).toBe(0);
+});
+
+it('la_barre_de_demain_est_ce_que_heute_donne_le_lendemain_a_une_etape_sans_carte', () => {
+  const cours = leCours();
+  const posables = posablesDuCours(cours);
+  const choisi = { but: 'cours', capacite: 1000 } as const;
+  const heute = (evenements: Evenement[], aujourdhui: string) => {
+    const etats = etatsDesUnites(evenements, LEITNER);
+    return neuvesDuJour(
+      cours,
+      posables,
+      { etats, evenements, aujourdhui },
+      TOUS,
+      choisi,
+      SANS_CARTE,
+    );
+  };
+  // Aujourd'hui : vingt-cinq cartes sur quatre jours, sept, l'étape la plus récente d'abord.
+  const duJour = heute([], AUJOURDHUI);
+  const ids = duJour.candidates.slice(0, duJour.quota).map(({ id }) => id);
+  expect(ids).toEqual([
+    ...[1, 2, 3, 4, 5].map((n) => `c200000${n}`),
+    'c2000001:inverse',
+    'c2000002:inverse',
+  ]);
+  // La barre de demain, la journée supposée faite : dix-huit cartes sur trois jours.
+  const pour = { posables, etats: new Map(), aujourdhui: AUJOURDHUI, jours: [], reste: 0 };
+  const prevues = new Set(ids);
+  const [demain] = prevision(pour, cours, TOUS, { ...choisi, prevues }, SANS_CARTE).jours;
+  expect(demain.neuves).toBe(6);
+  // Le lendemain, ces sept cartes réussies la veille.
+  const faites = ids.map((id) => reponse(id, AUJOURDHUI));
+  expect(heute(faites, '2026-10-18').quota).toBe(demain.neuves);
 });
 
 const libreLe =

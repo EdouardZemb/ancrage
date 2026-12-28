@@ -1,7 +1,7 @@
 import type { ReglagesLeitner, ReglagesMemoire } from '../contenu/modele.js';
 import type { Evenement } from '../journal/evenement.js';
 import { type EtatUnite, etatsDesUnites } from './etat.js';
-import { etatsFsrs, type ReglagesFsrs } from './fsrs.js';
+import { etatsFsrs, type MemoireFsrs, memoiresFsrs, type ReglagesFsrs } from './fsrs.js';
 import type { CransDe } from './niveaux.js';
 
 /*
@@ -13,6 +13,9 @@ import type { CransDe } from './niveaux.js';
 
 /** Rejoue le journal et rend l'état de chaque unité qui a reçu une réponse. */
 export type Ordonnanceur = (evenements: readonly Evenement[]) => ReadonlyMap<string, EtatUnite>;
+
+/** Rejoue le journal et rend ce que la mémoire garde de chaque unité qu'elle a reçue (M25-D6). */
+export type Memoires = (evenements: readonly Evenement[]) => ReadonlyMap<string, MemoireFsrs>;
 
 /** Les réglages d'où se tire l'ordonnanceur d'un cours (M3-P3). */
 export interface ReglagesDOrdonnanceur {
@@ -67,6 +70,19 @@ export function ordonnanceurDe(reglages: ReglagesDOrdonnanceur): Ordonnanceur {
       ]);
   }
   return (evenements) => etatsDesUnites(evenements, leitner, cransDe);
+}
+
+/**
+ * Les mémoires d'un cours tout en FSRS (M25-D6) ; `undefined` pour tout autre cours. En boîtes, une
+ * unité n'a pas de stabilité à comparer, et un cours `par-chapitre` garde un seul ordre pour toutes
+ * ses unités, chapitres en FSRS compris.
+ */
+export function memoiresDe({
+  memoire,
+}: Pick<ReglagesDOrdonnanceur, 'memoire'>): Memoires | undefined {
+  if (memoire?.algorithme !== 'fsrs') return undefined;
+  const fsrs = reglagesFsrs(memoire);
+  return (evenements) => memoiresFsrs(evenements, fsrs);
 }
 
 /** L'unité suit FSRS : son chapitre est l'un des `chapitres` du manifeste (`par-chapitre`). */

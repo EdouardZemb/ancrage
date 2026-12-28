@@ -76,7 +76,7 @@ fichiers sont strictes :
   obligatoires, et d'un `README.md`, qui est ignoré. Un dossier qui ne porte que ce `README.md`
   compte comme vide : le serveur le traite comme un contenu absent (S1-D3) ;
 - dans un cours, tout fichier doit être référencé, par `cours.yaml` ou par un module (un SVG l'est
-  par le `dessin` de son schéma), hors des sons de `sons/`, que rien ne cite (« Les sons »). Un module
+  par le `dessin` de son schéma ou d'une étape d'explication), hors des sons de `sons/`, que rien ne cite (« Les sons »). Un module
   cité deux fois, ou introuvable, est une erreur.
 
 ## `cours.yaml`
@@ -784,6 +784,64 @@ feuilleter, le quiz et l'examen ne demandent que la définition.
 schémas sont stricts, et l'image précédente, où ramènerait un retour arrière, la refuserait (invariant 8). Le
 staging l'accepte dès la `v0.33.0`. Le cours d'exemple, qui est dans l'image, l'écrit.
 
+### L'explication d'une notion
+
+Une définition dit ce qu'est une notion, pas comment elle marche. La clé facultative `explication` d'une
+carte porte ce mécanisme (lot N5), qui s'ouvre une fois la réponse vue, à la demande. Elle a une à trois
+listes d'étapes, de la plus simple à la plus profonde :
+
+- `idee`, obligatoire : ce qui se passe, sans aucune formule, avec une image ou un cas concret ;
+- `formule` : la même chose écrite en signes, puis calculée avec de vrais nombres ;
+- `theorie` : d'où vient la formule, et pourquoi elle a cette forme.
+
+```yaml
+explication:
+  idee:
+    - titre: "Der Dampf gart mit"          # facultatif, sauf avec un dessin, dont il est le nom
+      texte: "…"
+      dessin: "03-duensten.svg"            # à côté du fichier du module
+  formule:
+    - texte: "…"
+      formule: "Q = m × c × (T₂ − T₁)"
+      symboles:                            # tout signe de la formule a son nom
+        - signe: "Q"
+          nom: "die Wärme, in Kilojoule"
+      calcul:                              # une ligne par pas
+        - "Q = 0,5 × 3,9 × (95 − 20)"
+      tableau:
+        colonnes: ["…", "…"]               # de 2 à 5
+        lignes:                            # de 1 à 10, une case par colonne
+          - ["…", "…"]
+  retenir: ["<id d'une carte>"]
+```
+
+- Seul `texte` est obligatoire dans une étape. Tous les textes suivent la règle du recto. Une liste écrite
+  n'est jamais vide.
+- **Une formule s'écrit en texte**, avec des signes Unicode (`×`, `−`, `₂`, `ŷ`). Elle se lit de gauche à
+  droite, au plus long signe. S'écrivent sans nom les blancs, les chiffres (en exposant et en indice aussi),
+  `( ) [ ] { }`, `. , ; : … %` et `+ - − ± * × · / ÷ ^ = ≠ ≈ < > ≤ ≥`. Tout le reste se nomme dans
+  `symboles`, `←` et `|` compris. Un chiffre en indice collé à un signe en fait un autre : `T₂` et `T₁` ont
+  chacun leur nom. Sont refusés aussi un signe nommé deux fois, et un signe absent de la formule.
+- `symboles` demande `formule`, et `dessin` demande `titre`.
+- Un dessin a le cadre d'un SVG de schéma et suit les mêmes refus (« Module `schema` »), sans repère à
+  toucher. Deux dessins d'une même explication n'ont aucun `id` en commun.
+- **`retenir`** nomme les cartes nées de l'explication, qui entrent dans les révisions comme les autres : des
+  cartes du cours, chacune une fois, jamais la sienne. Ces liens n'entrent ni dans la recherche des cycles, ni
+  dans l'ordre des cartes : ce qu'il faut savoir d'abord s'écrit dans `emploie`.
+- Les textes d'une explication sont des textes du cours, sous le statut de sa carte : ils sont dans la liste à
+  relire, dans ce que `contenus:client` cherche et dans l'instantané, sous `explications`, seulement si le
+  cours en a une.
+
+`contenus:verifier` avertit, dans un cours qui a au moins une explication :
+
+- quand rien d'une explication ne part en révision : ni `retenir`, ni `questions` sur sa carte ;
+- quand cinq cartes ou plus emploient une notion qui n'a pas d'explication.
+
+**Un cours monté ne reçoit `explication` en production qu'à partir de la version qui suit la première étiquette
+posée après le lot N5** : les schémas sont stricts, et l'image précédente, où ramènerait un retour arrière, la
+refuserait (invariant 8). Le staging l'accepte dès la fusion du lot. Le cours d'exemple, qui est dans l'image,
+l'écrit.
+
 ### Dérogation de diffusion
 
 Un cours qui contient au moins un élément `à vérifier` (voir « Statuts ») ne peut être ouvert à un
@@ -908,6 +966,9 @@ cartes:
     #       - "…"
     #       - "…"
     #     aide: "…"            # facultatif, comme `emploie`
+    # explication:           # voir « L'explication d'une notion »
+    #   idee:
+    #     - texte: "…"
 ```
 
 Règles des cartes :
@@ -1039,7 +1100,7 @@ Règles des schémas :
   largeur et la hauteur de la `viewBox` ;
 - deux points sont distants d'au moins 19 ;
 - `terme` est unique dans le schéma ;
-- dans l'intérieur, le nombre de `<` est égal au nombre de correspondances de `/\/>|<\/\w+>/g`.
+- dans l'intérieur, chaque balise se ferme, par `/>` ou par la balise de son nom.
 
 ## Module `texte-annote`
 

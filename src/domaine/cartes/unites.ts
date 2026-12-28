@@ -1,4 +1,5 @@
-import type { ModuleCartes, QuestionDeCarte } from '../contenu/modele.js';
+import type { ExplicationDeCarte, ModuleCartes, QuestionDeCarte } from '../contenu/modele.js';
+import { lireExplication } from './explication.js';
 import { lireQuestions } from './questions.js';
 import { alternatives, alternativesDeCarte, canonique } from './reponses.js';
 
@@ -39,6 +40,8 @@ export interface UniteDeCarte {
   distracteurs?: string[];
   /** Les questions des niveaux hauts, sur la directe seulement (N3-D2) ; absentes s'il n'y en a pas. */
   questions?: QuestionDeCarte[];
+  /** Le mécanisme derrière la notion, sur les deux sens (N5-D9). */
+  explication?: ExplicationDeCarte;
 }
 
 /** Pour chaque question inverse canonisée, toutes les réponses acceptées, tous modules confondus. */
@@ -58,6 +61,7 @@ export function unitesDeCartes(
   const unites: UniteDeCarte[] = [];
   for (const moduleCartes of modules) {
     for (const carte of moduleCartes.cartes) {
+      const explication = lireExplication(carte.explication);
       const origine = {
         carte: carte.id,
         module: moduleCartes.id,
@@ -66,6 +70,7 @@ export function unitesDeCartes(
         ...(carte.aide === undefined ? {} : { aide: carte.aide }),
         ...(carte.confonduAvec === undefined ? {} : { confonduAvec: carte.confonduAvec }),
         ...(carte.emploie === undefined ? {} : { emploie: carte.emploie }),
+        ...(explication === undefined ? {} : { explication }),
       };
       // `null` comme absent : le client lit la clé sans rigueur (F2-D5).
       const distracteurs = carte.distracteurs ?? undefined;

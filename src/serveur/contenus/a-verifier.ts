@@ -1,6 +1,10 @@
+import { etagesDe } from '../../domaine/contenu/explication-de-carte.js';
 import type {
   Cours,
+  EtageDExplication,
+  EtapeDExplication,
   Etat,
+  ExplicationDeCarte,
   Module,
   QuestionAChoix,
   QuestionDeCarte,
@@ -85,6 +89,50 @@ function champsDesQuestions(questions: readonly QuestionDeCarte[] = []): ChampAV
       ...(q.aide === undefined ? [] : [`Merkhilfe: ${q.aide}`]),
     ]),
   );
+}
+
+const NOMS_DES_ETAGES: Record<EtageDExplication, string> = {
+  idee: 'So funktioniert es: die Idee',
+  formule: 'So funktioniert es: die Formel',
+  theorie: 'So funktioniert es: die Theorie',
+};
+
+/** Une étape d'explication, ligne à ligne ; le dessin se regarde dans l'application, comme un schéma. */
+function lignesDeLEtape(etape: EtapeDExplication): string[] {
+  const { titre, texte, formule, symboles = [], calcul = [], tableau, dessin } = etape;
+  return [
+    ...(titre === undefined ? [] : [titre]),
+    texte,
+    ...(formule === undefined ? [] : [formule]),
+    ...symboles.map(({ signe, nom }) => `– ${signe}: ${nom}`),
+    ...calcul,
+    ...(tableau === undefined
+      ? []
+      : [tableau.colonnes, ...tableau.lignes].map((cases) => cases.join(' | '))),
+    ...(dessin === undefined ? [] : ['Zeichnung: siehe App']),
+  ];
+}
+
+/** L'explication d'une carte (N5-D7) : un champ par étage, puis les termes à retenir. */
+function champsDeLExplication(
+  explication: ExplicationDeCarte | undefined,
+  rectos: ReadonlyMap<string, string>,
+): ChampAVerifier[] {
+  if (explication === undefined) return [];
+  const { retenir } = explication;
+  return [
+    ...etagesDe(explication).map(({ etage, etapes }) =>
+      champ(NOMS_DES_ETAGES[etage], etapes.flatMap(lignesDeLEtape)),
+    ),
+    ...(retenir === undefined
+      ? []
+      : [
+          champ(
+            'Zu behalten',
+            retenir.map((id) => rectos.get(id) ?? id),
+          ),
+        ]),
+  ];
 }
 
 function elementsDeFeuille(tache: Tache): ElementAVerifier[] {
@@ -189,6 +237,7 @@ function elementsAVerifier(
             ? []
             : [champ('Falsche Rückseiten', c.distracteurs.verso)]),
           ...champsDesQuestions(c.questions),
+          ...champsDeLExplication(c.explication, rectos),
         ],
       }));
     case 'morphologie':

@@ -273,3 +273,52 @@ it('rapport_sans_lien_ni_chaine', () => {
 it('rapport_un_graphe_dense_se_lit_une_fois_par_carte', () => {
   expect(rapportDeNotions([module('a', grapheDense())]).chaine).toHaveLength(30);
 });
+
+/** Une explication, le strict nécessaire. */
+const EXPLICATION = { idee: [{ texte: 'So geht es.' }] };
+
+const DORT =
+  'Rien de cette explication ne part en révision : ni retenir, ni question sur sa carte.';
+
+it('une_explication_dont_rien_ne_part_en_revision_est_signalee', () => {
+  const question = {
+    id: 'q',
+    niveau: 'discerner' as const,
+    question: 'Ein Fall?',
+    reponse: 'Ja',
+  };
+  const modules = [
+    module('a', [
+      carte('A'),
+      carte('B', 'x', { explication: EXPLICATION }),
+      carte('C', 'x', { explication: { ...EXPLICATION, retenir: ['A'] } }),
+      carte('D', 'x', { explication: EXPLICATION, questions: [question] }),
+    ]),
+  ];
+  expect(avertissementsDeNotions({ modules })).toEqual([
+    { fichier: 'a', lieu: 'cartes[1].explication', message: DORT },
+  ]);
+});
+
+it('une_notion_que_cinq_cartes_emploient_demande_une_explication', () => {
+  const employeurs = (id: string, n: number) =>
+    Array.from({ length: n }, (_, i) => carte(`${id}${i}`, 'x', { emploie: [id] }));
+  const cartes = [
+    carte('A'),
+    ...employeurs('A', 5),
+    carte('B'),
+    ...employeurs('B', 4),
+    carte('C', 'x', { explication: { ...EXPLICATION, retenir: ['A'] } }),
+    ...employeurs('C', 6),
+  ];
+  expect(avertissementsDeNotions({ modules: [module('a', cartes)] })).toEqual([
+    {
+      fichier: 'a',
+      lieu: 'cartes[0]',
+      message: "5 cartes emploient cette notion, qui n'a pas d'explication.",
+    },
+  ]);
+  // Sans aucune explication dans le cours, rien.
+  const sans = cartes.map(({ explication: _explication, ...reste }) => reste);
+  expect(avertissementsDeNotions({ modules: [module('a', sans)] })).toEqual([]);
+});

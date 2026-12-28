@@ -92,8 +92,8 @@ const RELUS: readonly { chemin: string; avant: string; apres: string }[] = [
 ];
 /**
  * Des questions de niveau, une aide, un terme confondu et des distracteurs sur la première carte du second module de cartes :
- * les clés `aide`, `confonduAvec`, `distracteurs`, `emploie` et `questions` d'une carte sont servies (M6,
- * F2, N2, N3). Ce
+ * les clés `aide`, `confonduAvec`, `distracteurs`, `emploie`, `questions` et `explication` d'une carte
+ * sont servies (M6, F2, N2, N3, N5). Ce
  * n'est pas une relecture : `RELUS` ne fait passer un élément qu'à `vérifié`.
  */
 const AIDE_DE_CARTE = {
@@ -103,7 +103,12 @@ const AIDE_DE_CARTE = {
     '    reponses: ["proto"]\n    aide: "Kleiner Merksatz"\n    confondu_avec: "rzbyrqna"\n    distracteurs: { recto: ["meta-"], verso: ["zuletzt"] }\n    emploie: ["rzbyrqna"]\n' +
     '    questions:\n' +
     '      - { id: "aa1111aa", niveau: "discerner", question: "Ein Fall?", reponse: "Ja" }\n' +
-    '      - { id: "bb2222bb", niveau: "expliquer", question: "Warum?", points: ["eins", "zwei"], aide: "Tipp", emploie: ["rzbyrqna"] }\n',
+    '      - { id: "bb2222bb", niveau: "expliquer", question: "Warum?", points: ["eins", "zwei"], aide: "Tipp", emploie: ["rzbyrqna"] }\n' +
+    '    explication:\n' +
+    '      idee: [{ texte: "Kurz gesagt." }]\n' +
+    '      formule: [{ titre: "Das Bild", texte: "Rechne.", formule: "a = 2", symboles: [{ signe: "a", nom: "Anzahl" }], calcul: ["a = 2"], tableau: { colonnes: ["x", "y"], lignes: [["1", "2"]] }, dessin: "vorsilbe.svg" }]\n' +
+    '      theorie: [{ texte: "Darum." }]\n' +
+    '      retenir: ["rzbyrqna"]\n',
 };
 /** Un planning inventé : une étape de cours, puis une de révision (le premier module de cartes). */
 const PLANNING = `planning:
@@ -150,7 +155,10 @@ export const COURS_SOURCE = variante(
       return texteRelu.replace(relu.avant, () => relu.apres);
     }, avecAide);
   },
-  avecFicheAVenir(avecExplications(exempleAvecManuels())),
+  avecFicheAVenir(avecExplications(exempleAvecManuels())).set(
+    'essai/cartes/vorsilbe.svg',
+    exempleDeCours().get('essai/schemas/muster.svg') as string,
+  ),
 );
 /** Une variante « à vérifier » dont le manifeste autorise la diffusion à un groupe. */
 export const COURS_DEROGE = variante(ID_DEROGE, 'Ausnahmekurs', (chemin, texte) =>

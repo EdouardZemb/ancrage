@@ -32,6 +32,54 @@ cartes:
           - "die Hitze kleiner stellen"
           - "rechtzeitig etwas Brühe nachgiessen"
           - "den Deckel aufsetzen, damit der Dampf bleibt"
+    explication:
+      idee:
+        - titre: "Der Dampf gart mit"
+          texte: "Nur der Boden ist mit Brühe bedeckt. Sie verdampft, der Deckel hält den Dampf zurück, und der heisse Dampf gart das Gemüse von allen Seiten."
+          dessin: "03-duensten.svg"
+        - texte: "Stell dir eine Sauna vor: Wenig Wasser auf den Steinen reicht, und der ganze Raum wird heiss."
+      formule:
+        - titre: "Wie viel Wärme das Gemüse braucht"
+          texte: "Je mehr Gemüse und je kälter es ist, desto mehr Wärme muss hinein."
+          formule: "Q = m × c × (T₂ − T₁)"
+          symboles:
+            - signe: "Q"
+              nom: "die Wärme, in Kilojoule"
+            - signe: "m"
+              nom: "das Gewicht des Gemüses, in Kilogramm"
+            - signe: "c"
+              nom: "die Wärme, die ein Kilogramm für ein Grad mehr braucht: etwa 3,9 für Gemüse"
+            - signe: "T₂"
+              nom: "die Temperatur am Schluss, in Grad"
+            - signe: "T₁"
+              nom: "die Temperatur am Anfang, in Grad"
+          calcul:
+            - "Ein halbes Kilo Rüebli, von 20 auf 95 Grad:"
+            - "Q = 0,5 × 3,9 × (95 − 20)"
+            - "Q = 146,25 Kilojoule"
+        - titre: "Warum wenig Brühe schneller ist"
+          texte: "Auch das Wasser im Topf will zuerst heiss werden. Wer weniger nimmt, wartet weniger."
+          tableau:
+            colonnes: ["Wasser im Topf", "Wärme von 20 auf 100 Grad"]
+            lignes:
+              - ["0,1 Liter", "33,6 Kilojoule"]
+              - ["1 Liter", "336 Kilojoule"]
+              - ["3 Liter", "1008 Kilojoule"]
+      theorie:
+        - titre: "Was der Dampf mitbringt"
+          texte: "Wasser schluckt beim Verdampfen viel Wärme. Trifft der Dampf auf das kühlere Gemüse, wird er wieder flüssig und gibt sie dort ab. Beim Schmoren arbeitet derselbe Dampf, nur viel länger."
+          formule: "W = d × L"
+          symboles:
+            - signe: "W"
+              nom: "die Wärme, die der Dampf abgibt, in Kilojoule"
+            - signe: "d"
+              nom: "das Gewicht des Dampfs, in Kilogramm"
+            - signe: "L"
+              nom: "die Verdampfungswärme von Wasser: etwa 2260 Kilojoule pro Kilogramm"
+          calcul:
+            - "Ein Esslöffel Wasser, 0,015 Kilogramm, wird zu Dampf und wieder flüssig:"
+            - "W = 0,015 × 2260 = 33,9 Kilojoule"
+      retenir: ["jhv7tnjb"]
   - id: "jhv7tnjb"
     type: "t"
     recto: "schmoren"

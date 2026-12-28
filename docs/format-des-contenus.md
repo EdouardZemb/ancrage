@@ -1100,7 +1100,9 @@ Règles des schémas :
   largeur et la hauteur de la `viewBox` ;
 - deux points sont distants d'au moins 19 ;
 - `terme` est unique dans le schéma ;
-- dans l'intérieur, chaque balise se ferme, par `/>` ou par la balise de son nom.
+- dans l'intérieur, chaque balise se ferme, par `/>` ou par la balise de son nom ;
+- une forme ou un mot sans couleur prend celle du texte, et les classes de la feuille de style (`o`, `air`,
+  `thin`…) suivent le thème : une couleur écrite en dur se relit aussi en mode sombre.
 
 ## Module `texte-annote`
 

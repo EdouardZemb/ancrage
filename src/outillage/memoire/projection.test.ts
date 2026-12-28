@@ -250,3 +250,25 @@ test('une_faute_haute_revient_le_lendemain_et_garde_sa_memoire_dans_les_deux_alg
   expect(sures(sue)).toBe(1 / 80);
   expect(sures(journal)).toBe(1 / 80);
 });
+
+test('le_depart_suit_la_borne_d_une_question_qui_attend', () => {
+  // « dünsten », dans l'exemple, porte deux questions : longtemps sue, elle attend son cas à trancher.
+  const jours = [1, 2, 13, 59].map((n) => ajouterJours('2026-01-01', n));
+  const journal = jours.map((jour, rang) =>
+    reponseInventee(Date.parse(`${jour}T10:00:00Z`), rang, 'jdd4axcc', true, ID_DU_COURS),
+  );
+  const dernier = jours.at(-1) ?? '';
+  const enCours = (aQuestions: boolean) =>
+    projeter(
+      journal,
+      coursDExemple({ algorithme: 'fsrs', retention: 0.9 }, aQuestions),
+      options({
+        algorithme: 'fsrs',
+        aujourdhui: ajouterJours(dernier, 1),
+        jusquau: ajouterJours(dernier, 23),
+        nouvellesParJour: 0,
+      }),
+    ).chargeParJour;
+  expect(enCours(false).every((charge) => charge === 0)).toBe(true);
+  expect(enCours(true)[20]).toBeGreaterThanOrEqual(1);
+});

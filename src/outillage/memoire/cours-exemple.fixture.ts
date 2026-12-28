@@ -5,7 +5,7 @@
  */
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { ReglagesMemoire } from '../../domaine/contenu/modele.js';
+import type { Module, ReglagesMemoire } from '../../domaine/contenu/modele.js';
 import { type CoursPrepare, preparerCours } from '../../domaine/cours/prepare.js';
 import { versCoursServi } from '../../domaine/cours/servi.js';
 import { hasardDeterministe } from '../../domaine/hasard.js';
@@ -22,11 +22,21 @@ export const DOSSIER_EXEMPLE = path.resolve(
   'exemple-contenu',
 );
 
-/** Le cours d'exemple, sans réglage de mémoire (Leitner), ou avec `memoire`. */
-export function coursDExemple(memoire?: ReglagesMemoire): CoursPrepare {
+/** Le module sans les questions de ses cartes. */
+function sansQuestions(module: Module): Module {
+  if (module.type !== 'cartes') return module;
+  return { ...module, cartes: module.cartes.map(({ questions: _questions, ...carte }) => carte) };
+}
+
+/**
+ * Le cours d'exemple, sans réglage de mémoire (Leitner), ou avec `memoire`. Ses questions de niveau
+ * (ADR-0020) n'y sont que si `aQuestions` : la plupart des cours n'en ont pas.
+ */
+export function coursDExemple(memoire?: ReglagesMemoire, aQuestions = false): CoursPrepare {
   const [cours] = chargerContenus(DOSSIER_EXEMPLE).cours;
   if (cours === undefined) throw new Error("le cours d'exemple est introuvable");
-  const { memoire: _ignore, ...sansMemoire } = cours;
+  const { memoire: _ignore, modules, ...reste } = cours;
+  const sansMemoire = { ...reste, modules: aQuestions ? modules : modules.map(sansQuestions) };
   return preparerCours(
     versCoursServi(memoire === undefined ? sansMemoire : { ...sansMemoire, memoire }),
   );

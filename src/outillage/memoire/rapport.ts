@@ -2,7 +2,8 @@ import type { CoursPrepare } from '../../domaine/cours/prepare.js';
 import { memoireDuCours, seuilDesRebelles } from '../../domaine/cours/servi.js';
 import type { Evenement } from '../../domaine/journal/evenement.js';
 import { ajouterJours, joursEntre } from '../../domaine/journal/temps.js';
-import { NIVEAUX_HAUTS, type NiveauHaut } from '../../domaine/niveaux.js';
+import type { NiveauHaut } from '../../domaine/niveaux.js';
+import { cransDesQuestions } from '../../domaine/progression/niveaux.js';
 import { FAUTES_PAR_DEFAUT } from '../../domaine/progression/reglages.js';
 import { posablesDuCours } from '../../domaine/seances/heute.js';
 import {
@@ -304,19 +305,21 @@ const NOMS_DE_NIVEAU: Record<NiveauHaut, string> = {
 };
 
 /**
- * La réussite par niveau haut (N3-D14), sous la règle des autres cases ; `null` tant que personne n'a
- * répondu à un niveau haut : le rapport n'en parle pas.
+ * La réussite par niveau haut (N3-D14), sous la règle des autres cases ; `null` pour un cours sans
+ * question : le rapport n'en parle pas. C'est le cours qui en décide, jamais les réponses : un rapport
+ * d'ensemble muet dirait que personne n'y a répondu.
  */
 export function lignesDesNiveaux(
   parPersonne: readonly Mesures[],
   total: Mesures,
   admise: (comptes: readonly number[]) => boolean,
   personne: boolean,
+  duCours: readonly NiveauHaut[],
 ): LigneDeCase[] | null {
-  const posees = NIVEAUX_HAUTS.filter((niveau) => total.niveaux[niveau].reponses > 0);
-  if (posees.length === 0) return null;
+  if (duCours.length === 0) return null;
+  const montres = personne ? duCours.filter((cle) => total.niveaux[cle].reponses > 0) : duCours;
   return lignesDeReussite(
-    posees.map((cle) => ({
+    montres.map((cle) => ({
       nom: NOMS_DE_NIVEAU[cle],
       cles: [cle],
       cellule: total.niveaux[cle],
@@ -1337,7 +1340,13 @@ export function construireRapport(donnees: DonneesDuRapport): string {
     admise,
     personne,
   );
-  const niveaux = lignesDesNiveaux(parPersonne, total, admise, personne);
+  const niveaux = lignesDesNiveaux(
+    parPersonne,
+    total,
+    admise,
+    personne,
+    cransDesQuestions(cours.unites.flatMap(({ questions }) => questions ?? [])),
+  );
   const tableauxBornes = niveaux === null ? 'moments et modes' : 'moments, modes et niveaux';
   // Les moments affichés seuls : la réussite observée n'en lit pas d'autres, ni la projection.
   const delaisAffiches = new Set(
@@ -1702,7 +1711,7 @@ ${li('<strong>Une réponse</strong> est un élément répondu une fois : une car
     : `
 ${li(laFenetre)}`
 }
-${li(`<strong>La projection</strong> part de l’état du jour et simule jour après jour jusqu’à l’examen : les éléments dus sont répondus, puis les nouveautés sont découvertes dans l’ordre du cours. Le verdict de chaque réponse se tire au hasard, d’une graine fixe, et le résultat est la moyenne de ${nombre(TIRAGES)} tirages : la même graine rend la même projection. Avec Leitner, la réussite est celle observée dans le journal pour la boîte d’avant (0,5 sans donnée affichée) et pour les premières réponses. Une faute se redonne une fois le même jour. La projection ne modélise pas les éléments rebelles, qui ne sont pas redonnés le jour même, et surestime d’autant la charge.`)}
+${li(`<strong>La projection</strong> part de l’état du jour et simule jour après jour jusqu’à l’examen : les éléments dus sont répondus, puis les nouveautés sont découvertes dans l’ordre du cours. Le verdict de chaque réponse se tire au hasard, d’une graine fixe, et le résultat est la moyenne de ${nombre(TIRAGES)} tirages : la même graine rend la même projection. Avec Leitner, la réussite est celle observée dans le journal pour la boîte d’avant (0,5 sans donnée affichée) et pour les premières réponses. Une faute se redonne une fois le même jour. La projection ne modélise pas les éléments rebelles, qui ne sont pas redonnés le jour même, et surestime d’autant la charge.${niveaux === null ? '' : ' Elle ne simule pas non plus les niveaux : une notion y revient comme une définition, sans la limite de trois semaines entre deux niveaux, ce qui sous-estime la charge.'}`)}
 ${li(`<strong>La ligne FSRS est une hypothèse.</strong> Elle suppose que chaque révision réussit à la rétention visée du cours (${pourcent(memoire?.retention ?? 0.9)}), ce qu’aucune mesure ne vérifie. À côté, la réussite réellement observée à l’échéance, sur les lignes affichées, est ${observeeALEcheance.reponses === 0 ? 'inconnue (aucune révision à l’échéance affichée)' : `de ${pourcent(partDeJustes(observeeALEcheance) ?? 0)}${personne ? ` sur ${nombre(observeeALEcheance.reponses)} réponses` : ''}`}.`)}
 ${li(`<strong>Les limites.</strong> ${jourDuJournal === null ? 'Aucun jour n’est détaillé. ' : `${jourDuJournal === 1 ? 'Un seul jour est détaillé' : `Les jours détaillés couvrent ${nombre(jourDuJournal)} jours`} : une courte durée dit peu de l’oubli à long terme. `}Les taux mêlent les modes d’avant, dont les réponses sans mode. Le cours grandira : la projection ne compte que les éléments d’aujourd’hui (${nombre(elements)}).`)}
 ${li(`<strong>Les minutes</strong> viennent de l’écart médian entre deux réponses qui se suivent à moins de deux minutes${personne ? '' : ', celui de la personne médiane (la valeur de l’une des personnes actives, sans dire laquelle) ; les minutes par jour sont la charge moyenne multipliée par cet écart'}${ecartMedian === null ? ' (non communiqué : durée inconnue)' : ` (${nombre(ecartMedian)} secondes)`}.`)}

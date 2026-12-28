@@ -61,3 +61,35 @@ it('le_rejeu_du_cours_met_le_chapitre_en_fsrs_d_abord', () => {
   );
   expect(rejeu.ordonnanceur(journal)).toEqual(ordonnanceurDuCours(cours)(journal));
 });
+
+it('les_questions_du_cours_donnent_leurs_crans_aux_deux_algorithmes', () => {
+  const servi = coursServiDeTest();
+  const cours = (memoire?: unknown) =>
+    preparerCours({
+      ...servi,
+      ...(memoire === undefined ? {} : { memoire }),
+      modules: servi.modules.map((module) =>
+        module.type === 'cartes'
+          ? {
+              ...module,
+              cartes: module.cartes.map((carte) => ({
+                ...carte,
+                questions: [
+                  { id: `q-${carte.id}`, niveau: 'discerner', question: 'Fall?', reponse: 'Ja' },
+                ],
+              })),
+            }
+          : module,
+      ),
+    });
+  for (const prepare of [cours(), cours({ algorithme: 'fsrs', retention: 0.9 })]) {
+    const unite = prepare.unites[0]?.id ?? '';
+    const journal = [
+      reponseDeTest(1, unite, true, '2026-03-02'),
+      reponseDeTest(2, `${unite}:inverse`, true, '2026-03-02'),
+    ];
+    const etats = ordonnanceurDuCours(prepare)(journal);
+    expect(etats.get(unite)?.notion?.niveau).toBe('retenir');
+    expect(etats.get(`${unite}:inverse`)).not.toHaveProperty('notion');
+  }
+});

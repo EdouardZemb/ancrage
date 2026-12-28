@@ -1,4 +1,5 @@
 import type { UniteDeCarte } from '../cartes/unites.js';
+import type { QuestionDeCarte } from '../contenu/modele.js';
 import { type EtatUnite, etatDe } from '../progression/etat.js';
 
 /*
@@ -16,6 +17,8 @@ export const CRANS = 2;
 /** Une carte manquée où l'on s'arrête, et les notions qu'il reste à y proposer. */
 export interface Halte {
   unite: UniteDeCarte;
+  /** La question d'un niveau haut qui a été manquée (N3-D12) ; absente pour une définition. */
+  haute?: QuestionDeCarte;
   notions: readonly UniteDeCarte[];
 }
 
@@ -53,16 +56,24 @@ export function notionsSupposees(
     .slice(0, NOTIONS_PAR_HALTE);
 }
 
-/** La descente d'une carte manquée ; `null` si rien n'est à proposer : la séance continue (N2-D3). */
+/**
+ * La descente d'une carte manquée ; `null` si rien n'est à proposer : la séance continue (N2-D3).
+ * Manquée à un niveau haut, elle propose les notions de sa question, à défaut les siennes (N3-D12).
+ */
 export function ouvrirLaDescente(
   depart: UniteDeCarte,
   unites: readonly UniteDeCarte[],
   etats: ReadonlyMap<string, EtatUnite>,
   exclues: ReadonlySet<string>,
+  haute?: QuestionDeCarte,
 ): Descente | null {
-  const notions = notionsSupposees(depart, unites, etats, exclues);
+  const de = (emploie: string[] | undefined) =>
+    notionsSupposees({ ...depart, emploie }, unites, etats, exclues);
+  const deLaQuestion = de(haute?.emploie);
+  const notions = deLaQuestion.length > 0 ? deLaQuestion : de(depart.emploie);
   if (notions.length === 0) return null;
-  return { haltes: [{ unite: depart, notions }], question: null, repondues: [] };
+  const halte = { unite: depart, notions, ...(haute === undefined ? {} : { haute }) };
+  return { haltes: [halte], question: null, repondues: [] };
 }
 
 /** Pose une notion de la halte. */
@@ -85,9 +96,9 @@ export function apresLaNotion(
   const { question } = descente;
   if (question === null) return descente;
   const repondues = [...descente.repondues, question.id];
-  const haltes = descente.haltes.map(({ unite, notions }) => ({
-    unite,
-    notions: notions.filter(({ id }) => id !== question.id),
+  const haltes: Halte[] = descente.haltes.map((halte) => ({
+    ...halte,
+    notions: halte.notions.filter(({ id }) => id !== question.id),
   }));
   if (!juste && haltes.length < CRANS) {
     const vues = new Set([...exclues, ...repondues, ...haltes.map(({ unite }) => unite.carte)]);

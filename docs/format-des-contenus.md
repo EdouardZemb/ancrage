@@ -710,8 +710,9 @@ posée après la `v0.26.0`** : les schémas sont stricts, et l'image précédent
 
 Une carte vérifie qu'on retient une définition. La clé facultative `questions` lui en donne d'autres, une
 fois la définition solide (lot N3, ADR-0020) : `discerner` (trancher un cas), `expliquer` (dire pourquoi),
-`transferer` (s'en servir dans une situation neuve). La carte garde une seule échéance. Cette version
-contrôle la clé et ne la montre pas.
+`transferer` (s'en servir dans une situation neuve). La carte garde une seule échéance : « Heute »
+pose la question du niveau atteint à la place de la définition, un niveau par rendez-vous réussi. Les cartes à
+feuilleter, le quiz et l'examen ne demandent que la définition.
 
 - `questions` est une liste non vide, sur n'importe quelle carte. Chaque question a un `id`, tiré et
   verrouillé comme celui d'une carte, un `niveau` et une `question`.
@@ -727,8 +728,7 @@ contrôle la clé et ne la montre pas.
 - Écrire d'un coup les questions d'une notion : un niveau ajouté plus tard, sous un niveau déjà réussi, se
   redemande. Une question ajoutée à une notion sue depuis longtemps avance son prochain rendez-vous.
 
-**Un cours monté ne reçoit `questions` qu'à partir de la version qui suit la première étiquette qui porte
-le calcul du niveau** : les schémas sont stricts, et l'image précédente la refuserait (invariant 8). Le
+**Un cours monté ne reçoit `questions` qu'à partir de la version qui suit la `v0.33.0`** : les schémas sont stricts, et l'image précédente la refuserait (invariant 8). Le
 cours d'exemple, qui est dans l'image, l'écrit.
 
 ### Dérogation de diffusion

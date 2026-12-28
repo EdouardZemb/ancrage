@@ -12,6 +12,7 @@ import { jugerLaCarte, plier } from '../../../domaine/cartes/saisie.js';
 import { aideDeLUnite, type UniteDeCarte } from '../../../domaine/cartes/unites.js';
 import type { ModeDeReponse } from '../../../domaine/journal/evenement.js';
 import { etatDe } from '../../../domaine/progression/etat.js';
+import type { Cran } from '../../../domaine/progression/niveaux.js';
 import { useBlocDeQuestion } from '../bloc-de-question.js';
 import { useTouches } from '../clavier.js';
 import {
@@ -29,10 +30,14 @@ import { montrerLAide } from './montrer-l-aide.js';
 import { Signaler } from './Signaler.js';
 import { Annonce, Repere } from './Verdict.js';
 
-/** L'état d'une carte posée : retournée ou non, et le jugement de la saisie, avec ce qui fut tapé. */
+/**
+ * L'état d'une carte posée : retournée ou non, le jugement de la saisie, avec ce qui fut tapé, et les
+ * points cochés d'une question d'un niveau haut (N3-D11).
+ */
 export interface EtatDeCarte {
   retournee: boolean;
   verdict: { juste: boolean; presque: boolean; frappe?: boolean; donnee: string } | null;
+  coches?: readonly number[];
 }
 
 /** L'état d'une carte qu'on vient de poser. */
@@ -58,8 +63,14 @@ export function QuestionCarte(props: {
    * retournée, et avec le verdict d'une saisie fausse, ou juste pour un rebelle (M9).
    */
   rebelle?: boolean;
+  /** Le niveau de la question, dit à la place du sens, pour une notion qui en a plusieurs (N3-D10). */
+  niveau?: Cran;
+  /** L'élément que vise un signalement, quand ce n'est pas la carte : la question d'un niveau haut. */
+  signalee?: string;
+  /** La ligne des touches, quand les siennes ne jugent pas. */
+  touches?: string;
 }) {
-  const { unite, saisie, etat, onEtat, onReponse, rebelle } = props;
+  const { unite, saisie, etat, onEtat, onReponse, rebelle, niveau } = props;
   const { cours, t, etats } = useCours();
   useQuestionPosee();
   const idQuestion = useId();
@@ -191,7 +202,7 @@ export function QuestionCarte(props: {
           onClick={retourner}
         >
           <div class="enveloppe" id={idQuestion}>
-            <Enonce unite={unite} avecChapitre />
+            <Enonce unite={unite} avecChapitre niveau={niveau} />
           </div>
           {etat.retournee ? (
             <span class="back">{unite.reponse}</span>
@@ -218,8 +229,8 @@ export function QuestionCarte(props: {
           </div>
         </BarreDeReponse>
       )}
-      {etat.retournee && <Signaler element={unite.carte} />}
-      <p class="kbd">{t.cartes_touches}</p>
+      {etat.retournee && <Signaler element={props.signalee ?? unite.carte} />}
+      <p class="kbd">{props.touches ?? t.cartes_touches}</p>
     </>
   );
 }

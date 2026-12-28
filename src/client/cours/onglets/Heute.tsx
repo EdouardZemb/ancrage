@@ -243,12 +243,18 @@ const SANS_HORIZON: SuiviDeLHorizon = { posee: null, reponses: 0, montrees: [] }
 /**
  * Un verdict est affiché sur la question de tête (M12-D3, M12-D5) : la tête est jugée et attend sa
  * suite, ou c'est une carte à saisir vérifiée, dont la réponse n'est rangée qu'à « Weiter ». Une réponse
- * montrée en points attend la sienne de même (N3-D11).
+ * montrée en points attend la sienne de même (N3-D11). Une explication ouverte, ou lue sous une carte
+ * pas encore jugée, retient la carte aussi : on y revient (N5-D11).
  */
 export function verdictAffiche(etat: Pick<EtatDeHeute, 'question' | 'repondue'>): boolean {
   const { question, repondue } = etat;
   if (repondue !== null) return true;
-  return question?.genre === 'carte' && (question.etat.verdict !== null || pointsMontres(question));
+  return (
+    question?.genre === 'carte' &&
+    (question.etat.verdict !== null ||
+      question.etat.mecanisme !== undefined ||
+      pointsMontres(question))
+  );
 }
 
 /**
@@ -1033,6 +1039,11 @@ export function Heute() {
       ) : null
     ) : null;
 
+  // Une explication ouverte est seule sous la ligne du jour (N5-D10) : le reste se tait, sans quitter sa
+  // place, et la question n'est pas remontée.
+  const lit = question.genre === 'carte' && question.etat.mecanisme === 'ouvert';
+  const lienDEcoute = !lit && versLEcoute;
+
   return (
     <section>
       {/* L'accueil, avant la toute première réponse (M13-D6) : le journal le dit, rien n'est gardé. */}
@@ -1043,7 +1054,7 @@ export function Heute() {
             ` ${formater(t.heute_willkommen_plan, { plan: t.onglet_planning })}`}
         </p>
       )}
-      {offre}
+      {!lit && offre}
       {avantLePremierGeste && annonce}
       {courte && avantLePremierGeste && (
         <p>
@@ -1065,11 +1076,11 @@ export function Heute() {
       {rattrapageEnTete && <EffortDuCours jours={jours} reste={reste} prevues={duJour} />}
       <div class="controls">
         {ligneDuJour}
-        {compteARebours}
-        {versLEcoute}
+        {!lit && compteARebours}
+        {lienDEcoute}
       </div>
       {avance}
-      {aRafraichir > 0 && etapeDeRevision !== undefined && (
+      {!lit && aRafraichir > 0 && etapeDeRevision !== undefined && (
         <p class="muted">{formater(t.heute_revision, { etape: etapeDeRevision })}</p>
       )}
       {tete.genre === 'carte' && question.genre === 'carte' && haute !== undefined && (
@@ -1163,7 +1174,7 @@ export function Heute() {
           qcm={tete.element.genre === 'qcm' ? tete.element.question : undefined}
         />
       )}
-      {(seance.faites > 0 || verdictAffiche(etat)) && (
+      {(seance.faites > 0 || verdictAffiche(etat)) && !lit && (
         <p class="muted">
           <button type="button" class="linkbtn" onClick={arreter}>
             {t.heute_arreter}

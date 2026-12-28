@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { absenceDeTest } from '../../domaine/evenements.fixture.js';
+import { absenceDeTest, annulationDeTest } from '../../domaine/evenements.fixture.js';
 import type { Evenement, EvenementDuJournal } from '../../domaine/journal/evenement.js';
 import {
   fermerLesBasesDeTest,
@@ -72,6 +72,20 @@ describe('journal local', () => {
     expect(await evenementsDuCours(base, ALICE, COURS_DE_TEST)).toEqual([reponse]);
     expect(await journalDuCours(base, ALICE, COURS_DE_TEST)).toEqual([recue, reponse, donnee]);
     expect(await fileDuCours(base, ALICE, COURS_DE_TEST)).toEqual([reponse, donnee]);
+  });
+
+  it('une_reponse_annulee_reste_au_journal_et_ne_se_lit_plus_avec_les_reponses', async () => {
+    const base = await ouvrirBaseDeTest();
+    const annulee = reponseDeTest(COURS_DE_TEST, 1);
+    const gardee = reponseDeTest(COURS_DE_TEST, 2);
+    const annulation = annulationDeTest(3, annulee, '2026-10-17T09:00:00.000+02:00');
+
+    await ajouterEvenements(base, ALICE, [annulee, gardee]);
+    await ajouterEvenements(base, ALICE, [annulation]);
+
+    expect(await evenementsDuCours(base, ALICE, COURS_DE_TEST)).toEqual([gardee]);
+    expect(await journalDuCours(base, ALICE, COURS_DE_TEST)).toEqual([annulee, gardee, annulation]);
+    expect(await fileDuCours(base, ALICE, COURS_DE_TEST)).toEqual([annulee, gardee, annulation]);
   });
 
   it('evenement_invalide_refuse_sans_rien_ecrire', async () => {

@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 import type { ReglagesLeitner } from '../contenu/modele.js';
 import {
+  annulationDeTest,
   anticipeeDeTest,
   examenRemisDeTest,
   pretestDeTest,
@@ -459,4 +460,90 @@ it('une_reponse_a_une_unite_deja_vue_ne_refait_pas_l_ordre_des_cles', () => {
   expect(parts).toEqual([]);
   apresNouveaux(tenu, [reponseDeTest(13, 'a3', true, '2026-03-07T12:00:00.000+01:00')]);
   expect(new Set(parts)).toEqual(new Set(['a1', 'a2', 'a3', 'b1']));
+});
+
+const TARD = '2026-03-09T12:00:00.000+01:00';
+
+it('une_annulation_retire_sa_reponse_et_ne_rejoue_que_son_unite', () => {
+  const reste = JOURNAL.filter(({ id }) => id !== JOURNAL[2].id);
+  for (const rejeu of TROIS) {
+    const avant = etatTenu(JOURNAL, rejeu);
+    const { tenu, recalculees } = apresNouveaux(avant, [annulationDeTest(9, JOURNAL[2], TARD)]);
+    expect(recalculees).toEqual(new Set(['a1']));
+    expect(ids(tenu.journal)).toEqual(ids(reste));
+    expect(tenu.ids).toEqual(new Set(ids(reste)));
+    expect(tenu.annulees).toEqual(new Set([JOURNAL[2].id]));
+    expect(estUnJournalRange(tenu.journal)).toBe(true);
+    egaleLeRejeuComplet(tenu, rejeu, reste);
+    // La copie d'avant ne change pas.
+    expect(ids(avant.journal)).toEqual(ids(JOURNAL));
+    expect(avant.annulees.size).toBe(0);
+    expect(tenu.etats.get('b1')).toBe(avant.etats.get('b1'));
+  }
+});
+
+it('annuler_la_seule_reponse_d_une_unite_la_rend_neuve', () => {
+  const { tenu, recalculees } = apresNouveaux(etatTenu(JOURNAL, FSRS), [
+    annulationDeTest(9, JOURNAL[1], TARD),
+  ]);
+  expect(recalculees).toEqual(new Set(['b1']));
+  for (const carte of [tenu.etats, tenu.fautes, tenu.parUnite]) expect(carte.has('b1')).toBe(false);
+  egaleLeRejeuComplet(
+    tenu,
+    FSRS,
+    JOURNAL.filter((e) => e.unite !== 'b1'),
+  );
+});
+
+it('annuler_la_premiere_reponse_d_une_unite_refait_l_ordre', () => {
+  const { tenu } = apresNouveaux(etatTenu(JOURNAL, LEITNER_SEUL), [
+    annulationDeTest(9, JOURNAL[0], TARD),
+  ]);
+  expect(cles(tenu.etats)).toEqual(['b1', 'a1', 'a2']);
+  egaleLeRejeuComplet(tenu, LEITNER_SEUL, JOURNAL.slice(1));
+});
+
+it('une_annulation_vaut_avant_sa_reponse_et_dans_le_meme_lot', () => {
+  const annulation = annulationDeTest(9, JOURNAL[3], TARD);
+  const trois = JOURNAL.slice(0, 3);
+  const avant = apresNouveaux(etatTenu(trois, FSRS), [annulation]);
+  expect(avant.recalculees.size).toBe(0);
+  expect(avant.tenu.annulees).toEqual(new Set([JOURNAL[3].id]));
+  const arrivee = apresNouveaux(avant.tenu, [JOURNAL[3]]);
+  expect(arrivee.tenu).toBe(avant.tenu);
+  egaleLeRejeuComplet(arrivee.tenu, FSRS, trois);
+
+  const ensemble = apresNouveaux(etatTenu(trois, FSRS), [JOURNAL[3], annulation]);
+  expect(ensemble.recalculees.size).toBe(0);
+  egaleLeRejeuComplet(ensemble.tenu, FSRS, trois);
+});
+
+it('une_synchronisation_qui_relit_l_annulee_et_son_annulation_ne_refait_rien', () => {
+  const annulation = annulationDeTest(9, JOURNAL[2], TARD);
+  const { tenu } = apresNouveaux(etatTenu(JOURNAL, FSRS), [annulation]);
+  const relu = apresNouveaux(tenu, [...JOURNAL, annulation]);
+  expect(relu.tenu).toBe(tenu);
+  expect(relu.recalculees.size).toBe(0);
+});
+
+it('l_annulation_d_un_pretest_ne_rejoue_rien', () => {
+  const pretest = pretestDeTest(8, 'a1', false, '2026-03-01T12:00:00.000+01:00');
+  const { tenu, recalculees } = apresNouveaux(etatTenu([pretest, ...JOURNAL], FSRS), [
+    annulationDeTest(9, pretest, TARD),
+  ]);
+  expect(recalculees.size).toBe(0);
+  expect(ids(tenu.journal)).toEqual(ids(JOURNAL));
+  egaleLeRejeuComplet(tenu, FSRS, JOURNAL);
+});
+
+it('les_annulees_suivent_le_lancement_et_le_changement_de_rejeu', () => {
+  const annulation = annulationDeTest(9, JOURNAL[2], TARD);
+  const lance = etatTenu([...JOURNAL, annulation], LEITNER_SEUL);
+  expect(lance.annulees).toEqual(new Set([JOURNAL[2].id]));
+  const refait = pourLeRejeu(lance, FSRS);
+  expect(refait.annulees).toEqual(lance.annulees);
+  const reste = JOURNAL.filter(({ id }) => id !== JOURNAL[2].id);
+  egaleLeRejeuComplet(refait, FSRS, reste);
+  // Une réponse déjà annulée, relue par le lancement suivant, ne revient pas.
+  egaleLeRejeuComplet(etatTenu(JOURNAL, FSRS, refait.annulees), FSRS, reste);
 });

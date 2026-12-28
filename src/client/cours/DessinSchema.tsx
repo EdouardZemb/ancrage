@@ -7,13 +7,14 @@
  * le focalise et l'on presse Entrée ou Espace. L'image est alors un groupe nommé et non une image,
  * qui rendrait ses enfants présentationnels pour la technologie d'assistance.
  *
- * C'est le seul HTML brut que le client insère. Le dessin vient du contenu : à son chargement,
+ * C'est le seul HTML brut que le client insère, avec le dessin d'une explication (`DessinSeul`, N5-D4). Le dessin vient du contenu : à son chargement,
  * le serveur refuse tout ce qui pourrait y exécuter du code ou charger une ressource hors du dessin
  * (R37). La règle, ce qui est admis et ce qui est refusé, est `defautsDuDessin`
  * (`src/domaine/contenu/dessin.ts`). Et la politique de sécurité du contenu du serveur interdit de
  * toute façon tout script en ligne. Comme tout le contenu d'un cours, le dessin ne sort que par
  * l'API, après contrôle des droits (invariant 3).
  */
+import type { Dessin } from '../../domaine/contenu/modele.js';
 import type { ModuleServiDe } from '../../domaine/cours/prepare.js';
 import { useCours } from './contexte-cours.js';
 import { formater } from './textes-cours.js';
@@ -24,6 +25,16 @@ import { formater } from './textes-cours.js';
  * rend à 12 px (U2-D23).
  */
 export const RAYON_D_UN_REPERE = 11;
+
+/** Un dessin sans repères, nommé pour un lecteur d'écran. */
+export function DessinSeul(props: { dessin: Dessin; nom: string }) {
+  const { dessin, nom } = props;
+  return (
+    <svg class="sv" viewBox={dessin.viewbox} role="img" aria-label={nom}>
+      <g dangerouslySetInnerHTML={{ __html: dessin.dessin }} />
+    </svg>
+  );
+}
 
 export function DessinSchema(props: {
   schema: ModuleServiDe<'schema'>;

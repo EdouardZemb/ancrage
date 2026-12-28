@@ -224,6 +224,45 @@ function avertissementsDeLien(
     }));
 }
 
+/** À partir de ce nombre de cartes qui l'emploient, une notion mérite son explication (N5-D6). */
+const EMPLOIS_D_UNE_NOTION_PIVOT = 5;
+
+/** Combien de cartes emploient chacune ; une carte que rien n'emploie n'y est pas. */
+function compterLesEmplois(cartes: readonly Carte[]): Map<string, number> {
+  const comptes = new Map<string, number>();
+  for (const { emploie } of cartes) {
+    for (const id of emploie ?? []) comptes.set(id, (comptes.get(id) ?? 0) + 1);
+  }
+  return comptes;
+}
+
+/**
+ * Les explications dont rien ne part en révision, et les notions très employées qui n'en ont pas
+ * (N5-D6). Un cours sans explication n'en reçoit aucun.
+ */
+function avertissementsDExplication(situees: readonly CarteSituee[]): ErreurContenu[] {
+  if (situees.every(({ carte }) => carte.explication === undefined)) return [];
+  const emplois = compterLesEmplois(situees.map(({ carte }) => carte));
+  return situees.flatMap(({ carte, fichier, rang }) => {
+    const { explication, questions } = carte;
+    const avertir = (lieu: string, message: string) => [
+      { fichier, lieu: `cartes[${rang}]${lieu}`, message },
+    ];
+    if (explication !== undefined) {
+      return explication.retenir === undefined && questions === undefined
+        ? avertir(
+            '.explication',
+            'Rien de cette explication ne part en révision : ni retenir, ni question sur sa carte.',
+          )
+        : [];
+    }
+    const par = emplois.get(carte.id) ?? 0;
+    return par >= EMPLOIS_D_UNE_NOTION_PIVOT
+      ? avertir('', `${par} cartes emploient cette notion, qui n'a pas d'explication.`)
+      : [];
+  });
+}
+
 /**
  * Ce que l'auteur d'un cours sans erreur gagne à relire (N1-D4, N1-D5). Le second contrôle ne joue
  * que si le cours déclare son `public` : c'est dire qu'il suit la règle de fermeture.
@@ -235,6 +274,7 @@ export function avertissementsDeNotions(
   return [
     ...avertissementsDOrdre(cartes),
     ...(cours.public === undefined ? [] : avertissementsDeLien(cartes, cours.acquis)),
+    ...avertissementsDExplication(cartes),
   ];
 }
 
@@ -253,10 +293,7 @@ export interface RapportDeNotions {
 export function rapportDeNotions(modules: readonly Module[]): RapportDeNotions {
   const cartes = cartesSituees(modules).map(({ carte }) => carte);
   const parId = new Map(cartes.map((carte) => [carte.id, carte]));
-  const comptes = new Map<string, number>();
-  for (const { emploie } of cartes) {
-    for (const id of emploie ?? []) comptes.set(id, (comptes.get(id) ?? 0) + 1);
-  }
+  const comptes = compterLesEmplois(cartes);
 
   const chaines = new Map<string, Carte[]>();
   const chaineDepuis = (carte: Carte): Carte[] => {

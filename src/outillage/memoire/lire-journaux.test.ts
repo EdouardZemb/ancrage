@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { expect, test } from 'vitest';
-import { absenceDeTest } from '../../domaine/evenements.fixture.js';
+import { absenceDeTest, annulationDeTest } from '../../domaine/evenements.fixture.js';
 import { ouvrirBase } from '../../serveur/base/base.js';
 import { creerDepotJournal } from '../../serveur/journal/depot-journal.js';
 import {
@@ -72,7 +72,7 @@ test('un_examen_et_une_absence_sont_ecartes_et_les_autres_cours_ne_sont_pas_lus'
   ouverte.sqlite.pragma('journal_mode = DELETE');
   ouverte.sqlite.close();
 
-  expect(lireJournalDe(base(), COURS_DE_TEST, 'personne-inventee-1')).toHaveLength(3);
+  expect(lireJournalDe(base(), COURS_DE_TEST, 'personne-inventee-1').journal).toHaveLength(3);
   const { journaux } = lireJournaux(base(), COURS_DE_TEST);
   expect(journaux).toHaveLength(1);
   expect(journaux[0]).toHaveLength(3);
@@ -134,15 +134,43 @@ test('le_journal_d_une_personne_se_lit_seul_par_son_identifiant_opaque', () => {
   const a = journalSimule({ unites: 3, passages: 4, graine: 11 });
   const b = journalSimule({ unites: 2, passages: 5, graine: 12 });
   const personnes = ecrireJournal(base(), [a, b]);
-  const journal = lireJournalDe(base(), COURS_DE_TEST, personnes[1]?.id ?? '');
+  const { journal, annulees } = lireJournalDe(base(), COURS_DE_TEST, personnes[1]?.id ?? '');
   expect(journal.map((e) => e.id)).toEqual(b.map((e) => e.id));
+  expect(annulees).toEqual([]);
   attendreSansRienQuiNomme(journal, personnes);
 });
 
 test('un_identifiant_inconnu_ou_un_autre_cours_donne_un_journal_vide', () => {
   const personnes = ecrireJournal(base(), [journalSimule({ unites: 2, passages: 3, graine: 13 })]);
-  expect(lireJournalDe(base(), COURS_DE_TEST, 'personne-inconnue')).toEqual([]);
-  expect(lireJournalDe(base(), 'z9999999', personnes[0]?.id ?? '')).toEqual([]);
+  expect(lireJournalDe(base(), COURS_DE_TEST, 'personne-inconnue').journal).toEqual([]);
+  expect(lireJournalDe(base(), 'z9999999', personnes[0]?.id ?? '').journal).toEqual([]);
+});
+
+test('les_reponses_annulees_sortent_a_part_au_rang_de_leur_journal', () => {
+  const plusTard = '2026-03-01T09:00:00.000+00:00';
+  const a = journalSimule({ unites: 2, passages: 3, graine: 14 });
+  const b = journalSimule({ unites: 1, passages: 2, graine: 15 });
+  const seule = reponseInventee(Date.UTC(2026, 0, 2), 900, 'm0000001', true);
+  const [annulee, ...gardees] = a;
+  if (annulee === undefined) throw new Error('un journal vide');
+  const personnes = ecrireJournal(base(), [
+    // Annulée deux fois, par deux appareils : elle ne sort qu'une fois.
+    [...a, annulationDeTest(60, annulee, plusTard), annulationDeTest(61, annulee, plusTard)],
+    [seule, annulationDeTest(62, seule, plusTard)],
+    b,
+  ]);
+
+  const { journaux, annulees } = lireJournaux(base(), COURS_DE_TEST);
+
+  const ids = (listes: readonly (readonly { id: string }[])[]) =>
+    listes.map((liste) => liste.map((e) => e.id));
+  // La personne dont la seule réponse est annulée n'a pas de journal.
+  expect(ids(journaux)).toEqual(ids([gardees, b]));
+  expect(ids(annulees)).toEqual([[annulee.id], []]);
+  attendreSansRienQuiNomme([journaux, annulees], personnes);
+  const sienne = lireJournalDe(base(), COURS_DE_TEST, personnes[1]?.id ?? '');
+  expect(sienne.journal).toEqual([]);
+  expect(ids([sienne.annulees])).toEqual([[seule.id]]);
 });
 
 test('une_copie_brute_d_une_base_en_wal_est_refusee_sans_rien_creer_a_cote', () => {

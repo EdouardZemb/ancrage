@@ -142,6 +142,63 @@ const questionDeCarte = z.discriminatedUnion(
   },
 );
 
+const COLONNES = { error: 'Attendu de 2 à 5 colonnes.' };
+const LIGNES = { error: 'Attendu de 1 à 10 lignes.' };
+
+/** Un petit tableau (N5-D3) : il se lit sur un téléphone. */
+const tableau = z
+  .strictObject({
+    colonnes: z.array(texteDeCarte).min(2, COLONNES).max(5, COLONNES),
+    lignes: z.array(z.array(texteDeCarte)).min(1, LIGNES).max(10, LIGNES),
+  })
+  .superRefine(({ colonnes, lignes }, ctx) => {
+    lignes.forEach((ligne, rang) => {
+      if (ligne.length === colonnes.length) return;
+      ctx.addIssue({
+        code: 'custom',
+        path: ['lignes', rang],
+        message: `Attendu ${colonnes.length} cases, une par colonne.`,
+      });
+    });
+  });
+
+/** Une étape d'une explication (N5-D1) ; la formule se lit dans l'analyse, avec ses signes. */
+const etapeDExplication = z
+  .strictObject({
+    titre: texteDeCarte.optional(),
+    texte: texteDeCarte,
+    formule: texteDeCarte.optional(),
+    symboles: z
+      .array(z.strictObject({ signe: texteDeCarte, nom: texteDeCarte }))
+      .min(1, { error: 'La liste est vide.' })
+      .optional(),
+    calcul: z.array(texteDeCarte).min(1, { error: 'La liste est vide.' }).optional(),
+    tableau: tableau.optional(),
+    dessin: z.string().optional(),
+  })
+  .superRefine(({ titre, symboles, formule, dessin }, ctx) => {
+    if (symboles !== undefined && formule === undefined) {
+      ctx.addIssue({ code: 'custom', path: ['symboles'], message: 'symboles demande formule.' });
+    }
+    if (dessin !== undefined && titre === undefined) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['dessin'],
+        message: "Un dessin demande un titre : c'est son nom pour un lecteur d'écran.",
+      });
+    }
+  });
+
+const etage = z.array(etapeDExplication).min(1, { error: 'La liste est vide.' });
+
+/** Le mécanisme derrière une notion (lot N5) : l'idée, puis la formule et la théorie s'il y en a. */
+const explicationDeCarte = z.strictObject({
+  idee: etage,
+  formule: etage.optional(),
+  theorie: etage.optional(),
+  retenir: liens.optional(),
+});
+
 const carte = z
   .strictObject({
     id: identifiant,
@@ -157,6 +214,7 @@ const carte = z
     distracteurs: distracteursDeCarte.optional(),
     emploie: liens.optional(),
     questions: z.array(questionDeCarte).min(1, { error: 'La liste est vide.' }).optional(),
+    explication: explicationDeCarte.optional(),
     ...etatFacultatif,
   })
   .superRefine(controlerStatut);
@@ -825,6 +883,7 @@ export const schemaDeCours = z.strictObject({
 });
 
 export type CoursEcrit = z.infer<typeof schemaDeCours>;
+export type ExplicationEcrite = z.infer<typeof explicationDeCarte>;
 export type ModuleEcrit = z.infer<typeof schemaDeModule>;
 
 const ATTENDUS: Record<string, string> = {

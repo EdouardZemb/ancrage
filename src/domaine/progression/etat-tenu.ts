@@ -1,10 +1,15 @@
 import {
   comparerPositions,
   type Evenement,
+  type EvenementDuJournal,
+  estAnnulee,
   horsDesRevisions,
   type PositionDansLeJournal,
   placerDansLeJournal,
+  progressionDe,
   rangerLeJournal,
+  reponsesAnnulees,
+  retirerDuJournal,
 } from '../journal/evenement.js';
 import type { EtatUnite } from './etat.js';
 import type { Rejeu } from './ordonnanceur.js';
@@ -14,9 +19,9 @@ import { type EtatDeRebelle, fautesDuJournal } from './rebelles.js';
  * La copie tenue de ce que le journal donne (M11, ADR-0004, invariant 5) : le journal rangé, les
  * réponses de chaque unité, leur état et leurs fautes. Ce n'est qu'un cache dérivé, refait en
  * entier par `etatTenu` (au lancement, au changement de cours, de personne ou de réglages) et mis à
- * jour unité par unité par `apresNouveaux`. Elle égale toujours le rejeu complet du même journal,
- * l'ordre des clés compris ; rien n'y est qui ne se recalcule. Aucune fonction ne modifie la copie
- * qu'elle reçoit.
+ * jour unité par unité par `apresNouveaux`. Elle égale toujours le rejeu complet du même journal, sans
+ * ses réponses annulées, l'ordre des clés compris ; rien n'y est qui ne se recalcule. Aucune fonction
+ * ne modifie la copie qu'elle reçoit.
  */
 
 export interface EtatTenu {
@@ -26,6 +31,8 @@ export interface EtatTenu {
   readonly journal: readonly Evenement[];
   /** Les `id` du journal. */
   readonly ids: ReadonlySet<string>;
+  /** Les `id` que nomme une annulation connue (ADR-0021), réponse arrivée ou non : hors du journal. */
+  readonly annulees: ReadonlySet<string>;
   /** Les réponses de chaque unité, hors pré-test, chaque liste un journal rangé ; ni examen, ni unité sans réponse. */
   readonly parUnite: ReadonlyMap<string, readonly Evenement[]>;
   /** Ce que rend `rejeu.ordonnanceur(journal)`. */
@@ -44,9 +51,26 @@ export interface ApresNouveaux {
 const estUneRevision = (evenement: Evenement): boolean =>
   evenement.type === 'reponse' && !horsDesRevisions(evenement);
 
-/** Le rejeu complet (M11-C2) : au lancement, au changement de cours, de personne ou de réglages. */
-export function etatTenu(evenements: readonly Evenement[], rejeu: Rejeu): EtatTenu {
-  const journal = rangerLeJournal(evenements);
+/** `annulees`, avec ce que nomment les annulations de `evenements` ; elle-même si rien n'est neuf. */
+function avecLesAnnulees(
+  annulees: ReadonlySet<string>,
+  evenements: readonly EvenementDuJournal[],
+): ReadonlySet<string> {
+  const toutes = new Set([...annulees, ...reponsesAnnulees(evenements)]);
+  return toutes.size === annulees.size ? annulees : toutes;
+}
+
+/**
+ * Le rejeu complet (M11-C2) : au lancement, au changement de cours, de personne ou de réglages.
+ * `connues` : les réponses déjà annulées, dont `evenements` ne porte pas l'annulation.
+ */
+export function etatTenu(
+  evenements: readonly EvenementDuJournal[],
+  rejeu: Rejeu,
+  connues: ReadonlySet<string> = new Set(),
+): EtatTenu {
+  const annulees = avecLesAnnulees(connues, evenements);
+  const journal = rangerLeJournal(progressionDe(evenements, annulees));
   const brutes = new Map<string, Evenement[]>();
   for (const evenement of journal) {
     if (!estUneRevision(evenement)) continue;
@@ -60,6 +84,7 @@ export function etatTenu(evenements: readonly Evenement[], rejeu: Rejeu): EtatTe
     rejeu,
     journal,
     ids: new Set(journal.map((evenement) => evenement.id)),
+    annulees,
     parUnite,
     etats: rejeu.ordonnanceur(journal),
     fautes: fautesDuJournal(journal),
@@ -86,19 +111,38 @@ function remettreEnOrdre<T>(
   return new Map(unites.map(({ unite }) => [unite, carte.get(unite) as T]));
 }
 
-/** La copie, augmentée de ce qui arrive : une réponse, un examen remis, ce qu'une synchronisation relit. */
-export function apresNouveaux(tenu: EtatTenu, nouveaux: readonly Evenement[]): ApresNouveaux {
+/**
+ * La copie, après ce qui arrive : une réponse, un examen remis, ce qu'une synchronisation relit, et
+ * une annulation, qui retire sa réponse. Une absence n'y change rien.
+ */
+export function apresNouveaux(
+  tenu: EtatTenu,
+  nouveaux: readonly EvenementDuJournal[],
+): ApresNouveaux {
+  const annulees = avecLesAnnulees(tenu.annulees, nouveaux);
+  const retires = tenu.journal.filter((evenement) => estAnnulee(evenement, annulees));
   const inconnus: Evenement[] = [];
   const ids = new Set(tenu.ids);
-  for (const evenement of nouveaux) {
+  for (const evenement of progressionDe(nouveaux, annulees)) {
     if (ids.has(evenement.id)) continue;
     ids.add(evenement.id);
     inconnus.push(evenement);
   }
-  if (inconnus.length === 0) return { tenu, recalculees: new Set() };
+  if (inconnus.length === 0 && retires.length === 0) {
+    return {
+      tenu: annulees === tenu.annulees ? tenu : { ...tenu, annulees },
+      recalculees: new Set(),
+    };
+  }
 
-  const journal = placerDansLeJournal(tenu.journal, inconnus);
+  const partis = new Set(retires.map((evenement) => evenement.id));
+  for (const id of partis) ids.delete(id);
+  const journal = placerDansLeJournal(retirerDuJournal(tenu.journal, partis), inconnus);
+  // Les unités à rejouer, avec ce que chacune reçoit : rien, si elle ne fait que perdre une réponse.
   const touchees = new Map<string, Evenement[]>();
+  for (const evenement of retires) {
+    if (estUneRevision(evenement)) touchees.set(evenement.unite, []);
+  }
   for (const evenement of inconnus) {
     if (!estUneRevision(evenement)) continue;
     const recues = touchees.get(evenement.unite);
@@ -106,7 +150,7 @@ export function apresNouveaux(tenu: EtatTenu, nouveaux: readonly Evenement[]): A
     else recues.push(evenement);
   }
   if (touchees.size === 0) {
-    return { tenu: { ...tenu, journal, ids }, recalculees: new Set() };
+    return { tenu: { ...tenu, journal, ids, annulees }, recalculees: new Set() };
   }
 
   const parUnite = new Map(tenu.parUnite);
@@ -115,7 +159,17 @@ export function apresNouveaux(tenu: EtatTenu, nouveaux: readonly Evenement[]): A
   let ordreChange = false;
   for (const [unite, recues] of touchees) {
     const avant = tenu.parUnite.get(unite);
-    const liste = placerDansLeJournal(avant ?? rangerLeJournal([]), recues);
+    const liste = placerDansLeJournal(
+      retirerDuJournal(avant ?? rangerLeJournal([]), partis),
+      recues,
+    );
+    if (liste.length === 0) {
+      // Sa seule réponse est annulée : l'unité redevient neuve.
+      parUnite.delete(unite);
+      etats.delete(unite);
+      fautes.delete(unite);
+      continue;
+    }
     parUnite.set(unite, liste);
     // Un contrat que l'outillage lit déjà : l'état d'une unité ne dépend que de ses réponses.
     etats.set(unite, tenu.rejeu.ordonnanceur(liste).get(unite) as EtatUnite);
@@ -124,12 +178,13 @@ export function apresNouveaux(tenu: EtatTenu, nouveaux: readonly Evenement[]): A
   }
   const recalculees = new Set(touchees.keys());
   if (!ordreChange)
-    return { tenu: { ...tenu, journal, ids, parUnite, etats, fautes }, recalculees };
+    return { tenu: { ...tenu, journal, ids, annulees, parUnite, etats, fautes }, recalculees };
   return {
     tenu: {
       ...tenu,
       journal,
       ids,
+      annulees,
       parUnite,
       etats: remettreEnOrdre(etats, parUnite, tenu.rejeu.part),
       // Stryker disable next-line ArrowFunction: équivalent, un rang `undefined` partout donne `NaN`, qui laisse la place au départage comme 0
@@ -141,5 +196,5 @@ export function apresNouveaux(tenu: EtatTenu, nouveaux: readonly Evenement[]): A
 
 /** La copie telle quelle si elle vient de ce rejeu ; sinon refaite en entier (M11-C8). */
 export function pourLeRejeu(tenu: EtatTenu, rejeu: Rejeu): EtatTenu {
-  return tenu.rejeu === rejeu ? tenu : etatTenu(tenu.journal, rejeu);
+  return tenu.rejeu === rejeu ? tenu : etatTenu(tenu.journal, rejeu, tenu.annulees);
 }

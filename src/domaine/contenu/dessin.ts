@@ -18,6 +18,59 @@ export function ecrireDessin(viewbox: string, interieur: string): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewbox}">\n${interieur}\n</svg>\n`;
 }
 
+/** Une balise entière : sa barre fermante, son nom, ses attributs, sa barre finale. */
+const BALISE_ENTIERE = /<(\/?)([a-z][^\s/>]*)((?:"[^"]*"|'[^']*'|[^"'<>])*?)(\/?)>/gi;
+
+/** Vrai si chaque balise ouverte se ferme, par `/>` ou par la balise de son nom, dans le bon ordre. */
+export function balisesFermees(interieur: string): boolean {
+  if (interieur.replace(BALISE_ENTIERE, '').includes('<')) return false;
+  const ouvertes: string[] = [];
+  for (const [, fermante, nom, , seule] of interieur.matchAll(BALISE_ENTIERE)) {
+    if (fermante !== '') {
+      if (ouvertes.pop() !== nom) return false;
+    } else if (seule === '') ouvertes.push(nom);
+  }
+  return ouvertes.length === 0;
+}
+
+const ECRITES: Readonly<Record<string, string>> = {
+  amp: '&',
+  lt: '<',
+  gt: '>',
+  quot: '"',
+  apos: "'",
+};
+
+/** Un texte de dessin tel qu'il s'affiche : ses références numériques et les cinq nommées, décodées. */
+function decoder(texte: string): string {
+  return texte.replace(
+    /&(?:#(\d+)|#x([0-9a-f]+)|(amp|lt|gt|quot|apos));/gi,
+    (_, decimal?: string, hexadecimal?: string, nom?: string) => {
+      if (nom !== undefined) return ECRITES[nom.toLowerCase()];
+      const code = decimal === undefined ? Number.parseInt(hexadecimal ?? '', 16) : Number(decimal);
+      return code <= CODE_MAX ? String.fromCodePoint(code) : '\ufffd';
+    },
+  );
+}
+
+/** Les mots écrits dans un dessin, entre ses balises : des textes du cours comme les autres (N5-D7). */
+export function textesDuDessin(interieur: string): string[] {
+  return interieur
+    .replace(BALISE_ENTIERE, '\0')
+    .split('\0')
+    .map((texte) => decoder(texte).trim())
+    .filter((texte) => texte !== '');
+}
+
+/** Les `id` d'un dessin, tels que l'analyseur HTML les lit : casse, guillemets et références compris. */
+export function idsDuDessin(interieur: string): string[] {
+  return [...interieur.matchAll(BALISE_ENTIERE)].flatMap(([, , , attributs]) =>
+    [...attributs.matchAll(/([^\s=/"']+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"']+))/g)]
+      .filter(([, nom]) => nom.toLowerCase() === 'id')
+      .map(([, , double, simple, nue]) => decoder(double ?? simple ?? nue)),
+  );
+}
+
 /** Un défaut d'un dessin : sa position dans l'intérieur (un indice de caractère), et son message. */
 export interface DefautDuDessin {
   position: number;

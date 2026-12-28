@@ -123,8 +123,8 @@ sans rien autour ce que le plan ne disait que de l'examen.
   dictionnaires. L'entrée 10 des nouveautés a deux lignes du lot : la liste des questions, puis
   l'examen et la fiche ouverts, en une seule ligne, l'entrée étant à ses douze lignes.
 - **U3-D12. Un écran qui change sous le doigt ne l'écoute pas d'abord.** Pendant 400 ms, comme la
-  barre de U2-D15, tout le cours et le retour aux cours sont sourds au doigt, par une marque de
-  `body` (`assourdirLeCours`) : quand un écran sans rien autour s'ouvre ou se quitte, quand une fiche
+  barre de U2-D15, toute la page est sourde au doigt, par une marque de `body`
+  (`assourdirLeCours`), le retour aux cours et le pied de page compris : quand un écran sans rien autour s'ouvre ou se quitte, quand une fiche
   passe à une autre étape ou à un autre déroulé, quand un examen passe à une autre question ou à la
   liste des siennes, quand « Abgeben » demande confirmation. Le second de deux touchers ne donne pas une
   réponse, ne rend rien, n'ouvre pas une autre fiche et ne mène pas hors du cours. Le clavier et le
@@ -173,3 +173,7 @@ Au staging, sur un téléphone Android : un examen sans onglets, quitté par « 
 et repris ; la liste des questions avant de rendre ; une fiche sans onglets, son premier champ
 visible, ses étapes sous la tâche, quittée par « retour » et reprise ; deux touchers rapides sur la
 ligne d'une fiche et sur « ← ».
+
+Fait le 28/12/2026 sur un Android 15 émulé (Chrome 124, 360 px de large), avec le cours d'exemple : tout
+est conforme, sauf un second toucher sur « Zurück », qui pouvait ouvrir la notice par le pied de page.
+Corrigé : le pied de page est sourd lui aussi. Pas essayés : l'application installée, un vrai téléphone.

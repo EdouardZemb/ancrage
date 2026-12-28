@@ -1,8 +1,8 @@
 import { expect, it } from 'vitest';
 import type { ReglagesLeitner } from '../contenu/modele.js';
-import { reponseDeTest, reponseHauteDeTest } from '../evenements.fixture.js';
+import { annulationDeTest, reponseDeTest, reponseHauteDeTest } from '../evenements.fixture.js';
 import { entier, hasardDeterministe, melanger } from '../hasard.js';
-import { type Evenement, estPretest } from '../journal/evenement.js';
+import { type Evenement, type EvenementDuJournal, estPretest } from '../journal/evenement.js';
 import { jourDe } from '../journal/temps.js';
 import { journalDesRevisions, journalSansDoublon } from './etat.js';
 import { apresNouveaux, type EtatTenu, etatTenu } from './etat-tenu.js';
@@ -232,5 +232,40 @@ it('une_notion_qui_monte_egale_le_rejeu_complet_meme_quand_une_haute_arrive_en_r
     expect(niveaux, nom).toContain('discerner');
     // La faute du 12, connue après coup, ramène à la définition la notion que le 16 avait trouvée.
     expect(tenu.etats.get('t0')?.notion?.niveau, nom).toBe('retenir');
+  }
+});
+
+it('des_annulations_melees_a_l_arrivee_egalent_le_rejeu_complet_de_ce_qui_reste', () => {
+  for (const graine of GRAINES) {
+    const hasard = hasardDeterministe(graine);
+    const reponses = journalSansDoublon(journalTire(graine).flat()).filter(
+      (e) => e.type === 'reponse',
+    );
+    const annulees = melanger([...reponses], hasard).slice(0, Math.ceil(reponses.length / 3));
+    const annulations = annulees.map((e, n) => annulationDeTest(90_000 + n, e, e.repondu_a));
+    const reste = melanger<EvenementDuJournal>(
+      [...journalTire(graine).flat(), ...annulations],
+      hasard,
+    );
+    for (const [nom, rejeu] of REJEUX) {
+      let tenu = etatTenu([], rejeu);
+      const arrives: EvenementDuJournal[] = [];
+      for (let i = 0; i < reste.length; ) {
+        const lot = reste.slice(i, i + 1 + entier(5, hasard));
+        i += lot.length;
+        tenu = apresNouveaux(tenu, lot).tenu;
+        arrives.push(...lot);
+        const nommees = new Set(
+          arrives.flatMap((e) => (e.type === 'annulation' ? [e.resultat.reponse] : [])),
+        );
+        const comptent = arrives.filter(
+          (e): e is Evenement =>
+            (e.type === 'reponse' && !nommees.has(e.id)) || e.type === 'examen',
+        );
+        egaleLeRejeuComplet(tenu, rejeu, comptent, `graine ${graine}, ${nom}, après ${i}`);
+      }
+      expect(etatTenu(arrives, rejeu), `graine ${graine}, ${nom}`).toEqual(tenu);
+      expect(tenu.annulees.size).toBe(annulees.length);
+    }
   }
 });

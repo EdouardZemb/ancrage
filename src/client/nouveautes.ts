@@ -244,10 +244,12 @@ export const NOUVEAUTES: readonly Nouveaute[] = [
     comptesAvant: '2027-03-08',
     lignes: {
       de: [
+        'In manchen Kursen steht unter der Antwort einer Karte «So funktioniert es»: erst die Idee, dann oft die Formel und die Theorie. Die Suche öffnet es auch. Danach bist du wieder auf deiner Karte und antwortest wie immer.',
         'Ein Kurs kann jetzt eine Sprache lehren: Du übst ganze Sätze in beide Richtungen, und nach einem Fehler nennt dir die App das Wort, auf das es ankommt.',
         'In einem Sprachkurs kannst du dir auch die Karten anhören: Jede Seite wird in ihrer Sprache gesprochen.',
       ],
       fr: [
+        'Dans certains cours, sous la réponse d’une carte, « Comment ça marche ? » explique la notion : l’idée d’abord, puis souvent la formule et la théorie. La recherche l’ouvre aussi. Tu retrouves ensuite ta carte, et tu réponds comme d’habitude.',
         'Un cours peut maintenant enseigner une langue : tu travailles des phrases entières dans les deux sens et, après une faute, l’application te nomme le mot à revoir.',
         'Dans un cours de langue, tu peux aussi écouter tes cartes : chaque côté est dit dans sa langue.',
       ],

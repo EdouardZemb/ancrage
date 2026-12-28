@@ -31,7 +31,36 @@ export interface Carte extends Etat {
   emploie?: string[];
   /** Les questions des niveaux au-dessus de la définition (ADR-0020), dans l'ordre du fichier. */
   questions?: QuestionDeCarte[];
+  /** Le mécanisme derrière la notion (lot N5), ouvert au verso, à la demande. */
+  explication?: ExplicationDeCarte;
 }
+
+/** Un dessin sans repères : sa viewBox, et l'intérieur de son SVG. */
+export interface Dessin {
+  viewbox: string;
+  dessin: string;
+}
+
+/** Une étape d'un étage (N5-D1) : un texte, et ce qui l'appuie. */
+export interface EtapeDExplication {
+  titre?: string;
+  texte: string;
+  /** En texte ; chacun de ses signes est nommé dans `symboles` (N5-D2). */
+  formule?: string;
+  symboles?: { signe: string; nom: string }[];
+  /** Le calcul fait avec de vrais nombres, une ligne par pas. */
+  calcul?: string[];
+  tableau?: { colonnes: string[]; lignes: string[][] };
+  /** Son étape a un titre, qui le nomme (N5-D4). */
+  dessin?: Dessin;
+}
+
+export type EtageDExplication = 'idee' | 'formule' | 'theorie';
+
+/** Une à trois listes d'étapes, et les cartes nées de l'explication (N5-D5). */
+export type ExplicationDeCarte = { idee: EtapeDExplication[] } & Partial<
+  Record<Exclude<EtageDExplication, 'idee'>, EtapeDExplication[]>
+> & { retenir?: string[] };
 
 interface CommunDeQuestion {
   id: string;

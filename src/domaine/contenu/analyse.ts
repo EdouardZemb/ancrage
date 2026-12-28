@@ -29,10 +29,11 @@ import {
   signaler,
   signalerDoublons,
 } from './analyse-commun.js';
+import { lireDessinCite } from './analyse-dessin.js';
+import { resoudreExplication } from './analyse-explication.js';
 import { resoudreFeuille, resoudreFeuilleAVenir } from './analyse-feuilles.js';
 import { controlerManuels, noterManuels } from './analyse-manuels.js';
 import { controlerNotions } from './analyse-notions.js';
-import { defautsDuDessin, lireDessin } from './dessin.js';
 import type { ErreurContenu } from './erreurs.js';
 import { estIdentifiant } from './identifiants.js';
 import type {
@@ -85,7 +86,6 @@ const TYPES_DE_MODULE_UNIQUES: ReadonlySet<string> = new Set([
 ]);
 /** Le seul fichier ignoré du contenu, à sa racine ; seul, il ne fait pas un contenu (S1-D3). */
 export const FICHIER_LISEZMOI = 'README.md';
-const VIEWBOX = /^-?\d+(?:\.\d+)? -?\d+(?:\.\d+)? (-?\d+(?:\.\d+)?) (-?\d+(?:\.\d+)?)$/;
 
 /**
  * Lit et valide tout un dossier de contenu. Les clés de `fichiers` sont les chemins relatifs à ce
@@ -442,7 +442,14 @@ function resoudreModule(
   noterIdentifiant(analyse, ecrit.id, fichier, 'id');
   switch (ecrit.type) {
     case 'cartes':
-      return resoudreCartes(analyse, fichier, ecrit, cours.types_de_carte, cours.langue_apprise);
+      return resoudreCartes(
+        analyse,
+        fichier,
+        ecrit,
+        cours.types_de_carte,
+        references,
+        cours.langue_apprise,
+      );
     case 'morphologie':
       return resoudreMorphologie(analyse, fichier, ecrit);
     case 'schema':
@@ -490,6 +497,7 @@ function resoudreCartes(
   fichier: string,
   ecrit: Ecrit<'cartes'>,
   typesDeCarte: Record<string, string>,
+  references: Set<string>,
   langueApprise: LangueApprise | undefined,
 ): ModuleCartes {
   const parent = etatPropre(ecrit.statut, ecrit.verifie_le);
@@ -521,6 +529,17 @@ function resoudreCartes(
       ...(carte.distracteurs === undefined ? {} : { distracteurs: carte.distracteurs }),
       ...(carte.emploie === undefined ? {} : { emploie: carte.emploie }),
       ...(carte.questions === undefined ? {} : { questions: carte.questions }),
+      ...(carte.explication === undefined
+        ? {}
+        : {
+            explication: resoudreExplication(
+              analyse,
+              fichier,
+              `cartes[${rang}].explication`,
+              carte.explication,
+              references,
+            ),
+          }),
       ...etatHerite(carte, parent),
     };
   });
@@ -669,35 +688,9 @@ function resoudreSchema(
   );
   controlerEcarts(analyse, fichier, points);
 
-  const fichierDessin = `${fichier.slice(0, fichier.lastIndexOf('/'))}/${ecrit.dessin}`;
-  references.add(fichierDessin);
-  const texte = analyse.fichiers.get(fichierDessin);
-  if (texte === undefined) {
-    signaler(analyse, fichier, 'dessin', `Dessin introuvable : ${fichierDessin}.`);
-    return undefined;
-  }
-  const dessin = lireDessin(texte);
-  if (!dessin) {
-    signaler(
-      analyse,
-      fichierDessin,
-      '',
-      'Le fichier n\'a pas le cadre du format 1 : <svg xmlns="http://www.w3.org/2000/svg" viewBox="…">, un saut de ligne, l\'intérieur, un saut de ligne, </svg> et un saut de ligne final.',
-    );
-    return undefined;
-  }
-  controlerBalises(analyse, fichierDessin, dessin.interieur);
-  const cadre = VIEWBOX.exec(dessin.viewbox);
-  if (cadre) {
-    controlerMarges(analyse, fichier, points, Number(cadre[1]), Number(cadre[2]));
-  } else {
-    signaler(
-      analyse,
-      fichierDessin,
-      'viewBox',
-      'La viewBox doit être faite de 4 nombres séparés par une espace.',
-    );
-  }
+  const dessin = lireDessinCite(analyse, fichier, 'dessin', ecrit.dessin, references);
+  if (dessin === undefined) return undefined;
+  if (dessin.taille !== undefined) controlerMarges(analyse, fichier, points, ...dessin.taille);
 
   return {
     type: 'schema',
@@ -708,7 +701,7 @@ function resoudreSchema(
     ...descriptionDe(ecrit),
     ...etatPropre(ecrit.statut, ecrit.verifie_le),
     viewbox: dessin.viewbox,
-    dessin: dessin.interieur,
+    dessin: dessin.dessin,
     note: ecrit.note,
     points,
   };
@@ -747,30 +740,6 @@ function controlerMarges(
       );
     }
   });
-}
-
-/**
- * Comme le prototype : autant de `<` que de fermetures `/>` ou `</…>`. Puis, le client insérant le
- * dessin tel quel dans la page, rien qui puisse exécuter du code ou charger une ressource hors du
- * dessin (`defautsDuDessin`, R37) : chaque défaut est situé à sa ligne du fichier, sans citer le
- * texte.
- */
-function controlerBalises(analyse: Analyse, fichierDessin: string, interieur: string) {
-  const chevrons = interieur.match(/</g)?.length ?? 0;
-  const fermetures = interieur.match(/\/>|<\/\w+>/g)?.length ?? 0;
-  if (chevrons !== fermetures) {
-    signaler(
-      analyse,
-      fichierDessin,
-      '',
-      `Balise non fermée : ${chevrons} « < » pour ${fermetures} fermetures « /> » ou « </…> ».`,
-    );
-  }
-  for (const { position, message } of defautsDuDessin(interieur)) {
-    // L'intérieur commence à la deuxième ligne du fichier, après celle du cadre.
-    const ligne = 2 + interieur.slice(0, position).split('\n').length - 1;
-    signaler(analyse, fichierDessin, `ligne ${ligne}`, message);
-  }
 }
 
 function resoudreTextes(

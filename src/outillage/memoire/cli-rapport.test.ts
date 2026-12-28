@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { expect, test, vi } from 'vitest';
+import { annulationDeTest } from '../../domaine/evenements.fixture.js';
 import type { Evenement } from '../../domaine/journal/evenement.js';
 import { executer } from './cli-rapport.js';
 import { coursDExemple, DOSSIER_EXEMPLE, journalDeCours } from './cours-exemple.fixture.js';
@@ -171,6 +172,29 @@ test('une_personne_inconnue_rend_1_sans_repeter_son_identifiant', async () => {
   expect(resultat.code).toBe(1);
   expect(resultat.texte).not.toContain('identifiant-secret-inconnu');
   rienEcrit();
+});
+
+test('les_reponses_annulees_passent_au_rapport_et_une_personne_qui_n_a_qu_elles_rend_1', async () => {
+  const journal = actif(1);
+  const annulees = journal.slice(0, 7);
+  const annuler = (reponse: Evenement, rang: number) =>
+    annulationDeTest(rang + 1, reponse, '2026-03-01T09:00:00.000+01:00');
+  const [une] = journal;
+  if (une === undefined) throw new Error('un journal vide');
+  const personnes = ecrireJournal(base(), [
+    [...journal, ...annulees.map(annuler)],
+    [une, annuler(une, 0)],
+  ]);
+  const rapportDe = (rang: number) =>
+    lancer(...arguments_('--personne', personnes[rang]?.id ?? '', '--accord', '25/02/2026'));
+
+  const sansReponse = await rapportDe(1);
+  expect(sansReponse.code).toBe(1);
+  expect(sansReponse.texte).toContain('sans réponse qui compte');
+  rienEcrit();
+
+  expect((await rapportDe(0)).code).toBe(0);
+  expect(fs.readFileSync(sortie(), 'utf8')).toContain('Réponses annulées : 7.');
 });
 
 test('un_rapport_d_ensemble_s_ecrit_sans_rien_qui_nomme_une_personne', async () => {

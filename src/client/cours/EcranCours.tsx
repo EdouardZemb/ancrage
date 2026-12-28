@@ -76,10 +76,10 @@ import { Schemas } from './onglets/Schemas.js';
 import { Textes } from './onglets/Textes.js';
 import { ecrirePassage, lirePassage } from './passage-garde.js';
 import {
+  avecLesListesRelues,
   ecrirePreferences,
   lirePreferences,
   type Preferences,
-  sansChangerLesOngletsOuverts,
 } from './preferences.js';
 import { examenEnCours } from './seances-en-cours.js';
 import { type CleTexteCours, formater, langueDuCours, textesDuCours } from './textes-cours.js';
@@ -268,10 +268,10 @@ function CoursOuvert(props: {
     { jour: string; memoire: unknown; preferences: Preferences } | undefined
   >(undefined);
   const lues = useMemo(() => {
-    const suivantes = lirePreferences(personne, cours, jourDuCours, depart, poses);
+    const relues = lirePreferences(personne, cours, jourDuCours, depart, poses);
     const avant = dernieres.current;
-    if (avant?.memoire !== memoireDesOnglets || avant.jour !== jourDuCours) return suivantes;
-    return sansChangerLesOngletsOuverts(avant.preferences, suivantes, memoireDesOnglets);
+    if (avant?.memoire !== memoireDesOnglets || avant.jour !== jourDuCours) return relues;
+    return avecLesListesRelues(avant.preferences, relues, memoireDesOnglets);
   }, [personne, cours, memoireDesOnglets, jourDuCours, depart, poses]);
   const [choix, setChoix] = useState<{ de: Preferences; preferences: Preferences }>();
   const preferences = choix?.de === lues ? choix.preferences : lues;

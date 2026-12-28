@@ -2,7 +2,7 @@
  * Décaler le programme (M26-D20), au bas du « Lernplan » d'un cours qui le permet : tout ce qui n'est pas
  * encore ouvert recule d'une à quatre semaines, et le dernier décalage se reprend. Chaque geste dit
  * d'abord ce qu'il change ; l'examen final, lui, reste à son jour. Le geste fait, le nombre de semaines
- * est de nouveau à choisir : un second toucher ne décale pas deux fois.
+ * est de nouveau à choisir : un second toucher sur « Décaler » ne décale pas deux fois.
  */
 import { useRef, useState } from 'preact/hooks';
 import type { Planning } from '../../../domaine/contenu/modele.js';

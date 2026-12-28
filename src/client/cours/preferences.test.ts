@@ -4,6 +4,7 @@ import { CHAPITRE_1, CHAPITRE_2, coursServiDeTest } from '../../domaine/cours/co
 import { preparerCours } from '../../domaine/cours/prepare.js';
 import type { CoursServi } from '../../domaine/cours/servi.js';
 import {
+  avecLesListesRelues,
   ecrirePreferences,
   effacerPreferences,
   lirePreferences,
@@ -306,6 +307,36 @@ describe('preferences', () => {
       JSON.stringify({ quiz: { chapitre: 'feuilles' } }),
     );
     expect(lirePreferences(ALICE, sansFeuille).quiz.chapitre).toBe(CHAPITRE_1);
+  });
+
+  it('les_listes_relues_ne_touchent_ni_un_onglet_ouvert_ni_un_autre_choix', () => {
+    const avant: Preferences = {
+      ...PAR_DEFAUT,
+      cartes: { ...PAR_DEFAUT.cartes, chapitre: 'a', sens: 'inverse' },
+      quiz: { chapitre: 'b', sens: 'direct' },
+      schemas: { schema: 'c', mode: 'zeigen' },
+      rythme: { but: 'rattrapage', temps: 15 },
+    };
+    const relues: Preferences = {
+      ...PAR_DEFAUT,
+      cartes: { ...PAR_DEFAUT.cartes, chapitre: 'x' },
+      quiz: { ...PAR_DEFAUT.quiz, chapitre: 'y' },
+      schemas: { ...PAR_DEFAUT.schemas, schema: 'z' },
+    };
+    const listes = (...ouverts: string[]) => {
+      const { cartes, quiz, schemas, ...reste } = avecLesListesRelues(
+        avant,
+        relues,
+        new Set(ouverts),
+      );
+      expect([cartes.sens, quiz.sens, schemas.mode]).toEqual(['inverse', 'direct', 'zeigen']);
+      expect(reste.rythme).toEqual(avant.rythme);
+      return [cartes.chapitre, quiz.chapitre, schemas.schema];
+    };
+    expect(listes()).toEqual(['x', 'y', 'z']);
+    expect(listes('cartes')).toEqual(['a', 'y', 'z']);
+    expect(listes('quiz')).toEqual(['x', 'b', 'z']);
+    expect(listes('schemas')).toEqual(['x', 'y', 'c']);
   });
 
   it('sans_choix_garde_cartes_quiz_et_schemas_s_ouvrent_sur_l_etape_en_cours', () => {

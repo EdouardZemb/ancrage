@@ -659,6 +659,17 @@ describe('EcranCours', () => {
       expect(await chapitre()).toBe(CHAPITRE_1);
     });
 
+    it('cede_au_choix_de_la_personne', async () => {
+      afficher('cartes');
+      expect(await chapitre()).toBe(CHAPITRE_1);
+      const liste = screen.getByRole('combobox', { name: t.choix_chapitre });
+      fireEvent.change(liste, { target: { value: CHAPITRE_2 } });
+      expect(await chapitre()).toBe(CHAPITRE_2);
+      cleanup();
+      afficher('cartes');
+      expect(await chapitre()).toBe(CHAPITRE_2);
+    });
+
     it('ne_change_pas_sous_une_serie_quand_le_journal_arrive_du_serveur', async () => {
       let arriver: (() => void) | undefined;
       vi.mocked(synchroniserCours).mockImplementation(async (base) => {

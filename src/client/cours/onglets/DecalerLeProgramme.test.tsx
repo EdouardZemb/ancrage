@@ -15,11 +15,15 @@ const t = TEXTES_COURS.de;
 /* Données factices, écrites à la main (invariant 7). Le jour de test est le 17/10/2026. */
 function rendre(
   decalages: Decalage[] = [],
-  { seance = '2026-10-19', examen = '2026-11-12', decalage = true } = {},
+  {
+    seance = '2026-10-19',
+    examen = '2026-11-12',
+    decalage = true,
+  }: { seance?: string; examen?: string | null; decalage?: boolean } = {},
 ) {
   const cours = {
     ...coursServiDeTest(),
-    memoire: { algorithme: 'fsrs', retention: 0.9, examen },
+    memoire: { algorithme: 'fsrs', retention: 0.9, ...(examen === null ? {} : { examen }) },
     planning: {
       decalage,
       etapes: [
@@ -106,7 +110,7 @@ describe('DecalerLeProgramme', () => {
     ]);
   });
 
-  it('revenir_dit_la_date_retrouvee_et_les_etapes_qui_s_ouvrent', () => {
+  it('revenir_dit_la_date_retrouvee_et_les_etapes_qui_s_ouvrent', async () => {
     const [premier, second] = [
       { depuis: '2026-10-06', semaines: 1 },
       { depuis: '2026-10-07', semaines: 2 },
@@ -118,6 +122,7 @@ describe('DecalerLeProgramme', () => {
     expect(panneau()).toContain(t.decalage_ouverte_1);
     cliquer(t.decalage_revenir);
     expect(decaler).toHaveBeenCalledExactlyOnceWith([premier]);
+    await vi.waitFor(() => expect(panneau()).toContain(t.decalage_fait));
   });
 
   it('plus_rien_a_venir_seul_le_retour_est_offert', () => {
@@ -138,6 +143,13 @@ describe('DecalerLeProgramme', () => {
     rendre(Array.from({ length: 12 }, () => pose));
     expect(screen.queryByRole('combobox', { hidden: true })).toBeNull();
     expect(bouton(t.decalage_revenir)).not.toBeNull();
+  });
+
+  it('sans_examen_final_le_panneau_n_en_parle_pas', () => {
+    rendre([], { examen: null });
+    choisir('4');
+    expect(panneau()).toContain(t.decalage_effet);
+    expect(panneau()).not.toContain('Abschlussprüfung');
   });
 
   it('un_cours_aux_dates_fixes_n_offre_rien', () => {

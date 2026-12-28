@@ -228,21 +228,22 @@ export function lirePreferences(
 }
 
 /**
- * Les préférences relues, sans changer la liste d'un onglet déjà ouvert : l'étape en cours peut bouger
- * pendant une série, par un journal reçu ou un décalage, et une autre liste la referait à neuf.
- * `ouverts` a une entrée par onglet ouvert, sous son nom.
+ * Les préférences quand l'étape en cours a pu bouger, par un journal reçu ou un décalage : `avant`, avec
+ * les listes de `relues` pour les onglets pas encore ouverts. Un onglet ouvert garde la sienne, car une
+ * autre liste referait sa série à neuf ; les autres choix ne dépendent pas de l'étape, et restent même
+ * sans stockage. `ouverts` a une entrée par onglet ouvert, sous son nom.
  */
-export function sansChangerLesOngletsOuverts(
+export function avecLesListesRelues(
   avant: Preferences,
-  suivantes: Preferences,
+  relues: Preferences,
   ouverts: { has(onglet: string): boolean },
 ): Preferences {
-  const { cartes, quiz, schemas } = suivantes;
+  const { cartes, quiz, schemas } = avant;
   return {
-    ...suivantes,
-    cartes: ouverts.has('cartes') ? { ...cartes, chapitre: avant.cartes.chapitre } : cartes,
-    quiz: ouverts.has('quiz') ? { ...quiz, chapitre: avant.quiz.chapitre } : quiz,
-    schemas: ouverts.has('schemas') ? { ...schemas, schema: avant.schemas.schema } : schemas,
+    ...avant,
+    cartes: ouverts.has('cartes') ? cartes : { ...cartes, chapitre: relues.cartes.chapitre },
+    quiz: ouverts.has('quiz') ? quiz : { ...quiz, chapitre: relues.quiz.chapitre },
+    schemas: ouverts.has('schemas') ? schemas : { ...schemas, schema: relues.schemas.schema },
   };
 }
 

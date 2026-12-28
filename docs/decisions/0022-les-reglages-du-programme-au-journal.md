@@ -2,8 +2,8 @@
 
 - **Statut** : accepté le 2026-12-28
 - **Contexte amont** : issue 355 du dépôt (`ancrage#355`, lot M26) ; ADR-0004 (le journal, auquel on ne
-  fait qu'ajouter) ; ADR-0018 (l'absence annoncée, premier réglage au journal, dont la révision prévoyait
-  ce cas) ; ADR-0003 (les identifiants de contenu).
+  fait qu'ajouter) ; ADR-0018 (l'absence annoncée, premier réglage au journal, dont la révision
+  demandait de peser un événement de réglage plus général) ; ADR-0003 (les identifiants de contenu).
 
 ## Contexte
 
@@ -23,6 +23,10 @@
    dates.
 4. **Un seul type `programme`, qui porte tout l'état.** Deux appareils sans réseau qui cochent chacun un
    objectif perdraient l'une des deux coches.
+
+5. **Un type `reglage`, avec le nom du réglage en clé**, que l'ADR-0018 proposait de préférer à un type par
+   réglage. Il ne ferait rien gagner : un serveur strict refuserait un nom inconnu comme un type inconnu, et
+   chaque lecteur trierait par nom au lieu de trier par type. Et l'absence, déjà émise, garderait sa forme.
 
 ## Décision
 
@@ -64,8 +68,11 @@
 
 - `src/domaine/journal/evenement.test.ts` : les formes, leurs bornes, et ce qui est hors de la progression.
 - `src/client/stockage/journal-local.test.ts` : elles partent avec la file, sans se mêler aux réponses.
+- `src/client/synchro-restauration.test.ts` : elles repartent après une restauration du serveur.
 - `src/serveur/routes-journal.test.ts` et `src/serveur/comptes/export.test.ts` : le serveur les range, les
-  relit et les exporte.
+  relit et les exporte. La suppression d'un compte efface ses événements sans lire leur type
+  (`src/serveur/comptes/suppression.test.ts`).
+- `src/outillage/memoire/lire-journaux.test.ts` : les outils du poste les écartent.
 
 ## Révision
 

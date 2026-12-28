@@ -1,5 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { absenceDeTest, annulationDeTest } from '../domaine/evenements.fixture.js';
+import {
+  absenceDeTest,
+  annulationDeTest,
+  cocheDeTest,
+  decalageDeTest,
+} from '../domaine/evenements.fixture.js';
 import {
   fermerLesBasesDeTest,
   ouvrirAutreConnexion,
@@ -115,6 +120,26 @@ describe('synchroniserCours', () => {
     await synchroniserCours(base, ALICE, COURS_DE_TEST, serveur);
 
     expect(serveur.evenements(COURS_DE_TEST)).toContainEqual(absence);
+    expect(await fileDuCours(base, ALICE, COURS_DE_TEST)).toEqual([]);
+  });
+
+  it('restauration_du_serveur_une_coche_et_un_decalage_perdus_repartent', async () => {
+    const base = await ouvrirBaseDeTest();
+    const serveur = new ServeurFactice();
+    const instant = '2026-10-17T09:00:00.000+02:00';
+    const coche = cocheDeTest(COURS_DE_TEST, 3, 'zzzz9999', instant);
+    const decalage = decalageDeTest(COURS_DE_TEST, 4, instant, [
+      { depuis: '2026-10-17', semaines: 1 },
+    ]);
+    await repondre(base, ALICE, COURS_DE_TEST, 1, 2);
+    await ajouterEvenements(base, ALICE, [coche, decalage]);
+    await synchroniserCours(base, ALICE, COURS_DE_TEST, serveur);
+    serveur.restaurer(COURS_DE_TEST, 1);
+
+    await synchroniserCours(base, ALICE, COURS_DE_TEST, serveur);
+
+    expect(serveur.evenements(COURS_DE_TEST)).toContainEqual(coche);
+    expect(serveur.evenements(COURS_DE_TEST)).toContainEqual(decalage);
     expect(await fileDuCours(base, ALICE, COURS_DE_TEST)).toEqual([]);
   });
 

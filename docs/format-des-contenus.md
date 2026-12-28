@@ -281,8 +281,9 @@ planning:
 
 **Quand une étape est ouverte.** Une étape datée s'ouvre le jour de sa séance (`seance` au plus
 égale à aujourd'hui). Une étape relative s'ouvre au jour `départ + 7 × (semaine − 1)`. Le départ est
-le jour, sur l'appareil, du premier événement du journal du cours, quel que soit son genre ; il n'est
-jamais après aujourd'hui, et sans événement c'est aujourd'hui : la semaine 1 est donc toujours
+le jour, sur l'appareil, de la première réponse ou du premier examen du cours, pré-test compris (une
+réponse annulée n'en est pas, ni une absence, une coche ou un décalage) ; il n'est
+jamais après aujourd'hui, et sans réponse c'est aujourd'hui : la semaine 1 est donc toujours
 ouverte. Limite : le départ peut bouger d'un jour entre deux appareils de fuseaux différents, et
 avancer si les premières réponses sont abandonnées à une déconnexion.
 
@@ -534,7 +535,7 @@ valeurs (la fenêtre, le nombre de questions) sont des constantes du code.
   `journalDesRevisions` la retire de l'état de Leitner, de FSRS, de la projection et de
   l'ajustement, des découvertes du jour et des réponses par jour (donc de la série). Une carte
   pré-testée reste neuve, et sa première vraie réponse est sa découverte ; une faute de pré-test ne
-  rend rien due. La comptent, en revanche, le départ d'un planning relatif (tout événement),
+  rend rien due. La comptent, en revanche, le départ d'un planning relatif (toute réponse),
   l'export, la suppression et la purge d'un compte, et le pré-test lui-même, qui lit le journal pour
   savoir s'il est fait.
 - **Rien n'est gardé** : l'offre, l'étape et ce qui est fait se dérivent du journal, du manifeste et

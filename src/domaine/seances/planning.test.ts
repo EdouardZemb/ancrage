@@ -63,7 +63,11 @@ it('objectifs_paliers_et_decalage_lus_tels_que_le_serveur_les_envoie', () => {
   expect(lirePlanning(servi)).toStrictEqual(servi);
   const [{ id, titre, but }] = servi.paliers;
   const date = { date: '2030-03-04', taille: 1, barre: 0.5 };
-  const autre = { ...servi, paliers: [{ id, titre, but, examen: date }], decalage: false };
+  const autre = {
+    etapes: [{ ...ETAPE_DATEE, genre: 'cours' }],
+    paliers: [{ id, titre, but, examen: date }],
+    decalage: false,
+  };
   expect(lirePlanning(autre)).toStrictEqual(autre);
   // Une clé d'une version à venir se tait, sans emporter le planning.
   const aVenir = { ...servi, paliers: [{ id, titre, but, couleur: 'x' }], neuf: 1 };
@@ -83,12 +87,30 @@ it('un_palier_incompris_vaut_pas_de_planning', () => {
     { semaine: 0 },
     { semaine: 1.5 },
     { semaine: SEMAINE_MAX + 1 },
-    { date: '2030-02-30' },
+    { semaine: undefined },
+    { semaine: undefined, date: '2030-03-04' },
+    { date: '2030-03-04' },
     { taille: 0 },
     { taille: 1.5 },
     { barre: 'x' },
   ]) {
     expect(avec(change), JSON.stringify(change)).toBeUndefined();
+  }
+  const date = (examen: object) =>
+    lirePlanning({
+      ...unPlanning({}, ETAPE_DATEE),
+      paliers: [
+        { id: 'cccccccc', titre: 'A', but: 'B', examen: { taille: 20, barre: 1, ...examen } },
+      ],
+    });
+  expect(date({ date: '2030-03-04' })).toBeDefined();
+  for (const examen of [
+    {},
+    { date: '2030-02-30' },
+    { semaine: 1 },
+    { date: '2030-03-04', semaine: 1 },
+  ]) {
+    expect(date(examen), JSON.stringify(examen)).toBeUndefined();
   }
   expect(lirePlanning({ ...unPlanning(), decalage: 'oui' })).toBeUndefined();
   expect(lirePlanning(unPlanning({ objectifs: ['x'] }))).toBeUndefined();

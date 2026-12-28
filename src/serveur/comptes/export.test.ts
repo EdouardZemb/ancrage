@@ -253,19 +253,22 @@ it('export_rend_le_jour_libre_et_la_pause', () => {
   ]);
 });
 
-it('export_rend_les_objectifs_coches_et_le_programme_decale', () => {
+it('export_rend_les_objectifs_le_decalage_et_le_palier_d_un_examen', () => {
   const lernende = creerLernende();
   const coche = cocheDeTest(COURS_A, 1, 'zzzz9999', '2026-10-17T08:15:30.250+02:00');
   const decalage = decalageDeTest(COURS_A, 2, '2026-10-17T08:15:31.250+02:00', [
     { depuis: '2026-10-17', semaines: 2 },
   ]);
-  creerDepotJournal(base).ajouter(lernende.id, [coche, decalage], RECU_A);
+  const remis = examenDeTest(COURS_A, 3);
+  const examen = { ...remis, resultat: { ...remis.resultat, palier: 'yyyy9999' } } as Evenement;
+  creerDepotJournal(base).ajouter(lernende.id, [coche, decalage, examen], RECU_A);
 
   const [cours] = exporter(lernende.id, [{ id: COURS_A, titre: TITRE_A }]).cours;
 
   expect(cours.evenements).toMatchObject([
     { type: 'objectif', unite: 'zzzz9999', resultat: coche.resultat },
     { type: 'decalage', unite: COURS_A, resultat: decalage.resultat },
+    { type: 'examen', resultat: { palier: 'yyyy9999' } },
   ]);
 });
 

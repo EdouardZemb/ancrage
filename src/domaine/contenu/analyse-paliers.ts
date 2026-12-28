@@ -32,6 +32,8 @@ export function controlerLesPaliers(
   fichierCours: string,
   planning: Planning | undefined,
   modules: readonly Module[],
+  /** Un module cité n'existe pas : c'est déjà dit, et l'examen du cours peut être celui-là. */
+  introuvable: boolean,
 ): void {
   if (planning === undefined) return;
   const { etapes, paliers = [] } = planning;
@@ -52,7 +54,7 @@ export function controlerLesPaliers(
   });
 
   const relatif = etapes.some(({ semaine }) => semaine !== undefined);
-  const aUnExamen = modules.some(({ type }) => type === 'examen');
+  const aUnExamen = introuvable || modules.some(({ type }) => type === 'examen');
   /** L'examen de palier d'avant : une date ou une semaine, qui se comparent entre elles. */
   let avant: string | number | undefined;
   paliers.forEach(({ id, examen }, rang) => {

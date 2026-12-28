@@ -53,6 +53,11 @@ function avecPaliers(...remplacements: [string, string][]): Map<string, string> 
   return modifier(fichiers, 'ids.lock', 'j5by5stz\n', `j5by5stz\n${OBJECTIF}\n${UN}\n${DEUX}\n`);
 }
 
+const messages = (fichiers: Map<string, string>): string =>
+  analyserContenus(fichiers)
+    .erreurs.map(({ message }) => message)
+    .join('\n');
+
 it('paliers_acceptes_et_recopies_avec_leurs_objectifs', () => {
   const { cours, erreurs } = analyserContenus(avecPaliers());
   expect(erreurs).toEqual([]);
@@ -81,6 +86,34 @@ it('paliers_acceptes_et_recopies_avec_leurs_objectifs', () => {
   });
 });
 
+/** Les remplacements qui datent les étapes, et l'examen du premier palier, celui-ci à `jour`. */
+const dates = (jour: string): [string, string][] => [
+  ['semaine: 2\n        taille', `date: "${jour}"\n        taille`],
+  ['semaine: 1\n      palier', 'seance: "2030-03-04"\n      palier'],
+  ['semaine: 3\n', 'seance: "2030-03-18"\n'],
+];
+
+it('un_examen_s_ouvre_au_plus_tot_avec_la_derniere_etape_de_son_palier', () => {
+  expect(analyserContenus(avecPaliers(...dates('2030-03-04'))).erreurs).toEqual([]);
+  expect(analyserContenus(avecPaliers(['semaine: 2', 'semaine: 1'])).erreurs).toEqual([]);
+  expect(analyserContenus(avecPaliers(...dates('2030-03-03'))).erreurs).toEqual([
+    {
+      fichier: COURS,
+      lieu: 'planning.paliers[0].examen.date',
+      message: "L'examen précède la dernière étape de son palier.",
+    },
+  ]);
+  const second = `${BUT_DEUX}      examen: { date: "2030-03-20", taille: 20, barre: 0.6 }\n`;
+  const deux = avecPaliers(...dates('2030-03-20'), [BUT_DEUX, second]);
+  expect(analyserContenus(deux).erreurs).toEqual([
+    {
+      fichier: COURS,
+      lieu: 'planning.paliers[1].examen.date',
+      message: "L'examen vient après celui du palier d'avant.",
+    },
+  ]);
+});
+
 it('un_planning_date_a_des_examens_dates', () => {
   const fichiers = avecPaliers(
     ['semaine: 2\n        taille', 'date: "2030-03-10"\n        taille'],
@@ -99,11 +132,9 @@ it('un_planning_date_a_des_examens_dates', () => {
 it('un_identifiant_de_palier_ou_d_objectif_est_dans_ids_lock', () => {
   for (const id of [OBJECTIF, UN]) {
     const sans = modifier(avecPaliers(), 'ids.lock', `${id}\n`, '');
-    expect(
-      analyserContenus(sans)
-        .erreurs.map(({ message }) => message)
-        .join('\n'),
-    ).toContain(id);
+    expect(messages(sans)).toContain(id);
+    const retire = modifier(avecPaliers(), 'ids.lock', `${id}\n`, `${id} retiré\n`);
+    expect(messages(retire)).toContain('retiré');
   }
   const { erreurs } = analyserContenus(avecPaliers([`id: "${OBJECTIF}"`, 'id: "epas79zz"']));
   expect(erreurs.some(({ message }) => message.includes('epas79zz'))).toBe(true);
@@ -201,4 +232,10 @@ it('un_examen_de_palier_demande_un_module_examen', () => {
   fichiers.delete('essai/examen.yaml');
   const lieux = analyserContenus(fichiers).erreurs.map(({ lieu }) => lieu);
   expect(lieux).toContain('planning.paliers[0].examen');
+
+  // Le module est cité mais son fichier manque : l'examen du cours peut être celui-là.
+  const perdu = avecPaliers();
+  perdu.delete('essai/examen.yaml');
+  expect(messages(perdu)).toContain('Module introuvable');
+  expect(messages(perdu)).not.toContain('dont il prend le tirage');
 });

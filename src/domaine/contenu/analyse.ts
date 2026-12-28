@@ -373,7 +373,7 @@ function analyserCours(
     if (!introuvable) controlerNotions(analyse, fichierCours, ecrit, modules);
     controlerChapitresDeMemoire(analyse, fichierCours, ecrit.memoire?.chapitres, modules);
     controlerModulesDuPlanning(analyse, fichierCours, ecrit.planning, identifiantsLus);
-    controlerLesPaliers(analyse, fichierCours, ecrit.planning, modules);
+    controlerLesPaliers(analyse, fichierCours, ecrit.planning, modules, introuvable);
     for (const chemin of chemins) {
       if (!references.has(chemin) && cleDuChemin(chemin) === undefined) {
         signaler(

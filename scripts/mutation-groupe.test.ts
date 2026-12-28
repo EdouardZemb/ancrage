@@ -8,7 +8,7 @@ import { parse } from 'yaml';
 
 const RACINE = fileURLToPath(new URL('..', import.meta.url));
 const SCRIPT = join(RACINE, 'scripts', 'mutation-groupe.mjs');
-const GROUPES = ['domaine', 'ecoute', 'journee', 'seances', 'serveur', 'textes'];
+const GROUPES = ['domaine', 'ecoute', 'journee', 'progression', 'seances', 'serveur', 'textes'];
 
 let dossier: string;
 
@@ -43,6 +43,7 @@ it('chaque_glob_va_dans_un_seul_groupe_dans_l_ordre_de_la_configuration', () => 
     'src/domaine/feuilles/deux.ts',
     '!src/domaine/seances/trois.ts',
     'src/domaine/neuf/quatre.ts',
+    'src/domaine/progression/huit.ts',
     'src/domaine/cartes/cinq.ts',
     'src/domaine/contenu/six.ts',
     'src/domaine/cours/sept.ts',
@@ -59,6 +60,7 @@ it('chaque_glob_va_dans_un_seul_groupe_dans_l_ordre_de_la_configuration', () => 
   expect(globs('domaine')).toBe(
     'src/domaine/acces.ts,src/domaine/journal/*.ts,!src/domaine/journal/*.test.ts,src/domaine/neuf/quatre.ts,src/domaine/cours-perdus.ts',
   );
+  expect(globs('progression')).toBe('src/domaine/progression/huit.ts');
   expect(globs('textes')).toBe(
     'src/domaine/cartes/cinq.ts,src/domaine/contenu/six.ts,src/domaine/cours/sept.ts',
   );

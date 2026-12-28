@@ -197,11 +197,13 @@ export const NOUVEAUTES: readonly Nouveaute[] = [
         'Bei Begriffen, die du sicher kennst, fragt «Heute» in einigen Kursen mehr als die Definition.',
         'Das ist ein Fall, eine Erklärung oder eine neue Situation. Bei längeren Antworten hakst du ab, was du gewusst hast.',
         'Am Ende der Runde siehst du, wie viele Begriffe eine Stufe gestiegen sind.',
+        'Nach einer Probeprüfung stehen «Fehler als Karteikarten üben» und «Neue Prüfung» gleich unter der Note, und die Fehler sind nach Kapitel geordnet.',
       ],
       fr: [
         'Dans certains cours, « Aujourd’hui » demande plus que la définition des notions que tu connais bien.',
         'C’est un cas à trancher, une explication ou une situation neuve. Pour les réponses longues, tu coches ce que tu avais dit.',
         'À la fin de la séance, tu vois combien de notions sont montées d’un cran.',
+        'Après un examen blanc, « Revoir les fautes en cartes » et « Nouvel examen » sont juste sous la note, et les fautes sont rangées par chapitre.',
       ],
     },
   },

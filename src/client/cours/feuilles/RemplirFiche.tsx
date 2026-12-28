@@ -38,6 +38,7 @@ import {
   useConsigneALire,
 } from './Etapes.js';
 import { enOrdre } from './ordre.js';
+import { ignorerLaToucheTenue, validerLeChamp } from './touche-de-validation.js';
 
 type FicheAVenir = ModuleServiDe<'feuille-a-venir'>;
 
@@ -46,6 +47,8 @@ interface PropsDeSaisie<G extends TacheAVenir['genre']> {
   tache: Extract<TacheAVenir, { genre: G }>;
   valeurs: Readonly<Record<string, ValeurSaisie | undefined>>;
   ecrire(element: string, valeur: ValeurSaisie): void;
+  /** L'étape suivante : là où mène la touche de validation du dernier champ (U2-D16). */
+  suite(): void;
   figee: boolean;
   /** « Weiss ich nicht » est offert : au premier passage d'une fiche corrigée. */
   avecNeSaitPas: boolean;
@@ -150,15 +153,18 @@ function Liste(props: {
   );
 }
 
-/** Un champ de texte : chaque frappe est rangée ; vidé, il retire la saisie. */
+/**
+ * Un champ de texte : chaque frappe est rangée ; vidé, il retire la saisie. Sans `suite`, c'est celui
+ * d'une réponse longue, où la touche de validation va à la ligne.
+ */
 function Champ(props: {
   libelle: string;
   valeur: string | undefined;
   ecrire(texte: string): void;
   figee: boolean;
-  long?: boolean;
+  suite?: () => void;
 }) {
-  const { libelle, valeur, ecrire, figee, long } = props;
+  const { libelle, valeur, ecrire, figee, suite } = props;
   const commun = {
     'aria-label': libelle,
     defaultValue: valeur ?? '',
@@ -168,7 +174,15 @@ function Champ(props: {
     onInput: (e: { currentTarget: HTMLInputElement | HTMLTextAreaElement }) =>
       ecrire(e.currentTarget.value),
   };
-  return long === true ? <textarea rows={4} {...commun} /> : <input type="text" {...commun} />;
+  if (suite === undefined) return <textarea rows={4} {...commun} />;
+  return (
+    <input
+      type="text"
+      enterkeyhint="next"
+      {...commun}
+      onKeyDown={(e) => validerLeChamp(e, suite)}
+    />
+  );
 }
 
 const texte = (valeur: ValeurSaisie | undefined) =>
@@ -246,7 +260,7 @@ function SaisieListes(props: PropsDeSaisie<'appariement' | 'classement'>) {
 }
 
 function SaisieTrous(props: PropsDeSaisie<'trous'>) {
-  const { tache, valeurs, ecrire, figee } = props;
+  const { tache, valeurs, ecrire, figee, suite } = props;
   const { t } = useCours();
   const { liste } = tache;
   // Les trous tels que la personne les voit : un geste part de là, et non de l'état relu, qui peut
@@ -279,6 +293,7 @@ function SaisieTrous(props: PropsDeSaisie<'trous'>) {
                   valeur={mot}
                   ecrire={(saisi) => remplir(n, saisi)}
                   figee={figee}
+                  suite={suite}
                 />
               ) : (
                 // Une liste déroulante par trou, et non un bouton par mot de la banque (U1-D1).
@@ -303,7 +318,7 @@ function SaisieTrous(props: PropsDeSaisie<'trous'>) {
 }
 
 function SaisieOrthographe(props: PropsDeSaisie<'orthographe'>) {
-  const { tache, valeurs, ecrire, figee } = props;
+  const { tache, valeurs, ecrire, figee, suite } = props;
   const { t } = useCours();
   return (
     <>
@@ -317,6 +332,7 @@ function SaisieOrthographe(props: PropsDeSaisie<'orthographe'>) {
               valeur={texte(valeurs[mot.id])}
               ecrire={(saisi) => ecrire(mot.id, saisi)}
               figee={figee}
+              suite={suite}
             />
             <NeSaitPas element={mot.id} saisie={props} />
           </div>
@@ -334,7 +350,6 @@ function SaisieOuverte(props: PropsDeSaisie<'ouverte'>) {
         <div key={question.id} class="element">
           <p class="enonce">{question.question}</p>
           <Champ
-            long
             libelle={question.question}
             valeur={texte(valeurs[question.id])}
             ecrire={(saisi) => ecrire(question.id, saisi)}
@@ -449,6 +464,7 @@ export function RemplirFiche(props: {
                   type="button"
                   class="primary"
                   ref={focaliser}
+                  onKeyDown={ignorerLaToucheTenue}
                   onClick={() => {
                     setConfirmer(false);
                     const geste = rendre?.() ?? saisies.rendre(fiche.id);
@@ -478,6 +494,7 @@ export function RemplirFiche(props: {
                   type="button"
                   class="primary"
                   ref={focaliser}
+                  onKeyDown={ignorerLaToucheTenue}
                   onClick={() => {
                     // « Ja, abgeben » paraît sous le doigt, et rendre ne se défait pas.
                     assourdirLeCours();
@@ -505,7 +522,13 @@ export function RemplirFiche(props: {
         <p class="consigne" ref={consigne} tabIndex={-1}>
           {tache.consigne}
         </p>
-        {saisieDeTache(tache, { valeurs, ecrire, figee, avecNeSaitPas: rendre !== undefined })}
+        {saisieDeTache(tache, {
+          valeurs,
+          ecrire,
+          suite: () => aller(rang + 1),
+          figee,
+          avecNeSaitPas: rendre !== undefined,
+        })}
       </div>
       {alerte}
       {barre}

@@ -148,7 +148,7 @@ le recto d'une carte est une phrase ou un mot de la langue apprise, le verso sa 
   `reponses` s'ajoute au recto ;
 - une question et l'affirmation qui a les mêmes mots ne partagent pas leurs réponses : le verso garde
   son « ? » ;
-- la saisie tolère un accent oublié, jamais un accent de trop, et une lettre fausse au milieu d'un mot de
+- la saisie tolère un accent oublié, jamais un accent de trop ou un autre accent, et une lettre fausse au milieu d'un mot de
   cinq lettres ou plus, ni au début, ni dans les trois dernières (quatre en français), ni dans un article,
   un possessif, un pronom ou un nombre ; sinon, l'écran nomme le mot en cause. La Prüfung ne tolère
   rien (`src/domaine/cartes/saisie-phrase.ts`) ;

@@ -28,6 +28,7 @@ it('une_date_allemande_se_dit_au_nominatif', () => {
     ['Heute ist der 3. Mai.', 'Heute ist der dritte Mai.'],
     ['Der 1. Igel malt.', 'Der erste Igel malt.'],
     ['Ist der 21. Mai frei?', 'Ist der einundzwanzigste Mai frei?'],
+    ['Ist der 21. Igel da?', 'Ist der einundzwanzigste Igel da?'],
     ['War der 2. Igel da?', 'War der zweite Igel da?'],
     ['Freitag, der 7. Mai', 'Freitag, der siebte Mai.'],
     ['Ja. Der 8. Igel malt.', 'Ja. Der achte Igel malt.'],
@@ -53,6 +54,12 @@ it('une_date_allemande_se_dit_au_nominatif', () => {
     ['Er malt nahe der 2. Pelle.', 'Er malt nahe der zweiten Pelle.'],
     ['Morgen wird der 3. Mai schön.', 'Morgen wird der dritte Mai schön.'],
     ['Wird der 3. Mai schön?', 'Wird der dritte Mai schön?'],
+    ['Malt heute der 3. Mai?', 'Malt heute der dritte Mai?'],
+    ['Heute ist Montag der 21. September.', 'Heute ist Montag der einundzwanzigste September.'],
+    ['Der 1. und der 2. Oktober', 'Der erste und der zweite Oktober.'],
+    ['Ende der 3. Woche malt er.', 'Ende der dritten Woche malt er.'],
+    ['Anfang der 3. Woche malt er.', 'Anfang der dritten Woche malt er.'],
+    ['Mitte der 3. Woche malt er.', 'Mitte der dritten Woche malt er.'],
   ]);
 });
 
@@ -61,7 +68,10 @@ it('un_ordinal_au_cas_incertain_n_a_pas_de_son', () => {
     ['Malt der 3. Igel?', undefined],
     ['Ja. Malt der 3. Igel?', undefined],
     ['Dann malt der 3. Igel', undefined],
-    ['Und der 3. Mai?', undefined],
+    ['Und der 3. Maikäfer?', undefined],
+    ['— Malt der 3. Igel?', undefined],
+    ['Gut: Malt der 3. Igel?', undefined],
+    ['Lies Seite 5 der 2. Lektion.', undefined],
     ['In der 2. und der 3. Woche', undefined],
     ['Er dankt der 1. Igelin.', undefined],
     // Un mot qui contient une préposition ou « ist » n'en est pas une.
@@ -81,11 +91,14 @@ it('une_annotation_n_a_pas_de_son', () => {
     ['Maler(in)', undefined],
     ['die Igel (Pl.)', 'die Igel, Plural.'],
     ['der Igel (Sg.)', 'der Igel, Singular.'],
+    ['der Igel (m.)', 'der Igel, maskulin.'],
+    ['Igel, Maler (usw.)', 'Igel, Maler, und so weiter.'],
     ['Hallo (Paul)', 'Hallo, Paul.'],
   ]);
   dites('fr', [
     ['Salut (fam.)', undefined],
     ['un(e) ami(e)', undefined],
+    ['un hérisson (etc.)', 'un hérisson, et cetera.'],
   ]);
 });
 

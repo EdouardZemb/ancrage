@@ -36,21 +36,27 @@ function heureDite(heures: string, mot: string, minutes: string | undefined): st
 
 /**
  * « der 3. Mai » se dit « der dritte Mai », mais « mit der dritten », « Ende der dritten ». Le nominatif
- * ne se lit qu'en tête de phrase, après une virgule ou après « ist » ; `texteAllemand` donne l'autre
- * forme après une préposition ou un nom. Ailleurs, rien ne dit lequel des deux : `undefined`.
+ * ne se lit que devant un mois, en tête de phrase, après une virgule ou après « ist » ; `texteAllemand`
+ * donne l'autre forme après une préposition ou un nom. Ailleurs, rien ne dit lequel des deux : `undefined`.
  */
 function dateAuNominatif(texte: string): string | undefined {
   const preposition =
-    /^(?:in|an|auf|mit|von|zu|bei|aus|nach|seit|vor|hinter|neben|unter|über|während|wegen|ab|laut|statt|trotz|gegenüber|au(?:ss|ß)er|nahe)$/i;
+    /^(?:in|an|auf|mit|von|zu|bei|aus|nach|seit|vor|hinter|neben|unter|über|während|wegen|ab|laut|statt|trotz|gegenüber|au(?:ss|ß)er|nahe|anfang|mitte|ende)$/i;
   const etre = /^(?:ist|war|wird)$/i;
+  const devantUnMois =
+    /(?<!\p{L})(der)\s([1-9]\d?)\.(?=\s(?:Januar|Februar|März|April|Mai|Juni|Juli|August|(?:\p{L}+em|Okto)ber)(?!\p{L}))/giu;
   let sur = true;
-  const dit = texte.replace(
-    /(?<!\p{L})(?:(\p{L}+)\s)?(der)\s([1-9]\d?)\.(?=\s)/giu,
+  const moisDits = texte.replace(
+    devantUnMois,
+    (_tout, der: string, jour: string) => `${der} ${ordinal(jour)}e`,
+  );
+  const dit = moisDits.replace(
+    /(?<![\p{L}\d])(?:([\p{L}\d]+)\s)?(der)\s([1-9]\d?)\.(?=\s)/giu,
     (tout, avant: string | undefined, der: string, nombre: string, rang: number) => {
       if (avant === undefined) return `${der} ${ordinal(nombre)}e`;
       if (etre.test(avant)) return `${avant} ${der} ${ordinal(nombre)}e`;
       // En tête de phrase, la majuscule ne dit plus si le mot est un nom.
-      const nom = /^\p{Lu}/u.test(avant) && !/(?:^|[.?!]\s)$/.test(texte.slice(0, rang));
+      const nom = /^\p{Lu}/u.test(avant) && !/(?:^|[.?!:—]\s)$/.test(moisDits.slice(0, rang));
       sur &&= nom || preposition.test(avant);
       return tout;
     },
@@ -105,7 +111,13 @@ function annotee(texte: string, connues: string): boolean {
 /** Le texte que la voix dit pour une phrase, ou `undefined` s'il garde quelque chose d'indicible. */
 export function phraseDite(texte: string, langue: LangueApprise): string | undefined {
   const sansGuillemets = texte.normalize('NFC').replace(/[«»„“”"]/g, '');
-  if (annotee(sansGuillemets, langue === 'de' ? 'Pl|Sg' : 'm|f|pl|plur|sg|sing')) return undefined;
+  if (
+    annotee(
+      sansGuillemets,
+      langue === 'de' ? 'm|f|n|Pl|Sg|usw|engl' : 'm|f|pl|plur|sg|sing|etc|env',
+    )
+  )
+    return undefined;
   const dit =
     langue === 'de'
       ? phraseAllemande(sansGuillemets)

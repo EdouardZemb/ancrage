@@ -147,6 +147,10 @@ it('un_accent_de_trop_ne_se_tolere_pas', () => {
   expect(juger('Der Frösch malt', phrase('Der Frosch malt'))).not.toBe('frappe');
   expect(juger('Er mälte grün', phrase('Er malte grün'))).not.toBe('frappe');
   expect(juger('Er malte grun', phrase('Er malte grün'))).toBe('frappe');
+  // « ue » vaut « ü » : l'accent est de trop sous cette écriture aussi.
+  expect(juger('Der Froesch malt', phrase('Der Frosch malt'))).not.toBe('frappe');
+  expect(juger('Die Schuele malt', phrase('Die Schule malt'))).not.toBe('frappe');
+  expect(juger('Er maelte grün', phrase('Er malte grün'))).not.toBe('frappe');
   expect(juger('Le hérisson rève', enFrancais('Le hérisson rêvé'))).not.toBe('frappe');
   expect(juger('Le hérisson reve', enFrancais('Le hérisson rêvé'))).toBe('frappe');
   expect(juger('Le hérisson rêve', enFrancais('Le hérisson rêvé'))).toBe('frappe');
@@ -155,6 +159,22 @@ it('un_accent_de_trop_ne_se_tolere_pas', () => {
     role: 'attendu',
     mot: 'Frosch',
   });
+});
+
+it('une_capitale_ecrite_nue_accepte_son_accent', () => {
+  expect(juger('Élan gris', enFrancais('Elan gris'))).toBe('frappe');
+  expect(juger('Ça peint', enFrancais('Ca peint'))).toBe('frappe');
+  // Ni une minuscule, ni une autre lettre du mot, ni un tréma.
+  expect(juger('élan gris', enFrancais('elan gris'))).not.toBe('frappe');
+  expect(juger('éLan gris', enFrancais('eLan gris'))).not.toBe('frappe');
+  expect(juger('Pélle grise', enFrancais('Pelle grise'))).not.toBe('frappe');
+  expect(juger('Äste malen', phrase('Aste malen'))).not.toBe('frappe');
+});
+
+it('un_trait_d_union_entre_deux_chiffres_compte', () => {
+  expect(juger('Der Frosch malt 12', phrase('Der Frosch malt 1-2'))).not.toBe('frappe');
+  expect(juger('Der Frosch malt B2', phrase('Der Frosch malt B-2'))).toBe('frappe');
+  expect(juger('Der Frosch malt 2B', phrase('Der Frosch malt 2-B'))).toBe('frappe');
 });
 
 it('un_chiffre_change_n_est_pas_une_frappe', () => {

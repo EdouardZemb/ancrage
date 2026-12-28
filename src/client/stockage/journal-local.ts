@@ -19,7 +19,7 @@
 import {
   type Evenement,
   type EvenementDuJournal,
-  estDeLaProgression,
+  progressionDe,
   schemaEvenement,
   trierEvenements,
 } from '../../domaine/journal/evenement.js';
@@ -97,7 +97,7 @@ export async function ajouterEvenement(
   await ajouterEvenements(base, personne, [evenement]);
 }
 
-/** Tout le journal de la personne dans ce cours, sans doublon et dans l'ordre, absences comprises. */
+/** Tout le journal de la personne dans ce cours, sans doublon et dans l'ordre, absences et annulations comprises. */
 export async function journalDuCours(
   base: BaseLocale,
   personne: string,
@@ -109,14 +109,15 @@ export async function journalDuCours(
 
 /**
  * Les réponses et les examens de la personne dans ce cours, ce dont sa progression se dérive. Une
- * absence annoncée (ADR-0018) n'y est pas : elle n'est ni une révision, ni le début d'un cours.
+ * absence annoncée (ADR-0018) n'y est pas : elle n'est ni une révision, ni le début d'un cours. Une
+ * réponse annulée (ADR-0021) non plus, ni son annulation.
  */
 export async function evenementsDuCours(
   base: BaseLocale,
   personne: string,
   cours: string,
-): Promise<Evenement[]> {
-  return (await journalDuCours(base, personne, cours)).filter(estDeLaProgression);
+): Promise<readonly Evenement[]> {
+  return progressionDe(await journalDuCours(base, personne, cours));
 }
 
 /** Les événements de ce cours qui n'ont pas encore été confirmés par le serveur, dans l'ordre. */

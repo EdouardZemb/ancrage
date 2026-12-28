@@ -26,29 +26,27 @@ import { useCours } from '../contexte-cours.js';
 import { SANS_CORRECTION } from '../sans-correction.js';
 import { formater } from '../textes-cours.js';
 import { AideDeLElement, MarqueDeRebelle } from './AideEtMarque.js';
+import { type GesteDuMecanisme, OuvrirLeMecanisme, QuestionOuMecanisme } from './Mecanisme.js';
 import { montrerLAide } from './montrer-l-aide.js';
 import { Signaler } from './Signaler.js';
 import { Annonce, Repere } from './Verdict.js';
 
 /**
  * L'état d'une carte posée : retournée ou non, le jugement de la saisie, avec ce qui fut tapé, et les
- * points cochés d'une question d'un niveau haut (N3-D11).
+ * points cochés d'une question d'un niveau haut (N3-D11). `mecanisme` : l'explication de la notion est
+ * ouverte à la place de la question, ou elle a été lue et la carte est revenue, non jugée (N5-D11).
  */
 export interface EtatDeCarte {
   retournee: boolean;
   verdict: { juste: boolean; presque: boolean; frappe?: boolean; donnee: string } | null;
   coches?: readonly number[];
+  mecanisme?: 'ouvert' | 'lu';
 }
 
 /** L'état d'une carte qu'on vient de poser. */
 export const ETAT_DE_CARTE_NEUF: EtatDeCarte = { retournee: false, verdict: null };
 
-/**
- * `saisie` ne joue que pour une unité inverse. `onEtat` (retourner, juger une saisie) et
- * `onReponse` ne sont jamais appelés dans le même geste (M2-P7) : `onReponse` clôt la carte, et
- * c'est l'appelant qui remet l'état à neuf.
- */
-export function QuestionCarte(props: {
+interface PropsDeQuestionCarte {
   unite: UniteDeCarte;
   saisie: boolean;
   etat: EtatDeCarte;
@@ -69,8 +67,23 @@ export function QuestionCarte(props: {
   signalee?: string;
   /** La ligne des touches, quand les siennes ne jugent pas. */
   touches?: string;
-}) {
-  const { unite, saisie, etat, onEtat, onReponse, rebelle, niveau } = props;
+}
+
+/**
+ * `saisie` ne joue que pour une unité inverse. `onEtat` (retourner, juger une saisie) et
+ * `onReponse` ne sont jamais appelés dans le même geste (M2-P7) : `onReponse` clôt la carte, et
+ * c'est l'appelant qui remet l'état à neuf.
+ */
+export function QuestionCarte(props: PropsDeQuestionCarte) {
+  return (
+    <QuestionOuMecanisme unite={props.unite} etat={props.etat} onEtat={props.onEtat}>
+      {(mecanisme) => <CartePosee {...props} mecanisme={mecanisme} />}
+    </QuestionOuMecanisme>
+  );
+}
+
+function CartePosee(props: PropsDeQuestionCarte & { mecanisme: GesteDuMecanisme | undefined }) {
+  const { mecanisme, unite, saisie, etat, onEtat, onReponse, rebelle, niveau } = props;
   const { cours, t, etats } = useCours();
   useQuestionPosee();
   const idQuestion = useId();
@@ -109,6 +122,11 @@ export function QuestionCarte(props: {
   // Celle d'une saisie est dans la carte, entre le verdict et « Weiter » : sous la carte, elle
   // passait sous le bas d'un téléphone (ancrage#11).
   const aide = aideDeLUnite(unite, cours.unites);
+
+  // Sous la carte, après l'aide (N5-D9) ; au retour de l'explication, il a le focus, et lui seul.
+  const comment = mecanisme !== undefined && (
+    <OuvrirLeMecanisme ouvrir={mecanisme.ouvrir} repere={mecanisme.relu ? focaliser : undefined} />
+  );
 
   if (saisieAttendue) {
     const { verdict } = etat;
@@ -170,7 +188,7 @@ export function QuestionCarte(props: {
                     type="button"
                     class="primary"
                     aria-describedby={idVerdict}
-                    ref={focaliser}
+                    ref={mecanisme?.relu ? undefined : focaliser}
                     onClick={() => onReponse(etat.verdict?.juste ?? false, 'saisie')}
                   >
                     {t.cartes_suivante}
@@ -180,6 +198,7 @@ export function QuestionCarte(props: {
             )}
             {meta}
           </div>
+          {comment}
         </div>
         {etat.verdict !== null && <Signaler element={unite.carte} />}
         <p class="kbd">{t.cartes_touches_saisie}</p>
@@ -216,6 +235,7 @@ export function QuestionCarte(props: {
           texte={etat.retournee ? `${t.verdict_richtige_antwort} ${unite.reponse}` : undefined}
         />
         {etat.retournee && <AideDeLElement aide={aide} />}
+        {comment}
       </div>
       {etat.retournee && (
         <BarreDeReponse contenu="paire">

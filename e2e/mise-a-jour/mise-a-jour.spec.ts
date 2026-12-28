@@ -14,6 +14,7 @@
  * échec écrit dans sa sortie les journaux de ses serveurs.
  */
 import { expect, type Page } from '@playwright/test';
+import { TEXTES_COURS } from '../../src/client/cours/textes-cours.js';
 import { DELAI_DE_PRISE_DE_MAIN_MS } from '../../src/client/mise-a-jour.js';
 import { textes } from '../../src/client/textes.js';
 import { ouvrirOnglet, repondreGewusst } from '../aide-cours.js';
@@ -31,6 +32,7 @@ import {
   type VersionServie,
   versionEnAttente,
 } from './aide-versions.js';
+import { compteNeufSurHeute } from './compte-neuf.js';
 
 // Les écrans en allemand, comme sur le téléphone de l'apprenante.
 test.use({ locale: 'de-DE' });
@@ -183,4 +185,23 @@ test('en_seance_la_version_attend_la_sortie_du_cours', async ({ page }) => {
     await expect(page).toHaveURL(`${ORIGINE}/compte`);
     await expect(version).toHaveText(VERSION_B);
   });
+});
+
+test('fermer_une_explication_n_applique_pas_la_version_qui_attend', async ({ page }) => {
+  const t = TEXTES_COURS.de;
+  servie = await compteNeufSurHeute(page, test.info().outputPath('ancrage.sqlite'));
+  serveurs.push({ version: 'a', journal: servie.journal });
+  await pageControlee(page);
+  await page.locator('#onglet-recherche').tap();
+  await page.getByRole('searchbox').fill('dünsten');
+  await page.locator('.recherche .mecanisme-ouvrir').tap();
+  await expect(page.locator('.mecanisme')).toBeVisible();
+  await poserLaMarque(page);
+  await miseEnLigneDeB(page);
+
+  // Fermer défait une étape d'historique : une navigation, qui recharge hors séance (lot N5).
+  await page.getByRole('button', { name: t.mecanisme_retour_recherche }).tap();
+  await expect(page.locator('.mecanisme')).toHaveCount(0);
+  await toujoursMarquee(page);
+  await expect(page.getByRole('searchbox')).toHaveValue('dünsten');
 });

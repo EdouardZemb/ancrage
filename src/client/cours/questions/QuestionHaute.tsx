@@ -19,6 +19,7 @@ import {
 import { useCours } from '../contexte-cours.js';
 import { formater } from '../textes-cours.js';
 import { AideDeLElement, MarqueDeRebelle } from './AideEtMarque.js';
+import { type GesteDuMecanisme, OuvrirLeMecanisme, QuestionOuMecanisme } from './Mecanisme.js';
 import { type EtatDeCarte, QuestionCarte } from './QuestionCarte.js';
 import { Signaler } from './Signaler.js';
 
@@ -47,13 +48,18 @@ export function QuestionHaute(props: {
   const enPoints = question.niveau !== 'discerner';
   if (enPoints && etat.retournee) {
     return (
-      <PointsACocher
-        question={question}
-        coches={etat.coches ?? []}
-        onCoches={(coches) => onEtat({ ...etat, coches })}
-        onReponse={(juste) => onReponse(juste, 'montree')}
-        rebelle={rebelle}
-      />
+      <QuestionOuMecanisme unite={props.unite} etat={etat} onEtat={onEtat}>
+        {(mecanisme) => (
+          <PointsACocher
+            question={question}
+            coches={etat.coches ?? []}
+            onCoches={(coches) => onEtat({ ...etat, coches })}
+            onReponse={(juste) => onReponse(juste, 'montree')}
+            rebelle={rebelle}
+            mecanisme={mecanisme}
+          />
+        )}
+      </QuestionOuMecanisme>
     );
   }
   return (
@@ -78,8 +84,9 @@ function PointsACocher(props: {
   onCoches(coches: readonly number[]): void;
   onReponse(juste: boolean): void;
   rebelle: boolean | undefined;
+  mecanisme: GesteDuMecanisme | undefined;
 }) {
-  const { question, coches, onCoches, onReponse, rebelle } = props;
+  const { question, coches, onCoches, onReponse, rebelle, mecanisme } = props;
   const { t } = useCours();
   useQuestionPosee();
   const idCompte = useId();
@@ -113,7 +120,7 @@ function PointsACocher(props: {
                 <input
                   type="checkbox"
                   checked={coches.includes(rang)}
-                  ref={rang === 0 ? focaliser : undefined}
+                  ref={rang === 0 && !mecanisme?.relu ? focaliser : undefined}
                   onChange={() => basculer(rang)}
                 />
                 <span>{point}</span>
@@ -129,6 +136,12 @@ function PointsACocher(props: {
           <AideDeLElement
             aide={question.aide === undefined ? undefined : { texte: question.aide }}
           />
+          {mecanisme !== undefined && (
+            <OuvrirLeMecanisme
+              ouvrir={mecanisme.ouvrir}
+              repere={mecanisme.relu ? focaliser : undefined}
+            />
+          )}
         </div>
         <BarreDeReponse contenu="points">
           <button type="submit" class="primary" aria-describedby={idCompte}>

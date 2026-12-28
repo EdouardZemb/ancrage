@@ -131,6 +131,24 @@ export function contexteVu(
   return contexte;
 }
 
+/** Le cours de test, dont les cartes de `liens` en emploient d'autres (lots N2 et N4). */
+export function coursALiens(liens: Readonly<Record<string, string[]>>): CoursServi {
+  const servi = coursServiDeTest();
+  return {
+    ...servi,
+    modules: servi.modules.map((module) =>
+      module.type === 'cartes'
+        ? {
+            ...module,
+            cartes: module.cartes.map((carte) =>
+              liens[carte.id] === undefined ? carte : { ...carte, emploie: liens[carte.id] },
+            ),
+          }
+        : module,
+    ),
+  };
+}
+
 /**
  * Tout le cours répondu juste la veille du jour de test, sous la mémoire que donnent `champs` : avec
  * une mémoire à intervalles longs, rien n'est dû et rien n'est neuf. Avec `courte`, la journée est

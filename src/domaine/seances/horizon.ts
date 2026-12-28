@@ -1,0 +1,75 @@
+import type { UniteDeCarte } from '../cartes/unites.js';
+import type { Evenement } from '../journal/evenement.js';
+import { jourDe } from '../journal/temps.js';
+import { type EtatUnite, etatDe, journalDesRevisions } from '../progression/etat.js';
+import { BOITE_SOLIDE } from '../progression/niveaux.js';
+import { notionsEmployees } from './descente.js';
+
+/*
+ * L'horizon (lot N4) : à la fin d'une séance, une notion solide propose ses voisines jamais vues. Tout
+ * se dérive des liens `emploie` et du journal ; rien n'est gardé (N4-D10). Ni horloge ni hasard ici.
+ */
+
+/** Les notions proposées à la fin d'une séance, au plus (N4-D3). */
+export const PROPOSITIONS_PAR_ECRAN = 3;
+
+/** Une notion jamais vue, et la notion solide dont elle vient. */
+export interface Proposition {
+  notion: UniteDeCarte;
+  depuis: UniteDeCarte;
+}
+
+/**
+ * Les notions d'où l'on part (N4-D1), dans l'ordre du cours : celles dont le sens direct a reçu le
+ * `jour` une réponse, la dernière juste, et que la mémoire tient au moins huit jours.
+ */
+export function pointsDeDepart(
+  unites: readonly UniteDeCarte[],
+  etats: ReadonlyMap<string, EtatUnite>,
+  evenements: readonly Evenement[],
+  jour: string,
+): UniteDeCarte[] {
+  const dernieres = new Map<string, boolean>();
+  for (const evenement of journalDesRevisions(evenements)) {
+    if (evenement.type === 'reponse' && jourDe(evenement.repondu_a) === jour) {
+      dernieres.set(evenement.unite, evenement.resultat.juste);
+    }
+  }
+  return unites.filter(
+    ({ id, sens }) =>
+      sens === 'direct' && dernieres.get(id) === true && etatDe(etats, id).boite >= BOITE_SOLIDE,
+  );
+}
+
+/**
+ * Les notions à proposer (N4-D2, N4-D3), `place` au plus et jamais plus de trois : les voisines des
+ * `departs`, celles qu'ils emploient ou qui les emploient, dont aucun sens n'a été répondu. D'abord
+ * celles dont toutes les notions employées ont été vues, puis celles que le plus de départs touchent,
+ * puis l'ordre du cours. Une notion des `exclues` n'est pas proposée.
+ */
+export function propositions(
+  departs: readonly UniteDeCarte[],
+  unites: readonly UniteDeCarte[],
+  etats: ReadonlyMap<string, EtatUnite>,
+  exclues: ReadonlySet<string>,
+  place: number,
+): Proposition[] {
+  const vues = new Set(
+    unites.filter(({ id }) => etatDe(etats, id).boite > 0).map(({ carte }) => carte),
+  );
+  return unites
+    .filter(({ id, sens, carte }) => sens === 'direct' && !vues.has(carte) && !exclues.has(id))
+    .flatMap((notion) => {
+      const employees = notionsEmployees(notion, unites);
+      const touchees = departs.filter(
+        (depart) => employees.includes(depart) || notionsEmployees(depart, unites).includes(notion),
+      );
+      const [depuis] = touchees;
+      if (depuis === undefined) return [];
+      const prete = employees.every(({ carte }) => vues.has(carte));
+      return [{ notion, depuis, prete, liens: touchees.length }];
+    })
+    .sort((a, b) => Number(b.prete) - Number(a.prete) || b.liens - a.liens)
+    .slice(0, Math.max(0, Math.min(place, PROPOSITIONS_PAR_ECRAN)))
+    .map(({ notion, depuis }) => ({ notion, depuis }));
+}

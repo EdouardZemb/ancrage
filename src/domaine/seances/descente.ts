@@ -31,11 +31,20 @@ export interface Descente {
   repondues: readonly string[];
 }
 
-/** Les cartes employées, lues sans rigueur (N2-D1) : le client reçoit la clé telle quelle. */
-function cartesEmployees(unite: UniteDeCarte): unknown[] {
+/**
+ * Les unités directes des cartes qu'une carte emploie, lues sans rigueur (N2-D1) : le client reçoit la
+ * clé telle quelle. Un double, un lien qui ne désigne aucune carte et la carte elle-même n'y sont pas.
+ */
+export function notionsEmployees(
+  unite: UniteDeCarte,
+  unites: readonly UniteDeCarte[],
+): UniteDeCarte[] {
   const { emploie } = unite as { emploie?: unknown };
   // Stryker disable next-line ArrayDeclaration: un texte de plus ne désigne aucune carte (équivalent).
-  return Array.isArray(emploie) ? [...new Set(emploie)] : [];
+  const liens: unknown[] = Array.isArray(emploie) ? [...new Set(emploie)] : [];
+  return liens
+    .filter((id) => id !== unite.carte)
+    .flatMap((id) => unites.filter((u) => u.sens === 'direct' && u.id === id));
 }
 
 /**
@@ -49,9 +58,8 @@ export function notionsSupposees(
   etats: ReadonlyMap<string, EtatUnite>,
   exclues: ReadonlySet<string>,
 ): UniteDeCarte[] {
-  return cartesEmployees(unite)
-    .flatMap((id) => unites.filter((u) => u.sens === 'direct' && u.id === id))
-    .filter(({ id }) => id !== unite.carte && !exclues.has(id))
+  return notionsEmployees(unite, unites)
+    .filter(({ id }) => !exclues.has(id))
     .sort((a, b) => etatDe(etats, a.id).boite - etatDe(etats, b.id).boite)
     .slice(0, NOTIONS_PAR_HALTE);
 }

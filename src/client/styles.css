@@ -1415,8 +1415,10 @@ body[data-retour-sourd] .top {
   font-size: 1.1rem;
 }
 
-/* Un examen que l'on vient d'ouvrir n'écoute pas le doigt, le temps d'un second toucher (U3-D3). */
-.examen-ouvert[data-sourde] {
+/* Un examen que l'on vient d'ouvrir n'écoute pas le doigt, le temps d'un second toucher (U3-D3) ; les
+   notions que propose la fin d'une séance non plus (N4-D9). */
+.examen-ouvert[data-sourde],
+.voisines[data-sourde] {
   pointer-events: none;
 }
 
@@ -1717,6 +1719,14 @@ p.compte {
   padding: 5px 12px;
   line-height: 1.25;
   text-align: left;
+}
+
+.notions .depuis {
+  display: block;
+  font-size: 0.8125rem;
+  font-weight: 400;
+  color: var(--muted);
+  overflow-wrap: anywhere;
 }
 
 .deux-lignes {

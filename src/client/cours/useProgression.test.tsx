@@ -8,7 +8,7 @@ import {
   preparerCours,
 } from '../../domaine/cours/prepare.js';
 import { type CoursServi, seuilDesRebelles } from '../../domaine/cours/servi.js';
-import { absenceDeTest } from '../../domaine/evenements.fixture.js';
+import { absenceDeTest, annulationDeTest } from '../../domaine/evenements.fixture.js';
 import {
   type Evenement,
   type EvenementDuJournal,
@@ -30,6 +30,7 @@ import {
   ajouterEvenement,
   evenementsDuCours,
   fileDuCours,
+  journalDuCours,
   recevoirEvenements,
 } from '../stockage/journal-local.js';
 import {
@@ -861,6 +862,35 @@ describe('useProgression', () => {
     });
     expect(progression().absence).toEqual(venue.resultat);
     expect(progression().joursLibres).toBe(joursLibres);
+  });
+
+  it('une_annulation_d_un_autre_appareil_retire_sa_reponse_et_elle_seule', async () => {
+    const base = await afficher();
+    const { joursLibres } = progression();
+    await act(async () => {
+      await progression().enregistrer('c1000001', true, 'retournee');
+      await progression().enregistrer('c1000002', true, 'retournee');
+    });
+    const annulee = progression().evenements.find(({ unite }) => unite === 'c1000001');
+    if (annulee === undefined) throw new Error('la réponse n’est pas au journal');
+    const annulation = annulationDeTest(1, annulee, '2026-10-01T08:00:00.000+02:00');
+    vi.mocked(synchroniserCours).mockImplementation(async (locale) => {
+      await recevoirEvenements(locale, ALICE, ID, [annulation], 1);
+      return { etat: 'a_jour', enAttente: 0 };
+    });
+
+    await act(async () => {
+      await progression().finDeSeance();
+    });
+
+    await waitFor(() => expect(progression().evenements).toHaveLength(1));
+    expect([...progression().etats.keys()]).toEqual(['c1000002']);
+    expect(progression().joursLibres).toBe(joursLibres);
+    // Au prochain lancement, le journal relu dit la même chose.
+    expect(await journalDuCours(base, ALICE, ID)).toHaveLength(3);
+    cleanup();
+    await afficher();
+    expect([...progression().etats.keys()]).toEqual(['c1000002']);
   });
 
   it('un_autre_cours_n_herite_pas_des_absences', async () => {

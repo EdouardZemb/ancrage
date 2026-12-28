@@ -164,16 +164,20 @@ export async function executer(
   }
 
   let journaux: readonly (readonly Evenement[])[];
+  let annulees: readonly (readonly Evenement[])[];
   try {
     if (personne === undefined) {
-      journaux = lireJournaux(base, idDuCours).journaux;
+      ({ journaux, annulees } = lireJournaux(base, idDuCours));
     } else {
-      const journal = lireJournalDe(base, idDuCours, personne);
-      if (journal.length === 0) {
-        sortie.err('personne inconnue dans ce cours : aucun rapport écrit');
+      const lu = lireJournalDe(base, idDuCours, personne);
+      if (lu.journal.length === 0) {
+        sortie.err(
+          'personne inconnue dans ce cours, ou sans réponse qui compte : aucun rapport écrit',
+        );
         return SORTIE_ERREUR;
       }
-      journaux = [journal];
+      journaux = [lu.journal];
+      annulees = [lu.annulees];
     }
   } catch (erreur) {
     // Le message de la bibliothèque n'est pas repris : la commande ne dit que ce qu'elle sait.
@@ -185,6 +189,7 @@ export async function executer(
   const html = construireRapport({
     cours,
     journaux,
+    annulees,
     ...(accord === undefined ? {} : { accord }),
     aujourdhui,
     ...(examen === undefined ? {} : { jusquau: examen }),

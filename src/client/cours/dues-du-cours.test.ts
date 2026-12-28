@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { coursServiDeTest } from '../../domaine/cours/cours.fixture.js';
 import { preparerCours } from '../../domaine/cours/prepare.js';
 import type { CoursServi } from '../../domaine/cours/servi.js';
-import { absenceDeTest } from '../../domaine/evenements.fixture.js';
+import { absenceDeTest, annulationDeTest } from '../../domaine/evenements.fixture.js';
 import type { Evenement } from '../../domaine/journal/evenement.js';
 import { fermerLesBasesDeTest, ouvrirBaseDeTest } from '../stockage/base-locale.fixture.js';
 import type { BaseLocale } from '../stockage/base-locale.js';
@@ -83,6 +83,14 @@ describe('etatSurLAppareil', () => {
     await enregistrerCours(base, ALICE, servi);
     const absence = absenceDeTest(servi.id, 1, '2026-10-10T08:00:00.000+02:00');
     await recevoirEvenements(base, ALICE, servi.id, [absence], 1);
+    expect(await etat()).toEqual({ etat: 'pas_commence' });
+  });
+
+  it('un_cours_dont_la_seule_reponse_est_annulee_n_est_pas_commence', async () => {
+    await enregistrerCours(base, ALICE, servi);
+    const reponse = reponseDeTest(1, 'w0000001', false, '2026-10-10');
+    const annulation = annulationDeTest(2, reponse, '2026-10-10T08:01:00.000+02:00');
+    await recevoirEvenements(base, ALICE, servi.id, [reponse, annulation], 2);
     expect(await etat()).toEqual({ etat: 'pas_commence' });
   });
 

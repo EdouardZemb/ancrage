@@ -1,11 +1,12 @@
 import type { CoursPrepare } from '../../domaine/cours/prepare.js';
 import { memoireDuCours, seuilDesRebelles } from '../../domaine/cours/servi.js';
 import type { Evenement } from '../../domaine/journal/evenement.js';
-import { ajouterJours, joursEntre } from '../../domaine/journal/temps.js';
+import { ajouterJours, jourDe, joursEntre } from '../../domaine/journal/temps.js';
 import type { NiveauHaut } from '../../domaine/niveaux.js';
 import { cransDesQuestions } from '../../domaine/progression/niveaux.js';
 import { FAUTES_PAR_DEFAUT } from '../../domaine/progression/reglages.js';
 import { posablesDuCours } from '../../domaine/seances/heute.js';
+import { dansLaFenetre } from './cellules.js';
 import {
   barreEmpilee,
   barresHorizontales,
@@ -58,6 +59,7 @@ import {
  *   (ont répondu, ou ont un élément rebelle pour un chapitre) ou qui compte moins de 20 réponses
  *   (éléments pour une boîte, rebelles pour un chapitre, couples pour la répartition des reprises)
  *   (M3-P6, M6, M7), ou dont une personne fait plus de 70 % des réponses.
+ * - une réponse annulée (ADR-0021) n'entre dans aucun chiffre : l'en-tête dit à part combien le sont.
  * - avec `depuis` (M8), les moments, les modes, les niveaux et les reprises du jour ne comptent que les réponses
  *   d'une fenêtre de jours locaux, et la projection lit la réussite de cette fenêtre ; l'état
  *   (boîtes, rebelles, personnes actives, point de départ de la projection), la charge passée et
@@ -124,6 +126,8 @@ export interface DonneesDuRapport {
   cours: CoursPrepare;
   /** Un journal par personne : un seul pour le rapport d'une personne. */
   journaux: readonly (readonly Evenement[])[];
+  /** Au rang de chaque journal, ses réponses annulées (ADR-0021) : hors de tout, et dites à part. */
+  annulees?: readonly (readonly Evenement[])[];
   /** Le rapport d'une personne : la date de l'accord, `JJ/MM/AAAA`, que le responsable déclare. */
   accord?: string;
   /** Le jour du rapport, `AAAA-MM-JJ`. */
@@ -1293,15 +1297,39 @@ ${p('Le jour de faute est un jour où l’élément a une réponse fausse ; les 
   );
 }
 
+/**
+ * Ce que l'en-tête dit des réponses annulées, d'après leur jour quand `depuis` borne le rapport : leur
+ * nombre pour une personne ; pour l'ensemble, leur part, si `comptes` passe la règle d'une case. Vide
+ * s'il n'y en a pas, ou si la règle les tait.
+ */
+function phraseDesAnnulees(
+  comptes: readonly number[],
+  gardees: number,
+  { personne, depuis }: { personne: boolean; depuis: string | undefined },
+): string {
+  const annulees = sommeDeNombres(comptes);
+  if (annulees === 0 || !admiseDe(personne)(comptes)) return '';
+  const part = annulees / (annulees + gardees);
+  const combien = personne
+    ? nombre(annulees)
+    : Math.round(part * POURCENT) === 0
+      ? `moins de ${pourcent(0.01)} des réponses données`
+      : `${pourcent(part)} des réponses données`;
+  const quand = depuis === undefined ? '' : `, depuis le ${jourFrancais(depuis)}`;
+  return `
+<p class="meta">Réponses annulées${quand} : ${combien}. Aucun autre chiffre de ce rapport ne les compte.</p>`;
+}
+
 /** Construit le rapport : une page HTML complète. */
 export function construireRapport(donnees: DonneesDuRapport): string {
   const { cours, accord, aujourdhui, depuis } = donnees;
   const personne = accord !== undefined;
   // Le rapport d'ensemble ne lit que les journaux des personnes actives au jour du rapport : un
   // compte qui n'est plus actif n'entre dans aucun chiffre, aucune date, aucun graphique.
-  const journaux = personne
-    ? donnees.journaux
-    : donnees.journaux.filter((journal) => estActive(journal, aujourdhui));
+  const lus = donnees.journaux
+    .map((journal, rang) => ({ journal, annulees: donnees.annulees?.[rang] ?? [] }))
+    .filter(({ journal }) => personne || estActive(journal, aujourdhui));
+  const journaux = lus.map(({ journal }) => journal);
   if (!personne && journaux.length < PERSONNES_ACTIVES_MINIMUM) {
     return rapportLimite(cours, aujourdhui, depuis);
   }
@@ -1414,6 +1442,9 @@ export function construireRapport(donnees: DonneesDuRapport): string {
   const objectif =
     jusquau === undefined ? 'aucune date d’examen' : `examen le ${jourFrancais(jusquau)}`;
   const nombreDansLaFenetre = reponsesDansLaFenetre(total);
+  const comptesDesAnnulees = lus.map(
+    ({ annulees }) => annulees.filter((e) => dansLaFenetre(jourDe(e.repondu_a), depuis)).length,
+  );
   const enFenetre =
     depuis === undefined
       ? ' '
@@ -1429,7 +1460,7 @@ export function construireRapport(donnees: DonneesDuRapport): string {
       ? ''
       : `
 <p class="meta">Fenêtre : les tableaux de réussite (${tableauxBornes}) et les reprises du jour ne comptent que les réponses du ${jourFrancais(depuis)} et des jours suivants. Le reste se lit sur tout le journal : voir « Comment lire ces chiffres ».</p>`
-  }</header>`;
+  }${phraseDesAnnulees(comptesDesAnnulees, nombreDansLaFenetre, { personne, depuis })}</header>`;
 
   const tuiles: string[] = [];
   const tuile = (valeur: string, texte: string, detail = ''): void => {

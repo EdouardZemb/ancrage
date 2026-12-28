@@ -30,7 +30,6 @@ import {
   creerIdEvenement,
   type Evenement,
   type EvenementDuJournal,
-  estDeLaProgression,
   fusionnerEvenements,
   MODE_ANTICIPEE,
   type ModeDeReponse,
@@ -306,18 +305,18 @@ export function useProgression(
     setAbsences((avant) => avecLesAbsences(avant, lus));
     recalculer(() =>
       setTenu((avant) =>
-        etatTenu([...avant.journal, ...lus.filter(estDeLaProgression)], rejeuCourant.current),
+        etatTenu([...avant.journal, ...lus], rejeuCourant.current, avant.annulees),
       ),
     );
   }, []);
 
-  // Une réponse, un examen, ce qu'une synchronisation relit : seules les unités nouvelles se rejouent.
+  // Une réponse, un examen, une annulation, ce qu'une synchronisation relit : seules leurs unités se
+  // rejouent.
   // Le rejeu courant passe d'abord : un autre cours ou d'autres réglages refont la copie en entier.
   const ajouter = useCallback((nouveaux: readonly EvenementDuJournal[]) => {
     setAbsences((avant) => avecLesAbsences(avant, nouveaux));
-    const reponses = nouveaux.filter(estDeLaProgression);
     recalculer(() =>
-      setTenu((avant) => apresNouveaux(pourLeRejeu(avant, rejeuCourant.current), reponses).tenu),
+      setTenu((avant) => apresNouveaux(pourLeRejeu(avant, rejeuCourant.current), nouveaux).tenu),
     );
   }, []);
 

@@ -21,6 +21,7 @@ import {
 import {
   type Evenement,
   MODE_ANTICIPEE,
+  progressionDe,
   schemaEvenement,
 } from '../../domaine/journal/evenement.js';
 import { type BaseLocale, cleDesSaisies, type SchemaBaseLocale } from './base-locale.js';
@@ -225,7 +226,9 @@ export async function jugerEtRanger(
     if (!saisies.rendue && Object.keys(saisies.elements).length === 0) return [];
     const journal = tx.objectStore('evenements');
     const rangees = await journal.index('par_cours').getAll([personne, cours]);
-    const reponses = rangees.map(({ evenement }) => evenement).filter((e) => e.type === 'reponse');
+    const reponses = progressionDe(rangees.map(({ evenement }) => evenement)).filter(
+      (e) => e.type === 'reponse',
+    );
     const dejaAnticipees = new Set(
       reponses.filter((e) => e.resultat.mode === MODE_ANTICIPEE).map((e) => e.unite),
     );

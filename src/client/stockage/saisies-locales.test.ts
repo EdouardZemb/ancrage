@@ -2,6 +2,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { analyserContenus } from '../../domaine/contenu/analyse.js';
 import { exempleDeCours } from '../../domaine/contenu/exemple.fixture.js';
 import type { ModuleFeuille } from '../../domaine/contenu/modele.js';
+import { annulationDeTest } from '../../domaine/evenements.fixture.js';
 import { NE_SAIT_PAS } from '../../domaine/feuilles/saisies.js';
 import {
   creerIdEvenement,
@@ -300,6 +301,19 @@ it('une_reponse_deja_au_journal_l_emporte_sur_la_saisie_d_une_fiche_pas_rendue',
 
   expect(ranges.map((e) => e.unite)).toEqual(['x9wzygy4']);
   expect(await base.getAllKeys('etat')).toEqual([]);
+});
+
+it('une_reponse_annulee_ne_ferme_pas_la_saisie_de_son_element', async () => {
+  const base = await ouvrirBaseDeTest();
+  await ecrireLaSaisie(base, ALICE, COURS, FICHE, 'npcgzqe2', true, A);
+  await rendreLaFiche(base, ALICE, COURS, FICHE);
+  const annulee = fabrique({ unite: 'npcgzqe2', juste: false, reponduA: B });
+  await ajouterEvenement(base, ALICE, annulee);
+  await ajouterEvenement(base, ALICE, annulationDeTest(1, annulee, B));
+
+  const ranges = await jugerEtRanger(base, ALICE, COURS, feuille(), fabrique);
+
+  expect(ranges.map((e) => e.unite)).toEqual(['npcgzqe2']);
 });
 
 it('attendre_les_saisies_attend_les_gestes_en_cours_meme_en_echec', async () => {

@@ -1,6 +1,6 @@
 import type { FastifyInstance, LightMyRequestResponse } from 'fastify';
 import { describe, expect, it } from 'vitest';
-import { absenceDeTest } from '../domaine/evenements.fixture.js';
+import { absenceDeTest, annulationDeTest } from '../domaine/evenements.fixture.js';
 import { type Evenement, schemaEvenement } from '../domaine/journal/evenement.js';
 import { inventaireDesRoutes } from './acces/index.js';
 import type { Base } from './base/base.js';
@@ -264,6 +264,26 @@ describe('POST puis GET /api/cours/:id/journal', () => {
 
     const lus = ((await lire(app, ID_SOURCE, alice.jeton)).json() as Page).evenements;
     expect(lus).toStrictEqual([absence]);
+  });
+
+  it('une_annulation_est_rangee_puis_relue_et_mal_formee_refusee', async () => {
+    const app = creerAppDeTest();
+    const alice = creerLectrice('Lernende Test');
+    const poser = (evenement: unknown) =>
+      envoyer(app, ID_SOURCE, { evenements: [evenement] }, alice.jeton);
+    // Un appareil de la version suivante l'enverra (ADR-0021), parfois avant sa réponse.
+    const reponse = reponseDeTest(ID_SOURCE, 1);
+    const annulation = annulationDeTest(2, reponse, '2026-10-17T08:15:31.250+02:00');
+
+    expect((await poser(annulation)).json()).toStrictEqual({ acceptes: 1 });
+    expect((await poser(reponse)).json()).toStrictEqual({ acceptes: 1 });
+    for (const resultat of [{}, { reponse: 'pas-un-uuid' }, { reponse: reponse.id, juste: true }]) {
+      expect((await poser({ ...annulation, resultat })).statusCode).toBe(400);
+    }
+
+    // Le journal ne fait que grandir : la réponse annulée y reste.
+    const lus = ((await lire(app, ID_SOURCE, alice.jeton)).json() as Page).evenements;
+    expect(lus).toStrictEqual([annulation, reponse]);
   });
 
   it('lecture_par_head_sans_corps_et_sans_cache', async () => {

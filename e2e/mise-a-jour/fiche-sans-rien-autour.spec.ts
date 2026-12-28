@@ -8,7 +8,8 @@
  * liste, et la fiche rouverte a gardé sa saisie.
  *
  * Une fiche qui se déroule : une tâche à glisser entamée, quittée par « retour », se retrouve telle
- * qu'elle était par la ligne de sa fiche (U3-D7).
+ * qu'elle était par la ligne de sa fiche (U3-D7). Ce qui paraît à l'ouverture et à la sortie n'écoute
+ * pas le doigt d'abord (U3-D3).
  *
  * Il tourne avec les tests des deux versions (`pnpm e2e:mise-a-jour`), sur son compte et sa base :
  * le lien du propriétaire ne sert qu'une fois.
@@ -45,6 +46,19 @@ async function bords(bloc: Locator): Promise<{ haut: number; bas: number }> {
 async function rienAutour(page: Page): Promise<void> {
   await expect(page.getByRole('tablist')).toHaveCount(0);
   await expect(page.locator('.cours header.top')).toHaveCount(0);
+}
+
+/**
+ * Touche `bouton` et rend ce que l'écran qui paraît fait du doigt, à l'image suivante : `none` tant
+ * que le cours est sourd (U3-D3). Lu dans la page, d'un seul tenant : les 400 ms ne s'attendent pas.
+ */
+function toucherPuisLire(bouton: Locator): Promise<string> {
+  return bouton.evaluate(async (element: HTMLElement) => {
+    element.click();
+    await new Promise((fini) => requestAnimationFrame(() => requestAnimationFrame(fini)));
+    const fiche = document.querySelector('.cours section') as HTMLElement;
+    return getComputedStyle(fiche).pointerEvents;
+  });
 }
 
 pourChaqueEcran((compteNeuf, ecran) => {
@@ -183,7 +197,15 @@ pourChaqueEcran((compteNeuf, ecran) => {
     await expect(
       fiche.getByRole('button', { name: t.feuilles_ergebnis, exact: true }),
     ).toBeVisible();
-    await fiche.getByRole('button', { name: t.feuilles_weitermachen, exact: true }).click();
+    const reprendre = fiche.getByRole('button', { name: t.feuilles_weitermachen, exact: true });
+    // Un second toucher ne répond à rien : ni à l'ouverture, ni, dans la liste, à la sortie.
+    expect(await toucherPuisLire(reprendre), 'la fiche qui s’ouvre').toBe('none');
+    await rienAutour(page);
+    const quitter = page.getByRole('button', { name: t.feuilles_verlassen, exact: true });
+    // La marque de l'ouverture est tombée : celle qui se lit ensuite est de la sortie.
+    await expect(page.locator('body')).not.toHaveAttribute('data-cours-sourd', '');
+    expect(await toucherPuisLire(quitter), 'la liste qui revient').toBe('none');
+    await reprendre.click();
 
     await rienAutour(page);
     expect(await tache.innerHTML()).toBe(entamee);

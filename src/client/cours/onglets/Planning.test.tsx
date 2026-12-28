@@ -184,15 +184,16 @@ describe('Planning', () => {
   });
 
   it('une_etape_depassee_avant_l_arrivee_ne_chiffre_pas_son_retard', () => {
-    // Des étapes datées : la première ouverte le 01/10, la deuxième le 08/10, la troisième le 15/10.
-    const datees = {
+    // Des étapes datées : la première ouverte le 01/10, la deuxième le 08/10, la troisième, en cours,
+    // le 15/10 : elle reprend les cartes de la deuxième.
+    const datees = (modules: string[]) => ({
       etapes: [
         { titre: 'Woche 1', seance: '2026-10-01', modules: [CHAPITRE_1] },
         { titre: 'Woche 2', seance: '2026-10-08', modules: [CHAPITRE_2] },
-        { titre: REVISION, seance: '2026-10-15', genre: 'revision', modules: [] },
+        { titre: REVISION, seance: '2026-10-15', genre: 'revision', modules },
       ],
-    };
-    const cours = coursAvec({ planning: datees });
+    });
+    const cours = coursAvec({ planning: datees([CHAPITRE_2]) });
     const avant = 'Vor deinem Start: kommt in «Heute», sobald du auch Früheres aufholst';
     // Arrivée le 10/10, à la deuxième étape : la première est d'avant, la deuxième se chiffre.
     rendre({ cours });
@@ -201,18 +202,35 @@ describe('Planning', () => {
     expect(ligne('Woche 2').textContent).toContain('10 neue Karten zum Nachholen');
     cleanup();
 
-    // Aucune réponse encore : tout ce qui est dépassé est d'avant.
+    // Aucune réponse encore : tout ce qui est dépassé est d'avant. L'étape en cours donne déjà les
+    // cartes de la deuxième, qui n'attendent aucun choix.
+    const peuAPeu = 'Vor deinem Start: kommt nach und nach in «Heute»';
     rendre({ cours, evenements: [] });
     expect(document.body.textContent).not.toContain('Nachholen');
-    expect(ligne('Woche 2').textContent).toContain(avant);
+    expect(ligne('Woche 1').textContent).toContain(avant);
+    expect(ligne('Woche 2').textContent).toContain(peuAPeu);
     expect(ligne(REVISION).textContent).not.toContain(avant);
+    cleanup();
+
+    // Sous une étape sans carte, il vient quel que soit le but (M22-D2, M25-D1).
+    rendre({ cours: coursAvec({ planning: datees([]) }) });
+    expect(ligne('Woche 1').textContent).toContain(peuAPeu);
+    cleanup();
+    // Une étape dont aucune carte n'a le sens choisi n'en a pas non plus (B-D2).
+    const questions = coursAvec({ planning: datees([CHAPITRE_2]) });
+    for (const module of questions.modules) {
+      if (module.type !== 'cartes' || module.id !== CHAPITRE_2) continue;
+      for (const carte of module.cartes) carte.type = 'q';
+    }
+    rendre({ cours: questions, sens: 'inverse' });
+    expect(ligne('Woche 1').textContent).toContain(peuAPeu);
     cleanup();
 
     // Au but « rattraper aussi », il vient sans rien demander de plus (M22-D1).
     const contexte = contexteDeTest({ cours, evenements: [] });
     contexte.preferences.rythme.but = 'rattrapage';
     rendreDansLeCours(<Planning />, contexte);
-    expect(ligne('Woche 1').textContent).toContain('kommt nach und nach in «Heute»');
+    expect(ligne('Woche 1').textContent).toContain(peuAPeu);
   });
 
   it('lernen_ouvre_les_cartes_de_l_etape', () => {

@@ -1018,6 +1018,10 @@ describe('Feuilles', () => {
 
     fireEvent.click(etape(1));
     expect(cases()[0].value).toBe('Herz');
+    // De même après avoir quitté la fiche (U3-D7).
+    quitterLaFiche();
+    ouvrirLaUnit2(t.feuilles_weitermachen);
+    expect(cases()[0].value).toBe('Herz');
     fireEvent.input(cases()[1], { target: { value: 'Milz' } });
     fireEvent.click(screen.getByRole('button', { name: t.pruefen }));
     versLaFin();
@@ -1045,6 +1049,10 @@ describe('Feuilles', () => {
     versLaFin();
     expect(seance()).toBe('journalisee');
     fireEvent.click(etape(1));
+    expect(champ().value).toBe('Tachyk');
+    // De même après avoir quitté la fiche (U3-D7).
+    quitterLaFiche();
+    ouvrirLaUnit2(t.feuilles_weitermachen);
     expect(champ().value).toBe('Tachyk');
 
     fireEvent.input(champ(), { target: { value: 'Tachykardie' } });
@@ -1580,6 +1588,33 @@ describe('Feuilles', () => {
     ouvrirLaUnit2(t.feuilles_weitermachen);
     expect(progression()).toBe('Schritt 2 von 2');
     expect(enAttente(BRADY)).toBe(true);
+  });
+
+  it('une_etape_ou_un_deroule_qui_s_ouvre_n_ecoute_pas_le_doigt_d_abord', () => {
+    vi.useFakeTimers();
+    const sourd = () => document.body.hasAttribute('data-cours-sourd');
+    const passerLeDelai = () => {
+      expect(sourd()).toBe(true);
+      vi.advanceTimersByTime(400);
+      expect(sourd()).toBe(false);
+    };
+    rendreDansUnCoursVivant(<Feuilles />, contexteDe());
+    ouvrirLaUnit2();
+    passerLeDelai();
+    choisir(BRADY, 'schnell');
+    expect(sourd()).toBe(false);
+    // « Weiter » : le second toucher ne répond pas à l'étape suivante, dont la réponse serait
+    // définitive.
+    fireEvent.click(suivant());
+    expect(progression()).toBe('Schritt 2 von 2');
+    passerLeDelai();
+    versLaFin();
+    passerLeDelai();
+    // « Fehler », depuis le bilan : un autre déroulé, sans que rien ne revienne autour.
+    fireEvent.click(screen.getByRole('button', { name: t.feuilles_fehler }));
+    expect(progression()).toBe('Schritt 1 von 1');
+    passerLeDelai();
+    vi.useRealTimers();
   });
 
   it('un_deroule_ouvert_puis_quitte_sans_rien_y_faire_ne_dit_pas_la_fiche_commencee', () => {

@@ -26,7 +26,7 @@ import {
   type SaisiesDeFiche,
   type ValeurSaisie,
 } from '../../../domaine/feuilles/saisies.js';
-import { focaliser, Touche } from '../composants-cours.js';
+import { assourdirLeCours, focaliser, Touche } from '../composants-cours.js';
 import { useCours } from '../contexte-cours.js';
 import { SANS_CORRECTION } from '../sans-correction.js';
 import { formater } from '../textes-cours.js';
@@ -478,7 +478,11 @@ export function RemplirFiche(props: {
                   type="button"
                   class="primary"
                   ref={focaliser}
-                  onClick={() => setConfirmer(true)}
+                  onClick={() => {
+                    // « Ja, abgeben » paraît sous le doigt, et rendre ne se défait pas.
+                    assourdirLeCours();
+                    setConfirmer(true);
+                  }}
                 >
                   {t.feuilles_abgeben}
                 </button>

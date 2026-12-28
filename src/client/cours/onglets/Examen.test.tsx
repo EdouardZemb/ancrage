@@ -1510,30 +1510,6 @@ describe('Examen', () => {
       expect(history.state).toEqual({ etape: true });
     });
 
-    it('les_reponses_sont_sourdes_400_ms_a_l_ouverture_et_a_la_reprise', () => {
-      vi.useFakeTimers(DEPART);
-      rendreDansUnCoursVivant(<Examen />, contexteDe());
-      const sourd = () =>
-        (document.querySelector('.examen-ouvert') as HTMLElement | null)?.dataset.sourde;
-
-      demarrer();
-      expect(sourd()).toBe('');
-      avancer(399);
-      expect(sourd()).toBe('');
-      avancer(1);
-      expect(sourd()).toBeUndefined();
-      // D'une question à l'autre, et vers la liste, rien ne redevient sourd.
-      sauter();
-      versLaListe();
-      expect(sourd()).toBeUndefined();
-
-      quitter();
-      reprendre();
-      expect(sourd()).toBe('');
-      avancer(400);
-      expect(sourd()).toBeUndefined();
-    });
-
     it('un_examen_quitte_reste_une_seance_retenue_sous_les_memes_cles', () => {
       const memoire = new Map<string, unknown>();
       const predicats: PredicatsDeSeance = new Map();
@@ -1624,6 +1600,27 @@ describe('Examen', () => {
       expect(note()).not.toBe('');
     });
 
+    it('la_question_qui_parait_n_ecoute_pas_d_abord_le_doigt', () => {
+      const contexte = contexteDe();
+      const attendue = composee(contexte);
+      const rang = attendue.questions.findIndex((question) => question.options !== undefined);
+      rendreDansUnCoursVivant(<Examen />, contexte);
+      demarrer();
+      for (let i = 0; i < rang; i++) sauter();
+      // Une réponse, un retour, un saut : le second de deux touchers ne répond pas à la question
+      // d'après (U3-D12).
+      const gestes = [
+        () => repondre(attendue.questions[rang], 'juste'),
+        () => cliquer(t.examen_zurueck),
+        sauter,
+      ];
+      for (const geste of gestes) {
+        delete document.body.dataset.coursSourd;
+        geste();
+        expect(document.body.dataset.coursSourd).toBe('');
+      }
+    });
+
     it('toucher_une_ligne_rend_sa_question_et_sa_reponse', () => {
       const contexte = contexteDe();
       const attendue = composee(contexte);
@@ -1635,10 +1632,16 @@ describe('Examen', () => {
       for (let i = 0; i < rang; i++) sauter();
       repondre(attendue.questions[rang], 'juste');
       sauter();
+      // Ni la liste qui paraît, avec « Abgeben », ni la question n'écoutent d'abord le doigt.
+      const oublierLaMarque = () => delete document.body.dataset.coursSourd;
+      oublierLaMarque();
       versLaListe();
+      expect(document.body.dataset.coursSourd).toBe('');
+      oublierLaMarque();
       defiler.mockClear();
 
       cliquer(`Frage ${rang + 1}`);
+      expect(document.body.dataset.coursSourd).toBe('');
 
       // La question de la ligne, sa réponse choisie, la page en haut ; la liste est refermée.
       expect(progression()).toBe(`Frage ${rang + 1} / 20`);

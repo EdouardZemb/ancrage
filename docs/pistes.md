@@ -18,9 +18,9 @@ feuille de route. On n'y ajoute que ce qui n'a pas encore d'issue.
   cours (tout terme technique d'une définition est une carte liée, une carte d'appui, un acquis
   déclaré du public, ou reformulé), un lien orienté « emploie » entre cartes, et quatre paliers par
   notion (retenir, discerner, expliquer, transférer). Sans IA dans l'application. Le lien et ses
-  contrôles sont faits (lot N1), et la descente après une carte manquée aussi (lot N2) ; restent
-  l'ordre et les paliers. La suite retenue pour les paliers : une carte qui grandit, dont la question
-  monte de niveau, plutôt que des chapitres à part. Détail :
+  contrôles sont faits (lot N1), la descente après une carte manquée aussi (lot N2), et la carte qui
+  grandit, dont la question monte de niveau (lot N3) ; restent l'ordre, et l'horizon : proposer les
+  notions voisines d'une notion solide. Détail :
   [`docs/conception/piste-comprendre.md`](conception/piste-comprendre.md) ; essais sur un cours
   réel : ancrage-donnees#240 et ancrage-donnees#241.
 - **Sources d'inspiration** :

@@ -6,7 +6,7 @@
  */
 
 import { createContext } from 'preact';
-import { useCallback, useContext, useState } from 'preact/hooks';
+import { useCallback, useContext, useLayoutEffect, useState } from 'preact/hooks';
 import type { CoursPrepare, ModuleServiDe, Onglet } from '../../domaine/cours/prepare.js';
 import type { Hasard } from '../../domaine/hasard.js';
 import type { JoursLibres } from '../../domaine/journal/absences.js';
@@ -121,6 +121,12 @@ export interface ContexteCours {
    * bouton qui prend le focus après un geste de la personne (« Weiter » sous un verdict) le garde.
    */
   encartOuvert: boolean;
+  /**
+   * L'écran monté dit qu'il n'a rien autour (U3-D1) : tant qu'il le dit, l'écran du cours ne rend
+   * ni son en-tête, ni la barre d'onglets, ni l'encart des nouveautés, et la page est ramenée en
+   * haut. Rend ce qui défait la déclaration. Un onglet l'appelle par `useSansRienAutour`.
+   */
+  sansRienAutour(): () => void;
 }
 
 /**
@@ -187,6 +193,16 @@ export function useCours(): ContexteCours {
     throw new Error("useCours : l'onglet est affiché hors d'un cours");
   }
   return contexte;
+}
+
+/**
+ * Tant que `actif` est vrai, et que l'écran qui l'appelle est monté, le cours n'a rien autour de
+ * lui (U3-D1) : un examen ouvert, une fiche ouverte sur ses étapes. Par le montage et non par un
+ * état gardé : un onglet quitté par l'adresse, ou dont le rendu échoue, rend l'en-tête et la barre.
+ */
+export function useSansRienAutour(actif: boolean): void {
+  const { sansRienAutour } = useCours();
+  useLayoutEffect(() => (actif ? sansRienAutour() : undefined), [actif, sansRienAutour]);
 }
 
 /** La clé de la Prüfung : l'en-tête du cours la lit aussi, pour ne pas y proposer « Suchen » (M14-D5). */

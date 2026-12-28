@@ -1352,6 +1352,52 @@ progress.avance {
   cursor: default;
 }
 
+/*
+ * Un écran qui n'a rien autour de lui (U3-D1) : un examen ouvert, une fiche ouverte sur ses étapes.
+ * Le cours ne rend alors ni son en-tête ni la barre d'onglets, et le retour aux cours, rendu hors
+ * de lui, s'efface par la marque de `body`. De l'en-tête, il reste l'état de l'enregistrement
+ * quand il n'est pas calme, sur sa ligne.
+ */
+body.sans-rien-autour .retour-cours {
+  display: none;
+}
+
+.reste-de-l-en-tete .save {
+  display: block;
+}
+
+/*
+ * Le haut d'un examen ouvert, sur une ligne (U3-D2) : le bouton pour quitter, un carré de 44 px,
+ * l'avancement, puis le temps, à droite. La ligne ne se replie pas : à 320 px, les trois tiennent.
+ */
+.haut-d-examen {
+  flex-wrap: nowrap;
+  margin-bottom: 12px;
+}
+
+.haut-d-examen > button:first-child {
+  flex: none;
+  min-width: 44px;
+  padding-inline: 0;
+  font-size: 1.1rem;
+}
+
+/* Un examen que l'on vient d'ouvrir n'écoute pas le doigt, le temps d'un second toucher (U3-D3). */
+.examen-ouvert[data-sourde] {
+  pointer-events: none;
+}
+
+/* La proposition de reprise d'un examen quitté : son titre, où il en est, puis son bouton. */
+.reprise-d-examen {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+}
+
+.reprise-d-examen .controls {
+  justify-self: stretch;
+}
+
 .kbd,
 .consigne-exacte {
   font: 500 0.75rem var(--f-mono);

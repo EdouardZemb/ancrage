@@ -6,7 +6,7 @@
  * question et la place que la page lui garde, la barre d'avancement d'une ligne de liste et son
  * bouton d'ouverture, la barre des boîtes d'un chapitre et le compte à rebours avant l'examen.
  */
-import { type ComponentChildren, Fragment } from 'preact';
+import { type ComponentChildren, Fragment, type RefObject } from 'preact';
 import { useLayoutEffect, useMemo, useRef } from 'preact/hooks';
 import type { UniteDeCarte } from '../../domaine/cartes/unites.js';
 import {
@@ -271,6 +271,24 @@ export const PLACE_DE_LA_BARRE = '--place-barre';
  * vient de partir, n'écoute pas le doigt (U2-D15).
  */
 const SURDITE_DE_LA_BARRE_MS = 400;
+
+/**
+ * La référence d'un écran qui s'ouvre sous le doigt (un examen que l'on commence ou reprend,
+ * U3-D3) : monté, il n'écoute pas le doigt pendant le temps d'une barre de réponse, par la marque
+ * `data-sourde`. Un second toucher au même endroit n'y choisit rien. Les touches du clavier ne
+ * sont pas retenues.
+ */
+export function useSurditeAuMontage(): RefObject<HTMLDivElement | null> {
+  const ecran = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const element = ecran.current;
+    if (element === null) return;
+    element.dataset.sourde = '';
+    const minuterie = setTimeout(() => delete element.dataset.sourde, SURDITE_DE_LA_BARRE_MS);
+    return () => clearTimeout(minuterie);
+  }, []);
+  return ecran;
+}
 
 /** La minuterie de la place sourde d'une barre partie : une seule pour la page, qui n'a qu'une barre. */
 let minuterieDeLaBarrePartie: ReturnType<typeof setTimeout> | undefined;

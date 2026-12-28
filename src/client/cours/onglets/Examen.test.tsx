@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/preact';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   CHAPITRE_1,
   CHAPITRE_2,
@@ -50,9 +50,15 @@ import { texteDe } from './onglets.fixture.js';
 
 avecLaProprieteAutocorrect();
 
+// Un examen ouvert est une étape de l'historique (U3-D4) : chaque test part d'une entrée sans elle.
+beforeEach(() => {
+  history.replaceState(null, '');
+});
+
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
+  vi.restoreAllMocks();
 });
 
 const t = TEXTES_COURS.de;
@@ -188,6 +194,51 @@ function repondues(): string {
 
 function demarrer(): void {
   cliquer(t.examen_starten);
+}
+
+/** Commence un examen et le mène à sa première question à taper, dont il rend le rang. */
+function versUneQuestionATaper(contexte: ContexteCours = contexteDe()): number {
+  const rang = composee(contexte).questions.findIndex((q) => q.options === undefined);
+  rendreDansUnCoursVivant(<Examen />, contexte);
+  demarrer();
+  for (let i = 0; i < rang; i++) sauter();
+  return rang;
+}
+
+/** Quitte l'examen ouvert par son bouton, puis le reprend par la proposition de l'onglet. */
+function quitter(): void {
+  cliquer(t.examen_verlassen);
+}
+
+function reprendre(): void {
+  cliquer(t.examen_weiter_beantworten);
+}
+
+/** La proposition de reprise : son titre, sa ligne, son bouton. */
+function reprise(): { titre: string; ligne: string; bouton: HTMLElement | null } | null {
+  const cadre = document.querySelector('.reprise-d-examen');
+  if (cadre === null) return null;
+  return {
+    titre: cadre.querySelector('h2')?.textContent ?? '',
+    ligne: cadre.querySelector('.progressline')?.textContent ?? '',
+    bouton: cadre.querySelector('button'),
+  };
+}
+
+/** Le « retour » du téléphone : l'entrée d'avant, sans la marque de l'étape. */
+function retourDuTelephone(): void {
+  history.replaceState(null, '');
+  act(() => {
+    window.dispatchEvent(new Event('popstate'));
+  });
+}
+
+/** Ce qui prend le focus au clavier, dans l'ordre de la page : son nom, ou son texte. */
+function ordreDuFocus(): string[] {
+  return Array.from(
+    document.querySelectorAll<HTMLElement>('button:not([disabled]), input, select, a[href]'),
+    (element) => element.getAttribute('aria-label') ?? element.textContent ?? '',
+  );
 }
 
 function minuteur(): HTMLElement | null {
@@ -1149,19 +1200,6 @@ describe('Examen', () => {
       expect(champ()?.value).toBe('Nie');
     });
 
-    it('encart_ouvert_un_champ_a_taper_ne_prend_pas_le_focus', () => {
-      // U2-D3 : une Prüfung en cours revient au rechargement, donc aussi sous un encart ouvert.
-      const contexte = { ...contexteDe(), encartOuvert: true };
-      const attendue = composee(contexte);
-      rendreDansUnCoursVivant(<Examen />, contexte);
-      demarrer();
-      const rang = attendue.questions.findIndex((q) => q.options === undefined);
-      for (let i = 0; i < rang; i++) sauter();
-
-      expect(champ()).not.toBeNull();
-      expect(document.activeElement).not.toBe(champ());
-    });
-
     it('un_champ_a_taper_prend_le_focus', () => {
       const contexte = contexteDe();
       const attendue = composee(contexte);
@@ -1177,6 +1215,314 @@ describe('Examen', () => {
       expect(within(saisie.closest('form') as HTMLElement).getByRole('button').textContent).toBe(
         'Weiter',
       );
+    });
+  });
+
+  describe('ouvert_et_quitte', () => {
+    it('commencer_ouvre_l_examen_sans_rien_autour', () => {
+      const contexte = contexteDe();
+      rendreDansUnCoursVivant(<Examen />, contexte);
+      // Les réglages gardent l'en-tête et la barre d'onglets.
+      expect(contexte.sansRienAutour).not.toHaveBeenCalled();
+
+      demarrer();
+
+      expect(contexte.sansRienAutour).toHaveBeenCalledTimes(1);
+      expect(reprise()).toBeNull();
+      expect(progression()).toBe('Frage 1 / 20');
+      // Une question plus loin, l'écran ne se redit pas.
+      sauter();
+      expect(contexte.sansRienAutour).toHaveBeenCalledTimes(1);
+    });
+
+    it('le_haut_d_une_question_tient_quitter_l_avancement_et_le_temps_dans_cet_ordre', () => {
+      vi.useFakeTimers(DEPART);
+      rendreDansUnCoursVivant(<Examen />, contexteDe());
+      demarrer();
+
+      const haut = document.querySelector('.haut-d-examen') as HTMLElement;
+      expect(Array.from(haut.children, (enfant) => enfant.textContent)).toEqual([
+        '←',
+        'Frage 1 / 20',
+        '',
+        '15:00',
+      ]);
+      expect(haut.querySelector('button')?.getAttribute('aria-label')).toBe('Prüfung verlassen');
+      // Le haut de la liste : quitter, le compte des réponses, le temps.
+      versLaListe();
+      const hautDeLaListe = document.querySelector('.haut-d-examen') as HTMLElement;
+      expect(Array.from(hautDeLaListe.children, (enfant) => enfant.textContent)).toEqual([
+        '←',
+        '0 / 20 beantwortet',
+        '',
+        '15:00',
+      ]);
+    });
+
+    it('l_ordre_du_focus_d_une_question_puis_de_la_liste', () => {
+      const contexte = contexteDe();
+      const attendue = composee(contexte);
+      const rang = attendue.questions.findIndex((question) => question.options !== undefined);
+      rendreDansUnCoursVivant(<Examen />, contexte);
+      demarrer();
+      for (let i = 0; i < rang; i++) sauter();
+      sauter();
+      zurueck();
+
+      // Quitter, l'avancement, les réponses, puis les deux boutons du bas (U3-D10).
+      const question = attendue.questions[rang];
+      expect(ordreDuFocus()).toEqual([
+        'Prüfung verlassen',
+        `Frage ${rang + 1} / 20`,
+        ...boutonsDOptions().map((bouton) => bouton.textContent ?? ''),
+        ...(rang === 0 ? [] : [t.examen_zurueck]),
+        t.examen_ueberspringen,
+      ]);
+      expect(boutonsDOptions()).toHaveLength(question.options?.length ?? 0);
+
+      // La liste : quitter, les lignes, « Abgeben ».
+      versLaListe();
+      expect(ordreDuFocus()).toEqual([
+        'Prüfung verlassen',
+        ...Array.from({ length: 20 }, (_, i) => `Frage ${i + 1}`),
+        t.examen_abgeben,
+      ]);
+    });
+
+    it('quitter_rend_la_proposition_de_reprise_et_reprendre_la_meme_question', () => {
+      vi.useFakeTimers(DEPART);
+      const contexte = contexteDe();
+      const attendue = composee(contexte);
+      const rang = attendue.questions.findIndex((question) => question.options !== undefined);
+      rendreDansUnCoursVivant(<Examen />, contexte);
+      demarrer();
+      for (let i = 0; i < rang; i++) sauter();
+      repondre(attendue.questions[rang], 'juste');
+      sauter();
+      zurueck();
+      zurueck();
+      const defaire = vi.mocked(contexte.sansRienAutour).mock.results[0]?.value;
+      expect(defaire).not.toHaveBeenCalled();
+
+      quitter();
+
+      // L'onglet retrouve ce qu'il a autour, et dit où en est l'examen ; son bouton a le focus.
+      expect(defaire).toHaveBeenCalledTimes(1);
+      expect(document.querySelector('.card')).toBeNull();
+      expect(reprise()).toEqual({
+        titre: 'Eine Prüfung läuft',
+        ligne: `Frage ${rang + 1} / 20 · 1 / 20 beantwortet`,
+        bouton: screen.getByRole('button', { name: 'Prüfung fortsetzen' }),
+      });
+      expect(document.activeElement).toBe(reprise()?.bouton);
+      // Le temps court : le chrono est là, et rien n'est remis.
+      avancer(60_000);
+      expect(minuteur()?.textContent).toBe('14:00');
+      expect(contexte.enregistrerExamen).not.toHaveBeenCalled();
+
+      reprendre();
+
+      // La même question, sa réponse choisie, sans rien autour de nouveau.
+      expect(reprise()).toBeNull();
+      expect(contexte.sansRienAutour).toHaveBeenCalledTimes(2);
+      expect(progression()).toBe(`Frage ${rang + 1} / 20`);
+      expect(enonce()).toBe(enonceAttendu(attendue.questions[rang]));
+      const choisie = reponseDe(attendue.questions[rang], 'juste') as number;
+      expect(boutonsDOptions().map((bouton) => bouton.getAttribute('aria-pressed'))).toEqual(
+        boutonsDOptions().map((_, i) => String(i === choisie)),
+      );
+      expect(minuteur()?.textContent).toBe('14:00');
+    });
+
+    it('une_saisie_pas_validee_est_la_a_la_reprise', () => {
+      const rang = versUneQuestionATaper();
+
+      // Par le bouton : la saisie devient la réponse de sa question, rognée.
+      fireEvent.input(champ() as HTMLInputElement, { target: { value: ' Murmelkrat  ' } });
+      quitter();
+      expect(reprise()?.ligne).toBe(`Frage ${rang + 1} / 20 · 1 / 20 beantwortet`);
+      reprendre();
+      expect(champ()?.value).toBe('Murmelkrat');
+
+      // Par le « retour » du téléphone, de même.
+      fireEvent.input(champ() as HTMLInputElement, { target: { value: 'Zwirbelnuss' } });
+      retourDuTelephone();
+      expect(reprise()).not.toBeNull();
+      reprendre();
+      expect(champ()?.value).toBe('Zwirbelnuss');
+    });
+
+    it('le_champ_d_une_question_a_taper_a_le_focus_nouveautes_non_lues', () => {
+      // L'encart n'est pas rendu autour d'un examen ouvert : le champ prend le focus (U3-D1).
+      versUneQuestionATaper({ ...contexteDe(), encartOuvert: true });
+
+      expect(document.activeElement).toBe(champ());
+    });
+
+    it('remonte_l_onglet_propose_la_reprise_sans_prendre_le_focus', () => {
+      const contexte = contexteDe();
+      const { unmount } = rendreDansUnCoursVivant(<Examen />, contexte);
+      demarrer();
+      sauter();
+      sauter();
+      unmount();
+
+      // Un détour par un autre onglet, ou un rechargement : « ouvert » ne se garde nulle part.
+      rendreDansUnCoursVivant(<Examen />, contexte);
+
+      expect(contexte.sansRienAutour).toHaveBeenCalledTimes(1);
+      expect(reprise()?.ligne).toBe('Frage 3 / 20 · 0 / 20 beantwortet');
+      expect(document.activeElement).toBe(document.body);
+      reprendre();
+      expect(progression()).toBe('Frage 3 / 20');
+    });
+
+    it('remonte_sur_sa_liste_l_examen_propose_la_reprise_qui_rend_la_liste', () => {
+      const contexte = contexteDe();
+      const { unmount } = rendreDansUnCoursVivant(<Examen />, contexte);
+      demarrer();
+      versLaListe();
+      unmount();
+
+      rendreDansUnCoursVivant(<Examen />, contexte);
+
+      expect(document.querySelector('.questions-d-examen')).toBeNull();
+      expect(reprise()?.ligne).toBe('Frage 1 / 20 · 0 / 20 beantwortet');
+      reprendre();
+      expect(lignesDeLaListe()).toHaveLength(20);
+    });
+
+    it('une_echeance_passee_a_la_reprise_rend_l_examen', () => {
+      vi.useFakeTimers(DEPART);
+      const contexte = contexteDe();
+      rendreDansUnCoursVivant(<Examen />, contexte);
+      demarrer();
+      quitter();
+
+      avancer(15 * 60_000);
+
+      expect(contexte.enregistrerExamen).toHaveBeenCalledTimes(1);
+      expect(reprise()).toBeNull();
+      expect(note()).toBe('1.0');
+    });
+
+    it('retour_du_telephone_quitte_l_examen_comme_le_bouton', () => {
+      const contexte = contexteDe();
+      rendreDansUnCoursVivant(<Examen />, contexte);
+      expect(history.state).toBeNull();
+      demarrer();
+      // Un examen ouvert est une étape de l'historique, sur la même adresse (M17-D3).
+      expect(history.state).toEqual({ etape: true });
+      sauter();
+
+      retourDuTelephone();
+
+      expect(reprise()?.ligne).toBe('Frage 2 / 20 · 0 / 20 beantwortet');
+      expect(document.activeElement).toBe(reprise()?.bouton);
+      expect(vi.mocked(contexte.sansRienAutour).mock.results[0]?.value).toHaveBeenCalledTimes(1);
+      // La reprise remet l'étape.
+      reprendre();
+      expect(history.state).toEqual({ etape: true });
+    });
+
+    it('le_bouton_pour_quitter_defait_l_etape', () => {
+      const reculer = vi.spyOn(history, 'back').mockImplementation(() => {});
+      rendreDansUnCoursVivant(<Examen />, contexteDe());
+      demarrer();
+
+      quitter();
+
+      expect(reculer).toHaveBeenCalledTimes(1);
+    });
+
+    it('la_remise_defait_l_etape_une_fois_apres_le_journal', async () => {
+      const reculer = vi.spyOn(history, 'back').mockImplementation(() => {});
+      const contexte = contexteDe();
+      let recevoir: (range: boolean) => void = () => {};
+      vi.mocked(contexte.enregistrerExamen).mockImplementation(
+        () => new Promise<boolean>((resoudre) => (recevoir = resoudre)),
+      );
+      rendreDansUnCoursVivant(<Examen />, contexte);
+      demarrer();
+      versLaListe();
+      cliquer(t.examen_abgeben);
+
+      // La correction est à l'écran, le journal n'a pas encore répondu : l'étape reste.
+      expect(note()).toBe('1.0');
+      expect(reculer).not.toHaveBeenCalled();
+
+      await act(async () => recevoir(true));
+
+      expect(reculer).toHaveBeenCalledTimes(1);
+      expect(contexte.finDeSeance).toHaveBeenCalledTimes(1);
+      // Le recul vient avant la fin de séance, qui synchronise.
+      expect(reculer.mock.invocationCallOrder[0]).toBeLessThan(
+        vi.mocked(contexte.finDeSeance).mock.invocationCallOrder[0] as number,
+      );
+      expect(note()).toBe('1.0');
+    });
+
+    it('une_remise_que_le_journal_refuse_garde_l_etape', async () => {
+      const reculer = vi.spyOn(history, 'back').mockImplementation(() => {});
+      const contexte = contexteDe();
+      vi.mocked(contexte.enregistrerExamen).mockResolvedValue(false);
+      rendreDansUnCoursVivant(<Examen />, contexte);
+      demarrer();
+      versLaListe();
+
+      await act(async () => cliquer(t.examen_abgeben));
+
+      expect(note()).toBe('1.0');
+      expect(reculer).not.toHaveBeenCalled();
+      expect(history.state).toEqual({ etape: true });
+    });
+
+    it('les_reponses_sont_sourdes_400_ms_a_l_ouverture_et_a_la_reprise', () => {
+      vi.useFakeTimers(DEPART);
+      rendreDansUnCoursVivant(<Examen />, contexteDe());
+      const sourd = () =>
+        (document.querySelector('.examen-ouvert') as HTMLElement | null)?.dataset.sourde;
+
+      demarrer();
+      expect(sourd()).toBe('');
+      avancer(399);
+      expect(sourd()).toBe('');
+      avancer(1);
+      expect(sourd()).toBeUndefined();
+      // D'une question à l'autre, et vers la liste, rien ne redevient sourd.
+      sauter();
+      versLaListe();
+      expect(sourd()).toBeUndefined();
+
+      quitter();
+      reprendre();
+      expect(sourd()).toBe('');
+      avancer(400);
+      expect(sourd()).toBeUndefined();
+    });
+
+    it('un_examen_quitte_reste_une_seance_retenue_sous_les_memes_cles', () => {
+      const memoire = new Map<string, unknown>();
+      const contexte = { ...contexteDe(), useEtatDOnglet: etatDOngletSur(memoire) };
+      rendreDansUnCoursVivant(<Examen />, contexte);
+      demarrer();
+      sauter();
+
+      quitter();
+
+      // Rien de plus n'est gardé : « ouvert » n'entre pas dans le passage (U3-D3).
+      const garde = memoire.get(CLE_EXAMEN) as Passage;
+      expect(Object.keys(garde).sort()).toEqual([
+        'confirmer',
+        'debut',
+        'echeance',
+        'examen',
+        'indice',
+        'reponses',
+        'resultat',
+      ]);
+      expect(garde.indice).toBe(1);
+      expect(garde.resultat).toBeNull();
     });
   });
 
@@ -1220,13 +1566,18 @@ describe('Examen', () => {
       sauter();
       versLaListe();
 
-      // Vingt lignes, puis « Abgeben », seul bouton du cadre : plus de second bouton (U3-D5).
+      // Le bouton pour quitter, vingt lignes, puis « Abgeben », seul bouton du cadre : plus de
+      // second bouton (U3-D5).
       const boutons = screen.getAllByRole('button');
       expect(
         boutons.map((bouton) => bouton.getAttribute('aria-label') ?? bouton.textContent),
-      ).toEqual([...Array.from({ length: 20 }, (_, rang) => `Frage ${rang + 1}`), 'Abgeben']);
+      ).toEqual([
+        'Prüfung verlassen',
+        ...Array.from({ length: 20 }, (_, rang) => `Frage ${rang + 1}`),
+        'Abgeben',
+      ]);
       const cadre = document.querySelector('.confirm') as HTMLElement;
-      expect(within(cadre).getAllByRole('button')).toEqual([boutons[20]]);
+      expect(within(cadre).getAllByRole('button')).toEqual([boutons[21]]);
       expect(screen.queryByRole('button', { name: t.examen_weiter_beantworten })).toBeNull();
 
       cliquer(t.examen_abgeben);
@@ -1280,12 +1631,7 @@ describe('Examen', () => {
     });
 
     it('une_saisie_pas_validee_est_gardee_en_ouvrant_la_liste', () => {
-      const contexte = contexteDe();
-      const attendue = composee(contexte);
-      const rang = attendue.questions.findIndex((q) => q.options === undefined);
-      rendreDansUnCoursVivant(<Examen />, contexte);
-      demarrer();
-      for (let i = 0; i < rang; i++) sauter();
+      const rang = versUneQuestionATaper();
 
       // Tapée, pas validée : ouvrir la liste la garde comme la réponse de sa question, rognée.
       fireEvent.input(champ() as HTMLInputElement, { target: { value: '  Murmelkrat ' } });
@@ -1494,6 +1840,9 @@ describe('Examen', () => {
       memoire.set(CLE_EXAMEN, passage);
 
       rendreDansUnCoursVivant(<Examen />, contexte);
+      // L'onglet propose la reprise, avec la question et le compte que l'appareil garde (U3-D3).
+      expect(reprise()?.ligne).toBe('Frage 11 / 20 · 3 / 20 beantwortet');
+      reprendre();
 
       // Gardé sur sa liste, il y revient : ses états, son compte, sa phrase.
       expect(lignesDeLaListe().map(({ etat }) => etat)).toEqual(
@@ -1869,6 +2218,10 @@ describe('Examen', () => {
       avancer(5 * 60_000);
       fireEvent.click(screen.getByTestId('retour'));
 
+      // Remonté, l'onglet propose la reprise ; le temps a couru (U3-D3).
+      expect(reprise()?.ligne).toBe('Frage 3 / 20 · 1 / 20 beantwortet');
+      expect(minuteur()?.textContent).toBe('9:00');
+      reprendre();
       expect(progression()).toBe('Frage 3 / 20');
       expect(repondues()).toBe('1 / 20 beantwortet');
       expect(enonce()).toBe(enonceAvant);

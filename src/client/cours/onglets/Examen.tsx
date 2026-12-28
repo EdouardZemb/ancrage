@@ -10,6 +10,10 @@
  *
  * L'écran du cours garde le passage le temps d'un rechargement (M15, `passage-garde.ts`).
  *
+ * Un examen ouvert n'a rien autour de lui (lot U3) : ni l'en-tête du cours, ni la barre d'onglets.
+ * On le quitte par son bouton ou par « retour », sans rien perdre, et l'onglet propose alors de le
+ * reprendre (`ExamenHaut.tsx`).
+ *
  * L'examen en cours vit dans l'écran du cours (`useEtatDOnglet`), comme la variable `exam` du
  * prototype : questions, réponses, question courante, échéance du chrono (un instant absolu) et
  * résultat survivent à un détour par un autre onglet. Le chrono se calcule depuis l'échéance : au
@@ -30,7 +34,8 @@
  * onglets, sous une sous-clé de celle des cartes (`CLE_SEANCE_IMPOSEE`), puis ouvre l'onglet des
  * cartes : l'écran du cours la lui passe, et c'est son objet, jamais une copie, qu'il reconnaît.
  */
-import { useRef } from 'preact/hooks';
+import type { ComponentChildren } from 'preact';
+import { useRef, useState } from 'preact/hooks';
 import type { ModuleServiDe } from '../../../domaine/cours/prepare.js';
 import type { SeanceCartes } from '../../../domaine/seances/cartes.js';
 import {
@@ -38,15 +43,19 @@ import {
   type Examen as ExamenComposee,
   elementDeQuestion,
   groupeDeQuestion,
+  type ReponseExamen,
   reponseAttendue,
 } from '../../../domaine/seances/examen.js';
 import type { Passage, Remis } from '../../../domaine/seances/examen-garde.js';
-import { CLE_EXAMEN, CLE_SEANCE_IMPOSEE, useCours } from '../contexte-cours.js';
+import { useEtapeDHistorique } from '../../etape-dhistorique.js';
+import { useSurditeAuMontage } from '../composants-cours.js';
+import { CLE_EXAMEN, CLE_SEANCE_IMPOSEE, useCours, useSansRienAutour } from '../contexte-cours.js';
 import { Signaler } from '../questions/Signaler.js';
 import { examenEnCours } from '../seances-en-cours.js';
 import { formater, formatsDuCours } from '../textes-cours.js';
 import { Contexte } from './ExamenContexte.js';
 import { Epreuve } from './ExamenEpreuve.js';
+import { Reprise } from './ExamenHaut.js';
 import { ListeDesQuestions } from './ExamenQuestions.js';
 import { MS_PAR_MINUTE, Reglages } from './ExamenReglages.js';
 import { enonceDe, libelleDe, libelleDuGroupe } from './examen-libelles.js';
@@ -72,6 +81,33 @@ function ExamenDuModule(props: { module: ModuleServiDe<'examen'> }) {
   // ici avec le même état de départ : seul cet objet, lu à l'instant même, les distingue.
   const remis = useRef<ExamenComposee | null>(null);
 
+  // Un examen s'ouvre par un geste, commencer ou reprendre, et « ouvert » n'est gardé nulle part :
+  // remonté après un détour ou un rechargement, l'onglet propose la reprise (U3-D3). Ouvert, il n'a
+  // rien autour de lui (U3-D1), et il est une étape de l'historique : « retour » le quitte comme
+  // son bouton (U3-D4).
+  const [ouvert, setOuvert] = useState(false);
+  // On vient de le quitter : le bouton de la reprise prend le focus.
+  const [quitte, setQuitte] = useState(false);
+  const saisieEnCours = useRef<(() => ReponseExamen[]) | null>(null);
+  const affiche = ouvert && passage !== null && passage.resultat === null;
+  useSansRienAutour(affiche);
+  const quitter = useEtapeDHistorique(affiche, () => {
+    // La remise repasse par ici pour défaire l'étape : il n'y a alors plus rien à quitter.
+    if (affiche && remis.current !== passage.examen) {
+      // Une saisie tapée et pas encore validée est gardée comme la réponse de sa question.
+      const reponses = saisieEnCours.current?.();
+      if (reponses !== undefined && reponses !== passage.reponses) {
+        setPassage({ ...passage, reponses });
+      }
+      setQuitte(true);
+    }
+    setOuvert(false);
+  });
+  const ouvrir = () => {
+    setQuitte(false);
+    setOuvert(true);
+  };
+
   const remettre = () => {
     if (passage === null || passage.resultat !== null || remis.current === passage.examen) return;
     remis.current = passage.examen;
@@ -92,20 +128,63 @@ function ExamenDuModule(props: { module: ModuleServiDe<'examen'> }) {
         chapitres: correction.chapitres,
       },
       correction.reponses,
-    ).then(() => finDeSeance());
+    ).then((range) => {
+      // L'étape de l'examen ouvert se défait une fois le journal servi, et pas s'il refuse : ce
+      // recul est une navigation, où une version neuve de l'application peut se poser (U3-D4).
+      if (range) quitter();
+      finDeSeance();
+    });
   };
 
-  if (passage === null) return <Reglages module={module} commencer={setPassage} />;
+  if (passage === null) {
+    return (
+      <Reglages
+        module={module}
+        commencer={(neuf) => {
+          setPassage(neuf);
+          ouvrir();
+        }}
+      />
+    );
+  }
   if (passage.resultat !== null) {
     return (
       <Resultat module={module} remis={passage.resultat} recommencer={() => setPassage(null)} />
     );
   }
-  // Avant de rendre, la liste des questions tient lieu de la confirmation (U3-D5).
-  if (passage.confirmer) {
-    return <ListeDesQuestions passage={passage} changer={setPassage} remettre={remettre} />;
+  if (!ouvert) {
+    return <Reprise passage={passage} focus={quitte} reprendre={ouvrir} remettre={remettre} />;
   }
-  return <Epreuve passage={passage} changer={setPassage} remettre={remettre} />;
+  return (
+    <ExamenOuvert>
+      {/* Avant de rendre, la liste des questions tient lieu de la confirmation (U3-D5). */}
+      {passage.confirmer ? (
+        <ListeDesQuestions
+          passage={passage}
+          changer={setPassage}
+          quitter={quitter}
+          remettre={remettre}
+        />
+      ) : (
+        <Epreuve
+          passage={passage}
+          changer={setPassage}
+          quitter={quitter}
+          remettre={remettre}
+          saisieEnCours={saisieEnCours}
+        />
+      )}
+    </ExamenOuvert>
+  );
+}
+
+/** L'écran d'un examen ouvert : ses réponses n'écoutent pas le doigt à l'ouverture (U3-D3). */
+function ExamenOuvert(props: { children: ComponentChildren }) {
+  return (
+    <div class="examen-ouvert" ref={useSurditeAuMontage()}>
+      {props.children}
+    </div>
+  );
 }
 
 /** Le résultat d'un examen remis (H:2030-2048). */

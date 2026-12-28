@@ -449,9 +449,10 @@ const de = {
     'Jetzt abgeben? {n} Fragen sind ohne Antwort und zählen als falsch. Was falsch ist, kommt in «Heute» wieder.',
   examen_ohne_antwort_1:
     'Jetzt abgeben? 1 Frage ist ohne Antwort und zählt als falsch. Was falsch ist, kommt in «Heute» wieder.',
-  // Sans emploi depuis que la liste des questions remplace la confirmation (U3-D5) : la
-  // proposition de reprise d'un examen quitté le reprend (U3-D3).
+  // Le bouton de la proposition de reprise d'un examen quitté (U3-D3).
   examen_weiter_beantworten: 'Prüfung fortsetzen',
+  examen_laeuft: 'Eine Prüfung läuft',
+  examen_verlassen: 'Prüfung verlassen',
   examen_zurueck: 'Zurück',
   examen_ueberspringen: 'Überspringen',
   examen_zur_abgabe: 'Zur Abgabe',
@@ -935,6 +936,8 @@ const fr: Record<CleTexteCours, string> = {
   examen_ohne_antwort_1:
     'Rendre maintenant ? 1 question est sans réponse et compte comme fausse. Ce qui est faux revient dans « Aujourd’hui ».',
   examen_weiter_beantworten: 'Continuer l’examen',
+  examen_laeuft: 'Un examen est en cours',
+  examen_verlassen: 'Quitter l’examen',
   examen_zurueck: 'Retour',
   examen_ueberspringen: 'Passer',
   examen_zur_abgabe: 'Vers la remise',

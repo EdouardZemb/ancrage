@@ -192,7 +192,7 @@ Plan maître : `.claude/plans/2026-12-27-lot-u2.md`
 - [x] Les textes : les commentaires de `src/client/nouveautes.ts` et de `src/domaine/nouveautes.ts` qui
       disent les trois lignes en tête.
 - [x] `lint`, `types`, `duplication`, `test`, `build`, `e2e`, `e2e:mise-a-jour`.
-- [ ] Relire le diff contre les deux critères de l'issue et contre U2-D2 et U2-D3, par une autre
+- [x] Relire le diff contre les deux critères de l'issue et contre U2-D2 et U2-D3, par une autre
       session ; corriger ; la CI verte, puis la fusion. La PR déclare un écart : le reste des
       nouveautés se déplie sur place, là où l'issue dit « un lien ».
 

@@ -24,8 +24,8 @@ contenus : il n'ajoute aucun seuil au retour arrière. Il s'est mené en même t
 
 - **U5-D1. La correction d'un examen.** Les deux actions suivent la note, avant tout tableau. Les
   fautes se rangent par groupe (`groupeDeQuestion`), dans l'ordre du tableau « par chapitre »,
-  chacun replié sous une ligne qui dit son nom et son nombre de fautes ; un seul groupe de fautes
-  s'ouvre d'emblée. Une faute garde son énoncé, la réponse attendue, la réponse donnée et le
+  chacun replié sous une ligne qui dit son nom et son nombre de fautes ; s'il n'y a qu'un groupe de
+  fautes, il est ouvert d'emblée. Une faute garde son énoncé, la réponse attendue, la réponse donnée et le
   signalement. « Dans le premier écran » se mesure une fois l'encart des nouveautés refermé : tant
   qu'il est ouvert, il passe avant.
 - **U5-D2. Signaler, dans la correction d'un examen,** était déjà un lien souligné et discret, de
@@ -105,7 +105,9 @@ contenus : il n'ajoute aucun seuil au retour arrière. Il s'est mené en même t
 Chaque tâche a été relue par une autre session avant sa fusion. Deux de ses constats étaient
 bloquants, et sont corrigés dans la PR de leur tâche : un écran rendu inactif par le signal
 « hors ligne » pouvait le rester sans chemin de retour (U5-D5), et la ligne d'une adresse fausse
-pouvait revenir sur une adresse juste (U5-D9).
+pouvait revenir sur une adresse juste (U5-D9). La relecture de la clôture a trouvé un reste du
+premier : le réseau dit perdu par le navigateur, page ouverte, n'avait que l'événement `online` pour
+revenir. La PR de clôture lui donne la même relecture.
 
 Un parcours de mesure, `e2e/mise-a-jour/ecrans-peu-vus.spec.ts`, passe le compte, une adresse
 fausse et la notice par `pourChaqueEcran` : 360 et 320 px, les deux langues, clair et sombre, sans

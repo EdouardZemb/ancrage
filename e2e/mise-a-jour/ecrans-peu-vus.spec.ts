@@ -75,7 +75,7 @@ pourChaqueEcran((compteNeuf, ecran) => {
       await expect(ligne).toHaveText(t.adresse_fausse);
       // L'aperçu du cours, à son adresse.
       await expect(page.getByRole('tablist')).toBeVisible();
-      expect(new URL(page.url()).pathname).toBe(`/cours/${cours}`);
+      await expect(page).toHaveURL(new RegExp(`/cours/${cours}$`));
       await tientEnClairEtEnSombre(page);
       // Le premier pas de la personne l'efface.
       await page.getByRole('link', { name: t.compte_lien, exact: true }).tap();

@@ -180,12 +180,19 @@ test.describe('les niveaux du cours d’exemple', () => {
         await expect(enonce).not.toHaveText(CAS);
         faites.add(question);
       } else if (question === POURQUOI) {
-        await bouton(t.cartes_retourner).tap();
-        await cours.getByRole('checkbox', { name: 'der Deckel hält' }).tap();
+        // Au clavier : Entrée, tenue après avoir retourné la carte, ne range pas une réponse vide.
+        // La carte écoute ses touches juste après s'être dessinée : une frappe trop tôt se refait.
+        await expect(async () => {
+          for (let frappe = 0; frappe < 4; frappe++) await page.keyboard.down('Enter');
+          await page.keyboard.up('Enter');
+          await expect(cours.getByRole('checkbox').first()).toBeFocused({ timeout: 500 });
+        }).toPass({ timeout: 5_000 });
+        await page.keyboard.press('Space');
+        await expect(cours.getByRole('checkbox', { checked: true })).toHaveCount(1);
         await expect(cours.locator('.compte')).toHaveText(
           formater(t.niveau_compte_pas_su, { n: 1, total: 2 }),
         );
-        await bouton(t.niveau_continuer).tap();
+        await page.keyboard.press('Enter');
         // La halte relit la question et ses points, puis la séance reprend.
         await expect(cours.locator('.card.halte')).toContainText(POURQUOI);
         await expect(cours.locator('.card.halte').getByRole('listitem')).toHaveCount(2);

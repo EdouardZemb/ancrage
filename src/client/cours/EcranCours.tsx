@@ -44,6 +44,7 @@ import {
 } from '../stockage/cours-local.js';
 import { titreDePage, useTitreDePage } from '../titre-de-page.js';
 import { useBarreDOnglets } from './barre-d-onglets.js';
+import { assourdirCeQuiRevient } from './composants-cours.js';
 import {
   CLE_EXAMEN,
   CLE_SEANCE_IMPOSEE,
@@ -435,7 +436,11 @@ function CoursOuvert(props: {
   useLayoutEffect(() => {
     if (retire || !sansRienAutour) return;
     document.body.classList.add('sans-rien-autour');
-    return () => document.body.classList.remove('sans-rien-autour');
+    return () => {
+      document.body.classList.remove('sans-rien-autour');
+      // Ce qui reparaît sous le doigt ne l'écoute pas d'abord.
+      assourdirCeQuiRevient();
+    };
   }, [retire, sansRienAutour]);
   if (retire) {
     return <p>{app.t.cours_introuvable}</p>;

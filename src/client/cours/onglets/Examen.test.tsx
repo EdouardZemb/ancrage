@@ -41,6 +41,8 @@ import {
   type ContexteCours,
   ContexteDuCours,
   etatDOngletSur,
+  type PredicatsDeSeance,
+  seanceDansLaMemoire,
 } from '../contexte-cours.js';
 import type { Preferences } from '../preferences.js';
 import { avecLaProprieteAutocorrect, correctionDe } from '../sans-correction.fixture.js';
@@ -206,11 +208,12 @@ function versUneQuestionATaper(): number {
   return rang;
 }
 
-/** Quitte l'examen ouvert par son bouton, puis le reprend par la proposition de l'onglet. */
+/** Quitte l'examen ouvert par son bouton. */
 function quitter(): void {
   cliquer(t.examen_verlassen);
 }
 
+/** Reprend l'examen quitté par la proposition de l'onglet. */
 function reprendre(): void {
   cliquer(t.examen_weiter_beantworten);
 }
@@ -1418,6 +1421,24 @@ describe('Examen', () => {
       expect(note()).toBe('1.0');
     });
 
+    it('une_remise_depuis_la_reprise_n_a_pas_d_etape_a_defaire', async () => {
+      vi.useFakeTimers(DEPART);
+      const reculer = vi.spyOn(history, 'back').mockImplementation(() => {});
+      const contexte = contexteDe();
+      rendreDansUnCoursVivant(<Examen />, contexte);
+      demarrer();
+      quitter();
+      // Quitter a défait l'étape. Le recul, neutralisé ici, laisse `history.state` sur elle : une
+      // remise qui la déferait encore reculerait une seconde fois, hors de l'onglet.
+      expect(reculer).toHaveBeenCalledTimes(1);
+
+      await act(async () => avancer(15 * 60_000));
+
+      expect(note()).toBe('1.0');
+      expect(contexte.finDeSeance).toHaveBeenCalledTimes(1);
+      expect(reculer).toHaveBeenCalledTimes(1);
+    });
+
     it('retour_du_telephone_quitte_l_examen_comme_le_bouton', () => {
       const contexte = contexteDe();
       rendreDansUnCoursVivant(<Examen />, contexte);
@@ -1515,12 +1536,18 @@ describe('Examen', () => {
 
     it('un_examen_quitte_reste_une_seance_retenue_sous_les_memes_cles', () => {
       const memoire = new Map<string, unknown>();
-      const contexte = { ...contexteDe(), useEtatDOnglet: etatDOngletSur(memoire) };
+      const predicats: PredicatsDeSeance = new Map();
+      const contexte = { ...contexteDe(), useEtatDOnglet: etatDOngletSur(memoire, predicats) };
       rendreDansUnCoursVivant(<Examen />, contexte);
+      expect(seanceDansLaMemoire(memoire, predicats)).toBeNull();
       demarrer();
       sauter();
+      expect(seanceDansLaMemoire(memoire, predicats)).toBe('retenue');
 
       quitter();
+
+      // Quitté, l'examen retient encore la mise à jour de l'application (U3-D3).
+      expect(seanceDansLaMemoire(memoire, predicats)).toBe('retenue');
 
       // Rien de plus n'est gardé : « ouvert » n'entre pas dans le passage (U3-D3).
       const garde = memoire.get(CLE_EXAMEN) as Passage;
@@ -1995,8 +2022,9 @@ describe('Examen', () => {
       expect(contexte.enregistrerExamen).toHaveBeenCalledTimes(1);
     });
 
-    it('le_chrono_qui_expire_pendant_la_remise_ne_remet_pas_deux_fois', () => {
+    it('le_chrono_qui_expire_pendant_la_remise_ne_remet_pas_deux_fois', async () => {
       vi.useFakeTimers(DEPART);
+      const reculer = vi.spyOn(history, 'back').mockImplementation(() => {});
       const contexte = contexteDe();
       rendreDansUnCoursVivant(<Examen />, contexte);
       demarrer();
@@ -2007,8 +2035,11 @@ describe('Examen', () => {
       // changé.
       screen.getByRole('button', { name: t.examen_abgeben }).click();
       vi.advanceTimersByTime(1000);
+      await act(async () => {});
 
+      // Un seul examen au journal, et un seul recul pour défaire son étape (U3-D4).
       expect(contexte.enregistrerExamen).toHaveBeenCalledTimes(1);
+      expect(reculer).toHaveBeenCalledTimes(1);
     });
 
     it('le_chrono_qui_expire_apres_la_remise_ne_remet_pas_deux_fois', () => {

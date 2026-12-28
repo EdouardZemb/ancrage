@@ -80,6 +80,9 @@ pourChaqueEcran((compteNeuf, ecran) => {
     const sauter = page.getByRole('button', { name: t.examen_ueberspringen });
     const quitter = page.getByRole('button', { name: t.examen_verlassen });
     const reprendre = page.getByRole('button', { name: t.examen_weiter_beantworten });
+    /** L'entrée courante de l'historique est l'étape d'un examen ouvert (M17-D3). */
+    const etape = () =>
+      page.evaluate(() => (history.state as { etape?: boolean } | null)?.etape === true);
 
     await test.step('rien autour, et le haut sur un rang', async () => {
       await expect(barre).toHaveCount(0);
@@ -112,8 +115,14 @@ pourChaqueEcran((compteNeuf, ecran) => {
     });
 
     await test.step('quitter rend la barre, l’onglet choisi en vue, et la reprise', async () => {
-      await quitter.click();
-      await expect(reprendre).toBeFocused();
+      // Deux touchers de suite, au même endroit : le second tombe là où le retour aux cours
+      // reparaît, et ne l'emprunte pas (U3-D3). Il ôte le focus au bouton de la reprise, comme
+      // tout toucher à côté : le focus se lit plus bas, après un « retour ».
+      const { x, y } = await milieu(quitter);
+      await page.mouse.click(x, y);
+      await page.mouse.click(x, y);
+      await expect(reprendre).toBeVisible();
+      await expect(page).toHaveURL(/\/examen$/);
       await expect(barre).toBeVisible();
       await expect(cours.locator('header.top')).toBeVisible();
       await expect(retourAuxCours).toBeVisible();
@@ -144,16 +153,32 @@ pourChaqueEcran((compteNeuf, ecran) => {
     await test.step('le « retour » du navigateur quitte de même, sans changer d’adresse', async () => {
       const adresse = page.url();
       await page.goBack();
-      await expect(reprendre).toBeVisible();
+      await expect(reprendre).toBeFocused();
       await expect(barre).toBeVisible();
       expect(page.url()).toBe(adresse);
     });
 
-    await test.step('la page rechargée propose la reprise', async () => {
+    await test.step('depuis la reprise, un second « retour » quitte l’onglet', async () => {
+      await page.goBack();
+      await expect(page).not.toHaveURL(/\/examen$/);
+      await page.goForward();
+      await expect(page).toHaveURL(/\/examen$/);
+      await expect(reprendre).toBeVisible();
+    });
+
+    await test.step('rechargée sur un examen ouvert, la page propose la reprise', async () => {
+      await reprendre.click();
+      await expect(barre).toHaveCount(0);
       await page.reload();
       await expect(reprendre).toBeVisible();
       await expect(reprendre).not.toBeFocused();
       await expect(barre).toBeVisible();
+      // L'étape de l'examen, que plus rien n'ouvre, est défaite : « retour » quitte l'onglet du
+      // premier coup.
+      await expect.poll(etape).not.toBe(true);
+      await page.goBack();
+      await expect(page).not.toHaveURL(/\/examen$/);
+      await page.goForward();
       await reprendre.click();
       await expect(avancement).toHaveText(formater(t.examen_frage, { n: 11, total }));
       await expect(barre).toHaveCount(0);
@@ -166,9 +191,7 @@ pourChaqueEcran((compteNeuf, ecran) => {
       await expect(cours.locator('.grade')).toBeVisible();
       await expect(barre).toBeVisible();
       // La remise défait l'étape de l'examen, une fois le journal servi.
-      await expect
-        .poll(() => page.evaluate(() => (history.state as { etape?: boolean } | null)?.etape))
-        .not.toBe(true);
+      await expect.poll(etape).not.toBe(true);
       await page.goBack();
       await expect(page).not.toHaveURL(/\/examen$/);
     });

@@ -290,6 +290,24 @@ export function useSurditeAuMontage(): RefObject<HTMLDivElement | null> {
   return ecran;
 }
 
+/** La minuterie de ce qui revient sourd : une seule pour la page, qui n'a qu'un cours ouvert. */
+let minuterieDeCeQuiRevient: ReturnType<typeof setTimeout> | undefined;
+
+/**
+ * Un écran sans rien autour se quitte (U3-D3) : l'en-tête du cours et le retour aux cours
+ * reparaissent là où était son bouton pour quitter. Pendant le temps d'une barre de réponse, ils
+ * n'écoutent pas le doigt, par la marque `data-retour-sourd` de `body` : le second de deux touchers
+ * ne mène pas hors du cours. Les touches du clavier ne sont pas retenues.
+ */
+export function assourdirCeQuiRevient(): void {
+  clearTimeout(minuterieDeCeQuiRevient);
+  document.body.dataset.retourSourd = '';
+  minuterieDeCeQuiRevient = setTimeout(() => {
+    minuterieDeCeQuiRevient = undefined;
+    delete document.body.dataset.retourSourd;
+  }, SURDITE_DE_LA_BARRE_MS);
+}
+
 /** La minuterie de la place sourde d'une barre partie : une seule pour la page, qui n'a qu'une barre. */
 let minuterieDeLaBarrePartie: ReturnType<typeof setTimeout> | undefined;
 

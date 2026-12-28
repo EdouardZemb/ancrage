@@ -107,6 +107,8 @@ function ExamenDuModule(props: { module: ModuleServiDe<'examen'> }) {
   const remettre = () => {
     if (passage === null || passage.resultat !== null || remis.current === passage.examen) return;
     remis.current = passage.examen;
+    // Rendu depuis la proposition de reprise (son chrono expire), l'examen n'a pas d'étape.
+    const avaitSonEtape = affiche;
     const maintenant = Date.now();
     const fin = passage.echeance === null ? maintenant : Math.min(maintenant, passage.echeance);
     const minutes = Math.max(1, Math.round((fin - passage.debut) / MS_PAR_MINUTE));
@@ -127,7 +129,7 @@ function ExamenDuModule(props: { module: ModuleServiDe<'examen'> }) {
     ).then((range) => {
       // L'étape de l'examen ouvert se défait une fois le journal servi, et pas s'il refuse : ce
       // recul est une navigation, où une version neuve de l'application peut se poser (U3-D4).
-      if (range) quitter();
+      if (range && avaitSonEtape) quitter();
       finDeSeance();
     });
   };

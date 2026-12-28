@@ -11,6 +11,7 @@ import {
 } from '../../domaine/cours/cours.fixture.js';
 import { preparerCours } from '../../domaine/cours/prepare.js';
 import type { CoursServi } from '../../domaine/cours/servi.js';
+import { hasardDeterministe } from '../../domaine/hasard.js';
 import { ajouterJours, horodatage, jourDe } from '../../domaine/journal/temps.js';
 import { posablesDuCours } from '../../domaine/seances/heute.js';
 import { ErreurApi, type LectureDuCours, lireCours, type Moi } from '../api.js';
@@ -1361,8 +1362,8 @@ it('le_cours_donne_aux_onglets_la_langue_de_la_personne', async () => {
   expect((await screen.findByTestId('langue-de-la-personne')).textContent).toBe('fr');
 });
 
-describe('onglet en erreur', () => {
-  /** Le rendu du quiz échoue ; la console ne montre pas l'erreur attendue. */
+/* Un écran qui n'a rien autour de lui (U3-D1) : un examen ouvert. */
+describe('sans rien autour', () => {
   /** Ouvre l'onglet de l'examen pour `moi`, et rend le bouton qui le commence. */
   async function versLExamen(moi: Moi = MOI): Promise<HTMLElement> {
     history.replaceState(null, '', `/cours/${ID}/examen`);
@@ -1424,8 +1425,10 @@ describe('onglet en erreur', () => {
 
     fireEvent.click(screen.getByRole('button', { name: t.examen_verlassen }));
 
-    // Tout revient, l'encart compris : il n'a pas été lu.
+    // Tout revient, l'encart compris : il n'a pas été lu. Ce qui revient n'écoute pas le doigt
+    // d'abord : un second toucher, là où était le bouton, n'emprunte pas le retour aux cours.
     await waitFor(() => expect(screen.getByRole('tablist')).toBeTruthy());
+    expect(document.body.hasAttribute('data-retour-sourd')).toBe(true);
     expect(document.querySelector('header.top')).not.toBeNull();
     expect(encart()).not.toBeNull();
     expect(screen.getByRole('tab', { selected: true }).id).toBe('onglet-examen');
@@ -1433,7 +1436,23 @@ describe('onglet en erreur', () => {
     expect(screen.getByRole('tabpanel').hasAttribute('aria-label')).toBe(false);
     expect(document.body.className).toBe('dans-un-cours');
     expect(screen.getByRole('button', { name: t.examen_weiter_beantworten })).toBeTruthy();
+    await waitFor(() => expect(document.body.hasAttribute('data-retour-sourd')).toBe(false));
     vi.unstubAllGlobals();
+  });
+
+  it('sous_un_encart_pas_lu_le_champ_d_une_question_a_taper_prend_le_focus', async () => {
+    vi.spyOn(Math, 'random').mockImplementation(hasardDeterministe(1));
+    // Un compte d'avant la dernière nouveauté : l'encart est ouvert, et l'examen ne le rend pas.
+    fireEvent.click(await versLExamen({ ...MOI, creeLe: '2026-10-12T08:00:00.000Z' }));
+    await waitFor(() => expect(screen.queryByRole('tablist')).toBeNull());
+    const champ = () => document.querySelector<HTMLInputElement>('form.typed input');
+    for (let rang = 1; rang < 20 && champ() === null; rang += 1) {
+      fireEvent.click(screen.getByRole('button', { name: t.examen_ueberspringen }));
+    }
+
+    // Pour l'onglet, l'encart compte comme fermé (U3-D1, qui amende U2-D3) : le champ a le focus.
+    expect(champ()).not.toBeNull();
+    expect(document.activeElement).toBe(champ());
   });
 
   it('sans_rien_autour_un_enregistrement_qui_n_est_pas_calme_garde_sa_ligne', async () => {
@@ -1523,7 +1542,10 @@ describe('onglet en erreur', () => {
     expect(screen.getByRole('tablist')).toBeTruthy();
     expect(document.body.className).toBe('dans-un-cours');
   });
+});
 
+describe('onglet en erreur', () => {
+  /** Le rendu du quiz échoue ; la console ne montre pas l'erreur attendue. */
   function quizCasse() {
     const journal = vi.spyOn(console, 'error').mockImplementation(() => {});
     vi.mocked(Quiz).mockImplementation(() => {

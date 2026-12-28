@@ -1363,6 +1363,15 @@ body.sans-rien-autour .retour-cours {
 }
 
 /*
+ * À la sortie, ce qui reparaît là où était le bouton pour quitter n'écoute pas le doigt, le temps
+ * de la marque `data-retour-sourd` (U3-D3) : un second toucher ne mène pas hors du cours.
+ */
+body[data-retour-sourd] .retour-cours,
+body[data-retour-sourd] .top {
+  pointer-events: none;
+}
+
+/*
  * Le haut d'un examen ouvert, sur une ligne (U3-D2) : le bouton pour quitter, un carré de 44 px,
  * l'avancement, puis le temps, à droite. La ligne ne se replie pas : à 320 px, les trois tiennent.
  */

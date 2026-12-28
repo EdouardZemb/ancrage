@@ -14,10 +14,12 @@ import { aideDeLUnite, type UniteDeCarte } from '../../../domaine/cartes/unites.
 import { nomDuChapitre } from '../../../domaine/cours/manuels.js';
 import type { CoursPrepare } from '../../../domaine/cours/prepare.js';
 import { planningDuCours } from '../../../domaine/seances/planning.js';
-import { Ouvrir } from '../composants-cours.js';
+import { useEtapeDHistorique } from '../../etape-dhistorique.js';
+import { assourdirLeCours, Ouvrir } from '../composants-cours.js';
 import { useCours } from '../contexte-cours.js';
 import { useOuvrirLaCarte } from '../ouvrir-les-cartes.js';
 import { AideDeLElement } from '../questions/AideEtMarque.js';
+import { Mecanisme, OuvrirLeMecanisme } from '../questions/Mecanisme.js';
 import { SANS_CORRECTION } from '../sans-correction.js';
 import { formater } from '../textes-cours.js';
 
@@ -26,6 +28,9 @@ const LIMITE = 30;
 
 /** Le nombre de résultats montrés, gardé avec la saisie : une sous-clé de la sienne. */
 const CLE_MONTRES = 'recherche/montres';
+
+/** La carte dont l'explication est ouverte à la place de la liste, gardée de même (lot N5). */
+const CLE_MECANISME = 'recherche/mecanisme';
 
 /** Où se trouve chaque module de cartes : son chapitre, et la première étape qui le nomme. */
 function lieuxDesModules(cours: CoursPrepare): ReadonlyMap<string, string> {
@@ -67,6 +72,26 @@ export function Recherche() {
     ajouteDepuis.current = undefined;
     if (rang !== undefined) (liste.current?.children[rang] as HTMLElement | undefined)?.focus();
   });
+  // L'explication d'un résultat (N5-D9) prend la place de la liste. Au retour, la page retrouve son
+  // défilement, et le bouton du résultat le focus.
+  const [lue, setLue] = useEtatDOnglet<string | null>(
+    CLE_MECANISME,
+    () => null,
+    (carte) => carte !== null,
+  );
+  const explication = cours.unites.find(({ id }) => id === lue)?.explication;
+  const defilement = useRef(0);
+  const revientDe = useRef<string | null>(null);
+  const lire = (carte: string) => {
+    defilement.current = window.scrollY;
+    assourdirLeCours();
+    setLue(carte);
+  };
+  const fermer = useEtapeDHistorique(explication !== undefined, () => {
+    revientDe.current = lue;
+    assourdirLeCours();
+    setLue(null);
+  });
   // Le clavier s'ouvre avec l'écran, sauf au retour sur des résultats, qu'il cacherait, et sous
   // l'encart des nouveautés, que le défilement jusqu'au champ ôterait de la vue (U2-D3) : il
   // s'ouvre alors quand l'encart se referme.
@@ -80,6 +105,15 @@ export function Recherche() {
     () => rechercher(index, saisie, montres),
     [index, saisie, montres],
   );
+  useLayoutEffect(() => {
+    if (lue !== null || revientDe.current === null) return;
+    const rang = unites.findIndex(({ id }) => id === revientDe.current);
+    revientDe.current = null;
+    window.scrollTo(0, defilement.current);
+    liste.current?.children[rang]
+      ?.querySelector<HTMLElement>('.mecanisme-ouvrir')
+      ?.focus({ preventScroll: true });
+  });
   const total = unites.length + reste;
   const bilan = !assezLongue
     ? formater(t.recherche_consigne, { n: LETTRES_MINIMALES })
@@ -88,6 +122,17 @@ export function Recherche() {
       : total === 1
         ? t.recherche_une
         : formater(t.recherche_n, { n: total });
+
+  if (lue !== null && explication !== undefined) {
+    return (
+      <Mecanisme
+        carte={lue}
+        explication={explication}
+        retour={t.mecanisme_retour_recherche}
+        fermer={fermer}
+      />
+    );
+  }
 
   return (
     <div class="recherche">
@@ -134,6 +179,9 @@ export function Recherche() {
                 <AutresEcritures unite={unite} />
                 <AideDeLElement aide={aideDeLUnite(unite, cours.unites)} />
                 <span class="meta">{lieux.get(unite.module)}</span>
+                {unite.explication !== undefined && (
+                  <OuvrirLeMecanisme terme={unite.question} ouvrir={() => lire(unite.id)} />
+                )}
               </div>
               <Ouvrir nom={t.apercu_lernen} ouvrir={() => ouvrirLaCarte(unite)} />
             </li>

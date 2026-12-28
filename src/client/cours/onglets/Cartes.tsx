@@ -35,8 +35,7 @@ import {
 } from '../descente-en-cours.js';
 import type { Preferences } from '../preferences.js';
 import { BilanDeDescente, EcranDeDescente } from '../questions/EcranDeDescente.js';
-import type { EtatDeCarte } from '../questions/QuestionCarte.js';
-import { QuestionCarte } from '../questions/QuestionCarte.js';
+import { ETAT_DE_CARTE_NEUF, type EtatDeCarte, QuestionCarte } from '../questions/QuestionCarte.js';
 import { cartesEnCours } from '../seances-en-cours.js';
 import { formater } from '../textes-cours.js';
 
@@ -48,8 +47,7 @@ interface Serie {
   cle: string;
   imposee: SeanceCartes | undefined;
   seance: SeanceCartes;
-  retournee: boolean;
-  verdict: EtatDeCarte['verdict'];
+  carte: EtatDeCarte;
   descente: SuiviDeDescente;
 }
 
@@ -88,8 +86,7 @@ export function Cartes(props: {
     seance:
       depart ??
       construireSeance(unitesDuChoix(cours, chapitre, sens), etats, aujourdhui, nouvelles, hasard),
-    retournee: false,
-    verdict: null,
+    carte: ETAT_DE_CARTE_NEUF,
     descente: SANS_DESCENTE,
   });
   const [courante, setCourante] = useEtatDOnglet<Serie>(
@@ -114,8 +111,7 @@ export function Cartes(props: {
     setCourante({
       ...serie,
       seance: suivante,
-      retournee: false,
-      verdict: null,
+      carte: ETAT_DE_CARTE_NEUF,
       ...(juste
         ? {}
         : { descente: apresUneFaute(descente, unite, { unites: cours.unites, etats }) }),
@@ -136,8 +132,7 @@ export function Cartes(props: {
     setCourante({
       ...serie,
       seance: seanceDeNouvelles(unitesDuChoix(cours, chapitre, sens), etats, nouvelles, hasard),
-      retournee: false,
-      verdict: null,
+      carte: ETAT_DE_CARTE_NEUF,
       descente: SANS_DESCENTE,
     });
   const versLeQuiz = () => {
@@ -150,8 +145,9 @@ export function Cartes(props: {
   return (
     <section>
       <div class="controls">
-        {/* En descendant, les choix de la série se taisent : la halte tient alors sur un petit écran. */}
-        {descente.ouverte === null && (
+        {/* En descendant, et sous une explication ouverte, les choix de la série se taisent : la halte
+            tient alors sur un petit écran. */}
+        {descente.ouverte === null && serie.carte.mecanisme !== 'ouvert' && (
           <>
             <ChoixDeCartes chapitre={chapitre} sens={sens} choisir={choisir} />
             <label class="inline">
@@ -160,7 +156,7 @@ export function Cartes(props: {
                 checked={saisie}
                 onChange={(e) => {
                   choisir({ saisie: e.currentTarget.checked, saisieChoisie: true });
-                  setCourante({ ...serie, verdict: null });
+                  setCourante({ ...serie, carte: { ...serie.carte, verdict: null } });
                 }}
               />{' '}
               {t.cartes_saisie}
@@ -201,8 +197,8 @@ export function Cartes(props: {
         <QuestionCarte
           unite={unite}
           saisie={saisie}
-          etat={{ retournee: serie.retournee, verdict: serie.verdict }}
-          onEtat={(etat) => setCourante({ ...serie, ...etat })}
+          etat={serie.carte}
+          onEtat={(carte) => setCourante({ ...serie, carte })}
           onReponse={repondre}
           rebelle={rebelles.has(unite.id)}
         />

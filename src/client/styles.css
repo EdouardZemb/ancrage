@@ -2653,6 +2653,16 @@ details.rythme > label {
   color: var(--surface);
 }
 
+/*
+ * Les étapes encore ouvertes, dans le cadre du dernier écran : elles se replient au lieu de défiler,
+ * et toutes se voient. Sur un rang, sept étapes sortaient du cadre et élargissaient la page.
+ */
+.etapes.restantes {
+  flex-wrap: wrap;
+  overflow-x: visible;
+  margin: 0;
+}
+
 /* Dans la correction : le nombre de fautes d'une étape, à côté de son numéro (U1, partie C). */
 .etapes .fautes {
   margin-left: 6px;

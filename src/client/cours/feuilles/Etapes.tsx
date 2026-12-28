@@ -4,7 +4,7 @@
  * pied va à la précédente ou à la suivante. Rien n'y juge ni ne range : ce qui est saisi reste où
  * chaque écran le garde.
  */
-import { useEffect, useRef } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
 import { type EtatDEtape, etapesOuvertes } from '../../../domaine/feuilles/avancement.js';
 import { defilementPourVoir, placeDansLaBarre } from '../barre-d-onglets.js';
 import { focaliser } from '../composants-cours.js';
@@ -161,7 +161,8 @@ export function EtapesQuiRestent(props: {
 export function useConsigneALire(aller: (rang: number) => void) {
   const consigne = useRef<HTMLParagraphElement>(null);
   const aLire = useRef(false);
-  useEffect(() => {
+  // Avant l'affichage : l'étape ne se voit pas d'abord au défilement de celle d'avant.
+  useLayoutEffect(() => {
     if (!aLire.current) return;
     aLire.current = false;
     consigne.current?.focus({ preventScroll: true });

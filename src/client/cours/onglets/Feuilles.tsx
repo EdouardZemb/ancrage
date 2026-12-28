@@ -226,12 +226,9 @@ export function Feuilles() {
   };
   const commencer = (choisie: Feuille, mode: ModeDeDeroule) =>
     ouvrir(deroulement(choisie, mode, dernieres));
-  /**
-   * La ligne d'une fiche : son déroulé quitté se rouvre à son étape, quel que soit son mode
-   * (U3-D7) ; sinon un déroulé commence, qui oublie celui d'une autre fiche.
-   */
-  const reprendre = (choisie: Feuille, mode: ModeDeDeroule) => {
-    if (deroule === null || deroule.feuille !== choisie.id) return commencer(choisie, mode);
+  /** Le déroulé quitté que l'onglet garde se rouvre à son étape, quel que soit son mode (U3-D7). */
+  const reprendre = () => {
+    if (deroule === null) return;
     setVueQuittee(null);
     setDeroule({ ...deroule, quitte: false });
   };
@@ -325,7 +322,8 @@ export function Feuilles() {
     return (
       <ListeDesFeuilles
         dernieres={dernieres}
-        ouvrir={reprendre}
+        gardee={feuille?.id}
+        reprendre={reprendre}
         commencer={commencer}
         voir={voir}
         fermee={fermee}
@@ -419,16 +417,19 @@ function LigneAVenir(props: {
 
 function ListeDesFeuilles(props: {
   dernieres: Dernieres;
-  /** La ligne de la fiche : son déroulé quitté, s'il y en a un, ou un déroulé qui commence. */
-  ouvrir(feuille: Feuille, mode: ModeDeDeroule): void;
-  /** « Neu beginnen », « Fehler » : toujours un déroulé qui commence. */
+  /**
+   * La fiche dont l'onglet garde le déroulé quitté (U3-D7) : sa ligne le reprend, « Weitermachen »,
+   * quel que soit son état, et son résultat reste à côté. Les autres gestes l'oublient.
+   */
+  gardee: string | undefined;
+  reprendre(): void;
   commencer(feuille: Feuille, mode: ModeDeDeroule): void;
   voir(feuille: Feuille): void;
   fermee(feuille: Feuille): boolean;
   remplir(fiche: FicheAVenir): void;
   vueQuittee: string | null;
 }) {
-  const { dernieres, ouvrir, commencer, voir, fermee, remplir, vueQuittee } = props;
+  const { dernieres, gardee, reprendre, commencer, voir, fermee, remplir, vueQuittee } = props;
   const { cours, t, saisies } = useCours();
   // Les fiches corrigées et les fiches à venir, de la plus récente à la plus ancienne (F4-E9,
   // M17-D6).
@@ -455,8 +456,16 @@ function ListeDesFeuilles(props: {
           const { justes, total } = scoreDeFeuille(feuille, dernieres);
           const avecErreurs = aDesErreurs(feuille, dernieres);
           const etat = etatAffiche(feuille, dernieres);
-          const ouverture = ouvertureDeFeuille(t, etat);
+          const reprise = feuille.id === gardee;
+          const ouverture = reprise
+            ? { libelle: t.feuilles_weitermachen, mode: 'reprise' as const }
+            : ouvertureDeFeuille(t, etat);
           const { mode } = ouverture;
+          const ouvrir = () => {
+            if (mode === 'resultat') voir(feuille);
+            else if (mode === 'reprise') reprendre();
+            else commencer(feuille, mode);
+          };
           const autres = boutonsDeFeuille(t, etat, avecErreurs);
           // Au retour d'un résultat, le focus revient sur « Ergebnis », où qu'il soit sur la ligne.
           const repere = feuille.id === vueQuittee ? focaliser : undefined;
@@ -465,12 +474,16 @@ function ListeDesFeuilles(props: {
               <span class="title">
                 {feuille.titre}
                 <br />
-                <span class="meta">{formater(t.feuilles_score, { justes, total })}</span>
+                <span class="meta">
+                  {formater(t.feuilles_score, { justes, total })}
+                  {/* Son déroulé gardé se dit, comme une fiche à remplir commencée (U3-D7). */}
+                  {reprise && ` · ${t.feuilles_marque_angefangen}`}
+                </span>
               </span>
               <Ouvrir
                 nom={ouverture.libelle}
                 repere={mode === 'resultat' ? repere : undefined}
-                ouvrir={() => (mode === 'resultat' ? voir(feuille) : ouvrir(feuille, mode))}
+                ouvrir={ouvrir}
               />
               {etat !== 'neuve' && (
                 <span class="boutons-feuille">

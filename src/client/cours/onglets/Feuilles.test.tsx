@@ -538,7 +538,7 @@ describe('Feuilles', () => {
     quitterLaFiche();
 
     expect(contexte.enregistrer).toHaveBeenCalledExactlyOnceWith('fb000021', true, 'choix');
-    expect(score(lignes()[0])).toBe('1/3 richtig');
+    expect(score(lignes()[0])).toBe('1/3 richtig · angefangen');
   });
 
   it('ouvrir_deux_fois_la_meme_fiche', () => {
@@ -1451,9 +1451,7 @@ describe('Feuilles', () => {
     // Quitter, sous son nom, puis l'étape sur le nombre d'étapes : ni le titre, ni autre ligne.
     const haut = document.querySelector('.haut-de-fiche') as HTMLElement;
     expect([...haut.children].map((e) => e.tagName)).toEqual(['BUTTON', 'SPAN']);
-    expect(within(haut).getByRole('button').getAttribute('aria-label')).toBe(
-      t.feuilles_verlassen,
-    );
+    expect(within(haut).getByRole('button').getAttribute('aria-label')).toBe(t.feuilles_verlassen);
     expect(within(haut).getByRole('button').textContent).toBe('←');
     expect(progression()).toBe('Schritt 1 von 2');
     expect(document.querySelectorAll('.progressline')).toHaveLength(1);
@@ -1492,8 +1490,10 @@ describe('Feuilles', () => {
 
     // Gardé, il retient la mise à jour, comme pendant un détour (U3-D7).
     expect(seance()).toBe('journalisee');
-    const [unit2] = lignes();
-    expect(score(unit2)).toBe('1/3 richtig');
+    // Sa ligne le dit, à côté du score ; celle de l'autre fiche ne dit rien de plus.
+    const [unit2, unit1] = lignes();
+    expect(score(unit2)).toBe('1/3 richtig · angefangen');
+    expect(score(unit1)).toBe('0/13 richtig');
 
     ouvrirLaUnit2(t.feuilles_weitermachen);
 
@@ -1519,10 +1519,46 @@ describe('Feuilles', () => {
     // Rien n'est allé au journal : la tâche entamée, gardée, retient seule la mise à jour.
     expect(contexte.enregistrer).not.toHaveBeenCalled();
     expect(seance()).toBe('journalisee');
-    ouvrirLaUnit2();
+    // Sa ligne, « Bearbeiten » avant elle, la reprend.
+    expect(noms(lignes()[0])).toEqual([t.feuilles_weitermachen]);
+    ouvrirLaUnit2(t.feuilles_weitermachen);
 
     expect(document.querySelector('.tache')?.innerHTML).toBe(tache);
     expect(hasard).toHaveBeenCalledTimes(tirages);
+  });
+
+  it('une_fiche_faite_dont_le_deroule_est_garde_se_reprend_par_sa_ligne', () => {
+    // Toute répondue, une faute : sa ligne ouvre son résultat, tant qu'aucun déroulé n'est gardé.
+    rendreDansUnCoursVivant(
+      <Feuilles />,
+      contexteDe(['fb000021', true], ['fb000022', false], ['fb000023', true]),
+    );
+    const ouverture = () => noms(lignes()[0])[0];
+    expect(ouverture()).toBe(t.feuilles_ergebnis);
+    ouvrirLaUnit2(t.feuilles_neu_beginnen);
+    choisir(TACHY, 'schnell');
+    quitterLaFiche();
+
+    // Gardé : la ligne le reprend, et le résultat reste à côté, avec les deux autres boutons.
+    expect(noms(lignes()[0])).toEqual([
+      t.feuilles_weitermachen,
+      t.feuilles_neu_beginnen,
+      t.feuilles_fehler,
+      t.feuilles_ergebnis,
+    ]);
+    // La ligne de l'autre fiche, elle, ne change pas.
+    expect(noms(lignes()[1])).toEqual([t.feuilles_bearbeiten]);
+    ouvrirLaUnit2(t.feuilles_weitermachen);
+    expect(progression()).toBe('Schritt 1 von 2');
+    expect(optionsDe(TACHY).every((x) => x.disabled)).toBe(true);
+    expect(enAttente(BRADY)).toBe(true);
+
+    // Le résultat l'oublie : la ligne ouvre de nouveau le résultat.
+    quitterLaFiche();
+    fireEvent.click(bouton(lignes()[0], t.feuilles_ergebnis) as HTMLElement);
+    fireEvent.click(screen.getAllByRole('button', { name: t.feuilles_zurueck })[0] as HTMLElement);
+    expect(ouverture()).toBe(t.feuilles_ergebnis);
+    expect(score(lignes()[0])).toBe('2/3 richtig');
   });
 
   it('le_retour_du_telephone_garde_le_deroule_comme_le_bouton', () => {

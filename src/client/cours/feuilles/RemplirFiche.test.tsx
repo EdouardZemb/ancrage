@@ -513,7 +513,7 @@ it('le_haut_d_une_fiche_a_remplir_tient_en_une_ligne_et_la_barre_des_etapes_suit
   fireEvent.click(screen.getByRole('button', { name: t.feuilles_ende }));
   expect(document.querySelector('.haut-de-fiche .progressline')?.textContent).toBe(t.feuilles_ende);
   expect(blocs()).toEqual(['controls haut-de-fiche', 'done', 'etapes']);
-  expect(within(document.querySelector('.done') as HTMLElement).getByRole('heading').textContent).toBe(
-    ficheAVenirDeTest().titre,
-  );
+  expect(
+    within(document.querySelector('.done') as HTMLElement).getByRole('heading').textContent,
+  ).toBe(ficheAVenirDeTest().titre);
 });

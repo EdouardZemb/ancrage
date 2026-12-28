@@ -9,7 +9,7 @@
  * copie de ses mots. Un compteur se lit dans la phrase qui le porte, d'après son modèle.
  */
 import { expect, type Locator, type Page, type Request, test } from '@playwright/test';
-import { type CleTexteCours, TEXTES_COURS } from '../src/client/cours/textes-cours.js';
+import { type CleTexteCours, formater, TEXTES_COURS } from '../src/client/cours/textes-cours.js';
 import { sansDefilementHorizontal } from './aide-mise-en-page.js';
 
 const de = TEXTES_COURS.de;
@@ -244,38 +244,43 @@ export async function finirUneSeance(
 /**
  * Le premier passage d'une fiche corrigée (ancrage#241) : la fiche de `ligne`, dans la liste, se
  * remplit de « Weiss ich nicht » partout où `avant` n'a rien rempli, puis se rend. « Ergebnis »
- * s'ouvre. `avant` reçoit la main à la première étape.
+ * s'ouvre. `avant` reçoit la main à la première étape. `t` : les textes du cours, en allemand par
+ * défaut.
  */
 export async function rendreLaFicheNeuve(
   page: Page,
   ligne: Locator,
   avant: () => Promise<void> = async () => {},
+  t: Record<CleTexteCours, string> = de,
 ): Promise<void> {
-  await ligne.getByRole('button', { name: de.feuilles_ausfuellen, exact: true }).tap();
+  await ligne.getByRole('button', { name: t.feuilles_ausfuellen, exact: true }).tap();
   await avant();
-  const abgeben = page.getByRole('button', { name: de.feuilles_abgeben, exact: true });
-  const aide = page.getByText(de.feuilles_abgeben_korrektur);
-  const etapes = await page.getByRole('button', { name: /^Schritt \d+ von/ }).count();
+  const abgeben = page.getByRole('button', { name: t.feuilles_abgeben, exact: true });
+  const aide = page.getByText(t.feuilles_abgeben_korrektur);
+  // Le nom d'une étape dans sa barre commence par « Schritt n von » : `n` est un chiffre, ou tous.
+  const etapeDe = (n: string) =>
+    new RegExp(`^${formater(t.feuilles_aufgabe, { n, total: '§' }).split('§')[0]}`);
+  const etapes = await page.getByRole('button', { name: etapeDe('\\d+') }).count();
   for (let etape = 1; etape <= etapes; etape += 1) {
-    await page.getByRole('button', { name: new RegExp(`^Schritt ${etape} von`) }).tap();
+    await page.getByRole('button', { name: etapeDe(String(etape)) }).tap();
     for (const liste of await page.locator('.tache select').all()) {
       // La liste d'un trou n'a pas cette option : le bouton de sa phrase, plus bas, la marque (U1-D1).
-      const offerte = await liste.locator('option', { hasText: de.feuilles_weiss_nicht }).count();
+      const offerte = await liste.locator('option', { hasText: t.feuilles_weiss_nicht }).count();
       if (offerte > 0 && (await liste.inputValue()) === '') {
-        await liste.selectOption({ label: de.feuilles_weiss_nicht });
+        await liste.selectOption({ label: t.feuilles_weiss_nicht });
       }
     }
     for (const bouton of await page
       .locator('.tache')
-      .getByRole('button', { name: de.feuilles_weiss_nicht, exact: true })
+      .getByRole('button', { name: t.feuilles_weiss_nicht, exact: true })
       .all()) {
       if (await bouton.isEnabled()) await bouton.tap();
     }
   }
-  await page.getByRole('button', { name: de.suivante, exact: true }).tap();
+  await page.getByRole('button', { name: t.suivante, exact: true }).tap();
   await expect(aide).toBeVisible();
   await abgeben.tap();
-  await page.getByRole('button', { name: de.feuilles_abgeben_ja, exact: true }).tap();
+  await page.getByRole('button', { name: t.feuilles_abgeben_ja, exact: true }).tap();
   await expect(page.locator('.cours .resultats').first()).toBeVisible();
 }
 

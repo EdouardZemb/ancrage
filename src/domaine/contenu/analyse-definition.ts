@@ -2,6 +2,7 @@ import { pointsDeLaDefinition } from '../cartes/definition.js';
 import { canonique } from '../cartes/reponses.js';
 import { type Analyse, aDesDoublons, signaler } from './analyse-commun.js';
 import type { Carte, DefinitionEnPoints, LangueApprise } from './modele.js';
+import { lignesDeReponse } from './questions-de-carte.js';
 
 interface DefinitionEcrite {
   indispensables: string[];
@@ -14,7 +15,7 @@ export function resoudreDefinition(
   analyse: Analyse,
   fichier: string,
   lieu: string,
-  { recto, verso }: Pick<Carte, 'recto' | 'verso'>,
+  { recto, verso, questions = [] }: Pick<Carte, 'recto' | 'verso' | 'questions'>,
   ecrite: DefinitionEcrite,
   langueApprise: LangueApprise | undefined,
 ): DefinitionEnPoints {
@@ -28,10 +29,19 @@ export function resoudreDefinition(
   if (langueApprise !== undefined) {
     refuser("Dans un cours de langue, le verso est une traduction : il n'a pas de points.");
   }
-  const formes = pointsDeLaDefinition(definition).map(({ texte }) => canonique(texte));
+  const points = pointsDeLaDefinition(definition);
+  const formes = points.map(({ texte }) => canonique(texte));
   if (aDesDoublons(formes)) refuser('Points en double.');
-  if (formes.includes(canonique(recto)) || formes.includes(canonique(verso))) {
-    refuser('Un point répète le recto ou le verso de sa carte.');
+  const autresTextes = new Set(
+    [
+      recto,
+      verso,
+      ...points.flatMap(({ pourquoi }) => pourquoi ?? []),
+      ...questions.flatMap(lignesDeReponse),
+    ].map(canonique),
+  );
+  if (formes.some((forme) => autresTextes.has(forme))) {
+    refuser('Un point répète un autre texte de sa carte.');
   }
   return definition;
 }

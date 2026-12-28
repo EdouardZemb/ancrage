@@ -7,7 +7,11 @@ import {
   coursServiUtilisable,
   versCoursServi,
 } from '../../domaine/cours/servi.js';
-import { elementsSignalables } from '../../domaine/signalements.js';
+import {
+  type ElementSignalable,
+  elementsSignalables,
+  reponseSignalee,
+} from '../../domaine/signalements.js';
 import { listeAVerifier } from './a-verifier.js';
 import { textesDuCours } from './client.js';
 import { calculerReference } from './reference.js';
@@ -107,9 +111,30 @@ it('un_texte_ne_se_repete_pas_dans_la_carte', () => {
   expect(refus({ ...SEULE, a_ne_pas_dire: [{ texte: SEULE.indispensables[1] }] })).toEqual(doublon);
   // Une virgule, un accent font un autre texte.
   expect(refus({ indispensables: ['schon neu', 'schön neu', 'schon, neu'] })).toEqual([]);
-  const repete = ['D Un point répète le recto ou le verso de sa carte.'];
+  const repete = ['D Un point répète un autre texte de sa carte.'];
   expect(refus({ ...SEULE, en_plus: ['Erfunden, nur zur Übung.'] })).toEqual(repete);
   expect(refus({ ...SEULE, en_plus: ['proto-'] })).toEqual(repete);
+  expect(
+    refus({
+      ...SEULE,
+      en_plus: ['zu alt'],
+      a_ne_pas_dire: [{ texte: 'alt', pourquoi: 'Zu alt!' }],
+    }),
+  ).toEqual(repete);
+  // Un point d'une question de la même carte.
+  const fichiers = avecDefinition(SEULE);
+  const question = { id: 'aa1111aa', niveau: 'expliquer', question: 'Warum?' };
+  const avecPoints = (...points: string[]) =>
+    refusDe(
+      modifier(
+        modifier(new Map(fichiers), 'ids.lock', 'j5by5stz\n', 'j5by5stz\naa1111aa\n'),
+        CARTES,
+        '    definition: ',
+        `    questions: ${JSON.stringify([{ ...question, points }])}\n    definition: `,
+      ),
+    );
+  expect(avecPoints('eins', 'zwei')).toEqual([]);
+  expect(avecPoints('eins', 'Etwas ganz Neues')).toEqual(repete);
 });
 
 it('un_cours_de_langue_la_refuse', () => {
@@ -132,14 +157,18 @@ it('ses_textes_sont_des_textes_du_cours', () => {
 });
 
 it('le_signalement_de_la_carte_montre_ses_points', () => {
-  expect(elementsSignalables(lu(ECRITE).modules).get(PROTO)?.reponse).toBe(
+  const avec = elementsSignalables(lu(ECRITE).modules).get(PROTO) as ElementSignalable;
+  // La réponse reste la phrase : c'est elle que l'autre sens demande, et que montre l'utilisation.
+  expect(avec.reponse).toBe('erfunden, nur zur Übung');
+  expect(reponseSignalee(avec)).toBe(
     'erfunden, nur zur Übung · etwas ganz Neues · es steht vorne im Wort · ' +
       'es gibt noch kein Vorbild · à ne pas dire : etwas sehr Altes · ' +
       'à ne pas dire : etwas Grosses und Rundes',
   );
-  expect(elementsSignalables(sansLaCle().modules).get(PROTO)?.reponse).toBe(
-    'erfunden, nur zur Übung',
-  );
+  const sans = elementsSignalables(sansLaCle().modules).get(PROTO) as ElementSignalable;
+  expect(sans).not.toHaveProperty('points');
+  expect(reponseSignalee(sans)).toBe('erfunden, nur zur Übung');
+  expect(reponseSignalee({ fichier: 'x', texte: 'y' })).toBeNull();
 });
 
 it('la_liste_a_relire_la_donne_par_sorte', () => {

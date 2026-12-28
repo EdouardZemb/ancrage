@@ -25,7 +25,7 @@ import { Signaler } from './Signaler.js';
 
 /** L'unité telle que cette question la pose : son texte, sa réponse et son aide, à elle seule. */
 export function uniteDeLaQuestion(unite: UniteDeCarte, question: QuestionDeCarte): UniteDeCarte {
-  const { aide: _aide, confonduAvec: _confondu, ...reste } = unite;
+  const { aide: _aide, confonduAvec: _confondu, definition: _definition, ...reste } = unite;
   return {
     ...reste,
     question: question.question,

@@ -929,8 +929,9 @@ definition:
 
 - `verso` reste la définition entière, en une phrase : le quiz, l'examen, l'écoute, la recherche et l'autre sens de
   la carte s'en servent. Une définition très courte se passe de points.
-- Chaque texte suit la règle du recto. Deux points égaux sont refusés, comme un point qui répète le recto ou le
-  verso ; la casse et la ponctuation finale ne les distinguent pas.
+- Chaque texte suit la règle du recto. Deux points égaux sont refusés, comme un point qui répète le recto, le
+  verso, une raison ou la réponse d'une question de sa carte. L'égalité est celle de la forme canonique : ni la casse, ni les points, ni les guillemets ne distinguent
+  deux textes, donc ni « 1.5 » de « 15 » ; une virgule ou un accent, si.
 - Un cours de langue la refuse : son verso est une traduction.
 - Un point à ne pas dire est une confusion courante, pas un piège : il se lit après la réponse, avec sa raison.
 - Les points n'ont pas d'identifiant, et les cases cochées ne se gardent pas. Ce sont des textes du cours, sous le
@@ -1068,9 +1069,12 @@ cartes:
     #       - "…"
     #     aide: "…"            # facultatif, comme `emploie`
     # explication:           # voir « L'explication d'une notion »
-    # definition:            # voir « Une définition en points »
     #   idee:
     #     - texte: "…"
+    # definition:            # voir « Une définition en points »
+    #   indispensables:      # de deux à quatre
+    #     - "…"
+    #     - "…"
 ```
 
 Règles des cartes :

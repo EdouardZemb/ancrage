@@ -51,7 +51,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends bzip2
 ADD --checksum=sha256:600de1bd1d27a3e564805e8808ebd2487b949ce14a9e2ecf10aad41527597f6d \
     https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemo-stt_de_fastconformer_hybrid_large_pc-int8.tar.bz2 \
     /tmp/modele.tar.bz2
-RUN tar -xjf /tmp/modele.tar.bz2 --strip-components=1 --no-same-owner \
+RUN tar -xjf /tmp/modele.tar.bz2 --strip-components=2 --no-same-owner \
     && mv model.int8.onnx modele.onnx \
     && mv tokens.txt jetons.txt \
     && echo "fcf42d4fd55b42b0b11fed368b04467f0a636a52f44bcacd3f4667697c26e259  modele.onnx" | sha256sum -c -

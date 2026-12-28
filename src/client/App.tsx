@@ -1,6 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import { useCallback, useEffect, useMemo, useState } from 'preact/hooks';
 import type { ReponseSante } from '../domaine/sante.js';
+import { adresseFausseRetenue, retenirAdresseFausse } from './adresse-fausse.js';
 import { lireMoi, type Moi } from './api.js';
 import { LienInterne, Rattrapage } from './composants.js';
 import { ContexteApp, useApp } from './contexte.js';
@@ -19,11 +20,13 @@ import { chargerNotice } from './notice-locale.js';
 import { signalerNom } from './passkeys-signal.js';
 import { demanderLaPersistance } from './persistance.js';
 import {
+  cheminDuCours,
   naviguer,
   type Route,
   rechargerSur,
   redirection,
   route,
+  surNavigation,
   useChemin,
   type Visiteur,
 } from './routeur.js';
@@ -40,6 +43,9 @@ import type { BaseLocale } from './stockage/base-locale.js';
 import { langueDuNavigateur, textes } from './textes.js';
 import { titreDeLEcran, useTitreDePage } from './titre-de-page.js';
 import { REVISION_CLIENT, texteDeVersion } from './version.js';
+
+/** Le temps pendant lequel une navigation passe pour la suite d'un toucher ou d'une touche. */
+const GESTE_RECENT_MS = 1000;
 
 /** L'écart entre deux relectures de la session tant que le serveur ne répond pas. */
 const RELECTURE_SANS_RESEAU_MS = 30_000;
@@ -384,6 +390,44 @@ export function App() {
     }
   }, [cible]);
 
+  // Une adresse fausse (U5-D9) : l'écran le plus proche s'affiche, l'adresse devient la sienne, et
+  // une ligne le dit. Une redirection (sans geste de la personne) la garde ; le premier pas que la
+  // personne fait elle-même, un toucher ou une touche puis une navigation, ou « retour », l'efface.
+  const [adresseFausse, setAdresseFausse] = useState(adresseFausseRetenue);
+  const cheminInconnu = 'inconnu' in ecran;
+  const cheminReel = ecran.ecran === 'cours' ? cheminDuCours(ecran.cours, ecran.onglet) : '/';
+  useEffect(() => {
+    if (!cheminInconnu) return;
+    retenirAdresseFausse(true);
+    setAdresseFausse(true);
+    naviguer(cheminReel, { remplacer: true });
+  }, [cheminInconnu, cheminReel]);
+  useEffect(() => {
+    if (!adresseFausse) return;
+    // Un geste ne vaut que pour la navigation qui le suit de près : un toucher sans rapport ne
+    // fait pas passer la redirection suivante pour un pas de la personne.
+    let geste = 0;
+    const noter = () => {
+      geste = Date.now();
+    };
+    const oublier = () => {
+      retenirAdresseFausse(false);
+      setAdresseFausse(false);
+    };
+    const retirer = surNavigation(() => {
+      if (Date.now() - geste < GESTE_RECENT_MS) oublier();
+    });
+    window.addEventListener('popstate', oublier);
+    document.addEventListener('click', noter, true);
+    document.addEventListener('keydown', noter, true);
+    return () => {
+      retirer();
+      window.removeEventListener('popstate', oublier);
+      document.removeEventListener('click', noter, true);
+      document.removeEventListener('keydown', noter, true);
+    };
+  }, [adresseFausse]);
+
   const contexte = useMemo(
     () => ({
       langue,
@@ -440,6 +484,17 @@ export function App() {
       <p class="bandeau" role="status" data-testid="bandeau-session">
         <LienInterne vers="/connexion">{t.session_expiree}</LienInterne>
       </p>
+    );
+  }
+
+  if (adresseFausse) {
+    bandeau = (
+      <>
+        {bandeau}
+        <p class="bandeau" role="status" data-testid="adresse-fausse">
+          {t.adresse_fausse}
+        </p>
+      </>
     );
   }
 

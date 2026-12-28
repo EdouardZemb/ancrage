@@ -999,10 +999,16 @@ parcours('invitation_passkey_reconnexion_et_lien_de_secours', async ({ telephone
   await parcours.step('13. le pied de page mène à la notice, qui bascule de langue', async () => {
     // Un téléphone sans compte : la notice est publique, avant tout compte comme après (1e-D15).
     const visiteuse = await telephone('de-DE');
-    await visiteuse.goto('/connexion');
+    // Une adresse fausse le dit, sur l'écran le plus proche, et l'adresse devient la sienne
+    // (U5-D9) ; le premier pas de la visiteuse efface la ligne.
+    await visiteuse.goto('/nimporte/quoi');
     await expect(titre(visiteuse, de.connexion_titre)).toBeVisible();
+    await expect(visiteuse).toHaveURL(`${origine}/connexion`);
+    await expect(visiteuse.getByTestId('adresse-fausse')).toHaveText(de.adresse_fausse);
+    await sansDefilementHorizontal(visiteuse);
     await visiteuse.getByRole('contentinfo').getByRole('link', { name: de.notice_lien }).click();
     await expect(visiteuse).toHaveURL(`${origine}/confidentialite`);
+    await expect(visiteuse.getByTestId('adresse-fausse')).toHaveCount(0);
 
     // Elle s'ouvre dans la langue du téléphone, avec les valeurs de l'instance, que le serveur
     // rend (S1-D8) : leurs adresses sont des liens.

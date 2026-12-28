@@ -44,11 +44,12 @@ describe('route', () => {
       cours: 'abc12345',
       onglet: 'quiz',
     });
-    // Un onglet inconnu mène à l'aperçu du cours, pas à l'accueil.
+    // Un onglet inconnu mène à l'aperçu du cours, pas à l'accueil, et se dit inconnu (U5-D9).
     expect(route('/cours/abc12345/inconnu')).toEqual({
       ecran: 'cours',
       cours: 'abc12345',
       onglet: 'apercu',
+      inconnu: true,
     });
     for (const onglet of [
       'heute',
@@ -105,6 +106,7 @@ describe('route', () => {
       ecran: 'cours',
       cours: 'abc12345',
       onglet: 'apercu',
+      inconnu: true,
     });
   });
 
@@ -124,7 +126,6 @@ describe('route', () => {
 
   it('routeur_renvoie_a_l_accueil_pour_tout_autre_chemin', () => {
     const autres = [
-      '',
       '/inconnu',
       '/invitation',
       '/invitation/',
@@ -146,8 +147,20 @@ describe('route', () => {
       '/Mesure',
     ];
 
+    // L'accueil, et le chemin se dit inconnu (U5-D9) : l'application le dira à la personne.
     for (const chemin of autres) {
+      expect(route(chemin), chemin).toEqual({ ecran: 'accueil', inconnu: true });
+    }
+  });
+
+  it('un_chemin_connu_ne_se_dit_pas_inconnu', () => {
+    // La racine, vide ou non, avec une requête ou une barre finale : c'est l'accueil, tout court.
+    for (const chemin of ['', '/', '/?a=1', '/#x']) {
       expect(route(chemin), chemin).toEqual({ ecran: 'accueil' });
+    }
+    const connus = ['/compte', '/compte/', '/cours/abc12345', '/cours/abc12345/quiz?x=1'];
+    for (const chemin of connus) {
+      expect('inconnu' in route(chemin), chemin).toBe(false);
     }
   });
 

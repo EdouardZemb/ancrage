@@ -2050,6 +2050,148 @@ describe('plusieurs cours (P1-D1)', () => {
   });
 });
 
+describe('une adresse fausse (U5-D9)', () => {
+  const SECOND: CoursResume = { id: 'cs000002', titre: 'Zweiter Kurs', langue: 'de' };
+  const ligne = () => screen.queryByTestId('adresse-fausse');
+  /** Alice, avec deux cours, a ouvert une adresse fausse : l'accueil est là, ses écoutes posées. */
+  async function accueilSousUneAdresseFausse(): Promise<void> {
+    await appareilDAlice();
+    serveur.session = ALICE_DE;
+    serveur.cours = [RESUME, SECOND];
+    history.replaceState(null, '', '/nimporte');
+    render(<App />);
+    await screen.findByRole('link', { name: /^Zweiter Kurs/ });
+    await act(() => new Promise<void>((resolve) => setTimeout(resolve, 50)));
+  }
+
+  afterEach(() => {
+    // Le stockage qui lève d'un test est d'abord rendu.
+    vi.restoreAllMocks();
+    sessionStorage.clear();
+  });
+
+  it('chemin_inconnu_l_accueil_le_dit_remplace_l_adresse_et_l_oublie_au_premier_pas', async () => {
+    await appareilDAlice();
+    serveur.session = ALICE_DE;
+    serveur.cours = [RESUME, SECOND];
+    history.replaceState(null, '', '/nimporte/quoi');
+    const entrees = history.length;
+
+    render(<App />);
+
+    const lien = await screen.findByRole('link', { name: new RegExp(`^${servi.titre}`) });
+    expect(ligne()?.textContent).toBe(de.adresse_fausse);
+    expect(ligne()?.getAttribute('role')).toBe('status');
+    // L'adresse est celle de l'écran montré, à la place de la fausse.
+    expect(location.pathname).toBe('/');
+    expect(history.length).toBe(entrees);
+
+    // Le premier pas voulu par la personne l'efface, pour de bon.
+    fireEvent.click(lien);
+    expect(await screen.findByRole('heading', { name: servi.titre })).toBeTruthy();
+    expect(ligne()).toBeNull();
+    expect(sessionStorage.length).toBe(0);
+  });
+
+  it('chemin_inconnu_la_redirection_vers_le_seul_cours_garde_la_ligne', async () => {
+    await appareilDAlice();
+    serveur.session = ALICE_DE;
+    history.replaceState(null, '', '/nimporte');
+
+    render(<App />);
+
+    expect(await screen.findByRole('heading', { name: servi.titre })).toBeTruthy();
+    expect(location.pathname).toBe(`/cours/${ID}/heute`);
+    expect(ligne()?.textContent).toBe(de.adresse_fausse);
+    // Un rechargement (une mise à jour de l'application) la garde.
+    cleanup();
+    const chargement = vi.spyOn(performance, 'getEntriesByType');
+    chargement.mockReturnValue([{ type: 'reload' } as unknown as PerformanceEntry]);
+    render(<App />);
+    expect(await screen.findByRole('heading', { name: servi.titre })).toBeTruthy();
+    expect(ligne()?.textContent).toBe(de.adresse_fausse);
+
+    // Une adresse juste ouverte autrement dans le même onglet (corrigée dans la barre) ne l'hérite
+    // pas, et la marque s'en va.
+    cleanup();
+    chargement.mockReturnValue([{ type: 'navigate' } as unknown as PerformanceEntry]);
+    render(<App />);
+    expect(await screen.findByRole('heading', { name: servi.titre })).toBeTruthy();
+    expect(ligne()).toBeNull();
+    expect(sessionStorage.length).toBe(0);
+  });
+
+  it('un_geste_ancien_ne_fait_pas_d_une_redirection_un_pas_de_la_personne', async () => {
+    await accueilSousUneAdresseFausse();
+
+    // Une touche, puis, bien plus tard, une navigation que la personne n'a pas faite.
+    const horloge = vi.spyOn(Date, 'now');
+    horloge.mockReturnValue(1_000_000);
+    fireEvent.keyDown(document.body, { key: 'Tab' });
+    horloge.mockReturnValue(1_000_000 + 1000);
+    act(() => naviguer('/', { remplacer: true }));
+    expect(ligne()?.textContent).toBe(de.adresse_fausse);
+
+    // La même touche, suivie de près d'une navigation : c'est son pas.
+    horloge.mockReturnValue(1_000_000 + 2000);
+    fireEvent.keyDown(document.body, { key: 'Enter' });
+    horloge.mockReturnValue(1_000_000 + 2999);
+    act(() => naviguer('/compte'));
+    await waitFor(() => expect(ligne()).toBeNull());
+  });
+
+  it('le_bouton_retour_du_navigateur_efface_la_ligne', async () => {
+    await accueilSousUneAdresseFausse();
+    expect(ligne()).not.toBeNull();
+
+    act(() => {
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    });
+    await waitFor(() => expect(ligne()).toBeNull());
+  });
+
+  it('onglet_inconnu_l_apercu_du_cours_le_dit', async () => {
+    await appareilDAlice();
+    serveur.session = ALICE_DE;
+    history.replaceState(null, '', `/cours/${ID}/nimporte`);
+
+    render(<App />);
+
+    expect(await screen.findByRole('heading', { name: servi.titre })).toBeTruthy();
+    await waitFor(() => expect(location.pathname).toBe(`/cours/${ID}`));
+    expect(ligne()?.textContent).toBe(de.adresse_fausse);
+  });
+
+  it('un_chemin_connu_ne_dit_rien_et_un_cours_absent_non_plus', async () => {
+    await appareilDAlice();
+    serveur.session = ALICE_DE;
+    // Un cours qui n'existe pas, ou sans droit : le même écran, sans ligne (invariant 1).
+    history.replaceState(null, '', '/cours/zz999999/heute');
+
+    render(<App />);
+
+    await screen.findByRole('link', { name: de.compte_lien });
+    await act(() => new Promise<void>((resolve) => setTimeout(resolve, 50)));
+    expect(ligne()).toBeNull();
+    expect(location.pathname).toBe('/cours/zz999999/heute');
+  });
+
+  it('un_stockage_qui_leve_n_empeche_ni_l_ecran_ni_la_ligne', async () => {
+    await appareilDAlice();
+    serveur.session = ALICE_DE;
+    serveur.cours = [RESUME, SECOND];
+    vi.spyOn(window, 'sessionStorage', 'get').mockImplementation(() => {
+      throw new Error('stockage refusé');
+    });
+    history.replaceState(null, '', '/nimporte');
+
+    render(<App />);
+
+    expect(await screen.findByRole('link', { name: /^Zweiter Kurs/ })).toBeTruthy();
+    expect(ligne()?.textContent).toBe(de.adresse_fausse);
+  });
+});
+
 describe('notice de confidentialité (1e-D15)', () => {
   it('pied_de_page_mene_a_la_notice', async () => {
     // Avant tout compte : depuis la connexion et depuis l'invitation (ADR-0007 §3).

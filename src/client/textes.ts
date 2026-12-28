@@ -106,6 +106,7 @@ const fr = {
   // La session vue de l'appareil (décisions 14 et 15) : le bandeau au-dessus de chaque écran, et
   // le démarrage sans réseau d'un appareil qui ne connaît personne.
   session_hors_ligne: 'Hors ligne – tes réponses seront synchronisées plus tard',
+  adresse_fausse: 'Cette adresse n’existe pas. Voici la page la plus proche.',
   session_expiree: 'Session expirée – reconnecte-toi',
   seulement_en_ligne:
     'Sans connexion, une partie de cette page attend. Dès que le réseau revient, tout reprend.',
@@ -309,6 +310,7 @@ const de: Record<CleTexte, string> = {
   notice_hors_ligne: 'Diese Seite erscheint, wenn das Gerät online ist.',
 
   session_hors_ligne: 'Offline – deine Antworten werden später synchronisiert',
+  adresse_fausse: 'Diese Adresse gibt es nicht. Du siehst die nächstliegende Seite.',
   session_expiree: 'Sitzung abgelaufen – bitte neu anmelden',
   seulement_en_ligne:
     'Ohne Verbindung wartet ein Teil dieser Seite. Sobald du wieder online bist, geht es weiter.',

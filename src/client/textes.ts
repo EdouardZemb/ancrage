@@ -107,6 +107,10 @@ const fr = {
   // le démarrage sans réseau d'un appareil qui ne connaît personne.
   session_hors_ligne: 'Hors ligne – tes réponses seront synchronisées plus tard',
   session_expiree: 'Session expirée – reconnecte-toi',
+  seulement_en_ligne:
+    'Sans connexion, une partie de cette page attend. Dès que le réseau revient, tout reprend.',
+  deconnexion_hors_ligne: 'La déconnexion attend le retour de la connexion.',
+  se_reconnecter: 'Se reconnecter',
   sans_connexion: 'Pas de connexion',
   // L'appareil n'a pas pu être réservé à la personne qui se connecte (R35).
   stockage_en_echec:
@@ -305,6 +309,10 @@ const de: Record<CleTexte, string> = {
 
   session_hors_ligne: 'Offline – deine Antworten werden später synchronisiert',
   session_expiree: 'Sitzung abgelaufen – bitte neu anmelden',
+  seulement_en_ligne:
+    'Ohne Verbindung wartet ein Teil dieser Seite. Sobald du wieder online bist, geht es weiter.',
+  deconnexion_hors_ligne: 'Abmelden geht erst wieder mit Verbindung.',
+  se_reconnecter: 'Neu anmelden',
   sans_connexion: 'Keine Verbindung',
   stockage_en_echec:
     'Dieses Gerät konnte die Daten der vorherigen Person nicht löschen. Lade die Seite neu, um es erneut zu versuchen.',

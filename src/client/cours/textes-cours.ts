@@ -33,6 +33,7 @@ const de = {
   recherche_une: '1 Karte gefunden.',
   recherche_n: '{n} Karten gefunden.',
   recherche_reste: 'Noch {n} weitere. Tippe mehr Buchstaben, um die Suche einzugrenzen.',
+  recherche_plus: '{n} weitere zeigen',
 
   // La séance à écouter (E1).
   ecoute_ouvrir: 'Anhören',
@@ -200,6 +201,8 @@ const de = {
   synchro_en_cours: 'Speichere …',
   synchro_a_jour: 'Gespeichert in deinem Konto',
   synchro_une_en_attente: '1 Antwort wartet auf Verbindung',
+  synchro_une_a_reconnecter: '1 Antwort wartet auf deine Anmeldung',
+  synchro_a_reconnecter: '{n} Antworten warten auf deine Anmeldung',
   synchro_en_attente: '{n} Antworten warten auf Verbindung',
   // Le stockage de l'appareil (IndexedDB) ne s'ouvre pas : rien n'est gardé ici (pas dans le
   // prototype, dont le stockage ne pouvait pas manquer ainsi).
@@ -560,6 +563,7 @@ const fr: Record<CleTexteCours, string> = {
   recherche_une: '1 carte trouvée.',
   recherche_n: '{n} cartes trouvées.',
   recherche_reste: 'Encore {n}. Tape plus de lettres pour préciser.',
+  recherche_plus: 'En montrer {n} de plus',
 
   ecoute_ouvrir: 'Écouter',
   ecoute_titre: 'Écouter des cartes',
@@ -721,6 +725,8 @@ const fr: Record<CleTexteCours, string> = {
   synchro_en_cours: 'Enregistrement …',
   synchro_a_jour: 'Enregistré dans ton compte',
   synchro_une_en_attente: '1 réponse attend la connexion',
+  synchro_une_a_reconnecter: '1 réponse attend que tu te reconnectes',
+  synchro_a_reconnecter: '{n} réponses attendent que tu te reconnectes',
   synchro_en_attente: '{n} réponses attendent la connexion',
   synchro_stockage_indisponible: 'Stockage indisponible',
 

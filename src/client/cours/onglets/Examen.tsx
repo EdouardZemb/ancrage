@@ -1,8 +1,11 @@
 /*
- * « Prüfung », l'examen blanc (`renderExam`, H:2004-2069, `finishExam`, H:1973-1991, et les touches
- * de H:2257) : on règle les chapitres, la taille, le chrono et les modules, on répond aux questions
- * en pouvant revenir en arrière, on remet l'examen après confirmation (ou quand le temps est
- * écoulé), puis on lit la note, les groupes et les fautes.
+ * « Prüfung », l'examen blanc (`renderExam`, H:2004-2069, `finishExam`, H:1973-1991) : on règle les
+ * chapitres, la taille, le chrono et les modules, on répond aux questions en pouvant revenir en
+ * arrière, on remet l'examen après confirmation (ou quand le temps est écoulé), puis on lit la
+ * note, les groupes et les fautes. Ce fichier choisit l'écran, remet l'examen et rend sa
+ * correction ; les réglages sont dans `ExamenReglages.tsx`, la question en cours et ses touches
+ * dans `ExamenEpreuve.tsx`, le chrono dans `ExamenMinuteur.tsx`, et la phrase d'avant d'une question
+ * de fiche dans `ExamenContexte.tsx`.
  *
  * L'écran du cours garde le passage le temps d'un rechargement (M15, `passage-garde.ts`).
  *
@@ -19,8 +22,8 @@
  * est une séance retenue (2a-D3) : une absence longue ne l'abandonne pas, car ses réponses ne sont
  * pas encore au journal (2a-D4).
  *
- * Les questions de feuille (F1) portent le titre de leur feuille ; un vrai/faux y montre
- * « Richtig » et « Falsch », jusque dans la liste des fautes (F1-D7).
+ * Les questions de feuille (F1) portent le titre de leur feuille, dans la question en cours ; un
+ * vrai/faux y montre « Richtig » et « Falsch », jusque dans la liste des fautes (F1-D7).
  *
  * « Fehler als Karteikarten üben » (H:2041-2045) range une séance de cartes dans la mémoire des
  * onglets, sous une sous-clé de celle des cartes (`CLE_SEANCE_IMPOSEE`), puis ouvre l'onglet des

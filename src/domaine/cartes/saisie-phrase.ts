@@ -8,8 +8,9 @@ import { type IndexDesReponses, reponsesAcceptees, type UniteDeCarte } from './u
  * Le jugement d'une phrase tapée, dans un cours de langue (lot LG1). Une lettre y change souvent la
  * grammaire (« einen », « einem ») : la tolérance d'une lettre fausse est plus étroite que celle d'un
  * terme (LG1-D5), et l'écran nomme le mot en cause (LG1-D6). Limites acceptées, admises et signalées : un
- * accent oublié qui fait un autre mot (« schon », « mange ») et un autre temps du verbe d'une seule
- * lettre (« tranken » pour « trinken »), si ce mot n'est pas ailleurs dans le cours.
+ * accent oublié qui fait un autre mot (« schon », « mange »), même connu du cours, car un clavier
+ * français n'a pas de tréma ; et un autre temps du verbe d'une seule lettre (« tranken » pour
+ * « trinken »), si ce mot-là n'est pas ailleurs dans le cours.
  */
 
 /** La longueur d'un mot à partir de laquelle une lettre fausse y est tolérée. */

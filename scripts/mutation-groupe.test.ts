@@ -8,7 +8,7 @@ import { parse } from 'yaml';
 
 const RACINE = fileURLToPath(new URL('..', import.meta.url));
 const SCRIPT = join(RACINE, 'scripts', 'mutation-groupe.mjs');
-const GROUPES = ['domaine', 'seances', 'serveur', 'textes'];
+const GROUPES = ['domaine', 'ecoute', 'journee', 'seances', 'serveur', 'textes'];
 
 let dossier: string;
 
@@ -35,6 +35,8 @@ it('chaque_glob_va_dans_un_seul_groupe_dans_l_ordre_de_la_configuration', () => 
   const config = configuration([
     'src/domaine/acces.ts',
     'src/domaine/seances/un.ts',
+    'src/domaine/seances/heute.ts',
+    'src/domaine/seances/heute-autre.ts',
     'src/serveur/purge.ts',
     'src/domaine/journal/*.ts',
     '!src/domaine/journal/*.test.ts',
@@ -51,14 +53,16 @@ it('chaque_glob_va_dans_un_seul_groupe_dans_l_ordre_de_la_configuration', () => 
   const globs = (groupe: string) => lancer(groupe, '--config', config).stdout.trim();
 
   expect(globs('seances')).toBe(
-    'src/domaine/seances/un.ts,src/domaine/feuilles/deux.ts,!src/domaine/seances/trois.ts',
+    'src/domaine/seances/un.ts,src/domaine/seances/heute-autre.ts,src/domaine/feuilles/deux.ts,!src/domaine/seances/trois.ts',
   );
+  expect(globs('journee')).toBe('src/domaine/seances/heute.ts');
   expect(globs('domaine')).toBe(
     'src/domaine/acces.ts,src/domaine/journal/*.ts,!src/domaine/journal/*.test.ts,src/domaine/neuf/quatre.ts,src/domaine/cours-perdus.ts',
   );
   expect(globs('textes')).toBe(
-    'src/domaine/cartes/cinq.ts,src/domaine/contenu/six.ts,src/domaine/cours/sept.ts,src/domaine/ecoute/*.ts,!src/domaine/ecoute/*.test.ts',
+    'src/domaine/cartes/cinq.ts,src/domaine/contenu/six.ts,src/domaine/cours/sept.ts',
   );
+  expect(globs('ecoute')).toBe('src/domaine/ecoute/*.ts,!src/domaine/ecoute/*.test.ts');
   expect(globs('serveur')).toBe('src/serveur/purge.ts');
 });
 

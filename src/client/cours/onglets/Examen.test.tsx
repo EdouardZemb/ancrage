@@ -238,7 +238,16 @@ function toutSauter(): void {
 function lignes(titre: string): HTMLElement[] {
   const entete = screen.getByRole('heading', { name: titre });
   const table = entete.nextElementSibling as HTMLElement;
-  return Array.from(table.querySelectorAll<HTMLElement>(':scope > div'));
+  // Les fautes sont rangées par groupe, chacun dans sa table (U5-D1) : elles se lisent à la suite.
+  const selecteur = table.classList.contains('table') ? ':scope > div' : '.table > div';
+  return Array.from(table.querySelectorAll<HTMLElement>(selecteur));
+}
+
+/** Les groupes de fautes du résultat (U5-D1) : leur ligne, et s'ils sont ouverts. */
+function groupesDeFautes(): { resume: string | null | undefined; ouvert: boolean }[] {
+  return Array.from(document.querySelectorAll<HTMLDetailsElement>('details.groupe-de-fautes')).map(
+    (groupe) => ({ resume: groupe.querySelector('summary')?.textContent, ouvert: groupe.open }),
+  );
 }
 
 /** La phrase de la confirmation, sans ses boutons ; `null` quand elle n'est pas affichée. */
@@ -1834,12 +1843,16 @@ describe('Examen', () => {
         ligne.querySelector('em')?.textContent,
       ]);
       const [q0, q1, qt] = [0, 1, taper].map((rang) => attendue.questions[rang]);
-      // Dans l'ordre des questions.
-      expect(fautes).toEqual([
-        [enonceAttendu(q0), reponseAttendue(q0), q0.options?.[reponseDe(q0, 'fausse') as number]],
-        [enonceAttendu(q1), reponseAttendue(q1), '—'],
-        [enonceAttendu(qt), reponseAttendue(qt), 'xyz'],
-      ]);
+      // Rangées par groupe (U5-D1) : l'ordre des groupes est gardé par un autre test, et ces trois
+      // fautes se comparent sans ordre.
+      const triees = (liste: unknown[]) => liste.map((ligne) => JSON.stringify(ligne)).sort();
+      expect(triees(fautes)).toEqual(
+        triees([
+          [enonceAttendu(q0), reponseAttendue(q0), q0.options?.[reponseDe(q0, 'fausse') as number]],
+          [enonceAttendu(q1), reponseAttendue(q1), '—'],
+          [enonceAttendu(qt), reponseAttendue(qt), 'xyz'],
+        ]),
+      );
       // Les fautes ont leur mise en page, l'une sous l'autre (`.table.fautes`, `styles.css`) : une
       // réponse donnée peut être plus large que l'écran.
       expect(lignes('Fehler (3)')[0]?.parentElement?.classList.contains('fautes')).toBe(true);
@@ -1893,6 +1906,80 @@ describe('Examen', () => {
       expect(imposee).toMatchObject({ faites: 0, justes: 0, deLExamen: true });
       // Le même objet à chaque lecture : les cartes la reconnaissent à sa référence.
       expect(seanceImposee(contexte)).toBe(imposee);
+    });
+
+    it('les_deux_actions_suivent_la_note_avant_tout_tableau', () => {
+      const contexte = contexteDe();
+      const attendue = composee(contexte);
+      rendreDansUnCoursVivant(<Examen />, contexte);
+      demarrer();
+      passer(attendue, () => 'fausse');
+      cliquer(t.examen_abgeben);
+
+      const apres = (avant: Element, suivant: Element) =>
+        (avant.compareDocumentPosition(suivant) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+      const resultat = document.querySelector('.done') as HTMLElement;
+      const tableau = screen.getByRole('heading', { name: t.examen_nach_kapitel });
+      for (const nom of [t.examen_fehler_ueben, t.examen_neue]) {
+        const bouton = screen.getByRole('button', { name: nom });
+        expect(apres(resultat, bouton), nom).toBe(true);
+        expect(apres(bouton, tableau), nom).toBe(true);
+        expect(resultat.contains(bouton), nom).toBe(false);
+      }
+    });
+
+    it('les_fautes_se_rangent_par_groupe_replie_dans_l_ordre_du_tableau', () => {
+      const contexte = contexteDe();
+      const attendue = composee(contexte);
+      rendreDansUnCoursVivant(<Examen />, contexte);
+      demarrer();
+      passer(attendue, () => 'fausse');
+      cliquer(t.examen_abgeben);
+
+      // Tout est faux : chaque ligne du tableau a son groupe de fautes, au même rang et du même
+      // nombre, et aucun n'est ouvert.
+      const tableau = lignes(t.examen_nach_kapitel).map((ligne) => ({
+        nom: ligne.querySelector('b')?.textContent,
+        total: /\/ (\d+)/.exec(ligne.querySelector('span')?.textContent ?? '')?.[1],
+      }));
+      expect(tableau.length).toBeGreaterThan(1);
+      expect(groupesDeFautes()).toEqual(
+        tableau.map(({ nom, total }) => ({ resume: `${nom} · ${total} Fehler`, ouvert: false })),
+      );
+      // Chaque faute est dans le groupe de sa question, avec son signalement.
+      const groupes = Array.from(document.querySelectorAll('details.groupe-de-fautes'));
+      expect(groupes.map((groupe) => groupe.querySelectorAll('.fautes > div').length)).toEqual(
+        tableau.map(({ total }) => Number(total)),
+      );
+      // Les fautes d'un groupe sont celles de ses questions, dans l'ordre de l'examen.
+      const parGroupe = new Map<string, (string | undefined)[]>();
+      for (const question of attendue.questions) {
+        const groupe = groupeDeQuestion(question);
+        parGroupe.set(groupe, [...(parGroupe.get(groupe) ?? []), enonceAttendu(question)]);
+      }
+      const enonces = groupes.map((groupe) =>
+        Array.from(groupe.querySelectorAll('.fautes > div > b')).map((b) => b.textContent),
+      );
+      const rangees = (listes: unknown[]) => listes.map((liste) => JSON.stringify(liste)).sort();
+      expect(rangees(enonces)).toEqual(rangees([...parGroupe.values()]));
+      expect(document.querySelectorAll('.fautes > div .signaler').length).toBe(
+        attendue.questions.length,
+      );
+    });
+
+    it('un_groupe_sans_faute_n_a_pas_de_ligne_et_un_seul_groupe_s_ouvre', () => {
+      const contexte = contexteDe();
+      const attendue = composee(contexte);
+      rendreDansUnCoursVivant(<Examen />, contexte);
+      demarrer();
+      passer(attendue, (_, rang) => (rang === 0 ? 'fausse' : 'juste'));
+      cliquer(t.examen_abgeben);
+
+      expect(lignes(t.examen_nach_kapitel).length).toBeGreaterThan(1);
+      const groupes = groupesDeFautes();
+      expect(groupes).toHaveLength(1);
+      expect(groupes[0]?.ouvert).toBe(true);
+      expect(groupes[0]?.resume).toMatch(/ · 1 Fehler$/);
     });
 
     it('fehler_als_karteikarten_ueben_absent_sans_carte_fausse', () => {

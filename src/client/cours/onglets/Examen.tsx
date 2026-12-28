@@ -33,6 +33,7 @@ import {
   corrigerExamen,
   type Examen as ExamenComposee,
   elementDeQuestion,
+  groupeDeQuestion,
   type QuestionExamen,
   type ReponseExamen,
   reponseAttendue,
@@ -269,6 +270,14 @@ function Resultat(props: { module: ModuleServiDe<'examen'>; remis: Remis; recomm
   const cartesFausses = correction.fautes.flatMap(({ question }) =>
     question.genre === 'carte' ? [question.unite] : [],
   );
+  // Les fautes de chaque groupe, dans l'ordre du tableau « par chapitre » et, dans un groupe, dans
+  // celui de l'examen (U5-D1). Un groupe sans faute n'a pas de ligne.
+  const fautesParGroupe = [...correction.parGroupe.keys()].flatMap((groupe) => {
+    const fautes = correction.fautes.filter(
+      ({ question }) => groupeDeQuestion(question) === groupe,
+    );
+    return fautes.length > 0 ? [[groupe, fautes] as const] : [];
+  });
   const reviser = () => {
     imposer({ file: cartesFausses, faites: 0, justes: 0, deLExamen: true });
     aller('cartes');
@@ -292,6 +301,17 @@ function Resultat(props: { module: ModuleServiDe<'examen'>; remis: Remis; recomm
         </p>
       </div>
 
+      <div class="controls suite-du-resultat">
+        {cartesFausses.length > 0 && (
+          <button type="button" class="primary" onClick={reviser}>
+            {t.examen_fehler_ueben}
+          </button>
+        )}
+        <button type="button" class="ghost" onClick={recommencer}>
+          {t.examen_neue}
+        </button>
+      </div>
+
       <h2>{t.examen_nach_kapitel}</h2>
       <div class="table groupes">
         {[...correction.parGroupe].map(([groupe, { justes, total }]) => (
@@ -312,32 +332,42 @@ function Resultat(props: { module: ModuleServiDe<'examen'>; remis: Remis; recomm
       {correction.fautes.length > 0 ? (
         <>
           <h2>{formater(t.examen_fehler, { n: correction.fautes.length })}</h2>
-          <div class="table fautes">
-            {correction.fautes.map(({ question, donnee }, i) => (
-              <div key={`${i}|${enonceDe(question, t)}`}>
-                <Contexte question={question} />
-                <b>{enonceDe(question, t)}</b>
-                <span>{libelleDe(question, reponseAttendue(question), t)}</span>
-                <em>{donnee === undefined ? SANS_REPONSE : libelleDe(question, donnee, t)}</em>
-                <Signaler element={elementDeQuestion(question)} quoi={enonceDe(question, t)} />
-              </div>
+          <div class="fautes-par-groupe">
+            {fautesParGroupe.map(([groupe, fautes]) => (
+              <details
+                key={groupe}
+                class="groupe-de-fautes"
+                open={fautesParGroupe.length === 1 ? true : undefined}
+              >
+                <summary>
+                  {formater(t.examen_fehler_im_kapitel, {
+                    groupe: libelleDuGroupe(groupe, cours, t),
+                    n: fautes.length,
+                  })}
+                </summary>
+                <div class="table fautes">
+                  {fautes.map(({ question, donnee }, i) => (
+                    <div key={`${i}|${enonceDe(question, t)}`}>
+                      <Contexte question={question} />
+                      <b>{enonceDe(question, t)}</b>
+                      <span>{libelleDe(question, reponseAttendue(question), t)}</span>
+                      <em>
+                        {donnee === undefined ? SANS_REPONSE : libelleDe(question, donnee, t)}
+                      </em>
+                      <Signaler
+                        element={elementDeQuestion(question)}
+                        quoi={enonceDe(question, t)}
+                      />
+                    </div>
+                  ))}
+                </div>
+              </details>
             ))}
           </div>
         </>
       ) : (
         <p>{t.examen_keine_fehler}</p>
       )}
-
-      <div class="controls">
-        {cartesFausses.length > 0 && (
-          <button type="button" class="primary" onClick={reviser}>
-            {t.examen_fehler_ueben}
-          </button>
-        )}
-        <button type="button" class="ghost" onClick={recommencer}>
-          {t.examen_neue}
-        </button>
-      </div>
     </section>
   );
 }

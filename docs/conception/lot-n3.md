@@ -83,4 +83,5 @@ voyait pas, pour qu'un retour arrière sache lire les réponses hautes.
 ## L'essai
 
 Au conteneur, le 28/12/2026, sur un cours réel à 360 × 640 : ses 36 questions sortent chacune à leur niveau et
-tiennent au-dessus des boutons. L'essai au téléphone, sur le staging, reste à faire.
+tiennent au-dessus des boutons. Au téléphone, sur le staging, Edouard l'a essayé le
+même jour, avec cinq notions préparées pour montrer les trois niveaux : « Ok ».

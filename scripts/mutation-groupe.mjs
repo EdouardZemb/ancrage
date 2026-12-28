@@ -1,19 +1,19 @@
 // Les globs d'un groupe de mutation, lus dans `stryker.config.json` (la seule liste, ancrage-donnees#156) :
-// `node scripts/mutation-groupe.mjs <domaine|journee|seances|ecoute|textes|progression|serveur> [--config <fichier>]`.
+// `node scripts/mutation-groupe.mjs <domaine|journee|choix|seances|ecoute|textes|progression|serveur> [--config <fichier>]`.
 // Le workflow `mutation.yml` lance un job par groupe ; au poste, le script sert à voir ce qu'un
 // groupe mute (`jq` n'y est pas).
 //
 // - Un groupe prend les globs qui commencent par un de ses dossiers ou fichiers (ou par `!` et ce début, pour
 //   une négation), joints par des virgules, dans l'ordre de la configuration.
-// - `journee` prend ce que « Heute » compose, fichier par fichier ; `seances` prend le reste de son
-//   dossier, un fichier nouveau compris, et les fiches. `ecoute`, `textes` et `progression` ont leurs
+// - `journee` prend ce que « Heute » compose, et `choix` les propositions d'une question, fichier par
+//   fichier ; `seances` prend le reste de leur dossier, un fichier nouveau compris, et les fiches. `ecoute`, `textes` et `progression` ont leurs
 //   dossiers à eux ; `domaine` prend le reste, un dossier nouveau compris. Un glob n'est jamais dans
 //   deux groupes : le premier qui le reconnaît le prend.
 // - Un glob d'aucun groupe ferait un fichier que personne ne mute : le script échoue (code 1).
 import fs from 'node:fs';
 import path from 'node:path';
 
-// L'ordre compte : `journee` passe avant `seances`, et tous avant `domaine`, dont ils font partie.
+// L'ordre compte : `journee` et `choix` passent avant `seances`, et tous avant `domaine`, dont ils font partie.
 const DOSSIERS = {
   journee: [
     'src/domaine/seances/descente.ts',
@@ -26,6 +26,11 @@ const DOSSIERS = {
     'src/domaine/seances/rythme.ts',
     'src/domaine/seances/semestre.ts',
   ],
+  choix: [
+    'src/domaine/seances/choix-pauvres.ts',
+    'src/domaine/seances/proximite.ts',
+    'src/domaine/seances/quiz.ts',
+  ],
   seances: ['src/domaine/seances/', 'src/domaine/feuilles/'],
   ecoute: ['src/domaine/ecoute/'],
   textes: ['src/domaine/cartes/', 'src/domaine/contenu/', 'src/domaine/cours/'],
@@ -33,7 +38,16 @@ const DOSSIERS = {
   domaine: ['src/domaine/'],
   serveur: ['src/serveur/'],
 };
-const GROUPES = ['domaine', 'journee', 'seances', 'ecoute', 'textes', 'progression', 'serveur'];
+const GROUPES = [
+  'domaine',
+  'journee',
+  'choix',
+  'seances',
+  'ecoute',
+  'textes',
+  'progression',
+  'serveur',
+];
 
 function echouer(message) {
   console.error(`::error::${message}`);

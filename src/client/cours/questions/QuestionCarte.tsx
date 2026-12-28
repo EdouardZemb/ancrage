@@ -7,8 +7,9 @@
  */
 
 import { useId } from 'preact/hooks';
-import { canonique } from '../../../domaine/cartes/reponses.js';
+import { formeComparee } from '../../../domaine/cartes/phrases.js';
 import { jugerLaCarte, plier } from '../../../domaine/cartes/saisie.js';
+import { motEnCause } from '../../../domaine/cartes/saisie-phrase.js';
 import { aideDeLUnite, type UniteDeCarte } from '../../../domaine/cartes/unites.js';
 import type { ModeDeReponse } from '../../../domaine/journal/evenement.js';
 import { etatDe } from '../../../domaine/progression/etat.js';
@@ -112,6 +113,7 @@ export function QuestionCarte(props: {
 
   if (saisieAttendue) {
     const { verdict } = etat;
+    const forme = (texte: string) => formeComparee(texte, unite.langueApprise);
     // La saisie se montre quand elle diffère du terme : barrée si elle est fausse ou porte une faute
     // de frappe, telle quelle si elle est une autre réponse admise.
     const barree =
@@ -121,7 +123,8 @@ export function QuestionCarte(props: {
     const autrement =
       verdict?.juste === true &&
       !verdict.frappe &&
-      plier(canonique(verdict.donnee)) !== plier(canonique(unite.reponse));
+      plier(forme(verdict.donnee)) !== plier(forme(unite.reponse));
+    const mot = verdict === null || verdict.juste ? undefined : motEnCause(verdict.donnee, unite);
     return (
       <>
         <div class="bloc-question" ref={bloc}>
@@ -151,6 +154,14 @@ export function QuestionCarte(props: {
                     {autrement && <span>{etat.verdict.donnee}</span>}
                     {(!etat.verdict.juste || barree) && <Repere de="bonne" />}
                     <b>{unite.reponse}</b>
+                    {mot !== undefined && (
+                      <small>
+                        {formater(
+                          mot.role === 'attendu' ? t.cartes_mot_attendu : t.cartes_mot_en_trop,
+                          { mot: mot.mot },
+                        )}
+                      </small>
+                    )}
                   </div>
                   {!etat.verdict.juste && (
                     <button

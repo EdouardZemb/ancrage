@@ -2,7 +2,13 @@ import { describe, expect, it } from 'vitest';
 import type { Carte, ModuleCartes } from '../contenu/modele.js';
 import { carte } from '../cours/cours.fixture.js';
 import { canonique } from './reponses.js';
-import { aideDeLUnite, indexerReponses, reponsesAcceptees, unitesDeCartes } from './unites.js';
+import {
+  aideDeLUnite,
+  estAcceptee,
+  indexerReponses,
+  reponsesAcceptees,
+  unitesDeCartes,
+} from './unites.js';
 
 function moduleDeCartes(id: string, numero: number, cartes: Carte[]): ModuleCartes {
   return {
@@ -27,7 +33,7 @@ describe('unites', () => {
       moduleDeCartes('mod00002', 5, [carte('bbbbbbb1', 'b', 'Niere', 'Paariges Organ')]),
     ];
 
-    const unites = unitesDeCartes(modules);
+    const unites = unitesDeCartes(modules, undefined);
 
     expect(unites.map((u) => u.id)).toEqual([
       'aaaaaaa1',
@@ -61,24 +67,28 @@ describe('unites', () => {
   });
 
   it('l_inverse_porte_les_reponses_de_sa_carte', () => {
-    const [directe, inverse] = unitesDeCartes([
-      moduleDeCartes('mod00001', 1, [carte('aaaaaaa1', 'p', 'proto-', 'erfunden', ['proto'])]),
-    ]);
+    const [directe, inverse] = unitesDeCartes(
+      [moduleDeCartes('mod00001', 1, [carte('aaaaaaa1', 'p', 'proto-', 'erfunden', ['proto'])])],
+      undefined,
+    );
 
     expect(directe).not.toHaveProperty('reponses');
     expect(inverse).toMatchObject({ sens: 'inverse', reponses: ['proto'] });
   });
 
   it('pas_d_inverse_pour_q_g_tiret_ou_question', () => {
-    const unites = unitesDeCartes([
-      moduleDeCartes('mod00001', 1, [
-        carte('aaaaaaa1', 'q', 'Herz', 'Organ im Brustkorb'),
-        carte('aaaaaaa2', 'g', 'Leber', 'Grosse Druese'),
-        carte('aaaaaaa3', 'b', 'warm – kalt', 'Gegensatzpaar'),
-        carte('aaaaaaa4', 'b', 'Was ist die Niere?', 'Paariges Organ'),
-        carte('aaaaaaa5', 'b', 'Lunge', 'Atmungsorgan'),
-      ]),
-    ]);
+    const unites = unitesDeCartes(
+      [
+        moduleDeCartes('mod00001', 1, [
+          carte('aaaaaaa1', 'q', 'Herz', 'Organ im Brustkorb'),
+          carte('aaaaaaa2', 'g', 'Leber', 'Grosse Druese'),
+          carte('aaaaaaa3', 'b', 'warm – kalt', 'Gegensatzpaar'),
+          carte('aaaaaaa4', 'b', 'Was ist die Niere?', 'Paariges Organ'),
+          carte('aaaaaaa5', 'b', 'Lunge', 'Atmungsorgan'),
+        ]),
+      ],
+      undefined,
+    );
 
     expect(unites.map((u) => u.id)).toEqual([
       'aaaaaaa1',
@@ -91,15 +101,18 @@ describe('unites', () => {
   });
 
   it('pas_d_inverse_si_la_reponse_fuit', () => {
-    const unites = unitesDeCartes([
-      moduleDeCartes('mod00001', 1, [
-        // Le recto « Herz » figure dans la question inverse « Herzmuskel ».
-        carte('aaaaaaa1', 'b', 'Herz', 'Herzmuskel – Organ'),
-        // Une alternative de moins de 3 caractères ne compte pas : « an » est dans « Anatomie ».
-        carte('aaaaaaa2', 'p', 'an-', 'Anatomie'),
-        carte('aaaaaaa3', 'b', 'Lunge', 'Atmungsorgan'),
-      ]),
-    ]);
+    const unites = unitesDeCartes(
+      [
+        moduleDeCartes('mod00001', 1, [
+          // Le recto « Herz » figure dans la question inverse « Herzmuskel ».
+          carte('aaaaaaa1', 'b', 'Herz', 'Herzmuskel – Organ'),
+          // Une alternative de moins de 3 caractères ne compte pas : « an » est dans « Anatomie ».
+          carte('aaaaaaa2', 'p', 'an-', 'Anatomie'),
+          carte('aaaaaaa3', 'b', 'Lunge', 'Atmungsorgan'),
+        ]),
+      ],
+      undefined,
+    );
 
     expect(unites.map((u) => u.id)).toEqual([
       'aaaaaaa1',
@@ -111,11 +124,14 @@ describe('unites', () => {
   });
 
   it('question_inverse_tronquee_au_tiret', () => {
-    const unites = unitesDeCartes([
-      moduleDeCartes('mod00001', 1, [
-        carte('aaaaaaa1', 'b', 'Suppe', 'Gericht – z. B. Gulaschsuppe'),
-      ]),
-    ]);
+    const unites = unitesDeCartes(
+      [
+        moduleDeCartes('mod00001', 1, [
+          carte('aaaaaaa1', 'b', 'Suppe', 'Gericht – z. B. Gulaschsuppe'),
+        ]),
+      ],
+      undefined,
+    );
 
     expect(unites).toHaveLength(2);
     expect(unites[1]).toMatchObject({ sens: 'inverse', question: 'Gericht', reponse: 'Suppe' });
@@ -125,22 +141,27 @@ describe('unites', () => {
     const recto = 'Backen (Ofen)';
     const verso = 'Zubereitung von Teig im Ofen';
 
-    const sans = unitesDeCartes([
-      moduleDeCartes('mod00001', 1, [carte('aaaaaaa1', 'b', recto, verso)]),
-    ]);
-    const avec = unitesDeCartes([
-      moduleDeCartes('mod00001', 1, [carte('aaaaaaa1', 'b', recto, verso, ['Backen'])]),
-    ]);
+    const sans = unitesDeCartes(
+      [moduleDeCartes('mod00001', 1, [carte('aaaaaaa1', 'b', recto, verso)])],
+      undefined,
+    );
+    const avec = unitesDeCartes(
+      [moduleDeCartes('mod00001', 1, [carte('aaaaaaa1', 'b', recto, verso, ['Backen'])])],
+      undefined,
+    );
 
     expect(sans.map((u) => u.id)).toEqual(['aaaaaaa1']);
     expect(avec.map((u) => u.id)).toEqual(['aaaaaaa1', 'aaaaaaa1:inverse']);
   });
 
   it('reponses_partagees_entre_modules', () => {
-    const unites = unitesDeCartes([
-      moduleDeCartes('mod00001', 1, [carte('aaaaaaa1', 'b', 'Ofen', 'Schneebesen')]),
-      moduleDeCartes('mod00002', 2, [carte('bbbbbbb1', 'b', 'Herd / CRD', 'Schneebesen')]),
-    ]);
+    const unites = unitesDeCartes(
+      [
+        moduleDeCartes('mod00001', 1, [carte('aaaaaaa1', 'b', 'Ofen', 'Schneebesen')]),
+        moduleDeCartes('mod00002', 2, [carte('bbbbbbb1', 'b', 'Herd / CRD', 'Schneebesen')]),
+      ],
+      undefined,
+    );
     const index = indexerReponses(unites);
     const inverses = unites.filter((u) => u.sens === 'inverse');
 
@@ -154,12 +175,15 @@ describe('unites', () => {
   });
 
   it('l_index_ne_contient_que_les_inverses_et_prend_les_reponses_explicites', () => {
-    const unites = unitesDeCartes([
-      moduleDeCartes('mod00001', 1, [
-        carte('aaaaaaa1', 'p', 'proto-', 'erfunden', ['proto']),
-        carte('aaaaaaa2', 'b', 'Lunge', 'Atmungsorgan'),
-      ]),
-    ]);
+    const unites = unitesDeCartes(
+      [
+        moduleDeCartes('mod00001', 1, [
+          carte('aaaaaaa1', 'p', 'proto-', 'erfunden', ['proto']),
+          carte('aaaaaaa2', 'b', 'Lunge', 'Atmungsorgan'),
+        ]),
+      ],
+      undefined,
+    );
     const index = indexerReponses(unites);
 
     expect([...index.keys()].sort()).toEqual([canonique('Atmungsorgan'), canonique('erfunden')]);
@@ -168,12 +192,15 @@ describe('unites', () => {
   });
 
   it('reponses_acceptees_repli_sans_index', () => {
-    const unites = unitesDeCartes([
-      moduleDeCartes('mod00001', 1, [
-        carte('aaaaaaa1', 'p', 'proto-', 'erfunden', ['proto']),
-        carte('aaaaaaa2', 'b', 'Herd / CRD', 'Schneebesen – Schlagbesen'),
-      ]),
-    ]);
+    const unites = unitesDeCartes(
+      [
+        moduleDeCartes('mod00001', 1, [
+          carte('aaaaaaa1', 'p', 'proto-', 'erfunden', ['proto']),
+          carte('aaaaaaa2', 'b', 'Herd / CRD', 'Schneebesen – Schlagbesen'),
+        ]),
+      ],
+      undefined,
+    );
     const vide = indexerReponses([]);
     const [directeProto, inverseProto, directeInsult, inverseInsult] = unites;
 
@@ -188,12 +215,15 @@ describe('unites', () => {
 
   it('une_directe_dont_la_question_est_une_cle_de_l_index_prend_l_index', () => {
     // Comme le prototype : la recherche dans l'index ne distingue pas les sens.
-    const unites = unitesDeCartes([
-      moduleDeCartes('mod00001', 1, [
-        carte('aaaaaaa1', 'b', 'Herz', 'Organ im Brustkorb'),
-        carte('aaaaaaa2', 'b', 'Organ im Brustkorb', 'Beschreibung'),
-      ]),
-    ]);
+    const unites = unitesDeCartes(
+      [
+        moduleDeCartes('mod00001', 1, [
+          carte('aaaaaaa1', 'b', 'Herz', 'Organ im Brustkorb'),
+          carte('aaaaaaa2', 'b', 'Organ im Brustkorb', 'Beschreibung'),
+        ]),
+      ],
+      undefined,
+    );
     const index = indexerReponses(unites);
     const directe = unites.find((u) => u.id === 'aaaaaaa2');
 
@@ -208,16 +238,19 @@ describe('aide_des_unites', () => {
     ...extra,
   });
   const lesUnites = () =>
-    unitesDeCartes([
-      moduleDeCartes('mod00001', 1, [
-        avecAide('aaaaaaa1', { aide: 'Merke', confonduAvec: 'bbbbbbb1' }),
-        avecAide('aaaaaaa2', { aide: 'Nur eine Hilfe' }),
-        avecAide('aaaaaaa3', { confonduAvec: 'bbbbbbb1' }),
-        avecAide('aaaaaaa4', { confonduAvec: 'inconnu1' }),
-        avecAide('aaaaaaa5', {}),
-      ]),
-      moduleDeCartes('mod00002', 2, [carte('bbbbbbb1', 'b', 'Niere', 'Paariges Organ')]),
-    ]);
+    unitesDeCartes(
+      [
+        moduleDeCartes('mod00001', 1, [
+          avecAide('aaaaaaa1', { aide: 'Merke', confonduAvec: 'bbbbbbb1' }),
+          avecAide('aaaaaaa2', { aide: 'Nur eine Hilfe' }),
+          avecAide('aaaaaaa3', { confonduAvec: 'bbbbbbb1' }),
+          avecAide('aaaaaaa4', { confonduAvec: 'inconnu1' }),
+          avecAide('aaaaaaa5', {}),
+        ]),
+        moduleDeCartes('mod00002', 2, [carte('bbbbbbb1', 'b', 'Niere', 'Paariges Organ')]),
+      ],
+      undefined,
+    );
   const unite = (unites: ReturnType<typeof lesUnites>, id: string) => {
     const trouvee = unites.find((u) => u.id === id);
     if (trouvee === undefined) throw new Error(`unité ${id} absente`);
@@ -225,30 +258,37 @@ describe('aide_des_unites', () => {
   };
 
   it('chaque_sens_porte_les_distracteurs_de_sa_reponse', () => {
-    const [directe, inverse] = unitesDeCartes([
-      moduleDeCartes('mod00001', 1, [
-        avecAide('aaaaaaa1', { distracteurs: { recto: ['Milz'], verso: ['Hohlorgan'] } }),
-      ]),
-    ]);
+    const [directe, inverse] = unitesDeCartes(
+      [
+        moduleDeCartes('mod00001', 1, [
+          avecAide('aaaaaaa1', { distracteurs: { recto: ['Milz'], verso: ['Hohlorgan'] } }),
+        ]),
+      ],
+      undefined,
+    );
     expect(directe.distracteurs).toEqual(['Hohlorgan']);
     expect(inverse.distracteurs).toEqual(['Milz']);
 
     for (const distracteurs of [{}, undefined, null as unknown as undefined]) {
-      const sans = unitesDeCartes([
-        moduleDeCartes('mod00001', 1, [avecAide('aaaaaaa1', { distracteurs })]),
-      ]);
+      const sans = unitesDeCartes(
+        [moduleDeCartes('mod00001', 1, [avecAide('aaaaaaa1', { distracteurs })])],
+        undefined,
+      );
       expect(sans).toHaveLength(2);
       for (const unite of sans) expect(unite).not.toHaveProperty('distracteurs');
     }
   });
 
   it('les_deux_sens_portent_les_cartes_employees_et_pas_sans_elles', () => {
-    const [directe, inverse, ...sans] = unitesDeCartes([
-      moduleDeCartes('mod00001', 1, [
-        avecAide('aaaaaaa1', { emploie: ['bbbbbbb1'] }),
-        avecAide('aaaaaaa2', {}),
-      ]),
-    ]);
+    const [directe, inverse, ...sans] = unitesDeCartes(
+      [
+        moduleDeCartes('mod00001', 1, [
+          avecAide('aaaaaaa1', { emploie: ['bbbbbbb1'] }),
+          avecAide('aaaaaaa2', {}),
+        ]),
+      ],
+      undefined,
+    );
     expect(directe.emploie).toEqual(['bbbbbbb1']);
     expect(inverse).toMatchObject({ sens: 'inverse', emploie: ['bbbbbbb1'] });
     expect(sans).toHaveLength(2);
@@ -306,5 +346,85 @@ describe('aide_des_unites', () => {
     expect(aideDeLUnite(sansAide, unites)).toStrictEqual({
       confusion: { recto: 'Niere', verso: 'Paariges Organ' },
     });
+  });
+});
+
+describe('unités d’un cours de langue', () => {
+  const LANGUE = [
+    moduleDeCartes('mod00001', 1, [
+      carte('aaaaaaa1', 'p', 'Quakt der Frosch?', 'La grenouille coasse ?'),
+      carte('aaaaaaa2', 'p', 'Der Frosch quakt.', 'La grenouille coasse.'),
+      carte('aaaaaaa3', 'p', 'Pizza', 'une pizza'),
+      carte('aaaaaaa4', 'q', 'Wer quakt?', 'La grenouille'),
+      carte('aaaaaaa5', 'p', 'Ja, gern / Klar', 'oui (volontiers)'),
+      carte('aaaaaaa6', 'p', 'Und der Frosch – quakt', 'et la grenouille coasse'),
+    ]),
+  ];
+  const unites = unitesDeCartes(LANGUE, 'de');
+  const index = indexerReponses(unites);
+  const de = (id: string) => {
+    const unite = unites.find((u) => u.id === id);
+    if (unite === undefined) throw new Error(id);
+    return unite;
+  };
+
+  it('une_question_et_un_mot_qui_se_lit_dans_sa_traduction_ont_leurs_deux_sens', () => {
+    const inverses = (langue: 'de' | undefined) =>
+      unitesDeCartes(LANGUE, langue).flatMap((u) => (u.sens === 'inverse' ? [u.carte] : []));
+    // Sans la clé, « ? », la réponse lisible et la question du type « q » retirent l'inverse.
+    expect(inverses(undefined)).toEqual(['aaaaaaa2', 'aaaaaaa5']);
+    expect(inverses('de')).toEqual(['aaaaaaa1', 'aaaaaaa2', 'aaaaaaa3', 'aaaaaaa5']);
+  });
+
+  it('chaque_unite_porte_la_langue_apprise', () => {
+    expect(new Set(unites.map((u) => u.langueApprise))).toEqual(new Set(['de']));
+    expect(unitesDeCartes(LANGUE, undefined)[0]).not.toHaveProperty('langueApprise');
+  });
+
+  it('une_question_et_son_affirmation_ne_partagent_pas_leurs_reponses', () => {
+    expect(triees(reponsesAcceptees(de('aaaaaaa1:inverse'), index))).toEqual(['quakt der froskh']);
+    expect(triees(reponsesAcceptees(de('aaaaaaa2:inverse'), index))).toEqual(['der froskh quakt']);
+    // Une précision entre parenthèses après « ? » ne cache pas la question.
+    const precisee = unitesDeCartes(
+      [
+        moduleDeCartes('mod00001', 1, [
+          carte('aaaaaaa1', 'p', 'Quakst du?', 'Tu coasses ? (à un ami) '),
+          carte('aaaaaaa2', 'p', 'Du quakst.', 'Tu coasses (à un ami)'),
+        ]),
+      ],
+      'de',
+    );
+    expect(indexerReponses(precisee).size).toBe(2);
+  });
+
+  it('les_reponses_sont_des_phrases_dans_les_deux_sens', () => {
+    expect(triees(reponsesAcceptees(de('aaaaaaa5:inverse'), index))).toEqual(['ja gern', 'klar']);
+    expect(triees(reponsesAcceptees(de('aaaaaaa5:inverse'), new Map()))).toEqual([
+      'ja gern',
+      'klar',
+    ]);
+    expect(triees(reponsesAcceptees(de('aaaaaaa5'), index))).toEqual(['oui', 'oui volontiers']);
+  });
+
+  it('une_directe_ne_prend_pas_les_reponses_de_l_index', () => {
+    // La même écriture dans les deux langues : l'index porte la réponse allemande.
+    const memes = unitesDeCartes(
+      [
+        moduleDeCartes('mod00001', 1, [
+          carte('aaaaaaa1', 'p', 'Orange', 'une orange'),
+          carte('aaaaaaa2', 'p', 'Apfelsine', 'orange'),
+        ]),
+      ],
+      'de',
+    );
+    expect(triees(reponsesAcceptees(memes[0], indexerReponses(memes)))).toEqual(['une orange']);
+  });
+
+  it('la_pruefung_juge_la_forme_d_une_phrase_sans_tolerance', () => {
+    const unite = de('aaaaaaa2:inverse');
+    expect(estAcceptee('der frosch quakt', unite, index)).toBe(true);
+    expect(estAcceptee('Der Frosch, quakt!', unite, index)).toBe(true);
+    expect(estAcceptee('Der Frosch', unite, index)).toBe(false);
+    expect(estAcceptee('Der Frosch quackt', unite, index)).toBe(false);
   });
 });

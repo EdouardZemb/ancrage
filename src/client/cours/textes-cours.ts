@@ -10,6 +10,7 @@
  * module (décision 19).
  */
 import { morceauxDePhrase } from '../../domaine/contenu/feuille.js';
+import type { LangueApprise } from '../../domaine/contenu/modele.js';
 import { jourAffiche } from '../../domaine/seances/semestre.js';
 
 const de = {
@@ -292,6 +293,9 @@ const de = {
   cartes_presque: 'Fast – achte auf die Schreibweise',
   cartes_frappe: 'Richtig – achte auf die Schreibweise',
   cartes_fausse: 'Leider falsch',
+  // Le mot en cause d'une phrase tapée (LG1-D6).
+  cartes_mot_attendu: 'Achte auf dieses Wort: {mot}',
+  cartes_mot_en_trop: 'Ein Wort zu viel: {mot}',
   cartes_aussi_juste: 'Meine Antwort war auch richtig',
   cartes_suivante: 'Weiter',
   cartes_touches_saisie: 'Enter = prüfen / weiter',
@@ -825,6 +829,8 @@ const fr: Record<CleTexteCours, string> = {
   cartes_presque: 'Presque – attention à l’orthographe',
   cartes_frappe: 'Juste – attention à l’orthographe',
   cartes_fausse: 'Malheureusement faux',
+  cartes_mot_attendu: 'Le mot à revoir : {mot}',
+  cartes_mot_en_trop: 'Un mot de trop : {mot}',
   cartes_aussi_juste: 'Ma réponse était juste aussi',
   cartes_suivante: 'Suivante',
   cartes_touches_saisie: 'Entrée = vérifier / suivante',
@@ -1079,9 +1085,79 @@ export function langueDuCours(langue: string): LangueDuCours {
   return langue === 'fr' ? 'fr' : 'de';
 }
 
-/** Les libellés dans la langue d'un cours ; l'allemand pour une langue qui n'en a pas. */
-export function textesDuCours(langue: string): Record<CleTexteCours, string> {
-  return TEXTES_COURS[langueDuCours(langue)];
+/**
+ * Ce qu'un cours de langue dit autrement (LG1-D10) : il n'a ni notions ni définitions, mais des cartes
+ * et deux langues, que ses libellés nomment. Un cours affiché en français apprend l'allemand, et
+ * l'inverse : l'analyse du contenu refuse toute autre paire.
+ */
+const TEXTES_DE_LANGUE: Record<LangueDuCours, Partial<Record<CleTexteCours, string>>> = {
+  de: {
+    recherche_titre: 'Karte suchen',
+    recherche_champ: 'Französisch oder Deutsch',
+    heute_rebelles: 'Schwierige Karten ansehen ({n})',
+    sens_direct: 'Französisch → Deutsch',
+    sens_inverse: 'Deutsch → Französisch',
+    cartes_saisie: 'Auf Französisch eintippen',
+    cartes_saisie_etiquette: 'Deine Antwort auf Französisch',
+    cartes_saisie_modele: 'Auf Französisch …',
+    textes_anleitung: 'Erst die markierten Wörter übersetzen, dann Fragen zum Inhalt beantworten.',
+    textes_begriff: 'Wort {n} von {total}: Was bedeutet {forme}?',
+    examen_anleitung:
+      'Gemischte Fragen aus den gewählten Kapiteln: Multiple Choice in beide Richtungen, auf Französisch eintippen und Wörter zerlegen. Die Lösungen siehst du erst am Ende. Note nach Schweizer Skala: 6 = beste Note, ab {note} bestanden.',
+    examen_anleitung_ohne_woerter:
+      'Gemischte Fragen aus den gewählten Kapiteln: Multiple Choice in beide Richtungen und auf Französisch eintippen. Die Lösungen siehst du erst am Ende. Note nach Schweizer Skala: 6 = beste Note, ab {note} bestanden.',
+    textes_bilan:
+      '{termes_justes} von {termes} Wörtern richtig übersetzt · {questions_justes} von {questions} Inhaltsfragen richtig.',
+    examen_antwort_modele: 'Auf Französisch …',
+    signaler_termes: 'Fehler bei einer Karte melden',
+    descente_bilan_1: 'Unterwegs 1 vorausgesetzte Karte wiederholt.',
+    descente_bilan_n: 'Unterwegs {n} vorausgesetzte Karten wiederholt.',
+    niveau_retenir: 'Übersetzung',
+    horizon_titre: 'Verwandte neue Karten',
+    niveau_montee_1: '1 Karte ist eine Stufe gestiegen.',
+    niveau_montee_n: '{n} Karten sind eine Stufe gestiegen.',
+    progression_rebelles: 'Schwierige Karten – nochmal ansehen',
+    progression_aucun_rebelle: 'Noch keine schwierigen Karten.',
+  },
+  fr: {
+    recherche_titre: 'Chercher une carte',
+    recherche_champ: 'Allemand ou français',
+    heute_rebelles: 'Voir les cartes difficiles ({n})',
+    sens_direct: 'Allemand → français',
+    sens_inverse: 'Français → allemand',
+    cartes_saisie: 'Écrire en allemand',
+    cartes_saisie_etiquette: 'Ta réponse en allemand',
+    cartes_saisie_modele: 'En allemand …',
+    textes_anleitung:
+      'Traduis d’abord les mots en surbrillance, puis réponds aux questions sur le contenu.',
+    textes_begriff: 'Mot {n} sur {total} : que signifie {forme} ?',
+    examen_anleitung:
+      'Des questions mélangées des chapitres choisis : choix multiples dans les deux sens, phrases à écrire en allemand et mots à décomposer. Tu ne vois les solutions qu’à la fin. Note sur l’échelle suisse : 6 = meilleure note, réussi dès {note}.',
+    examen_anleitung_ohne_woerter:
+      'Des questions mélangées des chapitres choisis : choix multiples dans les deux sens et phrases à écrire en allemand. Tu ne vois les solutions qu’à la fin. Note sur l’échelle suisse : 6 = meilleure note, réussi dès {note}.',
+    textes_bilan:
+      'Mots bien traduits : {termes_justes} sur {termes} · questions sur le contenu justes : {questions_justes} sur {questions}.',
+    examen_antwort_modele: 'En allemand …',
+    signaler_termes: 'Signaler une erreur sur une carte',
+    descente_bilan_1: 'En chemin, tu as revu 1 carte.',
+    descente_bilan_n: 'En chemin, tu as revu {n} cartes.',
+    niveau_retenir: 'Traduction',
+    horizon_titre: 'Des cartes voisines à découvrir',
+    niveau_montee_1: '1 carte est montée d’un cran.',
+    niveau_montee_n: '{n} cartes sont montées d’un cran.',
+    progression_rebelles: 'Cartes difficiles – à revoir',
+    progression_aucun_rebelle: 'Pas encore de carte difficile.',
+  },
+};
+
+/** Les libellés d'un cours, dans sa langue ; l'allemand pour une langue qui n'en a pas. */
+export function textesDuCours(
+  langue: string,
+  langueApprise: LangueApprise | undefined,
+): Record<CleTexteCours, string> {
+  const langueDuTexte = langueDuCours(langue);
+  const textes = TEXTES_COURS[langueDuTexte];
+  return langueApprise === undefined ? textes : { ...textes, ...TEXTES_DE_LANGUE[langueDuTexte] };
 }
 
 /**

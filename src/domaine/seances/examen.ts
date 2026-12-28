@@ -1,4 +1,4 @@
-import { reponsesAcceptees, type UniteDeCarte } from '../cartes/unites.js';
+import { estAcceptee, type UniteDeCarte } from '../cartes/unites.js';
 import type {
   Exercice,
   FamilleExercices,
@@ -7,7 +7,7 @@ import type {
   TexteAnnote,
   TirageExamen,
 } from '../contenu/modele.js';
-import { egalStrict, juger } from '../correction.js';
+import { egalStrict } from '../correction.js';
 import type { CoursPrepare, ModuleServiDe } from '../cours/prepare.js';
 import { contexteDe } from '../feuilles/contexte.js';
 import { reponsesDuTrou } from '../feuilles/correction.js';
@@ -542,7 +542,7 @@ function estJuste(cours: CoursPrepare, question: QuestionExamen, reponse: Repons
   if (question.options !== undefined) return false;
   switch (question.genre) {
     case 'carte':
-      return juger(reponse, reponsesAcceptees(question.unite, cours.index)).juste;
+      return estAcceptee(reponse, question.unite, cours.index);
     case 'exercice':
       return egalStrict(reponse, question.exercice.reponse);
     case 'feuille':

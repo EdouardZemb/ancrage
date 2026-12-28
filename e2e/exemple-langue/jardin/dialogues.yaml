@@ -1,0 +1,19 @@
+type: "texte-annote"
+id: "2b5hsb7h"
+titre: "Dialogues"
+statut: "source"
+description: "Lire une conversation au jardin"
+consigne: "Un dialogue inventé."
+reussite: 0.8
+textes:
+  - id: "qend0bn4"
+    titre: "Le hérisson"
+    texte: "— Was machst du? — Ich [[pflanze|plante|y7kzx6m2]] einen Baum. — [[Vorsicht|attention|3w5h4p6s]], da schläft ein Igel! — Dann graben wir [[dort|là-bas|v335angt]]."
+    questions:
+      - id: "j38bje52"
+        question: "Wer schläft?"
+        reponse: "Ein Igel"
+        distracteurs:
+          - "Ein Hund"
+          - "Eine Katze"
+          - "Ein Vogel"

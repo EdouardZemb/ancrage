@@ -1,5 +1,6 @@
 import { distance, jugerCanonique } from '../correction.js';
 import { canonique } from './reponses.js';
+import { jugerLaPhrase } from './saisie-phrase.js';
 import { type IndexDesReponses, reponsesAcceptees, type UniteDeCarte } from './unites.js';
 
 /*
@@ -10,7 +11,7 @@ import { type IndexDesReponses, reponsesAcceptees, type UniteDeCarte } from './u
  * tréma oublié pas non plus quand la saisie ou une réponse de la carte s'écrit avec « ae », « oe »
  * ou « ue » (« a » pour « ae » confondrait deux formes). Limite : une réponse admise venue d'une
  * autre carte à la même question n'est pas lue en brut pour ce digramme. La Prüfung ne passe pas
- * par ici : elle garde son jugement strict (M5-D4).
+ * par ici : elle garde son jugement strict (M5-D4). Une phrase non plus (`saisie-phrase.ts`, LG1-D5).
  */
 
 export interface JugementDeCarte {
@@ -45,6 +46,7 @@ export function jugerLaCarte(
   unite: UniteDeCarte,
   index: IndexDesReponses,
 ): JugementDeCarte {
+  if (unite.langueApprise !== undefined) return jugerLaPhrase(saisie, unite, index);
   const g = plier(canonique(saisie));
   // Les réponses admises sont déjà canoniques : on n'y applique que le repli de « ue ».
   const pliees = new Set([...reponsesAcceptees(unite, index)].map(plier));

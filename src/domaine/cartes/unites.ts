@@ -1,6 +1,7 @@
-import type { ModuleCartes, QuestionDeCarte } from '../contenu/modele.js';
+import type { LangueApprise, ModuleCartes, QuestionDeCarte } from '../contenu/modele.js';
+import { formeComparee, formeDePhrase, formesDesPhrases, reponsesDeCarte } from './phrases.js';
 import { lireQuestions } from './questions.js';
-import { alternatives, alternativesDeCarte, canonique } from './reponses.js';
+import { alternatives, canonique } from './reponses.js';
 
 /*
  * Les unités d'apprentissage, reprises du prototype (`ITEMS`, `ACCEPT` et `accepted`) sans changer
@@ -20,6 +21,8 @@ export interface UniteDeCarte {
   numero: number;
   type: string;
   sens: Sens;
+  /** La langue apprise du cours (LG1-D2) : la question et la réponse sont alors des phrases. */
+  langueApprise?: LangueApprise;
   question: string;
   reponse: string;
   /** Présentes sur l'inverse seulement, quand la carte en a. */
@@ -51,9 +54,14 @@ export function estUneQuestion(type: string): boolean {
   return type === 'q' || type === 'g';
 }
 
-/** Les modules servis n'ont pas de `fichier` : seuls l'identifiant, le numéro et les cartes servent. */
+/**
+ * Les modules servis n'ont pas de `fichier` : seuls l'identifiant, le numéro et les cartes servent.
+ * Dans un cours de langue, une question se demande aussi dans les deux sens, et une réponse que la
+ * question laisse voir (« Pizza », « une pizza ») ne retire pas l'inverse (LG1-D3).
+ */
 export function unitesDeCartes(
   modules: readonly Pick<ModuleCartes, 'id' | 'numero' | 'cartes'>[],
+  langueApprise: LangueApprise | undefined,
 ): UniteDeCarte[] {
   const unites: UniteDeCarte[] = [];
   for (const moduleCartes of modules) {
@@ -63,6 +71,7 @@ export function unitesDeCartes(
         module: moduleCartes.id,
         numero: moduleCartes.numero,
         type: carte.type,
+        ...(langueApprise === undefined ? {} : { langueApprise }),
         ...(carte.aide === undefined ? {} : { aide: carte.aide }),
         ...(carte.confonduAvec === undefined ? {} : { confonduAvec: carte.confonduAvec }),
         ...(carte.emploie === undefined ? {} : { emploie: carte.emploie }),
@@ -83,13 +92,16 @@ export function unitesDeCartes(
       if (
         estUneQuestion(carte.type) ||
         carte.recto.includes(SEPARATEUR) ||
-        carte.recto.endsWith('?')
+        (langueApprise === undefined && carte.recto.endsWith('?'))
       ) {
         continue;
       }
       const invite = carte.verso.split(SEPARATEUR)[0].trim();
-      const alternativesDuRecto = [...alternativesDeCarte(carte)].filter((x) => x.length >= 3);
-      if (!invite || alternativesDuRecto.some((x) => canonique(invite).includes(x))) continue;
+      const alternativesDuRecto = [...reponsesDeCarte(carte, undefined)].filter(
+        (x) => x.length >= 3,
+      );
+      const seLit = () => alternativesDuRecto.some((x) => canonique(invite).includes(x));
+      if (!invite || (langueApprise === undefined && seLit())) continue;
       unites.push({
         id: `${carte.id}:inverse`,
         ...origine,
@@ -104,38 +116,61 @@ export function unitesDeCartes(
   return unites;
 }
 
+/** Une phrase qui finit par « ? », une précision entre parenthèses mise à part. */
+const FINIT_EN_QUESTION = /\?\s*(?:\([^)]*\)\s*)?$/;
+
+/**
+ * Ce qui réunit deux questions dans l'index. Dans un cours de langue, une question et l'affirmation
+ * qui a les mêmes mots n'ont pas la même réponse.
+ */
+function cleDeLaQuestion({ question, langueApprise }: UniteDeCarte): string {
+  if (langueApprise === undefined) return canonique(question);
+  return `${formeDePhrase(question)}${FINIT_EN_QUESTION.test(question) ? '?' : ''}`;
+}
+
+/** Les réponses d'une inverse : celles de sa carte. */
+function reponsesDeLInverse(unite: UniteDeCarte): Set<string> {
+  const { reponse, reponses, langueApprise } = unite;
+  return reponsesDeCarte({ recto: reponse, reponses }, langueApprise);
+}
+
 /** `ACCEPT` : seules les unités inverses y comptent. */
 export function indexerReponses(unites: readonly UniteDeCarte[]): IndexDesReponses {
   const index = new Map<string, Set<string>>();
   for (const unite of unites) {
     if (unite.sens !== 'inverse') continue;
-    const cle = canonique(unite.question);
+    const cle = cleDeLaQuestion(unite);
     let acceptees = index.get(cle);
     if (acceptees === undefined) {
       acceptees = new Set();
       index.set(cle, acceptees);
     }
-    for (const x of alternativesDeCarte({ recto: unite.reponse, reponses: unite.reponses })) {
-      acceptees.add(x);
-    }
+    for (const x of reponsesDeLInverse(unite)) acceptees.add(x);
   }
   return index;
 }
 
 /**
  * `accepted` : l'index, à défaut le repli. Le repli d'une inverse est celui de sa carte ; celui
- * d'une directe est celui du verso, comme le prototype.
+ * d'une directe est celui du verso, comme le prototype. Dans un cours de langue, une directe ne lit
+ * pas l'index, dont les réponses sont dans l'autre langue.
  */
 export function reponsesAcceptees(
   unite: UniteDeCarte,
   index: IndexDesReponses,
 ): ReadonlySet<string> {
+  if (unite.langueApprise !== undefined && unite.sens === 'direct') {
+    return formesDesPhrases(unite.reponse);
+  }
   return (
-    index.get(canonique(unite.question)) ??
-    (unite.sens === 'inverse'
-      ? alternativesDeCarte({ recto: unite.reponse, reponses: unite.reponses })
-      : alternatives(unite.reponse))
+    index.get(cleDeLaQuestion(unite)) ??
+    (unite.sens === 'inverse' ? reponsesDeLInverse(unite) : alternatives(unite.reponse))
   );
+}
+
+/** La saisie est l'une des réponses acceptées, sans tolérance : le jugement de la Prüfung (M5-D4). */
+export function estAcceptee(saisie: string, unite: UniteDeCarte, index: IndexDesReponses): boolean {
+  return reponsesAcceptees(unite, index).has(formeComparee(saisie, unite.langueApprise));
 }
 
 export interface AideDeCarte {

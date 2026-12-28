@@ -86,6 +86,7 @@ format: 1
 id: "<id>"
 titre: "Küchenwörter (Beispielkurs)"
 langue: "de"
+langue_apprise: "fr"       # facultative : voir « Un cours de langue »
 types_de_carte:            # l'ordre est conservé
   k: "Küchengerät"
   z: "Zutat"
@@ -134,6 +135,30 @@ l'application suit la langue que la personne a choisie dans son compte.
 `texte-annote`, `exercices` et `examen` : le client en tire un onglet chacun. Le deuxième, dans
 l'ordre de `modules`, est une erreur (`Au plus un module « <type> » par cours`). Les modules de
 cartes (un par chapitre), de schémas et les feuilles (une par Unit) sont aussi nombreux qu'on veut.
+
+### Un cours de langue
+
+`langue_apprise` (lot LG1), facultative, vaut `de` ou `fr`, et `langue` vaut alors l'autre des deux :
+le recto d'une carte est une phrase ou un mot de la langue apprise, le verso sa traduction. Avec elle :
+- une carte se demande dans les deux sens même si son recto finit par « ? », ou s'il se lit dans son
+  verso (« Pizza », « une pizza »). Un type `q` ou `g`, ou un recto qui porte « – », garde un seul sens ;
+- une phrase se compare sans sa ponctuation, « ß » valant « ss » et « œ » « oe »
+  (`src/domaine/cartes/phrases.ts`). Une virgule ne sépare plus deux réponses : seule une barre oblique
+  entre deux espaces le fait. Une parenthèse peut se taire, sans être une réponse à elle seule.
+  `reponses` s'ajoute au recto ;
+- une question et l'affirmation qui a les mêmes mots ne partagent pas leurs réponses : le verso garde
+  son « ? » ;
+- la saisie tolère un accent oublié, et une lettre fausse au milieu d'un mot de cinq lettres ou plus,
+  ni au début ni dans les trois dernières ; sinon, l'écran nomme le mot en cause. La Prüfung ne tolère
+  rien (`src/domaine/cartes/saisie-phrase.ts`) ;
+- les libellés nomment les deux langues (« Français → allemand ») ;
+- un texte annoté qui commence par « — » est un dialogue : chaque « — » entre deux espaces ouvre une
+  ligne.
+
+Un cours inventé, `e2e/exemple-langue/`, porte la clé pour les tests ; l'image ne le porte pas.
+
+**Un cours monté ne reçoit cette clé qu'à partir de la version qui suit la première étiquette posée
+après la `v0.34.0`** : le manifeste est strict, et l'image précédente la refuserait (invariant 8).
 
 ### Réglages de Leitner
 

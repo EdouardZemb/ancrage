@@ -1,3 +1,4 @@
+import { lireLangueApprise } from '../cartes/phrases.js';
 import {
   type IndexDesReponses,
   indexerReponses,
@@ -94,7 +95,7 @@ function modulesDe<T extends ModuleServi['type']>(cours: CoursServi, type: T): M
  */
 export function preparerCours(cours: CoursServi): CoursPrepare {
   const modulesDeCartes = modulesDe(cours, 'cartes');
-  const unites = unitesDeCartes(modulesDeCartes);
+  const unites = unitesDeCartes(modulesDeCartes, lireLangueApprise(cours.langueApprise));
   const manuels = lireManuels(cours.manuels);
   const [morphologie] = modulesDe(cours, 'morphologie');
   const schemas = modulesDe(cours, 'schema');

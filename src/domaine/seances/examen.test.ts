@@ -1727,3 +1727,35 @@ it('cours_de_l_examen_sans_les_modules_des_etapes_a_venir', () => {
   // Un chapitre à venir est choisi : rien n'est retiré.
   expect(coursDeLExamen(cours, [CHAPITRE_1, CHAPITRE_2], fermes)).toBe(cours);
 });
+
+it('une_phrase_tapee_se_juge_sans_sa_ponctuation_dans_un_cours_de_langue', () => {
+  const c = preparerCours({
+    ...coursServiDeTest(),
+    langue: 'fr',
+    langueApprise: 'de',
+    modules: [
+      {
+        type: 'cartes',
+        id: CHAPITRE_1,
+        numero: 1,
+        titre: 'Frösche',
+        cartes: [
+          {
+            id: 'c1000001',
+            type: 'b',
+            recto: 'Nein, der Frosch quakt.',
+            verso: 'Non.',
+            statut: 'source',
+          },
+        ],
+      },
+    ],
+  });
+  const inverse = c.unites[1];
+  const q: QuestionExamen = { genre: 'carte', chapitre: CHAPITRE_1, unite: inverse };
+  const points = (saisie: string) => corrigerExamen(c, examenDe([q]), [saisie]).points;
+  expect(points('nein der Frosch quakt')).toBe(1);
+  expect(points('Nein')).toBe(0);
+  // La Prüfung ne tolère pas une lettre fausse.
+  expect(points('Nein, der Frrosch quakt')).toBe(0);
+});

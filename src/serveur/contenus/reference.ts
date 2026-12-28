@@ -54,6 +54,7 @@ export interface Reference {
     | 'id'
     | 'titre'
     | 'langue'
+    | 'langueApprise'
     | 'typesDeCarte'
     | 'leitner'
     | 'memoire'
@@ -264,7 +265,7 @@ export function calculerReference(cours: Cours): Reference {
   const cartes = modules.cartes;
   // Les réponses acceptées se mettent en commun dans tout le cours, comme le `ACCEPT` du prototype :
   // deux modules peuvent poser la même question inverse.
-  const unites = unitesDeCartes(cartes);
+  const unites = unitesDeCartes(cartes, cours.langueApprise);
   const index = indexerReponses(unites);
 
   return {
@@ -272,6 +273,7 @@ export function calculerReference(cours: Cours): Reference {
       id: cours.id,
       titre: cours.titre,
       langue: cours.langue,
+      ...(cours.langueApprise === undefined ? {} : { langueApprise: cours.langueApprise }),
       typesDeCarte: cours.typesDeCarte,
       leitner: {
         intervalles: [...cours.leitner.intervalles],

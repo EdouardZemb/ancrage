@@ -72,7 +72,7 @@ export function contexteDeTest(
   return {
     cours,
     // Les libellés dans la langue du cours, comme `EcranCours` (décision 3).
-    t: textesDuCours(cours.cours.langue),
+    t: textesDuCours(cours.cours.langue, cours.cours.langueApprise),
     // La personne des tests est en allemand, comme le cours de test : un test qui veut une autre
     // langue la donne.
     langueDeLaPersonne: 'de',

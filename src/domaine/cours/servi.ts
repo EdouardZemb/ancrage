@@ -6,6 +6,7 @@ import type {
   Etat,
   Exercice,
   GenreDeTache,
+  LangueApprise,
   Module,
   QuestionDeCarte,
   ReglagesLeitner,
@@ -32,6 +33,8 @@ export interface CoursServi {
   id: string;
   titre: string;
   langue: string;
+  /** La langue des rectos (LG1-D1). Absente : ce n'est pas un cours de langue. */
+  langueApprise?: LangueApprise;
   typesDeCarte: Record<string, string>;
   leitner: ReglagesLeitner;
   /** Absent : le cours n'a pas écrit son algorithme de mémoire. À lire par `memoireDuCours`. */
@@ -450,6 +453,7 @@ export function versCoursServi(cours: Cours): CoursServi {
     id: cours.id,
     titre: cours.titre,
     langue: cours.langue,
+    ...(cours.langueApprise === undefined ? {} : { langueApprise: cours.langueApprise }),
     typesDeCarte: cours.typesDeCarte,
     leitner: cours.leitner,
     ...(cours.memoire === undefined ? {} : { memoire: cours.memoire }),

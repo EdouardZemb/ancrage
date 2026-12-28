@@ -239,6 +239,18 @@ export const NOUVEAUTES: readonly Nouveaute[] = [
       ],
     },
   },
+  {
+    numero: 11,
+    comptesAvant: '2027-03-08',
+    lignes: {
+      de: [
+        'Ein Kurs kann jetzt eine Sprache lehren: Du übst ganze Sätze in beide Richtungen, und nach einem Fehler nennt dir die App das Wort, auf das es ankommt.',
+      ],
+      fr: [
+        'Un cours peut maintenant enseigner une langue : tu travailles des phrases entières dans les deux sens et, après une faute, l’application te nomme le mot à revoir.',
+      ],
+    },
+  },
 ];
 
 /**
@@ -258,6 +270,7 @@ export const ECRITE_LE: Readonly<Record<number, string>> = {
   8: '2026-12-27',
   9: '2026-12-28',
   10: '2026-12-28',
+  11: '2026-12-28',
 };
 
 const PREFIXE = 'ancrage.nouveautes.';

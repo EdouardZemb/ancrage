@@ -72,8 +72,8 @@ voyait pas, pour qu'un retour arrière sache lire les réponses hautes.
 
 ## Les suites
 
-- **L'horizon** : proposer les notions voisines d'une notion solide. Il reprendra le seuil de N3-D4, et
-  demande son propre lot.
+- **L'horizon** : proposer les notions voisines d'une notion solide. Fait par le
+  [lot N4](lot-n4.md), au seuil de N3-D4.
 - **La réussite réelle par niveau**, que donne le rapport de mémoire (N3-D14), dira si les taux supposés
   par l'ADR-0020 tiennent.
 - **Accepté** : l'écoute, les cartes et le quiz demandent la définition. Une notion révisée là à son

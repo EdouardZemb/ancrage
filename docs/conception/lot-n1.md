@@ -80,4 +80,4 @@ ancrage#151, l'implémentation et sa revue finale ancrage#157.
 - L'écriture des liens dans un cours de l'instance, au dépôt de données, à partir de la version qui
   suit celle qui porte ce lot.
 - Le lot « ordre et aide » de la piste : une carte neuve après celles qu'elle emploie, et le prérequis
-  montré après une faute. Il servira `emploie` à l'application.
+  montré après une faute. Faits autrement, par les lots [N4](lot-n4.md) et [N2](lot-n2.md).

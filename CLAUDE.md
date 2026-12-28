@@ -32,16 +32,16 @@ décisions numérotées, dans `docs/conception/lot-<n>.md`.
 l'enseignante est donné, et le cours est ouvert à la classe sans relecture préalable, par la
 dérogation écrite dans son manifeste (invariant 9). L'application sert sur Android et sur iPhone.
 
-**La dernière chose faite** est le lot M25 (ancrage#327), tenir le rythme jusqu'à l'examen : un jour chargé
-garde une part aux cartes neuves de l'étape en cours (`docs/conception/lot-m25.md`). Il est sur le staging,
-comme le lot U5 (ancrage#286), pour la prochaine étiquette.
+**La dernière chose faite** est le lot N4 (ancrage#338) : la fin d'une séance propose les notions
+voisines d'une notion solide (`docs/conception/lot-n4.md`). Il est sur le staging, comme les lots M25
+(ancrage#327) et U5 (ancrage#286), pour la prochaine étiquette.
 Un lot au changement visible complète la dernière entrée de `src/client/nouveautes.ts`, ou en ajoute une si
 elle est déjà en prod, ce que la CI refuse d'oublier. Restent à voir au téléphone : la fin d'une
-séance dans l'application installée (`docs/conception/lot-u2.md`, « L'essai ») et, sur le staging, le
-lot M25 et l'accueil à plusieurs cours (lot P1, ancrage#35).
+séance dans l'application installée (`docs/conception/lot-u2.md`, « L'essai ») et, sur le staging, les
+lots N4, M25 et P1 (ancrage#35), l'accueil à plusieurs cours.
 
 **En cours** : le lot U3 (ancrage#271), un examen et une fiche sans rien autour ; puis U4
-(ancrage#272) ; et le lot N4 (ancrage#338). À côté, dans la milestone « Les fiches de la semaine » : le contenu du
+(ancrage#272). À côté, dans la milestone « Les fiches de la semaine » : le contenu du
 quiz calibré (ancrage-donnees#308), les Units 7 à 22 (ancrage-donnees#93), que la compétence `/feuille` du
 dépôt de données transcrit en deux temps, à venir puis corrigées. Et la mesure de l'aide dès la faute (lot
 M9, la `v0.21.0`) : `memoire:rapport --depuis` le jour de sa mise en ligne, deux semaines après elle.

@@ -33,25 +33,18 @@ import {
   corrigerExamen,
   type Examen as ExamenComposee,
   elementDeQuestion,
-  type QuestionExamen,
-  type ReponseExamen,
   reponseAttendue,
 } from '../../../domaine/seances/examen.js';
 import type { Passage, Remis } from '../../../domaine/seances/examen-garde.js';
-import { useTouches } from '../clavier.js';
-import { classeDeLaQuestion, Touche, useFocusAuMontage } from '../composants-cours.js';
 import { CLE_EXAMEN, CLE_SEANCE_IMPOSEE, useCours } from '../contexte-cours.js';
-import { DessinSchema } from '../DessinSchema.js';
 import { Signaler } from '../questions/Signaler.js';
-import { SANS_CORRECTION } from '../sans-correction.js';
 import { examenEnCours } from '../seances-en-cours.js';
 import { formater, formatsDuCours } from '../textes-cours.js';
-import { Minuteur } from './ExamenMinuteur.js';
+import { Contexte } from './ExamenContexte.js';
+import { Epreuve } from './ExamenEpreuve.js';
 import { MS_PAR_MINUTE, Reglages } from './ExamenReglages.js';
-import { enonceDe, etiquetteDe, libelleDe, libelleDuGroupe } from './examen-libelles.js';
+import { enonceDe, libelleDe, libelleDuGroupe } from './examen-libelles.js';
 
-/** Les touches 1 à 4 choisissent la première à la quatrième option (H:2257). */
-const NUMEROS_D_OPTIONS = ['1', '2', '3', '4'];
 /** Ce que la liste des fautes montre d'une question sans réponse (H:1979). */
 const SANS_REPONSE = '—';
 
@@ -101,160 +94,6 @@ function ExamenDuModule(props: { module: ModuleServiDe<'examen'> }) {
     );
   }
   return <Epreuve passage={passage} changer={setPassage} remettre={remettre} />;
-}
-
-/** Une question de l'examen en cours (H:2050-2069). */
-function Epreuve(props: { passage: Passage; changer(passage: Passage): void; remettre(): void }) {
-  const { passage, changer, remettre } = props;
-  const { cours, t } = useCours();
-  const focus = useFocusAuMontage();
-  const { examen, indice, reponses } = passage;
-  const question = examen.questions[indice];
-  const reponse = reponses[indice];
-  const enonce = enonceDe(question, t);
-  const options = question.options;
-  const donnees = reponses.filter((x) => x !== undefined).length;
-  // Ce qui manque part du nombre de questions : la liste des réponses est courte tant que la
-  // dernière question n'est pas atteinte, et pleine après un rechargement (U2-D25).
-  const sansReponse = examen.questions.length - donnees;
-
-  /** Après une réponse, ou en sautant : la question suivante, ou la confirmation à la dernière. */
-  const avancer = (suivantes: ReponseExamen[]) =>
-    indice < examen.questions.length - 1
-      ? changer({ ...passage, reponses: suivantes, indice: indice + 1 })
-      : changer({ ...passage, reponses: suivantes, confirmer: true });
-  const repondre = (valeur: ReponseExamen) => {
-    const suivantes = [...reponses];
-    suivantes[indice] = valeur;
-    avancer(suivantes);
-  };
-  const choisir = (i: number) => {
-    if (options?.[i] !== undefined) repondre(i);
-  };
-
-  const touches = Object.fromEntries(
-    NUMEROS_D_OPTIONS.map((numero, i) => [numero, () => choisir(i)]),
-  );
-  useTouches(touches, options !== undefined);
-
-  return (
-    <section>
-      <div class="controls">
-        <span class="progressline">
-          {formater(t.examen_frage, {
-            n: indice + 1,
-            total: examen.questions.length,
-            beantwortet: donnees,
-          })}
-        </span>
-        {passage.echeance !== null && <Minuteur echeance={passage.echeance} remettre={remettre} />}
-        <span style={{ flex: 1 }} />
-        {passage.confirmer ? (
-          <span class="confirm">
-            {sansReponse === 0
-              ? t.examen_jetzt_abgeben
-              : sansReponse === 1
-                ? t.examen_ohne_antwort_1
-                : formater(t.examen_ohne_antwort_n, { n: sansReponse })}{' '}
-            <button type="button" class="ghost" onClick={remettre}>
-              {t.examen_abgeben}
-            </button>
-            {/* Un mot à lui : « Weiter » est le passage à la question suivante (U2-D25). */}
-            <button
-              type="button"
-              class="ghost"
-              onClick={() => changer({ ...passage, confirmer: false })}
-            >
-              {t.examen_weiter_beantworten}
-            </button>
-          </span>
-        ) : (
-          <button
-            type="button"
-            class="ghost"
-            onClick={() => changer({ ...passage, confirmer: true })}
-          >
-            {t.examen_abgeben}
-          </button>
-        )}
-      </div>
-
-      <div class="card" style={{ minHeight: '160px' }}>
-        <span class="kind">{etiquetteDe(question, cours, t)}</span>
-        <Contexte question={question} />
-        <span class={classeDeLaQuestion(enonce)}>{enonce}</span>
-        {question.genre === 'schema' && (
-          <DessinSchema schema={question.schema} cible={question.point} />
-        )}
-        {options === undefined && (
-          <form
-            key={indice}
-            class="typed"
-            autocomplete="off"
-            onSubmit={(e) => {
-              e.preventDefault();
-              const champ = e.currentTarget.elements.namedItem('saisie') as HTMLInputElement;
-              const saisie = champ.value.trim();
-              // Une saisie vide ne répond à rien, et ne défait pas une réponse donnée (H:2063).
-              if (saisie === '') avancer(reponses);
-              else repondre(saisie);
-            }}
-          >
-            <input
-              name="saisie"
-              ref={focus}
-              aria-label={t.examen_antwort}
-              placeholder={t.examen_antwort_modele}
-              {...SANS_CORRECTION}
-              autocapitalize="off"
-              // La touche de validation du clavier d'un téléphone passe à la suite (U2-D16).
-              enterkeyhint="next"
-              defaultValue={typeof reponse === 'string' ? reponse : ''}
-            />
-            <button type="submit" class="small-btn">
-              {t.suivante}
-            </button>
-          </form>
-        )}
-      </div>
-      {options !== undefined && (
-        <div class="options">
-          {options.map((option, i) => (
-            <button
-              key={`${i}|${option}`}
-              type="button"
-              class={reponse === i ? 'sel' : ''}
-              aria-pressed={reponse === i}
-              onClick={() => choisir(i)}
-            >
-              <Touche rang={i + 1} />
-              {libelleDe(question, option, t)}
-            </button>
-          ))}
-        </div>
-      )}
-
-      <div class="controls">
-        <button
-          type="button"
-          class="ghost"
-          disabled={indice === 0}
-          onClick={() => changer({ ...passage, indice: indice - 1 })}
-        >
-          {t.examen_zurueck}
-        </button>
-        <button type="button" class="ghost" onClick={() => avancer(reponses)}>
-          {indice === examen.questions.length - 1 ? t.examen_zur_abgabe : t.examen_ueberspringen}
-        </button>
-      </div>
-    </section>
-  );
-}
-
-/** La phrase d'avant, pour une phrase de fiche qui y renvoie (V1-D5) ; rien sinon. */
-function Contexte({ question }: { question: QuestionExamen }) {
-  if (question.genre !== 'feuille' || question.contexte === undefined) return null;
-  return <p class="contexte">{question.contexte}</p>;
 }
 
 /** Le résultat d'un examen remis (H:2030-2048). */

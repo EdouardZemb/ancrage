@@ -948,7 +948,11 @@ describe('EcranCours', () => {
     expect(texte(1)).toBe('1 Antwort wartet auf Verbindung');
     expect(texte(3)).toBe('3 Antworten warten auf Verbindung');
     // La session à rouvrir attend aussi ; une réponse qui n'est que pas encore partie, non.
-    expect(texte(1, false, false, 'reconnexion')).toBe('1 Antwort wartet auf Verbindung');
+    // La session à rouvrir : les réponses attendent la connexion au compte, pas le réseau (U5-D6).
+    expect(texte(1, false, false, 'reconnexion')).toBe('1 Antwort wartet auf deine Anmeldung');
+    expect(texte(3, false, false, 'reconnexion')).toBe('3 Antworten warten auf deine Anmeldung');
+    expect(texte(1, false, false, 'hors_ligne')).toBe('1 Antwort wartet auf Verbindung');
+    expect(texte(3, false, false, 'hors_ligne')).toBe('3 Antworten warten auf Verbindung');
     expect(texte(1, false, false, 'a_jour')).toBe('Speichere …');
     expect(texte(3, false, false, 'en_attente')).toBe('Speichere …');
     // Pendant une synchronisation, quelle que soit la file.

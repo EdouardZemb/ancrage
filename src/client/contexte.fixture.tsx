@@ -15,7 +15,13 @@ import { type Langue, textes } from './textes.js';
  * test l'observe ; sinon, c'est une fonction espionne neuve.
  */
 export function contexteAppDeTest(
-  options: { langue?: Langue; moi?: Moi; definirMoi?: ContexteApp['definirMoi'] } = {},
+  options: {
+    langue?: Langue;
+    moi?: Moi;
+    definirMoi?: ContexteApp['definirMoi'];
+    horsLigne?: boolean;
+    sessionExpiree?: boolean;
+  } = {},
 ): ContexteApp {
   const langue = options.langue ?? 'fr';
   const { moi } = options;
@@ -23,6 +29,8 @@ export function contexteAppDeTest(
     langue,
     t: textes[langue],
     moi,
+    horsLigne: options.horsLigne ?? false,
+    sessionExpiree: options.sessionExpiree ?? false,
     actualiserMoi: vi.fn(async () => moi),
     definirMoi: options.definirMoi ?? vi.fn(),
     fermerSession: vi.fn(),

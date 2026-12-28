@@ -41,6 +41,9 @@ import { langueDuNavigateur, textes } from './textes.js';
 import { titreDeLEcran, useTitreDePage } from './titre-de-page.js';
 import { REVISION_CLIENT, texteDeVersion } from './version.js';
 
+/** L'écart entre deux relectures de la session tant que le serveur ne répond pas. */
+const RELECTURE_SANS_RESEAU_MS = 30_000;
+
 type EtatSante =
   { etat: 'chargement' } | { etat: 'erreur' } | { etat: 'pret'; sante: ReponseSante };
 
@@ -243,6 +246,8 @@ export function App() {
   const [session, setSession] = useState<EtatSession>({ etat: 'chargement' });
   // Chaque essai relit la session : « Erneut versuchen », le retour du réseau.
   const [essai, setEssai] = useState(0);
+  // Le réseau perdu page ouverte, d'après le navigateur (plus bas).
+  const [reseauPerdu, setReseauPerdu] = useState(false);
 
   const actualiserMoi = useCallback(async () => {
     const moi = await lireMoi(REVISION_CLIENT);
@@ -282,7 +287,12 @@ export function App() {
     void (async () => {
       const resolue = await resoudreSession(await baseSiPossible(), () => lireMoi(REVISION_CLIENT));
       if (!actif) return;
-      setSession(resolue);
+      // Une relecture qui trouve encore le serveur muet ne change rien à l'écran.
+      setSession((courante) =>
+        courante.etat === 'hors_ligne' && resolue.etat === 'hors_ligne' ? courante : resolue,
+      );
+      // Le serveur vient de répondre : le réseau est là, quoi qu'ait dit le navigateur (U5-D5).
+      if (resolue.etat === 'connecte') setReseauPerdu(false);
       // Une personne que l'appareil connaît, en ligne ou non : sa file y est (1e-D12). Redemandé à
       // chaque relecture de la session, sans effet si le navigateur a déjà accordé la persistance.
       if ('moi' in resolue) void demanderLaPersistance();
@@ -313,16 +323,44 @@ export function App() {
     })().catch(() => {});
   }, [expireePour, fermerSession]);
 
-  // Sans réseau, son retour relit la session : le bandeau disparaît, la session reprend.
+  // Sans réseau, son retour relit la session : le bandeau disparaît, la session reprend. Le
+  // navigateur ne dit pas tout : un serveur muet un moment (un déploiement, un portail) ne donne
+  // aucun événement `online`. La page revenue au premier plan, puis chaque demi-minute, relit donc
+  // aussi la session : l'écran éteint hors ligne ne reste pas sans issue (U5-D5).
   const sansReseau = session.etat === 'hors_ligne' || session.etat === 'injoignable';
   useEffect(() => {
     if (!sansReseau) return;
     const relire = () => setEssai((n) => n + 1);
+    const relireSiVisible = () => {
+      if (document.visibilityState === 'visible') relire();
+    };
     window.addEventListener('online', relire);
-    return () => window.removeEventListener('online', relire);
+    document.addEventListener('visibilitychange', relireSiVisible);
+    const minuterie = setInterval(relireSiVisible, RELECTURE_SANS_RESEAU_MS);
+    return () => {
+      window.removeEventListener('online', relire);
+      document.removeEventListener('visibilitychange', relireSiVisible);
+      clearInterval(minuterie);
+    };
   }, [sansReseau]);
 
+  // Le réseau perdu en cours de route (U5-D5) : le navigateur le dit, sans attendre un appel qui
+  // échoue ni un rechargement. Au démarrage, c'est la session qui le dit : `navigator.onLine` peut
+  // être faux alors que le serveur répond, et rien ne viendrait le démentir.
+  useEffect(() => {
+    const perdu = () => setReseauPerdu(true);
+    const revenu = () => setReseauPerdu(false);
+    window.addEventListener('offline', perdu);
+    window.addEventListener('online', revenu);
+    return () => {
+      window.removeEventListener('offline', perdu);
+      window.removeEventListener('online', revenu);
+    };
+  }, []);
+
   const moi = 'moi' in session ? session.moi : undefined;
+  const horsLigne = session.etat === 'hors_ligne' || (reseauPerdu && session.etat === 'connecte');
+  const sessionExpiree = session.etat === 'expiree';
   const langue = moi?.langue ?? langueDuNavigateur();
   useEffect(() => {
     document.documentElement.lang = langue;
@@ -341,8 +379,17 @@ export function App() {
   }, [cible]);
 
   const contexte = useMemo(
-    () => ({ langue, t: textes[langue], moi, actualiserMoi, definirMoi, fermerSession }),
-    [langue, moi, actualiserMoi, definirMoi, fermerSession],
+    () => ({
+      langue,
+      t: textes[langue],
+      moi,
+      horsLigne,
+      sessionExpiree,
+      actualiserMoi,
+      definirMoi,
+      fermerSession,
+    }),
+    [langue, moi, horsLigne, sessionExpiree, actualiserMoi, definirMoi, fermerSession],
   );
   const { t } = contexte;
 
@@ -376,7 +423,7 @@ export function App() {
         {t.stockage_en_echec}
       </p>
     );
-  } else if (session.etat === 'hors_ligne') {
+  } else if (horsLigne) {
     bandeau = (
       <p class="bandeau" role="status" data-testid="bandeau-session">
         {t.session_hors_ligne}

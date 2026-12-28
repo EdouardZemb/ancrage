@@ -1,8 +1,8 @@
 import { useLayoutEffect, useState } from 'preact/hooks';
 import { nomAfficheValide } from '../../domaine/nom-affiche.js';
 import { listerCours, modifierMoi } from '../api.js';
-import { LienInterne, MessageErreur } from '../composants.js';
-import { useAction, useApp, useChargement } from '../contexte.js';
+import { EchecDeChargement, LienInterne, MessageErreur, SeulementEnLigne } from '../composants.js';
+import { useAction, useApp, useChargement, useRelanceAuRetour } from '../contexte.js';
 import { formater } from '../cours/textes-cours.js';
 import { ToutesLesNouveautes } from '../EncartNouveautes.js';
 import { signalerNom } from '../passkeys-signal.js';
@@ -43,7 +43,7 @@ import { SectionDonnees, useActionDonnees } from './CompteDonnees.js';
  * en cours. Un changement de nom ou de langue en cours la retient de même, le temps d'une requête.
  */
 export function Compte() {
-  const { t, langue, moi, definirMoi } = useApp();
+  const { t, langue, moi, definirMoi, horsLigne } = useApp();
   // La liste nomme la personne affichée : sous la session d'une autre, le serveur ne rend rien
   // (R36), et l'application passe en reconnexion.
   const cours = useChargement(async () => (moi === undefined ? [] : listerCours(moi.id)));
@@ -53,6 +53,8 @@ export function Compte() {
     moi?.proprietaire ? (await lireSignalements()).length : 0,
   );
   const nbSignales = signales.donnees ?? 0;
+  useRelanceAuRetour(cours);
+  useRelanceAuRetour(signales);
   // Le nom, la déconnexion et les données ont chacun leur message d'échec, sous leurs boutons.
   const nomAction = useAction();
   const deconnexion = useDeconnexion();
@@ -64,6 +66,8 @@ export function Compte() {
   // `useLayoutEffect`, comme l'écran du cours (2a-R3) : la séance prend fin au rendu même qui suit
   // l'opération, et non à l'affichage suivant.
   useLayoutEffect(() => (occupe ? declarerSeance(() => 'retenue') : undefined), [occupe]);
+  // Hors ligne, ce qui appelle le serveur est inactif, et l'écran le dit une fois (U5-D5).
+  const eteint = occupe || horsLigne;
 
   if (moi === undefined) {
     return null;
@@ -102,16 +106,11 @@ export function Compte() {
         {t.bonjour} {moi.nomAffiche}
       </h2>
 
+      <SeulementEnLigne />
+
       <section aria-labelledby="titre-cours">
         <h3 id="titre-cours">{t.cours_titre}</h3>
-        {cours.erreur !== undefined && (
-          <>
-            <MessageErreur message={cours.erreur} />
-            <button type="button" class="secondaire" onClick={() => cours.recharger()}>
-              {t.reessayer}
-            </button>
-          </>
-        )}
+        <EchecDeChargement message={cours.erreur} reessayer={() => cours.recharger()} />
         {cours.donnees === undefined && cours.erreur === undefined && <p>{t.chargement}</p>}
         {cours.donnees?.length === 0 && <p>{t.cours_aucun}</p>}
         {cours.donnees !== undefined && cours.donnees.length > 0 && (
@@ -165,10 +164,10 @@ export function Compte() {
               {refusDuNom(t, nom)}
             </p>
           )}
-          <button type="submit" class="principal" disabled={occupe}>
+          <button type="submit" class="principal" disabled={eteint}>
             {t.enregistrer}
           </button>
-          <MessageErreur message={nomAction.erreur} />
+          {!horsLigne && <MessageErreur message={nomAction.erreur} />}
         </form>
       </section>
 
@@ -181,7 +180,7 @@ export function Compte() {
               type="button"
               class="accole"
               aria-pressed={langue === code}
-              disabled={occupe}
+              disabled={eteint}
               onClick={() => choisirLangue(code)}
             >
               {t[`langue_${code}`]}
@@ -197,7 +196,7 @@ export function Compte() {
       <ToutesLesNouveautes />
 
       <SectionDeconnexion moi={moi} etat={deconnexion} occupe={occupe} />
-      <SectionDonnees moi={moi} action={donneesAction} occupe={occupe} />
+      <SectionDonnees moi={moi} action={donneesAction} occupe={eteint} />
     </>
   );
 }

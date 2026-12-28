@@ -4,7 +4,7 @@
  * à ne pas dire l'invalide et dit pourquoi ; seul le jugement entre au journal. Puis au clavier seul, la
  * touche Espace tenue.
  *
- * Puis la place, en allemand et en français, à 360 × 640 et 320 × 568 : dix points de plusieurs lignes,
+ * Puis la place, sur chaque écran de mesure : dix points de plusieurs lignes,
  * le verdict et son bouton toujours à l'écran.
  *
  * Il tourne avec les tests des deux versions (`pnpm e2e:mise-a-jour`), sur ses comptes et ses bases.
@@ -15,17 +15,19 @@ import { test } from '../aide-csp.js';
 import { pageControlee } from '../aide-hors-ligne.js';
 import { barreDeReponseAuBas } from '../aide-mise-en-page.js';
 import type { VersionServie } from './aide-versions.js';
-import { compteNeufSurHeute, exempleRetouche } from './compte-neuf.js';
+import { compteNeufSurHeute, exempleRetouche, pourChaqueEcran } from './compte-neuf.js';
 import { journalEnvoye } from './reponses-passees.js';
 
 type Langue = 'de' | 'fr';
+
+const bouton = (page: Page, nom: string) => page.getByRole('button', { name: nom, exact: true });
 
 const RUESTEN = 'hvxcj27n';
 const LONG =
   'mit einem ausgedachten langen Zusatz, der auf einem kleinen Telefon mehrere Zeilen braucht';
 
-/** Autant de points que le format en admet, longs, la langue du cours passée à `langue`. */
-const exempleAuxDixPoints = (dossier: string, langue: Langue): string =>
+/** Autant de points que le format en admet, longs. */
+const exempleAuxDixPoints = (dossier: string): string =>
   exempleRetouche(dossier, [
     [
       'cartes/03-zubereitung.yaml',
@@ -44,7 +46,6 @@ const exempleAuxDixPoints = (dossier: string, langue: Langue): string =>
         '',
       ].join('\n'),
     ],
-    ['cours.yaml', 'langue: "de"', `langue: "${langue}"`],
   ]);
 
 let serveur: VersionServie | undefined;
@@ -54,7 +55,6 @@ test.afterEach(async () => {
   serveur = undefined;
 });
 
-const bouton = (page: Page, nom: string) => page.getByRole('button', { name: nom, exact: true });
 // L'onglet des cartes a sa propre case, la saisie.
 const cochees = (page: Page) => page.locator('.points').getByRole('checkbox', { checked: true });
 
@@ -142,52 +142,36 @@ test.describe('la définition en points du cours d’exemple', () => {
   });
 });
 
-for (const langue of ['de', 'fr'] as const) {
-  test.describe(`la place, en ${langue}`, () => {
-    test.use({ locale: langue === 'de' ? 'de-DE' : 'fr-FR' });
+pourChaqueEcran((compteNeuf, ecran) => {
+  test(`dix_points_longs_gardent_le_verdict_a_l_ecran_${ecran.nom}`, async ({ page }) => {
+    const t = TEXTES_COURS[ecran.langue];
+    await compteNeuf(page, { exemple: exempleAuxDixPoints(test.info().outputPath('exemple')) });
+    await poserLaCarte(page, ecran.langue);
+    await bouton(page, t.cartes_retourner).tap();
+    await expect(page.locator('.points label')).toHaveCount(10);
+    await page.waitForTimeout(450);
+    // Un faux point coché : la phrase la plus longue du verdict, et sa raison.
+    await page.getByRole('checkbox', { name: /^falsch eins/ }).tap();
+    await expect(page.locator('.pourquoi p')).toHaveCount(1);
+    const verdict = page.locator('.compte');
+    await expect(verdict).toHaveText(formater(t.definition_manque_et_faux_n, { n: 4 }));
 
-    test(`dix_points_longs_gardent_le_verdict_a_l_ecran_en_${langue}`, async ({ page }) => {
-      const t = TEXTES_COURS[langue];
-      await page.setViewportSize({ width: 360, height: 640 });
-      serveur = await compteNeufSurHeute(page, test.info().outputPath('ancrage.sqlite'), {
-        langue,
-        exemple: exempleAuxDixPoints(test.info().outputPath('exemple'), langue),
-      });
-      await poserLaCarte(page, langue);
-      await bouton(page, t.cartes_retourner).tap();
-      await expect(page.locator('.points label')).toHaveCount(10);
-      await page.waitForTimeout(450);
-      await page.screenshot({ path: test.info().outputPath('haut.png') });
-      // Un faux point coché : la phrase la plus longue du verdict, et sa raison.
-      await page.getByRole('checkbox', { name: /^falsch eins/ }).tap();
-      await expect(page.locator('.pourquoi p')).toHaveCount(1);
-      const verdict = page.locator('.compte');
-      await expect(verdict).toHaveText(formater(t.definition_manque_et_faux_n, { n: 4 }));
-
-      for (const [width, height] of [
-        [320, 568],
-        [360, 640],
-      ] as const) {
-        await page.setViewportSize({ width, height });
-        for (const [lieu, y] of [
-          ['haut', 0],
-          ['bas', 100_000],
-        ] as const) {
-          await page.evaluate((haut) => window.scrollTo(0, haut), y);
-          await barreDeReponseAuBas(page, [t.niveau_continuer]);
-          await expect(verdict).toBeInViewport({ ratio: 1 });
-          await page.screenshot({ path: test.info().outputPath(`${width}-${lieu}.png`) });
-        }
-        const barre = await page.locator('.barre-reponse').boundingBox();
-        const dernier = await page.locator('.points label').last().boundingBox();
-        expect(
-          (dernier?.y ?? 0) + (dernier?.height ?? 0),
-          'bas du dernier point',
-        ).toBeLessThanOrEqual(barre?.y ?? 0);
-        for (const label of await page.locator('.points label').all()) {
-          expect((await label.boundingBox())?.height).toBeGreaterThanOrEqual(44);
-        }
-      }
-    });
+    for (const [lieu, y] of [
+      ['haut', 0],
+      ['bas', 100_000],
+    ] as const) {
+      await page.evaluate((haut) => window.scrollTo(0, haut), y);
+      await barreDeReponseAuBas(page, [t.niveau_continuer]);
+      await expect(verdict).toBeInViewport({ ratio: 1 });
+      await page.screenshot({ path: test.info().outputPath(`${lieu}.png`) });
+    }
+    const barre = await page.locator('.barre-reponse').boundingBox();
+    const dernier = await page.locator('.points label').last().boundingBox();
+    if (barre === null || dernier === null)
+      throw new Error('la barre ou un point n’a pas de place');
+    expect(dernier.y + dernier.height, 'bas du dernier point').toBeLessThanOrEqual(barre.y);
+    for (const label of await page.locator('.points label').all()) {
+      expect((await label.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+    }
   });
-}
+});

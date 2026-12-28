@@ -174,6 +174,7 @@ import { heuteEnCours, pointsMontres, pretestEnCours } from '../seances-en-cours
 import { formater, formatsDuCours } from '../textes-cours.js';
 import { AbsenceReglages } from './AbsenceReglages.js';
 import { CeQuiVient, EffortDuCours, useEtapeARattraper } from './CeQuiVient.js';
+import { ExamenDePalierDuJour } from './ExamenDePalier.js';
 import { CarteDeLHorizon, Horizon, type SuiviDeLHorizon } from './Horizon.js';
 import { JourneePleine } from './JourneePleine.js';
 import {
@@ -900,6 +901,7 @@ export function Heute() {
       <section>
         {offre}
         {annonce}
+        <ExamenDePalierDuJour />
         {versLEcoute && <div class="controls">{versLEcoute}</div>}
         {etat.arretee !== undefined ? (
           <div class="done">
@@ -1056,6 +1058,7 @@ export function Heute() {
       )}
       {!lit && offre}
       {avantLePremierGeste && annonce}
+      {avantLePremierGeste && <ExamenDePalierDuJour />}
       {courte && avantLePremierGeste && (
         <p>
           {restePeutAttendre ? t.heute_courte_ja_warten : t.heute_courte_ja}{' '}

@@ -1122,6 +1122,26 @@ describe('compte (1e-D4, 1e-D5, 1e-D6)', () => {
     expect(enregistrer().disabled).toBe(false);
   });
 
+  it('compte_le_reseau_dit_perdu_sans_evenement_de_retour_la_page_relit_seule_la_session', async () => {
+    // Le navigateur a dit le réseau parti, et ne dira jamais son retour : la minuterie relit la
+    // session, et le serveur qui répond remet l'écran en service (U5-D5).
+    serveur.session = ALICE_DE;
+    const minuteries = vi.spyOn(globalThis, 'setInterval');
+    history.replaceState(null, '', '/compte');
+    render(<App />);
+    await screen.findByRole('heading', { name: 'Hallo Lernende Test' });
+    act(() => {
+      window.dispatchEvent(new Event('offline'));
+    });
+    expect(bandeau()?.textContent).toBe(de.session_hors_ligne);
+    expect(screen.getByRole('button', { name: de.enregistrer })).toHaveProperty('disabled', true);
+    const [battre] = minuteries.mock.calls.find(([, ms]) => ms === 30_000) ?? [];
+    expect(battre).toBeDefined();
+    act(() => (battre as () => void)());
+    await waitFor(() => expect(bandeau()).toBeNull());
+    expect(screen.getByRole('button', { name: de.enregistrer })).toHaveProperty('disabled', false);
+  });
+
   it('compte_renommer_appelle_patch_puis_le_signal', async () => {
     const base = page.base as BaseLocale;
     await memoriserMoi(base, ALICE_DE);

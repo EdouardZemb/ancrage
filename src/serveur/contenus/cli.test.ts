@@ -175,6 +175,7 @@ describe('executer notions', () => {
     expect(lu.fabriquer[0]).toEqual({
       son: expect.stringMatching(/^essai\/sons\/[0-9a-f]{16}\.mp3$/),
       texte: expect.stringMatching(/[.?!]$/),
+      voix: 'de_DE-thorsten-high',
     });
     expect((await lancer(racine, 'sons', 'a', 'b')).code).toBe(64);
 

@@ -107,6 +107,19 @@ it('l_ecoute_n_est_offerte_qu_avec_des_sons_et_une_carte_vue', () => {
   expect(screen.queryByRole('button', { name: t.ecoute_ouvrir })).toBeNull();
 });
 
+it('un_cours_de_langue_credite_sa_voix_francaise', () => {
+  const credit = () => screen.queryByRole('link', { name: 'CC BY 4.0' });
+  rendreDansLeCours(<Heute />, contexte());
+  presser(t.ecoute_ouvrir);
+  expect(credit()).toBeNull();
+  cleanup();
+  const ctx = contexte();
+  const deLangue = { ...coursServiDeTest(), sons: true, langueApprise: 'fr' as const };
+  rendreDansLeCours(<Heute />, { ...ctx, cours: contexteDeTest({ cours: deLangue }).cours });
+  presser(t.ecoute_ouvrir);
+  expect(credit()?.closest('p')?.textContent).toContain('SIWIS');
+});
+
 it('le_bouton_de_l_ecoute_est_discret_pendant_la_seance_et_a_sa_fin', () => {
   // U2-D10 : le bouton le plus visible d'une séance est celui de la réponse, pas celui de l'écoute.
   rendreDansLeCours(<Heute />, contexte());

@@ -8,6 +8,7 @@
  * une carte passée sans appui n'y écrit rien.
  */
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { lireLangueApprise } from '../../../domaine/cartes/phrases.js';
 import {
   appuyer,
   type Bouton,
@@ -96,6 +97,14 @@ export function EcouteDeHeute(props: {
             ))}
           </div>
           <div class="controls">{retour}</div>
+          {lireLangueApprise(cours.cours.langueApprise) !== undefined && (
+            <p class="muted">
+              {t.ecoute_voix}{' '}
+              <a href="https://creativecommons.org/licenses/by/4.0/" rel="license noreferrer">
+                CC BY 4.0
+              </a>
+            </p>
+          )}
         </section>
       );
     case 'chargement':

@@ -142,14 +142,16 @@ cartes (un par chapitre), de schémas et les feuilles (une par Unit) sont aussi 
 le recto d'une carte est une phrase ou un mot de la langue apprise, le verso sa traduction. Avec elle :
 - une carte se demande dans les deux sens même si son recto finit par « ? », ou s'il se lit dans son
   verso (« Pizza », « une pizza »). Un type `q` ou `g`, ou un recto qui porte « – », garde un seul sens ;
-- une phrase se compare sans sa ponctuation, « ß » valant « ss » et « œ » « oe »
+- une phrase se compare sans sa ponctuation, sauf entre deux chiffres (« 14.30 » vaut « 14:30 »), « ß » valant « ss » et « œ » « oe »
   (`src/domaine/cartes/phrases.ts`). Une virgule ne sépare plus deux réponses : seule une barre oblique
   entre deux espaces le fait. Une parenthèse peut se taire, sans être une réponse à elle seule.
   `reponses` s'ajoute au recto ;
 - une question et l'affirmation qui a les mêmes mots ne partagent pas leurs réponses : le verso garde
   son « ? » ;
-- la saisie tolère un accent oublié, et une lettre fausse au milieu d'un mot de cinq lettres ou plus,
-  ni au début, ni dans les trois dernières (quatre en français), ni dans un article, un possessif ou un pronom ; sinon, l'écran nomme le mot en cause. La Prüfung ne tolère
+- la saisie tolère un accent oublié, jamais un accent de trop ou un autre accent (sauf celui d'une capitale
+  française que le cours écrit nue), et une lettre fausse au milieu d'un mot de
+  cinq lettres ou plus, ni au début, ni dans les trois dernières (quatre en français), ni dans un article,
+  un possessif, un pronom ou un nombre ; sinon, l'écran nomme le mot en cause. La Prüfung ne tolère
   rien (`src/domaine/cartes/saisie-phrase.ts`) ;
 - les libellés nomment les deux langues (« Français → allemand ») ;
 - un texte annoté qui commence par « — » est un dialogue : chaque « — » entre deux espaces ouvre une
@@ -1476,7 +1478,12 @@ erreur, sa carte ne s'écoute pas. Tout autre fichier du dossier est refusé.
 Le texte dit n'est pas le texte écrit (`src/domaine/ecoute/texte-dit.ts`) : une abréviation courante se
 dit en toutes lettres, un sigle s'épelle, un suffixe s'annonce, une parenthèse se dit entre deux pauses.
 Un texte qui garde un signe ou une abréviation inconnus n'a pas de son, ni aucun texte d'un cours dont
-`langue` n'est pas `de`.
+`langue` n'est pas `de`, sauf dans un cours de langue.
+
+Dans un cours de langue (`langue_apprise`), chaque côté se dit par la voix de sa langue, et aucun thème
+n'est annoncé (`src/domaine/ecoute/phrase-dite.ts`). Une phrase dont la diction n'est pas sûre reste sans
+son : un ordinal au cas incertain (« und der 3. »), une annotation comme « un(e) » ou « (fam.) ». L'écoute prend le sens qui fait dire la langue apprise,
+dès qu'il a été vu.
 
 Fabriquer les sons, après une PR qui ajoute ou corrige des cartes, avec `piper-tts` et `ffmpeg` :
 
@@ -1484,6 +1491,9 @@ Fabriquer les sons, après une PR qui ajoute ou corrige des cartes, avec `piper-
 corepack pnpm contenus:sons travail.json --contenu <dossier>
 python -I scripts/fabriquer-sons.py travail.json <dossier> de_DE-thorsten-high.onnx
 ```
+
+Le travail nomme la voix de chaque son. Pour un cours de langue, donner aussi `fr_FR-siwis-medium.onnx`,
+dans sa version de fin 2026 : son `MODEL_CARD`, à garder à côté, nomme `hifi_tts_92` (ADR-0017).
 
 `travail.json` cite les textes du cours : il reste hors des dépôts.
 

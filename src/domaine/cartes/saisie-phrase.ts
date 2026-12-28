@@ -27,13 +27,15 @@ function formeDuMot(mot: string): string {
   return formeDePhrase(mot).replace(/ue/g, 'ü');
 }
 
+/** Les lettres d'un mot, accents compris, sans apostrophe, « ß » et « œ » en deux lettres. */
+function lettresDe(mot: string): string {
+  const nu = mot.toLowerCase().normalize('NFC').replace(/['’‘]/g, '');
+  return nu.replace(/ß/g, 'ss').replace(/œ/g, 'oe');
+}
+
 /** Un mot sans aucun de ses accents ni apostrophes, les digrammes gardés : « a » n'y vaut pas « ae ». */
 function sansAccents(mot: string): string {
-  const nu = mot
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\p{M}'’‘]/gu, '');
-  return nu.replace(/ß/g, 'ss').replace(/œ/g, 'oe');
+  return lettresDe(mot).normalize('NFD').replace(/\p{M}/gu, '');
 }
 
 function memeMot(a: string, b: string): boolean {
@@ -42,6 +44,30 @@ function memeMot(a: string, b: string): boolean {
 
 function memeMotAuxAccentsPres(a: string, b: string): boolean {
   return memeMot(a, b) || sansAccents(a) === sansAccents(b);
+}
+
+/** Le même repli, où « wuerde » et « würde » valent « wurde ». */
+function sansAccentsNiDigrammes(mot: string): string {
+  return sansAccents(mot).replace(/([aou])e/g, '$1');
+}
+
+/**
+ * Le mot attendu, à des accents oubliés près : un accent de trop (« hätte » pour « hatte ») est une faute,
+ * sauf celui d'une capitale française que le cours écrit nue (« Ecole »).
+ */
+function memeMotAccentsOublies(tape: string, attendu: string): boolean {
+  const attendues = lettresDe(attendu);
+  const telles = attendu.replace(/['’‘]/g, '');
+  return (
+    memeMot(tape, attendu) ||
+    (sansAccents(tape) === sansAccents(attendu) &&
+      [...lettresDe(tape)].every(
+        (lettre, i) =>
+          lettre === attendues[i] ||
+          lettre === sansAccents(lettre) ||
+          (/[àâçéèêî]/.test(lettre) && /\p{Lu}/u.test(telles[i])),
+      ))
+  );
 }
 
 /**
@@ -59,12 +85,18 @@ function estUnMotOutil(mot: string): boolean {
   return motsOutils.split(' ').includes(mot.toLowerCase());
 }
 
-/** Une faute de frappe : une lettre d'écart, dans un mot assez long dont le début et la fin sont justes. */
+/**
+ * Une faute de frappe : une lettre d'écart, dans un mot assez long dont le début et la fin sont justes.
+ * Un nombre n'en a pas : un chiffre changé donne une autre heure, un autre prix.
+ */
 function uneLettreFausse(tape: string, attendu: string, finCommune: number): boolean {
   const [a, b] = [formeDuMot(tape), formeDuMot(attendu)];
   return (
     Math.min(a.length, b.length) >= LONGUEUR_DU_MOT &&
     ![tape, attendu].some(estUnMotOutil) &&
+    !/\d/.test(tape + attendu) &&
+    // Seul l'accent diffère : il est de trop, ou c'en est un autre.
+    ![sansAccents(tape), sansAccentsNiDigrammes(tape)].includes(sansAccents(attendu)) &&
     a[0] === b[0] &&
     a.slice(-finCommune) === b.slice(-finCommune) &&
     distance(a, b) === 1
@@ -77,9 +109,24 @@ function phrasesAcceptees(unite: UniteDeCarte): string[] {
   return [unite.reponse, ...(unite.reponses ?? [])].flatMap(phrasesDe);
 }
 
-/** Une phrase sans ses espaces ni ses traits d'union : « E-Mail », « E Mail » et « Email » se valent. */
-function dUnSeulTenant(mots: readonly string[]): string {
-  return mots.map(formeDuMot).join('').replace(/-/g, '');
+/**
+ * Une phrase sans ses espaces ni ses traits : « E-Mail », « E Mail » et « Email » se valent. Entre deux
+ * chiffres, un trait se garde (« 2-3 » n'est pas « 23 »), et une espace devient `espace`.
+ */
+function dUnSeulTenant(mots: readonly string[], espace: string): string {
+  return mots
+    .map(formeDuMot)
+    .join(' ')
+    .replace(/(?<=\d)\s?[-–]\s?(?=\d)/g, '_')
+    .replace(/(?<=\d)\s(?=\d)/g, espace)
+    .replace(/[\s–-]/g, '');
+}
+
+/** Un numéro groupé par des traits ou par des espaces est le même ; par des espaces, il peut aussi ne pas l'être. */
+function memeTenant(tapes: readonly string[], attendus: readonly string[]): boolean {
+  return ['', '_'].some(
+    (espace) => dUnSeulTenant(tapes, espace) === dUnSeulTenant(attendus, espace),
+  );
 }
 
 /** La saisie est la phrase attendue, à des accents, à une espace, à un trait d'union ou à une lettre près. */
@@ -90,9 +137,9 @@ function fauteDeFrappe(
   estUnMotDuCours: (mot: string) => boolean,
 ): boolean {
   const attendus = motsDe(phrase);
-  if (dUnSeulTenant(tapes) === dUnSeulTenant(attendus)) return true;
+  if (memeTenant(tapes, attendus)) return true;
   if (tapes.length !== attendus.length) return false;
-  if (tapes.every((mot, i) => memeMotAuxAccentsPres(mot, attendus[i]))) return true;
+  if (tapes.every((mot, i) => memeMotAccentsOublies(mot, attendus[i]))) return true;
   const ecarts = tapes.flatMap((mot, i) => (memeMot(mot, attendus[i]) ? [] : [i]));
   if (ecarts.length !== 1) return false;
   const [i] = ecarts;
@@ -148,8 +195,10 @@ function motDePlus(longue: readonly string[], courte: readonly string[]): string
 
 function motRemplace(tapes: readonly string[], attendus: readonly string[]): string | undefined {
   if (tapes.length !== attendus.length) return undefined;
-  const autres = attendus.filter((mot, i) => !memeMotAuxAccentsPres(tapes[i], mot));
-  return autres.length === 1 ? autres[0] : undefined;
+  const autres = attendus.filter((mot, i) => !memeMotAccentsOublies(tapes[i], mot));
+  // La phrase d'une autre carte, à un accent près : c'est lui qui est en cause.
+  const enCause = autres.length > 0 ? autres : attendus.filter((mot, i) => !memeMot(tapes[i], mot));
+  return enCause.length === 1 ? enCause[0] : undefined;
 }
 
 /**

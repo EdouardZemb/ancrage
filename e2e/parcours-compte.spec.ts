@@ -117,8 +117,9 @@ function titre(page: Page, nom: string): Locator {
   return page.getByRole('heading', { name: nom });
 }
 
-function cours(page: Page): Locator {
-  return page.getByTestId('liste-cours').getByRole('listitem');
+/** Le lien du compte vers l'accueil, où sont les cours (U5-D7) : il n'existe qu'avec un cours. */
+function versLesCours(page: Page): Locator {
+  return page.getByRole('link', { name: `← ${de.cours_titre}` });
 }
 
 /** La fiche d'une personne dans l'administration, d'après son nom affiché. */
@@ -758,10 +759,10 @@ parcours('invitation_passkey_reconnexion_et_lien_de_secours', async ({ telephone
     await sansDefilementHorizontal(lernende);
     await anneauDeFocusDesOngletsEntier(lernende);
 
-    // Son compte liste le cours, et pas l'administration.
+    // Son compte mène à ses cours, et pas à l'administration.
     await ouvrirLeCompte(lernende, de.compte_lien, origine);
     await expect(titre(lernende, `${de.bonjour} ${LERNENDE}`)).toBeVisible();
-    await expect(cours(lernende)).toHaveText([COURS]);
+    await expect(versLesCours(lernende)).toBeVisible();
     await expect(lernende.getByRole('link', { name: de.admin_lien })).toHaveCount(0);
     await sansDefilementHorizontal(lernende);
     await optionsSurUneLigne(lernende, de.langue_interface);
@@ -1001,10 +1002,16 @@ parcours('invitation_passkey_reconnexion_et_lien_de_secours', async ({ telephone
   await parcours.step('13. le pied de page mène à la notice, qui bascule de langue', async () => {
     // Un téléphone sans compte : la notice est publique, avant tout compte comme après (1e-D15).
     const visiteuse = await telephone('de-DE');
-    await visiteuse.goto('/connexion');
+    // Une adresse fausse le dit, sur l'écran le plus proche, et l'adresse devient la sienne
+    // (U5-D9) ; le premier pas de la visiteuse efface la ligne.
+    await visiteuse.goto('/nimporte/quoi');
     await expect(titre(visiteuse, de.connexion_titre)).toBeVisible();
+    await expect(visiteuse).toHaveURL(`${origine}/connexion`);
+    await expect(visiteuse.getByTestId('adresse-fausse')).toHaveText(de.adresse_fausse);
+    await sansDefilementHorizontal(visiteuse);
     await visiteuse.getByRole('contentinfo').getByRole('link', { name: de.notice_lien }).click();
     await expect(visiteuse).toHaveURL(`${origine}/confidentialite`);
+    await expect(visiteuse.getByTestId('adresse-fausse')).toHaveCount(0);
 
     // Elle s'ouvre dans la langue du téléphone, avec les valeurs de l'instance, que le serveur
     // rend (S1-D8) : leurs adresses sont des liens.
@@ -1037,10 +1044,28 @@ parcours('invitation_passkey_reconnexion_et_lien_de_secours', async ({ telephone
     await expect(titre(visiteuse, GABARIT_DE_NOTICE.de.titre)).toBeVisible();
     await expect(notice).toHaveAttribute('lang', 'de');
 
-    // « Retour » ramène à la connexion, que le lien avait quittée sans recharger.
-    await visiteuse.goBack();
+    // Le sommaire (U5-D10) : une ligne de 44 px par titre ; le dernier amène sa section à
+    // l'écran, sans fragment dans l'adresse.
+    const titres = GABARIT_DE_NOTICE.de.sections.map((section) => section.titre);
+    const sommaire = notice.getByRole('navigation', { name: de.notice_sommaire });
+    await expect(sommaire.getByRole('link')).toHaveText(titres);
+    for (const lien of await sommaire.getByRole('link').all()) {
+      expect((await lien.boundingBox())?.height, 'titre du sommaire').toBeGreaterThanOrEqual(44);
+    }
+    const dernier = titres.at(-1) as string;
+    await expect(notice.getByRole('heading', { name: dernier })).not.toBeInViewport();
+    await sommaire.getByRole('link', { name: dernier }).click();
+    await expect(notice.getByRole('heading', { name: dernier })).toBeInViewport();
+    await expect(visiteuse).toHaveURL(`${origine}/confidentialite`);
+    await sansDefilementHorizontal(visiteuse);
+
+    // Le lien de retour ramène à la connexion, d'où elle venait, sans recharger.
+    await visiteuse.getByRole('link', { name: de.retour }).click();
     await expect(visiteuse).toHaveURL(`${origine}/connexion`);
     await expect(titre(visiteuse, de.connexion_titre)).toBeVisible();
+    // « Retour » du navigateur rouvre la notice : le sommaire n'a rien ajouté à l'historique.
+    await visiteuse.goBack();
+    await expect(visiteuse).toHaveURL(`${origine}/confidentialite`);
   });
 
   await parcours.step('14. elle change son nom affiché', async () => {
@@ -1105,7 +1130,7 @@ parcours('invitation_passkey_reconnexion_et_lien_de_secours', async ({ telephone
     async () => {
       const page = nouveauTelephone;
       // Elle ouvre le cours (depuis son compte), puis le réseau se coupe : elle répond à 2 cartes.
-      await cours(page).getByRole('link', { name: COURS }).click();
+      await versLesCours(page).click();
       await surLeCours(page, origine);
       // Le journal du serveur, une fois le cours à jour et avant le mode avion. Aucun envoi n'est en
       // vol : le premier téléphone a fini les siens à la fin de l'étape 12.

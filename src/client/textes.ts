@@ -18,6 +18,7 @@ const fr = {
   version_appareil: 'Appareil : {revision}',
   reessayer: 'Réessayer',
   retour_accueil: '← Accueil',
+  retour: '← Retour',
 
   // Les nouveautés après une mise à jour (lot A1)
   nouveautes_titre: 'Quoi de neuf',
@@ -102,10 +103,12 @@ const fr = {
   notice_lien: 'Confidentialité',
   // La notice sans réseau, et sans copie sur l'appareil (S1-D8, S1-D9)
   notice_hors_ligne: 'Cette page s’affiche quand l’appareil est en ligne.',
+  notice_sommaire: 'Sommaire',
 
   // La session vue de l'appareil (décisions 14 et 15) : le bandeau au-dessus de chaque écran, et
   // le démarrage sans réseau d'un appareil qui ne connaît personne.
   session_hors_ligne: 'Hors ligne – tes réponses seront synchronisées plus tard',
+  adresse_fausse: 'Cette adresse n’existe pas. Voici la page la plus proche.',
   session_expiree: 'Session expirée – reconnecte-toi',
   seulement_en_ligne:
     'Sans connexion, une partie de cette page attend. Dès que le réseau revient, tout reprend.',
@@ -165,13 +168,14 @@ const fr = {
   apparence_light: 'Clair',
   apparence_dark: 'Sombre',
   apparence_telephone: 'Comme le téléphone',
-  nom_titre: 'Ton nom affiché',
   enregistrer: 'Enregistrer',
   // Les données de la personne (1e-D4, 1e-D5) : leur export, et la suppression du compte. La
   // suppression vide le serveur et cet appareil ; les autres appareils se vident à leur prochain
   // contact avec le serveur, dans les 100 jours de la session, sinon ils gardent leur copie
   // jusqu'à la déconnexion (2d-D5).
-  donnees_titre: 'Mes données',
+  compte_bloc_personne: 'Ton nom et tes appareils',
+  compte_bloc_apparence: 'Apparence et langue',
+  compte_bloc_donnees: 'Tes données et la déconnexion',
   export_lien: 'Télécharger mes données',
   suppression_bouton: 'Supprimer mon compte',
   suppression_question: 'Supprimer ton compte, {nom} ?',
@@ -234,6 +238,7 @@ const de: Record<CleTexte, string> = {
   version_appareil: 'Gerät: {revision}',
   reessayer: 'Erneut versuchen',
   retour_accueil: '← Startseite',
+  retour: '← Zurück',
 
   nouveautes_titre: 'Was ist neu',
   nouveautes_suite: 'Weitere Neuerungen ({n})',
@@ -306,8 +311,10 @@ const de: Record<CleTexte, string> = {
   compte_lien: 'Konto',
   notice_lien: 'Datenschutz',
   notice_hors_ligne: 'Diese Seite erscheint, wenn das Gerät online ist.',
+  notice_sommaire: 'Inhalt',
 
   session_hors_ligne: 'Offline – deine Antworten werden später synchronisiert',
+  adresse_fausse: 'Diese Adresse gibt es nicht. Du siehst die nächstliegende Seite.',
   session_expiree: 'Sitzung abgelaufen – bitte neu anmelden',
   seulement_en_ligne:
     'Ohne Verbindung wartet ein Teil dieser Seite. Sobald du wieder online bist, geht es weiter.',
@@ -354,9 +361,10 @@ const de: Record<CleTexte, string> = {
   apparence_light: 'Hell',
   apparence_dark: 'Dunkel',
   apparence_telephone: 'Wie das Gerät',
-  nom_titre: 'Dein Anzeigename',
   enregistrer: 'Speichern',
-  donnees_titre: 'Meine Daten',
+  compte_bloc_personne: 'Dein Name und deine Geräte',
+  compte_bloc_apparence: 'Darstellung und Sprache',
+  compte_bloc_donnees: 'Deine Daten und Abmelden',
   export_lien: 'Meine Daten herunterladen',
   suppression_bouton: 'Mein Konto löschen',
   suppression_question: 'Dein Konto löschen, {nom}?',

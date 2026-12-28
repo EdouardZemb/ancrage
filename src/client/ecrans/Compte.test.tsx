@@ -289,3 +289,109 @@ it('un_autre_echec_du_chargement_propose_de_reessayer', async () => {
   expect(screen.getByRole('button', { name: t.reessayer })).toBeTruthy();
   expect(screen.queryByRole('link', { name: t.se_reconnecter })).toBeNull();
 });
+
+it('le_compte_a_trois_blocs_titres_et_la_deconnexion_en_dernier', async () => {
+  rendreDansLApp(<Compte />, contexteAppDeTest({ moi: { ...MOI, proprietaire: true } }));
+  await screen.findByText(t.cours_aucun);
+
+  // U5-D7 : la personne, l'apparence et la langue, les données et la déconnexion.
+  expect(screen.getAllByRole('heading', { level: 3 }).map((titre) => titre.textContent)).toEqual([
+    t.compte_bloc_personne,
+    t.compte_bloc_apparence,
+    t.compte_bloc_donnees,
+  ]);
+  const bloc = (titre: string) =>
+    within(screen.getByRole('region', { name: titre }) as HTMLElement);
+  const personne = bloc(t.compte_bloc_personne);
+  expect(personne.getByRole('textbox', { name: t.nom_affiche })).toBeTruthy();
+  expect(personne.getByRole('link', { name: t.appareils_titre })).toBeTruthy();
+  expect(personne.getByRole('link', { name: t.admin_lien })).toBeTruthy();
+  const apparence = bloc(t.compte_bloc_apparence);
+  expect(apparence.getByRole('group', { name: t.apparence })).toBeTruthy();
+  expect(apparence.getByRole('group', { name: t.langue_interface })).toBeTruthy();
+  expect(apparence.getByText(t.nouveautes_titre)).toBeTruthy();
+  const donnees = bloc(t.compte_bloc_donnees);
+  expect(donnees.getByRole('link', { name: t.export_lien })).toBeTruthy();
+  // La déconnexion est le dernier geste de la page.
+  const gestes = Array.from(document.querySelectorAll('button, a'));
+  expect(gestes.at(-1)?.textContent).toBe(t.deconnexion);
+  expect(donnees.getByRole('button', { name: t.deconnexion })).toBeTruthy();
+});
+
+it('la_liste_des_cours_est_un_seul_lien_vers_l_accueil_et_sans_cours_une_phrase', async () => {
+  vi.mocked(listerCours).mockResolvedValueOnce([
+    { id: 'c-un', titre: 'Cours un' },
+    { id: 'c-deux', titre: 'Cours deux' },
+  ] as Awaited<ReturnType<typeof listerCours>>);
+  rendreDansLApp(<Compte />, contexteAppDeTest({ moi: MOI }));
+
+  const lien = await screen.findByRole('link', { name: `← ${t.cours_titre}` });
+  expect(lien.getAttribute('href')).toBe('/');
+  expect(lien.textContent).toBe(`← ${t.cours_titre}`);
+  expect(lien.className).toBe('retour-cours');
+  // Il est en tête : avant le premier bloc. Aucun cours n'est nommé.
+  const premierBloc = screen.getByRole('region', { name: t.compte_bloc_personne });
+  expect(lien.compareDocumentPosition(premierBloc) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(screen.queryByText('Cours un')).toBeNull();
+  expect(screen.queryByText(t.cours_aucun)).toBeNull();
+
+  // Sans cours, la phrase le dit, sans lien : l'accueil renverrait ici (P1-D1).
+  cleanup();
+  rendreDansLApp(<Compte />, contexteAppDeTest({ moi: MOI }));
+  await screen.findByText(t.cours_aucun);
+  expect(screen.queryByRole('link', { name: `← ${t.cours_titre}` })).toBeNull();
+});
+
+it('les_liens_vers_un_autre_ecran_ont_l_habillage_du_menu', async () => {
+  vi.mocked(listerCours).mockResolvedValueOnce([{ id: 'c-un', titre: 'Cours un' }] as Awaited<
+    ReturnType<typeof listerCours>
+  >);
+  rendreDansLApp(<Compte />, contexteAppDeTest({ moi: { ...MOI, proprietaire: true } }));
+  const retour = await screen.findByRole('link', { name: `← ${t.cours_titre}` });
+
+  const liens = screen
+    .getAllByRole('link')
+    .filter((lien) => lien !== retour && lien.closest('details') === null);
+  expect(liens.map((lien) => lien.textContent)).toEqual([
+    t.appareils_titre,
+    t.admin_lien,
+    t.export_lien,
+  ]);
+  for (const lien of liens) {
+    expect(lien.parentElement?.className, lien.textContent ?? '').toBe('menu');
+  }
+});
+
+it('le_compte_d_une_apprenante_avec_un_cours_dans_l_ordre_de_l_ecran', async () => {
+  vi.mocked(listerCours).mockResolvedValueOnce([{ id: 'c-un', titre: 'Cours un' }] as Awaited<
+    ReturnType<typeof listerCours>
+  >);
+  rendreDansLApp(<Compte />, contexteAppDeTest({ moi: MOI }));
+  await screen.findByRole('link', { name: `← ${t.cours_titre}` });
+
+  const gestes = Array.from(document.querySelectorAll('a, input, button, summary'))
+    .filter((geste) => geste.closest('details details') === null)
+    .map((geste) => geste.getAttribute('aria-label') ?? geste.textContent ?? '');
+  expect(gestes).toEqual([
+    `← ${t.cours_titre}`,
+    '',
+    t.enregistrer,
+    t.appareils_titre,
+    t.apparence_light,
+    t.apparence_dark,
+    t.apparence_telephone,
+    t.langue_de,
+    t.langue_fr,
+    t.nouveautes_titre,
+    t.export_lien,
+    t.suppression_bouton,
+    t.deconnexion,
+  ]);
+});
+
+it('le_lien_vers_les_cours_reste_quand_la_liste_ne_se_lit_pas', async () => {
+  vi.mocked(listerCours).mockRejectedValueOnce(new ErreurApi(0, 'reseau'));
+  rendreDansLApp(<Compte />, contexteAppDeTest({ moi: MOI, horsLigne: true }));
+  await waitFor(() => expect(listerCours).toHaveBeenCalled());
+  expect(screen.getByRole('link', { name: `← ${t.cours_titre}` })).toBeTruthy();
+});

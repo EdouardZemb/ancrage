@@ -141,6 +141,7 @@ import { avecRevisions, revisionsDuJour } from '../../../domaine/seances/revisio
 import { optionsDuPoint } from '../../../domaine/seances/schemas.js';
 import { etapeEnCours, modulesDesPosables } from '../../../domaine/seances/semestre.js';
 import { InvitationAInstaller } from '../../InvitationAInstaller.js';
+import { type OffreDAnnuler, sansOffre, useAnnulation } from '../annulation.js';
 import { accueillirLeRetour, ligneDExamen, ligneDeSerie } from '../composants-cours.js';
 import { useCours } from '../contexte-cours.js';
 import {
@@ -229,6 +230,31 @@ export interface EtatDeHeute {
   descente?: SuiviDeDescente;
   /** La carte d'une notion proposée et les réponses données là (lot N4) ; absent tant qu'on n'en a touché aucune. */
   horizon?: SuiviDeLHorizon;
+  /** La dernière réponse, qui peut encore s'annuler (U4-D7) ; absente dès qu'un geste la fait tomber. */
+  annulable?: OffreDeHeute;
+  /**
+   * L'état est revenu par une annulation, sa réponse encore à redonner : il compte comme un geste, et
+   * la séance ne se recompose pas sous la carte (U4-D8).
+   */
+  revenue?: true;
+}
+
+/**
+ * Ce que rend une annulation dans « Heute » : l'état d'avant la réponse, et ce que la séance garde à
+ * côté de lui (U4-D6).
+ */
+interface OffreDeHeute extends OffreDAnnuler<EtatDeHeute> {
+  /** L'élément répondu, et s'il comptait parmi les réussis de la séance avant cette réponse. */
+  id: string;
+  reussi: boolean;
+  repondus: RebellesRepondus;
+  retournees: boolean;
+}
+
+/** L'état tel que la réponse qui vient le laisse : ni l'offre d'avant, ni la carte revenue. */
+function apresLaReponse(etat: EtatDeHeute): EtatDeHeute {
+  const { revenue: _redonnee, ...reste } = sansOffre(etat);
+  return reste;
 }
 
 /** Un seul tableau vide : les propositions ne se refont pas à chaque rendu. */
@@ -487,9 +513,10 @@ export function Heute() {
   // Un pré-test terminé ne survit pas à l'onglet : au montage, son écran de fin est déjà vu et
   // l'état se vide ; un pré-test en cours, lui, revient tel quel (B-D16).
   const aMonter = useRef(true);
+  const auMontage = aMonter.current;
+  aMonter.current = false;
   let pretestCourant = pretest;
-  if (aMonter.current) {
-    aMonter.current = false;
+  if (auMontage) {
     if (pretest !== null && pretest.rang >= pretest.questions.length) {
       pretestCourant = null;
       setPretest(null);
@@ -498,11 +525,15 @@ export function Heute() {
   // Les dues ou les cartes neuves ont changé avant le premier geste, ou la séance est d'un autre jour
   // (une application restée ouverte la nuit), finie ou non, sans verdict affiché (M12-D5) : on
   // recompose. Un verdict affiché reste sous les yeux jusqu'à sa suite.
-  let etat = courante;
+  // Un détour par un autre onglet fait tomber l'offre d'annuler (U4-D7).
+  let etat = auMontage ? sansOffre(courante) : courante;
   // Une carte à saisir vérifiée est déjà un geste : son verdict reste sous les yeux.
   // L'arrêt aussi, même sur les points d'une première question, qui ne rangent rien (N3-D11).
   const avantLePremierGeste =
-    courante.seance.faites === 0 && !verdictAffiche(courante) && courante.arretee === undefined;
+    courante.seance.faites === 0 &&
+    !verdictAffiche(courante) &&
+    courante.arretee === undefined &&
+    courante.revenue === undefined;
   // Une descente ouverte se finit, elle aussi, avant de changer de jour (N2-D9).
   const dUnAutreJour =
     !courante.cle.startsWith(`${aujourdhui}|`) &&
@@ -535,22 +566,45 @@ export function Heute() {
   // l'arrête : son état n'est qu'ici.
   const [ecoute, setEcoute] = useState(false);
   const versLEcoute = cours.cours.sons === true && posables.some((p) => estAEcouter(p, etats)) && (
-    <button type="button" class="ghost" onClick={() => setEcoute(true)}>
+    <button
+      type="button"
+      class="ghost"
+      onClick={() => {
+        setCourante(sansOffre(etat));
+        setEcoute(true);
+      }}
+    >
       {t.ecoute_ouvrir}
     </button>
   );
 
   // La dernière réponse enregistrée : la synchronisation attend qu'elle soit rangée.
   const rangement = useRef<Promise<boolean>>(Promise.resolve(true));
-  const ranger = (id: string, juste: boolean, mode: ModeDeReponse, niveau?: NiveauHaut) => {
-    rangement.current =
+  /** Range la réponse, et rend l'offre de l'annuler, qui ne vaut que pour une carte (U4-D5). */
+  const ranger = (
+    id: string,
+    juste: boolean,
+    mode: ModeDeReponse,
+    niveau?: NiveauHaut,
+  ): OffreDeHeute => {
+    const rangee =
       niveau === undefined ? enregistrer(id, juste, mode) : enregistrer(id, juste, mode, niveau);
+    rangement.current = rangee;
+    const reussi = reussis.current.has(id);
     // Le journal ne la montre qu'une fois rangée : l'écran de fin ne compte plus cet élément dû.
     // Réussi dans la file, il peut être manqué ensuite en descendant : il est dû de nouveau (N2-D7).
     // Manqué à un niveau haut, il attend demain (N3-D6).
     if (juste || niveau !== undefined) reussis.current.add(id);
     else reussis.current.delete(id);
+    return { rangee, avant: sansOffre(etat), id, reussi, repondus, retournees };
   };
+  const annuler = useAnnulation(etat.annulable, (offre) => {
+    if (offre.reussi) reussis.current.add(offre.id);
+    else reussis.current.delete(offre.id);
+    setRepondus(offre.repondus);
+    setRetournees(offre.retournees);
+    setCourante({ ...offre.avant, revenue: true });
+  });
   const finir = (suivante: SeanceDuJour) => {
     if (suivante.file.length === 0) void rangement.current.then(() => finDeSeance());
   };
@@ -568,7 +622,7 @@ export function Heute() {
         ? apresUneFaute(descente, tete.unite, { unites: cours.unites, etats, ecartes }, haute)
         : descente;
     if (suivi.ouverte === null) finir(suivante);
-    const { rebelle: _verdict, ...base } = etat;
+    const { rebelle: _verdict, ...base } = apresLaReponse(etat);
     return {
       ...base,
       seance: suivante,
@@ -583,12 +637,13 @@ export function Heute() {
   /** La réponse à une notion de la descente : une réponse ordinaire, à part de la file (N2-D6). */
   const repondreALaNotion = (notion: UniteDeCarte, juste: boolean) => {
     const { id } = notion;
-    ranger(id, juste, 'retournee');
+    const annulable = ranger(id, juste, 'retournee');
     if (rebelles.has(id)) setRepondus(avecRepondu(repondus, id, aujourdhui));
     const suite = juste ? sansLaNotionSue(seance, id) : seance;
     const decouverte = etatDe(etats, id).boite === 0 && !(etat.neuves ?? []).includes(id);
     setCourante({
-      ...etat,
+      ...apresLaReponse(etat),
+      annulable,
       seance: suite,
       // Sue, la notion pouvait être la question d'après, déjà tirée.
       question:
@@ -606,13 +661,14 @@ export function Heute() {
    * Manquée, elle peut ouvrir la descente, qui synchronisera à sa sortie.
    */
   const repondreALHorizon = (notion: UniteDeCarte, juste: boolean) => {
-    ranger(notion.id, juste, 'retournee');
+    const annulable = ranger(notion.id, juste, 'retournee');
     const suivi = juste
       ? descente
       : apresUneFaute(descente, notion, { unites: cours.unites, etats, ecartes });
     if (suivi.ouverte === null) finir(seance);
     setCourante({
-      ...etat,
+      ...apresLaReponse(etat),
+      annulable,
       neuves: [...(etat.neuves ?? []), notion.id],
       horizon: { ...horizon, posee: null, reponses: horizon.reponses + 1 },
       ...(suivi === SANS_DESCENTE ? {} : { descente: suivi }),
@@ -625,7 +681,12 @@ export function Heute() {
     if (tete === undefined || repondue !== null) return;
     // Rebelle ou non se lit ici, avant d'écrire : la réponse du moment ne change pas ce verdict.
     const estRebelle = rebelles.has(tete.id);
-    setCourante({ ...etat, question: suivante, repondue: juste, rebelle: estRebelle });
+    setCourante({
+      ...apresLaReponse(etat),
+      question: suivante,
+      repondue: juste,
+      rebelle: estRebelle,
+    });
     ranger(tete.id, juste, mode);
     if (estRebelle) setRepondus(avecRepondu(repondus, tete.id, aujourdhui));
   };
@@ -664,7 +725,7 @@ export function Heute() {
     // été vue.
     const vues = new Set([...apres.manques, ...descente.revues]);
     const pasVues = new Set(apres.file.filter(({ id }) => !vues.has(id)).map(({ id }) => id));
-    const { rebelle: _verdict, arretee: _laisses, ...base } = etat;
+    const { rebelle: _verdict, arretee: _laisses, ...base } = apresLaReponse(etat);
     setCourante({
       ...base,
       seance: arretee,
@@ -801,7 +862,10 @@ export function Heute() {
   if (descente.ouverte !== null) {
     return (
       <section>
-        <div class="controls">{ligneDuJour}</div>
+        <div class="controls">
+          {ligneDuJour}
+          {annuler}
+        </div>
         {avance}
         <EcranDeDescente
           ouverte={descente.ouverte}
@@ -835,7 +899,10 @@ export function Heute() {
     propose !== undefined && (tete === undefined || question === null || avantLePremierGeste) ? (
       <OffreDePretest
         etape={propose.etape.titre}
-        commencer={() => setPretest(demarrerPretest(propose, cours, hasard))}
+        commencer={() => {
+          setCourante(sansOffre(etat));
+          setPretest(demarrerPretest(propose, cours, hasard));
+        }}
       />
     ) : null;
 
@@ -880,7 +947,7 @@ export function Heute() {
         neuves={etat.neuves ?? AUCUNE_NEUVE}
         montrees={horizon.montrees}
         onChoix={(posee, montrees) =>
-          setCourante({ ...etat, horizon: { ...horizon, posee, montrees } })
+          setCourante({ ...sansOffre(etat), horizon: { ...horizon, posee, montrees } })
         }
       />
     );
@@ -909,6 +976,7 @@ export function Heute() {
             </p>
             {niveauxMontes}
             <BilanDeDescente revues={descente.revues} />
+            {annuler}
             <div class="controls">
               <button type="button" class="primary" onClick={encore}>
                 {t.heute_encore}
@@ -931,6 +999,7 @@ export function Heute() {
             </p>
             {niveauxMontes}
             <BilanDeDescente revues={descente.revues} />
+            {annuler}
             {restantes + neuvesRestantes > 0 ? (
               <>
                 <div class="controls">
@@ -1067,6 +1136,7 @@ export function Heute() {
         {ligneDuJour}
         {compteARebours}
         {versLEcoute}
+        {annuler}
       </div>
       {avance}
       {aRafraichir > 0 && etapeDeRevision !== undefined && (
@@ -1081,10 +1151,10 @@ export function Heute() {
           onEtat={(suite) => poser({ genre: 'carte', etat: suite, haute })}
           rebelle={rebelleDeTete}
           onReponse={(juste, mode) => {
-            ranger(tete.id, juste, mode, haute.niveau);
+            const annulable = ranger(tete.id, juste, mode, haute.niveau);
             if (rebelleDeTete) setRepondus(avecRepondu(repondus, tete.id, aujourdhui));
             // Manquée, elle ne repasse pas : sa réponse vient d'être lue.
-            setCourante(avancer(juste, true));
+            setCourante({ ...avancer(juste, true), annulable });
           }}
         />
       )}
@@ -1098,9 +1168,9 @@ export function Heute() {
           rebelle={rebelleDeTete}
           onReponse={(juste, mode) => {
             // Réponse et suite ne font qu'un geste : la file avance dans la même écriture.
-            ranger(tete.id, juste, mode);
+            const annulable = ranger(tete.id, juste, mode);
             if (rebelleDeTete) setRepondus(avecRepondu(repondus, tete.id, aujourdhui));
-            setCourante(avancer(juste, rebelleDeTete));
+            setCourante({ ...avancer(juste, rebelleDeTete), annulable });
           }}
         />
       )}

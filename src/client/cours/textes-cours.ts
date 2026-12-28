@@ -276,6 +276,8 @@ const de = {
   // Karteikarten (H:1742-1818).
   cartes_saisie: 'Begriffe eintippen',
   cartes_progression: '{faites} beantwortet · {restantes} übrig',
+  annuler: 'Rückgängig',
+  annuler_nom: 'Letzte Antwort rückgängig machen',
   cartes_de_l_examen: 'Fehler aus der Prüfung',
   cartes_retourner: 'Karte umdrehen',
   cartes_indice: 'Antwort überlegen, dann tippen zum Umdrehen',
@@ -809,6 +811,8 @@ const fr: Record<CleTexteCours, string> = {
 
   cartes_saisie: 'Écrire les notions',
   cartes_progression: '{faites} répondues · {restantes} restantes',
+  annuler: 'Annuler',
+  annuler_nom: 'Annuler la dernière réponse',
   cartes_de_l_examen: 'Fautes de l’examen',
   cartes_retourner: 'Retourner la carte',
   cartes_indice: 'Pense à la réponse, puis touche la carte pour la retourner',

@@ -15,6 +15,7 @@
  * suivante, comme dans « Heute ». Une notion sue sort de la file ; la carte manquée, elle, y attend
  * toujours : la série ne finit jamais en descendant.
  */
+import { useRef } from 'preact/hooks';
 import type { UniteDeCarte } from '../../../domaine/cartes/unites.js';
 import type { ModeDeReponse } from '../../../domaine/journal/evenement.js';
 import {
@@ -25,6 +26,7 @@ import {
   seanceDeNouvelles,
   unitesDuChoix,
 } from '../../../domaine/seances/cartes.js';
+import { type OffreDAnnuler, sansOffre, useAnnulation } from '../annulation.js';
 import { ChoixDeCartes } from '../composants-cours.js';
 import { useCours } from '../contexte-cours.js';
 import {
@@ -51,6 +53,8 @@ interface Serie {
   retournee: boolean;
   verdict: EtatDeCarte['verdict'];
   descente: SuiviDeDescente;
+  /** La dernière réponse, qui peut encore s'annuler (U4-D7) ; absente dès qu'un geste la fait tomber. */
+  annulable?: OffreDAnnuler<Serie>;
 }
 
 export function Cartes(props: {
@@ -101,16 +105,22 @@ export function Cartes(props: {
   let serie = courante;
   if (courante.imposee !== seanceImposee) serie = demarrer(seanceImposee);
   else if (courante.cle !== cle) serie = demarrer(undefined);
+  // Un détour par un autre onglet fait tomber l'offre d'annuler (U4-D7).
+  const aMonter = useRef(true);
+  if (aMonter.current) serie = sansOffre(serie);
+  aMonter.current = false;
   if (serie !== courante) setCourante(serie);
 
   const { seance, descente } = serie;
   const unite = seance.file[0];
+  const annuler = useAnnulation(serie.annulable, ({ avant }) => setCourante(avant));
   const choisir = (suite: Partial<Preferences['cartes']>) =>
     changerPreferences({ ...preferences, cartes: { ...preferences.cartes, ...suite } });
 
   const repondre = (juste: boolean, mode: ModeDeReponse) => {
     if (unite === undefined) return;
     const suivante = apresReponse(seance, juste);
+    const rangee = enregistrer(unite.id, juste, mode);
     setCourante({
       ...serie,
       seance: suivante,
@@ -119,22 +129,23 @@ export function Cartes(props: {
       ...(juste
         ? {}
         : { descente: apresUneFaute(descente, unite, { unites: cours.unites, etats }) }),
+      annulable: { rangee, avant: sansOffre(serie) },
     });
-    const rangee = enregistrer(unite.id, juste, mode);
     // La synchronisation lit la file : elle attend que cette dernière réponse y soit.
     if (suivante.file.length === 0) void rangee.then(() => finDeSeance());
   };
   const repondreALaNotion = ({ id }: UniteDeCarte, juste: boolean) => {
+    const rangee = enregistrer(id, juste, 'retournee');
     setCourante({
       ...serie,
       seance: juste ? sansLUnite(seance, id) : seance,
       descente: apresUneNotion(descente, id, juste, { unites: cours.unites, etats }),
+      annulable: { rangee, avant: sansOffre(serie) },
     });
-    void enregistrer(id, juste, 'retournee');
   };
   const plusDeCartes = () =>
     setCourante({
-      ...serie,
+      ...sansOffre(serie),
       seance: seanceDeNouvelles(unitesDuChoix(cours, chapitre, sens), etats, nouvelles, hasard),
       retournee: false,
       verdict: null,
@@ -160,7 +171,7 @@ export function Cartes(props: {
                 checked={saisie}
                 onChange={(e) => {
                   choisir({ saisie: e.currentTarget.checked, saisieChoisie: true });
-                  setCourante({ ...serie, verdict: null });
+                  setCourante({ ...sansOffre(serie), verdict: null });
                 }}
               />{' '}
               {t.cartes_saisie}
@@ -171,6 +182,7 @@ export function Cartes(props: {
           {formater(t.cartes_progression, { faites: seance.faites, restantes: seance.file.length })}
           {seance.deLExamen && ` · ${t.cartes_de_l_examen}`}
         </span>
+        {unite !== undefined && annuler}
       </div>
 
       {descente.ouverte !== null ? (
@@ -188,6 +200,7 @@ export function Cartes(props: {
             {t.cartes_retour_des_dues}
           </p>
           <BilanDeDescente revues={descente.revues} />
+          {annuler}
           <div class="controls">
             <button type="button" class="primary" onClick={plusDeCartes}>
               {t.cartes_plus}

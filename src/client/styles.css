@@ -1820,6 +1820,19 @@ p.muted > .linkbtn {
   min-height: 2.75rem;
 }
 
+/*
+ * Annuler la dernière réponse (U4-D10) : au bout de la ligne des compteurs, une cible de 44 px (U2-D19)
+ * dont la marge mange la hauteur, pour que la question ne descende pas sous elle.
+ */
+.linkbtn.annuler {
+  min-height: 2.75rem;
+  min-width: 2.75rem;
+}
+
+.controls > .linkbtn.annuler {
+  margin: -0.625rem 0 -0.625rem auto;
+}
+
 /* Le lien qui conteste une réponse refusée : une cible de 44 px (U2-D19). */
 .verdict > .linkbtn {
   min-height: 2.75rem;

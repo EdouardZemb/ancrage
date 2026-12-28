@@ -373,6 +373,81 @@ describe('useProgression', () => {
     expect(progression().fautes).toBe(avantLePretest.fautes);
   });
 
+  it('annuler_attend_la_reponse_puis_range_une_seule_annulation_qui_la_nomme', async () => {
+    const base = await afficher();
+    let gardee: Promise<boolean> | undefined;
+    let annulees: boolean[] = [];
+    await act(async () => {
+      await progression().enregistrer('c1000002', true, 'retournee');
+      // Pas encore rangée quand on l'annule, et deux fois.
+      gardee = progression().enregistrer('c1000001', false, 'retournee');
+      annulees = await Promise.all([progression().annuler(gardee), progression().annuler(gardee)]);
+    });
+
+    expect(annulees).toEqual([true, true]);
+    const journal = await journalDuCours(base, ALICE, ID);
+    const annulee = journal.find(({ unite, type }) => type === 'reponse' && unite === 'c1000001');
+    const annulations = journal.filter(({ type }) => type === 'annulation');
+    expect(annulations).toHaveLength(1);
+    expect(schemaEvenement.safeParse(annulations[0]).success).toBe(true);
+    expect(annulations[0]).toMatchObject({
+      cours: ID,
+      unite: 'c1000001',
+      resultat: { reponse: annulee?.id },
+      appareil: identifiantAppareil(),
+    });
+    // La réponse reste au journal, et ne compte plus nulle part.
+    expect(journal).toHaveLength(3);
+    expect(progression().evenements.map(({ unite }) => unite)).toEqual(['c1000002']);
+    expect(progression().etats.has('c1000001')).toBe(false);
+    // Hors ligne ou non, les trois attendent l'envoi, et il est programmé.
+    expect(progression().enAttente).toBe(3);
+    expect(planifierApresReponse).toHaveBeenCalledTimes(3);
+  });
+
+  it('annuler_une_reponse_que_l_appareil_a_refusee_n_ecrit_rien', async () => {
+    const base = await afficher();
+    let faite: boolean | undefined;
+    page.base = undefined;
+    await act(async () => {
+      const refusee = progression().enregistrer('c1000001', true, 'retournee');
+      await refusee;
+      page.base = base;
+      faite = await progression().annuler(refusee);
+    });
+    expect(faite).toBe(true);
+    expect(await journalDuCours(base, ALICE, ID)).toEqual([]);
+  });
+
+  it('une_annulation_refusee_rend_faux_se_signale_et_se_refait', async () => {
+    const base = await afficher();
+    const faites: boolean[] = [];
+    let donnee: Promise<boolean> = Promise.resolve(false);
+    await act(async () => {
+      donnee = progression().enregistrer('c1000001', true, 'retournee');
+      await donnee;
+      page.base = undefined;
+      faites.push(await progression().annuler(donnee));
+    });
+    expect(progression().erreurEnregistrement).toBe(true);
+    expect(progression().etats.get('c1000001')?.boite).toBe(1);
+
+    page.base = base;
+    await act(async () => {
+      faites.push(await progression().annuler(donnee));
+    });
+    expect(faites).toEqual([false, true]);
+    expect(progression().erreurEnregistrement).toBe(false);
+    expect(progression().etats.has('c1000001')).toBe(false);
+    expect(await journalDuCours(base, ALICE, ID)).toHaveLength(2);
+  });
+
+  it('annuler_ce_que_enregistrer_n_a_pas_rendu_ne_fait_rien', async () => {
+    const base = await afficher();
+    expect(await progression().annuler(Promise.resolve(true))).toBe(false);
+    expect(await journalDuCours(base, ALICE, ID)).toEqual([]);
+  });
+
   it('rangement_echoue_rend_faux_et_signale_l_erreur', async () => {
     const base = await afficher();
     expect(progression().erreurEnregistrement).toBe(false);

@@ -13,6 +13,7 @@ import { vi } from 'vitest';
 import { coursServiDeTest } from '../../domaine/cours/cours.fixture.js';
 import { type Onglet, preparerCours } from '../../domaine/cours/prepare.js';
 import type { CoursServi } from '../../domaine/cours/servi.js';
+import { annulationDeTest } from '../../domaine/evenements.fixture.js';
 import type { SaisiesDeFiche } from '../../domaine/feuilles/saisies.js';
 import { hasardDeterministe } from '../../domaine/hasard.js';
 import {
@@ -81,6 +82,7 @@ export function contexteDeTest(
     aujourdhui,
     ...rebellesDuCours(cours, posablesDuCours(cours), tenu.fautes, tenu.journal, aujourdhui),
     enregistrer: vi.fn(async () => true),
+    annuler: vi.fn(async () => true),
     enregistrerExamen: vi.fn(async () => true),
     rendreLaFiche: vi.fn(async () => true),
     finDeSeance: vi.fn(),
@@ -148,6 +150,7 @@ export function rendreDansUnCoursVivant(onglet: ComponentChild, contexte: Contex
     const posables = useMemo(() => posablesDuCours(contexte.cours), []);
     const [preferences, setPreferences] = useState(contexte.preferences);
     const rang = useRef(0);
+    const donnees = useRef(new Map<Promise<boolean>, Evenement>());
     const vivant = useMemo<ContexteCours>(
       () => ({
         ...contexte,
@@ -176,9 +179,22 @@ export function rendreDansUnCoursVivant(onglet: ComponentChild, contexte: Contex
               : { ...donnee, type: 'reponse', resultat: { juste, mode, niveau } };
           setEvenements((courants) => [...courants, reponse]);
           setTenu((avant) => apresNouveaux(avant, [reponse]).tenu);
-          return niveau === undefined
-            ? contexte.enregistrer(unite, juste, mode)
-            : contexte.enregistrer(unite, juste, mode, niveau);
+          const rangee =
+            niveau === undefined
+              ? contexte.enregistrer(unite, juste, mode)
+              : contexte.enregistrer(unite, juste, mode, niveau);
+          donnees.current.set(rangee, reponse);
+          return rangee;
+        },
+        annuler: async (rangee) => {
+          const faite = await contexte.annuler(rangee);
+          const annulee = donnees.current.get(rangee);
+          if (faite && annulee !== undefined) {
+            const annulation = annulationDeTest(2000 + rang.current, annulee, annulee.repondu_a);
+            setEvenements((courants) => courants.filter((e) => e !== annulee));
+            setTenu((avant) => apresNouveaux(avant, [annulation]).tenu);
+          }
+          return faite;
         },
         changerPreferences: (choisies) => {
           setPreferences(choisies);

@@ -60,6 +60,13 @@ export interface ContexteCours {
     niveau?: NiveauHaut,
   ): Promise<boolean>;
   /**
+   * Annule la réponse que désigne `rangee`, la promesse que `enregistrer` a rendue pour elle
+   * (ADR-0021) : attend qu'elle soit rangée, puis range son annulation. `false` si l'appareil n'a pas
+   * pu ranger l'annulation (l'écran le signale) ; vrai sans rien écrire si la réponse elle-même
+   * n'avait pas pu l'être. Comme `enregistrer`, ne rejette jamais.
+   */
+  annuler(rangee: Promise<boolean>): Promise<boolean>;
+  /**
    * Journalise un examen remis : une réponse par question, puis l'examen (décision 8). Comme
    * `enregistrer`, `false` si le rangement a échoué.
    */

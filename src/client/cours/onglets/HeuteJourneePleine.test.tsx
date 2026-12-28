@@ -111,7 +111,7 @@ it('une_serie_mele_les_cartes_de_l_etape_aux_revisions_un_jour_ordinaire', () =>
   expect(file).toHaveLength(20);
   const etape = deLEtape(contexte).slice(4);
   expect(file.filter((id) => etape.includes(id))).toHaveLength(2);
-  expect(page()).not.toContain('kommt später');
+  expect(page()).not.toContain(') kommt später');
 });
 
 it('un_jour_ordinaire_pose_les_memes_elements_que_sans_part_gardee', () => {
@@ -233,8 +233,9 @@ const PREPARER = 'Jetzt wiederholst du für die Prüfung. Diese Portion reicht f
 it.each([21, 2])('a_%i_jours_de_l_examen_un_jour_qui_deborde_dit_qu_il_le_prepare', (jours) => {
   // Au-delà de l'habitude, ou d'un temps choisi : la même raison, et aucun jour promis (M25-D10).
   rendreDansLeCours(<Heute />, enCours(23, null, examenDans(jours)));
-  expect(page()).toContain(`${PREPARER} Der Rest (`);
-  expect(page()).toContain(`kommt in den nächsten Tagen. ${TROTZDEM}`);
+  // Le reste en dernier : ce qui se dit des cartes neuves ne se lit pas de lui.
+  expect(page()).toContain(`${PREPARER} ${TROTZDEM} Der Rest (`);
+  expect(page()).toContain(') kommt in den nächsten Tagen.');
   expect(page()).not.toContain('angestaut');
   expect(page()).not.toContain('aufgeholt.');
   cleanup();
@@ -245,12 +246,30 @@ it.each([21, 2])('a_%i_jours_de_l_examen_un_jour_qui_deborde_dit_qu_il_le_prepar
 
 it.each([1, 0])('a_%i_jour_de_l_examen_le_reste_peut_attendre', (jours) => {
   rendreDansUnCoursVivant(<Heute />, enCours(15, 1, examenDans(jours)));
-  expect(page()).toMatch(/Diese Portion reicht für heute\. Der Rest \(\d+\) kann warten\./);
+  expect(page()).toContain(`${PREPARER} ${TROTZDEM} Der Rest (`);
+  expect(page()).toMatch(/Der Rest \(\d+\) kann warten\./);
   expect(page()).not.toContain(') kommt in den nächsten Tagen');
   finirLaSerie();
   expect(screen.getByText(t.heute_portion_fertig)).toBeTruthy();
   expect(page()).toMatch(/Der Rest \(\d+\) kann warten\./);
-  expect(page()).not.toContain(') kommt in den nächsten Tagen');
+  // Nulle part « les prochains jours », réglages compris : il n'y en a plus avant l'examen.
+  expect(page()).not.toContain('in den nächsten Tagen');
+});
+
+it.each([
+  [2, t.heute_courte_ja],
+  [1, t.heute_courte_ja_warten],
+  [0, t.heute_courte_ja_warten],
+])('a_%i_jours_de_l_examen_une_petite_journee_dit_ce_que_devient_le_reste', (jours, attendu) => {
+  const memoire = new Map<string, unknown>([['heute/courte', '2026-10-17']]);
+  const { useEtatDOnglet } = contexteDeTest({ memoire });
+  rendreDansLeCours(<Heute />, { ...enCours(23, null, examenDans(jours)), useEtatDOnglet });
+  expect(page()).toContain(attendu);
+});
+
+it('avant_l_examen_l_ecran_dit_aussi_que_rien_de_neuf_ne_vient', () => {
+  rendreDansLeCours(<Heute />, enCours(25, 1, examenDans(10)));
+  expect(page()).toContain(`${PREPARER} ${t.heute_portion_keine} Der Rest (`);
 });
 
 it.each([22, -1])('a_%i_jours_de_l_examen_le_retard_se_dit', (jours) => {
@@ -260,10 +279,16 @@ it.each([22, -1])('a_%i_jours_de_l_examen_le_retard_se_dit', (jours) => {
 });
 
 it('sans_planning_le_message_ne_parle_pas_de_l_examen', () => {
-  const champs = { ...examenDans(10), planning: undefined };
-  rendreDansLeCours(<Heute />, enCours(23, null, champs));
+  const sansPlanning = (jours: number) =>
+    enCours(23, null, { ...examenDans(jours), planning: undefined });
+  rendreDansLeCours(<Heute />, sansPlanning(10));
   expect(page()).toContain('Es hat sich etwas angestaut.');
   expect(page()).not.toContain(PREPARER);
+  cleanup();
+  // La veille non plus : la fin de la portion y garde sa phrase.
+  rendreDansUnCoursVivant(<Heute />, sansPlanning(1));
+  finirLaSerie();
+  expect(page()).toMatch(/Der Rest \(\d+\) kommt in den nächsten Tagen\./);
 });
 
 it('les_cartes_gardees_deja_vues_aujourd_hui_l_ecran_n_en_dit_rien', () => {

@@ -95,7 +95,7 @@ for (const ecran of ECRANS_DE_MESURE) {
       await ouvrirUnJourCharge(page, ecran, exemple);
       const onglet = page.locator('#onglet-courant');
       const reste = formater(t.heute_portion_rest, enAttente);
-      await expect(onglet).toContainText(`${t.heute_portion_pruefung} ${reste} ${neuves}`);
+      await expect(onglet).toContainText(`${t.heute_portion_pruefung} ${neuves} ${reste}`);
       await expect(onglet).toContainText(compte);
       await expect(onglet).not.toContainText(formater(t.heute_portion, enAttente));
       await sansDefilementHorizontal(page);

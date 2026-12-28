@@ -30,9 +30,9 @@ export function JourneePleine({
   const { temps } = preferences.rythme;
   const leReste = usePhraseDuReste(reste);
   const phrases = [];
-  if (joursDePreparation(lu, aujourdhui) !== undefined) {
-    phrases.push(t.heute_portion_pruefung, leReste);
-  } else if (enRetard) {
+  const prepare = joursDePreparation(lu, aujourdhui) !== undefined;
+  if (prepare) phrases.push(t.heute_portion_pruefung);
+  else if (enRetard) {
     phrases.push(formater(t.heute_portion, { n: reste }));
     if (rattrapage === 1) phrases.push(t.heute_portion_tage_1);
     else if (rattrapage !== undefined) {
@@ -51,5 +51,7 @@ export function JourneePleine({
   else if (prevues.length > 0 && effort !== undefined) {
     phrases.push(formater(t.heute_portion_neues, { etape: effort.etape }));
   }
+  // En dernier : juste avant les cartes neuves, « en font partie » se lirait du reste.
+  if (prepare) phrases.push(leReste);
   return <p>{phrases.join(' ')}</p>;
 }

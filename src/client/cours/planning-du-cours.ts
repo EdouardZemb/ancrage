@@ -43,14 +43,20 @@ export function usePlanningLu(): PlanningDuJour | undefined {
 }
 
 /**
- * Ce que deviennent les `reste` éléments qu'une portion laisse : ils viennent les jours suivants, ou
- * peuvent attendre quand l'examen est demain ou aujourd'hui (M25-D10).
+ * L'examen est demain ou aujourd'hui, là où une part se garde (`joursDePreparation`) : ce qu'une
+ * journée laisse peut attendre, et rien ne se promet pour les jours suivants (M25-D10).
  */
-export function usePhraseDuReste(reste: number): string {
-  const { t, aujourdhui } = useCours();
+export function useLeRestePeutAttendre(): boolean {
+  const { aujourdhui } = useCours();
   const jours = joursDePreparation(usePlanningLu(), aujourdhui);
-  const veille = jours !== undefined && jours <= 1;
-  return formater(veille ? t.heute_portion_rest_warten : t.heute_portion_rest, { n: reste });
+  return jours !== undefined && jours <= 1;
+}
+
+/** Ce que deviennent les `reste` éléments qu'une portion laisse. */
+export function usePhraseDuReste(reste: number): string {
+  const { t } = useCours();
+  const texte = useLeRestePeutAttendre() ? t.heute_portion_rest_warten : t.heute_portion_rest;
+  return formater(texte, { n: reste });
 }
 
 /**

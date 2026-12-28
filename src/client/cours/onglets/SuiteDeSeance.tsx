@@ -75,7 +75,7 @@ export function SuiteDeSeance(props: { plein: boolean; sinon?: ComponentChild })
 }
 
 /**
- * La portion du jour faite, quand il reste du retard : la journée est finie, et continuer reste
+ * La portion du jour faite, quand il reste des révisions : la journée est finie, et continuer reste
  * possible. La suite y porte le bouton plein, si `plein` le permet, et le bouton pour continuer se
  * fait discret ; sans suite, il garde sa couleur, seul bouton de l'écran de fin.
  */

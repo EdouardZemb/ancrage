@@ -377,25 +377,31 @@ it("avant l'examen : une carte qui sera sue ce jour-là garde son intervalle", (
 });
 
 /**
+ * La réussite prévue à `jours` jours de la réponse, par la formule de FSRS-6, sans la bibliothèque :
+ * R(t) = (1 + f × t / S) ^ -d, où d est le dernier poids, `oubli`, et f donne R(S) = 0,9.
+ */
+function reussitePrevue(jours: number, stabilite: number, oubli: number): number {
+  const facteur = 0.9 ** (-1 / oubli) - 1;
+  return (1 + (facteur * jours) / stabilite) ** -oubli;
+}
+
+/**
  * Les jours, de 22 à l'intervalle de FSRS, où l'examen laisse à `u1` son intervalle après quatre
- * justes, et ceux où il avance sa dernière révision. La réussite prévue se calcule ici par la formule
- * de FSRS-6, sans la bibliothèque : R(t) = (1 + f × t / S) ^ -d, où d est le dernier poids et f donne
- * R(S) = 0,9.
+ * justes, et ceux où il avance sa dernière révision, chacun d'accord avec `reussitePrevue`.
  */
 function partDesExamens(reglages: { retention: number; parametres?: number[] }) {
   const journal = quatreJustes().journal;
   const { stabilite, jour } = memoiresFsrs(journal, reglages).get('u1') as MemoireFsrs;
   const sans = etatsFsrs(journal, reglages).get('u1')?.echeance ?? '';
   const oubli = (reglages.parametres ?? FSRS6_DEFAULT_WEIGHTS)[20];
-  const facteur = 0.9 ** (-1 / oubli) - 1;
   const garde: number[] = [];
   const avance: number[] = [];
   for (let avant = 22; avant <= ecart(jour, sans); avant++) {
     const examen = ajouterJours(jour, avant);
     const echeance = etatsFsrs(journal, { ...reglages, examen }).get('u1')?.echeance;
     (echeance === sans ? garde : avance).push(avant);
-    const prevue = (1 + (facteur * avant) / stabilite) ** -oubli;
-    expect([avant, echeance === sans]).toEqual([avant, prevue >= 0.95]);
+    const sue = reussitePrevue(avant, stabilite, oubli) >= 0.95;
+    expect([avant, echeance === sans]).toEqual([avant, sue]);
   }
   return { garde, avance };
 }
@@ -413,6 +419,9 @@ it("avant l'examen : le seuil lit la stabilité et les poids du cours", () => {
   // À 95 % de rétention visée, une échéance d'après l'examen est déjà au-dessus du seuil : l'arrondi
   // des intervalles en laisse au plus le dernier jour.
   expect(partDesExamens({ retention: 0.95 }).avance.length).toBeLessThanOrEqual(1);
+  const visee = partDesExamens({ retention: 0.97 });
+  expect(visee.garde.length).toBeGreaterThan(0);
+  expect(visee.avance).toEqual([]);
 });
 
 it('les dernières révisions se répartissent : aucun jour ne reçoit le double de la moyenne', () => {
@@ -506,7 +515,9 @@ it("une faute reste due le jour même, avant l'examen aussi", () => {
 });
 
 it('la place part du jour que le rejeu retient : un jour local qui recule est ramené', () => {
-  const { journal, dernierJour } = quatreJustes();
+  // Trois justes : à 22 jours de l'examen, la réussite prévue est encore sous le seuil de 95 %.
+  const { journal, jours } = justesALEcheance('u1', 3);
+  const dernierJour = jours[2] ?? J0;
   // Plus tardive en instant, mais son jour local est la veille : le rejeu la compte au dernier jour.
   const recule = reponseDeTest(
     5,
@@ -516,6 +527,8 @@ it('la place part du jour que le rejeu retient : un jour local qui recule est ra
   );
   const reglages = { retention: 0.9, examen: ajouterJours(dernierJour, 21) };
   const etat = etatsFsrs([...journal, recule], reglages).get('u1');
+  const { stabilite } = memoiresFsrs([...journal, recule], reglages).get('u1') as MemoireFsrs;
+  expect(reussitePrevue(22, stabilite, FSRS6_DEFAULT_WEIGHTS[20])).toBeLessThan(0.95);
   // 21 jours restent depuis le jour retenu : rien ne se place (22 depuis la veille placerait).
   expect(etat?.echeance).toBe(
     etatsFsrs([...journal, recule], { retention: 0.9 }).get('u1')?.echeance,

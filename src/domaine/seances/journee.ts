@@ -26,8 +26,8 @@ export function joursDePreparation(
   lu: PlanningDuJour | undefined,
   jour: string,
 ): number | undefined {
-  const jours = joursAvantExamen(lu?.examen, jour);
-  return jours !== undefined && jours <= JOURS_DE_DERNIERE_REVISION ? jours : undefined;
+  const jours = joursAvantExamen(lu?.examen, jour) ?? Number.POSITIVE_INFINITY;
+  return jours <= JOURS_DE_DERNIERE_REVISION ? jours : undefined;
 }
 
 /** Un tiers, arrondi vers le haut : ce que les cartes neuves de l'étape prennent au plus. */

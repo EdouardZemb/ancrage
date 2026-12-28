@@ -187,7 +187,8 @@ memoire:
   qui ne reviendrait que ce jour-là ou après repasse une dernière fois dans les trois semaines qui
   le précèdent, un jour tiré de son identifiant : les dernières révisions se répartissent au lieu de
   tomber la veille. Celle que FSRS prévoit sue ce jour-là à 95 % au moins, d'après sa stabilité et
-  les poids du cours, n'en a pas besoin : elle garde son échéance (lot M25). Avec ou sans planning.
+  les poids du cours, n'en a pas besoin : elle garde son échéance, ou celle que lui donnent ses
+  niveaux (lot M25). Avec ou sans planning.
   Une réponse donnée dans ces trois semaines n'est plus déplacée. Admis avec
   `fsrs` et `par-chapitre`, refusé avec `leitner`. « Heute » et le « Lernplan » en tirent aussi un
   compte à rebours (voir « Le planning »).
@@ -339,7 +340,8 @@ tiennent à côté, sans rattrapage ni révision d'étape ; les autres révision
 les jours suivants, ou tout de suite par le bouton qui continue. L'écran dit combien attendent, et
 pourquoi : un retard, le temps choisi, ou une journée plus chargée que d'habitude. De 21 jours avant
 l'examen au jour même, c'est l'examen que ces révisions préparent, jamais un retard : l'écran ne
-promet alors aucun jour où tout serait rattrapé, et la veille il dit que le reste peut attendre. Les sept jours à
+promet alors aucun jour où tout serait rattrapé, et, la veille comme le jour
+même, il dit que le reste peut attendre. Les sept jours à
 venir comptent de même : un soir où rien n'attend, ils n'ont que les échéances connues, même si le
 temps choisi est plus court que l'habitude ; tant que des révisions attendent, ils comptent au moins
 un jour habituel, et peuvent alors rester pleins sans qu'une durée se dise. Chaque séance de 20

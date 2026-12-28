@@ -127,6 +127,8 @@ const de = {
   // La petite journée, le but et le temps par jour (M22).
   heute_courte: 'Heute wenig Zeit: nur {n} Karten',
   heute_courte_ja: 'Heute reicht eine kurze Runde. Der Rest verteilt sich auf die nächsten Tage.',
+  // La veille et le jour de l'examen, il n'y a plus de jours suivants (M25-D10).
+  heute_courte_ja_warten: 'Heute reicht eine kurze Runde. Der Rest kann warten.',
   heute_courte_non: 'Doch alles für heute',
   rythme_titre: 'Ziel und Zeit pro Tag',
   rythme_titre_temps: 'Zeit pro Tag',
@@ -143,7 +145,7 @@ const de = {
   rythme_revisions: 'Was fällig ist, kommt immer. Die Zeit begrenzt nur die neuen Karten.',
   // Là où le temps choisi borne toute la journée (M25-D5).
   rythme_revisions_tout:
-    'Die Zeit gilt für alles zusammen. Was heute keinen Platz hat, bleibt fällig und kommt in den nächsten Tagen.',
+    'Die Zeit gilt für alles zusammen. Was heute keinen Platz hat, bleibt fällig und kommt später.',
   rythme_a_cote: 'Noch neu aus anderen Themen: {n}. Mit dem Ziel «{but}» kommen sie dazu.',
   vient_titre: 'Die nächsten 7 Tage',
   vient_demain: 'Morgen: etwa {dues} zum Wiederholen und {neues} neu.',
@@ -671,6 +673,7 @@ const fr: Record<CleTexteCours, string> = {
   heute_courte: 'Peu de temps aujourd’hui : {n} cartes seulement',
   heute_courte_ja:
     'Aujourd’hui, une petite séance suffit. Le reste s’étale sur les jours suivants.',
+  heute_courte_ja_warten: 'Aujourd’hui, une petite séance suffit. Le reste peut attendre.',
   heute_courte_non: 'Finalement, toute la journée',
   rythme_titre: 'But et temps par jour',
   rythme_titre_temps: 'Temps par jour',
@@ -689,7 +692,7 @@ const fr: Record<CleTexteCours, string> = {
   rythme_revisions:
     'Ce qui est à revoir vient toujours. Le temps ne limite que les nouvelles cartes.',
   rythme_revisions_tout:
-    'Le temps vaut pour tout, révisions et nouvelles cartes. Ce qui n’a pas de place aujourd’hui reste à revoir et vient les prochains jours.',
+    'Le temps vaut pour tout, révisions et nouvelles cartes. Ce qui n’a pas de place aujourd’hui reste à revoir et viendra plus tard.',
   rythme_a_cote:
     'Encore nouvelles dans d’autres thèmes : {n}. Avec le but « {but} », elles s’y ajoutent.',
   vient_titre: 'Les 7 prochains jours',

@@ -28,9 +28,12 @@ dans `src/domaine/seances/neuves.ts`, `rythme.ts` et `portion.ts`.
   choisi borne aussi les révisions, et l'étape en cours garde une part du jour.
 - **M22-D5. Ce qui manquera** se calcule jour après jour jusqu'à l'étape suivante, avec la même fonction
   que « Heute » et les sept jours : ce que l'écran annonce est ce que l'application fera.
+  Revue par M25-D3 (lot M25) : à une étape sans carte qui sert à rattraper, il compte tous les modules
+  ouverts.
 - **M22-D6. « Peu de temps aujourd'hui »** borne la journée à 20 éléments, les plus anciennes échéances
   d'abord. C'est la portion du jour (M20-D3) avec un plafond plus bas : même fin, même bouton pour
   continuer. Le choix vaut pour ce jour, et se perd si la page se recharge.
+  Revue par M25-D6 (lot M25) : elle complète une portion de moins de vingt révisions avec les autres.
 - **M22-D7. Une séance peut n'avoir que des cartes neuves** : tant qu'il en reste pour aujourd'hui, la fin
   d'une séance propose la suivante.
 - **M22-D8. Les réglages** sont dans « Heute », hors d'une séance entamée, et se gardent avec les autres
@@ -41,6 +44,8 @@ dans `src/domaine/seances/neuves.ts`, `rythme.ts` et `portion.ts`.
   compte aux 289 éléments dus, à une heure de révision par jour, n'en recevait plus aucune. Sans choix,
   la capacité est la portion du jour (M20-D2), ou 30 minutes si elle tient en moins. 15, 30 et 45 minutes
   restent des choix. Le 30 qu'une v0.30.0 a gardé sur l'appareil n'en est pas un.
+  Revue par M25-D4 (lot M25) : dans un cours qui a un planning et une date d'examen, un jour chargé, un temps
+  choisi remplace la portion, révisions comprises.
 
 ## Ce qui a été mesuré
 

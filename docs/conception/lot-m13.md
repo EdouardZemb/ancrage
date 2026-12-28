@@ -26,6 +26,8 @@ ancrage#189, l'implémentation ancrage#190.
 - **M13-D3. Le retard d'avant l'arrivée.** Une étape déjà dépassée au départ du planning (le jour du
   premier événement, ou aujourd'hui sans journal) ne chiffre plus son retard : « Vor deinem Start:
   kommt nach und nach in «Heute» ». Les autres le chiffrent comme avant.
+  Depuis le lot M22, au but « à jour », elle dit que ses cartes viennent quand on rattrape aussi le reste ;
+  M25-D11 (lot M25) ne garde cette phrase que là où ces cartes attendent vraiment ce choix.
 - **M13-D4. Les chapitres de la Prüfung.** Au départ, ceux qui ne sont pas fermés, tous avant la
   première ouverture ou sans planning, et ils suivent le planning. Un choix de la personne se marque
   par `chapitresChoisis`, comme `saisieChoisie` (M5-D6). Une liste gardée sans marque n'est pas un

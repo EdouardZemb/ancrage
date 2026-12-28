@@ -154,8 +154,8 @@ refusée.
   découvertes aujourd'hui, c'est-à-dire dont la première réponse date d'aujourd'hui, où qu'elle ait
   été donnée, en sont retirées. Sans planning, les neuves y viennent du choix fait dans
   Karteikarten ; avec un planning, elles viennent des modules ouverts, et le but et le temps de la
-  personne en règlent le nombre (voir « Le planning », qui dit où ce plafond joue encore). Elles prennent la place que laissent les dues : les dues passent
-  d'abord, la séance en garde 20 au plus.
+  personne en règlent le nombre (voir « Le planning », qui dit où ce plafond joue encore). Elles
+  prennent la place que laissent les dues : les dues passent d'abord, la séance en garde 20 au plus.
 
 Le cours de terminologie reprend ceux du prototype : `[0, 1, 2, 4, 8, 16]` et 15.
 
@@ -300,15 +300,15 @@ Karteikarten, chaque sens d'une carte compte pour une.
   cours avant le rattrapage. Aucune révision n'est retirée.
 - **Sans étape en cours**, ou si elle n'a pas de carte, une seule part : tout ce qui est ouvert, avec
   l'horizon pour fin, au plus `nouvelles_par_seance` moins les cartes du cours découvertes
-  aujourd'hui.
+  aujourd'hui, sauf dans le cas qui suit.
 - **Une étape sans carte qu'une autre suit sert à rattraper** (lot M25) : une semaine de révision,
   par exemple, qui ne cite que des fiches ou des exercices. La même part, tout ce qui est ouvert
   jusqu'à l'ouverture suivante, sans le plafond `nouvelles_par_seance` : le temps de la personne la
-  borne, comme les autres jours, et le but n'y change rien. « Heute » le dit avant la première
-  réponse du jour, avec le nombre de cartes par jour et ce qu'il en restera à l'ouverture suivante.
-  Il faut pour cela que le cours ait une date d'examen (`memoire.examen`), et qu'aucun examen à
-  venir ne précède cette ouverture. Sinon, comme sous une dernière étape ou avant la première, le
-  plafond reste.
+  borne, comme les autres jours, et le but n'y change rien. L'étape est sans carte au sens choisi
+  dans Karteikarten. « Heute » le dit avant la première réponse du jour, avec le nombre de cartes
+  par jour et ce qu'il en restera à l'ouverture suivante. Il faut pour cela que l'examen du cours
+  (`memoire.examen`) vienne après cette ouverture. Sans date d'examen, ou avec un examen qui tombe
+  ce jour-là ou avant, comme sous une dernière étape ou avant la première, le plafond reste.
 
 Sans planning, `nouvelles_par_seance` reste le plafond du jour, et le temps borne aussi. Une séance
 compte 20 places, les dues d'abord ; tant qu'il reste des cartes neuves pour aujourd'hui, la fin d'une

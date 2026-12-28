@@ -518,6 +518,11 @@ it('effort_aucun_a_une_etape_sans_carte_quand_rien_ne_reste_a_rattraper', () => 
 it('effort_aucun_a_une_etape_sans_carte_sans_date_d_examen_ou_l_examen_d_abord', () => {
   expect(effort([], 'direct', { ...SANS_CARTE, examen: undefined })).toBeUndefined();
   expect(effort([], 'direct', { ...SANS_CARTE, examen: '2026-10-19' })).toBeUndefined();
+  // Le jour de l'ouverture suivante non plus : l'examen ne vient pas après elle.
+  expect(effort([], 'direct', { ...SANS_CARTE, examen: '2026-10-21' })).toBeUndefined();
+  expect(effort([], 'direct', { ...SANS_CARTE, examen: '2026-10-22' })).toMatchObject({
+    rattrapage: true,
+  });
 });
 
 it('ce_qui_manquera_a_l_ouverture_qui_suit_une_etape_sans_carte', () => {

@@ -6,7 +6,7 @@ import { rendreDansLeCours, rendreDansUnCoursVivant } from '../contexte-cours.fi
 import type { ContexteCours } from '../contexte-cours.js';
 import { formater, type LangueDuCours, TEXTES_COURS } from '../textes-cours.js';
 import { Heute } from './Heute.js';
-import { contexteVu, finirLaSerie, repondreJuste, toutVuHier } from './onglets.fixture.js';
+import { cliquer, contexteVu, finirLaSerie, repondreJuste, toutVuHier } from './onglets.fixture.js';
 import { Progression } from './Progression.js';
 
 /*
@@ -48,9 +48,9 @@ const AVEC_EXAMEN = {
 const aLEtape = (vues: number, champs: Record<string, unknown> = {}): ContexteCours =>
   contexteVu(vues, { ...AVEC_EXAMEN, ...champs });
 
-const ligne = (parJour: number, reste: number) =>
-  `«Woche 3» bringt keine neuen Karten: Zeit, Früheres aufzuholen. Mit ${parJour} neuen Karten ` +
-  `pro Tag hast du vor dem 21.10.2026 alles Bisherige gesehen. Noch nicht gesehen: ${reste}.`;
+const ligne = (parJour: number, reste: number, avant = '21.10.2026') =>
+  `«Woche 3» hat keine eigenen Karten: Zeit, Früheres aufzuholen. Mit ${parJour} neuen Karten ` +
+  `pro Tag hast du vor dem ${avant} alles Bisherige gesehen. Noch nicht gesehen: ${reste}.`;
 
 it('heute_dit_avant_la_premiere_reponse_que_la_journee_sert_a_rattraper', () => {
   // Vingt cartes ouvertes pas encore vues, quatre jours : cinq par jour, au-delà des deux du cours.
@@ -90,6 +90,29 @@ it('la_ligne_s_en_va_a_la_premiere_reponse_et_revient_a_la_fin_de_la_serie', () 
   // La série finie, les cinq cartes neuves vues : le rythme du matin reste, quinze sont à voir.
   finirLaSerie();
   expect(fois(ligne(5, 15))).toBe(1);
+});
+
+it('avant_une_serie_suivante_la_ligne_n_est_plus_en_tete', () => {
+  // L'étape suivante s'ouvre demain : les vingt cartes sont pour aujourd'hui, en deux séries.
+  const demain = { ...PLANNING.etapes[3], seance: '2026-10-18' };
+  const planning = { etapes: [...PLANNING.etapes.slice(0, 3), demain] };
+  // Une pause annoncée pour plus tard : son panneau porte la ligne de l'effort.
+  const absence = { libre: null, pause: { du: '2026-10-19', au: '2026-10-20' } };
+  const pause = (jour: string) => jour === '2026-10-19' || jour === '2026-10-20';
+  const contexte = { ...aLEtape(5, { planning }), absence, joursLibres: pause };
+  rendreDansUnCoursVivant(<Heute />, contexte);
+  // La première série a vingt places : les cinq dues, et quinze des vingt cartes neuves du jour.
+  expect(page()).toContain(compte(5, 15));
+  expect(fois(ligne(20, 20, '18.10.2026'))).toBe(1);
+  expect(panneauDAbsence()?.textContent).not.toContain('aufzuholen');
+  // La première série finie, quinze cartes neuves vues : l'écran de fin le dit.
+  finirLaSerie();
+  expect(fois(ligne(20, 5, '18.10.2026'))).toBe(1);
+  // La série suivante ne le redit pas en tête ; le panneau de la pause garde la ligne de l'effort.
+  cliquer(t.heute_encore);
+  expect(page()).toContain(compte(0, 5));
+  expect(fois(ligne(20, 5, '18.10.2026'))).toBe(1);
+  expect(panneauDAbsence()?.textContent).toContain('aufzuholen');
 });
 
 it('fortschritt_montre_la_meme_ligne', () => {

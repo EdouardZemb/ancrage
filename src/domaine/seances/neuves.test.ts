@@ -260,13 +260,18 @@ it('neuves_du_jour_une_etape_sans_carte_qu_une_autre_suit_sert_a_rattraper', () 
   expect(neuves([], TOUS, SANS_CARTE, { plafond: 3, libre: libreLe('2026-10-18') }).quota).toBe(5);
 });
 
-it('neuves_du_jour_l_examen_avant_l_ouverture_suivante_garde_le_plafond', () => {
+it('neuves_du_jour_un_examen_qui_ne_vient_pas_apres_l_ouverture_suivante_garde_le_plafond', () => {
+  const quota = (examen: string) =>
+    neuves([], TOUS, { ...SANS_CARTE, examen }, { plafond: 3 }).quota;
   // L'examen, le 19/10, précède l'ouverture du 21/10 : on ne répartit pas jusqu'à lui (M25-D2).
-  expect(neuves([], TOUS, { ...SANS_CARTE, examen: '2026-10-19' }, { plafond: 3 }).quota).toBe(3);
-  // Le jour même de l'ouverture, c'est elle l'horizon : quinze sur quatre jours.
-  expect(neuves([], TOUS, { ...SANS_CARTE, examen: '2026-10-21' }, { plafond: 3 }).quota).toBe(4);
-  // Un examen passé ne borne plus rien : l'horizon est l'ouverture.
-  expect(neuves([], TOUS, { ...SANS_CARTE, examen: '2026-10-15' }, { plafond: 3 }).quota).toBe(4);
+  expect(quota('2026-10-19')).toBe(3);
+  // Le jour même de l'ouverture, des cartes se découvriraient encore la veille de l'examen.
+  expect(quota('2026-10-21')).toBe(3);
+  // Le lendemain de l'ouverture, l'étape sert à rattraper.
+  expect(quota('2026-10-22')).toBe(4);
+  // Aujourd'hui, ou passé : l'examen ne vient pas après l'ouverture.
+  expect(quota('2026-10-17')).toBe(3);
+  expect(quota('2026-10-15')).toBe(3);
 });
 
 it('neuves_du_jour_une_derniere_etape_sans_carte_garde_le_plafond', () => {

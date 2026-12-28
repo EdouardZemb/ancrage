@@ -6,7 +6,7 @@ import { type SensChoisi, unitesDuChoix } from './cartes.js';
 import { elementsTirables, GENRES_FERMES, idDeLElement } from './feuilles.js';
 import type { Posable } from './heute.js';
 import { ouvertureDe } from './planning.js';
-import { horizonDuRythme, ouvertureSuivante } from './rythme.js';
+import { horizonDuRythme } from './rythme.js';
 
 /*
  * La vue du semestre d'un cours qui a un planning (M4, C-D3 à C-D5) : l'étape en cours, et, pour
@@ -100,21 +100,6 @@ export function etapeEnCours(lu: PlanningDuJour, aujourdhui: string): EtapeDePla
 export function finDeLEtape({ planning, depart, examen }: PlanningDuJour, jour: string): string {
   const horizon = horizonDuRythme(planning, depart, jour, examen);
   return horizon > jour ? horizon : (examen ?? horizon);
-}
-
-/**
- * Une étape en cours qui n'a pas de carte sert à rattraper (M25-D1) quand une ouverture la suit,
- * qu'un examen à venir ne précède pas : l'horizon du rythme est alors cette ouverture, et les cartes
- * neuves des modules ouverts s'y répartissent sans le plafond du cours. Sans étape en cours, sous une
- * dernière étape, que rien ne suit, ou dans un cours sans date d'examen, la règle de M22-D2 reste
- * (M25-D2). Qui appelle a déjà vu que l'étape n'a pas de carte.
- */
-export function sertARattraper(lu: PlanningDuJour, jour: string): boolean {
-  const { planning, depart, examen } = lu;
-  if (examen === undefined || etapeEnCours(lu, jour) === undefined) return false;
-  return (
-    horizonDuRythme(planning, depart, jour, examen) === ouvertureSuivante(planning, depart, jour)
-  );
 }
 
 /** Les étapes dans l'ordre du planning, chacune avec son état et son retard (C-D4, C-D5). */

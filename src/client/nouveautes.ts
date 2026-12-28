@@ -212,14 +212,14 @@ export const NOUVEAUTES: readonly Nouveaute[] = [
       de: [
         'Nach einer Probeprüfung stehen «Fehler als Karteikarten üben» und «Neue Prüfung» gleich unter der Note, und die Fehler sind nach Kapitel geordnet.',
         'In der Suche öffnet ein Treffer genau seine Karte, und ein Knopf zeigt weitere Treffer.',
+        'Eine Etappe ohne eigene Karten, etwa eine Woche zum Wiederholen, dient jetzt zum Aufholen: «Heute» verteilt die neuen Karten aus früheren Themen bis zur nächsten Etappe und sagt dir, wie viele es pro Tag sind.',
         'Ohne Verbindung sagt das Konto ruhig, was gerade nicht geht, statt Fehler zu melden.',
-        'Eine Etappe ohne neue Karten, etwa eine Woche zum Wiederholen, dient jetzt zum Aufholen: «Heute» verteilt die neuen Karten aus früheren Themen bis zur nächsten Etappe und sagt dir, wie viele es pro Tag sind.',
       ],
       fr: [
         'Après un examen blanc, « Revoir les fautes en cartes » et « Nouvel examen » sont juste sous la note, et les fautes sont rangées par chapitre.',
         'Dans la recherche, un résultat ouvre sa carte, et un bouton montre les résultats suivants.',
+        'Une étape sans cartes à elle, une semaine de révision par exemple, sert maintenant à rattraper : « Aujourd’hui » répartit les nouvelles cartes des thèmes précédents jusqu’à l’étape suivante, et te dit combien il en faut par jour.',
         'Sans connexion, le compte dit calmement ce qui attend, au lieu d’afficher des erreurs.',
-        'Une étape sans nouvelle carte, une semaine de révision par exemple, sert maintenant à rattraper : « Aujourd’hui » répartit les nouvelles cartes des thèmes précédents jusqu’à l’étape suivante, et te dit combien il en faut par jour.',
       ],
     },
   },

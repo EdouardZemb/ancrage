@@ -50,6 +50,10 @@ let predicats: PredicatsDeSeance = new Map();
 /** « Abgeben » d'une fiche corrigée : le vrai juge et range dans `useProgression`. */
 const rendreLaFiche = vi.fn(async () => true);
 
+/** Ce qui défait « sans rien autour », et la déclaration elle-même (U3-D1). */
+const avecToutAutour = vi.fn();
+const sansRienAutour = vi.fn(() => avecToutAutour);
+
 function Cours(props: { servi: CoursServi }) {
   const saisies = useSaisies(ALICE, COURS, 0);
   const contexte = useMemo(
@@ -58,6 +62,7 @@ function Cours(props: { servi: CoursServi }) {
       useEtatDOnglet: etatDOngletSur(memoire, predicats),
       saisies,
       rendreLaFiche,
+      sansRienAutour,
     }),
     [saisies, props.servi],
   );
@@ -112,6 +117,8 @@ function champ(nom: string): HTMLInputElement {
 
 beforeEach(async () => {
   rendreLaFiche.mockReset().mockResolvedValue(true);
+  avecToutAutour.mockClear();
+  sansRienAutour.mockClear();
   page.base = await ouvrirBaseDeTest();
 });
 
@@ -241,7 +248,7 @@ it('abgeben_demande_confirmation_fige_la_fiche_et_la_rouvre_en_lecture_seule', a
   expect(screen.queryByRole('button', { name: t.feuilles_abgeben })).toBeNull();
 
   // Rouverte, elle se lit sans rien changer.
-  fireEvent.click(screen.getByRole('button', { name: t.feuilles_zurueck }));
+  quitterLaFiche();
   fireEvent.click(await screen.findByRole('button', { name: t.feuilles_ansehen }));
   expect(liste('Herz').value).toBe('Organ im Brustkorb');
   expect(liste('Herz').disabled).toBe(true);
@@ -289,7 +296,7 @@ it('weiter_ausfuellen_rouvre_la_premiere_etape_pas_finie', async () => {
   }
   await waitFor(() => expect(etape(1).getAttribute('aria-label')).toBe('Schritt 1 von 8, fertig'));
 
-  fireEvent.click(screen.getByRole('button', { name: t.feuilles_zurueck }));
+  quitterLaFiche();
   fireEvent.click(await screen.findByRole('button', { name: t.feuilles_weiter_ausfuellen }));
   expect(screen.getByText('Schritt 2 von 8')).toBeTruthy();
 });
@@ -340,7 +347,6 @@ async function ouvrirLaCorrigee(): Promise<void> {
 
 it('une_fiche_corrigee_neuve_se_remplit_sans_rien_montrer_de_sa_correction', async () => {
   await ouvrirLaCorrigee();
-  expect(document.querySelector('section')?.textContent).toContain(t.feuilles_nicht_abgegeben);
   for (let i = 0; i < 8; i += 1) {
     expect(screen.queryByRole('button', { name: t.pruefen })).toBeNull();
     expect(screen.queryByRole('button', { name: t.feuilles_zeigen })).toBeNull();
@@ -442,4 +448,72 @@ it('un_abgeben_qui_echoue_laisse_la_fiche_ouverte_et_le_dit', async () => {
   expect(document.querySelector('.resultats')).toBeNull();
   expect(screen.getByRole('button', { name: t.feuilles_abgeben })).toBeTruthy();
   expect(Object.keys((await saisies()).elements)).toHaveLength(13);
+});
+
+/** « ← », en haut d'une étape et du dernier écran, sous son nom (U3-D2). */
+function quitterLaFiche(): void {
+  fireEvent.click(screen.getByRole('button', { name: t.feuilles_verlassen }));
+}
+
+/** Les classes des blocs de l'écran d'une fiche ouverte, dans l'ordre de la page. */
+function blocs(): string[] {
+  return [...(document.querySelector('section')?.children ?? [])].map((bloc) => bloc.className);
+}
+
+it('une_fiche_a_remplir_n_a_rien_autour_de_sa_premiere_etape_a_son_dernier_ecran_relue_aussi', async () => {
+  await afficher();
+  expect(sansRienAutour).not.toHaveBeenCalled();
+
+  fireEvent.click(screen.getByRole('button', { name: t.feuilles_ausfuellen }));
+  expect(sansRienAutour).toHaveBeenCalledTimes(1);
+  fireEvent.change(liste('Herz'), { target: { value: 'Organ im Brustkorb' } });
+  await rangee('fb000001', 'Organ im Brustkorb');
+  fireEvent.click(screen.getByRole('button', { name: t.feuilles_ende }));
+  expect(document.querySelector('.done')).toBeTruthy();
+  expect(avecToutAutour).not.toHaveBeenCalled();
+
+  // Quitter rend la liste, avec tout autour, et la saisie est gardée.
+  quitterLaFiche();
+  expect(await screen.findByRole('button', { name: t.feuilles_weiter_ausfuellen })).toBeTruthy();
+  expect(avecToutAutour).toHaveBeenCalledTimes(1);
+  expect((await saisies()).elements.fb000001?.valeur).toBe('Organ im Brustkorb');
+
+  // Rendue, elle se relit par le même écran : sans rien autour non plus.
+  fireEvent.click(screen.getByRole('button', { name: t.feuilles_weiter_ausfuellen }));
+  fireEvent.click(screen.getByRole('button', { name: t.feuilles_ende }));
+  fireEvent.click(screen.getByRole('button', { name: t.feuilles_abgeben }));
+  fireEvent.click(screen.getByRole('button', { name: t.feuilles_abgeben_ja }));
+  await waitFor(async () => expect((await saisies()).rendue).toBe(true));
+  quitterLaFiche();
+  expect(sansRienAutour).toHaveBeenCalledTimes(2);
+  fireEvent.click(await screen.findByRole('button', { name: t.feuilles_ansehen }));
+  expect(liste('Herz').disabled).toBe(true);
+  expect(sansRienAutour).toHaveBeenCalledTimes(3);
+  expect(avecToutAutour).toHaveBeenCalledTimes(2);
+});
+
+it('le_haut_d_une_fiche_a_remplir_tient_en_une_ligne_et_la_barre_des_etapes_suit_la_tache', async () => {
+  await afficher();
+  fireEvent.click(screen.getByRole('button', { name: t.feuilles_ausfuellen }));
+
+  // Quitter, sous son nom, puis l'étape sur le nombre d'étapes : ni le titre ni son état.
+  const haut = document.querySelector('.haut-de-fiche') as HTMLElement;
+  expect([...haut.children].map((e) => e.tagName)).toEqual(['BUTTON', 'SPAN']);
+  expect(within(haut).getByRole('button').getAttribute('aria-label')).toBe(t.feuilles_verlassen);
+  expect(within(haut).getByRole('button').textContent).toBe('←');
+  expect([...document.querySelectorAll('.progressline')].map((e) => e.textContent)).toEqual([
+    'Schritt 1 von 8',
+  ]);
+  const ecran = document.querySelector('section')?.textContent ?? '';
+  expect(ecran).not.toContain(ficheAVenirDeTest().titre);
+  expect(ecran).not.toContain(t.feuilles_vor_der_korrektur);
+  expect(blocs()).toEqual(['controls haut-de-fiche', 'tache', 'etapes', 'controls pied']);
+
+  // Le dernier écran : la même ligne, le titre dans son cadre, la barre sous lui.
+  fireEvent.click(screen.getByRole('button', { name: t.feuilles_ende }));
+  expect(document.querySelector('.haut-de-fiche .progressline')?.textContent).toBe(t.feuilles_ende);
+  expect(blocs()).toEqual(['controls haut-de-fiche', 'done', 'etapes']);
+  expect(
+    within(document.querySelector('.done') as HTMLElement).getByRole('heading').textContent,
+  ).toBe(ficheAVenirDeTest().titre);
 });

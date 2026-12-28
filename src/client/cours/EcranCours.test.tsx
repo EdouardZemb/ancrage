@@ -1440,6 +1440,31 @@ describe('sans rien autour', () => {
     vi.unstubAllGlobals();
   });
 
+  it('une_fiche_ouverte_sur_ses_etapes_n_a_rien_autour_et_tout_revient_quand_on_la_quitte', async () => {
+    // Une fiche déjà rendue : elle se déroule, sans passer par son premier remplissage.
+    await ajouterEvenement(page.base as BaseLocale, ALICE, ficheOuverteDeTest());
+    history.replaceState(null, '', `/cours/${ID}/feuilles`);
+    afficher('feuilles');
+    const recommencer = await screen.findByRole('button', { name: t.feuilles_neu_beginnen });
+    expect(document.querySelector('header.top')).not.toBeNull();
+
+    fireEvent.click(recommencer);
+
+    await waitFor(() => expect(screen.queryByRole('tablist')).toBeNull());
+    expect(document.querySelector('header.top')).toBeNull();
+    expect(document.body.className).toBe('dans-un-cours sans-rien-autour');
+    expect(screen.getByRole('tabpanel').getAttribute('aria-label')).toBe(t.onglet_feuilles);
+    expect(screen.getByText('Schritt 1 von 8')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: t.feuilles_verlassen }));
+
+    await waitFor(() => expect(screen.getByRole('tablist')).toBeTruthy());
+    expect(document.querySelector('header.top')).not.toBeNull();
+    expect(screen.getByRole('tab', { selected: true }).id).toBe('onglet-feuilles');
+    expect(document.body.className).toBe('dans-un-cours');
+    expect(screen.getByRole('button', { name: t.feuilles_neu_beginnen })).toBeTruthy();
+  });
+
   it('sous_un_encart_pas_lu_le_champ_d_une_question_a_taper_prend_le_focus', async () => {
     vi.spyOn(Math, 'random').mockImplementation(hasardDeterministe(1));
     // Un compte d'avant la dernière nouveauté : l'encart est ouvert, et l'examen ne le rend pas.

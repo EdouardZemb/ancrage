@@ -115,6 +115,11 @@ export interface ContexteCours {
    */
   oublierEtatDOnglet(cle: string): void;
   /**
+   * L'état gardé sous `cle`, ou sous une de ses sous-clés, est une séance en cours (`enCours` de
+   * `useEtatDOnglet`) : l'oublier perdrait quelque chose (U3-D7).
+   */
+  seanceSousCle(cle: string): boolean;
+  /**
    * L'encart des nouveautés est ouvert, sous la barre d'onglets (U2-D3). Tant qu'il l'est, un champ
    * à taper (une carte, un exercice, l'examen, la recherche) ne prend pas le focus en apparaissant,
    * à l'arrivée comme à la question suivante, et le plan ne défile pas jusqu'à l'étape en cours. Un
@@ -183,6 +188,17 @@ export function seanceDansLaMemoire(
     trouvee = seance;
   }
   return trouvee;
+}
+
+/** Le `seanceSousCle` d'une mémoire : la séance de la clé et de ses sous-clés (`cle/…`), seules. */
+export function seanceSousCleSur(
+  memoire: Map<string, unknown>,
+  predicats: PredicatsDeSeance,
+): ContexteCours['seanceSousCle'] {
+  return (cle) => {
+    const siens = [...predicats].filter(([autre]) => autre === cle || autre.startsWith(`${cle}/`));
+    return seanceDansLaMemoire(memoire, new Map(siens)) !== null;
+  };
 }
 
 export const ContexteDuCours = createContext<ContexteCours | undefined>(undefined);

@@ -294,6 +294,8 @@ function boutonsPleins(page: Page): Locator {
  * d'ouverture : c'est la zone du bouton, étirée sur la ligne, qui doit recevoir le geste (U2-D4).
  */
 async function toucherLaLigne(page: Page, cible: Locator): Promise<void> {
+  // L'écran qui vient de changer n'écoute pas d'abord le doigt : quelqu'un lit la liste avant.
+  await expect(page.locator('body')).not.toHaveAttribute('data-cours-sourd', '');
   await cible.scrollIntoViewIfNeeded();
   const boite = await cible.boundingBox();
   if (boite === null) throw new Error('la ligne à toucher n’a pas de boîte');

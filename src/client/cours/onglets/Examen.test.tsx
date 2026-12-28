@@ -1600,6 +1600,27 @@ describe('Examen', () => {
       expect(note()).not.toBe('');
     });
 
+    it('la_question_qui_parait_n_ecoute_pas_d_abord_le_doigt', () => {
+      const contexte = contexteDe();
+      const attendue = composee(contexte);
+      const rang = attendue.questions.findIndex((question) => question.options !== undefined);
+      rendreDansUnCoursVivant(<Examen />, contexte);
+      demarrer();
+      for (let i = 0; i < rang; i++) sauter();
+      // Une réponse, un retour, un saut : le second de deux touchers ne répond pas à la question
+      // d'après (U3-D12).
+      const gestes = [
+        () => repondre(attendue.questions[rang], 'juste'),
+        () => cliquer(t.examen_zurueck),
+        sauter,
+      ];
+      for (const geste of gestes) {
+        delete document.body.dataset.coursSourd;
+        geste();
+        expect(document.body.dataset.coursSourd).toBe('');
+      }
+    });
+
     it('toucher_une_ligne_rend_sa_question_et_sa_reponse', () => {
       const contexte = contexteDe();
       const attendue = composee(contexte);

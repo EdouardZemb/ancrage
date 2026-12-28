@@ -67,11 +67,11 @@ rien ne change, sauf la dernière révision (D9), qui ne lit que la date, et une
   l'arrivée : peu à peu si l'étape en cours les donne, sinon au but qui rattrape aussi. Revoit M13-D3 et
   M20-D6.
 
-**Cinq écarts à l'issue.** Quatre ont l'accord d'Edouard du 28/12/2026 : le nombre exact ne vaut que pour
-demain (D11) ; un cours `par-chapitre` garde l'ordre des échéances pour toute sa portion (D6) ; deux
-appareils ne donnent la même journée qu'à réglages égaux, qui se gardent par appareil (D11) ; la dernière
-révision ciblée joue aussi sans planning (D9). Le cinquième attend le sien : le « Lernplan » dit juste
-aussi dans un cours qui a un planning sans date d'examen (D11).
+**Cinq écarts à l'issue**, avec l'accord d'Edouard du 28/12/2026 : le nombre exact ne vaut que pour demain
+(D11) ; un cours `par-chapitre` garde l'ordre des échéances pour toute sa portion (D6) ; deux appareils ne
+donnent la même journée qu'à réglages égaux, qui se gardent par appareil (D11) ; la dernière révision
+ciblée joue aussi sans planning (D9) ; le « Lernplan » dit juste aussi dans un cours qui a un planning sans
+date d'examen (D11).
 
 ## Ce qui a été mesuré
 

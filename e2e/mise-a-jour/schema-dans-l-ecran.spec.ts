@@ -1,7 +1,7 @@
 /*
  * Une question de schéma tient dans l'écran (lot U2, U2-D18), de bout en bout, sous un doigt, à
- * 360 × 640 en allemand puis à 320 × 568 en français, la langue la plus longue : en « Benennen », les noms sont sur deux colonnes et le dessin
- * rétrécit, jamais sous les trois quarts de sa taille ; la question et ses noms se lisent avant
+ * 360 × 640 en allemand, puis à 320 × 568 en allemand et en français : en « Benennen », les noms
+ * sont sur deux colonnes et le dessin rétrécit, jamais sous les trois quarts de sa taille ; la question et ses noms se lisent avant
  * tout toucher, à l'arrivée dans l'onglet, à la question suivante et dans la séance ; le verdict se
  * lit au-dessus de la barre. En « Zeigen », le dessin de la variante tient à l'arrivée et garde sa
  * taille ; celui de la vue d'étude aussi. Après un verdict que la page a suivi, la question

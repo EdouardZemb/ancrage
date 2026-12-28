@@ -1,7 +1,8 @@
 /*
  * Ce qui se touche fait 44 px de haut (lot U2, U2-D19), de bout en bout, à 360 × 640 en allemand,
- * sous un doigt puis sans écran tactile, puis à 320 × 568 en français, sous un doigt. Le serveur sert le cours d'exemple et son voisin inventé : le retour aux
- * cours ne paraît qu'à qui en a plusieurs.
+ * sous un doigt puis sans écran tactile, puis à 320 × 568 en allemand et en français, sous un
+ * doigt. Le serveur sert le cours d'exemple et son voisin inventé : le retour aux cours ne paraît
+ * qu'à qui en a plusieurs.
  *
  * Le parcours lit la boîte de chaque cible, pas son style : un onglet, une liste déroulante, le
  * libellé d'une case ou d'un bouton radio, un bouton plein, une brique à choisir, le lien qui
@@ -85,14 +86,15 @@ test.afterEach(async () => {
 });
 
 /**
- * Sous un doigt puis sans écran tactile, à 360 px en allemand ; puis sous un doigt, à 320 px en
- * français, la langue la plus longue.
+ * Sous un doigt puis sans écran tactile, à 360 px en allemand ; puis sous un doigt, à 320 px, en
+ * allemand et en français.
  */
-const [A_360, A_320] = ECRANS_DE_MESURE;
+const [A_360, A_320_DE, A_320_FR] = ECRANS_DE_MESURE;
 const CAS = [
   { ecran: A_360, tactile: true },
   { ecran: A_360, tactile: false },
-  { ecran: A_320, tactile: true },
+  { ecran: A_320_DE, tactile: true },
+  { ecran: A_320_FR, tactile: true },
 ];
 
 for (const { ecran, tactile } of CAS) {
@@ -208,7 +210,7 @@ for (const { ecran, tactile } of CAS) {
         await hautes(bouton(t.heute_arreter), 'lien d’arrêt de la séance');
       });
 
-      await test.step('les listes et la case des cartes, sur deux lignes à 360 px', async () => {
+      await test.step('les listes et la case des cartes, chacune sur sa ligne', async () => {
         await ouvrirOnglet(page, 'cartes');
         const [chapitre, sens] = await hautes(cours.locator('.controls select'), 'liste', 2);
         const [saisie] = await hautes(cours.locator('label.inline'), 'case des cartes');
@@ -219,8 +221,8 @@ for (const { ecran, tactile } of CAS) {
           chapitre.y + chapitre.hauteur,
         );
         if (ecran.largeur < 360) {
-          // À 320 px, en français, la case ne tient plus après la liste du sens : elle passe sur
-          // une troisième ligne, entière, sans rien recouvrir.
+          // À 320 px, dans les deux langues, la case ne tient plus après la liste du sens : elle
+          // passe sur une troisième ligne, entière, sans rien recouvrir.
           expect(saisie.y, 'la case sous le sens').toBeGreaterThanOrEqual(sens.y + sens.hauteur);
           expect(saisie.x + saisie.largeur, 'la case dans l’écran').toBeLessThanOrEqual(
             ecran.largeur,

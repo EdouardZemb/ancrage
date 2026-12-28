@@ -70,12 +70,14 @@ export function exempleEnFrancais(
 }
 
 /**
- * Les deux écrans d'une mesure de mise en page (lot U2, critère « Partout » de son issue) : une
- * mesure faite à 360 px, en allemand, se refait à 320 px dans la langue la plus longue, le
- * français, celle du téléphone et celle du cours.
+ * Les écrans d'une mesure de mise en page (lot U2, critère « Partout » de son issue) : une mesure
+ * faite à 360 px, en allemand, se refait à 320 px dans la langue la plus longue. Aucune des deux
+ * ne l'est partout (le français l'est le plus souvent, l'allemand dans l'onglet des cartes) : à
+ * 320 px, la mesure se fait dans les deux, celle du téléphone étant celle du cours.
  */
 export const ECRANS_DE_MESURE = [
   { nom: '360_640_de', largeur: 360, hauteur: 640, langue: 'de' },
+  { nom: '320_568_de', largeur: 320, hauteur: 568, langue: 'de' },
   { nom: '320_568_fr', largeur: 320, hauteur: 568, langue: 'fr' },
 ] as const;
 

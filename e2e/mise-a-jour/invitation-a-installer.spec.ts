@@ -1,9 +1,9 @@
 /*
  * L'invitation à poser l'application sur l'écran d'accueil (lot U2, U2-D29 et U2-D30), de bout en
- * bout, à 360 × 640 en allemand, puis à 320 × 568 en français, la langue la plus longue (celle du
- * téléphone, que suit l'invitation, et celle du cours) : à la fin d'une séance faite dans la page, sur le cours d'exemple, la ligne
- * paraît tout en bas ; refermée, l'appareil s'en souvient, même après la déconnexion. Là où le
- * navigateur offre l'installation, un bouton la lance.
+ * bout, à 360 × 640 en allemand, puis à 320 × 568 en allemand et en français (la langue du
+ * téléphone, que suit l'invitation, est aussi celle du cours) : à la fin d'une séance faite dans la
+ * page, sur le cours d'exemple, la ligne paraît tout en bas ; refermée, l'appareil s'en souvient,
+ * même après la déconnexion. Là où le navigateur offre l'installation, un bouton la lance.
  *
  * Il tourne avec les tests des deux versions (`pnpm e2e:mise-a-jour`) : il lui faut un compte neuf
  * sur une base à lui (`compteNeufSurHeute`).

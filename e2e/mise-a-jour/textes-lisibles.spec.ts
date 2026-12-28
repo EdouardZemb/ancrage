@@ -1,7 +1,7 @@
 /*
  * La taille des textes d'un cours (lot U2, U2-D22), de bout en bout, sur le cours d'exemple, à
- * 360 × 640 en allemand, puis à 320 × 568 en français, la langue la plus longue. Un compteur fait 14 px au moins : celui d'une séance, d'une série, la ligne de l'examen
- * à venir, et dans l'aperçu les nombres d'un chapitre, d'une ligne d'exercice et de l'en-tête d'un
+ * 360 × 640 en allemand, puis à 320 × 568 en allemand et en français. Un compteur fait 14 px au
+ * moins : celui d'une séance, d'une série, la ligne de l'examen à venir, et dans l'aperçu les nombres d'un chapitre, d'une ligne d'exercice et de l'en-tête d'un
  * groupe. Aucun texte visible ne fait moins de 12 px. C'est la taille que le navigateur a calculée
  * qui se lit.
  *

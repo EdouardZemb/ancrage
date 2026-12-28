@@ -19,6 +19,8 @@ import { compteNeufSurHeute } from './compte-neuf.js';
 
 /** L'écran de la mesure : celui du critère, plus étroit et plus bas que le Pixel 7. */
 const ECRAN = { width: 360, height: 740 };
+/** Un écran plus étroit, où la largeur se mesure de nouveau. */
+const PLUS_ETROIT = { width: 320, height: 568 };
 const ECRANS_AU_PLUS = 4;
 
 const CHAPITRES = 50;
@@ -139,17 +141,12 @@ test('l_apercu_d_un_grand_cours_tient_en_quatre_ecrans', async ({ page }) => {
   const entetes = courant.locator('.groupe .entete');
   const ouverts = courant.locator('.groupe .entete[aria-expanded="true"]');
   const hauteur = () => page.evaluate(() => document.documentElement.scrollHeight);
-
-  await test.step('2. l’aperçu range les cinquante chapitres par étape, une seule ouverte', async () => {
-    await ouvrirOnglet(page, 'apercu');
-    await expect(entetes).toHaveCount(ETAPES);
-    // Le compte est neuf : l'étape en cours est la première, seule ouverte, avec ses trois
-    // chapitres ; aucune autre ligne de chapitre n'est rendue.
-    await expect(ouverts).toHaveCount(1);
-    await expect(ouverts.locator('.title')).toHaveText(PREMIERE_ETAPE);
-    await expect(courant.locator('.groupe .chap')).toHaveCount(3);
+  /**
+   * Rien ne dépasse de l'écran, et un en-tête reste une zone à toucher : 44 px de haut au moins,
+   * sur toute la largeur. Rend les boîtes des en-têtes, et le pas d'un groupe replié au suivant.
+   */
+  const entetesAToucher = async () => {
     await sansDefilementHorizontal(page);
-    // Un en-tête replié reste une zone à toucher : 44 px de haut au moins, sur toute la largeur.
     const boites = await entetes.evaluateAll((boutons) =>
       boutons.map((bouton) => {
         const { width, height, top } = bouton.getBoundingClientRect();
@@ -161,10 +158,23 @@ test('l_apercu_d_un_grand_cours_tient_en_quatre_ecrans', async ({ page }) => {
         return { width, height, largeur, pas };
       }),
     );
+    expect(boites).toHaveLength(ETAPES);
     for (const { width, height, largeur } of boites) {
       expect(height, 'la hauteur d’un en-tête').toBeGreaterThanOrEqual(44);
       expect(width, 'la largeur d’un en-tête').toBe(largeur);
     }
+    return boites;
+  };
+
+  await test.step('2. l’aperçu range les cinquante chapitres par étape, une seule ouverte', async () => {
+    await ouvrirOnglet(page, 'apercu');
+    await expect(entetes).toHaveCount(ETAPES);
+    // Le compte est neuf : l'étape en cours est la première, seule ouverte, avec ses trois
+    // chapitres ; aucune autre ligne de chapitre n'est rendue.
+    await expect(ouverts).toHaveCount(1);
+    await expect(ouverts.locator('.title')).toHaveText(PREMIERE_ETAPE);
+    await expect(courant.locator('.groupe .chap')).toHaveCount(3);
+    const boites = await entetesAToucher();
     // Deux groupes d'une section se suivent sans écart : un en-tête replié, son trait, le suivant.
     const suivis = boites.filter((boite) => boite.pas !== undefined);
     expect(suivis.length, 'des groupes repliés qui se suivent').toBeGreaterThanOrEqual(ETAPES - 4);
@@ -195,5 +205,11 @@ test('l_apercu_d_un_grand_cours_tient_en_quatre_ecrans', async ({ page }) => {
     test.info().annotations.push({ type: 'hauteur dépliée', description: `${deplie} px` });
     expect(deplie, 'la hauteur de l’aperçu déplié').toBeGreaterThan(ECRANS_AU_PLUS * ECRAN.height);
     await sansDefilementHorizontal(page);
+  });
+
+  await test.step('5. à 320 px de large, rien ne dépasse et un en-tête se touche encore', async () => {
+    // Les « quatre écrans » sont ceux de l'écran du critère ; la largeur, elle, se refait plus étroit.
+    await page.setViewportSize(PLUS_ETROIT);
+    await entetesAToucher();
   });
 });

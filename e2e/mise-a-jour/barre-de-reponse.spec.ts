@@ -32,6 +32,9 @@ const ECRANS = [
   { width: 320, height: 568 },
 ] as const;
 
+/** La hauteur que prend un clavier ouvert, sur un petit téléphone. */
+const CLAVIER = 300;
+
 /** Le deuxième chapitre de l'exemple, hors de la première étape : la séance n'en tire rien. */
 const DEUXIEME_CHAPITRE = '7dty0tg7';
 const CARTES_DU_CHAPITRE = 8;
@@ -354,18 +357,26 @@ test.describe('sous un doigt', () => {
       expect(await sousLeDoigt()).toBe('BUTTON.small-btn');
     });
 
-    /** L'écran réduit à ce que laisse un clavier ouvert, le focus rendu au champ. */
+    /**
+     * L'écran réduit à ce que laisse un clavier ouvert (300 px de moins), le focus rendu au champ :
+     * sur chacun des deux écrans, le plus étroit en dernier.
+     */
     const clavierOuvertSur = async (nomDuChamp: string) => {
       const saisie = page.getByLabel(nomDuChamp);
-      await page.setViewportSize({ width: ECRANS[0].width, height: 340 });
-      await saisie.evaluate((element: HTMLElement) => {
-        element.blur();
-        element.focus();
-      });
-      const { haut } = await barreDeReponseAuBas(page, [t.pruefen]);
-      const boite = await saisie.boundingBox();
-      expect(boite?.y ?? -1, 'haut du champ').toBeGreaterThanOrEqual(0);
-      expect((boite?.y ?? 0) + (boite?.height ?? 0), 'bas du champ').toBeLessThanOrEqual(haut);
+      for (const ecran of ECRANS) {
+        await page.setViewportSize({ width: ecran.width, height: ecran.height - CLAVIER });
+        await saisie.evaluate((element: HTMLElement) => {
+          element.blur();
+          element.focus();
+        });
+        const { haut } = await barreDeReponseAuBas(page, [t.pruefen]);
+        const boite = await saisie.boundingBox();
+        const ou = `à ${ecran.width} px`;
+        expect(boite?.y ?? -1, `haut du champ, ${ou}`).toBeGreaterThanOrEqual(0);
+        expect((boite?.y ?? 0) + (boite?.height ?? 0), `bas du champ, ${ou}`).toBeLessThanOrEqual(
+          haut,
+        );
+      }
       await page.setViewportSize(ECRANS[0]);
     };
 

@@ -1,9 +1,9 @@
 /*
  * Le numéro d'un repère de schéma se lit (lot U2, U2-D23), de bout en bout, à 360 × 640 en
- * allemand, puis à 320 × 568 en français. Il se
- * compte en unités de son dessin : c'est à l'échelle où le navigateur a rendu le dessin qu'il se
- * mesure. Sur le cours d'exemple, il fait 12 px au moins dans une question, où le dessin est le
- * plus étroit, et dans la vue d'étude. Sur une variante écrite par le test, à douze points, l'encre
+ * allemand, puis à 320 × 568 en allemand et en français. Il se compte en unités de son dessin :
+ * c'est à l'échelle où le navigateur a rendu le dessin qu'il se mesure. Sur le cours d'exemple, il
+ * fait 12 px au moins dans la vue d'étude, et dans une question à 360 px, où le dessin est le plus
+ * étroit ; à 320 px, dans une question, il fait 10,4 px, l'écart déclaré avec U2-D23. Sur une variante écrite par le test, à douze points, l'encre
  * d'un numéro à deux chiffres tient en dedans du trait de son repère, jusqu'à son coin.
  *
  * Il tourne avec les tests des deux versions (`pnpm e2e:mise-a-jour`), sur son compte et sa base :
@@ -21,8 +21,10 @@ import { pourChaqueEcran } from './compte-neuf.js';
 
 const NUMERO = 12;
 /**
- * Dans une question, à 320 px de large : le dessin est plus étroit, et son numéro avec lui. C'est
- * l'écart accepté de U2-D23 (10,4 px par le calcul) ; le repère demandé s'y reconnaît à sa couleur.
+ * Dans une question, à 320 px de large : tout dessin est plus étroit (238 px pour 320 unités), et
+ * son numéro avec lui, quelle que soit la langue. C'est un des cas de l'écart déclaré avec U2-D23
+ * (`ancrage#301` : « sur un écran plus étroit que 360 px », 10,4 px par le calcul, que ce parcours
+ * mesure) ; le repère demandé s'y reconnaît à sa couleur.
  */
 const NUMERO_A_320 = 10.4;
 const POINTS = 12;
@@ -107,7 +109,7 @@ async function reperes(page: Page, selecteur: string): Promise<Repere[]> {
 pourChaqueEcran((compteNeuf, ecran) => {
   const t = TEXTES_COURS[ecran.langue];
 
-  test('le_numero_d_un_repere_fait_12_px_dans_une_question_et_dans_la_vue_d_etude', async ({
+  test('le_numero_d_un_repere_garde_sa_taille_dans_une_question_et_dans_la_vue_d_etude', async ({
     page,
   }) => {
     await compteNeuf(page);
@@ -124,7 +126,7 @@ pourChaqueEcran((compteNeuf, ecran) => {
       await test.step(`en « ${mode} »`, async () => {
         await exercice.selectOption(mode);
         const lus = await reperes(page, dessin);
-        // La vue d'étude garde ses 12 px aux deux largeurs.
+        // La vue d'étude garde ses 12 px aux deux largeurs ; une question, à 360 px seulement.
         const plancher = mode === 'lernen' || ecran.largeur >= 360 ? NUMERO : NUMERO_A_320;
         expect(lus).toHaveLength(5);
         for (const { numero, police, diametre, coin, dedans } of lus) {

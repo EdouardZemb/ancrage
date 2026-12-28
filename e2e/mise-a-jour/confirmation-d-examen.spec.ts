@@ -1,6 +1,6 @@
 /*
  * La confirmation d'un examen compte ce qui manque (lot U2, U2-D25), de bout en bout, à 360 × 640
- * en allemand, puis à 320 × 568 en français, la langue la plus longue.
+ * en allemand, puis à 320 × 568 en allemand et en français.
  *
  * « Abgeben », pressé après une question sautée, dit combien de questions restent sans réponse, et
  * qu'elles comptent comme fausses. La phrase est plus longue que l'ancienne : elle passe à la ligne

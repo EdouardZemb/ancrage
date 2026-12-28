@@ -1,7 +1,8 @@
 /*
  * Le bord de la barre d'onglets (lot U2, U2-D24), de bout en bout, sur le cours d'exemple, à
- * 360 × 640 en allemand, puis à 320 × 568 en français, la langue la plus longue. Tant que des onglets restent hors de vue d'un côté, la barre s'y estompe sur 24 px :
- * c'est le masque que le navigateur a calculé qui se lit, pas l'état écrit sur la barre. L'onglet
+ * 360 × 640 en allemand, puis à 320 × 568 en allemand et en français. Tant que des onglets restent
+ * hors de vue d'un côté, la barre s'y estompe sur 24 px : c'est le masque que le navigateur a
+ * calculé qui se lit, pas l'état écrit sur la barre. L'onglet
  * choisi, ouvert par son adresse ou par un toucher, n'entre pas dans un bord estompé, et y revient
  * quand l'écran change de largeur. Pendant qu'un onglet a le focus du clavier, la barre n'a plus de
  * masque, et cet onglet est entier dans la barre.
@@ -78,11 +79,14 @@ async function barreAuBord(page: Page, bord: Bord, nom: string): Promise<Barre> 
         if (lue.masque !== MASQUES[bord]) return `le masque est ${lue.masque}`;
         const depuis = lue.gauche + (bord.includes('debut') ? BORD_ESTOMPE : 0);
         const jusque = lue.droite - (bord.includes('fin') ? BORD_ESTOMPE : 0);
-        // Au demi-pixel près : la barre défile par pixels entiers, et la largeur d'un onglet porte
-        // une fraction, qui dépend de la langue (0,03 px de trop à 320 px, en français).
-        if (lue.choisi.gauche < depuis - DEMI_PIXEL)
+        // Un bord estompé se tient au pixel. Un bord net, au demi-pixel près : la barre défile par
+        // pixels entiers, et la largeur d'un onglet porte une fraction, qui dépend de la langue
+        // (le dernier onglet dépasse de 0,03 px à 320 px, en français, la barre en fin de course).
+        const margeAuDebut = bord.includes('debut') ? 0 : DEMI_PIXEL;
+        const margeALaFin = bord.includes('fin') ? 0 : DEMI_PIXEL;
+        if (lue.choisi.gauche < depuis - margeAuDebut)
           return `son début est à ${lue.choisi.gauche}, sous ${depuis}`;
-        if (lue.choisi.droite > jusque + DEMI_PIXEL)
+        if (lue.choisi.droite > jusque + margeALaFin)
           return `sa fin est à ${lue.choisi.droite}, après ${jusque}`;
         return 'hors des bords';
       },

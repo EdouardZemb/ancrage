@@ -96,6 +96,15 @@ it('un_palier_incompris_vaut_pas_de_planning', () => {
   ]) {
     expect(avec(change), JSON.stringify(change)).toBeUndefined();
   }
+  // Un seul examen mal écrit suffit.
+  const deux = lirePlanning({
+    ...unPlanning(),
+    paliers: [
+      { id: 'cccccccc', titre: 'A', but: 'B', examen },
+      { id: 'dddddddd', titre: 'C', but: 'D', examen: { ...examen, semaine: undefined } },
+    ],
+  });
+  expect(deux).toBeUndefined();
   const date = (examen: object) =>
     lirePlanning({
       ...unPlanning({}, ETAPE_DATEE),

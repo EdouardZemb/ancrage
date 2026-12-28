@@ -53,10 +53,11 @@ export function controlerLesPaliers(
     else courant = place;
   });
 
+  // Stryker disable next-line MethodExpression: un planning qui mêle dates et semaines est déjà refusé.
   const relatif = etapes.some(({ semaine }) => semaine !== undefined);
   const aUnExamen = introuvable || modules.some(({ type }) => type === 'examen');
-  /** L'examen de palier d'avant : une date ou une semaine, qui se comparent entre elles. */
-  let avant: string | number | undefined;
+  /** L'examen de palier d'avant : une date, ou une semaine. `''` : aucun, il est avant tout. */
+  let avant: string | number = '';
   paliers.forEach(({ id, examen }, rang) => {
     const siennes = etapes.filter(({ palier }) => palier === id);
     if (siennes.length === 0) dire(`paliers[${rang}]`, "Aucune étape n'est dans ce palier.");
@@ -70,12 +71,13 @@ export function controlerLesPaliers(
     const cle = relatif ? 'semaine' : 'date';
     const jour = examen.semaine ?? examen.date;
     const derniere = siennes.at(-1);
-    const ouverture = derniere?.semaine ?? derniere?.seance;
+    const ouverture = derniere?.semaine ?? derniere?.seance ?? '';
+    // Stryker disable next-line ConditionalExpression: `schemas.ts` refuse un examen sans jour.
     if (jour === undefined) return;
-    if (ouverture !== undefined && jour < ouverture) {
+    if (jour < ouverture) {
       dire(`${lieu}.${cle}`, "L'examen précède la dernière étape de son palier.");
     }
-    if (avant !== undefined && jour <= avant) {
+    if (jour <= avant) {
       dire(`${lieu}.${cle}`, "L'examen vient après celui du palier d'avant.");
     }
     avant = jour;

@@ -114,6 +114,23 @@ it('un_examen_s_ouvre_au_plus_tot_avec_la_derniere_etape_de_son_palier', () => {
   ]);
 });
 
+it('deux_examens_qui_se_suivent_sont_acceptes', () => {
+  expect(analyserContenus(avecPaliers(examenDeux(4))).erreurs).toEqual([]);
+  const second = `${BUT_DEUX}      examen: { date: "2030-03-20", taille: 20, barre: 0.6 }\n`;
+  const deux = avecPaliers(...dates('2030-03-04'), [BUT_DEUX, second]);
+  expect(analyserContenus(deux).erreurs).toEqual([]);
+});
+
+it('un_palier_date_sans_etape_ne_donne_que_cette_erreur', () => {
+  const second = `${BUT_DEUX}      examen: { date: "2030-03-20", taille: 20, barre: 0.6 }\n`;
+  const deux = avecPaliers(
+    ...dates('2030-03-18'),
+    [BUT_DEUX, second],
+    [`palier: "${DEUX}"`, `palier: "${UN}"`],
+  );
+  expect(analyserContenus(deux).erreurs.map(({ lieu }) => lieu)).toEqual(['planning.paliers[1]']);
+});
+
 it('un_planning_date_a_des_examens_dates', () => {
   const fichiers = avecPaliers(
     ['semaine: 2\n        taille', 'date: "2030-03-10"\n        taille'],
@@ -136,8 +153,14 @@ it('un_identifiant_de_palier_ou_d_objectif_est_dans_ids_lock', () => {
     const retire = modifier(avecPaliers(), 'ids.lock', `${id}\n`, `${id} retiré\n`);
     expect(messages(retire)).toContain('retiré');
   }
-  const { erreurs } = analyserContenus(avecPaliers([`id: "${OBJECTIF}"`, 'id: "epas79zz"']));
-  expect(erreurs.some(({ message }) => message.includes('epas79zz'))).toBe(true);
+  // Un identifiant déjà pris est refusé, à l'un des deux endroits qui le portent.
+  const lieux = (avant: string) =>
+    analyserContenus(avecPaliers([`id: "${avant}"`, 'id: "epas79zz"']))
+      .erreurs.filter(({ message }) => message.includes('epas79zz'))
+      .map(({ lieu, message }) => `${lieu} ${message}`)
+      .join('\n');
+  expect(lieux(OBJECTIF)).toContain('planning.etapes[0].objectifs[0].id');
+  expect(lieux(UN)).toContain('planning.paliers[0].id');
 });
 
 const REFUS: [nom: string, change: [string, string][], lieu: string, message: RegExp][] = [
@@ -230,8 +253,11 @@ it('un_examen_de_palier_demande_un_module_examen', () => {
   const fichiers = avecPaliers();
   modifier(fichiers, COURS, '  - "examen.yaml"\n', '');
   fichiers.delete('essai/examen.yaml');
-  const lieux = analyserContenus(fichiers).erreurs.map(({ lieu }) => lieu);
-  expect(lieux).toContain('planning.paliers[0].examen');
+  expect(analyserContenus(fichiers).erreurs).toContainEqual({
+    fichier: COURS,
+    lieu: 'planning.paliers[0].examen',
+    message: "Le cours n'a pas de module « examen », dont il prend le tirage.",
+  });
 
   // Le module est cité mais son fichier manque : l'examen du cours peut être celui-là.
   const perdu = avecPaliers();

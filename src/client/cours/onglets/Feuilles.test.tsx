@@ -1301,6 +1301,12 @@ describe('Feuilles', () => {
     expect(classes()).toEqual(['ouvre', 'small-btn ouvre']);
     cleanup();
 
+    // La Unit 2 déjà répondue, sa correction est ouverte : le bouton plein passe aussi à la Unit 1.
+    const evenements = [VEILLE_JUSTE];
+    rendreDansLeCours(<Feuilles />, contexteDeTest({ cours, evenements }));
+    expect(classes()).toEqual(['ouvre', 'small-btn ouvre']);
+    cleanup();
+
     // Toutes rendues : aucun bouton plein, et chaque ligne s'ouvre encore.
     rendreDansLeCours(<Feuilles />, contexteDeTest({ cours, saisies: FICHES_RENDUES }));
     expect(classes()).toEqual(['ouvre', 'ouvre']);

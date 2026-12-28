@@ -728,8 +728,7 @@ feuilleter, le quiz et l'examen ne demandent que la définition.
 - Écrire d'un coup les questions d'une notion : un niveau ajouté plus tard, sous un niveau déjà réussi, se
   redemande. Une question ajoutée à une notion sue depuis longtemps avance son prochain rendez-vous.
 
-**Un cours monté ne reçoit `questions` qu'à partir de la version qui suit la première étiquette qui porte
-le calcul du niveau** : les schémas sont stricts, et l'image précédente la refuserait (invariant 8). Le
+**Un cours monté ne reçoit `questions` qu'à partir de la version qui suit la `v0.33.0`** : les schémas sont stricts, et l'image précédente la refuserait (invariant 8). Le
 cours d'exemple, qui est dans l'image, l'écrit.
 
 ### Dérogation de diffusion

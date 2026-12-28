@@ -3,7 +3,8 @@
  * compte à eux : le lien du propriétaire ne sert qu'une fois, et la suite principale consomme le
  * sien pour son parcours de compte. Une seule copie du bloc, que jscpd refuserait recopié. Avec
  * lui, ce que ces parcours partagent sur l'encart des nouveautés : le compte vieilli dans la base,
- * qui le fait paraître, et la mesure de sa place dans un cours.
+ * qui le fait paraître, et la mesure de sa place dans un cours ; et le cours d'exemple passé en
+ * français, pour les mesures dans la langue la plus longue.
  */
 import { cpSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -67,6 +68,20 @@ export async function compteNeufSurHeute(
     throw erreur;
   }
   return serveur;
+}
+
+/**
+ * Copie le cours d'exemple dans `dossier`, sa `langue` passée de `de` à `fr`, et rend le dossier.
+ * Le remplacement doit avoir lieu : sinon le test lirait un cours allemand.
+ */
+export function exempleEnFrancais(dossier: string): string {
+  cpSync(path.join(DOSSIER_DU_DEPOT, 'exemple-contenu'), dossier, { recursive: true });
+  const manifeste = path.join(dossier, 'kueche', 'cours.yaml');
+  const texte = readFileSync(manifeste, 'utf8');
+  const enFrancais = texte.replace(/^langue: "de"$/m, 'langue: "fr"');
+  if (enFrancais === texte) throw new Error('la langue du cours d’exemple n’a pas été trouvée');
+  writeFileSync(manifeste, enFrancais);
+  return dossier;
 }
 
 /**

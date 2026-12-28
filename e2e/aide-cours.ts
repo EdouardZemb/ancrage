@@ -223,6 +223,25 @@ export async function repondreALaTete(
 }
 
 /**
+ * Une réponse à la question du moment, puis la fin de la séance : arrêtée par son lien, ou finie
+ * d'elle-même si la réponse était la dernière de la série. Dans les deux cas, l'écran de fin est là.
+ * `t` : les textes du cours, dans sa langue.
+ */
+export async function finirUneSeance(
+  page: Page,
+  t: (typeof TEXTES_COURS)['de' | 'fr'] = de,
+): Promise<void> {
+  const cours = ongletCourant(page);
+  await expect(cours.locator('.card').first()).toBeVisible();
+  await repondreALaTete(page, t);
+  const arreter = cours.getByRole('button', { name: t.heute_arreter });
+  const fin = cours.locator('.done');
+  await expect(arreter.or(fin).first()).toBeVisible();
+  if (await arreter.isVisible()) await arreter.click();
+  await expect(fin).toBeVisible();
+}
+
+/**
  * Le premier passage d'une fiche corrigée (ancrage#241) : la fiche de `ligne`, dans la liste, se
  * remplit de « Weiss ich nicht » partout où `avant` n'a rien rempli, puis se rend. « Ergebnis »
  * s'ouvre. `avant` reçoit la main à la première étape.

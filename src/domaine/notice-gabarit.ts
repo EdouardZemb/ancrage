@@ -10,15 +10,20 @@
  * de déploiement, que l'instance ne règle pas.
  *
  * Le texte est versionné avec le code : `NOTICE_VERSION` est la date de fusion de la PR qui le
- * change (1e-D15). Collecter une donnée de plus, changer de tiers ou de pays, ou écrire une donnée
- * personnelle dans le journal de l'application oblige à modifier le gabarit ou les valeurs, et à
- * prévenir les personnes (ADR-0007 et ADR-0009, « Difficile à changer »).
+ * change (1e-D15), ou le jour qui suit la version d'avant quand celle-ci porte déjà cette date :
+ * une version ne recule jamais, et deux textes n'ont jamais la même. Collecter une donnée de plus,
+ * changer de tiers ou de pays, ou écrire une donnée personnelle dans le journal de l'application
+ * oblige à modifier le gabarit ou les valeurs, et à prévenir les personnes (ADR-0007 et ADR-0009,
+ * « Difficile à changer »).
  *
  * Le client et la CLI de contenu l'importent tous deux : il ne dépend jamais du client (S1-D7).
  */
 import { composerNotice, dateAffichee, type Notice, type ValeursDeNotice } from './notice.js';
 
-/** La version du gabarit : la date de fusion de la PR qui l'a changé, `AAAA-MM-JJ`. */
+/**
+ * La version du gabarit, `AAAA-MM-JJ` : la date de fusion de la PR qui l'a changé, ou le jour
+ * d'après si la version d'avant la porte déjà.
+ */
 export const NOTICE_VERSION = '2026-12-30';
 
 /** Les langues de la notice, celles de l'interface. */

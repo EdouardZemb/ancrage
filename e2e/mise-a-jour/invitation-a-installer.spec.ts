@@ -10,7 +10,7 @@
 import { expect, type Page } from '@playwright/test';
 import { TEXTES_COURS } from '../../src/client/cours/textes-cours.js';
 import { textes } from '../../src/client/textes.js';
-import { repondreALaTete } from '../aide-cours.js';
+import { finirUneSeance } from '../aide-cours.js';
 import { test } from '../aide-csp.js';
 import type { VersionServie } from './aide-versions.js';
 import { compteNeufSurHeute } from './compte-neuf.js';
@@ -28,21 +28,6 @@ test.afterEach(async () => {
   await serveur?.arreter();
   serveur = undefined;
 });
-
-/**
- * Une réponse à la question du moment, puis la fin de la séance : arrêtée par son lien, ou finie
- * d'elle-même si la réponse était la dernière de la série. Dans les deux cas, l'écran de fin est là.
- */
-async function finirUneSeance(page: Page): Promise<void> {
-  const cours = page.locator('#onglet-courant');
-  await expect(cours.locator('.card').first()).toBeVisible();
-  await repondreALaTete(page);
-  const arreter = cours.getByRole('button', { name: deCours.heute_arreter });
-  const fin = cours.locator('.done');
-  await expect(arreter.or(fin).first()).toBeVisible();
-  if (await arreter.isVisible()) await arreter.click();
-  await expect(fin).toBeVisible();
-}
 
 const cleDeLAppareil = (page: Page) => page.evaluate((cle) => localStorage.getItem(cle), CLE);
 

@@ -266,7 +266,7 @@ Plan maître : `.claude/plans/2026-12-27-lot-u2.md`
 
 ### Tâche 2 : la ligne qui ouvre, dans l'aperçu, les fiches et la recherche (U2-D4, U2-D5)
 
-- [ ] Avant le code : faire accepter l'écart d'une fiche faite, dont la ligne ouvre « Ergebnis ».
+- [x] Avant le code : faire accepter l'écart d'une fiche faite, dont la ligne ouvre « Ergebnis ».
 - [x] Tests d'abord : dans chaque liste, la ligne a un bouton d'ouverture à son nom d'aujourd'hui,
       qui ouvre ce qu'ouvrait le bouton plein ; une fiche aux saisies non lues reste éteinte ; une
       fiche corrigée ouvre ce que dit U2-D4 pour chaque état, et ses autres boutons sont discrets ;
@@ -283,7 +283,7 @@ Plan maître : `.claude/plans/2026-12-27-lot-u2.md`
       horizontal sur ces trois écrans ; dans l'onglet, au plus un bouton plein.
 - [x] Une ligne des nouveautés, dans les deux langues, dans la dernière entrée pas encore publiée.
 - [x] `lint`, `types`, `duplication`, `test`, `build`, `e2e`, `e2e:mise-a-jour`.
-- [ ] Relire le diff contre les deux premiers critères de la tranche A et contre U2-D4 et U2-D5, par
+- [x] Relire le diff contre les deux premiers critères de la tranche A et contre U2-D4 et U2-D5, par
       une autre session ; corriger ; la CI verte, puis la fusion.
 
 ### Tâche 3 : le plan, lisible à 360 px (U2-D4, U2-D5, U2-D8, U2-D9)
@@ -302,7 +302,7 @@ Plan maître : `.claude/plans/2026-12-27-lot-u2.md`
 - [x] Mesurer à l'atelier, sur un cours d'une vingtaine d'étapes : la largeur du texte, la hauteur de
       la page, et les titres, à 360 et à 320 px. Les chiffres vont dans la PR.
 - [x] `lint`, `types`, `duplication`, `test`, `build`, `e2e`, `e2e:mise-a-jour`.
-- [ ] Relire le diff contre le quatrième critère de la tranche A, le premier critère ajouté, et
+- [x] Relire le diff contre le quatrième critère de la tranche A, le premier critère ajouté, et
       U2-D8 et U2-D9, par une autre session ; corriger ; la CI verte, puis la fusion.
 
 ### Tâche 4 : l'aperçu par étape, et sa première tuile (U2-D5, U2-D6, U2-D7)
@@ -333,7 +333,7 @@ Plan maître : `.claude/plans/2026-12-27-lot-u2.md`
 - [x] Une ligne des nouveautés, dans les deux langues.
 - [x] `lint`, `types`, `duplication`, `test`, `mutation` du domaine touché, `build`, `e2e`,
       `e2e:mise-a-jour`.
-- [ ] Relire le diff contre le troisième et le cinquième critères de la tranche A et contre U2-D6 et
+- [x] Relire le diff contre le troisième et le cinquième critères de la tranche A et contre U2-D6 et
       U2-D7, par une autre session ; corriger ; la CI verte, puis la fusion.
 
 ### Tâche 5 : la séance, un bouton d'écoute discret et une ligne du jour sans mot seul (U2-D10, U2-D12)

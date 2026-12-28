@@ -66,7 +66,11 @@ function proposer(
   cartes: UniteDeCarte[],
   departs: string[],
   vues: Record<string, number>,
-  { exclues = [], place = 9 }: { exclues?: string[]; place?: number } = {},
+  {
+    exclues = [],
+    place = 9,
+    montrees = [],
+  }: { exclues?: string[]; place?: number; montrees?: string[] } = {},
 ): string[] {
   const unites = lesDeuxSens(cartes);
   return propositions(
@@ -75,6 +79,7 @@ function proposer(
     boites(vues),
     new Set(exclues),
     place,
+    montrees,
   ).map(({ notion, depuis }) => `${notion.id}<${depuis.id}`);
 }
 
@@ -130,6 +135,27 @@ it('puis_l_ordre_du_cours_et_trois_au_plus', () => {
   expect(proposer(cours, ['a'], { a: 4 }, { place: 2 })).toEqual(['b<a', 'c<a']);
   expect(proposer(cours, ['a'], { a: 4 }, { place: 0 })).toEqual([]);
   expect(proposer(cours, ['a'], { a: 4 }, { place: -1 })).toEqual([]);
+});
+
+it('les_notions_deja_montrees_gardent_leur_place_et_la_liste_se_complete', () => {
+  // Apprendre « x » rend prêtes « d » et « e », qui passeraient devant « b » et « a ».
+  const cours = [
+    carte('s'),
+    carte('x', ['s']),
+    carte('a', ['s', 'z']),
+    carte('b', ['s', 'z']),
+    carte('z'),
+    carte('d', ['s', 'x']),
+    carte('e', ['s', 'x']),
+  ];
+  const vues = { s: 4, x: 1 };
+  expect(proposer(cours, ['s'], vues)).toEqual(['d<s', 'e<s', 'a<s']);
+  expect(proposer(cours, ['s'], vues, { montrees: ['x', 'b', 'a'] })).toEqual([
+    'b<s',
+    'a<s',
+    'd<s',
+  ]);
+  expect(proposer(cours, ['s'], vues, { montrees: ['b'], exclues: ['b'] })[0]).toBe('d<s');
 });
 
 it('un_lien_mort_ou_vers_soi_ne_retient_pas_une_voisine', () => {

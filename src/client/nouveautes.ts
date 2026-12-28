@@ -221,7 +221,7 @@ export const NOUVEAUTES: readonly Nouveaute[] = [
         'Die Datenschutzseite beginnt mit ihrem Inhalt und führt mit einem Tippen zurück.',
         'Vor dem Abgeben einer Probeprüfung siehst du alle Fragen in einer Liste, beantwortet oder offen: Tippe eine an, um zu ihr zurückzukehren.',
         'Während einer Probeprüfung siehst du nur noch die Frage, ohne Reiter. Oben stehen in einer Zeile der Pfeil zum Verlassen, der Stand und, mit Zeitlimit, die Zeit. Verlässt du die Prüfung, läuft diese Zeit weiter, und «Prüfung fortsetzen» bringt dich zur selben Frage zurück.',
-        'In einem Kurs ohne Programm schlägt dir das Ende einer Runde neue Begriffe vor, die an einen Begriff anknüpfen, den du schon sicher kannst: Tippe einen an, um ihn gleich zu lernen.',
+        'In manchen Kursen ohne Lernplan schlägt dir das Ende einer Runde neue Begriffe vor, die an einen Begriff anknüpfen, den du schon sicher kannst: Tippe einen an, um ihn gleich zu lernen.',
       ],
       fr: [
         'Après un examen blanc, « Revoir les fautes en cartes » et « Nouvel examen » sont juste sous la note, et les fautes sont rangées par chapitre.',
@@ -235,7 +235,7 @@ export const NOUVEAUTES: readonly Nouveaute[] = [
         'La page de confidentialité commence par son sommaire, et ramène d’un toucher à l’écran d’avant.',
         'Avant de rendre un examen blanc, tu vois toutes ses questions dans une liste, répondues ou à faire : touche une ligne pour y revenir.',
         'Pendant un examen blanc, tu ne vois plus que la question, sans les onglets. En haut, sur une ligne : la flèche pour quitter, l’avancement et, avec une limite de temps, le temps qui reste. Si tu quittes l’examen, ce temps continue, et « Continuer l’examen » te ramène à la même question.',
-        'Dans un cours sans programme, la fin d’une séance te propose des notions nouvelles, liées à une notion que tu tiens déjà bien : touche l’une d’elles pour l’apprendre tout de suite.',
+        'Dans certains cours sans programme, la fin d’une séance te propose des notions nouvelles, liées à une notion que tu tiens déjà bien : touche l’une d’elles pour l’apprendre tout de suite.',
       ],
     },
   },

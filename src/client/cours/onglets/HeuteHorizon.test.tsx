@@ -50,9 +50,9 @@ const reponse = (unite: string, jour: string, juste = true): Evenement => {
   numero += 1;
   return reponseDeTest(numero, unite, juste, jour);
 };
-/** Une définition sue à chaque échéance de Leitner : elle est due le 4 septembre, et solide. */
-const solide = (unite: string) =>
-  ['2026-08-20', '2026-08-21', '2026-08-23', '2026-08-27'].map((jour) => reponse(unite, jour));
+/** Une définition sue à chaque échéance de Leitner, `avance` mois plus tôt : solide, et due en octobre. */
+const solide = (unite: string, avance = 0) =>
+  [20, 21, 23, 27].map((jour) => reponse(unite, `2026-0${8 - avance}-${jour}`));
 
 interface Options {
   cours?: CoursServi;
@@ -411,6 +411,59 @@ it('un_cours_a_planning_garde_son_ecran_de_fin', () => {
   cours.planning = { etapes: [{ titre: 'Woche 1', semaine: 1, modules: ['mc000002'] }] };
   poser({ cours });
   finirLaSerie();
+  expect(liste()).toBeNull();
+});
+
+it('apprendre_une_notion_n_en_chasse_aucune_de_la_liste_qui_se_complete', () => {
+  // « Leber » apprise, deux autres cartes deviennent prêtes : elles ne passent pas devant.
+  const { unites } = contexteDeTest({ cours: coursServiDeTest() }).cours;
+  const [d, e] = [...new Set(unites.map(({ carte }) => carte))].filter(
+    (id) => ![HERZ, LEBER, NIERE, MILZ, MAGEN].includes(id),
+  );
+  if (d === undefined || e === undefined) throw new Error('le cours est trop court');
+  const suivante = [HERZ, LEBER];
+  poser({
+    cours: coursALiens({
+      [LEBER]: [HERZ],
+      [NIERE]: [HERZ, MAGEN],
+      [MILZ]: [HERZ, MAGEN],
+      [d]: suivante,
+      [e]: suivante,
+    }),
+  });
+  finirLaSerie();
+  expect(proposees()).toEqual(['Leber', 'Niere', 'Milz']);
+  cliquer('Leber');
+  repondreJuste();
+  expect(proposees()).toHaveLength(3);
+  expect(proposees().slice(0, 2)).toEqual(['Niere', 'Milz']);
+  cliquer('Milz');
+  cliquer(t.horizon_retour);
+  expect(proposees().slice(0, 2)).toEqual(['Niere', 'Milz']);
+});
+
+it.each([
+  ['un_jour_de_portion', 22, 11, []],
+  ['une_petite_journee', 2, 1, [['heute/courte', '2026-10-17']]],
+] as const)('arretee_%s_la_seance_ne_propose_rien', (_, combien, sues, memoire) => {
+  // Toutes les dues sont solides, et « Leber » les emploie toutes : le premier sens direct su suffirait.
+  // Onze réponses en ont un : dix dues seulement sont des sens inverses. Cinq par jour au plus :
+  // l'habitude ne grossit pas la portion.
+  const { unites } = contexteDeTest({ cours: coursServiDeTest() }).cours;
+  const autres = unites.filter(({ carte }) => carte !== LEBER);
+  const dues = [
+    ...autres.filter(({ sens }) => sens === 'direct'),
+    ...autres.filter(({ sens }) => sens !== 'direct'),
+  ].slice(0, combien);
+  expect(dues).toHaveLength(combien);
+  poser({
+    cours: coursALiens({ [LEBER]: [...new Set(dues.map(({ carte }) => carte))] }),
+    evenements: dues.flatMap(({ id }, i) => solide(id, Math.floor(i / 5))),
+    memoire: new Map<string, unknown>(memoire),
+  });
+  for (let i = 0; i < sues; i++) repondreJuste();
+  cliquer(t.heute_arreter);
+  expect(titre(t.heute_arretee)).toBeTruthy();
   expect(liste()).toBeNull();
 });
 

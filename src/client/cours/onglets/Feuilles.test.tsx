@@ -1600,6 +1600,23 @@ describe('Feuilles', () => {
     expect(enAttente(BRADY)).toBe(true);
   });
 
+  it('la_vue_du_resultat_passe_devant_une_fiche_ouverte_et_garde_tout_autour', () => {
+    // L'écran montre la vue avant la fiche qui se remplit : ce qui retire le tour suit cet ordre.
+    const ouverte: [string, unknown] = [CLE_REMPLIR, { fiche: 'fe000001', rang: 0 }];
+    const seule = contexteDeTest({ cours: coursAvecDeuxFeuilles(), memoire: new Map([ouverte]) });
+    rendreDansLeCours(<Feuilles />, seule);
+    expect(document.querySelector('.haut-de-fiche')).toBeTruthy();
+    expect(seule.sansRienAutour).toHaveBeenCalledTimes(1);
+    cleanup();
+
+    const memoire = new Map<string, unknown>([ouverte, ['feuilles/ergebnis', UNIT_2.id]]);
+    const contexte = contexteDeTest({ cours: coursAvecDeuxFeuilles(), memoire });
+    rendreDansLeCours(<Feuilles />, contexte);
+    expect(document.querySelector('.resultats')).toBeTruthy();
+    expect(document.querySelector('.haut-de-fiche')).toBeNull();
+    expect(contexte.sansRienAutour).not.toHaveBeenCalled();
+  });
+
   it('la_vue_du_resultat_oublie_le_deroule_garde', () => {
     const { contexte, seance } = contexteAvecSeance();
     rendreDansUnCoursVivant(<Feuilles />, contexte);

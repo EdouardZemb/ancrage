@@ -21,12 +21,20 @@
  * qu'un lecteur d'écran lit. Un bilan clôt le déroulé, et nomme les étapes encore ouvertes.
  *
  * Le déroulé vit dans la mémoire des onglets, sans préférence stockée (F1-D10) : un changement
- * d'onglet le retrouve à la même tâche, mais « Zurück » ou un rechargement l'oublient, et la
- * reprise se lit alors dans le journal (« Weitermachen »). Ses éléments sont figés à son départ.
+ * d'onglet le retrouve à la même tâche. Le quitter, par « ← » ou par « retour », le garde de même
+ * tant qu'il lui reste une réponse à recevoir (U3-D7) : la liste revient, la ligne de sa fiche le
+ * dit (« angefangen ») et le rouvre à son étape, tâche entamée comprise, quel que soit l'état de la
+ * fiche. « Neu beginnen », « Fehler », la vue du résultat et une autre fiche l'oublient ; quitté
+ * depuis son bilan, ou tout répondu, il est oublié aussi. Un rechargement l'oublie, et la reprise
+ * se lit alors dans le journal (« Weitermachen »). Ses éléments sont figés à son départ.
  * Une fiche en cours est une séance (2a-D3) : une réponse donnée et une tâche qui reste, ou la
  * tâche entamée et pas finie (2b-D5, `useEtatDesElements`). Chaque tâche garde son état jusqu'à la
  * sortie de la fiche ; au bilan, la séance prend fin si rien n'attend « Prüfen ».
  * Une tâche d'un genre que cette version n'affiche pas est sautée (F1-D11).
+ *
+ * Sur ses étapes, de la première au dernier écran, une fiche qui se remplit ou se déroule n'a rien
+ * autour d'elle (U3-D1, U3-D6) : ni l'en-tête du cours, ni la barre d'onglets. Son haut tient en une
+ * ligne (`HautDeFiche`), et la barre des étapes suit la tâche.
  *
  * Un troisième écran, après la liste et le déroulé, montre le résultat d'une fiche entamée ou faite,
  * par « Ergebnis » (F3, ancrage-donnees#175). C'est une lecture du journal, qui se dérive à chaque rendu : une

@@ -218,6 +218,7 @@ export const NOUVEAUTES: readonly Nouveaute[] = [
         'Die Datenschutzseite beginnt mit ihrem Inhalt und führt mit einem Tippen zurück.',
         'Vor dem Abgeben einer Probeprüfung siehst du alle Fragen in einer Liste, beantwortet oder offen: Tippe eine an, um zu ihr zurückzukehren.',
         'Während einer Probeprüfung siehst du nur noch die Frage, ohne Reiter. Oben stehen in einer Zeile der Pfeil zum Verlassen, der Stand und, mit Zeitlimit, die Zeit. Verlässt du die Prüfung, läuft diese Zeit weiter, und «Prüfung fortsetzen» bringt dich zur selben Frage zurück.',
+        'Auch ein Arbeitsblatt füllt jetzt den Bildschirm, ohne Reiter: Die erste Frage steht gleich oben, die Schritte 1, 2, 3 … darunter. Verlässt du es mit dem Pfeil, bleiben deine Antworten erhalten, und seine Zeile in der Liste öffnet es wieder.',
       ],
       fr: [
         'Après un examen blanc, « Revoir les fautes en cartes » et « Nouvel examen » sont juste sous la note, et les fautes sont rangées par chapitre.',
@@ -228,6 +229,7 @@ export const NOUVEAUTES: readonly Nouveaute[] = [
         'La page de confidentialité commence par son sommaire, et ramène d’un toucher à l’écran d’avant.',
         'Avant de rendre un examen blanc, tu vois toutes ses questions dans une liste, répondues ou à faire : touche une ligne pour y revenir.',
         'Pendant un examen blanc, tu ne vois plus que la question, sans les onglets. En haut, sur une ligne : la flèche pour quitter, l’avancement et, avec une limite de temps, le temps qui reste. Si tu quittes l’examen, ce temps continue, et « Continuer l’examen » te ramène à la même question.',
+        'Une fiche prend elle aussi tout l’écran, sans les onglets : sa première question est tout en haut, les étapes 1, 2, 3… en dessous. Si tu la quittes par la flèche, tes réponses sont gardées, et sa ligne dans la liste la rouvre.',
       ],
     },
   },

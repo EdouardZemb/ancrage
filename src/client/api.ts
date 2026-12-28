@@ -448,6 +448,27 @@ export async function lireSon(
   }
 }
 
+/** Le modèle qui juge une réponse dite (`GET /api/voix`, ADR-0023). */
+export interface DescriptionDuModele {
+  /** En octets. */
+  taille: number;
+  /** Le SHA-256 du modèle, en hexadécimal. */
+  empreinte: string;
+  jetons: string;
+}
+
+/** La description du modèle ; `undefined` si le serveur n'en propose pas (la prod, pour l'instant). */
+export async function lireLaVoix(
+  recuperer: typeof fetch = fetch,
+): Promise<DescriptionDuModele | undefined> {
+  try {
+    return await appeler<DescriptionDuModele>('GET', '/api/voix', undefined, recuperer);
+  } catch (erreur) {
+    if (erreur instanceof ErreurApi && erreur.code === 'introuvable') return undefined;
+    throw erreur;
+  }
+}
+
 /** Une page du journal de la personne dans un cours (`GET /api/cours/:id/journal`). */
 export interface PageJournal {
   evenements: EvenementDuJournal[];

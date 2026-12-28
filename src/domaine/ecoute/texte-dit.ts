@@ -88,6 +88,10 @@ const ESZETT: readonly RegExp[] = [
   /(?<=stra|gliedma)ss(?=e)/giu,
 ];
 
+/** Un texte écrit à la suisse, ses « ß » revenus : « Gefäss » devient « Gefäß ». */
+export const avecEszett = (texte: string): string =>
+  ESZETT.reduce((dit, double) => dit.replace(double, 'ß'), texte);
+
 const echapper = (texte: string): string => texte.replace(/[.]/g, '\\.').replace(/ /g, '\\s?');
 
 function sansAbreviations(texte: string): string {
@@ -212,9 +216,8 @@ function indicible(texte: string): boolean {
 /** Un texte allemand, ses abréviations, ses signes et ses nombres mis en mots. */
 export function texteAllemand(texte: string): string {
   const sansGuillemets = texte.replace(/[«»„“”"]/g, '');
-  let dit = sansTiretsDAffixe(sansParentheses(sansAbreviations(sansGuillemets)));
-  for (const double of ESZETT) dit = dit.replace(double, 'ß');
-  dit = unitesDites(dit);
+  const enMots = sansTiretsDAffixe(sansParentheses(sansAbreviations(sansGuillemets)));
+  let dit = unitesDites(avecEszett(enMots));
   for (const [signe, mots] of SIGNES) dit = dit.replace(signe, mots);
   return ordinauxDits(dit.replace(/\s+/g, ' '));
 }

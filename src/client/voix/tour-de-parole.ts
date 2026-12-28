@@ -17,6 +17,8 @@ export const POUR_PARLER_S = 4.5;
 /** Un jugement qui tarde : à cette distance de la réponse, le son recule dans le silence. */
 const PRES_DE_LA_REPONSE_S = 1.2;
 const RECUL_S = 1.5;
+/** Un jugement qui n'arrive pas après ces reculs, une dizaine de secondes en tout, n'arrivera plus. */
+const RECULS_AU_PLUS = 6;
 /** Laissé avant la réponse, pour le bip du verdict. */
 export const POUR_LE_BIP_S = 0.5;
 
@@ -46,6 +48,8 @@ interface Tour {
   /** La position du son à l'ouverture du micro. */
   depuis: number;
   reponse?: Reponse;
+  /** Combien de fois le son a reculé pour attendre le jugement. */
+  reculs: number;
 }
 
 export function commencerLesTours(options: {
@@ -78,7 +82,7 @@ export function commencerLesTours(options: {
 
   /** Le jugement est là, ou n'a pas pu se faire : la réponse se donne. */
   const conclure = (celui: Tour, entendu: Entendu | undefined) => {
-    if (tour !== celui) return;
+    if (tour !== celui || celui.etape === 'fini') return;
     celui.etape = 'fini';
     if (entendu !== undefined) {
       entendus[entendu]++;
@@ -92,7 +96,7 @@ export function commencerLesTours(options: {
   };
 
   const ouvrir = (rang: number) => {
-    const celui: Tour = { rang, etape: 'bip', depuis: 0 };
+    const celui: Tour = { rang, etape: 'bip', depuis: 0, reculs: 0 };
     tour = celui;
     void options.donnerLaParole().then(() => {
       if (tour !== celui) return;
@@ -150,7 +154,8 @@ export function commencerLesTours(options: {
       } else if (tour.etape === 'parle' && position - tour.depuis >= POUR_PARLER_S) {
         if (tour.reponse) juger(tour, tour.reponse, attendu);
       } else if (tour.etape === 'juge' && position > repere.reponse - PRES_DE_LA_REPONSE_S) {
-        return position - RECUL_S;
+        if (tour.reculs++ < RECULS_AU_PLUS) return position - RECUL_S;
+        conclure(tour, undefined);
       }
       return undefined;
     },

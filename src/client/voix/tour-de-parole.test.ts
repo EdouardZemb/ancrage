@@ -142,6 +142,22 @@ it('un_jugement_qui_tarde_fait_reculer_le_son_sans_le_mettre_en_pause', async ()
   expect(s.ranger.mock.calls).toEqual([[0, true]]);
 });
 
+it('un_jugement_qui_n_arrive_pas_ne_retient_pas_la_seance', async () => {
+  const s = seance();
+  await s.parler();
+  const reculs = [];
+  for (let i = 0; i < 6; i++) reculs.push(await s.aller(12));
+  expect(reculs).toEqual(Array(6).fill(10.5));
+  expect(await s.aller(12)).toBeUndefined();
+  expect(s.position()).toBe(13 - POUR_LE_BIP_S);
+  // Arrivé quand même, bien après : il ne compte pas, et le son ne bouge plus.
+  await s.aller(14);
+  await s.rendre('juste');
+  expect(s.position()).toBe(14);
+  s.tours.finir();
+  expect(s.ranger).not.toHaveBeenCalled();
+});
+
 it('repeter_ou_passer_abandonne_l_enregistrement', async () => {
   const s = seance();
   await s.aller(5.1);

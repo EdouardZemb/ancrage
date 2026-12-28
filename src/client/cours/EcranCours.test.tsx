@@ -1446,6 +1446,24 @@ describe('onglet en erreur', () => {
     expect(etat.className).toBe('save');
   });
 
+  it('sans_rien_autour_le_bandeau_d_une_erreur_d_enregistrement_reste', async () => {
+    cartesDirectes();
+    const { ouvrir } = afficher('cartes');
+    expect(await screen.findByText('0 beantwortet · 8 übrig')).toBeTruthy();
+    // Le stockage de l'appareil refuse une réponse : le bandeau le dit.
+    page.base = undefined;
+    await repondreALaCarte(t.cartes_su);
+    expect(await screen.findByTestId('erreur-enregistrement')).toBeTruthy();
+
+    ouvrir('examen');
+    fireEvent.click(await screen.findByRole('button', { name: t.examen_starten }));
+    await waitFor(() => expect(screen.queryByRole('tablist')).toBeNull());
+
+    // Un examen ouvert n'a rien autour de lui, sauf ce bandeau (U3-D1).
+    expect(document.querySelector('header.top')).toBeNull();
+    expect(screen.getByTestId('erreur-enregistrement').getAttribute('role')).toBe('alert');
+  });
+
   it('un_examen_ouvert_dont_le_rendu_echoue_rend_l_en_tete_et_la_barre', async () => {
     const journal = vi.spyOn(console, 'error').mockImplementation(() => {});
     fireEvent.click(await versLExamen());

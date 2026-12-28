@@ -35,6 +35,25 @@ describe('seances-en-cours', () => {
     expect(heuteEnCours({ seance: { faites: 0, file: [] }, repondue: true })).toBe(false);
   });
 
+  it('des_points_montres_sont_en_cours_et_une_carte_retournee_non', () => {
+    const avec = (niveau: string | undefined, retournee: boolean, file = ['u']) =>
+      heuteEnCours({
+        seance: { faites: 0, file },
+        repondue: null,
+        question: {
+          genre: 'carte',
+          etat: { retournee },
+          ...(niveau === undefined ? {} : { haute: { niveau } }),
+        },
+      });
+    expect(avec('expliquer', true)).toBe(true);
+    expect(avec('transferer', true)).toBe(true);
+    expect(avec('expliquer', false)).toBe(false);
+    expect(avec('discerner', true)).toBe(false);
+    expect(avec(undefined, true)).toBe(false);
+    expect(avec('expliquer', true, [])).toBe(false);
+  });
+
   it('une_descente_ouverte_est_en_cours_meme_file_vide', () => {
     const finie = { seance: { faites: 3, file: [] }, repondue: null };
     expect(heuteEnCours({ ...finie, descente: { ouverte: {} } })).toBe(true);

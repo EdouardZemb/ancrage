@@ -11,8 +11,6 @@
  * Il tourne avec les tests des deux versions (`pnpm e2e:mise-a-jour`), sur ses comptes et ses bases :
  * le lien du propriétaire ne sert qu'une fois.
  */
-import { cpSync, readFileSync, writeFileSync } from 'node:fs';
-import path from 'node:path';
 import { expect, type Page } from '@playwright/test';
 import { formater, TEXTES_COURS } from '../../src/client/cours/textes-cours.js';
 import { TAILLE_DE_SEANCE } from '../../src/domaine/seances/heute.js';
@@ -20,8 +18,8 @@ import { ouvrirOnglet, repondreALaTete } from '../aide-cours.js';
 import { test } from '../aide-csp.js';
 import { pageControlee, retourDuReseau } from '../aide-hors-ligne.js';
 import { barreDeReponseAuBas } from '../aide-mise-en-page.js';
-import { DOSSIER_DU_DEPOT, type VersionServie } from './aide-versions.js';
-import { compteNeufSurHeute } from './compte-neuf.js';
+import type { VersionServie } from './aide-versions.js';
+import { compteNeufSurHeute, exempleRetouche } from './compte-neuf.js';
 
 type Langue = 'de' | 'fr';
 
@@ -43,32 +41,23 @@ const TERMES_LONGS = {
 
 /** Le cours d'exemple dans `langue`, sa carte de départ et ses trois notions allongées. */
 function exempleAuxTextesLongs(dossier: string, langue: Langue): string {
-  cpSync(path.join(DOSSIER_DU_DEPOT, 'exemple-contenu'), dossier, { recursive: true });
-  const remplacer = (fichier: string, avant: string, apres: string) => {
-    const chemin = path.join(dossier, 'kueche', fichier);
-    const texte = readFileSync(chemin, 'utf8');
-    if (!texte.includes(avant)) throw new Error(`« ${avant} » n’est pas dans ${fichier}`);
-    writeFileSync(chemin, texte.replace(avant, apres));
-  };
   const recto = (fichier: string, terme: keyof typeof TERMES_LONGS) =>
-    remplacer(fichier, `recto: "${terme}"`, `recto: "${TERMES_LONGS[terme]}"`);
-  recto('cartes/01-geraete.yaml', 'Bratpfanne');
-  recto('cartes/01-geraete.yaml', 'Kochtopf');
-  recto('cartes/03-zubereitung.yaml', 'dünsten');
-  remplacer(
-    'cartes/03-zubereitung.yaml',
-    'verso: "kräftig anbraten und dann zugedeckt garen"\n    emploie: ["q14fsvzw", "jdd4axcc"]',
-    `verso: "${REPONSE_LONGUE}"\n    emploie: ["q14fsvzw", "jdd4axcc", "p2e39sd4"]`,
-  );
-  // Le premier cran propose trois notions, lui aussi, et son bouton nomme un départ plus long.
-  remplacer(
-    'cartes/03-zubereitung.yaml',
-    'emploie: ["p2e39sd4"]',
-    'emploie: ["p2e39sd4", "q14fsvzw", "y41mw8q0"]',
-  );
-  remplacer('cartes/03-zubereitung.yaml', `recto: "${DEPART}"`, `recto: "${DEPART_LONG}"`);
-  remplacer('cours.yaml', 'langue: "de"', `langue: "${langue}"`);
-  return dossier;
+    [fichier, `recto: "${terme}"`, `recto: "${TERMES_LONGS[terme]}"`] as const;
+  const zubereitung = 'cartes/03-zubereitung.yaml';
+  return exempleRetouche(dossier, [
+    recto('cartes/01-geraete.yaml', 'Bratpfanne'),
+    recto('cartes/01-geraete.yaml', 'Kochtopf'),
+    recto(zubereitung, 'dünsten'),
+    [
+      zubereitung,
+      'verso: "kräftig anbraten und dann zugedeckt garen"\n    emploie: ["q14fsvzw", "jdd4axcc"]',
+      `verso: "${REPONSE_LONGUE}"\n    emploie: ["q14fsvzw", "jdd4axcc", "p2e39sd4"]`,
+    ],
+    // Le premier cran propose trois notions, lui aussi, et son bouton nomme un départ plus long.
+    [zubereitung, 'emploie: ["p2e39sd4"]', 'emploie: ["p2e39sd4", "q14fsvzw", "y41mw8q0"]'],
+    [zubereitung, `recto: "${DEPART}"`, `recto: "${DEPART_LONG}"`],
+    ['cours.yaml', 'langue: "de"', `langue: "${langue}"`],
+  ]);
 }
 
 /** L'onglet des cartes sur le troisième chapitre, puis des cartes sues jusqu'à celle de départ. */

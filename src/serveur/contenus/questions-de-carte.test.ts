@@ -1,7 +1,12 @@
 import { expect, it } from 'vitest';
 import { analyserContenus } from '../../domaine/contenu/analyse.js';
 import { exempleDeCours, modifier } from '../../domaine/contenu/exemple.fixture.js';
-import { versCoursServi } from '../../domaine/cours/servi.js';
+import { preparerCours } from '../../domaine/cours/prepare.js';
+import {
+  type CoursServi,
+  coursServiUtilisable,
+  versCoursServi,
+} from '../../domaine/cours/servi.js';
 import { elementsSignalables } from '../../domaine/signalements.js';
 import { listeAVerifier } from './a-verifier.js';
 import { textesDuCours } from './client.js';
@@ -194,9 +199,33 @@ it('l_instantane_la_porte_et_reste_celui_d_avant_sans_question', () => {
   expect(calculerReference(cours[0])).not.toHaveProperty('questions');
 });
 
-it('le_cours_servi_ne_la_porte_pas_encore', () => {
-  const { cours } = analyserContenus(exempleDeCours());
-  expect(JSON.stringify(versCoursServi(lu([DISCERNER, EXPLIQUER])))).toBe(
-    JSON.stringify(versCoursServi(cours[0])),
+it('le_cours_servi_les_porte_et_le_sens_direct_seul_les_recoit', () => {
+  const ecrites = [DISCERNER, EXPLIQUER, TRANSFERER];
+  const recu = JSON.parse(JSON.stringify(versCoursServi(lu(ecrites)))) as CoursServi;
+  expect(coursServiUtilisable(recu)).toBe(true);
+  const deLaCarte = preparerCours(recu).unites.filter(({ carte }) => carte === PROTO);
+  expect(deLaCarte.map(({ sens }) => sens)).toEqual(['direct', 'inverse']);
+  expect(deLaCarte[0]?.questions).toEqual(ecrites);
+  expect(deLaCarte[1]).not.toHaveProperty('questions');
+  // Une carte sans question part sans la clé.
+  const [sans] = analyserContenus(exempleDeCours()).cours;
+  const cartes = versCoursServi(sans).modules.flatMap((module) =>
+    module.type === 'cartes' ? module.cartes : [],
   );
+  expect(cartes).not.toHaveLength(0);
+  for (const carte of cartes) expect(carte).not.toHaveProperty('questions');
+});
+
+it('une_question_illisible_est_ignoree_et_sa_carte_reste', () => {
+  const recu = JSON.parse(JSON.stringify(versCoursServi(lu([DISCERNER])))) as CoursServi;
+  const carte = recu.modules
+    .flatMap((module) => (module.type === 'cartes' ? module.cartes : []))
+    .find(({ id }) => id === PROTO) as unknown as Record<string, unknown>;
+  for (const illisible of [null, 42, [], [null], [{ ...DISCERNER, niveau: 'inventer' }]]) {
+    carte.questions = illisible;
+    expect(coursServiUtilisable(recu)).toBe(true);
+    const unite = preparerCours(recu).unites.find(({ id }) => id === PROTO);
+    expect(unite).toBeDefined();
+    expect(unite).not.toHaveProperty('questions');
+  }
 });

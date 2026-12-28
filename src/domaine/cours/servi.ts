@@ -7,6 +7,7 @@ import type {
   Exercice,
   GenreDeTache,
   Module,
+  QuestionDeCarte,
   ReglagesLeitner,
   ReglagesMemoire,
   SegmentDeTexte,
@@ -66,6 +67,19 @@ function distracteursServis({ recto, verso }: DistracteursDeCarte): Distracteurs
   };
 }
 
+/** Une question d'un niveau haut (N3-D15), construite champ par champ, comme sa carte. */
+function questionServie(question: QuestionDeCarte): QuestionDeCarte {
+  const commun = {
+    id: question.id,
+    question: question.question,
+    ...(question.aide === undefined ? {} : { aide: question.aide }),
+    ...(question.emploie === undefined ? {} : { emploie: [...question.emploie] }),
+  };
+  return question.niveau === 'discerner'
+    ? { ...commun, niveau: question.niveau, reponse: question.reponse }
+    : { ...commun, niveau: question.niveau, points: [...question.points] };
+}
+
 function carteServie(carte: Carte): Carte {
   return {
     id: carte.id,
@@ -76,6 +90,7 @@ function carteServie(carte: Carte): Carte {
     ...(carte.aide === undefined ? {} : { aide: carte.aide }),
     ...(carte.confonduAvec === undefined ? {} : { confonduAvec: carte.confonduAvec }),
     ...(carte.emploie === undefined ? {} : { emploie: [...carte.emploie] }),
+    ...(carte.questions === undefined ? {} : { questions: carte.questions.map(questionServie) }),
     ...(carte.distracteurs === undefined
       ? {}
       : { distracteurs: distracteursServis(carte.distracteurs) }),

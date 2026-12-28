@@ -77,7 +77,7 @@ export interface ResultatReponse {
   mode?: ModeDeReponse;
   /**
    * Le niveau de la question posée (ADR-0020), quand elle est au-dessus de la définition. Absent : la
-   * définition, donc toute réponse d'avant. Cette version l'accepte et ne l'émet pas (invariant 8).
+   * définition, donc toute réponse d'avant. « Heute » seule l'écrit (N3-D10).
    */
   niveau?: NiveauHaut;
 }

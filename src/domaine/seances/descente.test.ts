@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 import type { UniteDeCarte } from '../cartes/unites.js';
+import type { QuestionDeCarte } from '../contenu/modele.js';
 import type { EtatUnite } from '../progression/etat.js';
 import {
   apresLaNotion,
@@ -200,4 +201,38 @@ it('revenir_au_depart_depuis_une_question_ne_juge_rien', () => {
   expect(depart.question).toBeNull();
   expect(depart.repondues).toEqual(['emulsion']);
   expect(chemin(depart)).toEqual([['mayonnaise', ['oeuf']]]);
+});
+
+it('une_question_haute_propose_ses_notions_a_defaut_celles_de_sa_carte', () => {
+  const haute = (emploie?: string[]): QuestionDeCarte => ({
+    id: 'q1',
+    niveau: 'discerner',
+    question: 'Tranchée ?',
+    reponse: 'Oui',
+    ...(emploie === undefined ? {} : { emploie }),
+  });
+  const halte = (question: QuestionDeCarte, exclues = RIEN) =>
+    ouvrirLaDescente(MAYONNAISE, COURS, NEUF, exclues, question)?.haltes[0];
+  const siennes = haute(['oeuf']);
+  expect(halte(siennes)).toMatchObject({ unite: MAYONNAISE, haute: siennes });
+  expect(ids(halte(siennes)?.notions ?? [])).toEqual(['oeuf']);
+  for (const aDefaut of [haute(), haute([]), haute(['perdue'])]) {
+    expect(ids(halte(aDefaut)?.notions ?? [])).toEqual(['emulsion', 'oeuf']);
+  }
+  // Rien à proposer d'aucun côté : pas de halte.
+  expect(halte(siennes, new Set(['oeuf', 'emulsion']))).toBeUndefined();
+  // Une définition manquée n'écrit pas la clé.
+  expect(ouvrirLaDescente(MAYONNAISE, COURS, NEUF, RIEN)?.haltes[0]).not.toHaveProperty('haute');
+});
+
+it('la_question_haute_reste_a_sa_halte_apres_une_notion', () => {
+  const question: QuestionDeCarte = {
+    id: 'q1',
+    niveau: 'expliquer',
+    question: 'Pourquoi tient-elle ?',
+    points: ['a', 'b'],
+  };
+  const depart = ouvrirLaDescente(MAYONNAISE, COURS, NEUF, RIEN, question);
+  if (depart === null) throw new Error('pas de descente');
+  expect(repondre(depart, 'oeuf', true).haltes[0]?.haute).toEqual(question);
 });

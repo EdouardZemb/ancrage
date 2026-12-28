@@ -340,6 +340,17 @@ describe('useProgression', () => {
     expect(evenements.find(({ type }) => type === 'examen')?.resultat).not.toHaveProperty('mode');
   });
 
+  it('enregistrer_range_le_niveau_d_une_question_haute_et_pas_la_cle_sans_lui', async () => {
+    const base = await afficher();
+    await act(async () => {
+      await progression().enregistrer('c1000001', true, 'montree', 'expliquer');
+      await progression().enregistrer('c1000001', true, 'retournee');
+    });
+    const resultats = (await evenementsDuCours(base, ALICE, ID)).map(({ resultat }) => resultat);
+    expect(resultats).toContainEqual({ juste: true, mode: 'montree', niveau: 'expliquer' });
+    expect(resultats.map((r) => Object.keys(r).length).sort()).toEqual([2, 3]);
+  });
+
   it('enregistrer_un_pretest_range_un_evenement_valide_que_aucun_etat_ne_compte', async () => {
     const base = await afficher();
     let rangee = false;

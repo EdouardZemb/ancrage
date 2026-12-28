@@ -188,6 +188,23 @@ export const NOUVEAUTES: readonly Nouveaute[] = [
       ],
     },
   },
+  {
+    numero: 9,
+    comptesAvant: '2027-02-22',
+    notice: '2026-12-30',
+    lignes: {
+      de: [
+        'Bei Begriffen, die du sicher kennst, fragt «Heute» in einigen Kursen mehr als die Definition.',
+        'Das ist ein Fall, eine Erklärung oder eine neue Situation. Bei längeren Antworten hakst du ab, was du gewusst hast.',
+        'Am Ende der Runde siehst du, wie viele Begriffe eine Stufe gestiegen sind.',
+      ],
+      fr: [
+        'Dans certains cours, « Aujourd’hui » demande plus que la définition des notions que tu connais bien.',
+        'C’est un cas à trancher, une explication ou une situation neuve. Pour les réponses longues, tu coches ce que tu avais dit.',
+        'À la fin de la séance, tu vois combien de notions ont monté d’un cran.',
+      ],
+    },
+  },
 ];
 
 const PREFIXE = 'ancrage.nouveautes.';

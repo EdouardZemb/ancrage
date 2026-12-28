@@ -1,4 +1,5 @@
-import type { ModuleCartes } from '../contenu/modele.js';
+import type { ModuleCartes, QuestionDeCarte } from '../contenu/modele.js';
+import { lireQuestions } from './questions.js';
 import { alternatives, alternativesDeCarte, canonique } from './reponses.js';
 
 /*
@@ -36,6 +37,8 @@ export interface UniteDeCarte {
   emploie?: string[];
   /** Les mauvaises réponses écrites pour ce sens (F2-D3). */
   distracteurs?: string[];
+  /** Les questions des niveaux hauts, sur la directe seulement (N3-D2) ; absentes s'il n'y en a pas. */
+  questions?: QuestionDeCarte[];
 }
 
 /** Pour chaque question inverse canonisée, toutes les réponses acceptées, tous modules confondus. */
@@ -66,6 +69,7 @@ export function unitesDeCartes(
       };
       // `null` comme absent : le client lit la clé sans rigueur (F2-D5).
       const distracteurs = carte.distracteurs ?? undefined;
+      const questions = lireQuestions(carte.questions);
       unites.push({
         id: carte.id,
         ...origine,
@@ -74,6 +78,7 @@ export function unitesDeCartes(
         reponse: carte.verso,
         ...(carte.reponses === undefined ? {} : { autresTermes: carte.reponses }),
         ...(distracteurs?.verso === undefined ? {} : { distracteurs: distracteurs.verso }),
+        ...(questions.length === 0 ? {} : { questions }),
       });
       if (
         estUneQuestion(carte.type) ||

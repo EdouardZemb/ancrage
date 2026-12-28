@@ -1553,17 +1553,20 @@ p.cran {
   margin: 0 0 6px;
 }
 
-.card.halte {
+.card.halte,
+.card.en-points {
   min-height: 0;
   padding: 10px 12px;
   gap: 4px;
 }
 
-.halte .front {
+.halte .front,
+.en-points .front {
   font-size: 1.1rem;
 }
 
 .halte .front.long,
+.en-points .front.long,
 .halte .back {
   font-size: 1rem;
 }
@@ -1571,6 +1574,28 @@ p.cran {
 .halte .back {
   max-width: none;
   line-height: 1.4;
+}
+
+/* La réponse d'une question d'un niveau haut (N3) : ses points, à relire dans une halte, ou à cocher. */
+ul.back {
+  margin: 0;
+  padding-left: 1.2rem;
+  text-align: left;
+}
+
+.points .case {
+  min-height: 2.75rem;
+  padding: 4px 0;
+  line-height: 1.3;
+}
+
+.points .case + .case {
+  border-top: 1px solid var(--line);
+}
+
+p.compte {
+  margin: 6px 0 0;
+  font-weight: 600;
 }
 
 .halte ~ h3 {

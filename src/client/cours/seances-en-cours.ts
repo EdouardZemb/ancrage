@@ -18,18 +18,36 @@ export function cartesEnCours(s: {
   return s.seance.faites > 0 && s.seance.file.length > 0;
 }
 
+/** Ce que la question de tête dit d'elle : son état, et son niveau s'il est haut. */
+interface QuestionPosee {
+  genre: string;
+  etat?: { retournee: boolean };
+  haute?: { niveau: string };
+}
+
+/** La réponse d'une question « expliquer » ou « transférer » est montrée, ses points à cocher (N3-D11). */
+export function pointsMontres(question: QuestionPosee | null | undefined): boolean {
+  const niveau = question?.haute?.niveau;
+  return niveau !== undefined && niveau !== 'discerner' && question?.etat?.retournee === true;
+}
+
 /**
  * « Heute » : la file n'est pas vide, et une réponse a été comptée ou attend sa suite. La file
  * n'avance qu'à la suite : sans `repondue`, la séance ne serait pas en cours pendant le verdict de
- * la première réponse. Une descente ouverte est en cours même quand la file est vide (N2-D9).
+ * la première réponse. Une réponse montrée en points, à cocher, retient de même la séance (N3-D11). Une
+ * descente ouverte est en cours même quand la file est vide (N2-D9).
  */
 export function heuteEnCours(s: {
   seance: { faites: number; file: readonly unknown[] };
   repondue: boolean | null;
+  question?: QuestionPosee | null;
   descente?: { ouverte: unknown };
 }): boolean {
   if (s.descente !== undefined && s.descente.ouverte !== null) return true;
-  return s.seance.file.length > 0 && (s.seance.faites > 0 || s.repondue !== null);
+  return (
+    s.seance.file.length > 0 &&
+    (s.seance.faites > 0 || s.repondue !== null || pointsMontres(s.question))
+  );
 }
 
 /** Le pré-test de « Heute » : au moins une réponse, et une question qui reste (B-D16). */

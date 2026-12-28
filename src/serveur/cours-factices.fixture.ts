@@ -91,15 +91,19 @@ const RELUS: readonly { chemin: string; avant: string; apres: string }[] = [
   },
 ];
 /**
- * Une aide, un terme confondu et des distracteurs sur la première carte du second module de cartes :
- * les clés `aide`, `confonduAvec`, `distracteurs` et `emploie` d'une carte sont servies (M6, F2, N2). Ce
+ * Des questions de niveau, une aide, un terme confondu et des distracteurs sur la première carte du second module de cartes :
+ * les clés `aide`, `confonduAvec`, `distracteurs`, `emploie` et `questions` d'une carte sont servies (M6,
+ * F2, N2, N3). Ce
  * n'est pas une relecture : `RELUS` ne fait passer un élément qu'à `vérifié`.
  */
 const AIDE_DE_CARTE = {
   chemin: 'essai/cartes/02-vorsilben.yaml',
   avant: '    reponses: ["proto"]\n',
   apres:
-    '    reponses: ["proto"]\n    aide: "Kleiner Merksatz"\n    confondu_avec: "rzbyrqna"\n    distracteurs: { recto: ["meta-"], verso: ["zuletzt"] }\n    emploie: ["rzbyrqna"]\n',
+    '    reponses: ["proto"]\n    aide: "Kleiner Merksatz"\n    confondu_avec: "rzbyrqna"\n    distracteurs: { recto: ["meta-"], verso: ["zuletzt"] }\n    emploie: ["rzbyrqna"]\n' +
+    '    questions:\n' +
+    '      - { id: "aa1111aa", niveau: "discerner", question: "Ein Fall?", reponse: "Ja" }\n' +
+    '      - { id: "bb2222bb", niveau: "expliquer", question: "Warum?", points: ["eins", "zwei"], aide: "Tipp", emploie: ["rzbyrqna"] }\n',
 };
 /** Un planning inventé : une étape de cours, puis une de révision (le premier module de cartes). */
 const PLANNING = `planning:
@@ -134,6 +138,7 @@ export const COURS_SOURCE = variante(
     if (chemin === AIDE_DE_CARTE.chemin && !propre.includes(AIDE_DE_CARTE.avant)) {
       throw new Error(`AIDE_DE_CARTE : « ${AIDE_DE_CARTE.avant} » introuvable dans ${chemin}`);
     }
+    if (chemin === 'ids.lock') return `${propre.trimEnd()}\naa1111aa\nbb2222bb\n`;
     const avecAide =
       chemin === AIDE_DE_CARTE.chemin
         ? propre.replace(AIDE_DE_CARTE.avant, () => AIDE_DE_CARTE.apres)

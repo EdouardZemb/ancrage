@@ -60,16 +60,49 @@ export function cransDesQuestions(
   return NIVEAUX_HAUTS.filter((niveau) => questions.some((question) => question.niveau === niveau));
 }
 
-/** La question à poser au cran de la notion : celles d'un même niveau alternent (N3-D8). */
+/**
+ * La question à poser au cran de la notion, sans dépasser `auPlus`, le cran où la séance l'a trouvée :
+ * montée depuis, elle attend son rendez-vous suivant. Celles d'un même niveau alternent (N3-D8).
+ */
 export function questionDuCran<Q extends { niveau: NiveauHaut }>(
   notion: EtatDeNotion,
   questions: readonly Q[],
+  auPlus: Cran = notion.niveau,
 ): Q | undefined {
-  const { niveau, poses } = notion;
+  const { poses } = notion;
+  // Stryker disable next-line EqualityOperator: équivalent, à rang égal les deux crans sont le même
+  const niveau = rangDe(auPlus) < rangDe(notion.niveau) ? auPlus : notion.niveau;
   // Stryker disable next-line ConditionalExpression,StringLiteral: équivalent, aucune question n'est de ce niveau, et la liste vide rend `undefined` : la garde ne sert que le typage
   if (niveau === 'retenir') return undefined;
   const siennes = questions.filter((question) => question.niveau === niveau);
   return siennes[poses[niveau] % siennes.length];
+}
+
+/** Le verdict d'une réponse en points (N3-D11) : juste à partir de deux tiers, sans arrondi. */
+export function assezDePoints(coches: number, total: number): boolean {
+  return coches * 3 >= total * 2;
+}
+
+/** Le cran de chacune de ces unités, pour celles qui en ont un ; `retenir` avant toute réponse. */
+export function cransDesNotions(
+  unites: readonly { id: string; questions?: unknown }[],
+  etats: ReadonlyMap<string, EtatUnite>,
+): Readonly<Record<string, Cran>> {
+  return Object.fromEntries(
+    unites
+      .filter(({ questions }) => questions !== undefined)
+      .map(({ id }) => [id, etats.get(id)?.notion?.niveau ?? NOTION_NEUVE.niveau]),
+  );
+}
+
+/** Le nombre de notions plus hautes qu'aux crans `avant` (N3-D13). */
+export function notionsMontees(
+  avant: Readonly<Record<string, Cran>>,
+  etats: ReadonlyMap<string, EtatUnite>,
+): number {
+  return Object.entries(avant).filter(
+    ([id, cran]) => rangDe(etats.get(id)?.notion?.niveau ?? cran) > rangDe(cran),
+  ).length;
 }
 
 /** Descendre (N3-D6) : au plus haut cran sous le niveau manqué, ou plus bas si la notion y est déjà. */

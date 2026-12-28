@@ -118,6 +118,8 @@ pourChaqueEcran((compteNeuf, ecran) => {
       // Deux touchers de suite, au même endroit : le second tombe là où le retour aux cours
       // reparaît, et ne l'emprunte pas (U3-D3). Il ôte le focus au bouton de la reprise, comme
       // tout toucher à côté : le focus se lit plus bas, après un « retour ».
+      // La question qui vient de paraître écoute de nouveau, sans quoi le premier se perdrait aussi.
+      await expect(corps).not.toHaveAttribute('data-cours-sourd', '');
       const { x, y } = await milieu(quitter);
       await page.mouse.click(x, y);
       await page.mouse.click(x, y);

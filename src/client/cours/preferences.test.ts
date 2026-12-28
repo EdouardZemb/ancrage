@@ -330,6 +330,29 @@ describe('preferences', () => {
     expect(lirePreferences(ALICE, planifie, '2026-10-01').cartes.chapitre).toBe(CHAPITRE_1);
     expect(lirePreferences(ALICE, planifie).cartes.chapitre).toBe(CHAPITRE_1);
     expect(lirePreferences(ALICE, cours, '2026-10-17').cartes.chapitre).toBe(CHAPITRE_1);
+    // Décalé, le programme est encore à la première étape.
+    const decalable = preparerCours({
+      ...planifie.cours,
+      planning: { ...(planifie.cours.planning as object), decalage: true },
+    });
+    const poses = [{ depuis: '2026-10-06', semaines: 1 }];
+    expect(
+      lirePreferences(ALICE, decalable, '2026-10-17', '2026-10-05', poses).cartes.chapitre,
+    ).toBe(CHAPITRE_1);
+    // Compté en semaines, il suit le départ de la personne, et non le jour.
+    const enSemaines = preparerCours({
+      ...planifie.cours,
+      planning: {
+        etapes: [
+          { titre: 'Woche 1', semaine: 1, modules: [CHAPITRE_1] },
+          { titre: 'Woche 2', semaine: 2, modules: [CHAPITRE_2] },
+        ],
+      },
+    });
+    expect(lirePreferences(ALICE, enSemaines, '2026-10-17').cartes.chapitre).toBe(CHAPITRE_1);
+    expect(lirePreferences(ALICE, enSemaines, '2026-10-17', '2026-10-10').cartes.chapitre).toBe(
+      CHAPITRE_2,
+    );
     // Un choix gardé reste.
     localStorage.setItem(
       cle(ALICE, planifie.cours.id),

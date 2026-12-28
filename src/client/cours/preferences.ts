@@ -10,7 +10,9 @@
  */
 import type { CoursPrepare } from '../../domaine/cours/prepare.js';
 import { poseDuCours } from '../../domaine/cours/servi.js';
+import type { Decalage } from '../../domaine/journal/evenement.js';
 import type { SensChoisi } from '../../domaine/seances/cartes.js';
+import { planningDecale } from '../../domaine/seances/decalage.js';
 import { elementsTirables, GENRES_FERMES } from '../../domaine/seances/feuilles.js';
 import type { But } from '../../domaine/seances/neuves.js';
 import {
@@ -70,14 +72,22 @@ function cle(personne: string, cours: string): string {
  * taille par défaut à l'examen, le premier schéma. Un cours sans module de cartes prend `'tous'`,
  * sans schéma `''`, sans examen une taille de 0 : ces onglets n'existent pas, la valeur ne sert pas.
  */
-export function preferencesParDefaut(cours: CoursPrepare, aujourdhui?: string): Preferences {
-  // Avec un planning et le jour, les listes s'ouvrent sur la dernière étape ouverte (U1, partie D).
-  // Le départ d'un planning en semaines est pris ce jour-là : il s'ouvre sur sa première semaine.
-  const planning = aujourdhui === undefined ? undefined : planningDuCours(cours.cours);
+export function preferencesParDefaut(
+  cours: CoursPrepare,
+  aujourdhui?: string,
+  depart: string | undefined = aujourdhui,
+  decalages: readonly Decalage[] = [],
+): Preferences {
+  // Avec un planning et le jour, les listes s'ouvrent sur la dernière étape ouverte (U1, partie D), aux
+  // dates de la personne (M26-D18). Avant que le journal soit lu, le départ est ce jour-là : un planning
+  // en semaines s'ouvre sur sa première.
+  const duCours = planningDuCours(cours.cours);
   const enCours = <T extends { id: string }>(elements: readonly T[]): T | undefined =>
-    planning === undefined || aujourdhui === undefined
+    duCours === undefined || aujourdhui === undefined || depart === undefined
       ? undefined
-      : premierDeLEtapeEnCours(parEtape(planning, aujourdhui, aujourdhui, elements));
+      : premierDeLEtapeEnCours(
+          parEtape(planningDecale(duCours, depart, decalages), depart, aujourdhui, elements),
+        );
   const chapitre = (enCours(cours.chapitres) ?? cours.chapitres[0])?.id ?? 'tous';
   return {
     cartes: {
@@ -137,8 +147,10 @@ export function lirePreferences(
   personne: string,
   cours: CoursPrepare,
   aujourdhui?: string,
+  depart?: string,
+  decalages?: readonly Decalage[],
 ): Preferences {
-  const defaut = preferencesParDefaut(cours, aujourdhui);
+  const defaut = preferencesParDefaut(cours, aujourdhui, depart, decalages);
   const gardees = lireGardees(personne, cours.cours.id);
   const partie = (nom: keyof Preferences): Objet => {
     const valeur = gardees[nom];

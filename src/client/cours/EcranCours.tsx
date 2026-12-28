@@ -28,6 +28,7 @@ import {
 import { type CoursServi, coursServiUtilisable } from '../../domaine/cours/servi.js';
 import type { SeanceCartes } from '../../domaine/seances/cartes.js';
 import type { Passage } from '../../domaine/seances/examen-garde.js';
+import { departDuPlanning } from '../../domaine/seances/planning.js';
 import { ErreurApi, type LectureDuCours, lireCours, lireSon } from '../api.js';
 import { LienInterne, MessageErreur, Rattrapage } from '../composants.js';
 import { useApp } from '../contexte.js';
@@ -247,10 +248,18 @@ function CoursOuvert(props: {
   const [preferences, setPreferences] = useState<Preferences>(() =>
     lirePreferences(personne, cours, progression.aujourdhui),
   );
-  // Un contenu nouveau peut ne plus connaître un choix gardé : on le relit.
-  useEffect(
-    () => setPreferences(lirePreferences(personne, cours, progression.aujourdhui)),
-    [personne, cours, progression.aujourdhui],
+  // Un contenu nouveau peut ne plus connaître un choix gardé : on le relit. Les listes s'ouvrent sur
+  // l'étape en cours, qui suit le départ et les décalages : le journal lu, ou décalé, on les relit aussi.
+  const depart = useMemo(
+    () => departDuPlanning(progression.evenements, progression.aujourdhui),
+    [progression.evenements, progression.aujourdhui],
+  );
+  useLayoutEffect(
+    () =>
+      setPreferences(
+        lirePreferences(personne, cours, progression.aujourdhui, depart, progression.decalages),
+      ),
+    [personne, cours, progression.aujourdhui, depart, progression.decalages],
   );
   const changerPreferences = useCallback(
     (choisies: Preferences) => {
@@ -345,6 +354,8 @@ function CoursOuvert(props: {
     changerAbsence,
     objectifsAtteints,
     cocherObjectif,
+    decalages,
+    decalerLeProgramme,
   } = progression;
   const enregistrerExamen = useCallback<ContexteCours['enregistrerExamen']>(
     async (resultat, reponses) => {
@@ -391,6 +402,8 @@ function CoursOuvert(props: {
       changerAbsence,
       objectifsAtteints,
       cocherObjectif,
+      decalages,
+      decalerLeProgramme,
       preferences,
       changerPreferences,
       hasard: Math.random,
@@ -423,6 +436,8 @@ function CoursOuvert(props: {
       changerAbsence,
       objectifsAtteints,
       cocherObjectif,
+      decalages,
+      decalerLeProgramme,
       preferences,
       changerPreferences,
       aller,

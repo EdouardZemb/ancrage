@@ -225,6 +225,22 @@ const de = {
   palier_nochmal: 'Prüfung wiederholen',
   // Le retour en haut de la page, sur l'étape en cours d'un plan ouvert défilé (U2-D9).
   planning_nach_oben: 'Nach oben',
+  // Décaler le programme (M26) : le geste, ce qu'il change, et le retour.
+  decalage_titre: 'Plan verschieben',
+  decalage_effet:
+    'Was noch kommt, rückt nach hinten. Was schon offen ist, bleibt offen, und der Tag deiner Abschlussprüfung ändert sich nicht.',
+  decalage_combien: 'Verschieben um',
+  decalage_semaine_1: '1 Woche',
+  decalage_semaines_n: '{n} Wochen',
+  decalage_etape: 'Letzte Etappe: ab {neu} statt ab {alt}',
+  decalage_examen: 'Letzte Prüfung eines Niveaus: ab {neu} statt ab {alt}',
+  decalage_apres_examen:
+    'Achtung: Ein Teil des Plans kommt dann erst nach der Abschlussprüfung am {datum}.',
+  decalage_ouverte_1: '1 Etappe öffnet sich dann sofort.',
+  decalage_ouvertes_n: '{n} Etappen öffnen sich dann sofort.',
+  decalage_decaler: 'Verschieben',
+  decalage_dernier: 'Verschoben am {datum}: {wochen}',
+  decalage_revenir: 'Rückgängig machen',
 
   // Le pré-test d'une étape, de un à trois jours avant son ouverture (M4, B-D15). Une erreur n'y
   // est pas une faute : aucun compte de justes.
@@ -803,6 +819,21 @@ const fr: Record<CleTexteCours, string> = {
   palier_a_revoir: 'À revoir : {chapitres}',
   palier_nochmal: 'Repasser l’examen',
   planning_nach_oben: 'Haut de la page',
+  decalage_titre: 'Décaler le programme',
+  decalage_effet:
+    'Ce qui vient recule. Ce qui est déjà ouvert le reste, et la date de ton examen final ne change pas.',
+  decalage_combien: 'Décaler de',
+  decalage_semaine_1: '1 semaine',
+  decalage_semaines_n: '{n} semaines',
+  decalage_etape: 'Dernière étape : le {neu} au lieu du {alt}',
+  decalage_examen: 'Dernier examen de palier : le {neu} au lieu du {alt}',
+  decalage_apres_examen:
+    'Attention : une partie du programme viendra après l’examen final du {datum}.',
+  decalage_ouverte_1: '1 étape s’ouvrira aussitôt.',
+  decalage_ouvertes_n: '{n} étapes s’ouvriront aussitôt.',
+  decalage_decaler: 'Décaler',
+  decalage_dernier: 'Décalé le {datum} : {wochen}',
+  decalage_revenir: 'Revenir en arrière',
 
   heute_pretest_angebot:
     '« {etape} » commence bientôt. Un petit test préalable, avant d’apprendre les cartes ?',

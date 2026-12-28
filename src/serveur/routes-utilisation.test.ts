@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { decalageDeTest } from '../domaine/evenements.fixture.js';
 import type { Evenement } from '../domaine/journal/evenement.js';
 import type { Utilisation } from '../domaine/utilisation.js';
 import type { Base } from './base/base.js';
@@ -102,6 +103,21 @@ describe('GET /api/admin/utilisation', () => {
     expect(lu.etapes[0]).toMatchObject({ personnes: 5, reussite: 0 });
     // L'autre cours, que personne n'a.
     expect(duCours(await lire(chef.jeton), ID_A_VERIFIER)).toMatchObject({ personnes: 0 });
+  });
+
+  it('le_programme_decale_d_une_personne_ne_change_pas_les_chiffres_de_la_classe', async () => {
+    horloge.maintenant = LE_JOUR;
+    const chef = proprietaire();
+    const eleves = classe(5);
+    for (const { id } of eleves) repondre(id);
+    const avant = duCours(await lire(chef.jeton));
+    expect(avant.etapes).not.toEqual([]);
+
+    const decalage = decalageDeTest(ID_SOURCE, 9, '2026-10-01T08:00:00.000+02:00', [
+      { depuis: '2026-01-01', semaines: 4 },
+    ]);
+    for (const { id } of eleves) creerDepotJournal(base).ajouter(id, [decalage], RECU_A);
+    expect(duCours(await lire(chef.jeton))).toEqual(avant);
   });
 
   it('une_reponse_a_un_niveau_haut_ne_rate_pas_la_definition_mais_compte_dans_l_activite', async () => {

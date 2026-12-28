@@ -39,7 +39,8 @@ ancrage#184 ; l'implémentation, ancrage#187, puis ancrage#222 pour A1-D9.
 - **A1-D8. La porte.** Un test refuse un `NOTICE_VERSION` que la dernière entrée à `notice` n'annonce
   pas.
 - **A1-D9. Toutes les nouveautés visibles** d'une version sont dans son entrée, les trois plus utiles
-  en tête (amendée par U2-D2, `docs/conception/lot-u2.md` : dans un cours, une seule ligne est en tête). L'encart replie les autres, pour que « Verstanden » reste sur le premier écran d'un
+  en tête (amendée par U2-D2, `docs/conception/lot-u2.md` : dans un cours, une seule ligne est en
+  tête). L'encart replie les autres, pour que « Verstanden » reste sur le premier écran d'un
   téléphone ; « Compte » les montre toutes. Le plan s'arrêtait à trois lignes en tout : Edouard a
   demandé la liste entière le 25/12/2026, après l'essai. L'administration n'y entre pas : l'encart
   s'adresse à toutes les personnes. Une ligne peut dire que des cours ont changé, sans nommer lesquels

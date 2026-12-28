@@ -128,9 +128,9 @@ et U2-D31 amende M16-D6 (`docs/conception/lot-m16.md`).
   l'autre ; ses boutons tiennent dans la colonne de la page, au-dessus et à l'écart des marges de
   sécurité de l'appareil ; un bouton seul y prend la largeur, deux se la partagent. Ailleurs, la
   barre n'a pas de boîte : chaque bouton garde sa place, ses touches et son rang dans l'ordre du
-  focus. Il en va de même tant que l'encart des nouveautés est ouvert : la page est retenue en haut,
-  son champ sans le focus (U2-D3), et le début de l'onglet se voit sous l'encart (U2-D2) ; l'encart
-  refermé, la barre va au bas de l'écran (écart accepté, ancrage#285). Une question ne rend qu'une
+  focus. Il en va de même tant que l'encart des nouveautés est ouvert (écart accepté, ancrage#285) :
+  la page est retenue en haut, son champ sans le focus (U2-D3), et le début de l'onglet se voit sous
+  l'encart (U2-D2) ; l'encart refermé, la barre va au bas de l'écran. Une question ne rend qu'une
   barre à la fois. Restent hors de la barre : une liste de propositions, qui suit sa carte ; « Meine
   Antwort war auch richtig », qui reste dans son verdict ; le signalement et la ligne des touches,
   qui suivent la question dans la page ; les écrans de fin d'une série et du pré-test, qui ne sont
@@ -429,7 +429,7 @@ téléphone, et a répondu : pour les tranches 2 à 4 le 27/12/2026, réponse no
 puis, le 28/12/2026, pour les jours de suite, l'invitation à installer, la confirmation d'un examen
 et la suite proposée en fin de séance. La tranche 1 n'a pas de réponse à elle : elle est en prod
 depuis la `v0.32.0`, un parcours garde la place de la barre d'onglets, et la session a vu l'encart
-court sous cette barre, comme dit plus bas.
+sous cette barre, une nouveauté en tête et les autres repliées.
 
 Il a confié le reste à la session, qui l'a vu le 28/12/2026 sur le staging, à la révision 77c9030,
 dans un navigateur de bureau, sur un compte à l'interface en français :

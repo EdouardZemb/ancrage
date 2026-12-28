@@ -44,6 +44,7 @@ import {
 } from '../stockage/cours-local.js';
 import { titreDePage, useTitreDePage } from '../titre-de-page.js';
 import { useBarreDOnglets } from './barre-d-onglets.js';
+import { assourdirCeQuiRevient } from './composants-cours.js';
 import {
   CLE_EXAMEN,
   CLE_SEANCE_IMPOSEE,
@@ -345,9 +346,19 @@ function CoursOuvert(props: {
     },
     [journaliserExamen, memoireDesOnglets, personne, cours, id],
   );
-  // L'encart des nouveautés : l'écran le tient, pour dire aux onglets s'il est ouvert (U2-D3).
+  // L'écran monté dans l'onglet dit qu'il n'a rien autour (U3-D1) : un examen ouvert, une fiche
+  // ouverte sur ses étapes. Le temps de son montage, ce cours ne rend ni son en-tête, ni la barre
+  // d'onglets, ni l'encart ; à l'entrée, la page est ramenée en haut.
+  const [sansRienAutour, setSansRienAutour] = useState(false);
+  const direSansRienAutour = useCallback(() => {
+    setSansRienAutour(true);
+    window.scrollTo(0, 0);
+    return () => setSansRienAutour(false);
+  }, []);
+  // L'encart des nouveautés : l'écran le tient, pour dire aux onglets s'il est ouvert (U2-D3). Il
+  // compte comme fermé pour un onglet qui n'a rien autour : il n'est pas rendu, sans être lu.
   const encart = useEncartNouveautes();
-  const encartOuvert = encart.aMontrer !== undefined;
+  const encartOuvert = encart.aMontrer !== undefined && !sansRienAutour;
   const contexte = useMemo<ContexteCours>(
     () => ({
       cours,
@@ -376,6 +387,7 @@ function CoursOuvert(props: {
       useEtatDOnglet,
       oublierEtatDOnglet,
       encartOuvert,
+      sansRienAutour: direSansRienAutour,
     }),
     [
       cours,
@@ -403,6 +415,7 @@ function CoursOuvert(props: {
       useEtatDOnglet,
       oublierEtatDOnglet,
       encartOuvert,
+      direSansRienAutour,
     ],
   );
 
@@ -419,68 +432,104 @@ function CoursOuvert(props: {
     document.body.classList.add('dans-un-cours');
     return () => document.body.classList.remove('dans-un-cours');
   }, [retire]);
+  // Sans rien autour, le retour aux cours, rendu hors de ce cours, s'efface par une marque de plus.
+  useLayoutEffect(() => {
+    if (retire || !sansRienAutour) return;
+    document.body.classList.add('sans-rien-autour');
+    return () => {
+      document.body.classList.remove('sans-rien-autour');
+      // Ce qui reparaît sous le doigt ne l'écoute pas d'abord.
+      assourdirCeQuiRevient();
+    };
+  }, [retire, sansRienAutour]);
   if (retire) {
     return <p>{app.t.cours_introuvable}</p>;
   }
 
   return (
     <div class="cours" lang={cours.cours.langue}>
-      <header class="top">
-        {/* Le titre de la page : celui de l'application n'est pas affiché dans un cours. */}
-        <h1 class="titre-cours">{cours.cours.titre}</h1>
-        <span class="outils">
-          <span
-            class={synchroCalme(progression) ? 'save calme' : 'save'}
-            data-testid="etat-synchro"
-          >
-            {texteDeSynchro(t, progression)}
-          </span>
-          {peutChercher && (
-            <LienInterne
-              vers={cheminDuCours(id, 'recherche')}
-              class="chercher"
-              id="onglet-recherche"
-              courant={onglet === 'recherche'}
-            >
-              {t.recherche_ouvrir}
-            </LienInterne>
+      {sansRienAutour ? (
+        // Ce qui reste de l'en-tête (U3-D1) : le titre de la page, hors de l'écran, où il ne prend
+        // pas de rang dans la colonne, et l'état de l'enregistrement quand il n'est pas calme, sur
+        // sa ligne.
+        <>
+          <h1 class="hors-ecran">{cours.cours.titre}</h1>
+          {!synchroCalme(progression) && (
+            <span class="save" data-testid="etat-synchro">
+              {texteDeSynchro(t, progression)}
+            </span>
           )}
-          {/* Le lien vers le compte, que portait l'en-tête de l'application : dans la langue de la
+        </>
+      ) : (
+        <header class="top">
+          {/* Le titre de la page : celui de l'application n'est pas affiché dans un cours. */}
+          <h1 class="titre-cours">{cours.cours.titre}</h1>
+          <span class="outils">
+            <span
+              class={synchroCalme(progression) ? 'save calme' : 'save'}
+              data-testid="etat-synchro"
+            >
+              {texteDeSynchro(t, progression)}
+            </span>
+            {peutChercher && (
+              <LienInterne
+                vers={cheminDuCours(id, 'recherche')}
+                class="chercher"
+                id="onglet-recherche"
+                courant={onglet === 'recherche'}
+              >
+                {t.recherche_ouvrir}
+              </LienInterne>
+            )}
+            {/* Le lien vers le compte, que portait l'en-tête de l'application : dans la langue de la
               personne, sous un cours qui a la sienne. */}
-          <LienInterne vers="/compte" langue={app.langue}>
-            {app.t.compte_lien}
-          </LienInterne>
-        </span>
-      </header>
+            <LienInterne vers="/compte" langue={app.langue}>
+              {app.t.compte_lien}
+            </LienInterne>
+          </span>
+        </header>
+      )}
       {progression.erreurEnregistrement && (
         <p class="erreur" role="alert" data-testid="erreur-enregistrement">
           {t.erreur_enregistrement}
         </p>
       )}
-      <div class="tabs" role="tablist" aria-label={cours.cours.titre} ref={tenirLaBarre}>
-        {onglets.map((chacun) => (
-          <button
-            key={chacun}
-            type="button"
-            role="tab"
-            id={`onglet-${chacun}`}
-            aria-selected={chacun === onglet ? 'true' : 'false'}
-            aria-controls="onglet-courant"
-            onClick={() => aller(chacun)}
-          >
-            {libelleDOnglet(chacun, cours, t)}
-          </button>
-        ))}
-      </div>
+      {!sansRienAutour && (
+        <div class="tabs" role="tablist" aria-label={cours.cours.titre} ref={tenirLaBarre}>
+          {onglets.map((chacun) => (
+            <button
+              key={chacun}
+              type="button"
+              role="tab"
+              id={`onglet-${chacun}`}
+              aria-selected={chacun === onglet ? 'true' : 'false'}
+              aria-controls="onglet-courant"
+              onClick={() => aller(chacun)}
+            >
+              {libelleDOnglet(chacun, cours, t)}
+            </button>
+          ))}
+        </div>
+      )}
       {/* Sous la barre d'onglets, qui ne bouge donc pas quand il s'ouvre ou se referme, et après le
           titre du cours (U2-D2). */}
-      <EncartNouveautesTenu
-        langue={langueDuCours(cours.cours.langue)}
-        languesDesCours={[langueDuCours(cours.cours.langue)]}
-        etat={encart}
-        lignesEnTete={LIGNES_DE_L_ENCART}
-      />
-      <div role="tabpanel" id="onglet-courant" aria-labelledby={`onglet-${onglet}`}>
+      {!sansRienAutour && (
+        <EncartNouveautesTenu
+          langue={langueDuCours(cours.cours.langue)}
+          languesDesCours={[langueDuCours(cours.cours.langue)]}
+          etat={encart}
+          lignesEnTete={LIGNES_DE_L_ENCART}
+        />
+      )}
+      {/* Le panneau porte le nom de son onglet : par la barre, ou lui-même quand elle n'est pas
+          rendue. */}
+      <div
+        role="tabpanel"
+        id="onglet-courant"
+        {...(sansRienAutour
+          ? { 'aria-label': libelleDOnglet(onglet, cours, t) }
+          : { 'aria-labelledby': `onglet-${onglet}` })}
+      >
         {/* Un onglet se construit d'après le journal : il attend de l'avoir lu sur l'appareil. */}
         {progression.charge && (
           <ContexteDuCours.Provider value={contexte}>

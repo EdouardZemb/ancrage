@@ -217,6 +217,7 @@ export const NOUVEAUTES: readonly Nouveaute[] = [
         'Eine falsche Adresse sagt jetzt, dass es sie nicht gibt, und zeigt die nächstliegende Seite.',
         'Die Datenschutzseite beginnt mit ihrem Inhalt und führt mit einem Tippen zurück.',
         'Vor dem Abgeben einer Probeprüfung siehst du alle Fragen in einer Liste, beantwortet oder offen: Tippe eine an, um zu ihr zurückzukehren.',
+        'Während einer Probeprüfung siehst du nur noch die Frage, ohne Reiter. Oben stehen in einer Zeile der Pfeil zum Verlassen, der Stand und, mit Zeitlimit, die Zeit. Verlässt du die Prüfung, läuft diese Zeit weiter, und «Prüfung fortsetzen» bringt dich zur selben Frage zurück.',
       ],
       fr: [
         'Après un examen blanc, « Revoir les fautes en cartes » et « Nouvel examen » sont juste sous la note, et les fautes sont rangées par chapitre.',
@@ -226,6 +227,7 @@ export const NOUVEAUTES: readonly Nouveaute[] = [
         'Une adresse fausse le dit maintenant, et montre la page la plus proche.',
         'La page de confidentialité commence par son sommaire, et ramène d’un toucher à l’écran d’avant.',
         'Avant de rendre un examen blanc, tu vois toutes ses questions dans une liste, répondues ou à faire : touche une ligne pour y revenir.',
+        'Pendant un examen blanc, tu ne vois plus que la question, sans les onglets. En haut, sur une ligne : la flèche pour quitter, l’avancement et, avec une limite de temps, le temps qui reste. Si tu quittes l’examen, ce temps continue, et « Continuer l’examen » te ramène à la même question.',
       ],
     },
   },

@@ -11,6 +11,7 @@ import {
 } from '../../domaine/cours/cours.fixture.js';
 import { preparerCours } from '../../domaine/cours/prepare.js';
 import type { CoursServi } from '../../domaine/cours/servi.js';
+import { hasardDeterministe } from '../../domaine/hasard.js';
 import { ajouterJours, horodatage, jourDe } from '../../domaine/journal/temps.js';
 import { posablesDuCours } from '../../domaine/seances/heute.js';
 import { ErreurApi, type LectureDuCours, lireCours, type Moi } from '../api.js';
@@ -36,6 +37,7 @@ import { textes } from '../textes.js';
 import { ficheOuverteDeTest, reponseDeTest } from './contexte-cours.fixture.js';
 import { useCours } from './contexte-cours.js';
 import { EcranCours, synchroCalme, texteDeSynchro } from './EcranCours.js';
+import { Epreuve } from './onglets/ExamenEpreuve.js';
 import { Quiz } from './onglets/Quiz.js';
 import { TEXTES_COURS } from './textes-cours.js';
 
@@ -63,6 +65,11 @@ vi.mock('../nouveautes.js', async (original) => ({
 vi.mock('./onglets/Quiz.js', async (original) => {
   const reel = await original<typeof import('./onglets/Quiz.js')>();
   return { ...reel, Quiz: vi.fn(reel.Quiz) };
+});
+// De même la question d'un examen ouvert, qui n'a rien autour (U3-D1).
+vi.mock('./onglets/ExamenEpreuve.js', async (original) => {
+  const reel = await original<typeof import('./onglets/ExamenEpreuve.js')>();
+  return { ...reel, Epreuve: vi.fn(reel.Epreuve) };
 });
 
 const t = TEXTES_COURS.de;
@@ -196,6 +203,7 @@ beforeEach(async () => {
   vi.mocked(synchroniserCours).mockReset();
   vi.mocked(lireCours).mockReset();
   vi.mocked(Quiz).mockReset();
+  vi.mocked(Epreuve).mockReset();
   definirMoi.mockReset();
   vi.mocked(synchroniserCours).mockResolvedValue({ etat: 'a_jour', enAttente: 0 });
   vi.mocked(lireCours).mockResolvedValue(lu(coursServiDeTest()));
@@ -1132,9 +1140,11 @@ describe('EcranCours', () => {
     const enonce = document.querySelector('.card .front')?.textContent;
     expect(ligne).toContain('2');
 
-    // La page se recharge : la même question, au même rang.
+    // La page se recharge : l'onglet propose la reprise (U3-D3), qui rend la même question, au
+    // même rang.
     unmount();
     const suite = afficher('examen');
+    fireEvent.click(await screen.findByRole('button', { name: t.examen_weiter_beantworten }));
     await screen.findByRole('button', { name: t.examen_ueberspringen });
     expect(document.querySelector('.avancement')?.textContent).toBe(ligne);
     expect(document.querySelector('.card .front')?.textContent).toBe(enonce);
@@ -1179,7 +1189,9 @@ describe('EcranCours', () => {
     unmount();
     afficher('examen');
 
-    expect(await screen.findByRole('button', { name: t.examen_abgeben })).toBeTruthy();
+    // L'examen est encore en cours : il se reprend sur sa liste, d'où il se rend.
+    fireEvent.click(await screen.findByRole('button', { name: t.examen_weiter_beantworten }));
+    expect(screen.getByRole('button', { name: t.examen_abgeben })).toBeTruthy();
     expect(screen.queryByRole('button', { name: t.examen_neue })).toBeNull();
   });
 
@@ -1249,7 +1261,12 @@ describe('EcranCours', () => {
     expect(screen.queryByLabelText(t.recherche_champ)).toBeNull();
     expect(screen.queryByRole('link', { name: t.recherche_ouvrir })).toBeNull();
 
+    // De retour, l'onglet propose la reprise, sous son en-tête : le lien n'y est toujours pas.
     ouvrir('examen');
+    const reprendre = await screen.findByRole('button', { name: t.examen_weiter_beantworten });
+    expect(screen.getByRole('tablist')).toBeTruthy();
+    expect(screen.queryByRole('link', { name: t.recherche_ouvrir })).toBeNull();
+    fireEvent.click(reprendre);
     while (screen.queryByRole('button', { name: t.examen_ueberspringen })) {
       fireEvent.click(screen.getByRole('button', { name: t.examen_ueberspringen }));
     }
@@ -1343,6 +1360,188 @@ it('le_cours_donne_aux_onglets_la_langue_de_la_personne', async () => {
   afficher('quiz');
 
   expect((await screen.findByTestId('langue-de-la-personne')).textContent).toBe('fr');
+});
+
+/* Un écran qui n'a rien autour de lui (U3-D1) : un examen ouvert. */
+describe('sans rien autour', () => {
+  /** Ouvre l'onglet de l'examen pour `moi`, et rend le bouton qui le commence. */
+  async function versLExamen(moi: Moi = MOI): Promise<HTMLElement> {
+    history.replaceState(null, '', `/cours/${ID}/examen`);
+    render(
+      dansLApp(
+        <EcranCours cours={ID} onglet="examen" />,
+        contexteAppDeTest({ langue: 'fr', moi, definirMoi }),
+      ),
+    );
+    return screen.findByRole('button', { name: t.examen_starten });
+  }
+
+  it('un_examen_ouvert_n_a_rien_autour_et_tout_revient_quand_on_le_quitte', async () => {
+    const defiler = vi.fn();
+    vi.stubGlobal('scrollTo', defiler);
+    // Un compte d'avant la dernière nouveauté : l'encart est ouvert sous la barre.
+    const commencer = await versLExamen({ ...MOI, creeLe: '2026-10-12T08:00:00.000Z' });
+    const encart = () => screen.queryByRole('region', { name: textes.de.nouveautes_titre });
+    // Ce que la question lit de l'encart, à chacun de ses rendus.
+    const { Epreuve: reelle } = await vi.importActual<typeof import('./onglets/ExamenEpreuve.js')>(
+      './onglets/ExamenEpreuve.js',
+    );
+    const encartsLus: boolean[] = [];
+    vi.mocked(Epreuve).mockImplementation((props) => {
+      encartsLus.push(useCours().encartOuvert);
+      return reelle(props);
+    });
+    const onglet = screen.getByRole('tab', { selected: true }).textContent as string;
+    expect(document.querySelector('header.top')).not.toBeNull();
+    expect(encart()).not.toBeNull();
+    expect(screen.getByRole('tabpanel').getAttribute('aria-labelledby')).toBe('onglet-examen');
+    expect(document.body.className).toBe('dans-un-cours');
+    expect(defiler).not.toHaveBeenCalled();
+
+    fireEvent.click(commencer);
+
+    // Ni en-tête, ni barre, ni encart, ni lien vers le compte ; la page est en haut (U3-D1).
+    await waitFor(() => expect(screen.queryByRole('tablist')).toBeNull());
+    expect(document.querySelector('header.top')).toBeNull();
+    expect(encart()).toBeNull();
+    expect(screen.queryByRole('link')).toBeNull();
+    expect(defiler).toHaveBeenCalledWith(0, 0);
+    // L'encart, pas rendu, compte pour fermé : un champ à taper y prend le focus (U3-D1). Seul
+    // le premier rendu, d'avant que l'écran ait dit n'avoir rien autour, le voit encore ouvert.
+    expect(encartsLus.length).toBeGreaterThan(1);
+    expect(encartsLus.slice(1)).toEqual(encartsLus.slice(1).map(() => false));
+    expect(document.body.className).toBe('dans-un-cours sans-rien-autour');
+    // Le titre du cours reste le seul titre de niveau 1, hors de l'écran ; le panneau porte le nom
+    // de son onglet, que la barre ne lui donne plus.
+    const titres = screen.getAllByRole('heading', { level: 1 });
+    expect(titres.map((titre) => [titre.textContent, titre.className])).toEqual([
+      ['Übungskurs', 'hors-ecran'],
+    ]);
+    const panneau = screen.getByRole('tabpanel');
+    expect(panneau.getAttribute('aria-label')).toBe(onglet);
+    expect(panneau.hasAttribute('aria-labelledby')).toBe(false);
+    // Un enregistrement calme ne se dit pas.
+    expect(screen.queryByTestId('etat-synchro')).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: t.examen_verlassen }));
+
+    // Tout revient, l'encart compris : il n'a pas été lu. Ce qui revient n'écoute pas le doigt
+    // d'abord : un second toucher, là où était le bouton, n'emprunte pas le retour aux cours.
+    await waitFor(() => expect(screen.getByRole('tablist')).toBeTruthy());
+    expect(document.body.hasAttribute('data-retour-sourd')).toBe(true);
+    expect(document.querySelector('header.top')).not.toBeNull();
+    expect(encart()).not.toBeNull();
+    expect(screen.getByRole('tab', { selected: true }).id).toBe('onglet-examen');
+    expect(screen.getByRole('tabpanel').getAttribute('aria-labelledby')).toBe('onglet-examen');
+    expect(screen.getByRole('tabpanel').hasAttribute('aria-label')).toBe(false);
+    expect(document.body.className).toBe('dans-un-cours');
+    expect(screen.getByRole('button', { name: t.examen_weiter_beantworten })).toBeTruthy();
+    await waitFor(() => expect(document.body.hasAttribute('data-retour-sourd')).toBe(false));
+    vi.unstubAllGlobals();
+  });
+
+  it('sous_un_encart_pas_lu_le_champ_d_une_question_a_taper_prend_le_focus', async () => {
+    vi.spyOn(Math, 'random').mockImplementation(hasardDeterministe(1));
+    // Un compte d'avant la dernière nouveauté : l'encart est ouvert, et l'examen ne le rend pas.
+    fireEvent.click(await versLExamen({ ...MOI, creeLe: '2026-10-12T08:00:00.000Z' }));
+    await waitFor(() => expect(screen.queryByRole('tablist')).toBeNull());
+    const champ = () => document.querySelector<HTMLInputElement>('form.typed input');
+    for (let rang = 1; rang < 20 && champ() === null; rang += 1) {
+      fireEvent.click(screen.getByRole('button', { name: t.examen_ueberspringen }));
+    }
+
+    // Pour l'onglet, l'encart compte comme fermé (U3-D1, qui amende U2-D3) : le champ a le focus.
+    expect(champ()).not.toBeNull();
+    expect(document.activeElement).toBe(champ());
+  });
+
+  it('sans_rien_autour_un_enregistrement_qui_n_est_pas_calme_garde_sa_ligne', async () => {
+    vi.mocked(synchroniserCours).mockResolvedValue({ etat: 'hors_ligne', enAttente: 2 });
+    fireEvent.click(await versLExamen());
+    await waitFor(() => expect(screen.queryByRole('tablist')).toBeNull());
+
+    const etat = await screen.findByTestId('etat-synchro');
+    await waitFor(() => expect(etat.textContent).toBe('2 Antworten warten auf Verbindung'));
+    expect(etat.className).toBe('save');
+  });
+
+  it('sans_rien_autour_le_bandeau_d_une_erreur_d_enregistrement_reste', async () => {
+    cartesDirectes();
+    const { ouvrir } = afficher('cartes');
+    expect(await screen.findByText('0 beantwortet · 8 übrig')).toBeTruthy();
+    // Le stockage de l'appareil refuse une réponse : le bandeau le dit.
+    page.base = undefined;
+    await repondreALaCarte(t.cartes_su);
+    expect(await screen.findByTestId('erreur-enregistrement')).toBeTruthy();
+
+    ouvrir('examen');
+    fireEvent.click(await screen.findByRole('button', { name: t.examen_starten }));
+    await waitFor(() => expect(screen.queryByRole('tablist')).toBeNull());
+
+    // Un examen ouvert n'a rien autour de lui, sauf ce bandeau (U3-D1).
+    expect(document.querySelector('header.top')).toBeNull();
+    expect(screen.getByTestId('erreur-enregistrement').getAttribute('role')).toBe('alert');
+  });
+
+  it('un_examen_ouvert_dont_le_rendu_echoue_rend_l_en_tete_et_la_barre', async () => {
+    const journal = vi.spyOn(console, 'error').mockImplementation(() => {});
+    fireEvent.click(await versLExamen());
+    await waitFor(() => expect(screen.queryByRole('tablist')).toBeNull());
+
+    vi.mocked(Epreuve).mockImplementation(() => {
+      throw new Error('question cassée');
+    });
+    fireEvent.click(screen.getByRole('button', { name: t.examen_ueberspringen }));
+
+    // L'onglet démonté ne dit plus rien : l'en-tête et la barre reviennent sans autre geste.
+    expect((await screen.findByRole('alert')).textContent).toContain(t.onglet_en_erreur);
+    expect(screen.getByRole('tablist')).toBeTruthy();
+    expect(document.querySelector('header.top')).not.toBeNull();
+    expect(document.body.className).toBe('dans-un-cours');
+    expect(journal).toHaveBeenCalled();
+  });
+
+  it('un_contenu_neuf_pendant_un_examen_ouvert_laisse_la_question', async () => {
+    await enregistrerCours(page.base as BaseLocale, ALICE, {
+      ...coursServiDeTest(),
+      titre: 'Alter Übungskurs',
+    });
+    const reseau = enAttente<LectureDuCours>();
+    vi.mocked(lireCours).mockReturnValue(reseau.promesse);
+    fireEvent.click(await versLExamen());
+    fireEvent.click(screen.getByRole('button', { name: t.examen_ueberspringen }));
+    await waitFor(() => expect(screen.queryByRole('tablist')).toBeNull());
+    const question = document.querySelector('.card .front')?.textContent;
+    const rang = document.querySelector('.avancement')?.textContent;
+    expect(rang).toContain('2');
+
+    reseau.regler(lu(coursServiDeTest()));
+
+    // Le contenu est le neuf, l'onglet est resté monté : la même question, sans rien autour.
+    expect(await screen.findByRole('heading', { name: 'Übungskurs' })).toBeTruthy();
+    expect(screen.queryByRole('tablist')).toBeNull();
+    expect(document.querySelector('.avancement')?.textContent).toBe(rang);
+    expect(document.querySelector('.card .front')?.textContent).toBe(question);
+  });
+
+  it('un_contenu_neuf_qui_ne_permet_plus_l_examen_rend_les_reglages_et_la_barre', async () => {
+    await enregistrerCours(page.base as BaseLocale, ALICE, {
+      ...coursServiDeTest(),
+      titre: 'Alter Übungskurs',
+    });
+    const reseau = enAttente<LectureDuCours>();
+    vi.mocked(lireCours).mockReturnValue(reseau.promesse);
+    fireEvent.click(await versLExamen());
+    await waitFor(() => expect(screen.queryByRole('tablist')).toBeNull());
+
+    // Le passage gardé ne se relit plus sur le contenu qui arrive (M15-D2) : ici, il n'est plus là.
+    sessionStorage.clear();
+    reseau.regler(lu(coursServiDeTest()));
+
+    expect(await screen.findByRole('button', { name: t.examen_starten })).toBeTruthy();
+    expect(screen.getByRole('tablist')).toBeTruthy();
+    expect(document.body.className).toBe('dans-un-cours');
+  });
 });
 
 describe('onglet en erreur', () => {

@@ -1,9 +1,11 @@
 /*
- * Une question de « Prüfung », l'examen en cours (il quitte `Examen.tsx`, lot U3) : son avancement,
- * qui ouvre la liste des questions (`ExamenQuestions.tsx`, U3-D5), le chrono, la question, ses
- * propositions ou son champ, puis le retour à la question d'avant et le passage à la suivante.
+ * Une question de « Prüfung », l'examen en cours (il quitte `Examen.tsx`, lot U3) : son haut (le
+ * bouton pour quitter, l'avancement, qui ouvre la liste des questions de `ExamenQuestions.tsx`,
+ * U3-D5, et le chrono), la question, ses propositions ou son champ, puis le retour à la question
+ * d'avant et le passage à la suivante.
  */
-import { useRef } from 'preact/hooks';
+import type { RefObject } from 'preact';
+import { useLayoutEffect, useRef } from 'preact/hooks';
 import type { ReponseExamen } from '../../../domaine/seances/examen.js';
 import type { Passage } from '../../../domaine/seances/examen-garde.js';
 import { useTouches } from '../clavier.js';
@@ -13,7 +15,7 @@ import { DessinSchema } from '../DessinSchema.js';
 import { SANS_CORRECTION } from '../sans-correction.js';
 import { formater } from '../textes-cours.js';
 import { Contexte } from './ExamenContexte.js';
-import { Minuteur } from './ExamenMinuteur.js';
+import { HautDExamen } from './ExamenHaut.js';
 import { enonceDe, etiquetteDe, libelleDe } from './examen-libelles.js';
 
 /** Les touches 1 à 4 choisissent la première à la quatrième option (H:2257). */
@@ -23,9 +25,12 @@ const NUMEROS_D_OPTIONS = ['1', '2', '3', '4'];
 export function Epreuve(props: {
   passage: Passage;
   changer(passage: Passage): void;
+  quitter(): void;
   remettre(): void;
+  /** Tant que la question est montée : ses réponses, avec la saisie pas encore validée. */
+  saisieEnCours: RefObject<(() => ReponseExamen[]) | null>;
 }) {
-  const { passage, changer, remettre } = props;
+  const { passage, changer, quitter, remettre, saisieEnCours } = props;
   const { cours, t } = useCours();
   const focus = useFocusAuMontage();
   const { examen, indice, reponses } = passage;
@@ -34,10 +39,19 @@ export function Epreuve(props: {
   const enonce = enonceDe(question, t);
   const options = question.options;
 
+  /**
+   * Une autre question : la page d'abord ramenée en haut, où elle commence (U3-D8). Avant le
+   * rendu, et non après : le champ d'une question à taper prend ensuite le focus, et le navigateur
+   * le garde en vue au-dessus du clavier.
+   */
+  const aller = (rang: number, suivantes: ReponseExamen[] = reponses) => {
+    window.scrollTo(0, 0);
+    changer({ ...passage, reponses: suivantes, indice: rang });
+  };
   /** Après une réponse, ou en sautant : la question suivante, ou la liste à la dernière. */
   const avancer = (suivantes: ReponseExamen[]) =>
     indice < examen.questions.length - 1
-      ? changer({ ...passage, reponses: suivantes, indice: indice + 1 })
+      ? aller(indice + 1, suivantes)
       : changer({ ...passage, reponses: suivantes, confirmer: true });
   const repondre = (valeur: ReponseExamen) => {
     const suivantes = [...reponses];
@@ -60,6 +74,13 @@ export function Epreuve(props: {
     suivantes[indice] = saisie;
     return suivantes;
   };
+  // Qui quitte l'examen, par le bouton ou par « retour », la garde de même (U3-D3).
+  useLayoutEffect(() => {
+    saisieEnCours.current = avecLaSaisie;
+    return () => {
+      saisieEnCours.current = null;
+    };
+  });
 
   const touches = Object.fromEntries(
     NUMEROS_D_OPTIONS.map((numero, i) => [numero, () => choisir(i)]),
@@ -68,7 +89,7 @@ export function Epreuve(props: {
 
   return (
     <section>
-      <div class="controls">
+      <HautDExamen echeance={passage.echeance} quitter={quitter} remettre={remettre}>
         {/* L'avancement ouvre la liste des questions, où l'examen se rend (U3-D5). */}
         <button
           type="button"
@@ -77,9 +98,7 @@ export function Epreuve(props: {
         >
           {formater(t.examen_frage, { n: indice + 1, total: examen.questions.length })}
         </button>
-        <span style={{ flex: 1 }} />
-        {passage.echeance !== null && <Minuteur echeance={passage.echeance} remettre={remettre} />}
-      </div>
+      </HautDExamen>
 
       <div class="card" style={{ minHeight: '160px' }}>
         <span class="kind">{etiquetteDe(question, cours, t)}</span>
@@ -105,6 +124,7 @@ export function Epreuve(props: {
           >
             <input
               name="saisie"
+              // Rien n'est autour d'un examen ouvert, pas même l'encart des nouveautés (U3-D1).
               ref={focus}
               aria-label={t.examen_antwort}
               placeholder={t.examen_antwort_modele}
@@ -142,7 +162,7 @@ export function Epreuve(props: {
           type="button"
           class="ghost"
           disabled={indice === 0}
-          onClick={() => changer({ ...passage, indice: indice - 1 })}
+          onClick={() => aller(indice - 1)}
         >
           {t.examen_zurueck}
         </button>

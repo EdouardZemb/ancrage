@@ -103,6 +103,8 @@ export function contexteDeTest(
     useEtatDOnglet: etatDOngletSur(memoire),
     oublierEtatDOnglet: vi.fn(oublier),
     encartOuvert: false,
+    // Ce qui défait la déclaration est un espion à lui, lu dans les résultats du premier.
+    sansRienAutour: vi.fn(() => vi.fn()),
   };
 }
 

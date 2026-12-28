@@ -172,12 +172,14 @@ export const NOUVEAUTES: readonly Nouveaute[] = [
     lignes: {
       de: [
         'Am Ende von «Heute» siehst du, wie viele Tage in Folge du schon gelernt hast.',
+        'Im Browser schlägt dir das Ende einer Runde vor, die App auf deinen Startbildschirm zu legen. Einmal geschlossen, kommt der Vorschlag auf diesem Gerät nicht wieder.',
         'Vor dem Abgeben einer Prüfung siehst du, wie viele Fragen noch ohne Antwort sind.',
         'Unter «Konto» steht bei der Sprache neu, dass ein Kurs in seiner eigenen Sprache bleibt.',
         'Wer die App betreut, sieht neu auch, wie viele Personen ihre Karten anhören. Mehr dazu unter «Datenschutz».',
       ],
       fr: [
         'Dans « Aujourd’hui », la fin de la séance dit depuis combien de jours d’affilée tu révises.',
+        'Dans le navigateur, la fin d’une séance te propose de poser l’application sur ton écran d’accueil. Une fois refermée, la proposition ne revient pas sur cet appareil.',
         'Avant de rendre un examen blanc, tu vois combien de questions restent sans réponse.',
         'Dans « Compte », le choix de la langue dit maintenant qu’un cours garde la sienne.',
         'La personne qui s’occupe de l’application voit maintenant aussi combien de personnes écoutent leurs cartes. Le détail est dans « Confidentialité ».',

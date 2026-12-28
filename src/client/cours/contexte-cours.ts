@@ -19,6 +19,7 @@ import type {
 import type { EtatUnite } from '../../domaine/progression/etat.js';
 import type { EtatDeRebelle } from '../../domaine/progression/rebelles.js';
 import type { Seance } from '../seance.js';
+import type { Langue } from '../textes.js';
 import type { LireSon } from './ecoute/charger.js';
 import type { Preferences } from './preferences.js';
 import type { CleTexteCours } from './textes-cours.js';
@@ -29,6 +30,11 @@ export interface ContexteCours {
   cours: CoursPrepare;
   /** Les libellés dans la langue du cours (décision 3). */
   t: Record<CleTexteCours, string>;
+  /**
+   * La langue de la personne, qui peut ne pas être celle du cours : celle de ce qui tient à
+   * l'application et non au cours, comme l'invitation à l'installer (U2-D29).
+   */
+  langueDeLaPersonne: Langue;
   /** Le journal de la personne dans ce cours, sans doublon, dans l'ordre du journal. */
   evenements: readonly Evenement[];
   etats: ReadonlyMap<string, EtatUnite>;

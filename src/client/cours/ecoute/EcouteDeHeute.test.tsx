@@ -203,6 +203,8 @@ it('la_page_porte_les_memes_gestes_et_s_arrete_quand_on_veut', async () => {
   // Ni les jours de suite, que disent les écrans de fin de la séance du jour (U2-D28) : la suite
   // en compte pourtant deux, hier et aujourd'hui.
   expect(document.querySelector('.serie')).toBeNull();
+  // Ni l'invitation à installer, qui suit une séance du jour (U2-D29).
+  expect(document.querySelector('.installer')).toBeNull();
   expect(ctx.finDeSeance).toHaveBeenCalledTimes(1);
 });
 

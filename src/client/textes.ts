@@ -145,6 +145,17 @@ const fr = {
   deconnexion_abandonner_confirmer_une: 'Confirmer : 1 réponse sera perdue',
   langue_interface: 'Langue de l’interface',
   langue_des_cours: 'Un cours garde sa propre langue.',
+  // L'invitation à poser l'application sur l'écran d'accueil, à la fin d'une séance (U2-D29). Les
+  // noms entre guillemets sont ceux des systèmes : « Partager » est sous « … » depuis iOS 26. En
+  // allemand, l'entrée a changé de nom d'une version à l'autre : la phrase n'en cite que le mot sûr.
+  installer_phrase:
+    'Pose l’application sur ton écran d’accueil : elle s’ouvre alors d’un seul geste.',
+  installer_bouton: 'Installer',
+  installer_partage:
+    'Dans Safari, ouvre « Partager » (parfois sous « … »), puis choisis « Sur l’écran d’accueil ».',
+  installer_menu:
+    'Le menu de ton navigateur le propose peut-être : « Ajouter à l’écran d’accueil » ou « Installer ».',
+  installer_fermer: 'Ne plus proposer',
   // Le mode clair ou sombre de cet appareil (`apparence.ts`).
   apparence: 'Apparence',
   apparence_light: 'Clair',
@@ -323,6 +334,14 @@ const de: Record<CleTexte, string> = {
   deconnexion_abandonner_confirmer_une: 'Bestätigen: 1 Antwort geht verloren',
   langue_interface: 'Sprache der Oberfläche',
   langue_des_cours: 'Ein Kurs bleibt in seiner eigenen Sprache.',
+  installer_phrase:
+    'Lege die App auf deinen Startbildschirm: Dann öffnest du sie mit einem Tippen.',
+  installer_bouton: 'Installieren',
+  installer_partage:
+    'Öffne in Safari «Teilen» (manchmal unter «…») und wähle dort den Eintrag mit «Home-Bildschirm».',
+  installer_menu:
+    'Vielleicht bietet es das Menü deines Browsers an: «Zum Startbildschirm hinzufügen» oder «Installieren».',
+  installer_fermer: 'Nicht mehr anzeigen',
   apparence: 'Darstellung',
   apparence_light: 'Hell',
   apparence_dark: 'Dunkel',

@@ -9,6 +9,7 @@ import type { CoursServi } from '../../../domaine/cours/servi.js';
 import type { Evenement } from '../../../domaine/journal/evenement.js';
 import { contexteDeTest, reponseDeTest } from '../contexte-cours.fixture.js';
 import type { ContexteCours } from '../contexte-cours.js';
+import { TEXTES_COURS } from '../textes-cours.js';
 
 export function progression(): string {
   return document.querySelector('.progressline')?.textContent ?? '';
@@ -128,4 +129,36 @@ export function contexteVu(
     cartes: { ...cartes, chapitre: 'tous', saisie: false },
   };
   return contexte;
+}
+
+/**
+ * Tout le cours répondu juste la veille du jour de test, sous la mémoire que donnent `champs` : avec
+ * une mémoire à intervalles longs, rien n'est dû et rien n'est neuf. Avec `courte`, la journée est
+ * une petite séance, déjà faite : c'est l'écran de la portion faite, sans réponse du jour.
+ */
+export function toutVuHier(courte: boolean, champs: Record<string, unknown>): ContexteCours {
+  const cours = { ...coursServiDeTest(), ...champs } as CoursServi;
+  const hier = contexteDeTest({ cours }).cours.unites.map(({ id }, i) =>
+    reponseDeTest(700 + i, id, true, '2026-10-16'),
+  );
+  const memoire = new Map<string, unknown>(courte ? [['heute/courte', '2026-10-17']] : []);
+  return contexteDeTest({ cours, evenements: hier, memoire });
+}
+
+/** Retourne la carte du moment et la compte sue, sur le cours de test, en allemand. */
+export function repondreJuste(): void {
+  cliquer(TEXTES_COURS.de.cartes_retourner);
+  cliquer(TEXTES_COURS.de.cartes_su);
+}
+
+/**
+ * Répond juste jusqu'au bout de la série de « Heute » : l'écran de fin est là. `enChemin` est appelé
+ * avant chaque réponse, pour ce qui ne doit pas paraître pendant une série.
+ */
+export function finirLaSerie(enChemin: () => void = () => {}): void {
+  const fin = () => screen.queryByRole('heading', { name: TEXTES_COURS.de.heute_fin });
+  for (let i = 0; i < 60 && fin() === null; i++) {
+    enChemin();
+    repondreJuste();
+  }
 }

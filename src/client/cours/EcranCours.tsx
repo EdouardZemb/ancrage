@@ -346,6 +346,7 @@ function CoursOuvert(props: {
     () => ({
       cours,
       t,
+      langueDeLaPersonne: app.langue,
       evenements,
       etats,
       aujourdhui,
@@ -373,6 +374,7 @@ function CoursOuvert(props: {
     [
       cours,
       t,
+      app.langue,
       evenements,
       etats,
       aujourdhui,

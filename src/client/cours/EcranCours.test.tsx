@@ -34,6 +34,7 @@ import { ecrireLaSaisie, fichesAvecSaisies, rendreLaFiche } from '../stockage/sa
 import { type EtatSynchro, synchroniserCours } from '../synchro.js';
 import { textes } from '../textes.js';
 import { ficheOuverteDeTest, reponseDeTest } from './contexte-cours.fixture.js';
+import { useCours } from './contexte-cours.js';
 import { EcranCours, synchroCalme, texteDeSynchro } from './EcranCours.js';
 import { Quiz } from './onglets/Quiz.js';
 import { TEXTES_COURS } from './textes-cours.js';
@@ -1324,6 +1325,18 @@ describe('EcranCours', () => {
     expect(await screen.findByText(textes.fr.cours_introuvable)).toBeTruthy();
     expect(screen.queryByRole('tablist')).toBeNull();
   });
+});
+
+it('le_cours_donne_aux_onglets_la_langue_de_la_personne', async () => {
+  // Le cours est en allemand, la personne en français : ce qui tient à l'application, comme
+  // l'invitation à l'installer, se dit dans sa langue (U2-D29).
+  vi.mocked(Quiz).mockImplementation(() => (
+    <p data-testid="langue-de-la-personne">{useCours().langueDeLaPersonne}</p>
+  ));
+
+  afficher('quiz');
+
+  expect((await screen.findByTestId('langue-de-la-personne')).textContent).toBe('fr');
 });
 
 describe('onglet en erreur', () => {

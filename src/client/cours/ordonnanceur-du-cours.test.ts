@@ -1,10 +1,11 @@
+import { FSRS6_DEFAULT_WEIGHTS } from 'ts-fsrs/models/fsrs-6';
 import { expect, it } from 'vitest';
 import { CHAPITRE_1, CHAPITRE_2, coursServiDeTest } from '../../domaine/cours/cours.fixture.js';
 import { preparerCours } from '../../domaine/cours/prepare.js';
 import { reponseDeTest } from '../../domaine/evenements.fixture.js';
 import { etatsDesUnites } from '../../domaine/progression/etat.js';
-import { etatsFsrs } from '../../domaine/progression/fsrs.js';
-import { ordonnanceurDuCours, rejeuDuCours } from './ordonnanceur-du-cours.js';
+import { etatsFsrs, memoiresFsrs } from '../../domaine/progression/fsrs.js';
+import { memoiresDuCours, ordonnanceurDuCours, rejeuDuCours } from './ordonnanceur-du-cours.js';
 
 /** Un cours de test dont le premier chapitre seul est en FSRS. */
 function coursParChapitre() {
@@ -92,4 +93,17 @@ it('les_questions_du_cours_donnent_leurs_crans_aux_deux_algorithmes', () => {
     expect(etats.get(unite)?.notion?.niveau).toBe('retenir');
     expect(etats.get(`${unite}:inverse`)).not.toHaveProperty('notion');
   }
+});
+
+it('les_memoires_du_cours_sont_celles_d_un_cours_tout_en_fsrs', () => {
+  const poids = FSRS6_DEFAULT_WEIGHTS.map((valeur, rang) => (rang === 2 ? 5 : valeur));
+  const memoire = { algorithme: 'fsrs', retention: 0.9, parametres: poids } as const;
+  const cours = preparerCours({ ...coursServiDeTest(), memoire });
+  const journal = [reponseDeTest(1, 'u1', true, '2026-03-02')];
+  const memoires = memoiresDuCours(cours)?.(journal);
+  expect(memoires).toEqual(memoiresFsrs(journal, { retention: 0.9, parametres: poids }));
+  expect(memoires?.get('u1')?.stabilite).toBe(5);
+  // Un cours `par-chapitre`, ou sans réglage de mémoire, n'en a pas (M25-D6).
+  expect(memoiresDuCours(coursParChapitre())).toBeUndefined();
+  expect(memoiresDuCours(preparerCours(coursServiDeTest()))).toBeUndefined();
 });

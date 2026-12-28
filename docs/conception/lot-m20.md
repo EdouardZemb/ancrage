@@ -17,6 +17,8 @@ dans `src/domaine/seances/portion.ts`.
 - **M20-D3. Le rattrapage se juge sur le matin** : ce qui était dû avant la première réponse du jour,
   relu du journal pour les seules unités répondues aujourd'hui. La portion est un ensemble fixe, les
   plus anciennes échéances d'abord : ni une réponse, ni une carte révisée d'avance ne la change.
+  Revue par M25-D6 (lot M25) : dans un cours tout en FSRS qui a un planning et une date d'examen,
+  les plus fragiles d'abord.
 - **M20-D4. Pendant un rattrapage**, ni carte neuve ni révision d'étape. La portion faite, la journée
   est finie ; un bouton continue avec le reste.
 - **M20-D5. La durée du rattrapage** se tire du retard, de la portion et du nombre de révisions d'un

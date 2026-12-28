@@ -1,7 +1,13 @@
 import { cransDesUnites } from '../../domaine/cartes/questions.js';
 import type { CoursPrepare } from '../../domaine/cours/prepare.js';
 import { memoireDuCours } from '../../domaine/cours/servi.js';
-import { type Ordonnanceur, type Rejeu, rejeuDe } from '../../domaine/progression/ordonnanceur.js';
+import {
+  type Memoires,
+  memoiresDe,
+  type Ordonnanceur,
+  type Rejeu,
+  rejeuDe,
+} from '../../domaine/progression/ordonnanceur.js';
 
 /*
  * Le rejeu d'un cours préparé : l'algorithme de son manifeste, et, pour `par-chapitre`, le chapitre
@@ -24,4 +30,12 @@ export function rejeuDuCours(cours: CoursPrepare): Rejeu {
 /** L'ordonnanceur du cours : celui de son rejeu (l'outillage s'en sert encore). */
 export function ordonnanceurDuCours(cours: CoursPrepare): Ordonnanceur {
   return rejeuDuCours(cours).ordonnanceur;
+}
+
+/**
+ * Les mémoires du cours (M25-D6) : ce que FSRS garde de chaque unité, pour un cours tout en FSRS ;
+ * `undefined` pour tout autre cours.
+ */
+export function memoiresDuCours(cours: CoursPrepare): Memoires | undefined {
+  return memoiresDe({ memoire: memoireDuCours(cours.cours) });
 }

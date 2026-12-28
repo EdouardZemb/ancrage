@@ -6,8 +6,8 @@ import { hasardDeterministe } from '../hasard.js';
 import type { Evenement } from '../journal/evenement.js';
 import { ajouterJours, jourDe } from '../journal/temps.js';
 import { type EtatUnite, estDue, etatsDesUnites } from './etat.js';
-import { etatsFsrs } from './fsrs.js';
-import { ordonnanceurDe, rejeuDe } from './ordonnanceur.js';
+import { etatsFsrs, memoiresFsrs } from './fsrs.js';
+import { memoiresDe, ordonnanceurDe, rejeuDe } from './ordonnanceur.js';
 
 /*
  * NE PAS METTRE DE `describe` DANS CE FICHIER : voir le commentaire de `../acces.test.ts` (Stryker
@@ -384,4 +384,24 @@ it('les_crans_du_cours_arrivent_a_chaque_algorithme', () => {
     expect(etats.get('b1')?.notion?.niveau).toBeDefined();
     expect(etats.get('mot1')).not.toHaveProperty('notion');
   }
+});
+
+it('memoires_de_un_cours_tout_en_fsrs_seulement', () => {
+  const journal = quatreJustesEspacees();
+  const poids = [...FSRS6_DEFAULT_WEIGHTS];
+  poids[2] = 5;
+  const memoire: ReglagesMemoire = { algorithme: 'fsrs', retention: 0.9, parametres: poids };
+  const memoires = memoiresDe({ memoire });
+  expect(memoires?.(journal)).toEqual(memoiresFsrs(journal, { retention: 0.9, parametres: poids }));
+  expect(memoires?.(journal)).not.toEqual(memoiresFsrs(journal, { retention: 0.9 }));
+  // En boîtes, une unité n'a pas de stabilité à comparer (M25-D6) : ni en Leitner, ni sans réglage,
+  // ni dans un cours `par-chapitre`, chapitres en FSRS compris.
+  expect(memoiresDe({})).toBeUndefined();
+  expect(memoiresDe({ memoire: { algorithme: 'leitner', retention: 0.9 } })).toBeUndefined();
+  const parChapitre: ReglagesMemoire = {
+    algorithme: 'par-chapitre',
+    retention: 0.9,
+    chapitres: ['m1'],
+  };
+  expect(memoiresDe({ memoire: parChapitre })).toBeUndefined();
 });

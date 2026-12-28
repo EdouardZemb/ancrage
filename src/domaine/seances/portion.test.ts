@@ -10,7 +10,10 @@ import {
 } from '../evenements.fixture.js';
 import type { Evenement } from '../journal/evenement.js';
 import { ajouterJours } from '../journal/temps.js';
+import { NIVEAUX_HAUTS } from '../niveaux.js';
 import { type EtatUnite, etatsDesUnites } from '../progression/etat.js';
+import type { CransDe } from '../progression/niveaux.js';
+import { type Memoires, memoiresDe, ordonnanceurDe } from '../progression/ordonnanceur.js';
 import { type Posable, posablesDuCours } from './heute.js';
 import { neuvesDuJour } from './neuves.js';
 import {
@@ -183,6 +186,165 @@ it('portion_ne_change_pas_avec_les_reponses_du_jour', () => {
   expect(portion(['a', 'b', 'd'], [...matin.slice(0, 2), reponse('d', AUJOURDHUI, false)], 2)).toBe(
     undefined,
   );
+});
+
+/** Un cours tout en FSRS (M25-D6) : la portion, les états du journal, et les mémoires, espionnées. */
+function portionFsrs(
+  ids: string[],
+  evenements: Evenement[],
+  plafond: number,
+  options: { examen?: string; cransDe?: CransDe } = {},
+) {
+  const { examen, cransDe } = options;
+  const reglages = {
+    leitner: LEITNER,
+    memoire: { algorithme: 'fsrs', retention: 0.9, examen } as const,
+    cransDe,
+  };
+  const rejeu = ordonnanceurDe(reglages);
+  const memoires = vi.fn(memoiresDe(reglages) as Memoires);
+  const journal = { etats: rejeu(evenements), evenements, aujourdhui: AUJOURDHUI };
+  const rendue = portionDuJour(poses(...ids), journal, rejeu, plafond, memoires);
+  const parEcheance = portionDuJour(poses(...ids), journal, rejeu, plafond);
+  const echeances = ids.map((id) => journal.etats.get(id)?.echeance);
+  return {
+    portion: rendue && [...rendue],
+    parEcheance: parEcheance && [...parEcheance],
+    echeances,
+    memoires,
+  };
+}
+
+/**
+ * Une carte sue trois fois à l'échéance, la dernière le `jour` : FSRS lui laisse 46 jours de
+ * stabilité, et la ferait revenir 46 jours après.
+ */
+const solide = (unite: string, jour: string) => [
+  reponse(unite, ajouterJours(jour, -13)),
+  reponse(unite, ajouterJours(jour, -11)),
+  reponse(unite, jour),
+];
+
+/** Sue trois fois, la dernière le 14 août, due depuis le 29 septembre : 64 jours pour 46 (1,4). */
+const SOLIDE = () => solide('solide', '2026-08-14');
+/** Sue une fois le 9 octobre, due depuis le 11 : 8 jours pour 2,3 de stabilité (3,5). */
+const FRAGILE = () => [reponse('fragile', '2026-10-09')];
+/** Sue trois fois puis manquée hier : la faute lui laisse près de trois jours de stabilité (0,4). */
+const MURE_MANQUEE = () => [...solide('mure', '2026-08-14'), reponse('mure', '2026-10-16', false)];
+
+it('portion_fsrs_les_plus_fragiles_d_abord', () => {
+  const journal = [...SOLIDE(), ...FRAGILE()];
+  const { portion, parEcheance, echeances } = portionFsrs(['solide', 'fragile'], journal, 1);
+  expect(echeances).toEqual(['2026-09-29', '2026-10-11']);
+  expect(portion).toEqual(['fragile']);
+  // Sans mémoires, l'ordre d'avant : la plus ancienne échéance.
+  expect(parEcheance).toEqual(['solide']);
+});
+
+it('portion_fsrs_une_faute_de_la_veille_se_classe_par_la_stabilite_qu_elle_laisse', () => {
+  const journal = [
+    ...MURE_MANQUEE(),
+    ...SOLIDE(),
+    ...FRAGILE(),
+    // Découverte et manquée hier : un jour pour 0,2 de stabilité (4,7), la plus fragile de toutes.
+    reponse('manquee', '2026-10-16', false),
+  ];
+  const ids = ['mure', 'solide', 'fragile', 'manquee'];
+  const trois = portionFsrs(ids, journal, 3);
+  expect(trois.echeances).toEqual(['2026-10-16', '2026-09-29', '2026-10-11', '2026-10-16']);
+  expect(trois.portion).toEqual(['manquee', 'fragile', 'solide']);
+  expect(trois.parEcheance).toEqual(['solide', 'fragile', 'mure']);
+  expect(portionFsrs(ids, journal, 1).portion).toEqual(['manquee']);
+  // Deux appareils reçoivent le même journal dans un autre ordre : la même portion.
+  expect(portionFsrs(ids, [...journal].reverse(), 3).portion).toEqual(trois.portion);
+});
+
+it('portion_fsrs_une_faute_haute_de_la_veille_se_classe_par_la_memoire_d_avant', () => {
+  // La faute à un niveau haut n'arrive pas à la mémoire (N3-D6) : la notion revient le lendemain,
+  // avec ses 64 jours pour 46 de stabilité (1,4), et non un jour pour 46.
+  const journal = [
+    ...solide('notion', '2026-08-14'),
+    reponseHauteDeTest(++rang, 'notion', 'discerner', false, a('2026-10-16')),
+    ...MURE_MANQUEE(),
+  ];
+  const { portion, parEcheance, echeances } = portionFsrs(['mure', 'notion'], journal, 1);
+  expect(echeances).toEqual(['2026-10-16', '2026-10-17']);
+  expect(portion).toEqual(['notion']);
+  expect(parEcheance).toEqual(['mure']);
+});
+
+it('portion_fsrs_une_notion_bornee_se_classe_par_sa_memoire', () => {
+  // Sue trois fois, la notion reviendrait 46 jours après le 24 septembre : ses niveaux la ramènent
+  // à trois semaines, le 15 octobre (N3-D5). 23 jours pour 46 de stabilité (0,5) : elle passe après
+  // la carte sue une fois le 14 octobre, due le 16, à 3 jours pour 2,3 (1,3).
+  const cransDe: CransDe = (unite) => (unite === 'notion' ? NIVEAUX_HAUTS : []);
+  const journal = [...solide('notion', '2026-09-24'), reponse('recente', '2026-10-14')];
+  const options = { cransDe };
+  const { portion, parEcheance, echeances } = portionFsrs(
+    ['notion', 'recente'],
+    journal,
+    1,
+    options,
+  );
+  expect(echeances).toEqual(['2026-10-15', '2026-10-16']);
+  expect(portion).toEqual(['recente']);
+  expect(parEcheance).toEqual(['notion']);
+});
+
+it('portion_fsrs_une_derniere_revision_avancee_passe_apres_les_fragiles', () => {
+  // L'examen du 25 octobre ramène la carte solide dans ses trois dernières semaines, le 8 (M19-D1) :
+  // 33 jours pour 46 de stabilité (0,7), derrière la carte fragile, due le 11.
+  const journal = [...solide('vieille', '2026-09-14'), ...FRAGILE()];
+  const options = { examen: '2026-10-25' };
+  const { portion, parEcheance, echeances } = portionFsrs(
+    ['vieille', 'fragile'],
+    journal,
+    1,
+    options,
+  );
+  expect(echeances).toEqual(['2026-10-08', '2026-10-11']);
+  expect(portion).toEqual(['fragile']);
+  expect(parEcheance).toEqual(['vieille']);
+});
+
+it('portion_fsrs_a_rapport_egal_la_plus_ancienne_echeance_puis_l_ordre_du_cours', () => {
+  // Le même passé, donc le même rapport ; la dernière révision tire un jour par carte : le 11
+  // octobre pour l'une, le 8 pour l'autre.
+  const tirees = [...solide('robuste', '2026-09-14'), ...solide('vieille', '2026-09-14')];
+  const options = { examen: '2026-10-25' };
+  const parJour = portionFsrs(['robuste', 'vieille'], tirees, 1, options);
+  expect(parJour.echeances).toEqual(['2026-10-11', '2026-10-08']);
+  expect(parJour.portion).toEqual(['vieille']);
+  // Le même passé et la même échéance : l'ordre du cours.
+  const jumelles = [...solide('b', '2026-08-14'), ...solide('a', '2026-08-14')];
+  expect(portionFsrs(['b', 'a'], jumelles, 1).portion).toEqual(['b']);
+  expect(portionFsrs(['a', 'b'], jumelles, 1).portion).toEqual(['a']);
+});
+
+it('portion_fsrs_une_reponse_datee_du_lendemain_ne_compte_pas', () => {
+  // Un autre appareil, dont l'horloge avance : sa réponse n'est pas du matin.
+  const journal = [...SOLIDE(), ...FRAGILE(), reponse('fragile', '2026-10-18')];
+  expect(portionFsrs(['solide', 'fragile'], journal, 1).portion).toEqual(['fragile']);
+});
+
+it('portion_fsrs_ne_rejoue_que_les_dues_du_matin_et_seulement_si_la_journee_deborde', () => {
+  const duMatin = [...SOLIDE(), ...FRAGILE()];
+  const journal = [
+    ...duMatin,
+    // Sue hier : pas due ce matin.
+    reponse('pas_due', '2026-10-16'),
+    reponse('fragile', AUJOURDHUI),
+    reponse('neuve', AUJOURDHUI, false),
+  ];
+  const ids = ['solide', 'fragile', 'pas_due', 'neuve'];
+  const deborde = portionFsrs(ids, journal, 1);
+  expect(deborde.portion).toEqual(['fragile']);
+  // Les mémoires ne reçoivent que les réponses d'avant aujourd'hui des unités dues ce matin.
+  expect(deborde.memoires.mock.calls).toEqual([[duMatin]]);
+  // Tout tient : rien ne se rejoue.
+  const tient = portionFsrs(ids, journal, 2);
+  expect(tient.portion).toBeUndefined();
+  expect(tient.memoires).not.toHaveBeenCalled();
 });
 
 it('rattrapage_compte_les_jours_avec_les_revisions_habituelles', () => {

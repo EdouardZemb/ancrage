@@ -15,6 +15,7 @@ import {
   type CarteFsrs,
   etatsFsrs,
   intervalleAvantExamen,
+  memoiresFsrs,
   midiUtc,
   ordonnanceurFsrs,
   reviserFsrs,
@@ -615,4 +616,90 @@ it('revues_du_journal_dit_le_niveau_de_chaque_reponse', () => {
     hauteAMidi(2, 'u1', 'expliquer', false, ajouterJours(J0, 1)),
   ];
   expect(revuesDuJournal(journal)[0].niveaux).toEqual([undefined, 'expliquer']);
+});
+
+/** La carte de la bibliothèque après des réponses données aux `jours`, justes ou non. */
+function carteApres(reponses: readonly [jour: string, juste: boolean][], parametres?: number[]) {
+  const planificateur = ordonnanceurFsrs({ retention: 0.9, parametres });
+  let carte: CarteFsrs | undefined;
+  for (const [jour, juste] of reponses) {
+    carte = reviserFsrs(planificateur, 'u', carte, jour, juste, undefined).carte;
+  }
+  return carte;
+}
+
+it('memoires_fsrs_la_stabilite_et_le_jour_de_la_derniere_reponse', () => {
+  const { journal, jours } = justesALEcheance('u1', 3);
+  const manquee = repAMidi(9, 'u2', false, '2026-03-05');
+  const memoires = memoiresFsrs([...journal, manquee], { retention: 0.9 });
+  const attendue = carteApres(jours.map((jour) => [jour, true]))?.stability;
+  expect(memoires.get('u1')).toEqual({ stabilite: attendue, jour: jours[2] });
+  expect(attendue).toBeGreaterThan(21);
+  // Une faute laisse une stabilité positive (M25-D6) : un rapport ne divise jamais par zéro.
+  expect(memoires.get('u2')).toEqual({ stabilite: FSRS6_DEFAULT_WEIGHTS[0], jour: '2026-03-05' });
+  expect([...memoires.keys()]).toEqual(['u1', 'u2']);
+  // Une faute après des justes : la stabilité qu'elle laisse, et son jour.
+  const faute = repAMidi(10, 'u1', false, ajouterJours(jours[2], 30));
+  const apres = memoiresFsrs([...journal, faute], { retention: 0.9 }).get('u1');
+  expect(apres?.jour).toBe(ajouterJours(jours[2], 30));
+  expect(apres?.stabilite).toBe(
+    carteApres([
+      ...jours.map((jour): [string, boolean] => [jour, true]),
+      [apres?.jour ?? '', false],
+    ])?.stability,
+  );
+  expect(apres?.stabilite).toBeGreaterThan(0);
+  expect(apres?.stabilite).toBeLessThan(attendue ?? 0);
+});
+
+it('memoires_fsrs_une_faute_haute_laisse_la_memoire_d_avant', () => {
+  const { journal, jours } = justesALEcheance('u1', 3);
+  const jour = ajouterJours(jours[2], 5);
+  const avant = memoiresFsrs(journal, { retention: 0.9 });
+  expect(avant.get('u1')?.jour).toBe(jours[2]);
+  // La faute à un niveau haut n'arrive pas à la mémoire (N3-D6) : ni sa stabilité, ni son jour.
+  const manquee = hauteAMidi(8, 'u1', 'discerner', false, jour);
+  expect(memoiresFsrs([...journal, manquee], { retention: 0.9 })).toEqual(avant);
+  // Une réponse juste à un niveau haut, elle, y arrive.
+  const reussie = memoiresFsrs([...journal, hauteAMidi(8, 'u1', 'discerner', true, jour)], {
+    retention: 0.9,
+  }).get('u1');
+  expect(reussie?.jour).toBe(jour);
+  expect(reussie?.stabilite).toBeGreaterThan(avant.get('u1')?.stabilite ?? 0);
+  // Une notion qui n'a reçu qu'une faute haute n'a pas de mémoire.
+  const seule = [hauteAMidi(1, 'u2', 'discerner', false, J0)];
+  expect(memoiresFsrs(seule, { retention: 0.9 }).size).toBe(0);
+});
+
+it('memoires_fsrs_les_poids_du_cours_et_le_jour_que_le_rejeu_retient', () => {
+  const poids = [...FSRS6_DEFAULT_WEIGHTS];
+  poids[2] = 5;
+  const journal = [repAMidi(1, 'u1', true, J0)];
+  expect(memoiresFsrs(journal, { retention: 0.9, parametres: poids }).get('u1')).toEqual({
+    stabilite: 5,
+    jour: J0,
+  });
+  // Ni la rétention visée ni l'examen ne changent la mémoire : ils ne déplacent que l'échéance.
+  const { journal: long } = justesALEcheance('u1', 4);
+  expect(memoiresFsrs(long, { retention: 0.8, examen: ajouterJours(J0, 40) })).toEqual(
+    memoiresFsrs(long, { retention: 0.9 }),
+  );
+  // Un jour local qui recule est ramené au dernier jour de l'unité, comme dans le rejeu des états.
+  const recule = [
+    repAMidi(1, 'u1', true, '2026-03-05'),
+    reponseDeTest(2, 'u1', true, '2026-03-05T23:30:00.000-11:00'),
+  ];
+  expect(revuesDuJournal(recule)[0].jours).toEqual(['2026-03-05', '2026-03-05']);
+  expect(memoiresFsrs(recule, { retention: 0.9 }).get('u1')?.jour).toBe('2026-03-05');
+});
+
+it('etats_fsrs_ne_change_pas_avec_les_memoires', () => {
+  const { journal, jours } = justesAuCran(4);
+  const suite = [...journal, hauteAMidi(9, 'u1', 'transferer', false, ajouterJours(jours[3], 21))];
+  const etats = etatsFsrs(suite, { retention: 0.9 }, TROIS_NIVEAUX);
+  // Les crans ne changent pas ce que la mémoire reçoit : seule la faute haute lui échappe.
+  expect(memoiresFsrs(suite, { retention: 0.9 }).get('u1')?.jour).toBe(jours[3]);
+  expect(boiteDeStabilite(memoiresFsrs(suite, { retention: 0.9 }).get('u1')?.stabilite ?? 0)).toBe(
+    etatDe(etats, 'u1').boite,
+  );
 });

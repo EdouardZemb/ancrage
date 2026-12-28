@@ -90,6 +90,16 @@ function rangerDesReponsesPassees(base: string, passees: readonly Passee[]): voi
 
 const solide = (unite: string): Passee[] => RENDEZ_VOUS.map((jour) => ({ unite, jour }));
 
+/**
+ * Une seule carte neuve, le moins que le format admette. Mêlées à quinze neuves, dont les fausses
+ * reviennent, les notions dues arrivaient parfois après la vingtième réponse.
+ */
+const UNE_SEULE_NEUVE = [
+  'cours.yaml',
+  'nouvelles_par_seance: 15',
+  'nouvelles_par_seance: 1',
+] as const;
+
 /** Le cours d'exemple dans `langue`, la situation neuve de « schmoren » allongée. */
 function exempleAuxPointsLongs(dossier: string, langue: Langue): string {
   return exempleRetouche(dossier, [
@@ -98,8 +108,20 @@ function exempleAuxPointsLongs(dossier: string, langue: Langue): string {
       /question: "Du hast nur eine Pfanne[^"]*"\n {8}points:\n(?: {10}- "[^"]*"\n)+/,
       `question: "${QUESTION_LONGUE}"\n        points:\n${POINTS_LONGS.map((p) => `          - "${p}"\n`).join('')}`,
     ],
+    UNE_SEULE_NEUVE,
     ['cours.yaml', 'langue: "de"', `langue: "${langue}"`],
   ]);
+}
+
+/**
+ * Répond à la carte neuve, puis attend qu'elle ait quitté l'écran : la réponse s'écrit avant que la
+ * suivante vienne, et un énoncé lu entre les deux est encore celui d'avant.
+ */
+async function passerLaNeuve(page: Page, langue: Langue): Promise<void> {
+  const enonce = page.locator('.cours .card .front');
+  const avant = (await enonce.textContent()) ?? '';
+  await repondreALaTete(page, TEXTES_COURS[langue]);
+  await expect(enonce).not.toHaveText(avant);
 }
 
 /** Répond à la séance jusqu'à ce que `question` vienne en tête. */
@@ -108,7 +130,7 @@ async function jusquA(page: Page, langue: Langue, question: string): Promise<voi
   for (let rang = 0; rang < TAILLE_DE_SEANCE; rang++) {
     await expect(enonce).toBeVisible();
     if ((await enonce.textContent()) === question) return;
-    await repondreALaTete(page, TEXTES_COURS[langue]);
+    await passerLaNeuve(page, langue);
   }
   throw new Error(`« ${question} » n’est pas venue`);
 }
@@ -130,7 +152,9 @@ test.describe('les niveaux du cours d’exemple', () => {
     test.setTimeout(60_000);
     const t = TEXTES_COURS.de;
     const base = test.info().outputPath('ancrage.sqlite');
-    serveur = await compteNeufSurHeute(page, base);
+    serveur = await compteNeufSurHeute(page, base, {
+      exemple: exempleRetouche(test.info().outputPath('exemple'), [UNE_SEULE_NEUVE]),
+    });
     rangerDesReponsesPassees(base, [
       ...solide(DUENSTEN),
       ...solide(SCHMOREN),
@@ -153,6 +177,7 @@ test.describe('les niveaux du cours d’exemple', () => {
         await expect(cours.locator('.card .kind')).toContainText(t.niveau_discerner);
         await bouton(t.cartes_retourner).tap();
         await bouton(t.cartes_su).tap();
+        await expect(enonce).not.toHaveText(CAS);
         faites.add(question);
       } else if (question === POURQUOI) {
         await bouton(t.cartes_retourner).tap();
@@ -167,7 +192,7 @@ test.describe('les niveaux du cours d’exemple', () => {
         await bouton(t.descente_weiter).tap();
         faites.add(question);
       } else {
-        await repondreALaTete(page, t);
+        await passerLaNeuve(page, 'de');
       }
     }
     expect([...faites].sort()).toEqual([CAS, POURQUOI].sort());

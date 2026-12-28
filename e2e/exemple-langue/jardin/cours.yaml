@@ -1,0 +1,15 @@
+# Un cours de langue inventé (lot LG1), pour les tests : l'image ne le porte pas.
+format: 1
+id: "1yvm34se"
+titre: "L’allemand du jardin (exemple)"
+langue: "fr"
+langue_apprise: "de"
+types_de_carte:
+  p: "Phrase"
+  m: "Mot"
+leitner:
+  intervalles: [0, 1, 2, 4, 8, 16]
+  nouvelles_par_seance: 15
+modules:
+  - "cartes/01-au-jardin.yaml"
+  - "dialogues.yaml"

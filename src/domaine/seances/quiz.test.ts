@@ -518,3 +518,28 @@ it('quiz_sans_unite_a_tirer_leve_une_erreur_claire', () => {
     RangeError,
   );
 });
+
+it('dans_un_cours_de_langue_deux_phrases_qui_partagent_un_morceau_s_opposent', () => {
+  const phrases = ['Ja, gern.', 'Ja, bitte.', 'Ja, morgen.', 'Ja, gern!'].map((reponse, n) => ({
+    ...unite(`l${n}:inverse`, 'inverse', 'p', `Phrase ${n}`, reponse),
+    langueApprise: 'de' as const,
+  }));
+  const options = optionsQcm(phrases[0], phrases, indexerReponses(phrases), hasardDeterministe(3));
+  // « Ja, gern! » dit la même chose : ce ne serait pas une mauvaise réponse.
+  expect([...options].sort()).toEqual(['Ja, bitte.', 'Ja, gern.', 'Ja, morgen.']);
+  const directes = phrases.map((x) => ({ ...x, sens: 'direct' as const }));
+  const choix = optionsQcm(directes[0], directes, new Map(), hasardDeterministe(3));
+  expect([...choix].sort()).toEqual(['Ja, bitte.', 'Ja, gern.', 'Ja, morgen.']);
+});
+
+it('dans_un_cours_de_langue_un_distracteur_ecrit_se_compare_comme_une_phrase', () => {
+  const inverse = {
+    ...unite('m1:inverse', 'inverse', 'p', 'Phrase', 'Ja, gern.'),
+    langueApprise: 'de' as const,
+    distracteurs: ['Ja gern', 'Ja'],
+  };
+  const de = (x: UniteDeCarte) =>
+    [...optionsQcm(x, [x], indexerReponses([x]), hasardDeterministe(3))].sort();
+  expect(de(inverse)).toEqual(['Ja', 'Ja, gern.']);
+  expect(de({ ...inverse, sens: 'direct' })).toEqual(['Ja', 'Ja, gern.']);
+});

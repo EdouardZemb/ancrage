@@ -29,6 +29,7 @@ afterEach(cleanup);
 const t = TEXTES_COURS.de;
 const unites = unitesDeCartes(
   coursServiDeTest().modules.flatMap((m) => (m.type === 'cartes' ? [m] : [])),
+  undefined,
 );
 const HERZ = unites.find((u) => u.id === 'c1000001');
 const HERZ_INVERSE = unites.find((u) => u.id === 'c1000001:inverse');
@@ -458,5 +459,30 @@ describe('QuestionCarte', () => {
 
     saisir('x');
     expect(defiler).toHaveBeenCalledTimes(2);
+  });
+
+  it('une_phrase_fausse_nomme_le_mot_en_cause', () => {
+    const phrase = {
+      ...HERZ_INVERSE,
+      langueApprise: 'de' as const,
+      question: 'Je peins une grenouille.',
+      reponse: 'Ich male einen Frosch.',
+    };
+    const mots = () => document.querySelector('.verdict small')?.textContent;
+    const rendre = (saisie: string) => {
+      cleanup();
+      rendreDansLeCours(<Posee unite={phrase} saisie onReponse={vi.fn()} />, contexteDeTest());
+      saisir(saisie);
+    };
+    rendre('Ich male eine Frosch');
+    expect(mots()).toBe('Achte auf dieses Wort: einen');
+    rendre('Ich male da einen Frosch');
+    expect(mots()).toBe('Ein Wort zu viel: da');
+    rendre('Nein');
+    expect(mots()).toBeUndefined();
+    // Juste, sans sa ponctuation : rien à nommer, et la saisie n'est pas « une autre réponse ».
+    rendre('ich male, einen Frosch');
+    expect(mots()).toBeUndefined();
+    expect(document.querySelector('.verdict')?.textContent).not.toContain('ich male,');
   });
 });

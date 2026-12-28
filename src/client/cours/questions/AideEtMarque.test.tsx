@@ -56,7 +56,10 @@ describe('QuestionCarte, la marque et l_aide d_un rebelle', () => {
         : module,
     ),
   };
-  const unites = unitesDeCartes(avecAide.modules.flatMap((m) => (m.type === 'cartes' ? [m] : [])));
+  const unites = unitesDeCartes(
+    avecAide.modules.flatMap((m) => (m.type === 'cartes' ? [m] : [])),
+    undefined,
+  );
   const trouvee = unites.find((u) => u.id === 'c1000001');
   if (trouvee === undefined) throw new Error('cours de test changé');
   const HERZ: UniteDeCarte = trouvee;

@@ -524,4 +524,30 @@ describe('Textes', () => {
     expect(blocs()).toHaveLength(0);
     expect(defiler).not.toHaveBeenCalled();
   });
+
+  it('un_dialogue_ouvre_une_ligne_par_replique_dans_un_cours_de_langue', () => {
+    const dialogue = (cours: CoursServi, debut = '— Quak? ') => {
+      cleanup();
+      const texte = {
+        ...texteDeCinqReponses(),
+        segments: [
+          { texte: debut },
+          { jeton: jeton(1) },
+          { texte: '. — Ja — nein! — ' },
+          { jeton: jeton(2) },
+          { texte: ' Baden–Baden.' },
+        ],
+      };
+      const modules = cours.modules.map((m) =>
+        m.type === 'texte-annote' ? { ...m, textes: [texte] } : m,
+      );
+      rendreDansUnCoursVivant(<Textes />, contexteDeTest({ cours: { ...cours, modules } }));
+      return document.querySelectorAll('.report br').length;
+    };
+    const langue: CoursServi = { ...coursServiDeTest(), langue: 'fr', langueApprise: 'de' };
+    expect(dialogue(langue)).toBe(3);
+    expect(document.querySelector('.report')?.textContent).toContain('— Quak? Term1.— Ja');
+    expect(dialogue(langue, 'Quak — ')).toBe(0);
+    expect(dialogue(coursServiDeTest())).toBe(0);
+  });
 });

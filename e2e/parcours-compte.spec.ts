@@ -117,8 +117,9 @@ function titre(page: Page, nom: string): Locator {
   return page.getByRole('heading', { name: nom });
 }
 
-function cours(page: Page): Locator {
-  return page.getByTestId('liste-cours').getByRole('listitem');
+/** Le lien du compte vers l'accueil, où sont les cours (U5-D7) : il n'existe qu'avec un cours. */
+function versLesCours(page: Page): Locator {
+  return page.getByRole('link', { name: `← ${de.cours_titre}` });
 }
 
 /** La fiche d'une personne dans l'administration, d'après son nom affiché. */
@@ -755,10 +756,10 @@ parcours('invitation_passkey_reconnexion_et_lien_de_secours', async ({ telephone
     await sansDefilementHorizontal(lernende);
     await anneauDeFocusDesOngletsEntier(lernende);
 
-    // Son compte liste le cours, et pas l'administration.
+    // Son compte mène à ses cours, et pas à l'administration.
     await ouvrirLeCompte(lernende, de.compte_lien, origine);
     await expect(titre(lernende, `${de.bonjour} ${LERNENDE}`)).toBeVisible();
-    await expect(cours(lernende)).toHaveText([COURS]);
+    await expect(versLesCours(lernende)).toBeVisible();
     await expect(lernende.getByRole('link', { name: de.admin_lien })).toHaveCount(0);
     await sansDefilementHorizontal(lernende);
     await optionsSurUneLigne(lernende, de.langue_interface);
@@ -1102,7 +1103,7 @@ parcours('invitation_passkey_reconnexion_et_lien_de_secours', async ({ telephone
     async () => {
       const page = nouveauTelephone;
       // Elle ouvre le cours (depuis son compte), puis le réseau se coupe : elle répond à 2 cartes.
-      await cours(page).getByRole('link', { name: COURS }).click();
+      await versLesCours(page).click();
       await surLeCours(page, origine);
       // Le journal du serveur, une fois le cours à jour et avant le mode avion. Aucun envoi n'est en
       // vol : le premier téléphone a fini les siens à la fin de l'étape 12.

@@ -92,6 +92,8 @@ function MiseEnPage(props: {
   versionAppareil: string;
   /** Le libellé du lien vers le compte ; pas de lien sans personne connectée. */
   lienCompte: string | undefined;
+  /** L'écran affiché est le compte : son nom y est un texte, pas un lien. */
+  surLeCompte: boolean;
   /** Le libellé du lien vers la notice de confidentialité, sur tous les écrans. */
   lienNotice: string;
   bandeau: ComponentChildren;
@@ -147,9 +149,13 @@ function MiseEnPage(props: {
     <>
       <header class="app">
         <h1>ancrage</h1>
-        {props.lienCompte !== undefined && (
-          <LienInterne vers="/compte">{props.lienCompte}</LienInterne>
-        )}
+        {/* Sur le compte, son nom n'est pas un lien vers la page où l'on est (U5-D7). */}
+        {props.lienCompte !== undefined &&
+          (props.surLeCompte ? (
+            <span aria-current="page">{props.lienCompte}</span>
+          ) : (
+            <LienInterne vers="/compte">{props.lienCompte}</LienInterne>
+          ))}
       </header>
       <main>
         {props.bandeau}
@@ -443,6 +449,7 @@ export function App() {
         serveurInjoignable={t.serveur_injoignable}
         versionAppareil={t.version_appareil}
         lienCompte={moi === undefined ? undefined : t.compte_lien}
+        surLeCompte={ecran.ecran === 'compte'}
         lienNotice={t.notice_lien}
         bandeau={bandeau}
         cleEcran={cleDuFiletDEcran(ecran)}

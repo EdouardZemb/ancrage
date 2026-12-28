@@ -12,6 +12,11 @@ export interface Nouveaute {
    * ou après n'a jamais connu l'application sans elle.
    */
   comptesAvant: string;
+  /**
+   * `AAAA-MM-JJ` : le jour où l'entrée a été écrite, sous lequel elle se relit dans le compte
+   * (U5-D8). `comptesAvant` est un seuil à venir, pas la date d'une version.
+   */
+  ecriteLe: string;
   /** La version de la notice de confidentialité qu'elle annonce (`NOTICE_VERSION`), si elle a changé. */
   notice?: string;
   /**

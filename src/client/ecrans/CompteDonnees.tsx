@@ -59,8 +59,7 @@ export function SectionDonnees(props: { moi: Moi; action: ActionDonnees; occupe:
     });
 
   return (
-    <section aria-labelledby="titre-donnees">
-      <h3 id="titre-donnees">{t.donnees_titre}</h3>
+    <>
       <div class="menu">
         {/* Hors ligne, le lien ne mènerait qu'à une page d'erreur du navigateur (U5-D5). */}
         <a
@@ -87,6 +86,6 @@ export function SectionDonnees(props: { moi: Moi; action: ActionDonnees; occupe:
         </>
       )}
       {!horsLigne && <MessageErreur message={action.erreur} />}
-    </section>
+    </>
   );
 }

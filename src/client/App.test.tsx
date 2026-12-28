@@ -346,6 +346,12 @@ async function appareilDAlice(): Promise<BaseLocale> {
   return base;
 }
 
+/** Le compte a fini de lire la liste des cours : son lien est là, et la lecture a eu sa réponse. */
+async function listeDesCoursLue(): Promise<void> {
+  expect(await screen.findByRole('link', { name: `← ${de.cours_titre}` })).toBeTruthy();
+  await act(() => new Promise<void>((resolve) => setTimeout(resolve, 50)));
+}
+
 function bandeau(): HTMLElement | null {
   return screen.queryByTestId('bandeau-session');
 }
@@ -374,7 +380,7 @@ async function supprimerLeCompte(): Promise<void> {
 async function renommerPendantQueBertheSeConnecte(): Promise<void> {
   history.replaceState(null, '', '/compte');
   render(<App />);
-  expect(await screen.findByTestId('liste-cours')).toBeTruthy();
+  await listeDesCoursLue();
   serveur.session = BERTHE_FR;
   fireEvent.input(screen.getByRole('textbox', { name: de.nom_affiche }), {
     target: { value: 'Neuer Name' },
@@ -1070,6 +1076,24 @@ describe('compte (1e-D4, 1e-D5, 1e-D6)', () => {
     expect(bandeau()).toBeNull();
   });
 
+  it('compte_l_en_tete_ne_lie_pas_la_page_ou_l_on_est', async () => {
+    // U5-D7 : sur le compte, « Konto » est un texte, marqué comme la page courante.
+    serveur.session = ALICE_DE;
+    history.replaceState(null, '', '/compte');
+    render(<App />);
+    await screen.findByRole('heading', { name: 'Hallo Lernende Test' });
+    const enTete = within(document.querySelector('header.app') as HTMLElement);
+    expect(enTete.queryByRole('link', { name: de.compte_lien })).toBeNull();
+    const courant = enTete.getByText(de.compte_lien);
+    expect(courant.tagName).toBe('SPAN');
+    expect(courant.getAttribute('aria-current')).toBe('page');
+
+    // Ailleurs, il redevient un lien, sans marque.
+    fireEvent.click(screen.getByRole('link', { name: de.appareils_titre }));
+    const lien = await enTete.findByRole('link', { name: de.compte_lien });
+    expect(lien.getAttribute('aria-current')).toBeNull();
+  });
+
   it('compte_le_reseau_perdu_page_ouverte_se_dit_sans_rechargement_et_repart_seul', async () => {
     serveur.session = ALICE_DE;
     history.replaceState(null, '', '/compte');
@@ -1329,7 +1353,7 @@ describe('compte (1e-D4, 1e-D5, 1e-D6)', () => {
 
     render(<App />);
     // La liste des cours est lue sous la session d'Alice ; ensuite seulement, Berthe se connecte.
-    expect(await screen.findByTestId('liste-cours')).toBeTruthy();
+    await listeDesCoursLue();
     const supprimer = screen.getByRole('button', { name: de.suppression_bouton });
     serveur.session = BERTHE_FR;
     fireEvent.click(supprimer);
@@ -1384,7 +1408,7 @@ describe('compte (1e-D4, 1e-D5, 1e-D6)', () => {
     // Ses données s'exportent comme celles de tout le monde ; son compte ne se supprime pas ici
     // (1e-D4), et le texte qui dit ce que la suppression efface n'a pas lieu d'être.
     expect(await screen.findByRole('link', { name: de.export_lien })).toBeTruthy();
-    expect(screen.getByRole('heading', { name: de.donnees_titre })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: de.compte_bloc_donnees })).toBeTruthy();
     expect(screen.queryByRole('button', { name: de.suppression_bouton })).toBeNull();
     expect(screen.queryByText(de.suppression_explication)).toBeNull();
   });
@@ -1773,7 +1797,7 @@ describe('autre personne (R36)', () => {
     serveur.session = ALICE_DE;
     history.replaceState(null, '', '/compte');
     render(<App />);
-    expect(await screen.findByTestId('liste-cours')).toBeTruthy();
+    await listeDesCoursLue();
 
     // Un autre onglet connecte Berthe : le cookie du navigateur est désormais le sien.
     serveur.session = BERTHE_FR;
@@ -1830,7 +1854,7 @@ describe('écran en erreur (1e-D13)', () => {
 
     // L'en-tête sert à partir : un autre écran s'affiche, l'erreur ne le suit pas.
     fireEvent.click(screen.getByRole('link', { name: de.compte_lien }));
-    expect(await screen.findByTestId('liste-cours')).toBeTruthy();
+    await listeDesCoursLue();
     expect(screen.queryByRole('alert')).toBeNull();
   });
 

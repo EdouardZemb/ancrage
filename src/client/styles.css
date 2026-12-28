@@ -578,6 +578,14 @@ details.toutes-les-nouveautes {
   margin: 1.5rem 0;
 }
 
+/* Une nouveauté sous son jour (U5-D8) : une ligne de 44 px qui s'ouvre. */
+details.toutes-les-nouveautes details > summary {
+  display: list-item;
+  padding: 12px 0;
+  cursor: pointer;
+  color: var(--muted);
+}
+
 /* `list-item` garde le triangle du navigateur : sans lui, le bloc replié passe pour un titre vide. */
 .nouveautes summary,
 details.toutes-les-nouveautes > summary {
@@ -649,7 +657,8 @@ header.app h1 {
 }
 
 /* Le lien du compte, hors d'un cours : une cible de 44 px (U2-D19). */
-header.app a {
+header.app a,
+header.app [aria-current] {
   display: inline-flex;
   align-items: center;
   min-height: 2.75rem;

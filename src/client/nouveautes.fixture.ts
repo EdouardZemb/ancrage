@@ -8,6 +8,7 @@ export const NOUVEAUTES_QUI_CITENT: readonly Nouveaute[] = [
   {
     numero: 1,
     comptesAvant: '2027-01-11',
+    ecriteLe: '2026-12-24',
     lignes: { de: ['In «Heute» steht «Konto».'], fr: ['Dans « Aujourd’hui », « Compte ».'] },
   },
 ];

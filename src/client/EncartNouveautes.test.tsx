@@ -20,6 +20,7 @@ vi.mock('./nouveautes.js', async (original) => {
   const entree = (numero: number, notice?: string) => ({
     numero,
     comptesAvant: '2027-01-11',
+    ecriteLe: numero === 1 ? '2026-11-24' : '2026-11-27',
     ...(notice === undefined ? {} : { notice }),
     // Lues à l'affichage : chaque test choisit les siennes.
     get lignes() {
@@ -67,7 +68,8 @@ it('au_dela_de_trois_lignes_l_encart_replie_la_suite_et_le_compte_montre_tout', 
   cleanup();
   rendreDansLApp(<ToutesLesNouveautes />, contexteAppDeTest({ moi: MOI }));
   expect(screen.getAllByRole('listitem')).toHaveLength(6);
-  expect(document.querySelectorAll('details')).toHaveLength(1);
+  // Le bloc, et une entrée repliable par nouveauté (U5-D8).
+  expect(document.querySelectorAll('details')).toHaveLength(3);
 });
 
 it('dans_un_cours_une_ligne_est_en_tete_et_les_autres_sont_repliees', () => {
@@ -179,6 +181,16 @@ it('le_compte_les_garde_toutes_la_plus_recente_d_abord', () => {
   rendreDansLApp(<ToutesLesNouveautes />, contexteAppDeTest({ moi: MOI }));
 
   expect(screen.getByText(fr.nouveautes_titre).tagName).toBe('SUMMARY');
+  // U5-D8 : chacune sous le jour où elle a été écrite, la première seule ouverte.
+  const entrees = Array.from(
+    document.querySelectorAll<HTMLDetailsElement>('details.toutes-les-nouveautes details'),
+  );
+  expect(entrees.map((entree) => entree.querySelector('summary')?.textContent)).toEqual([
+    '27 novembre 2026',
+    '24 novembre 2026',
+  ]);
+  expect(entrees.map((entree) => entree.open)).toEqual([true, false]);
+  expect(within(entrees[1] as HTMLElement).getByText('Nouveauté 1')).toBeTruthy();
   expect(screen.getAllByRole('listitem').map((ligne) => ligne.textContent)).toEqual([
     'Nouveauté 2',
     'Nouveauté 1',
@@ -275,4 +287,12 @@ it('la_liste_du_compte_garde_la_langue_de_la_personne', () => {
     'Nouveauté 1',
   ]);
   expect(screen.getAllByText(fr.nouveautes_notice)).toHaveLength(1);
+});
+
+it('la_date_d_une_nouveaute_suit_la_langue_de_la_personne', () => {
+  rendreDansLApp(<ToutesLesNouveautes />, contexteAppDeTest({ moi: MOI, langue: 'de' }));
+  const dates = Array.from(document.querySelectorAll('details details > summary'));
+  expect(dates.map((date) => date.textContent)).toEqual(
+    ['27', '24'].map((jour) => `${jour}. November 2026`),
+  );
 });

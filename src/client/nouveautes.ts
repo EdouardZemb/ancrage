@@ -202,7 +202,7 @@ export const NOUVEAUTES: readonly Nouveaute[] = [
       fr: [
         'Dans certains cours, « Aujourd’hui » demande plus que la définition des notions que tu connais bien.',
         'C’est un cas à trancher, une explication ou une situation neuve. Pour les réponses longues, tu coches ce que tu avais dit.',
-        'À la fin de la séance, tu vois combien de notions ont monté d’un cran.',
+        'À la fin de la séance, tu vois combien de notions sont montées d’un cran.',
         'Après un examen blanc, « Revoir les fautes en cartes » et « Nouvel examen » sont juste sous la note, et les fautes sont rangées par chapitre.',
       ],
     },

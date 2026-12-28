@@ -718,6 +718,8 @@ feuilleter, le quiz et l'examen ne demandent que la définition.
   verrouillé comme celui d'une carte, un `niveau` et une `question`.
 - `discerner` a une `reponse`, un texte que la personne juge su ou pas su. `expliquer` et `transferer` ont
   des `points`, deux au moins et distincts : la personne coche ceux qu'elle avait dits.
+  La réponse est juste à partir de deux tiers des points : deux sur trois, trois sur quatre, mais deux sur
+  deux. Trois ou quatre points laissent donc le droit d'en oublier un.
 - `aide` suit la règle de celle d'une carte. `emploie` nomme les cartes que la question fait travailler :
   des cartes du cours, chacune une fois, jamais la sienne. Ces liens n'entrent ni dans la recherche des
   cycles, ni dans les avertissements d'ordre : une situation peut employer une notion qui vient après.
@@ -726,10 +728,14 @@ feuilleter, le quiz et l'examen ne demandent que la définition.
   ils sont dans la liste à relire, dans ce que `contenus:client` cherche, et dans l'instantané, sous
   `questions`.
 - Écrire d'un coup les questions d'une notion : un niveau ajouté plus tard, sous un niveau déjà réussi, se
-  redemande. Une question ajoutée à une notion sue depuis longtemps avance son prochain rendez-vous.
+  redemande.
+- Étaler l'écriture sur un cours déjà appris : une notion solide (tenue au moins huit jours) dont une
+  question attend revient au plus tard trois semaines après sa dernière réponse. Celles qui n'ont pas été
+  vues depuis plus longtemps sont donc toutes dues le jour où leurs questions arrivent.
 
-**Un cours monté ne reçoit `questions` qu'à partir de la version qui suit la `v0.33.0`** : les schémas sont stricts, et l'image précédente la refuserait (invariant 8). Le
-cours d'exemple, qui est dans l'image, l'écrit.
+**Un cours monté ne reçoit `questions` en production qu'à partir de la version qui suit la `v0.33.0`** : les
+schémas sont stricts, et l'image précédente, où ramènerait un retour arrière, la refuserait (invariant 8). Le
+staging l'accepte dès la `v0.33.0`. Le cours d'exemple, qui est dans l'image, l'écrit.
 
 ### Dérogation de diffusion
 

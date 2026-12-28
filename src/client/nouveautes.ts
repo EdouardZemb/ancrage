@@ -239,6 +239,18 @@ export const NOUVEAUTES: readonly Nouveaute[] = [
       ],
     },
   },
+  {
+    numero: 11,
+    comptesAvant: '2027-03-08',
+    lignes: {
+      de: [
+        'In manchen Kursen steht unter der Antwort einer Karte «So funktioniert es»: erst die Idee, dann oft die Formel und die Theorie. Die Suche öffnet es auch. Danach bist du wieder auf deiner Karte und antwortest wie immer.',
+      ],
+      fr: [
+        'Dans certains cours, sous la réponse d’une carte, « Comment ça marche ? » explique la notion : l’idée d’abord, puis souvent la formule et la théorie. La recherche l’ouvre aussi. Tu retrouves ensuite ta carte, et tu réponds comme d’habitude.',
+      ],
+    },
+  },
 ];
 
 /**
@@ -258,6 +270,7 @@ export const ECRITE_LE: Readonly<Record<number, string>> = {
   8: '2026-12-27',
   9: '2026-12-28',
   10: '2026-12-28',
+  11: '2026-12-28',
 };
 
 const PREFIXE = 'ancrage.nouveautes.';

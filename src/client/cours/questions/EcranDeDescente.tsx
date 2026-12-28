@@ -48,12 +48,15 @@ export function EcranDeDescente(props: {
   const cran = chemin.haltes.length - 1 + (question === null ? 0 : 1);
   const repere = t[REPERES[cran] as CleTexteCours];
 
+  // Une explication ouverte est seule à l'écran (N5-D10).
+  const lit = carte.mecanisme === 'ouvert';
+
   if (question === null) {
     return <Halte key={cran} chemin={chemin} repere={repere} aller={aller} />;
   }
   return (
     <>
-      <p class="muted cran">{repere}</p>
+      {!lit && <p class="muted cran">{repere}</p>}
       <QuestionCarte
         unite={question}
         saisie={false}
@@ -62,7 +65,7 @@ export function EcranDeDescente(props: {
         onReponse={(juste) => onReponse(question, juste)}
         rebelle={rebelles.has(question.id)}
       />
-      {depart !== undefined && (
+      {depart !== undefined && !lit && (
         <p class="muted retour">
           <button type="button" class="linkbtn" onClick={() => aller(revenirAuDepart(chemin))}>
             {formater(t.descente_zurueck, { carte: terme(depart.unite) })}

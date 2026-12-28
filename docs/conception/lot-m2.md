@@ -36,7 +36,9 @@ l'instance qui reste en Leitner.
    compte (`cheminDOuverture`). Un onglet inconnu retombe toujours sur l'aperçu.
 2. **M2-P2, les plus en retard.** Les dues sont mélangées, puis triées par échéance croissante,
    d'un tri stable : à échéance égale, le hasard départage, sans avantager un type. Les 20
-   premières sont gardées, puis mélangées à nouveau pour l'ordre de passage.
+   premières sont gardées, puis mélangées à nouveau pour l'ordre de passage. *Depuis le lot M25 : dans
+   un cours qui a un planning et une date d'examen, jusqu'à sept cartes neuves de l'étape en cours s'y
+   mêlent (M25-D7).*
 3. **M2-P3, une faute.** L'élément manqué va en fin de file une fois. Manqué une seconde fois, il
    sort de la file : il reste dû, et la séance suivante le reprend. *Depuis le lot M6 : sauf un élément rebelle, qui ne revient
    pas (`docs/conception/lot-m6.md`).*

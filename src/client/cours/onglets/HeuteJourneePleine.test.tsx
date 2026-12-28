@@ -352,8 +352,13 @@ it('une_petite_journee_et_un_jour_libre_ne_gardent_aucune_carte', () => {
   const memoire = new Map<string, unknown>([['heute/courte', '2026-10-17']]);
   const courte = enCours(15, 1);
   const { useEtatDOnglet } = contexteDeTest({ memoire });
+  // Sept places, dont trois gardées un jour ordinaire : sept révisions, et le reste attend.
   rendreDansLeCours(<Heute />, { ...courte, useEtatDOnglet });
-  expect(page()).toContain(compte(4, 0));
+  expect(page()).toContain(compte(7, 0));
+  cleanup();
+  // Vingt places, dont une gardée un jour ordinaire : vingt révisions.
+  rendreDansLeCours(<Heute />, { ...enCours(23, null), useEtatDOnglet });
+  expect(page()).toContain(compte(20, 0));
   cleanup();
 
   const libre = { ...enCours(15, 1), joursLibres: (jour: string) => jour === '2026-10-17' };

@@ -1,0 +1,207 @@
+import { expect, it } from 'vitest';
+import { jugerLaCarte } from './saisie.js';
+import { motEnCause } from './saisie-phrase.js';
+import { indexerReponses, type UniteDeCarte } from './unites.js';
+
+/* Phrases factices, écrites à la main (invariant 7). Ce fichier est muté : pas de `describe`. */
+
+function phrase(reponse: string, reponses?: string[]): UniteDeCarte {
+  return {
+    id: `${reponse}:inverse`,
+    carte: reponse,
+    module: 'm1',
+    numero: 1,
+    type: 'p',
+    sens: 'inverse',
+    langueApprise: 'de',
+    question: `question de ${reponse}`,
+    reponse,
+    ...(reponses === undefined ? {} : { reponses }),
+  };
+}
+
+const VERDICTS = {
+  juste: { juste: true, presque: false, frappe: false },
+  frappe: { juste: true, presque: false, frappe: true },
+  presque: { juste: false, presque: true, frappe: false },
+  faux: { juste: false, presque: false, frappe: false },
+};
+
+/** Le nom du verdict, dont les trois champs sont comparés. */
+function juger(saisie: string, unite: UniteDeCarte, ...autres: UniteDeCarte[]): string {
+  const jugement = JSON.stringify(jugerLaCarte(saisie, unite, indexerReponses([unite, ...autres])));
+  const nom = Object.entries(VERDICTS).find(([, verdict]) => JSON.stringify(verdict) === jugement);
+  return nom?.[0] ?? jugement;
+}
+
+it('une_phrase_exacte_ou_sans_ponctuation_est_juste', () => {
+  const unite = phrase('Ja, der Frosch grüsst.', ['Klar, er grüsst']);
+  expect(juger('Ja, der Frosch grüsst.', unite)).toBe('juste');
+  expect(juger('ja der frosch gruesst', unite)).toBe('juste');
+  expect(juger('Ja der Frosch grüßt', unite)).toBe('juste');
+  expect(juger('Klar er grüsst', unite)).toBe('juste');
+  // Un morceau de la phrase n'est pas la phrase.
+  expect(juger('Ja', unite)).toBe('faux');
+  expect(juger('', unite)).toBe('faux');
+});
+
+it('une_terminaison_ou_un_article_faux_n_est_pas_une_frappe', () => {
+  for (const [attendu, saisie] of [
+    ['Ich male einen Frosch.', 'Ich male einem Frosch'],
+    ['Ich male einen Frosch.', 'Ich male eine Frosch'],
+    ['Ich male keinen Frosch.', 'Ich male einen Frosch'],
+    ['Ich male meinen Frosch.', 'Ich male deinen Frosch'],
+    ['Wir malten gern.', 'Wir malen gern'],
+    ['Du arbeitest viel.', 'Du arbeitet viel'],
+    ['Der Fisch schwimmt.', 'Der Tisch schwimmt'],
+    ['Er malt den Hund.', 'Er malt der Hund'],
+  ]) {
+    expect(juger(saisie, phrase(attendu)), saisie).toBe('presque');
+  }
+});
+
+it('un_mot_outil_ne_se_confond_pas_avec_son_voisin', () => {
+  for (const [attendu, saisie] of [
+    ['Ich male keinen Hund.', 'Ich male kleinen Hund'],
+    ['Ich male kleinen Hund.', 'Ich male keinen Hund'],
+    ['Er malt unseren Hund.', 'Er malt unsseren Hund'],
+    ['Er malt welche Hunde?', 'Er malt wellche Hunde'],
+    ['Er hilft ihnen.', 'Er hilft ihhnen'],
+    ['Keinen Hund malt er.', 'Kleinen Hund malt er'],
+    ['Er malt seinen Hund.', 'Er malt seiinen Hund'],
+    ['Il peint votre chien.', 'Il peint vottre chien'],
+    ['Il ne peint aucune herbe.', 'Il ne peint auccune herbe'],
+  ]) {
+    expect(juger(saisie, phrase(attendu)), saisie).toBe('presque');
+  }
+  // Un mot qui en contient un garde sa tolérance.
+  expect(juger('Er malt Unseriöses', phrase('Er malt Unserriöses'))).toBe('frappe');
+  expect(juger('Er wohnt daheim', phrase('Er wohnt daaheim'))).toBe('frappe');
+  expect(juger('Er trinkt Weein', phrase('Er trinkt Weeein'))).toBe('frappe');
+});
+
+it('en_francais_une_terminaison_fausse_n_est_pas_une_frappe', () => {
+  const enFrancais = (reponse: string): UniteDeCarte => ({
+    ...phrase(reponse),
+    langueApprise: 'fr',
+  });
+  for (const [attendu, saisie] of [
+    ['Nous peignons ici.', 'Nous peignions ici'],
+    ['Nous chanterons ici.', 'Nous chanterions ici'],
+    ['Tu plongeais ici.', 'Tu plongerais ici'],
+  ]) {
+    expect(juger(saisie, enFrancais(attendu)), saisie).toBe('presque');
+    // Le même français, en réponse au sens direct d'un cours d'allemand.
+    expect(juger(saisie, { ...phrase(attendu), sens: 'direct' }), saisie).toBe('presque');
+    // La règle de l'allemand, à trois lettres, les admettrait.
+    expect(juger(saisie, phrase(attendu)), saisie).toBe('frappe');
+    expect(juger(saisie, { ...enFrancais(attendu), sens: 'direct' }), saisie).toBe('frappe');
+  }
+  expect(juger('Nous chonterons ici', enFrancais('Nous chanterons ici.'))).toBe('frappe');
+});
+
+it('une_lettre_fausse_au_milieu_d_un_mot_long_est_une_frappe', () => {
+  const unite = phrase('Der Frosch schwimmt heute.');
+  expect(juger('Der Frosch schwemmt heute', unite)).toBe('frappe');
+  expect(juger('Der Frosch schhwimmt heute', unite)).toBe('frappe');
+  // Deux mots touchés, ou deux lettres : ce n'est plus une frappe.
+  expect(juger('Der Frrosch schwemmt heute', unite)).toBe('presque');
+  expect(juger('Der Frosch schwenmt heute', unite)).toBe('presque');
+  // Le même début et la même fin ne suffisent pas.
+  expect(juger('Der Frosch schlummt heute', unite)).toBe('presque');
+  // La fin du mot dit la grammaire : une lettre qui la touche compte.
+  expect(juger('Der Frosch schwimt heute', unite)).toBe('presque');
+  // Cinq lettres des deux côtés ; quatre d'un seul ne suffisent pas.
+  expect(juger('Der Sallat', phrase('Der Salat'))).toBe('frappe');
+  expect(juger('Der Muund', phrase('Der Mund'))).toBe('presque');
+  expect(juger('Der Mund', phrase('Der Muund'))).toBe('presque');
+});
+
+it('un_autre_mot_ou_une_autre_phrase_du_cours_n_est_pas_une_frappe', () => {
+  const unite = phrase('Wir liegen hier.');
+  expect(juger('Wir legen hier', unite)).toBe('frappe');
+  expect(juger('Wir legen hier', unite, phrase('Sie legen Karten.'))).toBe('presque');
+  const schon = phrase('Er ist schön.');
+  expect(juger('Er ist schon', schon)).toBe('frappe');
+  expect(juger('Er ist schon', schon, phrase('Er ist schon.'))).toBe('presque');
+});
+
+it('un_accent_oublie_se_tolere_mot_par_mot', () => {
+  expect(juger('Fur schone Frosche', phrase('Für schöne Frösche'))).toBe('frappe');
+  // Un mot écrit avec un digramme et un autre sans tréma, dans la même phrase.
+  expect(juger('Fuer schone Frösche', phrase('Für schöne Frösche'))).toBe('frappe');
+  // Un tréma, un « ß », une ligature ou une apostrophe dans la même phrase, ou dans le même mot.
+  expect(juger('Schone Fusse', phrase('Schöne Füße'))).toBe('frappe');
+  expect(juger('Tout ecoeure', phrase('Tout écœuré'))).toBe('frappe');
+  expect(juger("l'ete, a l'ecole", phrase('L’été, à l’école'))).toBe('frappe');
+  expect(juger('l‘ete a l’ecole', phrase("L'été, à l'école"))).toBe('frappe');
+  // « a » ne vaut pas « ae », ni « u » « ue ».
+  expect(juger('Die nue Tür', phrase('Die neue Tür'))).toBe('presque');
+  expect(juger('Er mag Brat', phrase('Er mag Braet'))).toBe('presque');
+  // La phrase entière compte, pas un seul de ses mots.
+  expect(juger('Fur ihn', phrase('Für uns'))).not.toBe('frappe');
+});
+
+it('une_espace_en_trop_ou_en_moins_se_tolere', () => {
+  const unite = phrase('Der Frosch isst zu viel.');
+  expect(juger('Der Frosch isst zuviel', unite)).toBe('frappe');
+  expect(juger('Der Fro sch isst zu viel', unite)).toBe('frappe');
+  for (const saisie of ['Mein Tee Glas ist da', 'Mein Teeglas ist da', 'Mein Tee-Glas-ist da']) {
+    expect(juger(saisie, phrase('Mein Tee-Glas ist da.')), saisie).toBe('frappe');
+  }
+  expect(juger('Mein Tee-Glas-Set', phrase('Mein Tee Glas Set.'))).toBe('frappe');
+});
+
+it('une_autre_ecriture_de_la_carte_a_la_meme_tolerance', () => {
+  const unite = phrase('Der Frosch schwimmt.', ['Die Kröte schwimmt.']);
+  expect(juger('Die Krote schwimmt', unite)).toBe('frappe');
+  expect(juger('Die Kröte schwemmt', unite)).toBe('frappe');
+});
+
+it('le_mot_remplace_ou_oublie_se_nomme_tel_qu_il_s_ecrit', () => {
+  const unite = phrase('Ich male einen Frosch.');
+  expect(motEnCause('ich male eine frosch', unite)).toEqual({ role: 'attendu', mot: 'einen' });
+  expect(motEnCause('Ich male Frosch', unite)).toEqual({ role: 'attendu', mot: 'einen' });
+  expect(motEnCause('Ich male einen', unite)).toEqual({ role: 'attendu', mot: 'Frosch' });
+  expect(motEnCause('male einen Frosch', unite)).toEqual({ role: 'attendu', mot: 'Ich' });
+});
+
+it('un_mot_en_trop_se_nomme_tel_qu_il_fut_tape', () => {
+  const unite = phrase('Ich male einen Frosch.');
+  expect(motEnCause('Ich male da einen Frosch', unite)).toEqual({ role: 'en-trop', mot: 'da' });
+  expect(motEnCause('Ich male einen Frosch Da', unite)).toEqual({ role: 'en-trop', mot: 'Da' });
+});
+
+it('un_accent_oublie_ne_cache_pas_le_mot_en_cause', () => {
+  const unite = phrase('Ich höre einen Frosch.');
+  expect(motEnCause('Ich hore eine Frosch', unite)).toEqual({ role: 'attendu', mot: 'einen' });
+  expect(motEnCause('Ich hore Frosch', unite)).toEqual({ role: 'attendu', mot: 'einen' });
+});
+
+it('le_mot_en_cause_se_cherche_dans_toutes_les_ecritures', () => {
+  const unite = phrase('Der Frosch malt gern Bilder.', ['Er malt einen Hund.']);
+  expect(motEnCause('Er malt ein Hund', unite)).toEqual({ role: 'attendu', mot: 'einen' });
+});
+
+it('aucun_mot_n_est_nomme_quand_plus_d_un_manque_ou_que_la_reponse_n_en_a_qu_un', () => {
+  const unite = phrase('Ich male einen Frosch.');
+  for (const saisie of [
+    '',
+    'Ich male',
+    'Du malst einen Frosch',
+    'male einen Frosch Ich',
+    'Ich male da so einen Frosch',
+    'Frosch da so',
+  ]) {
+    expect(motEnCause(saisie, unite), saisie).toBeUndefined();
+  }
+  expect(motEnCause('Hund', phrase('Frosch'))).toBeUndefined();
+  expect(motEnCause('der Frosch', phrase('Frosch'))).toBeUndefined();
+  // Deux mots suffisent.
+  expect(motEnCause('die Frosch', phrase('der Frosch'))).toEqual({ role: 'attendu', mot: 'der' });
+});
+
+it('hors_d_un_cours_de_langue_aucun_mot_n_est_nomme', () => {
+  const { langueApprise: _, ...terme } = phrase('der Frosch');
+  expect(motEnCause('die Frosch', terme)).toBeUndefined();
+});

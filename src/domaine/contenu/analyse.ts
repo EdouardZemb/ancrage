@@ -13,7 +13,8 @@ import {
 } from 'yaml';
 import type { ZodType } from 'zod';
 import { ditLaMemeChose } from '../cartes/gloses.js';
-import { alternativesDeCarte, canonique } from '../cartes/reponses.js';
+import { formeComparee, reponsesDeCarte } from '../cartes/phrases.js';
+import { canonique } from '../cartes/reponses.js';
 import { estUneQuestion, unitesDeCartes } from '../cartes/unites.js';
 import { cleDuChemin } from '../ecoute/sons.js';
 import type { ValeursDeNotice } from '../notice.js';
@@ -40,6 +41,7 @@ import type {
   Cours,
   Exercice,
   FamilleExercices,
+  LangueApprise,
   Module,
   ModuleCartes,
   ModuleExamen,
@@ -358,6 +360,7 @@ function analyserCours(
     if (resolu) modules.push(resolu);
   });
 
+  controlerLangueApprise(analyse, fichierCours, ecrit);
   controlerNumeros(analyse, modules);
   controlerManuels(analyse, ecrit.manuels, modules);
   controlerModulesUniques(analyse, modules);
@@ -387,6 +390,7 @@ function analyserCours(
     dossier,
     titre: ecrit.titre,
     langue: ecrit.langue,
+    ...(ecrit.langue_apprise === undefined ? {} : { langueApprise: ecrit.langue_apprise }),
     typesDeCarte: ecrit.types_de_carte,
     leitner: {
       intervalles: ecrit.leitner.intervalles,
@@ -438,7 +442,14 @@ function resoudreModule(
   noterIdentifiant(analyse, ecrit.id, fichier, 'id');
   switch (ecrit.type) {
     case 'cartes':
-      return resoudreCartes(analyse, fichier, ecrit, cours.types_de_carte, references);
+      return resoudreCartes(
+        analyse,
+        fichier,
+        ecrit,
+        cours.types_de_carte,
+        references,
+        cours.langue_apprise,
+      );
     case 'morphologie':
       return resoudreMorphologie(analyse, fichier, ecrit);
     case 'schema':
@@ -466,12 +477,28 @@ function descriptionDe(ecrit: { description?: string }): { description?: string 
   return ecrit.description === undefined ? {} : { description: ecrit.description };
 }
 
+/** Un cours de langue s'affiche dans l'autre des deux langues que la voix sait dire (LG1-D1). */
+function controlerLangueApprise(
+  analyse: Analyse,
+  fichier: string,
+  { langue, langue_apprise }: CoursEcrit,
+) {
+  if (langue_apprise === undefined || langue === (langue_apprise === 'de' ? 'fr' : 'de')) return;
+  signaler(
+    analyse,
+    fichier,
+    'langue_apprise',
+    'Attendu l’autre langue de « langue », parmi « de » et « fr ».',
+  );
+}
+
 function resoudreCartes(
   analyse: Analyse,
   fichier: string,
   ecrit: Ecrit<'cartes'>,
   typesDeCarte: Record<string, string>,
   references: Set<string>,
+  langueApprise: LangueApprise | undefined,
 ): ModuleCartes {
   const parent = etatPropre(ecrit.statut, ecrit.verifie_le);
   const cartes = ecrit.cartes.map((carte, rang): Carte => {
@@ -524,7 +551,13 @@ function resoudreCartes(
     'Recto',
   );
   cartes.forEach((carte, rang) => {
-    controlerDistracteursDeCarte(analyse, fichier, ecrit.numero, carte, `cartes[${rang}]`);
+    controlerDistracteursDeCarte(
+      analyse,
+      fichier,
+      { numero: ecrit.numero, langueApprise },
+      carte,
+      `cartes[${rang}]`,
+    );
   });
   return {
     type: 'cartes',
@@ -546,23 +579,26 @@ function resoudreCartes(
 function controlerDistracteursDeCarte(
   analyse: Analyse,
   fichier: string,
-  numero: number,
+  { numero, langueApprise }: { numero: number; langueApprise: LangueApprise | undefined },
   carte: Carte,
   lieuDeLaCarte: string,
 ) {
+  const forme = (texte: string) => formeComparee(texte, langueApprise);
   const { recto = [], verso = [] } = carte.distracteurs ?? {};
   const refuser = (cote: 'recto' | 'verso', message: string) =>
     signaler(analyse, fichier, `${lieuDeLaCarte}.distracteurs.${cote}`, message);
-  if (aDesDoublons(recto.map(canonique))) refuser('recto', 'Distracteurs en double.');
-  if (aDesDoublons(verso.map(canonique))) refuser('verso', 'Distracteurs en double.');
-  const acceptees = alternativesDeCarte(carte);
-  if (recto.some((x) => acceptees.has(canonique(x)))) {
+  if (aDesDoublons(recto.map(forme))) refuser('recto', 'Distracteurs en double.');
+  if (aDesDoublons(verso.map(forme))) refuser('verso', 'Distracteurs en double.');
+  const acceptees = reponsesDeCarte(carte, langueApprise);
+  if (recto.some((x) => acceptees.has(forme(x)))) {
     refuser('recto', 'Un distracteur est une réponse que la carte accepte.');
   }
-  if (verso.some((x) => ditLaMemeChose(x, carte.verso, estUneQuestion(carte.type)))) {
+  if (
+    verso.some((x) => ditLaMemeChose(x, carte.verso, estUneQuestion(carte.type), langueApprise))
+  ) {
     refuser('verso', 'Un distracteur dit la même chose que le verso.');
   }
-  const unites = unitesDeCartes([{ id: '', numero, cartes: [carte] }]);
+  const unites = unitesDeCartes([{ id: '', numero, cartes: [carte] }], langueApprise);
   if (recto.length > 0 && !unites.some((unite) => unite.sens === 'inverse')) {
     refuser('recto', 'Cette carte ne se demande pas de la définition vers le terme.');
   }

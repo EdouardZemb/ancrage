@@ -67,3 +67,16 @@ it('deux_definitions_ont_une_glose_commune', () => {
   // Une parenthèse n'est pas une glose.
   expect(ontUneGloseCommune('Topf (rund)', 'Pfanne (rund)')).toBe(false);
 });
+
+it('dans_un_cours_de_langue_une_phrase_ne_se_coupe_pas', () => {
+  expect([...glosesDe('Ja, gern (sofort) – sagt der Frosch', 'de')]).toEqual([
+    'ja gern sofort',
+    'ja gern',
+  ]);
+  expect([...formesDuTerme('Ja, gern – sagt der Frosch', 'de')]).toEqual(['ja gern']);
+  // Un morceau commun ne fait pas la même phrase.
+  expect(ditLaMemeChose('Ja, bitte', 'Ja, gern', false, 'de')).toBe(false);
+  expect(ditLaMemeChose('Ja', 'Ja, gern', false, 'de')).toBe(false);
+  expect(ditLaMemeChose('Ja, gern', 'Ja gern!', false, 'de')).toBe(true);
+  expect(ditLaMemeChose('Ja, gern', 'Ja, gern (sofort)', false, 'de')).toBe(true);
+});

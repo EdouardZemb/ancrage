@@ -1,5 +1,5 @@
 import { ditLaMemeChose } from '../cartes/gloses.js';
-import { canonique } from '../cartes/reponses.js';
+import { formeComparee } from '../cartes/phrases.js';
 import {
   estUneQuestion,
   type IndexDesReponses,
@@ -80,8 +80,8 @@ export function optionsQcm(
   const distinctes = possibles.filter((x) => !seRecouvrent(unite, x));
   const fausseEcrite = (x: string): boolean =>
     unite.sens === 'inverse'
-      ? !acceptees.has(canonique(x))
-      : !ditLaMemeChose(x, unite.reponse, estUneQuestion(unite.type));
+      ? !acceptees.has(formeComparee(x, unite.langueApprise))
+      : !ditLaMemeChose(x, unite.reponse, estUneQuestion(unite.type), unite.langueApprise);
   const ecrites = distracteursEcrits(unite).filter(fausseEcrite);
   // Tout écarter laisserait la seule bonne réponse : on garde alors la règle du prototype.
   const candidates = distinctes.length + ecrites.length > 0 ? distinctes : possibles;

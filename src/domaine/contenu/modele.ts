@@ -495,12 +495,17 @@ export interface Manuel {
   titre: string;
 }
 
+/** Une langue qu'un cours peut apprendre (LG1-D1) : la voix des sons sait dire les deux. */
+export type LangueApprise = 'de' | 'fr';
+
 export interface Cours {
   id: string;
   /** Le dossier du cours, à la racine du dossier de contenu. */
   dossier: string;
   titre: string;
   langue: string;
+  /** La langue des rectos, dans un cours de langue (LG1-D1). Absente : le cours n'en est pas un. */
+  langueApprise?: LangueApprise;
   typesDeCarte: Record<string, string>;
   leitner: ReglagesLeitner;
   /** Le choix de l'algorithme de mémoire. Absent : le cours n'en a pas écrit. */

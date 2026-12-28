@@ -428,6 +428,17 @@ describe('calculerReference', () => {
     expect(reference.schemas[0].manuel).toBe(ID_MANUEL_ALPHA);
   });
 
+  it('langue_apprise_ecrite_apres_la_langue_et_change_les_unites', () => {
+    const cours = coursDe(exempleDeCours());
+    const sans = calculerReference(cours);
+    expect(sans.cours).not.toHaveProperty('langueApprise');
+    const avec = calculerReference({ ...cours, langue: 'fr', langueApprise: 'de' });
+    expect(Object.keys(avec.cours).slice(0, 4)).toEqual(['id', 'titre', 'langue', 'langueApprise']);
+    expect(avec.cours.langueApprise).toBe('de');
+    // « warm – kalt » se compare comme une phrase, sans changer de sens possible.
+    expect(JSON.stringify(avec)).not.toBe(JSON.stringify(sans));
+  });
+
   it('pose_des_cartes_ecrite_apres_manuels_et_rien_sans_elle', () => {
     const sans = calculerReference(coursDe(exempleDeCours()));
     expect(sans.cours).not.toHaveProperty('poseDesCartes');

@@ -1,7 +1,7 @@
 /*
  * Les réponses qui se jugent à la voix (lot E2, E2-D5) : une à trois suites de lettres. Une phrase, un
  * sigle, un nombre ou un affixe seul ne se comparent pas bien à un son : leur carte reste à l'écoute
- * ordinaire.
+ * ordinaire, hors d'une séance à voix haute.
  */
 import { canonique } from '../cartes/reponses.js';
 import { reponsesAcceptees, type UniteDeCarte } from '../cartes/unites.js';
@@ -62,14 +62,18 @@ export interface ADire {
 const enAllemand = ({ sens, langueApprise }: UniteDeCarte, langue: string): boolean =>
   langueApprise === undefined ? langue === 'de' : (langueApprise === 'de') === (sens === 'inverse');
 
+/** Les réponses d'une carte qui se jugent à la voix ; vide pour une carte qui n'en a pas. */
+export const reponsesADire = (unite: UniteDeCarte, langue: string): string[] =>
+  enAllemand(unite, langue) ? reponsesDicibles(unite) : [];
+
 /** Un texte écrit à la suisse vaut aussi avec ses « ß » : le modèle écrit l'allemand d'Allemagne. */
 const graphies = (termes: readonly string[]): string[] => [
   ...new Set(termes.flatMap((terme) => [terme, avecEszett(terme)])),
 ];
 
 /**
- * Ce que chaque carte d'un cours fait dire ; `undefined` pour une carte qui reste à l'écoute
- * ordinaire. Les autres réponses acceptées à la même question ne sont pas des voisines.
+ * Ce que chaque carte d'un cours fait dire ; `undefined` pour une carte qui n'est pas à dire.
+ * Les autres réponses acceptées à la même question ne sont pas des voisines.
  */
 export function cartesADire({
   cours,
@@ -78,8 +82,7 @@ export function cartesADire({
 }: Pick<CoursPrepare, 'unites' | 'index'> & { cours: { langue: string } }): (
   unite: UniteDeCarte,
 ) => ADire | undefined {
-  const reponsesDe = (unite: UniteDeCarte) =>
-    enAllemand(unite, cours.langue) ? reponsesDicibles(unite) : [];
+  const reponsesDe = (unite: UniteDeCarte) => reponsesADire(unite, cours.langue);
   const toutes = new Map(unites.flatMap(reponsesDe).map((r) => [r, pairesDeLettres(r)]));
   return (unite) => {
     const attendues = reponsesDe(unite);

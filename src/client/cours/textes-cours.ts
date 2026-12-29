@@ -61,7 +61,7 @@ const de = {
   // Répondre à voix haute (E2).
   voix_titre: 'Laut antworten',
   voix_erklaerung:
-    'Nach dem Ton sagst du die Antwort laut. Die App hört zu, sagt dir mit einem Ton, ob es stimmt, und spielt die richtige Antwort. Deine Stimme bleibt auf diesem Gerät. Das geht nur bei kurzen Antworten auf Deutsch.',
+    'Nach dem Ton sagst du die Antwort laut. Die App hört zu, sagt dir mit einem Ton, ob es stimmt, und spielt die richtige Antwort. Deine Stimme bleibt auf diesem Gerät. Es kommen nur Karten mit einer kurzen Antwort auf Deutsch.',
   voix_laden: 'Spracherkennung laden ({n} MB)',
   voix_laedt: 'Spracherkennung wird geladen … {n} %',
   voix_fehler_laden:
@@ -71,8 +71,10 @@ const de = {
   voix_quelle: 'Spracherkennung: FastConformer von NVIDIA,',
   voix_mikrofon: 'Ohne Mikrofon geht es nicht. Erlaube es im Browser, oder höre die Karten nur an.',
   voix_start: 'Die Spracherkennung startet nicht. Höre die Karten ohne sie an.',
+  voix_keine:
+    'Unter den Karten, die du schon gesehen hast, hat noch keine eine kurze Antwort zum Sagen.',
   voix_tasten:
-    'Du musst nichts drücken: Nach der Antwort zählt, was die App verstanden hat. Mit «weiter» (gewusst) und «zurück» (nicht gewusst) korrigierst du sie, auch auf dem Sperrbildschirm und am Kopfhörer. Unsichere und lange Antworten zählen nur, wenn du drückst.',
+    'Du musst nichts drücken: Nach der Antwort zählt, was die App verstanden hat. Mit «weiter» (gewusst) und «zurück» (nicht gewusst) korrigierst du sie, auch auf dem Sperrbildschirm und am Kopfhörer. Eine unsichere Antwort zählt nur, wenn du drückst.',
   voix_parle: 'Jetzt sprechen …',
   voix_juge: 'Einen Moment …',
   voix_juste: 'Verstanden: richtig. Stimmt das nicht? Tippe auf «Nicht gewusst».',
@@ -700,7 +702,7 @@ const fr: Record<CleTexteCours, string> = {
   ecoute_revoir: 'Ces cartes vont revenir',
   voix_titre: 'Répondre à voix haute',
   voix_erklaerung:
-    'Après le son, tu dis la réponse à voix haute. L’application écoute, te dit par un son si c’est juste, puis donne la bonne réponse. Ta voix reste sur cet appareil. Seulement pour les réponses courtes en allemand.',
+    'Après le son, tu dis la réponse à voix haute. L’application écoute, te dit par un son si c’est juste, puis donne la bonne réponse. Ta voix reste sur cet appareil. Seules viennent les cartes à réponse courte, en allemand.',
   voix_laden: 'Charger la reconnaissance vocale ({n} Mo)',
   voix_laedt: 'Chargement de la reconnaissance vocale… {n} %',
   voix_fehler_laden: 'La reconnaissance vocale n’a pas pu se charger. Réessaie en Wi-Fi.',
@@ -710,8 +712,9 @@ const fr: Record<CleTexteCours, string> = {
   voix_mikrofon:
     'Il faut le micro. Autorise-le dans le navigateur, ou écoute simplement les cartes.',
   voix_start: 'La reconnaissance vocale ne démarre pas. Écoute les cartes sans elle.',
+  voix_keine: 'Parmi les cartes déjà vues, aucune n’a encore de réponse courte à dire.',
   voix_tasten:
-    'Tu n’as rien à toucher : après la réponse, c’est ce que l’application a compris qui compte. « Suivant » (su) et « précédent » (pas su) la corrigent, aussi sur l’écran verrouillé et sur un casque. Une réponse incertaine ou longue ne compte que si tu appuies.',
+    'Tu n’as rien à toucher : après la réponse, c’est ce que l’application a compris qui compte. « Suivant » (su) et « précédent » (pas su) la corrigent, aussi sur l’écran verrouillé et sur un casque. Une réponse incertaine ne compte que si tu appuies.',
   voix_parle: 'Parle…',
   voix_juge: 'Un instant…',
   voix_juste: 'Compris : juste. Ce n’est pas ça ? Touche « Pas su ».',

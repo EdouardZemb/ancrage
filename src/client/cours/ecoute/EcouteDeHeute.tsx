@@ -7,8 +7,8 @@
  * jugée va au journal à son geste, au mode `ecoutee` (ADR-0019), et compte comme une carte retournée ;
  * une carte passée sans appui n'y écrit rien.
  *
- * À voix haute (lot E2), le même son laisse plus de temps à une réponse courte : le téléphone l'écoute, la
- * juge et le dit d'un bip (`tour-de-parole.ts`). Les boutons font toujours la même chose, et corrigent.
+ * À voix haute (lot E2), la séance ne prend que les cartes à réponse courte et laisse le temps de la dire :
+ * le téléphone l'écoute, la juge et le dit d'un bip (`tour-de-parole.ts`). Les boutons font toujours la même chose, et corrigent.
  */
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { lireLangueApprise } from '../../../domaine/cartes/phrases.js';
@@ -22,7 +22,7 @@ import {
 import { cartesAEcouter, DUREES } from '../../../domaine/ecoute/seance.js';
 import { MODE_ECOUTEE } from '../../../domaine/journal/evenement.js';
 import type { Posable } from '../../../domaine/seances/heute.js';
-import { cartesADire } from '../../../domaine/voix/dicible.js';
+import { cartesADire, reponsesADire } from '../../../domaine/voix/dicible.js';
 import { declarerSeance } from '../../seance.js';
 import { MicroRefuse, type Oreille, ouvrirLOreille } from '../../voix/oreille.js';
 import {
@@ -51,7 +51,7 @@ type Etat =
     };
 
 /** Pourquoi la séance ne commence pas : le texte qui le dit. */
-type Souci = 'ecoute_fehler' | 'ecoute_keine' | 'voix_mikrofon' | 'voix_start';
+type Souci = 'ecoute_fehler' | 'ecoute_keine' | 'voix_mikrofon' | 'voix_start' | 'voix_keine';
 
 export function EcouteDeHeute(props: {
   /** Les éléments que « Heute » peut poser aujourd'hui. */
@@ -81,9 +81,15 @@ export function EcouteDeHeute(props: {
       if (monte.current) setEtat({ etape: 'choix', souci });
       return;
     }
+    // Triées avant d'être choisies : une carte vue dans ses deux sens se pose dans celui qui se dit.
+    const posables = aVoix
+      ? props.posables.filter(
+          (p) => p.genre === 'carte' && reponsesADire(p.unite, cours.cours.langue).length > 0,
+        )
+      : props.posables;
     try {
       const seance = await chargerLaSeance(
-        cartesAEcouter(props.posables, etats, hasard),
+        cartesAEcouter(posables, etats, hasard),
         minutes,
         lireSon,
         (part) => monte.current && setEtat({ etape: 'chargement', part }),
@@ -91,7 +97,7 @@ export function EcouteDeHeute(props: {
       );
       suivant =
         seance === undefined
-          ? { etape: 'choix', souci: 'ecoute_keine' }
+          ? { etape: 'choix', souci: aVoix ? 'voix_keine' : 'ecoute_keine' }
           : { etape: 'lecture', seance, oreille };
     } catch {
       suivant = { etape: 'choix', souci: 'ecoute_fehler' };

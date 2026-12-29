@@ -65,6 +65,7 @@ barre, l'aide et le bouton du mécanisme existaient. Ne sont neufs que la clé, 
   Arrêter la séance les perd sans rien ranger, comme pour un niveau haut.
 - **N6-D11. La halte de la descente** relit la phrase entière, comme aujourd'hui.
 - **N6-D12. L'exemple** est la carte « rüsten » (`hvxcj27n`).
+
 ## La mise en production
 
 La clé `definition` n'entre dans un cours monté qu'à partir de la version qui suit la première étiquette posée
@@ -75,8 +76,8 @@ monté ne la porte en production ; le staging l'accepte dès la fusion du lot.
 
 - **Les points oubliés ne se gardent pas** : la carte manquée revient entière, sans dire lesquels manquaient.
 - **Deux frappes distinctes d'Entrée**, coup sur coup, retournent la carte puis rangent « pas su » sans une case,
-  comme pour un niveau haut. L'annulation (lot U4) y répondra ; ce lot l'essaie sur une carte en points,
-  dont l'état rendu porte `coches`.
+  comme pour un niveau haut. L'annulation (lot U4) y répondra ; elle reste à essayer, par ce lot U4, sur une
+  carte en points, dont l'état rendu porte `coches`.
 - **Le rapport de mémoire** ne sépare pas les réponses d'avant la clé de celles d'après, au jugement plus
   sévère.
 

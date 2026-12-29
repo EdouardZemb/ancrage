@@ -301,6 +301,7 @@ function Lecture(props: {
   const [moment, setMoment] = useState<Moment>('question');
   const tours = useRef<TourDeParole | undefined>(undefined);
   const voix = useRef(props.reprise?.voix);
+  const [micro, setMicro] = useState(oreille !== undefined);
 
   useEffect(() => {
     const adresses = [
@@ -351,11 +352,13 @@ function Lecture(props: {
       allerA: (ou) => {
         if (audio.current !== null) audio.current.currentTime = ou;
       },
-      montrer: (vu) => {
+      montrer: (vu, rang) => {
         setMoment(vu);
         // La dernière réponse est désormais celle-ci : un bouton la corrige, et elle s'annule une fois rangée.
-        const neuve = !ecoute.current.verdicts.has(ouEnEst(reperes, position()).rang);
-        if ((vu === 'juste' || vu === 'autre') && neuve) offrir(undefined);
+        // Une annulation qui se range garde la sienne : sans elle, le verdict retiré resterait à l'écran.
+        const neuve = rang !== undefined && !ecoute.current.verdicts.has(rang);
+        const jugee = vu === 'juste' || vu === 'autre';
+        if (jugee && neuve && !annuler.enCours()) offrir(undefined);
         const signal = { juste: 'su', autre: 'aRevoir', doute: 'doute', silence: 'doute' } as const;
         if (vu in signal) void jouer(bips.current?.[signal[vu as keyof typeof signal]]);
       },
@@ -384,6 +387,7 @@ function Lecture(props: {
       voix.current = tours.current.finir();
       tours.current = undefined;
       oreille?.fermer();
+      setMicro(false);
     }
     // Une annulation se range, ou se demande avant que le verdict le soit : elle passe d'abord. Rangée,
     // elle ramène à la réponse ; refusée, l'écoute finit.
@@ -407,6 +411,8 @@ function Lecture(props: {
       ecoute.current = sansVerdict;
       finRetenue.current = false;
       offrir(undefined);
+      // Redite à voix haute, la carte aurait un second verdict en attente, qui se rangerait seul.
+      tours.current?.corriger(rang);
       allerA(vers);
     },
     () => {
@@ -502,7 +508,7 @@ function Lecture(props: {
         onSeeked={(e) => suivre(e.currentTarget.currentTime)}
       />
       <p role="status">{t.ecoute_offline}</p>
-      <p class="muted">{oreille === undefined ? t.ecoute_tasten : t.voix_tasten}</p>
+      <p class="muted">{micro ? t.voix_tasten : t.ecoute_tasten}</p>
     </section>
   );
 }

@@ -259,21 +259,88 @@ it('une_carte_deja_jugee_redite_garde_l_offre', async () => {
   expect(offre()).toBeTruthy();
 });
 
+/** Le jugement de la réponse suivante n'arrive que par la fonction rendue. */
+function retenirLeJugement(): (entendu: Entendu) => Promise<void> {
+  let rendre: (entendu: Entendu) => void = () => {};
+  vi.mocked(oreille.ecouter).mockReturnValue({
+    juger: () =>
+      new Promise((resoudre) => {
+        rendre = resoudre;
+      }),
+    abandonner: vi.fn(),
+  });
+  return (verdict) => act(async () => rendre(verdict));
+}
+
+/** L'annulation demandée, qui ne se range que par la fonction rendue. */
+async function annulerSansRanger(ctx: ReturnType<typeof contexte>) {
+  let ranger: (faite: boolean) => void = () => {};
+  vi.mocked(ctx.annuler).mockReturnValueOnce(
+    new Promise((resoudre) => {
+      ranger = resoudre;
+    }),
+  );
+  await annuler();
+  return (faite: boolean) => act(async () => ranger(faite));
+}
+
+it('un_jugement_qui_tombe_pendant_une_annulation_ne_la_perd_pas', async () => {
+  const ctx = contexte(COURTE, 'c1000004:inverse');
+  const { aller } = await commencer(ctx);
+  await repondre(aller, 0, t.voix_juste);
+  aller(RANGEE);
+  await waitFor(() => expect(offre()).toBeTruthy());
+  const juger = retenirLeJugement();
+  await repondre(aller, DEUXIEME, t.voix_juge);
+  const ranger = await annulerSansRanger(ctx);
+  await juger('juste');
+  await ranger(true);
+
+  // La première carte revient ; la réponse à la deuxième, qui l'a suivie, est au journal.
+  expect(screen.getByText('Karte 1 von 2')).toBeTruthy();
+  expect(ctx.enregistrer).toHaveBeenCalledTimes(2);
+  presser(t.ecoute_beenden);
+  await screen.findByText('1 gewusst · 0 nicht gewusst');
+});
+
+it('une_carte_redite_puis_annulee_ne_se_juge_pas_seule', async () => {
+  const ctx = contexte(COURTE, 'c1000004:inverse');
+  const { aller } = await commencer(ctx);
+  await repondre(aller, 0, t.voix_juste);
+  aller(RANGEE);
+  await waitFor(() => expect(offre()).toBeTruthy());
+  await repondre(aller, 0, t.voix_juste);
+  await annuler();
+  aller(RANGEE);
+  presser(t.ecoute_beenden);
+  await screen.findByText(t.ecoute_nichts);
+  expect(ctx.enregistrer).toHaveBeenCalledTimes(1);
+});
+
+it('beenden_ferme_le_micro_et_l_ecoute_qui_reprend_ne_dit_plus_l_avoir', async () => {
+  const ctx = contexte(COURTE, 'c1000004:inverse');
+  const { aller } = await commencer(ctx);
+  aller(REPONSE + 0.1);
+  await screen.findByRole('button', { name: t.cartes_su });
+  presser(t.cartes_su);
+  await waitFor(() => expect(offre()).toBeTruthy());
+  await act(async () => {
+    presser(t.ecoute_beenden);
+    fireEvent.click(offre() as HTMLElement);
+  });
+  expect(screen.getByText('Karte 1 von 2')).toBeTruthy();
+  expect(screen.getByText(t.ecoute_tasten)).toBeTruthy();
+});
+
 it('la_fin_du_son_pendant_une_annulation_garde_le_micro_a_l_ecoute_qui_reprend', async () => {
   const ctx = contexte(COURTE, 'c1000004:inverse');
   const { aller, audio } = await commencer(ctx);
   await repondre(aller, 0, t.voix_juste);
   aller(RANGEE);
   await waitFor(() => expect(offre()).toBeTruthy());
-  let ranger: (faite: boolean) => void = () => {};
-  vi.mocked(ctx.annuler).mockReturnValue(
-    new Promise((resoudre) => {
-      ranger = resoudre;
-    }),
-  );
-  await annuler();
+  const ranger = await annulerSansRanger(ctx);
   fireEvent(audio, new Event('ended'));
-  await act(async () => ranger(true));
+  await ranger(true);
 
   expect(screen.getByText('Karte 1 von 2')).toBeTruthy();
   expect(oreille.fermer).not.toHaveBeenCalled();

@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/preact';
+import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/preact';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { coursServiDeTest } from '../../../domaine/cours/cours.fixture.js';
 import { APRES_LE_THEME_S, AVANT_S, POUR_REPONDRE_S } from '../../../domaine/ecoute/montage.js';
@@ -58,6 +58,7 @@ afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   Reflect.deleteProperty(navigator, 'mediaSession');
+  delete document.body.dataset.coursSourd;
 });
 
 /** Un contexte où `A` puis `B` sont dues, et où tout son existe. */
@@ -210,6 +211,203 @@ it('la_page_porte_les_memes_gestes_et_s_arrete_quand_on_veut', async () => {
   // Ni l'invitation à installer, qui suit une séance du jour (U2-D29).
   expect(document.querySelector('.installer')).toBeNull();
   expect(ctx.finDeSeance).toHaveBeenCalledTimes(1);
+});
+
+/** « Rückgängig », et l'annulation rangée. */
+const annuler = () =>
+  act(async () => {
+    fireEvent.click(screen.getByRole('button', { name: t.annuler_nom }));
+  });
+/** L'annulation de `ctx` ne se range que par la fonction rendue. */
+function retenirLAnnulation(ctx: ContexteCours): (faite: boolean) => void {
+  let ranger: (faite: boolean) => void = () => {};
+  vi.mocked(ctx.annuler).mockImplementation(
+    () =>
+      new Promise<boolean>((resoudre) => {
+        ranger = resoudre;
+      }),
+  );
+  return (faite) => ranger(faite);
+}
+const offre = () => screen.queryByRole('button', { name: t.annuler_nom });
+/** La promesse de rangement du `n`-ième verdict, que nomme une annulation. */
+const rangeeDe = (ctx: ContexteCours, n: number) =>
+  vi.mocked(ctx.enregistrer).mock.results[n]?.value;
+
+it('le_dernier_verdict_se_retire_et_le_son_revient_a_la_reponse', async () => {
+  const ctx = contexte();
+  const { aller, position } = await ecouter(ctx);
+  // Rien à annuler avant le premier verdict.
+  aller(REPONSE);
+  await screen.findByRole('button', { name: t.cartes_su });
+  expect(offre()).toBeNull();
+  presser(t.cartes_pas_su);
+  await screen.findByText('Karte 2 von 2');
+  // La question suivante écoutée, l'offre tient encore.
+  aller(position() + 1);
+  expect(offre()?.closest('.compteurs')).not.toBeNull();
+
+  delete document.body.dataset.coursSourd;
+  await annuler();
+
+  expect(ctx.annuler).toHaveBeenCalledExactlyOnceWith(rangeeDe(ctx, 0));
+  expect(position()).toBeCloseTo(REPONSE);
+  expect(screen.getByText('Karte 1 von 2')).toBeTruthy();
+  expect(offre()).toBeNull();
+  expect(document.activeElement).toBe(document.querySelector('.card'));
+  expect(document.body.dataset.coursSourd).toBe('');
+
+  // La même carte se juge de nouveau, par le casque comme par la page.
+  commandes.get('nexttrack')?.();
+  expect(ctx.enregistrer).toHaveBeenLastCalledWith(A, true, 'ecoutee');
+  presser(t.ecoute_beenden);
+  await screen.findByText('1 gewusst · 0 nicht gewusst');
+});
+
+it('un_verdict_retire_et_pas_redonne_ne_s_annule_plus_a_la_fin', async () => {
+  const ctx = contexte();
+  const { aller } = await ecouter(ctx);
+  aller(REPONSE);
+  commandes.get('nexttrack')?.();
+  await screen.findByText('Karte 2 von 2');
+  await annuler();
+  presser(t.ecoute_beenden);
+  await screen.findByText(t.ecoute_nichts);
+  expect(offre()).toBeNull();
+});
+
+it('pendant_que_l_annulation_se_range_le_casque_ne_juge_rien', async () => {
+  const ctx = contexte();
+  const ranger = retenirLAnnulation(ctx);
+  const { audio, aller, position } = await ecouter(ctx);
+  aller(REPONSE);
+  commandes.get('nexttrack')?.();
+  const suite = position();
+  aller(suite + REPONSE);
+  await annuler();
+  commandes.get('nexttrack')?.();
+  fireEvent(audio, new Event('ended'));
+  expect(position()).toBe(suite + REPONSE);
+  expect(ctx.enregistrer).toHaveBeenCalledTimes(1);
+
+  await act(async () => {
+    ranger(true);
+    await new Promise((apres) => setTimeout(apres));
+  });
+  expect(document.querySelector('.done')).toBeNull();
+  expect(position()).toBeCloseTo(REPONSE);
+  commandes.get('previoustrack')?.();
+  expect(ctx.enregistrer).toHaveBeenLastCalledWith(A, false, 'ecoutee');
+
+  // La fin retenue est oubliée : une autre annulation, refusée, ne finit pas l'écoute.
+  await screen.findByText('Karte 2 von 2');
+  await annuler();
+  await act(async () => {
+    ranger(false);
+    await new Promise((apres) => setTimeout(apres));
+  });
+  expect(document.querySelector('.done')).toBeNull();
+  expect(offre()).not.toBeNull();
+});
+
+it('une_annulation_refusee_laisse_finir_l_ecoute_que_le_son_a_finie', async () => {
+  const ctx = contexte();
+  const ranger = retenirLAnnulation(ctx);
+  const { audio, aller } = await ecouter(ctx);
+  aller(REPONSE);
+  commandes.get('nexttrack')?.();
+  await screen.findByText('Karte 2 von 2');
+  await annuler();
+  await act(async () => {
+    fireEvent(audio, new Event('ended'));
+  });
+  expect(document.querySelector('.done')).toBeNull();
+  await act(async () => ranger(false));
+  await screen.findByText('1 gewusst · 0 nicht gewusst');
+  expect(offre()).not.toBeNull();
+});
+
+it('annuler_apres_beenden_avant_que_le_verdict_soit_range_rend_la_carte', async () => {
+  const ctx = contexte();
+  let ranger: (faite: boolean) => void = () => {};
+  const verdict = new Promise<boolean>((resoudre) => {
+    ranger = resoudre;
+  });
+  vi.mocked(ctx.enregistrer).mockReturnValueOnce(verdict);
+  // Comme `useProgression` : l'annulation attend sa réponse.
+  vi.mocked(ctx.annuler).mockImplementation(async (rangee) => {
+    await rangee;
+    await new Promise((apres) => setTimeout(apres));
+    return true;
+  });
+  const { aller, position } = await ecouter(ctx);
+  aller(REPONSE);
+  commandes.get('nexttrack')?.();
+  await screen.findByText('Karte 2 von 2');
+  presser(t.ecoute_beenden);
+  await annuler();
+  await act(async () => {
+    ranger(true);
+    await new Promise((apres) => setTimeout(apres, 5));
+  });
+  expect(document.querySelector('.done')).toBeNull();
+  expect(screen.getByText('Karte 1 von 2')).toBeTruthy();
+  expect(position()).toBeCloseTo(REPONSE);
+  // Et l'écoute finit encore.
+  presser(t.ecoute_beenden);
+  await screen.findByText(t.ecoute_nichts);
+});
+
+it('l_ecran_de_fin_rouvre_l_ecoute_en_pause_a_la_reponse_de_la_carte', async () => {
+  const ctx = contexte();
+  const { aller, position, container } = await ecouter(ctx);
+  aller(REPONSE);
+  commandes.get('nexttrack')?.();
+  const deuxieme = position() + REPONSE;
+  aller(deuxieme);
+  commandes.get('previoustrack')?.();
+  await screen.findByText('1 gewusst · 1 nicht gewusst');
+  expect(document.body.dataset.coursSourd).toBe('');
+  expect(document.querySelector('.done')?.contains(offre())).toBe(true);
+
+  await annuler();
+
+  expect(ctx.annuler).toHaveBeenCalledExactlyOnceWith(rangeeDe(ctx, 1));
+  expect(screen.getByText('Karte 2 von 2')).toBeTruthy();
+  expect(screen.getByRole('button', { name: t.cartes_su })).toBeTruthy();
+  expect(offre()).toBeNull();
+  const son = container.querySelector('audio') as HTMLAudioElement;
+  expect(son.autoplay).toBe(false);
+  // Rechargé, le son se place à la réponse.
+  const { position: endroitDuSon } = lecturePlacee(son);
+  fireEvent(son, new Event('loadedmetadata'));
+  expect(endroitDuSon()).toBeCloseTo(deuxieme);
+
+  presser(t.cartes_su);
+  await screen.findByText('2 gewusst · 0 nicht gewusst');
+  expect(ctx.enregistrer).toHaveBeenLastCalledWith(B, true, 'ecoutee');
+});
+
+it('rouverte_l_ecoute_obeit_avant_que_le_son_soit_recharge', async () => {
+  const ctx = contexte();
+  const { aller, container } = await ecouter(ctx);
+  aller(REPONSE);
+  presser(t.cartes_su);
+  presser(t.ecoute_beenden);
+  await screen.findByText('1 gewusst · 0 nicht gewusst');
+  await annuler();
+  // Le son n'a pas encore d'endroit : la page tient celui de la réponse, puis de la suite.
+  presser(t.cartes_pas_su);
+  expect(ctx.enregistrer).toHaveBeenLastCalledWith(A, false, 'ecoutee');
+  const son = container.querySelector('audio') as HTMLAudioElement;
+  const { position: endroitDuSon } = lecturePlacee(son);
+  fireEvent(son, new Event('loadedmetadata'));
+  const suite = endroitDuSon();
+  expect(suite).toBeGreaterThan(REPONSE);
+  expect(screen.getByText('Karte 2 von 2')).toBeTruthy();
+  // Chargé, c'est le son lui-même que les boutons placent.
+  presser(t.ecoute_reponse);
+  expect(endroitDuSon()).toBeCloseTo(suite + REPONSE);
 });
 
 it('un_chargement_qui_echoue_le_dit', async () => {

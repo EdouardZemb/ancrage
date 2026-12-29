@@ -110,7 +110,7 @@ export function Cartes(props: {
 
   const { seance, descente } = serie;
   const unite = seance.file[0];
-  const annuler = useAnnulation(serie.annulable, ({ avant }) => setCourante(avant));
+  const { bouton: annuler } = useAnnulation(serie.annulable, ({ avant }) => setCourante(avant));
   // L'écran de fin arrive sous le doigt : un second toucher n'y annule rien, et n'y relance rien.
   const finie = unite === undefined && descente.ouverte === null;
   const etaitFinie = useRef(finie);

@@ -16,6 +16,7 @@ function seance({ sansMicro = false } = {}) {
   let ici = 0;
   let heure = 0;
   const moments: Moment[] = [];
+  const conclus: (number | undefined)[] = [];
   const ranger = vi.fn();
   const abandonner = vi.fn();
   const rendus: { resoudre(entendu: Entendu): void; rejeter(): void }[] = [];
@@ -38,7 +39,10 @@ function seance({ sansMicro = false } = {}) {
     allerA: (position) => {
       ici = position;
     },
-    montrer: (moment) => moments.push(moment),
+    montrer: (moment, rang) => {
+      moments.push(moment);
+      conclus.push(rang);
+    },
     ranger,
     maintenant: () => heure,
   });
@@ -53,6 +57,7 @@ function seance({ sansMicro = false } = {}) {
   return {
     tours,
     moments,
+    conclus,
     ranger,
     abandonner,
     ecouter,
@@ -110,6 +115,18 @@ it('un_appui_remplace_le_verdict', async () => {
   expect(s.ranger).not.toHaveBeenCalled();
 });
 
+it('un_appui_pendant_le_jugement_l_emporte_sur_lui', async () => {
+  const s = seance();
+  await s.parler();
+  s.tours.corriger(1);
+  expect(s.moments.at(-1)).toBe('juge');
+  s.tours.corriger(0);
+  expect(s.moments.at(-1)).toBe('question');
+  await s.rendre('autre');
+  s.tours.finir();
+  expect(s.ranger).not.toHaveBeenCalled();
+});
+
 it('quitter_range_le_verdict_en_attente', async () => {
   const s = seance();
   await s.parler();
@@ -124,6 +141,7 @@ it('un_doute_ou_un_silence_ne_range_rien', async () => {
     await s.parler();
     await s.rendre(entendu);
     expect(s.moments.at(-1)).toBe(entendu);
+    expect(s.conclus.at(-1)).toBe(0);
     expect(s.tours.finir().entendus[entendu]).toBe(1);
     expect(s.ranger).not.toHaveBeenCalled();
   }

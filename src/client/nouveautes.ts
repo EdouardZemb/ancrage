@@ -270,10 +270,10 @@ export const NOUVEAUTES: readonly Nouveaute[] = [
     notice: '2027-01-01',
     lignes: {
       de: [
-        'Vertippt? In «Heute» und bei den Karteikarten nimmt «Rückgängig» deine letzte Antwort zurück: Die Frage kommt wieder, und die Antwort zählt nicht mehr.',
+        'Vertippt? In «Heute», beim Anhören und bei den Karteikarten nimmt «Rückgängig» deine letzte Antwort zurück: Die Karte kommt wieder, die Antwort zählt nicht.',
       ],
       fr: [
-        'Touché à côté ? Dans « Aujourd’hui » et les cartes, « Annuler » reprend ta dernière réponse : la question revient, et la réponse ne compte plus.',
+        'Touché à côté ? Dans « Aujourd’hui », les cartes et l’écoute, « Annuler » reprend ta dernière réponse : la carte revient, et la réponse ne compte plus.',
       ],
     },
   },

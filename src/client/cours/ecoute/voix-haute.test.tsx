@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/preact';
+import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/preact';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { coursServiDeTest } from '../../../domaine/cours/cours.fixture.js';
 import type { Entendu } from '../../voix/messages.js';
@@ -95,7 +95,7 @@ async function commencer(ctx: ReturnType<typeof contexte>) {
   const audio = container.querySelector('audio') as HTMLAudioElement;
   // Le son a son adresse une fois les effets passés, dont celui qui commence les tours de parole.
   await waitFor(() => expect(audio.getAttribute('src')).toBeTruthy());
-  return lecturePlacee(audio);
+  return { audio, ...lecturePlacee(audio) };
 }
 
 it('la_voix_ne_se_propose_que_si_elle_est_possible', async () => {
@@ -189,6 +189,178 @@ it('une_carte_reentendue_ne_se_juge_pas_deux_fois', async () => {
     aller(FIN + 3.3);
     expect(ctx.enregistrer).toHaveBeenCalledTimes(1);
   }
+});
+
+/** Répond à voix haute à la carte qui commence à `debut`, et attend le verdict `texte`. */
+async function repondre(aller: (valeur: number) => void, debut: number, texte: string) {
+  aller(debut + PAROLE + 0.1);
+  await screen.findByText(t.voix_parle);
+  aller(debut + PAROLE + 4.7);
+  await screen.findByText(texte);
+}
+
+const offre = () => screen.queryByRole('button', { name: t.annuler_nom });
+const annuler = async () => {
+  await act(async () => {
+    fireEvent.click(offre() as HTMLElement);
+  });
+};
+/** Le début de la deuxième carte, et l'instant où le verdict de la première est au journal. */
+const DEUXIEME = REPONSE + 1 + 3.984;
+const RANGEE = DEUXIEME + 3.3;
+
+it('un_verdict_dit_a_voix_haute_se_retire_une_fois_range', async () => {
+  const ctx = contexte(COURTE, 'c1000004:inverse');
+  const { aller, position } = await commencer(ctx);
+  await repondre(aller, 0, t.voix_juste);
+  aller(REPONSE + 0.1);
+  // En attente, il se corrige par les boutons : rien n'est encore au journal.
+  expect(offre()).toBeNull();
+  aller(RANGEE);
+  await waitFor(() => expect(offre()).toBeTruthy());
+
+  await annuler();
+
+  expect(ctx.annuler).toHaveBeenCalledTimes(1);
+  expect(position()).toBeCloseTo(REPONSE);
+  expect(screen.getByText('Karte 1 von 2')).toBeTruthy();
+  presser(t.cartes_pas_su);
+  expect(ctx.enregistrer).toHaveBeenLastCalledWith(
+    vi.mocked(ctx.enregistrer).mock.calls[0][0],
+    false,
+    'ecoutee',
+  );
+});
+
+it('une_reponse_dite_apres_un_verdict_en_retire_l_offre_jusqu_a_etre_rangee', async () => {
+  const ctx = contexte(COURTE, 'c1000004:inverse');
+  const { aller } = await commencer(ctx);
+  await repondre(aller, 0, t.voix_juste);
+  aller(RANGEE);
+  await waitFor(() => expect(offre()).toBeTruthy());
+
+  await repondre(aller, DEUXIEME, t.voix_juste);
+  expect(offre()).toBeNull();
+
+  presser(t.ecoute_beenden);
+  await screen.findByText('2 gewusst · 0 nicht gewusst');
+  await annuler();
+  // La dernière réponse est celle de la deuxième carte, rangée à la fin.
+  expect(screen.getByText('Karte 2 von 2')).toBeTruthy();
+});
+
+it('une_carte_deja_jugee_redite_garde_l_offre', async () => {
+  const ctx = contexte(COURTE, 'c1000004:inverse');
+  const { aller } = await commencer(ctx);
+  await repondre(aller, 0, t.voix_juste);
+  aller(RANGEE);
+  await waitFor(() => expect(offre()).toBeTruthy());
+  await repondre(aller, 0, t.voix_juste);
+  expect(offre()).toBeTruthy();
+});
+
+/** Le jugement de la réponse suivante n'arrive que par la fonction rendue. */
+function retenirLeJugement(): (entendu: Entendu) => Promise<void> {
+  let rendre: (entendu: Entendu) => void = () => {};
+  vi.mocked(oreille.ecouter).mockReturnValue({
+    juger: () =>
+      new Promise((resoudre) => {
+        rendre = resoudre;
+      }),
+    abandonner: vi.fn(),
+  });
+  return (verdict) => act(async () => rendre(verdict));
+}
+
+/** L'annulation demandée, qui ne se range que par la fonction rendue. */
+async function annulerSansRanger(ctx: ReturnType<typeof contexte>) {
+  let ranger: (faite: boolean) => void = () => {};
+  vi.mocked(ctx.annuler).mockReturnValueOnce(
+    new Promise((resoudre) => {
+      ranger = resoudre;
+    }),
+  );
+  await annuler();
+  return (faite: boolean) => act(async () => ranger(faite));
+}
+
+it('un_jugement_qui_tombe_pendant_une_annulation_ne_la_perd_pas', async () => {
+  const ctx = contexte(COURTE, 'c1000004:inverse');
+  const { aller } = await commencer(ctx);
+  await repondre(aller, 0, t.voix_juste);
+  aller(RANGEE);
+  await waitFor(() => expect(offre()).toBeTruthy());
+  const juger = retenirLeJugement();
+  await repondre(aller, DEUXIEME, t.voix_juge);
+  const ranger = await annulerSansRanger(ctx);
+  await juger('juste');
+  await ranger(true);
+
+  // La première carte revient ; la réponse à la deuxième, qui l'a suivie, est au journal.
+  expect(screen.getByText('Karte 1 von 2')).toBeTruthy();
+  expect(ctx.enregistrer).toHaveBeenCalledTimes(2);
+  presser(t.ecoute_beenden);
+  await screen.findByText('1 gewusst · 0 nicht gewusst');
+});
+
+it('une_carte_redite_puis_annulee_ne_se_juge_pas_seule', async () => {
+  const ctx = contexte(COURTE, 'c1000004:inverse');
+  const { aller } = await commencer(ctx);
+  await repondre(aller, 0, t.voix_juste);
+  aller(RANGEE);
+  await waitFor(() => expect(offre()).toBeTruthy());
+  await repondre(aller, 0, t.voix_juste);
+  await annuler();
+  aller(RANGEE);
+  presser(t.ecoute_beenden);
+  await screen.findByText(t.ecoute_nichts);
+  expect(ctx.enregistrer).toHaveBeenCalledTimes(1);
+});
+
+it('beenden_ferme_le_micro_et_l_ecoute_qui_reprend_ne_dit_plus_l_avoir', async () => {
+  const ctx = contexte(COURTE, 'c1000004:inverse');
+  const { aller } = await commencer(ctx);
+  aller(REPONSE + 0.1);
+  await screen.findByRole('button', { name: t.cartes_su });
+  presser(t.cartes_su);
+  await waitFor(() => expect(offre()).toBeTruthy());
+  await act(async () => {
+    presser(t.ecoute_beenden);
+    fireEvent.click(offre() as HTMLElement);
+  });
+  expect(screen.getByText('Karte 1 von 2')).toBeTruthy();
+  expect(screen.getByText(t.ecoute_tasten)).toBeTruthy();
+});
+
+it('la_fin_du_son_pendant_une_annulation_garde_le_micro_a_l_ecoute_qui_reprend', async () => {
+  const ctx = contexte(COURTE, 'c1000004:inverse');
+  const { aller, audio } = await commencer(ctx);
+  await repondre(aller, 0, t.voix_juste);
+  aller(RANGEE);
+  await waitFor(() => expect(offre()).toBeTruthy());
+  const ranger = await annulerSansRanger(ctx);
+  fireEvent(audio, new Event('ended'));
+  await ranger(true);
+
+  expect(screen.getByText('Karte 1 von 2')).toBeTruthy();
+  expect(oreille.fermer).not.toHaveBeenCalled();
+});
+
+it('rouverte_l_ecoute_n_a_plus_le_micro_et_garde_le_compte_de_la_voix', async () => {
+  const ctx = contexte(COURTE);
+  const { aller } = await commencer(ctx);
+  await repondre(aller, 0, t.voix_juste);
+  aller(REPONSE + 0.1);
+  presser(t.ecoute_beenden);
+  await screen.findByText('1 gewusst · 0 nicht gewusst');
+
+  await annuler();
+
+  expect(screen.getByText(t.ecoute_tasten)).toBeTruthy();
+  presser(t.cartes_pas_su);
+  await screen.findByText('0 gewusst · 1 nicht gewusst');
+  expect(screen.getByText(/^Laut geantwortet: 1 bewertet/)).toBeTruthy();
+  expect(oreille.fermer).toHaveBeenCalled();
 });
 
 it('seules_les_cartes_a_reponse_courte_se_posent', async () => {

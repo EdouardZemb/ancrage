@@ -36,7 +36,7 @@ export type Moment = 'question' | 'parle' | 'juge' | Entendu;
 export interface TourDeParole {
   /** À chaque avancée du son. Rend où le placer, ou `undefined` pour le laisser. */
   avancer(position: number): number | undefined;
-  /** Oublie le verdict en attente de la carte `rang` : un appui vient de la juger. */
+  /** Oublie le verdict de la carte `rang`, en attente ou à venir : un appui la juge, ou l'annule. */
   corriger(rang: number): void;
   /** Range le verdict en attente, s'il y en a un, et rend le bilan. */
   finir(): BilanDeLaVoix;
@@ -62,7 +62,8 @@ export function commencerLesTours(options: {
   donnerLaParole(): Promise<void>;
   /** Place le son, le verdict tombé. */
   allerA(position: number): void;
-  montrer(moment: Moment): void;
+  /** Montre où en est la carte ; `rang` nomme celle dont le tour s'est conclu. */
+  montrer(moment: Moment, rang?: number): void;
   /** Range un verdict au journal. */
   ranger(rang: number, juste: boolean): void;
   maintenant?: () => number;
@@ -91,7 +92,7 @@ export function commencerLesTours(options: {
         enAttente = { rang: celui.rang, juste: entendu === 'juste' };
       }
     }
-    montrer(entendu ?? 'question');
+    montrer(entendu ?? 'question', celui.rang);
     const avantLaReponse = reperes[celui.rang].reponse - POUR_LE_BIP_S;
     if (options.position() < avantLaReponse) options.allerA(avantLaReponse);
   };
@@ -159,6 +160,7 @@ export function commencerLesTours(options: {
     },
     corriger(rang) {
       if (enAttente?.rang === rang) enAttente = undefined;
+      if (tour?.rang === rang) quitter();
     },
     finir() {
       if (tour !== undefined) quitter();

@@ -33,7 +33,7 @@ Le plan est venu par ancrage#357. Le seuil du retour arrière est à la `v0.35.0
   égale toujours le rejeu complet du même journal, ordre des clés compris. Le jugement d'une fiche, qui
   relit le journal dans sa propre transaction, passe par la même fonction. Au serveur, les chiffres de
   classe et la liste de qui a répondu ; au poste, la lecture des journaux.
-- **U4-D4. Un type inconnu est tenu à l'écart** : à partir de la version N, l'application ne lit comme
+- **U4-D4. Un type inconnu est tenu à l'écart** : à partir de la `v0.35.0`, l'application ne lit comme
   progression que `reponse` et `examen`, et non plus « tout sauf une absence ». Un type à venir n'aura
   plus ce défaut chez elle.
 - **U4-D5. Une réponse à une carte s'annule partout où elle se donne** : l'onglet des cartes,
@@ -58,9 +58,9 @@ Le plan est venu par ancrage#357. Le seuil du retour arrière est à la `v0.35.0
   revient pas. Une réponse que l'appareil n'avait pas pu ranger n'a rien à annuler au journal : la carte
   revient. L'état rendu compte comme un geste, jusqu'à la réponse : une réponse d'un autre appareil,
   arrivée entre-temps, ne recompose pas la séance sous la carte. Au passage de minuit, « Heute » change
-  de jour comme aujourd'hui, et l'offre se perd.
+  de jour comme avant ce lot, et l'offre se perd.
 - **U4-D9. Au retour, rien ne répond par mégarde.** L'écran n'écoute pas le doigt pendant 400 ms
-  (U3-D12), et le focus va à l'énoncé de la carte, jamais à « Weiter » ni à un point : une seconde
+  (U3-D12), et le focus va à la carte, jamais à « Weiter » ni à un point : une seconde
   touche de validation ne juge rien.
 - **U4-D10. Le bouton est en haut, loin du pouce.** Il est au bout de la ligne des compteurs,
   « Rückgängig », « Annuler » en français, nommé en entier pour un lecteur d'écran (« Letzte Antwort
@@ -74,11 +74,12 @@ Le plan est venu par ancrage#357. Le seuil du retour arrière est à la `v0.35.0
   réponse. À voix haute (lot E2), un verdict s'annule de même une fois rangé. Dès qu'une réponse est
   jugée, l'offre du verdict d'avant tombe : d'ici au rangement, les deux boutons corrigent. Un jugement
   qui tombe pendant une annulation ne la perd pas, et une carte redite puis annulée ne se rejuge pas
-  seule. L'écoute rouverte n'a plus le micro, le dit, et garde le compte de la voix.
-- **U4-D12. Les chiffres.** `memoire:rapport` écarte la réponse annulée de tout, et dit à part le nombre
-  de réponses annulées, chacune comptée une fois ; avec `--depuis`, d'après le jour de la réponse. Le
-  rapport d'ensemble les tait sous les mêmes seuils que ses autres cases. `memoire:ajuster` l'écarte
-  aussi. « Utilisation » ne compte ni l'une ni l'autre ; une personne dont la seule réponse est annulée
+  seule. L'écoute rouverte n'a plus le micro : son texte redevient celui des deux boutons. Elle garde le
+  compte de la voix.
+- **U4-D12. Les chiffres.** `memoire:rapport` écarte la réponse annulée de tout, et dit à part les
+  réponses annulées, chacune comptée une fois : leur nombre pour une personne, leur part pour l'ensemble ;
+  avec `--depuis`, d'après le jour de la réponse. Le rapport d'ensemble les tait sous les mêmes seuils que
+  ses autres cases. `memoire:ajuster` l'écarte aussi. « Utilisation » ne compte ni l'une ni l'autre ; une personne dont la seule réponse est annulée
   n'a pas répondu.
 - **U4-D13. La notice et les nouveautés** changent à la version qui émet : le journal garde la réponse
   annulée et son annulation. L'export les porte toutes les deux.
@@ -103,13 +104,19 @@ Le plan est venu par ancrage#357. Le seuil du retour arrière est à la `v0.35.0
 
 ## L'essai
 
-Fait le 29/12/2026 sur un Android 15 émulé (Chrome 124, 360 px de large), en vrais touchers, avec le cours
-d'exemple. Tout est conforme : annuler dans « Heute », l'onglet des cartes et l'écoute ; une réponse tapée, qui
-revient avec son verdict ; une définition en points, avec ses points cochés ; la dernière carte et son écran de
-fin ; l'offre qui tombe à la réponse suivante et après un détour ; hors ligne, puis au retour du réseau. Huit
-doubles touchers sur « Rückgängig » n'ont jamais jugé la carte revenue. Le bouton fait 44 px de haut.
+Fait le 29/12/2026 sur un Android 15 émulé (Chrome 124, 360 px de large), sur `main` à 1613b21, avec le cours
+d'exemple servi par un poste, en vrais touchers ; seuls la connexion et le choix du chapitre et du sens sont passés
+par script. Tout est conforme : annuler dans « Heute », l'onglet des cartes et l'écoute ; une
+définition en points, avec ses points cochés ; la dernière carte
+et son écran de fin ; l'offre qui tombe à la réponse suivante et après un détour ; hors ligne, puis au retour du
+réseau. Huit doubles touchers sur « Rückgängig » n'ont jamais jugé la carte revenue. Le bouton fait 44 px de haut.
 
-Une gêne, sans être un défaut : l'écoute rouverte depuis son écran de fin reste en pause après le verdict redonné,
-et rien ne dit de toucher ▶ pour entendre la carte suivante.
+La réponse tapée s'est essayée à part, dans Chromium à 360 px, la frappe de l'émulateur n'étant pas sûre : fausse,
+elle revient barrée, avec son lien de contestation ; contestée puis annulée, elle revient de même.
 
-Pas essayés : l'application installée, un vrai téléphone, l'écran verrouillé et le casque.
+Deux gênes, sans être des défauts : l'écoute rouverte depuis son écran de fin reste en pause après le verdict
+redonné, et rien ne dit de toucher ▶ pour entendre la carte suivante ; et « Rückgängig » y est à côté de
+« Beenden », dont un toucher de trop se rattrape sur l'écran de fin.
+
+Pas essayés : l'écoute en français, un second appareil (le parcours `annuler.spec.ts` le tient), l'application
+installée, un vrai téléphone, l'écran verrouillé et le casque.

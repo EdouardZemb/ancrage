@@ -51,8 +51,8 @@ M9, la `v0.21.0`) : `memoire:rapport --depuis` le jour de sa mise en ligne, deux
 - le retour arrière ne redescend plus sous la `v0.17.0` (ADR-0014), ni, depuis la
   `v0.27.0`, sous la `v0.26.0` (ADR-0015), ni, depuis la `v0.31.0`, sous la `v0.30.1`
   (ADR-0018), ni, depuis la `v0.33.0`, qui compte l'écoute, sous la `v0.32.0` (ADR-0019),
-  ni, depuis la `v0.34.0`, sous la `v0.33.0` (ADR-0020), ni, dès la `v0.36.0` à venir,
-  sous la `v0.35.0` (ADR-0021, `docs/exploitation.md`).
+  ni, depuis la `v0.34.0`, sous la `v0.33.0` (ADR-0020), ni, après la `v0.35.0`,
+  sous elle (ADR-0021, `docs/exploitation.md`).
 
 La suite est dans les issues GitHub.
 

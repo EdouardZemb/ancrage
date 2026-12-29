@@ -22,7 +22,8 @@ Le lot U4 annule la dernière réponse à une carte (ancrage#272). Ses décision
   de fin (U4-D11).
 
 Il a pris deux versions : la `v0.35.0` comprend une annulation, la suivante l'émet. Le retour arrière ne
-redescend alors plus sous la `v0.35.0`.
+redescend alors plus sous la `v0.35.0`. De l'« État » sort, sur le lot N6 : « une définition se juge point par
+point ».
 
 ## Lot N6 — 2026-12-29
 

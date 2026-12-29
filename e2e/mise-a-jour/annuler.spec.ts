@@ -13,7 +13,7 @@
  */
 import { devices, expect, type Locator, type Page } from '@playwright/test';
 import { TEXTES_COURS } from '../../src/client/cours/textes-cours.js';
-import { ouvrirOnglet } from '../aide-cours.js';
+import { jugerLaCarteRetournee, ouvrirOnglet } from '../aide-cours.js';
 import { test } from '../aide-csp.js';
 import { pageControlee, retourDuReseau } from '../aide-hors-ligne.js';
 import { sansDefilementHorizontal } from '../aide-mise-en-page.js';
@@ -33,7 +33,7 @@ const annuler = (page: Page, t: Textes): Locator =>
 
 async function repondre(page: Page, t: Textes, su: boolean): Promise<void> {
   await page.getByRole('button', { name: t.cartes_retourner, exact: true }).tap();
-  await page.getByRole('button', { name: su ? t.cartes_su : t.cartes_pas_su, exact: true }).tap();
+  await jugerLaCarteRetournee(page, su, t);
 }
 
 /** L'onglet des cartes, sur un chapitre et un sens où aucune carte ne se tape. */
@@ -186,7 +186,15 @@ pourChaqueEcran((compteNeuf, ecran) => {
       await carte.tap();
       // Un toucher brut n'attend pas : la barre de réponse doit écouter de nouveau (U2-D15).
       await expect(page.locator('[data-sourde]')).toHaveCount(0);
-      await toucherDeuxFois(page, page.getByRole('button', { name: t.cartes_su, exact: true }));
+      const enPoints = page.locator('.points .sorte');
+      const juger = page.getByRole('button', { name: t.cartes_su, exact: true });
+      await expect(juger.or(enPoints.first())).toBeVisible();
+      if (await enPoints.first().isVisible()) {
+        // Une définition en points (lot N6) : ses indispensables d'abord, puis « Continuer ».
+        for (const point of await enPoints.first().getByRole('checkbox').all()) await point.check();
+      }
+      const continuer = page.getByRole('button', { name: t.niveau_continuer, exact: true });
+      await toucherDeuxFois(page, juger.or(continuer));
     }
     await expect(fin.getByRole('button', { name: t.annuler_nom, exact: true })).toBeVisible();
     await sansDefilementHorizontal(page);

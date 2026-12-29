@@ -106,13 +106,19 @@ Le plan est venu par ancrage#357. Le seuil du retour arrière est à la `v0.35.0
 
 Fait le 29/12/2026 sur un Android 15 émulé (Chrome 124, 360 px de large), sur `main` à 1613b21, avec le cours
 d'exemple servi par un poste, en vrais touchers ; seuls la connexion et le choix du chapitre et du sens sont passés
-par script. Tout est conforme : annuler dans « Heute », l'onglet des cartes et l'écoute ; une
-définition en points, avec ses points cochés ; la dernière carte
-et son écran de fin ; l'offre qui tombe à la réponse suivante et après un détour ; hors ligne, puis au retour du
-réseau. Huit doubles touchers sur « Rückgängig » n'ont jamais jugé la carte revenue. Le bouton fait 44 px de haut.
+par script. Tout est conforme : annuler dans « Heute », l'onglet des cartes et l'écoute ; une définition en points,
+avec ses points cochés ; la dernière carte et son écran de fin ; l'offre qui tombe à la réponse suivante et après
+un détour ; hors ligne, puis au retour du réseau. Huit doubles touchers sur « Rückgängig » n'ont jamais jugé la
+carte revenue. Le bouton fait 44 px de haut.
 
 La réponse tapée s'est essayée à part, dans Chromium à 360 px, la frappe de l'émulateur n'étant pas sûre : fausse,
 elle revient barrée, avec son lien de contestation ; contestée puis annulée, elle revient de même.
+
+Le même jour au staging, dans le Chrome d'un ordinateur, avec les vrais cours et à la même révision : conforme aussi.
+Une réponse tapée dans « Heute », une carte retournée dans l'onglet des cartes, l'écran de fin d'une séance en
+français, et le compte du jour, juste après un rechargement. À l'écoute : le verdict d'un bouton, celui de la voix
+(avec un micro simulé), et l'écran de fin, d'où l'écoute repart en pause et sans micro. L'encart des nouveautés et la
+notice disent le changement.
 
 Deux gênes, sans être des défauts : l'écoute rouverte depuis son écran de fin reste en pause après le verdict
 redonné, et rien ne dit de toucher ▶ pour entendre la carte suivante ; et « Rückgängig » y est à côté de

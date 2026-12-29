@@ -15,7 +15,12 @@ export function resoudreDefinition(
   analyse: Analyse,
   fichier: string,
   lieu: string,
-  { recto, verso, questions = [] }: Pick<Carte, 'recto' | 'verso' | 'questions'>,
+  {
+    recto,
+    verso,
+    distracteurs,
+    questions = [],
+  }: Pick<Carte, 'recto' | 'verso' | 'distracteurs' | 'questions'>,
   ecrite: DefinitionEcrite,
   langueApprise: LangueApprise | undefined,
 ): DefinitionEnPoints {
@@ -42,6 +47,13 @@ export function resoudreDefinition(
     .map(canonique);
   if (formes.some((forme) => autresTextes.includes(forme))) {
     refuser('Un point répète un autre texte de sa carte.');
+  }
+  // Le quiz compterait faux ce que la définition demande ; à ne pas dire, c'est la même confusion.
+  const justes = points
+    .filter(({ sorte }) => sorte !== 'a_ne_pas_dire')
+    .map(({ texte }) => canonique(texte));
+  if (distracteurs?.verso?.some((texte) => justes.includes(canonique(texte)))) {
+    refuser('Un point juste est un mauvais choix de sa carte.');
   }
   return definition;
 }

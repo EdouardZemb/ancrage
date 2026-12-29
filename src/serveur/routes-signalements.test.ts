@@ -257,7 +257,7 @@ describe('/api/admin/signalements', () => {
     const [signale] = (await administrer(app, 'GET', proprietaire)).json();
 
     expect(signale.reponse).toBe(
-      `${carte?.verso} · Punkt eins · Punkt zwei · Punkt drei · à ne pas dire : Punkt vier`,
+      `${carte?.verso} · Punkt eins · Punkt zwei · Punkt drei · à ne pas dire : Punkt vier (Darum nicht.)`,
     );
   });
 

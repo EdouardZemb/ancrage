@@ -78,9 +78,10 @@ function lignesDeLaTache(tache: Tache): Ligne[] {
 
 /** Les points d'une définition ; en français, comme le reste de l'administration. */
 function pointsSignales(definition: DefinitionEnPoints): string[] {
-  return pointsDeLaDefinition(definition).map(({ sorte, texte }) =>
-    sorte === 'a_ne_pas_dire' ? `à ne pas dire : ${texte}` : texte,
-  );
+  return pointsDeLaDefinition(definition).map(({ sorte, texte, pourquoi }) => {
+    if (sorte !== 'a_ne_pas_dire') return texte;
+    return `à ne pas dire : ${texte}${pourquoi === undefined ? '' : ` (${pourquoi})`}`;
+  });
 }
 
 /** Chaque élément du module sur lequel une question porte. */

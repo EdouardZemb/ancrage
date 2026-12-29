@@ -24,7 +24,7 @@ const bouton = (page: Page, nom: string) => page.getByRole('button', { name: nom
 
 const RUESTEN = 'hvxcj27n';
 const LONG =
-  'mit einem ausgedachten langen Zusatz, der auf einem kleinen Telefon mehrere Zeilen braucht';
+  'mit einem Ausgedachteküchengerätebeschreibungszusatzwort, das auf einem kleinen Telefon mehrere Zeilen braucht';
 
 /** Autant de points que le format en admet, longs. */
 const exempleAuxDixPoints = (dossier: string): string =>

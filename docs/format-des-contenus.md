@@ -935,7 +935,8 @@ definition:
 - `verso` reste la définition entière, en une phrase : le quiz, l'examen, l'écoute, la recherche et l'autre sens de
   la carte s'en servent. Une définition très courte se passe de points.
 - Chaque texte suit la règle du recto. Deux points égaux sont refusés, comme un point qui répète le recto, le
-  verso, une raison ou la réponse d'une question de sa carte. L'égalité est celle de la forme canonique : ni la casse, ni les points, ni les guillemets ne distinguent
+  verso, une raison ou la réponse d'une question de sa carte. Un point indispensable ou en plus n'est pas non plus
+  un de ses `distracteurs` du verso : le quiz compterait faux ce que la définition demande. L'égalité est celle de la forme canonique : ni la casse, ni les points, ni les guillemets ne distinguent
   deux textes, donc ni « 1.5 » de « 15 » ; une virgule ou un accent, si.
 - Un cours de langue la refuse : son verso est une traduction.
 - Un point à ne pas dire est une confusion courante, pas un piège : il se lit après la réponse, avec sa raison.

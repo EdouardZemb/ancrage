@@ -596,6 +596,31 @@ describe('dans heute', () => {
     expect(bouton()).toBeNull();
   });
 
+  it('minuit_pendant_l_ecriture_garde_la_seance_du_nouveau_jour', async () => {
+    const { contexte, unmount } = poser([LEBER, NIERE]);
+    unmount();
+    let ranger: (faite: boolean) => void = () => {};
+    vi.mocked(contexte.annuler).mockReturnValue(
+      new Promise((resoudre) => {
+        ranger = resoudre;
+      }),
+    );
+    const vue = rendreDansLeCours(<Heute />, contexte);
+    repondre(t.cartes_su);
+    await annuler();
+    vue.rerender(
+      <ContexteDuCours.Provider value={{ ...contexte, aujourdhui: '2026-10-18' }}>
+        <Heute />
+      </ContexteDuCours.Provider>,
+    );
+    const posee = enonce();
+    await act(async () => ranger(true));
+    // La carte posée au nouveau jour reste, à retourner : celle d'hier ne revient pas dessus.
+    expect(enonce()).toBe(posee);
+    expect(document.querySelector('.card .back')).toBeNull();
+    expect(bouton()).toBeNull();
+  });
+
   it('une_carte_annulee_n_est_plus_comptee_reussie_a_la_fin', async () => {
     const { etat } = poser([LEBER]);
     repondre(t.cartes_su);

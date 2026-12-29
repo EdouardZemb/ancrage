@@ -9,7 +9,7 @@ Son plan a été supprimé à la clôture ; ce document en garde les décisions.
 fixé par le code et les tests.** L'implémentation, par tâche :
 
 - la correction d'un examen blanc : ancrage#322 ;
-- la recherche, et l'entrée 10 des nouveautés : ancrage#326 ;
+- la recherche, et une entrée des nouveautés, la 11 : ancrage#326 ;
 - hors ligne et session expirée : ancrage#329 ;
 - la page du compte et les nouveautés relues : ancrage#330 ;
 - une adresse fausse : ancrage#332 ;
@@ -97,8 +97,8 @@ contenus : il n'ajoute aucun seuil au retour arrière. Il s'est mené en même t
   avant la notice, que `App` retient (`chemin-d-avant.ts`), et à l'accueil s'il n'y en a pas (une
   notice ouverte directement, ou rechargée) : c'est une navigation ordinaire, pas un pas en arrière.
   Le texte de la notice et `notice-gabarit.ts` ne changent pas.
-- **U5-D11. Les nouveautés** : l'entrée 9 étant promise à une version, le lot a ouvert l'entrée 10
-  et y a mis une ligne par écran, six en tout.
+- **U5-D11. Les nouveautés** : l'entrée 9 étant promise à une version, le lot a ouvert la
+  suivante, devenue la 11 avant toute étiquette, et y a mis une ligne par écran.
 
 ## La revue finale
 

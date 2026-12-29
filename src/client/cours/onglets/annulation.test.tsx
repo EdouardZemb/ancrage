@@ -337,6 +337,33 @@ describe.each(['heute', 'cartes'] as const)('annuler dans %s', (onglet) => {
     await lire();
   });
 
+  it('les_points_d_une_definition_reviennent_coches_et_se_completent', async () => {
+    const definition = {
+      indispensables: ['es pumpt Blut', 'es ist ein Muskel'],
+      enPlus: [],
+      aNePasDire: [],
+    };
+    const cours = coursAvecChampsDeCarte(coursALiens({}), HERZ, { definition });
+    const { contexte } = poser([HERZ, NIERE], { cours });
+    const points = () =>
+      definition.indispensables.map(
+        (name) => screen.getByRole('checkbox', { name }) as HTMLInputElement,
+      );
+    cliquer(t.cartes_retourner);
+    fireEvent.click(points()[1] as HTMLElement);
+    cliquer(t.niveau_continuer);
+    expect(contexte.enregistrer).toHaveBeenLastCalledWith(HERZ, false, 'retournee');
+    expect(enonce()).not.toBe('Herz');
+
+    await annuler();
+
+    expect(points().map(({ checked }) => checked)).toEqual([false, true]);
+    expect(document.activeElement).toBe(document.querySelector('.card'));
+    fireEvent.click(points()[0] as HTMLElement);
+    cliquer(t.niveau_continuer);
+    expect(contexte.enregistrer).toHaveBeenLastCalledWith(HERZ, true, 'retournee');
+  });
+
   it('la_reponse_suivante_et_un_detour_font_tomber_l_offre', () => {
     const { aller } = poser([LEBER, NIERE, TACHY]);
     repondre(t.cartes_su);

@@ -79,8 +79,8 @@ Le plan est venu par ancrage#357. Le seuil du retour arrière est à la `v0.35.0
 - **U4-D12. Les chiffres.** `memoire:rapport` écarte la réponse annulée de tout, et dit à part les
   réponses annulées, chacune comptée une fois : leur nombre pour une personne, leur part pour l'ensemble ;
   avec `--depuis`, d'après le jour de la réponse. Le rapport d'ensemble les tait sous les mêmes seuils que
-  ses autres cases. `memoire:ajuster` l'écarte aussi. « Utilisation » ne compte ni l'une ni l'autre ; une personne dont la seule réponse est annulée
-  n'a pas répondu.
+  ses autres cases. `memoire:ajuster` l'écarte aussi. « Utilisation » ne compte ni l'une ni l'autre ; une
+  personne dont la seule réponse est annulée n'a pas répondu.
 - **U4-D13. La notice et les nouveautés** changent à la version qui émet : le journal garde la réponse
   annulée et son annulation. L'export les porte toutes les deux.
 
@@ -116,13 +116,13 @@ elle revient barrée, avec son lien de contestation ; contestée puis annulée, 
 
 Le même jour au staging, dans le Chrome d'un ordinateur, avec les vrais cours et à la même révision : conforme aussi.
 Une réponse tapée dans « Heute », une carte retournée dans l'onglet des cartes, l'écran de fin d'une séance en
-français, et le compte du jour, juste après un rechargement. À l'écoute : le verdict d'un bouton, celui de la voix
+français, et le compte du jour, encore exact après un rechargement. À l'écoute : le verdict d'un bouton, celui de la voix
 (avec un micro simulé), et l'écran de fin, d'où l'écoute repart en pause et sans micro. L'encart des nouveautés et la
 notice disent le changement.
 
 Deux gênes, sans être des défauts : l'écoute rouverte depuis son écran de fin reste en pause après le verdict
-redonné, et rien ne dit de toucher ▶ pour entendre la carte suivante ; et « Rückgängig » y est à côté de
-« Beenden », dont un toucher de trop se rattrape sur l'écran de fin.
+redonné, et rien ne dit de toucher ▶ pour entendre la carte suivante ; et, pendant l'écoute, « Rückgängig »
+est à côté de « Beenden » : un toucher à côté se rattrape sur l'écran de fin.
 
 Pas essayés : l'écoute en français, un second appareil (le parcours `annuler.spec.ts` le tient), l'application
 installée, un vrai téléphone, l'écran verrouillé et le casque.

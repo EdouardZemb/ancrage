@@ -76,7 +76,8 @@ monté ne la porte en production ; le staging l'accepte dès la fusion du lot.
 
 - **Les points oubliés ne se gardent pas** : la carte manquée revient entière, sans dire lesquels manquaient.
 - **Deux frappes distinctes d'Entrée**, coup sur coup, retournent la carte puis rangent « pas su » sans une case,
-  comme pour un niveau haut. L'annulation (lot U4) y répond : la carte revient avec ses points cochés.
+  comme pour un niveau haut. L'annulation (lot U4) y répond : la carte revient retournée, ses points
+  encore à cocher.
 - **Le rapport de mémoire** ne sépare pas les réponses d'avant la clé de celles d'après, au jugement plus
   sévère.
 

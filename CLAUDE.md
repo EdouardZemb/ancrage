@@ -32,16 +32,15 @@ décisions numérotées, dans `docs/conception/lot-<n>.md`.
 l'enseignante est donné, et le cours est ouvert à la classe sans relecture préalable, par la
 dérogation écrite dans son manifeste (invariant 9). L'application sert sur Android et sur iPhone.
 
-**La dernière chose faite** est le lot N6 (ancrage#383) : une définition se juge point par point
-(`docs/conception/lot-n6.md`). Il est sur le staging avec les lots M26 (ancrage#355), LG1 (ancrage#354), N5 (ancrage#356), N4 (ancrage#338), U3 (ancrage#271), M25 (ancrage#327) et U5 (ancrage#286). La prod est à la
-`v0.34.0`.
+**La dernière chose faite** est le lot U4 (ancrage#272) : la dernière réponse à une carte s'annule
+(`docs/conception/lot-u4.md`). Il est sur le staging. La prod est à la `v0.35.0`, avec les lots N6, M26, LG1,
+N5, N4, U3, M25 et U5.
 Un lot au changement visible complète la dernière entrée de `src/client/nouveautes.ts`, ou en ajoute une si
 elle est déjà en prod, ce que la CI refuse d'oublier. Restent à voir au téléphone : la fin d'une
-séance dans l'application installée (`docs/conception/lot-u2.md`, « L'essai ») et, sur le staging, les
-lots N5, N4, U3, M25 et P1 (ancrage#35, l'accueil à plusieurs cours), et LG1, M26 et N6 quand un cours aura leurs clés.
+séance dans l'application installée (`docs/conception/lot-u2.md`, « L'essai »), les lots U4, N5, N4,
+U3, M25 et P1 (ancrage#35, l'accueil à plusieurs cours), et LG1, M26 et N6 quand un cours aura leurs clés.
 
-**En cours ou à suivre** : le lot U4 (ancrage#272), annuler la dernière réponse. À
-côté, dans la milestone « Les fiches de la semaine » : le contenu du
+**En cours ou à suivre**, dans la milestone « Les fiches de la semaine » : le contenu du
 quiz calibré (ancrage-donnees#308), les Units 7 à 22 (ancrage-donnees#93), que la compétence `/feuille` du
 dépôt de données transcrit en deux temps, à venir puis corrigées. Et la mesure de l'aide dès la faute (lot
 M9, la `v0.21.0`) : `memoire:rapport --depuis` le jour de sa mise en ligne, deux semaines après elle.
@@ -52,7 +51,8 @@ M9, la `v0.21.0`) : `memoire:rapport --depuis` le jour de sa mise en ligne, deux
 - le retour arrière ne redescend plus sous la `v0.17.0` (ADR-0014), ni, depuis la
   `v0.27.0`, sous la `v0.26.0` (ADR-0015), ni, depuis la `v0.31.0`, sous la `v0.30.1`
   (ADR-0018), ni, depuis la `v0.33.0`, qui compte l'écoute, sous la `v0.32.0` (ADR-0019),
-  ni, depuis la `v0.34.0`, sous la `v0.33.0` (ADR-0020, `docs/exploitation.md`).
+  ni, depuis la `v0.34.0`, sous la `v0.33.0` (ADR-0020), ni, après la `v0.35.0`,
+  sous elle (ADR-0021, `docs/exploitation.md`).
 
 La suite est dans les issues GitHub.
 

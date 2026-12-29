@@ -912,7 +912,8 @@ describe('useProgression', () => {
     await act(async () => {
       expect(await progression().decalerLeProgramme(poses)).toBe(true);
     });
-    const [, pose] = await fileDuCours(base, ALICE, ID);
+    // Par son type : deux événements de la même milliseconde se rangent au hasard de leur identifiant.
+    const pose = (await fileDuCours(base, ALICE, ID)).find(({ type }) => type === 'decalage');
     expect(pose).toMatchObject({ type: 'decalage', unite: ID, resultat: { decalages: poses } });
     expect(schemaEvenement.safeParse(pose).success).toBe(true);
     expect(progression().decalages).toEqual(poses);

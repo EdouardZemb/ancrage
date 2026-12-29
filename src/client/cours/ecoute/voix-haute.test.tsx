@@ -191,12 +191,23 @@ it('une_carte_reentendue_ne_se_juge_pas_deux_fois', async () => {
   }
 });
 
-it('une_reponse_longue_s_ecoute_comme_avant', async () => {
-  const { aller } = await commencer(contexte(LONGUE));
-  aller(PAROLE + 0.1);
-  aller(PAROLE + 4.7);
-  await new Promise((suite) => setTimeout(suite));
-  expect(oreille.ecouter).not.toHaveBeenCalled();
+it('seules_les_cartes_a_reponse_courte_se_posent', async () => {
+  // Vue dans ses deux sens, une carte se pose dans celui qui se dit, même si l'autre est plus en retard.
+  const ctx = contexte(LONGUE, 'c1000002:inverse', COURTE);
+  await commencer(ctx);
+  expect(screen.getByText('Karte 1 von 2')).toBeTruthy();
+  expect(ctx.lireSon).not.toHaveBeenCalledWith(LONGUE, 'question');
+  expect(ctx.lireSon).toHaveBeenCalledWith('c1000002:inverse', 'question');
+});
+
+it('sans_reponse_courte_la_seance_ne_commence_pas_et_le_dit', async () => {
+  modele.garde = DESCRIPTION;
+  rendreDansLeCours(<Heute />, contexte(LONGUE));
+  presser(t.ecoute_ouvrir);
+  fireEvent.click(await screen.findByLabelText(t.voix_an));
+  presser('5 Minuten');
+  await screen.findByText(t.voix_keine);
+  expect(oreille.fermer).toHaveBeenCalledTimes(1);
 });
 
 it('sans_micro_la_seance_ne_commence_pas_et_le_dit', async () => {
@@ -218,6 +229,6 @@ it('des_sons_qui_manquent_rendent_le_micro', async () => {
   presser(t.ecoute_ouvrir);
   fireEvent.click(await screen.findByLabelText(t.voix_an));
   presser('5 Minuten');
-  await screen.findByText(t.ecoute_keine);
+  await screen.findByText(t.voix_keine);
   expect(oreille.fermer).toHaveBeenCalledTimes(1);
 });

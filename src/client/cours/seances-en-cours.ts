@@ -12,24 +12,31 @@ export function serieCommencee(s: { faites: number }): boolean {
  * Karteikarten : au moins une carte faite, et la file n'est pas vide. Une descente n'y change rien :
  * la carte manquée d'où elle part attend dans la file. Une explication ouverte se lit jusqu'au bout,
  * même sous la première carte, et la carte où l'on revient reste posée : fermer l'explication est une
- * navigation, qui sans cela appliquerait la mise à jour (N5-D11).
+ * navigation, qui sans cela appliquerait la mise à jour (N5-D11). Une définition montrée en points se
+ * juge de même (N6-D10).
  */
 export function cartesEnCours(s: {
   seance: { faites: number; file: readonly unknown[] };
-  carte?: { mecanisme?: string };
+  carte?: { mecanisme?: string; coches?: readonly number[] };
 }): boolean {
-  return (s.seance.faites > 0 || s.carte?.mecanisme !== undefined) && s.seance.file.length > 0;
+  const { carte } = s;
+  const geste = carte?.mecanisme !== undefined || carte?.coches !== undefined;
+  return (s.seance.faites > 0 || geste) && s.seance.file.length > 0;
 }
 
 /** Ce que la question de tête dit d'elle : son état, et son niveau s'il est haut. */
 interface QuestionPosee {
   genre: string;
-  etat?: { retournee: boolean; mecanisme?: string };
+  etat?: { retournee: boolean; mecanisme?: string; coches?: readonly number[] };
   haute?: { niveau: string };
 }
 
-/** La réponse d'une question « expliquer » ou « transférer » est montrée, ses points à cocher (N3-D11). */
+/**
+ * La réponse est montrée, ses points à cocher : celle d'une question « expliquer » ou « transférer »
+ * (N3-D11), ou une définition en points, dont l'état porte `coches` dès qu'elle est retournée (N6-D10).
+ */
 export function pointsMontres(question: QuestionPosee | null | undefined): boolean {
+  if (question?.etat?.coches !== undefined) return true;
   const niveau = question?.haute?.niveau;
   return niveau !== undefined && niveau !== 'discerner' && question?.etat?.retournee === true;
 }

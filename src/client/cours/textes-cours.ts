@@ -599,6 +599,18 @@ const de = {
   niveau_continuer: 'Weiter',
   niveau_touches: 'Leertaste = umdrehen',
   niveau_touches_points: 'Leertaste = ankreuzen · Enter = weiter',
+  // Une définition en points (lot N6) : les trois sortes, puis le verdict et sa raison.
+  definition_indispensable: 'Das muss dabei sein',
+  definition_en_plus: 'Gut, wenn auch dabei',
+  definition_a_ne_pas_dire: 'Das gehört nicht dazu',
+  definition_su: 'Gewusst: Alles Nötige ist dabei.',
+  definition_manque_1: 'Noch nicht gewusst: 1 nötiger Punkt fehlt.',
+  definition_manque_n: 'Noch nicht gewusst: {n} nötige Punkte fehlen.',
+  definition_faux: 'Noch nicht gewusst: Etwas gehört nicht dazu.',
+  definition_manque_et_faux_1:
+    'Noch nicht gewusst: 1 nötiger Punkt fehlt, und etwas gehört nicht dazu.',
+  definition_manque_et_faux_n:
+    'Noch nicht gewusst: {n} nötige Punkte fehlen, und etwas gehört nicht dazu.',
   // L'horizon (lot N4) : les notions voisines que propose la fin d'une séance.
   horizon_titre: 'Verwandte neue Begriffe',
   horizon_depuis: 'neben «{carte}» · {chapitre}',
@@ -1175,6 +1187,17 @@ const fr: Record<CleTexteCours, string> = {
   niveau_continuer: 'Continuer',
   niveau_touches: 'Espace = retourner',
   niveau_touches_points: 'Espace = cocher · Entrée = continuer',
+  definition_indispensable: 'Indispensable',
+  definition_en_plus: 'En plus',
+  definition_a_ne_pas_dire: 'À ne pas dire',
+  definition_su: 'Su : tout l’indispensable y est.',
+  definition_manque_1: 'Pas encore su : il manque 1 indispensable.',
+  definition_manque_n: 'Pas encore su : il manque {n} indispensables.',
+  definition_faux: 'Pas encore su : un point était à ne pas dire.',
+  definition_manque_et_faux_1:
+    'Pas encore su : il manque 1 indispensable, et un point était à ne pas dire.',
+  definition_manque_et_faux_n:
+    'Pas encore su : il manque {n} indispensables, et un point était à ne pas dire.',
   horizon_titre: 'Des notions voisines à découvrir',
   horizon_depuis: 'à côté de « {carte} » · {chapitre}',
   horizon_retour: 'Revenir à la fin de la séance',

@@ -120,7 +120,7 @@ sans rien autour ce que le plan ne disait que de l'examen.
   étapes vient après la tâche (U3-D6) : c'est le seul geste dont le rang change au clavier, un écart
   au huitième critère de l'issue, accepté le 28/12/2026.
 - **U3-D11. Les deux langues, et les nouveautés.** Chaque texte neuf est dans les deux
-  dictionnaires. L'entrée 10 des nouveautés a deux lignes du lot : la liste des questions, puis
+  dictionnaires. L'entrée 11 des nouveautés a deux lignes du lot : la liste des questions, puis
   l'examen et la fiche ouverts, en une seule ligne, l'entrée étant à ses douze lignes.
 - **U3-D12. Un écran qui change sous le doigt ne l'écoute pas d'abord.** Pendant 400 ms, comme la
   barre de U2-D15, toute la page est sourde au doigt, par une marque de `body`

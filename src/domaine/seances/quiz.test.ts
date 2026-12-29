@@ -543,3 +543,14 @@ it('dans_un_cours_de_langue_un_distracteur_ecrit_se_compare_comme_une_phrase', (
   expect(de(inverse)).toEqual(['Ja', 'Ja, gern.']);
   expect(de({ ...inverse, sens: 'direct' })).toEqual(['Ja', 'Ja, gern.']);
 });
+
+it('en_anglais_un_distracteur_dont_une_lecture_est_acceptee_ne_se_propose_pas', () => {
+  // « She's » se lit aussi « she has » : la seule lecture acceptée suffit à l'écarter.
+  const inverse = {
+    ...unite('m2:inverse', 'inverse', 'p', 'Phrase', 'She is painting.'),
+    langueApprise: 'en' as const,
+    distracteurs: ["She's painting", 'She paints'],
+  };
+  const options = optionsQcm(inverse, [inverse], indexerReponses([inverse]), hasardDeterministe(3));
+  expect([...options].sort()).toEqual(['She is painting.', 'She paints']);
+});

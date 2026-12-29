@@ -318,11 +318,13 @@ let minuterieDuCoursSourd: ReturnType<typeof setTimeout> | undefined;
  * retenues.
  */
 export function assourdirLeCours(): void {
+  // Lu ici et non à la fin du délai : un test se ferme avant elle, et sa page avec lui.
+  const { body } = document;
   clearTimeout(minuterieDuCoursSourd);
-  document.body.dataset.coursSourd = '';
+  body.dataset.coursSourd = '';
   minuterieDuCoursSourd = setTimeout(() => {
     minuterieDuCoursSourd = undefined;
-    delete document.body.dataset.coursSourd;
+    delete body.dataset.coursSourd;
   }, SURDITE_DE_LA_BARRE_MS);
 }
 

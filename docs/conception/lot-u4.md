@@ -103,4 +103,13 @@ Le plan est venu par ancrage#357. Le seuil du retour arrière est à la `v0.35.0
 
 ## L'essai
 
-À compléter.
+Fait le 29/12/2026 sur un Android 15 émulé (Chrome 124, 360 px de large), en vrais touchers, avec le cours
+d'exemple. Tout est conforme : annuler dans « Heute », l'onglet des cartes et l'écoute ; une réponse tapée, qui
+revient avec son verdict ; une définition en points, avec ses points cochés ; la dernière carte et son écran de
+fin ; l'offre qui tombe à la réponse suivante et après un détour ; hors ligne, puis au retour du réseau. Huit
+doubles touchers sur « Rückgängig » n'ont jamais jugé la carte revenue. Le bouton fait 44 px de haut.
+
+Une gêne, sans être un défaut : l'écoute rouverte depuis son écran de fin reste en pause après le verdict redonné,
+et rien ne dit de toucher ▶ pour entendre la carte suivante.
+
+Pas essayés : l'application installée, un vrai téléphone, l'écran verrouillé et le casque.

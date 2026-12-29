@@ -199,6 +199,23 @@ const explicationDeCarte = z.strictObject({
   retenir: liens.optional(),
 });
 
+/** Une liste de `min` à `max` points : au-delà, la carte ne se lit plus sur un téléphone (N6-D1). */
+const listeDePoints = <T extends z.ZodType>(point: T, min: number, max: number) => {
+  const nombre = { error: `Attendu de ${min} à ${max} points.` };
+  return z.array(point).min(min, nombre).max(max, nombre);
+};
+
+/** Le verso découpé en points à cocher (lot N6). */
+const definitionDeCarte = z.strictObject({
+  indispensables: listeDePoints(texteDeCarte, 2, 4),
+  en_plus: listeDePoints(texteDeCarte, 1, 3).optional(),
+  a_ne_pas_dire: listeDePoints(
+    z.strictObject({ texte: texteDeCarte, pourquoi: texteDeCarte.optional() }),
+    1,
+    3,
+  ).optional(),
+});
+
 const carte = z
   .strictObject({
     id: identifiant,
@@ -215,6 +232,7 @@ const carte = z
     emploie: liens.optional(),
     questions: z.array(questionDeCarte).min(1, { error: 'La liste est vide.' }).optional(),
     explication: explicationDeCarte.optional(),
+    definition: definitionDeCarte.optional(),
     ...etatFacultatif,
   })
   .superRefine(controlerStatut);
@@ -760,17 +778,50 @@ const reglagesMemoire = z
 
 const MESSAGE_DE_SEMAINE = `Attendu un nombre entier entre 1 et ${SEMAINE_MAX}.`;
 
+const semaineDePlanning = z
+  .int()
+  .min(1, { error: MESSAGE_DE_SEMAINE })
+  .max(SEMAINE_MAX, { error: MESSAGE_DE_SEMAINE });
+
+const texteNonVide = (message: string) =>
+  z.string().refine((texte) => texte.trim() !== '', { error: message });
+
+const MESSAGE_D_OBJECTIFS = 'Attendu de un à cinq objectifs.';
+
+const objectifs = z
+  .array(z.strictObject({ id: identifiant, texte: texteNonVide('Le texte est vide.') }))
+  .min(1, { error: MESSAGE_D_OBJECTIFS })
+  .max(5, { error: MESSAGE_D_OBJECTIFS });
+
+const MESSAGE_DE_TAILLE = 'Attendu un nombre entier de questions, entre 5 et 60.';
+const MESSAGE_DE_BARRE = 'Attendu une part de bonnes réponses, entre 0.5 et 1.';
+
+const palierDePlanning = z.strictObject({
+  id: identifiant,
+  titre: texteNonVide('Le titre est vide.'),
+  but: texteNonVide('Le but est vide.'),
+  examen: z
+    .strictObject({
+      date: date.optional(),
+      semaine: semaineDePlanning.optional(),
+      taille: z.int().min(5, { error: MESSAGE_DE_TAILLE }).max(60, { error: MESSAGE_DE_TAILLE }),
+      barre: z.number().min(0.5, { error: MESSAGE_DE_BARRE }).max(1, { error: MESSAGE_DE_BARRE }),
+    })
+    .refine((examen) => (examen.date === undefined) !== (examen.semaine === undefined), {
+      error: 'Attendu « date » ou « semaine », et une seule des deux.',
+    })
+    .optional(),
+});
+
 const etapeDePlanning = z
   .strictObject({
     titre: z.string().refine((texte) => texte.trim() !== '', { error: 'Le titre est vide.' }),
     seance: date.optional(),
-    semaine: z
-      .int()
-      .min(1, { error: MESSAGE_DE_SEMAINE })
-      .max(SEMAINE_MAX, { error: MESSAGE_DE_SEMAINE })
-      .optional(),
+    semaine: semaineDePlanning.optional(),
     genre: z.enum(['cours', 'revision']).default('cours'),
     modules: z.array(identifiant),
+    objectifs: objectifs.optional(),
+    palier: identifiant.optional(),
   })
   .superRefine((etape, ctx) => {
     const signaler = (cle: string, message: string) =>
@@ -798,6 +849,8 @@ const semaineValide = (semaine: number | undefined): semaine is number =>
 const reglagesPlanning = z
   .strictObject({
     etapes: z.array(etapeDePlanning).min(1, { error: 'Attendu au moins une étape.' }),
+    paliers: z.array(palierDePlanning).min(1, { error: 'Attendu au moins un palier.' }).optional(),
+    decalage: z.boolean().optional(),
   })
   .superRefine((planning, ctx) => {
     const signaler = (rang: number, cle: string, message: string) =>

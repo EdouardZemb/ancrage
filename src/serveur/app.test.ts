@@ -476,7 +476,7 @@ describe('interface servie par le serveur', () => {
   it('csp_sur_toutes_les_reponses', async () => {
     const { app } = creerAppDeTest({}, creerDossierClient());
     const CSP =
-      "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; " +
+      "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; " +
       "img-src 'self' data:; font-src 'self'; media-src 'self' blob:; object-src 'none'; base-uri 'none'; " +
       "frame-ancestors 'none'; form-action 'self'";
 

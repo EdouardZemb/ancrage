@@ -9,7 +9,7 @@ import type { UniteDeCarte } from '../cartes/unites.js';
  */
 
 /** Les paires de lettres d'un texte canonique, les bords de chaque mot compris. */
-function pairesDeLettres(texte: string): ReadonlySet<string> {
+export function pairesDeLettres(texte: string): ReadonlySet<string> {
   const paires = new Set<string>();
   for (const [mot] of canonique(teteDe(texte)).matchAll(/[\p{L}\p{N}]+/gu)) {
     const borde = `^${mot}$`;
@@ -19,7 +19,7 @@ function pairesDeLettres(texte: string): ReadonlySet<string> {
 }
 
 /** Le coefficient de Dice de deux ensembles : 0 sans élément commun, 1 s'ils sont égaux. */
-function dice(a: ReadonlySet<string>, b: ReadonlySet<string>): number {
+export function dice(a: ReadonlySet<string>, b: ReadonlySet<string>): number {
   let communs = 0;
   for (const x of a) if (b.has(x)) communs++;
   return communs === 0 ? 0 : (2 * communs) / (a.size + b.size);

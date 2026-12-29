@@ -18,6 +18,7 @@ import {
   type ElementSignalable,
   elementsSignalables,
   type Motif,
+  reponseSignalee,
   schemaSignalement,
 } from '../domaine/signalements.js';
 import { coursAutorise, INTROUVABLE } from './acces/index.js';
@@ -89,13 +90,14 @@ export const routesSignalements: FastifyPluginAsync<OptionsRoutesSignalements> =
     for (const compte of depot.compter()) {
       const cle = `${compte.cours}/${compte.element}`;
       const connu = parCours.get(compte.cours);
+      const element = connu?.elements.get(compte.element);
       const signale = signales.get(cle) ?? {
         cours: compte.cours,
         coursTitre: connu?.titre ?? null,
         element: compte.element,
-        fichier: connu?.elements.get(compte.element)?.fichier ?? null,
-        texte: connu?.elements.get(compte.element)?.texte ?? null,
-        reponse: connu?.elements.get(compte.element)?.reponse ?? null,
+        fichier: element?.fichier ?? null,
+        texte: element?.texte ?? null,
+        reponse: element === undefined ? null : reponseSignalee(element),
         total: 0,
         motifs: {},
       };

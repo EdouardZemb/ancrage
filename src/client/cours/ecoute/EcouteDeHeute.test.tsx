@@ -14,6 +14,7 @@ import { contexteDeTest, rendreDansLeCours, reponseDeTest } from '../contexte-co
 import type { ContexteCours } from '../contexte-cours.js';
 import { Heute } from '../onglets/Heute.js';
 import { TEXTES_COURS } from '../textes-cours.js';
+import { lecturePlacee } from './lecture.fixture.js';
 
 /* L'écoute dans « Heute » (lot E1). Données factices, écrites à la main (invariant 7). */
 
@@ -84,19 +85,9 @@ async function ecouter(ctx: ContexteCours) {
   presser('5 Minuten');
   await screen.findByText(t.ecoute_offline);
   const audio = rendu.container.querySelector('audio') as HTMLAudioElement;
-  let position = 0;
-  Object.defineProperty(audio, 'currentTime', {
-    get: () => position,
-    set: (valeur) => {
-      position = valeur;
-    },
-  });
+  const lecture = lecturePlacee(audio);
   fireEvent(audio, new Event('playing'));
-  const aller = (valeur: number) => {
-    position = valeur;
-    fireEvent(audio, new Event('timeupdate'));
-  };
-  return { ...rendu, audio, aller, position: () => position };
+  return { ...rendu, audio, ...lecture };
 }
 
 it('l_ecoute_n_est_offerte_qu_avec_des_sons_et_une_carte_vue', () => {
@@ -105,6 +96,19 @@ it('l_ecoute_n_est_offerte_qu_avec_des_sons_et_une_carte_vue', () => {
   cleanup();
   rendreDansLeCours(<Heute />, contexteDeTest({ cours: { ...coursServiDeTest(), sons: true } }));
   expect(screen.queryByRole('button', { name: t.ecoute_ouvrir })).toBeNull();
+});
+
+it('un_cours_de_langue_credite_sa_voix_francaise', () => {
+  const credit = () => screen.queryByRole('link', { name: 'CC BY 4.0' });
+  rendreDansLeCours(<Heute />, contexte());
+  presser(t.ecoute_ouvrir);
+  expect(credit()).toBeNull();
+  cleanup();
+  const ctx = contexte();
+  const deLangue = { ...coursServiDeTest(), sons: true, langueApprise: 'fr' as const };
+  rendreDansLeCours(<Heute />, { ...ctx, cours: contexteDeTest({ cours: deLangue }).cours });
+  presser(t.ecoute_ouvrir);
+  expect(credit()?.closest('p')?.textContent).toContain('SIWIS');
 });
 
 it('le_bouton_de_l_ecoute_est_discret_pendant_la_seance_et_a_sa_fin', () => {

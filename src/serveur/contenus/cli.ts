@@ -13,7 +13,7 @@ import {
   FICHIER_VERROU,
   lireVerrou,
 } from '../../domaine/contenu/verrou.js';
-import { cheminDuSon, sonsDuCours } from '../../domaine/ecoute/sons.js';
+import { cheminDuSon, type SonAttendu, sonsDuCours } from '../../domaine/ecoute/sons.js';
 import type { ValeursDeNotice } from '../../domaine/notice.js';
 import { avertissementsDeChoix } from '../../domaine/seances/choix-pauvres.js';
 import { htmlAVerifier, listeAVerifier, nombreDElements } from './a-verifier.js';
@@ -219,15 +219,15 @@ function bilanDesSons(
 function commandeSons(fichier: string | undefined, contenu: string, sortie: Sortie): number {
   const resultat = chargerContenus(contenu);
   if (resultat.erreurs.length > 0) return afficherErreurs(sortie, resultat.erreurs);
-  const travail: { fabriquer: { son: string; texte: string }[]; retirer: string[] } = {
+  const travail: { fabriquer: ({ son: string } & SonAttendu)[]; retirer: string[] } = {
     fabriquer: [],
     retirer: [],
   };
   for (const cours of resultat.cours) {
     const { attendus, manquants, enTrop } = sonsDuCours(cours);
     const chemin = (cle: string) => cheminDuSon(cours.dossier, cle);
-    for (const [cle, texte] of attendus) {
-      if (manquants.includes(cle)) travail.fabriquer.push({ son: chemin(cle), texte });
+    for (const [cle, attendu] of attendus) {
+      if (manquants.includes(cle)) travail.fabriquer.push({ son: chemin(cle), ...attendu });
     }
     travail.retirer.push(...enTrop.map(chemin));
     sortie.out(bilanDesSons(cours, manquants, enTrop));

@@ -14,6 +14,7 @@ describe('lireConfig', () => {
       // Sans défaut : sans dossier monté, le démarrage se replie sur l'exemple, sauf en prod (S1-D3).
       dossierContenus: undefined,
       dossierExemple: 'exemple-contenu',
+      dossierVoix: 'voix',
       urlPublique: 'http://localhost:3000',
     });
   });
@@ -29,6 +30,7 @@ describe('lireConfig', () => {
       ANCRAGE_CLIENT: '/app/dist/client',
       ANCRAGE_CONTENUS: '/app/contenus',
       ANCRAGE_EXEMPLE_CONTENU: '/app/exemple-contenu',
+      ANCRAGE_VOIX: '/app/voix',
       ANCRAGE_URL_PUBLIQUE: 'https://ancrage.exemple.test',
     });
 
@@ -42,6 +44,7 @@ describe('lireConfig', () => {
       dossierClient: '/app/dist/client',
       dossierContenus: '/app/contenus',
       dossierExemple: '/app/exemple-contenu',
+      dossierVoix: '/app/voix',
       urlPublique: 'https://ancrage.exemple.test',
     });
   });

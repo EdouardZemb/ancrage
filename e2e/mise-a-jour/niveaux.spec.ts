@@ -219,7 +219,8 @@ for (const [langue, locale] of [
         expect(place.bas - place.haut, 'hauteur d’un point').toBeGreaterThanOrEqual(44);
       }
       expect(mesure.carte?.haut, 'haut de la question').toBeGreaterThanOrEqual(0);
-      expect(mesure.compte?.bas, 'bas du compte').toBeLessThanOrEqual(haut);
+      // Le verdict est dans la barre (N6-D8) : il se lit sans défiler.
+      expect(mesure.compte?.haut, 'haut du compte').toBeGreaterThanOrEqual(haut);
       await points.nth(0).tap();
       await expect(page.locator('.compte')).toHaveText(
         formater(t.niveau_compte_pas_su, { n: 1, total: 4 }),

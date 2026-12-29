@@ -242,27 +242,34 @@ export const NOUVEAUTES: readonly Nouveaute[] = [
   {
     numero: 11,
     comptesAvant: '2027-03-08',
+    notice: '2026-12-31',
     lignes: {
       de: [
         'Ein Kurs kann jetzt eine Sprache lehren: Du übst ganze Sätze in beide Richtungen, und nach einem Fehler nennt dir die App das Wort, auf das es ankommt.',
+        'Im «Lernplan» mancher Kurse sind die Etappen jetzt nach Niveaus geordnet, und du kannst abhaken, was du schon kannst. Eine Prüfung am Ende zeigt, ob du ein Niveau geschafft hast. Manchmal lässt sich der Plan auch um ein paar Wochen verschieben.',
+        'In einem Sprachkurs kannst du dir auch die Karten anhören: Jede Seite wird in ihrer Sprache gesprochen.',
         'In manchen Kursen steht unter der Antwort einer Karte «So funktioniert es»: erst die Idee, dann oft die Formel und die Theorie. Die Suche öffnet es auch. Danach bist du wieder auf deiner Karte und antwortest wie immer.',
+        'In manchen Kursen steht eine Definition jetzt in Punkten da: Du kreuzt an, was du gesagt hattest. Gewusst ist die Karte, wenn alles Nötige dabei ist und nichts Falsches.',
       ],
       fr: [
         'Un cours peut maintenant enseigner une langue : tu travailles des phrases entières dans les deux sens et, après une faute, l’application te nomme le mot à revoir.',
+        'Dans le « Programme » de certains cours, les étapes sont maintenant rangées par paliers, et tu peux cocher ce que tu sais déjà faire. Un examen, à la fin, dit si tu as validé un palier. Parfois, tu peux aussi décaler le programme de quelques semaines.',
+        'Dans un cours de langue, tu peux aussi écouter tes cartes : chaque côté est dit dans sa langue.',
         'Dans certains cours, sous la réponse d’une carte, « Comment ça marche ? » explique la notion : l’idée d’abord, puis souvent la formule et la théorie. La recherche l’ouvre aussi. Tu retrouves ensuite ta carte, et tu réponds comme d’habitude.',
+        'Dans certains cours, une définition se présente maintenant en points : tu coches ce que tu avais dit. La carte est sue si tout l’indispensable y est, et rien de faux.',
       ],
     },
   },
   {
     numero: 12,
     comptesAvant: '2027-03-15',
-    notice: '2026-12-31',
+    notice: '2027-01-01',
     lignes: {
       de: [
-        'Vertippt? In «Heute» und bei den Karteikarten nimmt «Rückgängig» oben rechts deine letzte Antwort zurück: Die Frage kommt wieder, und die Antwort zählt nicht mehr.',
+        'Vertippt? In «Heute» und bei den Karteikarten nimmt «Rückgängig» deine letzte Antwort zurück: Die Frage kommt wieder, und die Antwort zählt nicht mehr.',
       ],
       fr: [
-        'Touché à côté ? Dans « Aujourd’hui » et l’onglet des cartes, « Annuler », en haut à droite, reprend ta dernière réponse : la question revient, et la réponse ne compte plus.',
+        'Touché à côté ? Dans « Aujourd’hui » et les cartes, « Annuler » reprend ta dernière réponse : la question revient, et la réponse ne compte plus.',
       ],
     },
   },

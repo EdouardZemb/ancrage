@@ -38,6 +38,14 @@ export function libelleDuGroupe(groupe: string, cours: CoursPrepare, t: Textes):
   }
 }
 
+/** Le nom d'un module que l'examen pose : son chapitre, ou son titre. */
+export function nomDuModule(id: string, cours: CoursPrepare): string {
+  const chapitre = cours.chapitres.find((celui) => celui.id === id);
+  if (chapitre !== undefined) return nomDuChapitre(chapitre);
+  const modules = [...cours.schemas, ...cours.feuilles, cours.morphologie, cours.exercices];
+  return modules.find((module) => module?.id === id)?.titre ?? id;
+}
+
 /** L'étiquette d'une question (`label` et chapitre, H:1954-1982). */
 export function etiquetteDe(question: QuestionExamen, cours: CoursPrepare, t: Textes): string {
   switch (question.genre) {

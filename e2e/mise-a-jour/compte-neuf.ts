@@ -35,6 +35,19 @@ export function exempleRetouche(
 }
 
 /**
+ * Ôte du cours d'exemple copié dans `dossier` sa définition en points (lot N6), et rend le dossier :
+ * pour un parcours qui mesure les deux boutons d'une carte tirée au hasard.
+ */
+export function sansDefinitionEnPoints(dossier: string): string {
+  const chemin = path.join(dossier, 'kueche/cartes/03-zubereitung.yaml');
+  const texte = readFileSync(chemin, 'utf8');
+  const sans = texte.replace(/^ {4}definition:\n(?: {6}.*\n)+/gm, '');
+  if (sans === texte) throw new Error('le cours d’exemple n’a plus de définition en points');
+  writeFileSync(chemin, sans);
+  return dossier;
+}
+
+/**
  * Un compte neuf sur sa propre base : la version A servie sur `base`, un authentificateur virtuel,
  * le lien du propriétaire tiré de cette base, puis la passkey ; rend la version servie, que le test
  * arrête, une fois la page sur « Heute » (ou, avec `arrivee: 'accueil'`, sur la liste des cours, que

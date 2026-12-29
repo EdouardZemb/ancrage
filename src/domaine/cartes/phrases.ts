@@ -22,10 +22,15 @@ function depouiller(texte: string): string {
     .replace(/(?<!\d)[,;:]|[,;:](?!\d)/g, ' ');
 }
 
-/** La forme comparée d'une phrase (LG1-D4). */
+/** La forme comparée d'une phrase (LG1-D4). Un point entre deux chiffres y reste : « 14.30 » vaut « 14:30 ». */
 export function formeDePhrase(texte: string): string {
   const lisible = depouiller(texte).toLowerCase().replace(/[’‘]/g, '');
-  return canonique(lisible.replace(/ß/g, 'ss').replace(/œ/g, 'oe'));
+  return canonique(
+    lisible
+      .replace(/(?<=\d)\.(?=\d)/g, ':')
+      .replace(/ß/g, 'ss')
+      .replace(/œ/g, 'oe'),
+  );
 }
 
 /** La forme comparée d'un texte de carte : celle d'une phrase dans un cours de langue. */

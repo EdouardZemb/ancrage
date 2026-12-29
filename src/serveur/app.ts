@@ -22,6 +22,7 @@ import { routesCours } from './routes-cours.js';
 import { routesJournal } from './routes-journal.js';
 import { routesSignalements } from './routes-signalements.js';
 import { routesUtilisation } from './routes-utilisation.js';
+import { routesVoix } from './routes-voix.js';
 import { creerDepotSignalements } from './signalements/depot-signalements.js';
 
 export interface EtatBase {
@@ -60,7 +61,9 @@ const CACHE_REVALIDE = 'no-cache';
  */
 const POLITIQUE_DE_CONTENU = [
   "default-src 'self'",
-  "script-src 'self'",
+  // Le jugement d'une réponse dite est calculé sur le téléphone, en WebAssembly (ADR-0023). Ce mot
+  // permet de le compiler, et ne permet aucun `eval`.
+  "script-src 'self' 'wasm-unsafe-eval'",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data:",
   "font-src 'self'",
@@ -229,6 +232,10 @@ export function creerApp(deps: DependancesApp): FastifyInstance {
     horloge,
   });
   app.register(routesCours, { dossierContenu: deps.dossierContenu });
+  // Pas encore ouvert à tous : en prod, la route dit « introuvable » (E2-D8).
+  app.register(routesVoix, {
+    dossier: deps.config.environnement === 'prod' ? undefined : deps.config.dossierVoix,
+  });
   app.register(routesJournal, { depot: creerDepotJournal(deps.base), horloge });
   app.register(routesSignalements, {
     depot: creerDepotSignalements(deps.base),

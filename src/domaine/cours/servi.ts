@@ -2,6 +2,7 @@ import { z } from 'zod';
 import type {
   Carte,
   Cours,
+  DefinitionEnPoints,
   DistracteursDeCarte,
   EtapeDExplication,
   Etat,
@@ -118,6 +119,22 @@ function explicationDeCarteServie(explication: ExplicationDeCarte): ExplicationD
   };
 }
 
+/** La définition en points d'une carte (N6-D4), construite champ par champ, comme elle. */
+function definitionServie(definition: DefinitionEnPoints): DefinitionEnPoints {
+  const { indispensables, enPlus, aNePasDire } = definition;
+  return {
+    indispensables: [...indispensables],
+    ...(enPlus === undefined ? {} : { enPlus: [...enPlus] }),
+    ...(aNePasDire === undefined
+      ? {}
+      : {
+          aNePasDire: aNePasDire.map(({ texte, pourquoi }) =>
+            pourquoi === undefined ? { texte } : { texte, pourquoi },
+          ),
+        }),
+  };
+}
+
 function carteServie(carte: Carte): Carte {
   return {
     id: carte.id,
@@ -132,6 +149,7 @@ function carteServie(carte: Carte): Carte {
     ...(carte.explication === undefined
       ? {}
       : { explication: explicationDeCarteServie(carte.explication) }),
+    ...(carte.definition === undefined ? {} : { definition: definitionServie(carte.definition) }),
     ...(carte.distracteurs === undefined
       ? {}
       : { distracteurs: distracteursServis(carte.distracteurs) }),

@@ -11,6 +11,16 @@ cartes:
     type: "t"
     recto: "rüsten"
     verso: "Gemüse waschen, schälen und klein schneiden"
+    definition:
+      indispensables:
+        - "das Gemüse waschen"
+        - "es schälen"
+        - "es klein schneiden"
+      en_plus:
+        - "Man macht es, bevor der Herd angeht."
+      a_ne_pas_dire:
+        - texte: "das Gemüse garen"
+          pourquoi: "Das Rüsten endet, wo das Kochen beginnt."
   - id: "pg1458ga"
     type: "t"
     recto: "blanchieren"

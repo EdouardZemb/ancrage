@@ -1,6 +1,7 @@
 # ADR-0017 — Les sons d'un cours : du contenu, fabriqué d'avance, un fichier par texte dit
 
 - **Statut** : accepté le 2026-12-25
+- **Amendé** le 2026-12-28 : un cours de langue a deux voix, une par langue (`ancrage#354`)
 - **Contexte amont** : `ancrage#226` (le lot) ; `EdouardZemb/ancrage-donnees#301` (le retour) ;
   ADR-0001 (les droits), ADR-0003 (le contenu), ADR-0008 (hors ligne et compatibilité), ADR-0011 (le
   contenu de l'instance hors de l'image).
@@ -35,6 +36,12 @@
   verrouillé est fragile sur iPhone.
 - **La fabrication** : `contenus:sons` dit ce qui manque, `scripts/fabriquer-sons.py` le fabrique sur le
   poste, par une voix libre (Piper, `de_DE-thorsten-high`, données CC0). Aucun texte ne sort.
+- **Un cours de langue** (`langue_apprise`) a deux voix : chaque côté
+  d'une carte se dit dans sa langue. La française est `fr_FR-siwis-medium` de Piper, **dans sa version
+  réentraînée fin 2026** : corpus SIWIS (Honnet, Lazaridis, Garner, Yamagishi), sur une voix de base du
+  corpus Hi-Fi TTS (Bakhturina, Lavrukhin, Ginsburg, Zhang), les deux en CC BY 4.0. L'écran d'écoute de ces
+  cours porte ce crédit. Son `MODEL_CARD` nomme `hifi_tts_92` ; l'ancienne, qui cite « lessac », descend
+  d'un corpus réservé à la recherche et ne sert pas, sous le même nom de fichier.
 - **La sortie** : `GET /api/cours/:id/sons/:unite/:cote`, après le même contrôle que le cours, sans cache.
   Un son se demande par sa carte et son côté : les règles du texte dit restent au serveur, et le client
   construit n'en porte aucun mot. Un son que le cours n'a pas répond comme un cours inexistant.
@@ -47,7 +54,11 @@
 - Une PR qui corrige un texte relance la fabrication. `contenus:verifier` compte ce qui manque.
 - Chaque instantané du contenu, sur le serveur, porte les sons. Le ménage de la chaîne en borne le nombre.
 - Fermer l'écran perd la séance : la rouvrir demande du réseau.
-- Changer de voix refait tous les sons, et double leur place dans l'historique du dépôt de données.
+- Changer de voix refait tous les sons de sa langue, et double leur place dans l'historique du dépôt de
+  données.
+- La voix allemande est dans la qualité `high`, qui descend elle aussi de « lessac » : ses propres données
+  sont en CC0, et l'application n'est pas commerciale. La version `medium` a été réentraînée sans ce corpus ;
+  y passer referait tous les sons allemands.
 
 ## Confirmation
 
@@ -58,5 +69,5 @@
 
 ## Révision
 
-Si le dépôt de données dépasse 500 Mo, ou si un second cours demande une autre langue : revoir l'option 2,
+Si le dépôt de données dépasse 500 Mo, ou si un cours demande une troisième langue : revoir l'option 2,
 ou la voix.

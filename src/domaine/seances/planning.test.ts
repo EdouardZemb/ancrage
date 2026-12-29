@@ -3,6 +3,7 @@ import type { EtapeDePlanning, Planning } from '../contenu/modele.js';
 import { coursServiDeTest } from '../cours/cours.fixture.js';
 import type { CoursServi } from '../cours/servi.js';
 import { examenRemisDeTest, reponseDeTest } from '../evenements.fixture.js';
+import { SEMAINE_MAX } from '../progression/reglages.js';
 import {
   departDuPlanning,
   groupeEnCours,
@@ -42,6 +43,87 @@ it('planning_valide_lu_avec_le_genre_cours_par_defaut', () => {
     genre: 'revision',
     modules: [],
   });
+});
+
+it('objectifs_paliers_et_decalage_lus_tels_que_le_serveur_les_envoie', () => {
+  const servi = {
+    etapes: [
+      {
+        ...ETAPE_RELATIVE,
+        genre: 'cours',
+        objectifs: [{ id: 'bbbbbbbb', texte: 'Ich kann backen.' }],
+        palier: 'cccccccc',
+      },
+    ],
+    paliers: [
+      { id: 'cccccccc', titre: 'A', but: 'B', examen: { semaine: 1, taille: 20, barre: 0.6 } },
+    ],
+    decalage: true,
+  };
+  expect(lirePlanning(servi)).toStrictEqual(servi);
+  const [{ id, titre, but }] = servi.paliers;
+  const date = { date: '2030-03-04', taille: 1, barre: 0.5 };
+  const autre = {
+    etapes: [{ ...ETAPE_DATEE, genre: 'cours' }],
+    paliers: [{ id, titre, but, examen: date }],
+    decalage: false,
+  };
+  expect(lirePlanning(autre)).toStrictEqual(autre);
+  // Une clé d'une version à venir se tait, sans emporter le planning.
+  const aVenir = { ...servi, paliers: [{ id, titre, but, couleur: 'x' }], neuf: 1 };
+  expect(lirePlanning(aVenir)).toStrictEqual({ ...servi, paliers: [{ id, titre, but }] });
+});
+
+it('un_palier_incompris_vaut_pas_de_planning', () => {
+  const examen = { semaine: 1, taille: 20, barre: 0.6 };
+  const avec = (change: object) =>
+    lirePlanning({
+      ...unPlanning(),
+      paliers: [{ id: 'cccccccc', titre: 'A', but: 'B', examen: { ...examen, ...change } }],
+    });
+  expect(avec({})).toBeDefined();
+  expect(avec({ semaine: SEMAINE_MAX })).toBeDefined();
+  for (const change of [
+    { semaine: 0 },
+    { semaine: 1.5 },
+    { semaine: SEMAINE_MAX + 1 },
+    { semaine: undefined },
+    { semaine: undefined, date: '2030-03-04' },
+    { date: '2030-03-04' },
+    { taille: 0 },
+    { taille: 1.5 },
+    { barre: 'x' },
+  ]) {
+    expect(avec(change), JSON.stringify(change)).toBeUndefined();
+  }
+  // Un seul examen mal écrit suffit.
+  const deux = lirePlanning({
+    ...unPlanning(),
+    paliers: [
+      { id: 'cccccccc', titre: 'A', but: 'B', examen },
+      { id: 'dddddddd', titre: 'C', but: 'D', examen: { ...examen, semaine: undefined } },
+    ],
+  });
+  expect(deux).toBeUndefined();
+  const date = (examen: object) =>
+    lirePlanning({
+      ...unPlanning({}, ETAPE_DATEE),
+      paliers: [
+        { id: 'cccccccc', titre: 'A', but: 'B', examen: { taille: 20, barre: 1, ...examen } },
+      ],
+    });
+  expect(date({ date: '2030-03-04' })).toBeDefined();
+  for (const examen of [
+    {},
+    { date: '2030-02-30' },
+    { semaine: 1 },
+    { date: '2030-03-04', semaine: 1 },
+  ]) {
+    expect(date(examen), JSON.stringify(examen)).toBeUndefined();
+  }
+  expect(lirePlanning({ ...unPlanning(), decalage: 'oui' })).toBeUndefined();
+  expect(lirePlanning(unPlanning({ objectifs: ['x'] }))).toBeUndefined();
+  expect(lirePlanning(unPlanning({ palier: 3 }))).toBeUndefined();
 });
 
 it('planning_lu_tel_que_le_serveur_l_envoie_genre_ecrit_en_toutes_lettres', () => {

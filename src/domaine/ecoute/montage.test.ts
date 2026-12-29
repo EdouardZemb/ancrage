@@ -57,3 +57,16 @@ it('le_theme_s_annonce_avant_la_question', () => {
   expect(reperes[0].reponse).toBeCloseTo(1.92 + 1.2 + 4.992);
   expect(dureeDeCarte(carte)).toBeCloseTo(reperes[0].fin);
 });
+
+it('une_carte_a_dire_laisse_le_temps_de_repondre_et_d_etre_juge', () => {
+  const carte = { question: son(50, 1), reponse: son(100, 2), aDire: true };
+  const { morceaux, reperes } = monter([carte, { ...carte, aDire: false }]);
+  const tout = morceaux.flatMap((morceau) => [...morceau]);
+  // 0,96 s, 1,2 s de question : on parle à 2,16 s, et la réponse vient 8,016 s plus tard.
+  expect(reperes[0].parole).toBeCloseTo(2.16);
+  expect(reperes[0].reponse).toBeCloseTo(2.16 + 8.016);
+  expect(tout.indexOf(2)).toBe(Math.round(reperes[0].reponse * 4000));
+  expect(dureeDeCarte(carte)).toBeCloseTo(reperes[0].fin);
+  expect(reperes[1]).not.toHaveProperty('parole');
+  expect(reperes[1].reponse - reperes[1].debut).toBeCloseTo(7.152);
+});

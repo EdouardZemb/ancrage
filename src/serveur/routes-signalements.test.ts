@@ -242,6 +242,25 @@ describe('/api/admin/signalements', () => {
     ]);
   });
 
+  it('une_carte_en_points_montre_ses_points_apres_sa_phrase', async () => {
+    const app = creerApp();
+    const proprietaire = creerCompte({ proprietaire: true });
+    const carte = COURS_SOURCE.modules
+      .flatMap((module) => (module.type === 'cartes' ? module.cartes : []))
+      .find(({ definition }) => definition !== undefined);
+    creerDepotSignalements(base).ajouter(
+      ID_SOURCE,
+      deLaCarte(1, 'autre', carte?.id) as ReturnType<typeof signalementDeTest>,
+      T0,
+    );
+
+    const [signale] = (await administrer(app, 'GET', proprietaire)).json();
+
+    expect(signale.reponse).toBe(
+      `${carte?.verso} · Punkt eins · Punkt zwei · Punkt drei · à ne pas dire : Punkt vier (Darum nicht.)`,
+    );
+  });
+
   it('traite_efface_les_signalements_de_l_element_et_eux_seuls', async () => {
     const app = creerApp();
     const proprietaire = creerCompte({ proprietaire: true });

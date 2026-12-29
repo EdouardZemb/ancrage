@@ -12,6 +12,7 @@ const sourd = () => document.body.hasAttribute('data-cours-sourd');
 
 afterEach(() => {
   vi.useRealTimers();
+  vi.unstubAllGlobals();
   delete document.body.dataset.coursSourd;
 });
 
@@ -40,4 +41,16 @@ it('un_second_changement_pendant_le_delai_le_fait_repartir', () => {
   vi.advanceTimersByTime(1);
   expect(sourd()).toBe(false);
   expect(vi.getTimerCount()).toBe(0);
+});
+
+it('la_fin_du_delai_ne_cherche_pas_une_page_partie', () => {
+  // Un fichier de test se ferme moins de 400 ms après un changement d'écran : `document` n'est plus là.
+  vi.useFakeTimers();
+  const { body } = document;
+  assourdirLeCours();
+  vi.stubGlobal('document', undefined);
+
+  expect(() => vi.advanceTimersByTime(400)).not.toThrow();
+  expect(body.hasAttribute('data-cours-sourd')).toBe(false);
+  vi.unstubAllGlobals();
 });

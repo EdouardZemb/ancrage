@@ -6,12 +6,14 @@
  * entrée n'est dans aucune étiquette `vX.Y.Z`, un autre lot la complète ; une fois en production, elle
  * ne change plus : on en ajoute une, au numéro suivant. Toutes les nouveautés visibles y sont, douze
  * lignes au plus, les trois plus utiles en tête : l'encart replie les autres (A1-D9). Dans un cours,
- * il n'en montre qu'une (U2-D2) : la première ligne est la plus utile de toutes. `comptesAvant` se
- * choisit une à deux semaines après la mise en ligne prévue. Un nom entre guillemets est le texte
- * exact d'un bouton ou d'un onglet : l'encart le rend dans la langue de l'écran qui le porte
- * (U2-D26). Un nom qu'aucun écran ne porte, ou que plusieurs clés portent avec des traductions
- * différentes, se déclare dans `noms-cites.ts` (`AUTRES_NOMS`, `CLES_CHOISIES`) : un test le demande. Un `NOTICE_VERSION` neuf s'annonce par
- * `notice` : un test le demande (A1-D8). Aucun texte d'un cours ici (invariant 3).
+ * il n'en montre qu'une (U2-D2) : la première ligne est la plus utile de toutes, en 160 caractères
+ * au plus. De deux entrées qui partent ensemble, la dernière est celle qui sert au plus de monde :
+ * elle seule se montre. `comptesAvant` se choisit une à deux semaines après la mise en ligne prévue.
+ * Un nom entre guillemets est le texte exact d'un bouton ou d'un onglet : l'encart le rend dans la
+ * langue de l'écran qui le porte (U2-D26). Un nom qu'aucun écran ne porte, ou que plusieurs clés
+ * portent avec des traductions différentes, se déclare dans `noms-cites.ts` (`AUTRES_NOMS`,
+ * `CLES_CHOISIES`) : un test le demande. Un `NOTICE_VERSION` neuf s'annonce par `notice` : un test le
+ * demande (A1-D8). Aucun texte d'un cours ici (invariant 3).
  *
  * La marque est rangée par personne dans `localStorage`, comme les préférences d'un cours : elle se
  * lit sans attendre, et l'encart paraît avec l'écran. Le serveur n'en sait rien.
@@ -206,42 +208,10 @@ export const NOUVEAUTES: readonly Nouveaute[] = [
     },
   },
   {
+    // Avant la 11, qui part avec la même version : seule la dernière entrée se montre, et aucun cours en
+    // production ne porte encore ce que celle-ci annonce.
     numero: 10,
     comptesAvant: '2027-03-01',
-    lignes: {
-      de: [
-        'Nach einer Probeprüfung stehen «Fehler als Karteikarten üben» und «Neue Prüfung» gleich unter der Note, und die Fehler sind nach Kapitel geordnet.',
-        'In der Suche öffnet ein Treffer genau seine Karte, und ein Knopf zeigt weitere Treffer.',
-        'In manchen Kursen mischt «Heute» neue Karten der Woche unter die Wiederholungen, selbst an vollen Tagen. Die Zeit, die du wählst, gilt dort für den ganzen Tag: Was keinen Platz hat, kommt später, und «Trotzdem weitermachen» gibt es dir sofort.',
-        'Eine Etappe ohne eigene Karten, etwa eine Woche zum Wiederholen, dient jetzt zum Aufholen: «Heute» verteilt die neuen Karten aus früheren Themen bis zur nächsten Etappe und sagt dir, wie viele es pro Tag sind.',
-        'In Kursen mit Lernplan und Prüfungsdatum kommen in den drei Wochen vor der Prüfung vor allem die Karten wieder, die du bis dahin vergessen könntest. Ein voller Tag gilt dann nicht mehr als Rückstand.',
-        'Ohne Verbindung sagt das Konto ruhig, was gerade nicht geht, statt Fehler zu melden.',
-        '«Konto» ist neu geordnet: dein Name und deine Geräte, Darstellung und Sprache, zuletzt deine Daten und das Abmelden.',
-        'Eine falsche Adresse sagt jetzt, dass es sie nicht gibt, und zeigt die nächstliegende Seite.',
-        'Die Datenschutzseite beginnt mit ihrem Inhalt und führt mit einem Tippen zurück.',
-        'Vor dem Abgeben einer Probeprüfung siehst du alle Fragen in einer Liste, beantwortet oder offen: Tippe eine an, um zu ihr zurückzukehren.',
-        'Während einer Probeprüfung und auf einem Arbeitsblatt siehst du nur noch die Frage, ohne Reiter; auf dem Arbeitsblatt stehen die Schritte 1, 2, 3 … jetzt darunter. Oben stehen in einer Zeile der Pfeil zum Verlassen, der Stand und, in einer Prüfung mit Zeitlimit, die Zeit. Deine Antworten bleiben erhalten: «Prüfung fortsetzen» oder die Zeile des Arbeitsblatts bringt dich zurück. Die Zeit einer Prüfung läuft dabei weiter.',
-        'In manchen Kursen ohne Lernplan schlägt dir das Ende einer Runde neue Begriffe vor, die an einen Begriff anknüpfen, den du schon sicher kannst: Tippe einen an, um ihn gleich zu lernen.',
-      ],
-      fr: [
-        'Après un examen blanc, « Revoir les fautes en cartes » et « Nouvel examen » sont juste sous la note, et les fautes sont rangées par chapitre.',
-        'Dans la recherche, un résultat ouvre sa carte, et un bouton montre les résultats suivants.',
-        'Dans certains cours, « Aujourd’hui » mêle aux révisions quelques nouvelles cartes de la semaine, même un jour chargé. Le temps que tu choisis vaut alors pour toute la journée : ce qui n’a pas de place vient plus tard, et « Continuer quand même » le donne tout de suite.',
-        'Une étape sans cartes à elle, une semaine de révision par exemple, sert maintenant à rattraper : « Aujourd’hui » répartit les nouvelles cartes des thèmes précédents jusqu’à l’étape suivante, et te dit combien il en faut par jour.',
-        'Dans un cours qui a un programme et une date d’examen, les trois semaines d’avant l’examen font surtout revenir les cartes que tu risques d’oublier. Une journée chargée n’y compte plus comme un retard.',
-        'Sans connexion, le compte dit calmement ce qui attend, au lieu d’afficher des erreurs.',
-        '« Compte » est rangé autrement : ton nom et tes appareils, l’apparence et la langue, puis tes données et la déconnexion.',
-        'Une adresse fausse le dit maintenant, et montre la page la plus proche.',
-        'La page de confidentialité commence par son sommaire, et ramène d’un toucher à l’écran d’avant.',
-        'Avant de rendre un examen blanc, tu vois toutes ses questions dans une liste, répondues ou à faire : touche une ligne pour y revenir.',
-        'Pendant un examen blanc et sur une fiche, tu ne vois plus que la question, sans les onglets ; sur la fiche, les étapes 1, 2, 3… sont maintenant en dessous. En haut, sur une ligne : la flèche pour quitter, l’avancement et, dans un examen à temps limité, le temps qui reste. Tes réponses sont gardées : « Continuer l’examen » ou la ligne de la fiche t’y ramène. Le temps d’un examen, lui, continue.',
-        'Dans certains cours sans programme, la fin d’une séance te propose des notions nouvelles, liées à une notion que tu tiens déjà bien : touche l’une d’elles pour l’apprendre tout de suite.',
-      ],
-    },
-  },
-  {
-    numero: 11,
-    comptesAvant: '2027-03-08',
     notice: '2026-12-31',
     lignes: {
       de: [
@@ -257,6 +227,40 @@ export const NOUVEAUTES: readonly Nouveaute[] = [
         'Dans un cours de langue, tu peux aussi écouter tes cartes : chaque côté est dit dans sa langue.',
         'Dans certains cours, sous la réponse d’une carte, « Comment ça marche ? » explique la notion : l’idée d’abord, puis souvent la formule et la théorie. La recherche l’ouvre aussi. Tu retrouves ensuite ta carte, et tu réponds comme d’habitude.',
         'Dans certains cours, une définition se présente maintenant en points : tu coches ce que tu avais dit. La carte est sue si tout l’indispensable y est, et rien de faux.',
+      ],
+    },
+  },
+  {
+    numero: 11,
+    comptesAvant: '2027-03-08',
+    lignes: {
+      de: [
+        'In manchen Kursen mischt «Heute» neue Karten der Woche unter die Wiederholungen, selbst an vollen Tagen.',
+        'Die Zeit, die du wählst, gilt in diesen Kursen für den ganzen Tag: Was keinen Platz hat, kommt später, und «Trotzdem weitermachen» gibt es dir sofort.',
+        'Nach einer Probeprüfung stehen «Fehler als Karteikarten üben» und «Neue Prüfung» gleich unter der Note, und die Fehler sind nach Kapitel geordnet.',
+        'Während einer Probeprüfung und auf einem Arbeitsblatt siehst du nur noch die Frage, ohne Reiter; auf dem Arbeitsblatt stehen die Schritte 1, 2, 3 … jetzt darunter. Oben stehen in einer Zeile der Pfeil zum Verlassen, der Stand und, in einer Prüfung mit Zeitlimit, die Zeit. Deine Antworten bleiben erhalten: «Prüfung fortsetzen» oder die Zeile des Arbeitsblatts bringt dich zurück. Die Zeit einer Prüfung läuft dabei weiter.',
+        'In der Suche öffnet ein Treffer genau seine Karte, und ein Knopf zeigt weitere Treffer.',
+        'Eine Etappe ohne eigene Karten, etwa eine Woche zum Wiederholen, dient jetzt zum Aufholen: «Heute» verteilt die neuen Karten aus früheren Themen bis zur nächsten Etappe und sagt dir, wie viele es pro Tag sind.',
+        'In Kursen mit Lernplan und Prüfungsdatum kommen in den drei Wochen vor der Prüfung vor allem die Karten wieder, die du bis dahin vergessen könntest. Ein voller Tag gilt dann nicht mehr als Rückstand.',
+        'Ohne Verbindung sagt das Konto ruhig, was gerade nicht geht, statt Fehler zu melden.',
+        '«Konto» ist neu geordnet: dein Name und deine Geräte, Darstellung und Sprache, zuletzt deine Daten und das Abmelden.',
+        'Eine falsche Adresse sagt jetzt, dass es sie nicht gibt, und zeigt die nächstliegende Seite. Die Datenschutzseite beginnt mit ihrem Inhalt und führt mit einem Tippen zurück.',
+        'Vor dem Abgeben einer Probeprüfung siehst du alle Fragen in einer Liste, beantwortet oder offen: Tippe eine an, um zu ihr zurückzukehren.',
+        'In manchen Kursen ohne Lernplan schlägt dir das Ende einer Runde neue Begriffe vor, die an einen Begriff anknüpfen, den du schon sicher kannst: Tippe einen an, um ihn gleich zu lernen.',
+      ],
+      fr: [
+        'Dans certains cours, « Aujourd’hui » mêle aux révisions quelques nouvelles cartes de la semaine, même un jour chargé.',
+        'Le temps que tu choisis vaut, dans ces cours, pour toute la journée : ce qui n’a pas de place vient plus tard, et « Continuer quand même » le donne tout de suite.',
+        'Après un examen blanc, « Revoir les fautes en cartes » et « Nouvel examen » sont juste sous la note, et les fautes sont rangées par chapitre.',
+        'Pendant un examen blanc et sur une fiche, tu ne vois plus que la question, sans les onglets ; sur la fiche, les étapes 1, 2, 3… sont maintenant en dessous. En haut, sur une ligne : la flèche pour quitter, l’avancement et, dans un examen à temps limité, le temps qui reste. Tes réponses sont gardées : « Continuer l’examen » ou la ligne de la fiche t’y ramène. Le temps d’un examen, lui, continue.',
+        'Dans la recherche, un résultat ouvre sa carte, et un bouton montre les résultats suivants.',
+        'Une étape sans cartes à elle, une semaine de révision par exemple, sert maintenant à rattraper : « Aujourd’hui » répartit les nouvelles cartes des thèmes précédents jusqu’à l’étape suivante, et te dit combien il en faut par jour.',
+        'Dans un cours qui a un programme et une date d’examen, les trois semaines d’avant l’examen font surtout revenir les cartes que tu risques d’oublier. Une journée chargée n’y compte plus comme un retard.',
+        'Sans connexion, le compte dit calmement ce qui attend, au lieu d’afficher des erreurs.',
+        '« Compte » est rangé autrement : ton nom et tes appareils, l’apparence et la langue, puis tes données et la déconnexion.',
+        'Une adresse fausse le dit maintenant, et montre la page la plus proche. La page de confidentialité commence par son sommaire, et ramène d’un toucher à l’écran d’avant.',
+        'Avant de rendre un examen blanc, tu vois toutes ses questions dans une liste, répondues ou à faire : touche une ligne pour y revenir.',
+        'Dans certains cours sans programme, la fin d’une séance te propose des notions nouvelles, liées à une notion que tu tiens déjà bien : touche l’une d’elles pour l’apprendre tout de suite.',
       ],
     },
   },

@@ -41,6 +41,13 @@ it('chaque_nouveaute_a_son_numero_et_une_a_douze_lignes_dans_les_deux_langues', 
   }
 });
 
+it('la_premiere_ligne_de_la_derniere_nouveaute_tient_dans_l_encart_d_un_cours', () => {
+  // Elle est la seule qu'il montre (U2-D2) : plus longue, il sort d'un écran de 360 × 640 (LE-82).
+  for (const langue of ['de', 'fr'] as const) {
+    expect(NOUVEAUTES.at(-1)?.lignes[langue][0].length, langue).toBeLessThanOrEqual(160);
+  }
+});
+
 it('les_nouveautes_sont_datees_dans_l_ordre_de_leurs_numeros', () => {
   const dates = NOUVEAUTES.map(({ numero }) => ECRITE_LE[numero]);
   expect(dates).toEqual([...dates].sort());

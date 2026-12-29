@@ -5,8 +5,9 @@
  * deux fois.
  */
 import * as z from 'zod';
+import { pointsDeLaDefinition } from './cartes/definition.js';
 import { FORMAT_IDENTIFIANT } from './contenu/identifiants.js';
-import type { Module, Tache } from './contenu/modele.js';
+import type { DefinitionEnPoints, Module, Tache } from './contenu/modele.js';
 import { lignesDeReponse } from './contenu/questions-de-carte.js';
 
 /** Les motifs, dans l'ordre où l'écran les propose. On en ajoute, on n'en renomme pas. Un motif
@@ -39,10 +40,17 @@ export interface ElementSignalable {
   fichier: string;
   texte: string;
   reponse?: string;
+  /** Les points de sa définition, s'il en a (N6-D3) : hors de la réponse, que l'autre sens demande. */
+  points?: readonly string[];
 }
 
-/** Un élément : son identifiant, son texte, sa réponse attendue. */
-type Ligne = [id: string, texte: string, reponse?: string];
+/** La réponse que voit qui traite un signalement : elle, puis les points de la définition. */
+export function reponseSignalee({ reponse, points = [] }: ElementSignalable): string | null {
+  return reponse === undefined ? null : [reponse, ...points].join(' · ');
+}
+
+/** Un élément : son identifiant, son texte, sa réponse attendue, les points de sa définition. */
+type Ligne = [id: string, texte: string, reponse?: string, points?: readonly string[]];
 
 /** Chaque élément d'une tâche de fiche, dans l'ordre du papier. */
 function lignesDeLaTache(tache: Tache): Ligne[] {
@@ -68,12 +76,22 @@ function lignesDeLaTache(tache: Tache): Ligne[] {
   }
 }
 
+/** Les points d'une définition ; en français, comme le reste de l'administration. */
+function pointsSignales(definition: DefinitionEnPoints): string[] {
+  return pointsDeLaDefinition(definition).map(({ sorte, texte, pourquoi }) => {
+    if (sorte !== 'a_ne_pas_dire') return texte;
+    return `à ne pas dire : ${texte}${pourquoi === undefined ? '' : ` (${pourquoi})`}`;
+  });
+}
+
 /** Chaque élément du module sur lequel une question porte. */
 function lignesDuModule(module: Module): Ligne[] {
   switch (module.type) {
     case 'cartes':
-      return module.cartes.flatMap(({ id, recto, verso, questions = [] }): Ligne[] => [
-        [id, recto, verso],
+      return module.cartes.flatMap(({ id, recto, verso, definition, questions = [] }): Ligne[] => [
+        definition === undefined
+          ? [id, recto, verso]
+          : [id, recto, verso, pointsSignales(definition)],
         ...questions.map((q): Ligne => [q.id, q.question, lignesDeReponse(q).join(' · ')]),
       ]);
     case 'morphologie':
@@ -108,9 +126,14 @@ export function elementsSignalables(
 ): ReadonlyMap<string, ElementSignalable> {
   return new Map(
     modules.flatMap((module) =>
-      lignesDuModule(module).map(([id, texte, reponse]): [string, ElementSignalable] => [
+      lignesDuModule(module).map(([id, texte, reponse, points]): [string, ElementSignalable] => [
         id,
-        { fichier: module.fichier, texte, ...(reponse === undefined ? {} : { reponse }) },
+        {
+          fichier: module.fichier,
+          texte,
+          ...(reponse === undefined ? {} : { reponse }),
+          ...(points === undefined ? {} : { points }),
+        },
       ]),
     ),
   );

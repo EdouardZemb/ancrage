@@ -19,7 +19,12 @@ import { ouvrirOnglet } from '../aide-cours.js';
 import { test } from '../aide-csp.js';
 import { EXEMPLE, poserLeVoisin } from '../voisin/poser.js';
 import type { VersionServie } from './aide-versions.js';
-import { compteNeufDeLEcran, ECRANS_DE_MESURE, reglagesDe } from './compte-neuf.js';
+import {
+  compteNeufDeLEcran,
+  ECRANS_DE_MESURE,
+  reglagesDe,
+  sansDefinitionEnPoints,
+} from './compte-neuf.js';
 
 /** La hauteur d'une cible, en px, pour le pouce (Android en demande 48, iOS 44). */
 const CIBLE = 44;
@@ -146,7 +151,7 @@ for (const { ecran, tactile } of CAS) {
 
       await test.step('hors d’un cours, le lien du compte', async () => {
         serveur = await compteNeufDeLEcran(page, ecran, {
-          exemple: poserLeVoisin(test.info().outputPath('exemple')),
+          exemple: sansDefinitionEnPoints(poserLeVoisin(test.info().outputPath('exemple'))),
           arrivee: 'accueil',
         });
         await hautes(page.locator('header.app a'), 'lien du compte hors d’un cours');

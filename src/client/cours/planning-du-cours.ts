@@ -1,6 +1,7 @@
 import { useMemo } from 'preact/hooks';
 import type { Planning } from '../../domaine/contenu/modele.js';
 import { memoireDuCours } from '../../domaine/cours/servi.js';
+import { planningDecale } from '../../domaine/seances/decalage.js';
 import { joursDePreparation } from '../../domaine/seances/journee.js';
 import {
   departDuPlanning,
@@ -16,18 +17,22 @@ import { formater } from './textes-cours.js';
  * Le planning lu du cours, son départ et l'examen de sa mémoire, que « Heute » et le Lernplan se
  * partagent. Le départ lit le premier événement du journal (rangé, M11 : sans le trier de
  * nouveau) ; il ne se refait que si le journal ou le jour change. Sans planning, le départ est
- * aujourd'hui.
+ * aujourd'hui. Ses dates sont celles de la personne, décalages compris (M26-D18) : qui les lit ici suit.
  */
 export function usePlanningDuCours(): {
   planning: Planning | undefined;
   depart: string;
   examen: string | undefined;
 } {
-  const { cours, evenements, aujourdhui } = useCours();
-  const planning = useMemo(() => planningDuCours(cours.cours), [cours]);
+  const { cours, evenements, aujourdhui, decalages } = useCours();
+  const duCours = useMemo(() => planningDuCours(cours.cours), [cours]);
   const depart = useMemo(
-    () => (planning === undefined ? aujourdhui : departDuPlanning(evenements, aujourdhui)),
-    [planning, evenements, aujourdhui],
+    () => (duCours === undefined ? aujourdhui : departDuPlanning(evenements, aujourdhui)),
+    [duCours, evenements, aujourdhui],
+  );
+  const planning = useMemo(
+    () => duCours && planningDecale(duCours, depart, decalages),
+    [duCours, depart, decalages],
   );
   const examen = useMemo(() => memoireDuCours(cours.cours)?.examen, [cours]);
   return { planning, depart, examen };

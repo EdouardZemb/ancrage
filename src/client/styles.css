@@ -1708,13 +1708,45 @@ ul.back {
   line-height: 1.3;
 }
 
-.points .case + .case {
+.points .case ~ .case {
   border-top: 1px solid var(--line);
 }
 
+/* Les trois sortes de points d'une définition (N6) : un titre pour chacune, un signe pour la dernière. */
+.points .sorte {
+  min-width: 0;
+  margin-top: 8px;
+}
+
+.points .sorte legend {
+  color: var(--accent);
+}
+
+.points .a-ne-pas-dire legend {
+  color: var(--bad);
+}
+
+.a-ne-pas-dire input[type="checkbox"] {
+  accent-color: var(--bad);
+}
+
+/* Aligné sur le texte du point, après sa case. */
+.pourquoi p {
+  margin: 0 0 8px 2rem;
+  color: var(--bad);
+  line-height: 1.3;
+}
+
+/* Le verdict et son bouton, ensemble dans la barre : il se lit en cochant, où que soit la page. */
+.juger-les-points {
+  display: grid;
+  gap: 6px;
+}
+
 p.compte {
-  margin: 6px 0 0;
+  margin: 0;
   font-weight: 600;
+  line-height: 1.25;
 }
 
 .halte ~ h3 {
@@ -2236,6 +2268,43 @@ p.muted > .linkbtn {
 /* Une étape sans signe à côté de son texte : il prend aussi la colonne du signe. */
 .chap.entiere .title {
   grid-column: 2 / 4;
+}
+
+/* Un palier du Lernplan (M26-D11), replié sauf celui en cours : sa ligne se touche sur 44 px. */
+details.palier {
+  border-bottom: 1px solid var(--line);
+}
+
+details.palier > summary {
+  padding: 12px 0;
+  font-weight: 700;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+details.palier > .examen-de-palier {
+  padding: 12px 0;
+}
+details.palier > .examen-de-palier > p {
+  margin-top: 0;
+}
+details.palier > summary .meta {
+  display: block;
+  font-weight: 400;
+}
+
+/* Les objectifs d'une étape (M26-D12), au-dessus de la zone à toucher de sa ligne (U2-D4). */
+.chap .objectifs {
+  position: relative;
+  z-index: 1;
+  grid-column: 2 / 4;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chap .objectifs label {
+  display: flex;
 }
 
 /* Un morceau d'une ligne faite de morceaux séparés par « · » (une étape du plan, la ligne du

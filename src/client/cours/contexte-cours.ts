@@ -11,6 +11,7 @@ import type { CoursPrepare, ModuleServiDe, Onglet } from '../../domaine/cours/pr
 import type { Hasard } from '../../domaine/hasard.js';
 import type { JoursLibres } from '../../domaine/journal/absences.js';
 import type {
+  Decalage,
   Evenement,
   ModeDeReponse,
   ReglageDAbsence,
@@ -88,6 +89,14 @@ export interface ContexteCours {
   absence: ReglageDAbsence;
   /** Annonce le réglage entier, à partir d'aujourd'hui (ADR-0018). Comme `enregistrer`, ne rejette jamais. */
   changerAbsence(reglage: ReglageDAbsence): Promise<boolean>;
+  /** Les objectifs du programme que la personne a cochés (M26-D6), par leur identifiant. */
+  objectifsAtteints: ReadonlySet<string>;
+  /** Coche ou décoche un objectif (ADR-0022). Comme `enregistrer`, ne rejette jamais. */
+  cocherObjectif(objectif: string, atteint: boolean): Promise<boolean>;
+  /** Les décalages du programme que la personne a choisis (M26-D7), dans l'ordre où ils s'appliquent. */
+  decalages: readonly Decalage[];
+  /** Pose la liste entière des décalages (ADR-0022). Comme `enregistrer`, ne rejette jamais. */
+  decalerLeProgramme(decalages: readonly Decalage[]): Promise<boolean>;
   preferences: Preferences;
   changerPreferences(p: Preferences): void;
   hasard: Hasard;

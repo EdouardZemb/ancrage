@@ -14,7 +14,7 @@
 import { expect, type Page } from '@playwright/test';
 import { formater, TEXTES_COURS } from '../../src/client/cours/textes-cours.js';
 import { TAILLE_DE_SEANCE } from '../../src/domaine/seances/heute.js';
-import { ouvrirOnglet, repondreALaTete } from '../aide-cours.js';
+import { jugerLaCarteRetournee, ouvrirOnglet, repondreALaTete } from '../aide-cours.js';
 import { test } from '../aide-csp.js';
 import { pageControlee, retourDuReseau } from '../aide-hors-ligne.js';
 import { barreDeReponseAuBas } from '../aide-mise-en-page.js';
@@ -74,8 +74,7 @@ async function manquerLaCarteDeDepart(page: Page, langue: Langue, depart: string
     if (await fin.isVisible()) await fin.tap();
     const trouvee = (await carte.locator('.front').textContent()) === depart;
     await carte.tap();
-    const reponse = trouvee ? t.cartes_pas_su : t.cartes_su;
-    await page.getByRole('button', { name: reponse, exact: true }).tap();
+    await jugerLaCarteRetournee(page, !trouvee, t);
     if (trouvee) return;
   }
   throw new Error(`« ${depart} » n’est pas venue`);

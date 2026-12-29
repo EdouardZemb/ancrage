@@ -14,6 +14,7 @@ import { contexteDeTest, rendreDansLeCours, reponseDeTest } from '../contexte-co
 import type { ContexteCours } from '../contexte-cours.js';
 import { Heute } from '../onglets/Heute.js';
 import { TEXTES_COURS } from '../textes-cours.js';
+import { lecturePlacee } from './lecture.fixture.js';
 
 /* L'écoute dans « Heute » (lot E1). Données factices, écrites à la main (invariant 7). */
 
@@ -78,18 +79,6 @@ function contexte(sons = true): ContexteCours {
 
 const presser = (nom: string) => fireEvent.click(screen.getByRole('button', { name: nom }));
 
-/** Donne à `audio` un endroit, que le test et la page posent ; rend sa lecture. */
-function lecteurDe(audio: HTMLAudioElement): () => number {
-  let position = 0;
-  Object.defineProperty(audio, 'currentTime', {
-    get: () => position,
-    set: (valeur) => {
-      position = valeur;
-    },
-  });
-  return () => position;
-}
-
 /** L'écoute de cinq minutes commencée, et une lecture que le test place où il veut. */
 async function ecouter(ctx: ContexteCours) {
   const rendu = rendreDansLeCours(<Heute />, ctx);
@@ -97,13 +86,9 @@ async function ecouter(ctx: ContexteCours) {
   presser('5 Minuten');
   await screen.findByText(t.ecoute_offline);
   const audio = rendu.container.querySelector('audio') as HTMLAudioElement;
-  const position = lecteurDe(audio);
+  const lecture = lecturePlacee(audio);
   fireEvent(audio, new Event('playing'));
-  const aller = (valeur: number) => {
-    audio.currentTime = valeur;
-    fireEvent(audio, new Event('timeupdate'));
-  };
-  return { ...rendu, audio, aller, position };
+  return { ...rendu, audio, ...lecture };
 }
 
 it('l_ecoute_n_est_offerte_qu_avec_des_sons_et_une_carte_vue', () => {
@@ -112,6 +97,19 @@ it('l_ecoute_n_est_offerte_qu_avec_des_sons_et_une_carte_vue', () => {
   cleanup();
   rendreDansLeCours(<Heute />, contexteDeTest({ cours: { ...coursServiDeTest(), sons: true } }));
   expect(screen.queryByRole('button', { name: t.ecoute_ouvrir })).toBeNull();
+});
+
+it('un_cours_de_langue_credite_sa_voix_francaise', () => {
+  const credit = () => screen.queryByRole('link', { name: 'CC BY 4.0' });
+  rendreDansLeCours(<Heute />, contexte());
+  presser(t.ecoute_ouvrir);
+  expect(credit()).toBeNull();
+  cleanup();
+  const ctx = contexte();
+  const deLangue = { ...coursServiDeTest(), sons: true, langueApprise: 'fr' as const };
+  rendreDansLeCours(<Heute />, { ...ctx, cours: contexteDeTest({ cours: deLangue }).cours });
+  presser(t.ecoute_ouvrir);
+  expect(credit()?.closest('p')?.textContent).toContain('SIWIS');
 });
 
 it('le_bouton_de_l_ecoute_est_discret_pendant_la_seance_et_a_sa_fin', () => {
@@ -381,7 +379,7 @@ it('l_ecran_de_fin_rouvre_l_ecoute_en_pause_a_la_reponse_de_la_carte', async () 
   const son = container.querySelector('audio') as HTMLAudioElement;
   expect(son.autoplay).toBe(false);
   // Rechargé, le son se place à la réponse.
-  const endroitDuSon = lecteurDe(son);
+  const { position: endroitDuSon } = lecturePlacee(son);
   fireEvent(son, new Event('loadedmetadata'));
   expect(endroitDuSon()).toBeCloseTo(deuxieme);
 
@@ -402,7 +400,7 @@ it('rouverte_l_ecoute_obeit_avant_que_le_son_soit_recharge', async () => {
   presser(t.cartes_pas_su);
   expect(ctx.enregistrer).toHaveBeenLastCalledWith(A, false, 'ecoutee');
   const son = container.querySelector('audio') as HTMLAudioElement;
-  const endroitDuSon = lecteurDe(son);
+  const { position: endroitDuSon } = lecturePlacee(son);
   fireEvent(son, new Event('loadedmetadata'));
   const suite = endroitDuSon();
   expect(suite).toBeGreaterThan(REPONSE);

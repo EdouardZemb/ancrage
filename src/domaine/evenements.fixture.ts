@@ -3,7 +3,15 @@
  * l'appareil, l'identifiant d'un événement, et un examen remis. Écrits à la main (invariant 7).
  * Exclu de la construction, comme tout `*.fixture.ts`.
  */
-import type { Absence, Annulation, Evenement, ReglageDAbsence } from './journal/evenement.js';
+import type {
+  Absence,
+  Annulation,
+  Coche,
+  Decalage,
+  DecalageDuProgramme,
+  Evenement,
+  ReglageDAbsence,
+} from './journal/evenement.js';
 import type { NiveauHaut } from './niveaux.js';
 
 export const APPAREIL_DE_TEST = '4b3f0a52-7c1e-4d68-9a21-5e8f6c0d3b17';
@@ -123,6 +131,45 @@ export function annulationDeTest(
     unite: annulee.unite,
     type: 'annulation',
     resultat: { reponse: annulee.id },
+    repondu_a: reponduA,
+    appareil: APPAREIL_DE_TEST,
+    v: 1,
+  };
+}
+
+/** L'objectif `unite` coché (ADR-0022) à `reponduA`, ou décoché. */
+export function cocheDeTest(
+  cours: string,
+  n: number,
+  unite: string,
+  reponduA: string,
+  atteint = true,
+): Coche {
+  return {
+    id: idDeTest(n),
+    cours,
+    unite,
+    type: 'objectif',
+    resultat: { atteint },
+    repondu_a: reponduA,
+    appareil: APPAREIL_DE_TEST,
+    v: 1,
+  };
+}
+
+/** Le programme décalé (ADR-0022) à `reponduA` : la liste entière des décalages. */
+export function decalageDeTest(
+  cours: string,
+  n: number,
+  reponduA: string,
+  decalages: Decalage[],
+): DecalageDuProgramme {
+  return {
+    id: idDeTest(n),
+    cours,
+    unite: cours,
+    type: 'decalage',
+    resultat: { decalages },
     repondu_a: reponduA,
     appareil: APPAREIL_DE_TEST,
     v: 1,

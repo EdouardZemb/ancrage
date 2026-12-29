@@ -16,6 +16,8 @@ export interface Config {
   dossierContenus?: string;
   /** Le cours d'exemple (`ANCRAGE_EXEMPLE_CONTENU`), servi hors de la prod sans contenu monté. */
   dossierExemple: string;
+  /** Le modèle de reconnaissance (`ANCRAGE_VOIX`, ADR-0023) ; absent, la voix n'est pas proposée. */
+  dossierVoix: string;
   /**
    * L'origine publique, `https://hôte[:port]` sans barre finale : celle des liens, de WebAuthn et
    * du contrôle de l'en-tête `Origin`.
@@ -104,6 +106,7 @@ export function lireConfig(env: Env): Config {
     dossierClient: lire(env, 'ANCRAGE_CLIENT', 'dist/client'),
     dossierContenus: lireFacultative(env, 'ANCRAGE_CONTENUS'),
     dossierExemple: lire(env, 'ANCRAGE_EXEMPLE_CONTENU', 'exemple-contenu'),
+    dossierVoix: lire(env, 'ANCRAGE_VOIX', 'voix'),
     urlPublique: lireUrlPublique(lireFacultative(env, 'ANCRAGE_URL_PUBLIQUE'), environnement),
   };
 }

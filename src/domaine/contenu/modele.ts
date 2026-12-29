@@ -33,6 +33,15 @@ export interface Carte extends Etat {
   questions?: QuestionDeCarte[];
   /** Le mécanisme derrière la notion (lot N5), ouvert au verso, à la demande. */
   explication?: ExplicationDeCarte;
+  /** Le verso découpé en points à cocher (lot N6) ; absent, la carte se juge en bloc. */
+  definition?: DefinitionEnPoints;
+}
+
+/** Une définition en points (N6-D1) : sans un indispensable, ou avec un point à ne pas dire, pas sue. */
+export interface DefinitionEnPoints {
+  indispensables: string[];
+  enPlus?: string[];
+  aNePasDire?: { texte: string; pourquoi?: string }[];
 }
 
 /** Un dessin sans repères : sa viewBox, et l'intérieur de son SVG. */
@@ -482,11 +491,44 @@ export interface EtapeDePlanning {
   semaine?: number;
   genre: 'cours' | 'revision';
   modules: string[];
+  /** Ce qu'on doit savoir faire à la fin de l'étape, à cocher (M26-D1). Absent : rien d'écrit. */
+  objectifs?: Objectif[];
+  /** Le palier de l'étape (M26-D3). Absent : le planning ne déclare pas de palier. */
+  palier?: string;
+}
+
+/** Un objectif d'une étape, « Je sais… » : son identifiant garde sa coche si son texte change. */
+export interface Objectif {
+  id: string;
+  texte: string;
+}
+
+/** L'examen d'entraînement d'un palier (M26-D4), daté comme les étapes de son planning. */
+export interface ExamenDePalier {
+  /** Le jour où il s'ouvre, `AAAA-MM-JJ`. Exclusif avec `semaine`. */
+  date?: string;
+  semaine?: number;
+  /** Le nombre de questions. */
+  taille: number;
+  /** La part de bonnes réponses qui valide le palier, de 0,5 à 1. */
+  barre: number;
+}
+
+/** Un palier : des étapes qui se suivent, avec un but, et parfois un examen (M26-D3). */
+export interface Palier {
+  id: string;
+  titre: string;
+  but: string;
+  examen?: ExamenDePalier;
 }
 
 /** Les étapes d'un cours, dans l'ordre : toutes datées, ou toutes en semaines. */
 export interface Planning {
   etapes: EtapeDePlanning[];
+  /** Dans l'ordre des étapes. Absent : le programme est une seule liste. */
+  paliers?: Palier[];
+  /** Vrai : la personne peut décaler le programme (M26-D5). Absent ou faux : ses dates sont fixes. */
+  decalage?: boolean;
 }
 
 /** Un manuel du cours : un identifiant du format, et son titre. */

@@ -382,6 +382,27 @@ describe('calculerReference', () => {
     expect(Object.keys(avec).slice(-2)).toEqual(['memoire', 'planning']);
   });
 
+  it('objectifs_paliers_et_decalage_sont_dans_la_reference', () => {
+    const planning: Planning = {
+      etapes: [
+        {
+          titre: 'Woche 1',
+          semaine: 1,
+          genre: 'cours',
+          modules: ['aaaaaaaa'],
+          objectifs: [{ id: 'bbbbbbbb', texte: 'Ich kann backen.' }],
+          palier: 'cccccccc',
+        },
+      ],
+      paliers: [
+        { id: 'cccccccc', titre: 'A', but: 'B', examen: { semaine: 2, taille: 20, barre: 0.6 } },
+      ],
+      decalage: true,
+    };
+    const { cours } = calculerReference({ ...coursDe(exempleDeCours()), planning });
+    expect(cours.planning).toStrictEqual(planning);
+  });
+
   it('etape_de_planning_recopiee_champ_par_champ_dans_l_ordre', () => {
     const etape = {
       modules: ['aaaaaaaa'],

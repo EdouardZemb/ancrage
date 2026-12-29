@@ -142,14 +142,16 @@ cartes (un par chapitre), de schémas et les feuilles (une par Unit) sont aussi 
 le recto d'une carte est une phrase ou un mot de la langue apprise, le verso sa traduction. Avec elle :
 - une carte se demande dans les deux sens même si son recto finit par « ? », ou s'il se lit dans son
   verso (« Pizza », « une pizza »). Un type `q` ou `g`, ou un recto qui porte « – », garde un seul sens ;
-- une phrase se compare sans sa ponctuation, « ß » valant « ss » et « œ » « oe »
+- une phrase se compare sans sa ponctuation, sauf entre deux chiffres (« 14.30 » vaut « 14:30 »), « ß » valant « ss » et « œ » « oe »
   (`src/domaine/cartes/phrases.ts`). Une virgule ne sépare plus deux réponses : seule une barre oblique
   entre deux espaces le fait. Une parenthèse peut se taire, sans être une réponse à elle seule.
   `reponses` s'ajoute au recto ;
 - une question et l'affirmation qui a les mêmes mots ne partagent pas leurs réponses : le verso garde
   son « ? » ;
-- la saisie tolère un accent oublié, et une lettre fausse au milieu d'un mot de cinq lettres ou plus,
-  ni au début, ni dans les trois dernières (quatre en français), ni dans un article, un possessif ou un pronom ; sinon, l'écran nomme le mot en cause. La Prüfung ne tolère
+- la saisie tolère un accent oublié, jamais un accent de trop ou un autre accent (sauf celui d'une capitale
+  française que le cours écrit nue), et une lettre fausse au milieu d'un mot de
+  cinq lettres ou plus, ni au début, ni dans les trois dernières (quatre en français), ni dans un article,
+  un possessif, un pronom ou un nombre ; sinon, l'écran nomme le mot en cause. La Prüfung ne tolère
   rien (`src/domaine/cartes/saisie-phrase.ts`) ;
 - les libellés nomment les deux langues (« Français → allemand ») ;
 - un texte annoté qui commence par « — » est un dialogue : chaque « — » entre deux espaces ouvre une
@@ -279,8 +281,9 @@ planning:
 
 **Quand une étape est ouverte.** Une étape datée s'ouvre le jour de sa séance (`seance` au plus
 égale à aujourd'hui). Une étape relative s'ouvre au jour `départ + 7 × (semaine − 1)`. Le départ est
-le jour, sur l'appareil, du premier événement du journal du cours, quel que soit son genre ; il n'est
-jamais après aujourd'hui, et sans événement c'est aujourd'hui : la semaine 1 est donc toujours
+le jour, sur l'appareil, de la première réponse ou du premier examen du cours, pré-test compris (une
+réponse annulée n'en est pas, ni une absence, une coche ou un décalage) ; il n'est
+jamais après aujourd'hui, et sans réponse c'est aujourd'hui : la semaine 1 est donc toujours
 ouverte. Limite : le départ peut bouger d'un jour entre deux appareils de fuseaux différents, et
 avancer si les premières réponses sont abandonnées à une déconnexion.
 
@@ -532,7 +535,7 @@ valeurs (la fenêtre, le nombre de questions) sont des constantes du code.
   `journalDesRevisions` la retire de l'état de Leitner, de FSRS, de la projection et de
   l'ajustement, des découvertes du jour et des réponses par jour (donc de la série). Une carte
   pré-testée reste neuve, et sa première vraie réponse est sa découverte ; une faute de pré-test ne
-  rend rien due. La comptent, en revanche, le départ d'un planning relatif (tout événement),
+  rend rien due. La comptent, en revanche, le départ d'un planning relatif (toute réponse),
   l'export, la suppression et la purge d'un compte, et le pré-test lui-même, qui lit le journal pour
   savoir s'il est fait.
 - **Rien n'est gardé** : l'offre, l'étape et ce qui est fait se dérivent du journal, du manifeste et
@@ -550,6 +553,51 @@ l'image, et l'image précédente garde le sien. Le cours d'exemple a un planning
 module de cartes en semaine 1, le deuxième en semaine 2, le troisième en semaine 3, puis une
 quatrième étape, « Woche 4 – Wiederholung », de genre `revision` et sans module. Son examen inventé
 étant lointain (2030-06-30), cette étape reste en cours jusqu'à ce jour.
+
+#### Les objectifs, les paliers et le décalage
+
+Trois ajouts facultatifs au planning (lot M26) :
+
+```yaml
+planning:
+  decalage: true             # la personne peut décaler son programme ; sans cette clé, non
+  paliers:
+    - id: "<id>"
+      titre: "Die Backstube"
+      but: "Ein Rezept allein nachbacken"
+      examen:                # facultatif
+        semaine: 4           # ou date: "2030-03-25", selon la forme des étapes
+        taille: 20           # de 5 à 60 questions
+        barre: 0.6           # de 0.5 à 1 : la part de bonnes réponses qui valide le palier
+  etapes:
+    - titre: "Woche 1"
+      semaine: 1
+      palier: "<id du palier>"
+      objectifs:             # facultatif : de un à cinq
+        - id: "<id>"
+          texte: "Ich kann ein Rezept lesen."
+      modules: ["<identifiant d'un module>"]
+```
+
+- **Les identifiants** des objectifs et des paliers sont ceux du format, inscrits dans `ids.lock`. Un
+  objectif retouché garde son identifiant, et la personne sa coche.
+- **Les paliers.** Dès que `paliers` est là, chaque étape nomme le sien. Les étapes d'un palier se suivent,
+  les paliers sont dans l'ordre des étapes, et chacun a au moins une étape.
+- **L'examen d'un palier** demande que le cours ait un module `examen`, dont il prend le tirage et le temps
+  par question. Il ne précède pas la dernière étape de son palier, et vient après celui du palier d'avant.
+  Il ne tire que dans les modules cités par les étapes de son palier et des précédents, la moitié au moins
+  dans le sien. C'est à l'auteur d'y mettre assez de matière : sinon l'examen est plus court, et se juge
+  sur les questions posées.
+- **Le décalage** est fermé par défaut : le programme d'une classe suit les dates de la classe. Ouvert, la
+  personne repousse d'une à quatre semaines, douze fois au plus, les étapes et les examens de palier qui ne
+  sont pas encore ouverts, et peut revenir sur le dernier geste. L'examen final garde sa date : une étape
+  ou un examen de palier repoussé peut donc passer après lui, et l'écran en avertit. Dans un programme en
+  semaines, un départ qui avance après le geste (les premières réponses annulées) peut refermer une étape
+  qui était ouverte.
+
+**Un cours monté ne reçoit ces clés qu'à partir de la version qui suit la première étiquette posée après la
+`v0.34.0`** : le manifeste est strict, et l'image précédente les refuserait (invariant 8). Un appareil resté
+à une version d'avant les ignore : il garde le programme, sans paliers ni objectifs.
 
 ### Les manuels
 
@@ -867,6 +915,41 @@ posée après le lot N5** : les schémas sont stricts, et l'image précédente, 
 refuserait (invariant 8). Le staging l'accepte dès la fusion du lot. Le cours d'exemple, qui est dans l'image,
 l'écrit.
 
+### Une définition en points
+
+Par défaut, la personne voit la définition d'un bloc et se juge elle-même. La clé facultative `definition` d'une
+carte la découpe en points (lot N6) : elle coche ceux qu'elle avait dits, et le verdict s'en déduit.
+
+```yaml
+definition:
+  indispensables:                          # de 2 à 4 : il les faut tous
+    - "das Gemüse waschen"
+    - "es klein schneiden"
+  en_plus:                                 # facultatif, de 1 à 3 : bien, sans effet sur le verdict
+    - "…"
+  a_ne_pas_dire:                           # facultatif, de 1 à 3 : un seul suffit pour « pas su »
+    - texte: "das Gemüse garen"
+      pourquoi: "…"                        # facultatif, montré à qui l'avait dit
+```
+
+- `verso` reste la définition entière, en une phrase : le quiz, l'examen, l'écoute, la recherche et l'autre sens de
+  la carte s'en servent. Une définition très courte se passe de points.
+- Chaque texte suit la règle du recto. Deux points égaux sont refusés, comme un point qui répète le recto, le
+  verso, une raison ou la réponse d'une question de sa carte. Un point indispensable ou en plus n'est pas non plus
+  un de ses `distracteurs` du verso : le quiz compterait faux ce que la définition demande. L'égalité est celle de la forme canonique : ni la casse, ni les points, ni les guillemets ne distinguent
+  deux textes, donc ni « 1.5 » de « 15 » ; une virgule ou un accent, si.
+- Un cours de langue la refuse : son verso est une traduction.
+- Un point à ne pas dire est une confusion courante, pas un piège : il se lit après la réponse, avec sa raison.
+- Les points n'ont pas d'identifiant, et les cases cochées ne se gardent pas. Ce sont des textes du cours, sous le
+  statut de leur carte : ils sont dans la liste à relire, dans ce que `contenus:client` cherche et dans
+  l'instantané, sous `definitions`, seulement si le cours en a.
+- Ajouter ou changer les points ne touche ni l'échéance ni l'histoire de la carte.
+
+**Un cours monté ne reçoit `definition` en production qu'à partir de la version qui suit la première étiquette
+posée après le lot N6** : les schémas sont stricts, et l'image précédente, où ramènerait un retour arrière, la
+refuserait (invariant 8). Le staging l'accepte dès la fusion du lot. Le cours d'exemple, qui est dans l'image,
+l'écrit.
+
 ### Dérogation de diffusion
 
 Un cours qui contient au moins un élément `à vérifier` (voir « Statuts ») ne peut être ouvert à un
@@ -994,6 +1077,10 @@ cartes:
     # explication:           # voir « L'explication d'une notion »
     #   idee:
     #     - texte: "…"
+    # definition:            # voir « Une définition en points »
+    #   indispensables:      # de deux à quatre
+    #     - "…"
+    #     - "…"
 ```
 
 Règles des cartes :
@@ -1476,7 +1563,12 @@ erreur, sa carte ne s'écoute pas. Tout autre fichier du dossier est refusé.
 Le texte dit n'est pas le texte écrit (`src/domaine/ecoute/texte-dit.ts`) : une abréviation courante se
 dit en toutes lettres, un sigle s'épelle, un suffixe s'annonce, une parenthèse se dit entre deux pauses.
 Un texte qui garde un signe ou une abréviation inconnus n'a pas de son, ni aucun texte d'un cours dont
-`langue` n'est pas `de`.
+`langue` n'est pas `de`, sauf dans un cours de langue.
+
+Dans un cours de langue (`langue_apprise`), chaque côté se dit par la voix de sa langue, et aucun thème
+n'est annoncé (`src/domaine/ecoute/phrase-dite.ts`). Une phrase dont la diction n'est pas sûre reste sans
+son : un ordinal au cas incertain (« und der 3. »), une annotation comme « un(e) » ou « (fam.) ». L'écoute prend le sens qui fait dire la langue apprise,
+dès qu'il a été vu.
 
 Fabriquer les sons, après une PR qui ajoute ou corrige des cartes, avec `piper-tts` et `ffmpeg` :
 
@@ -1484,6 +1576,9 @@ Fabriquer les sons, après une PR qui ajoute ou corrige des cartes, avec `piper-
 corepack pnpm contenus:sons travail.json --contenu <dossier>
 python -I scripts/fabriquer-sons.py travail.json <dossier> de_DE-thorsten-high.onnx
 ```
+
+Le travail nomme la voix de chaque son. Pour un cours de langue, donner aussi `fr_FR-siwis-medium.onnx`,
+dans sa version de fin 2026 : son `MODEL_CARD`, à garder à côté, nomme `hifi_tts_92` (ADR-0017).
 
 `travail.json` cite les textes du cours : il reste hors des dépôts.
 

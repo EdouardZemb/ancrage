@@ -1759,3 +1759,14 @@ it('une_phrase_tapee_se_juge_sans_sa_ponctuation_dans_un_cours_de_langue', () =>
   // La Prüfung ne tolère pas une lettre fausse.
   expect(points('Nein, der Frrosch quakt')).toBe(0);
 });
+
+it('sans_chapitre_choisi_l_examen_libre_s_arrete_au_premier_tirage_de_carte', () => {
+  const examen = composerExamen(
+    cours,
+    AUCUN,
+    choix({ chapitres: [], avecModules: true }),
+    // Ni mot ni module au premier tirage ; le suivant, s'il avait lieu, poserait un schéma.
+    hasardScripte([0.5, 0.9]),
+  );
+  expect(examen.questions).toEqual([]);
+});

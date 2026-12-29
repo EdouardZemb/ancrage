@@ -1,10 +1,13 @@
 """Fabrique les sons d'un cours (lot E1, ADR-0017), sur le poste, sans rien envoyer à un tiers.
 
-usage : python -I scripts/fabriquer-sons.py <travail.json> <dossier de contenu> <voix.onnx>
+usage : python -I scripts/fabriquer-sons.py <travail.json> <dossier de contenu> <voix.onnx>…
 
 `travail.json` vient de `corepack pnpm contenus:sons <travail.json> --contenu <dossier>` : les sons à
-fabriquer, avec le texte que la voix dit, et ceux à retirer. La voix est `de_DE-thorsten-high` de
-Piper (données CC0), avec son `.onnx.json` à côté. Il faut `piper-tts` (pip) et `ffmpeg`.
+fabriquer, avec le texte à dire et le nom de sa voix, et ceux à retirer. Les voix sont celles de Piper :
+`de_DE-thorsten-high` (données CC0) et, pour un cours de langue, `fr_FR-siwis-medium` (données CC BY
+4.0), dans sa version réentraînée fin 2026 : son `MODEL_CARD`, à garder à côté, nomme `hifi_tts_92`
+(ADR-0017). Chacune se donne par son fichier, que nomme la voix, son `.onnx.json` à côté. Il faut
+`piper-tts` (pip) et `ffmpeg`.
 
 Un son est un MP3 mono à 24 kHz et 32 kbit/s constants, sans en-tête Xing, sans étiquette et sans
 réservoir : 96 octets par trame de 24 ms, qui se mettent bout à bout sur le téléphone
@@ -27,24 +30,34 @@ NIVEAU = 0.9
 SEUIL = 0.01
 MARGE_S = 0.05
 TRAME = 96
+VOIX_A_FICHE = "fr_FR-siwis-medium"
 EN_TETE = bytes([0xFF, 0xF3, 0x44])
 
-voix = None
+modeles = {}
+ouvertes = {}
 
 
-def ouvrir(modele):
-    global voix
+def preparer(chemins):
+    modeles.update(chemins)
+
+
+def ouvrir(nom):
+    if nom in ouvertes:
+        return ouvertes[nom]
     import onnxruntime
 
     options = onnxruntime.SessionOptions()
     options.intra_op_num_threads = 1
+    modele = modeles[nom]
     voix = PiperVoice.load(modele)
     voix.session = onnxruntime.InferenceSession(
         modele, sess_options=options, providers=["CPUExecutionProvider"]
     )
+    ouvertes[nom] = voix
+    return voix
 
 
-def dire(texte):
+def dire(voix, texte):
     morceaux = voix.synthesize(texte, SynthesisConfig(length_scale=LENTEUR))
     son = np.concatenate([morceau.audio_float_array for morceau in morceaux])
     fort = np.flatnonzero(np.abs(son) > SEUIL)
@@ -55,7 +68,7 @@ def dire(texte):
     return son / np.abs(son).max() * NIVEAU
 
 
-def en_mp3(son):
+def en_mp3(voix, son):
     pcm = (son * 32767).astype("<i2").tobytes()
     commande = ["ffmpeg", "-v", "error", "-f", "s16le", "-ac", "1"]
     commande += ["-ar", str(voix.config.sample_rate), "-i", "-", "-ar", "24000"]
@@ -69,8 +82,9 @@ def en_mp3(son):
 
 
 def fabriquer(tache):
-    chemin, texte = tache
-    mp3 = en_mp3(dire(texte))
+    chemin, texte, nom = tache
+    voix = ouvrir(nom)
+    mp3 = en_mp3(voix, dire(voix, texte))
     cible = pathlib.Path(chemin)
     cible.parent.mkdir(exist_ok=True)
     provisoire = cible.with_suffix(".partiel")
@@ -79,14 +93,30 @@ def fabriquer(tache):
     return len(mp3)
 
 
-def main(fichier, contenu, modele):
+def exiger_la_voix_libre(chemins):
+    """Deux versions de la voix française ont le même nom : seule sa fiche dit la bonne (ADR-0017)."""
+    if VOIX_A_FICHE not in chemins:
+        return
+    fiche = pathlib.Path(chemins[VOIX_A_FICHE]).with_name("MODEL_CARD")
+    if not fiche.exists() or "hifi_tts_92" not in fiche.read_text(encoding="utf-8"):
+        sys.exit(f"{VOIX_A_FICHE} : mettre à côté son MODEL_CARD, qui nomme hifi_tts_92 (ADR-0017)")
+
+
+def main(fichier, contenu, *fichiers_de_voix):
     travail = json.loads(pathlib.Path(fichier).read_text(encoding="utf-8"))
     racine = pathlib.Path(contenu)
-    taches = [(str(racine / t["son"]), t["texte"]) for t in travail["fabriquer"]]
+    if any("voix" not in t for t in travail["fabriquer"]):
+        sys.exit("travail d'une version précédente, sans voix : relancer contenus:sons")
+    chemins = {pathlib.Path(f).stem: f for f in fichiers_de_voix}
+    absentes = {t["voix"] for t in travail["fabriquer"]} - chemins.keys()
+    if absentes:
+        sys.exit(f"voix à donner : {', '.join(sorted(absentes))}")
+    exiger_la_voix_libre(chemins)
+    taches = [(str(racine / t["son"]), t["texte"], t["voix"]) for t in travail["fabriquer"]]
     # Un travail coupé se reprend : ce qui est déjà là n'est pas refait.
     taches = [t for t in taches if not pathlib.Path(t[0]).exists()]
     octets = 0
-    with multiprocessing.Pool(initializer=ouvrir, initargs=(modele,)) as groupe:
+    with multiprocessing.Pool(initializer=preparer, initargs=(chemins,)) as groupe:
         for rang, taille in enumerate(groupe.imap_unordered(fabriquer, taches), 1):
             octets += taille
             if rang % 200 == 0:
@@ -97,6 +127,6 @@ def main(fichier, contenu, modele):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 4:
+    if len(sys.argv) < 4:
         sys.exit(__doc__)
     main(*sys.argv[1:])

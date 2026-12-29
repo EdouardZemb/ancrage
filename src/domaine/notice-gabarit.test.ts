@@ -130,6 +130,7 @@ describe('notice', () => {
       fr: [
         'le nombre de questions',
         'le nombre de chapitres',
+        's’il porte sur un palier du programme, ce palier',
         'User-Agent',
         'le code tiré au hasard sur ton appareil, qui ne dit rien de toi',
         // U2-D30 : la marque de l'invitation à installer, qui reste elle aussi.
@@ -156,6 +157,7 @@ describe('notice', () => {
       de: [
         'die Zahl der Fragen',
         'die Zahl der Kapitel',
+        'wenn sie ein Niveau im Lernplan prüft, dieses Niveau',
         'User-Agent',
         'dem zufällig erzeugten Code deines Geräts, der nichts über dich verrät',
         'Ebenfalls bleibt die Markierung, dass dir die Installation der App auf diesem Gerät nicht mehr vorgeschlagen wird: Sie verrät nichts über dich.',
@@ -189,9 +191,9 @@ describe('notice', () => {
     // erreur (ADR-0016), la fiche corrigée remplie avant d'être rendue, le jour libre et la pause
     // (ADR-0018), ce que voit le responsable, la carte écoutée (lot AD4, ADR-0019), la marque de
     // l'invitation à installer, qui reste sur l'appareil (lot U2), le genre d'une question au-dessus de
-    // la définition (ADR-0020), puis la réponse annulée (lot U4, ADR-0021) : la version
-    // est celle de ce dernier changement.
-    expect(NOTICE_VERSION).toBe('2026-12-31');
+    // la définition (ADR-0020), les réglages du programme (ADR-0022), puis la réponse annulée (lot U4,
+    // ADR-0021) : la version est celle de ce dernier changement.
+    expect(NOTICE_VERSION).toBe('2027-01-01');
   });
 
   it('notice_dit_la_reponse_annulee', () => {
@@ -215,17 +217,24 @@ describe('notice', () => {
     });
   });
 
+  it('notice_dit_les_objectifs_coches_et_le_decalage', () => {
+    attendreDansLaNotice({
+      fr: ['les objectifs que tu coches et le décalage de tes dates', 'ils ne servent qu’à toi'],
+      de: ['die Ziele, die du abhakst, und die Verschiebung deiner Daten', 'Sie dienen nur dir'],
+    });
+  });
+
   it('notice_dit_le_jour_libre_et_la_pause', () => {
     attendreDansLaNotice({
       fr: [
         'le jour libre de ta semaine et les dates d’une pause',
         'n’en demande jamais la raison',
-        'Le jour libre et la pause sont facultatifs',
+        'Le jour libre, la pause, les objectifs cochés et le décalage sont facultatifs',
       ],
       de: [
         'dein freier Wochentag und die Daten einer Pause',
         'fragt nie nach dem Grund',
-        'Der freie Tag und die Pause sind freiwillig',
+        'Der freie Tag, die Pause, die abgehakten Ziele und die Verschiebung sind freiwillig',
       ],
     });
   });

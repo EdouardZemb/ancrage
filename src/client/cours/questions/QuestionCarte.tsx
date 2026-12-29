@@ -12,7 +12,6 @@ import { jugerLaCarte, plier } from '../../../domaine/cartes/saisie.js';
 import { motEnCause } from '../../../domaine/cartes/saisie-phrase.js';
 import { aideDeLUnite, type UniteDeCarte } from '../../../domaine/cartes/unites.js';
 import type { ModeDeReponse } from '../../../domaine/journal/evenement.js';
-import { etatDe } from '../../../domaine/progression/etat.js';
 import type { Cran } from '../../../domaine/progression/niveaux.js';
 import { useBlocDeQuestion } from '../bloc-de-question.js';
 import { useTouches } from '../clavier.js';
@@ -27,6 +26,8 @@ import { useCours } from '../contexte-cours.js';
 import { SANS_CORRECTION } from '../sans-correction.js';
 import { formater } from '../textes-cours.js';
 import { AideDeLElement, MarqueDeRebelle } from './AideEtMarque.js';
+import { BoiteDeLaCarte } from './BoiteDeLaCarte.js';
+import { DefinitionACocher } from './DefinitionEnPoints.js';
 import { type GesteDuMecanisme, OuvrirLeMecanisme, QuestionOuMecanisme } from './Mecanisme.js';
 import { montrerLAide } from './montrer-l-aide.js';
 import { Signaler } from './Signaler.js';
@@ -34,7 +35,8 @@ import { Annonce, Repere } from './Verdict.js';
 
 /**
  * L'état d'une carte posée : retournée ou non, le jugement de la saisie, avec ce qui fut tapé, et les
- * points cochés d'une question d'un niveau haut (N3-D11). `mecanisme` : l'explication de la notion est
+ * points cochés d'une question d'un niveau haut (N3-D11) ou d'une définition (N6-D10), dont la présence
+ * dit que les points sont montrés. `mecanisme` : l'explication de la notion est
  * ouverte à la place de la question, ou elle a été lue et la carte est revenue, non jugée (N5-D11).
  */
 export interface EtatDeCarte {
@@ -76,16 +78,33 @@ interface PropsDeQuestionCarte {
  * c'est l'appelant qui remet l'état à neuf.
  */
 export function QuestionCarte(props: PropsDeQuestionCarte) {
+  const { etat } = props;
+  const { definition } = props.unite;
   return (
     <QuestionOuMecanisme unite={props.unite} etat={props.etat} onEtat={props.onEtat}>
-      {(mecanisme) => <CartePosee {...props} mecanisme={mecanisme} />}
+      {(mecanisme) =>
+        definition !== undefined && etat.retournee ? (
+          <DefinitionACocher
+            unite={props.unite}
+            definition={definition}
+            coches={etat.coches ?? []}
+            onCoches={(coches) => props.onEtat({ ...etat, coches })}
+            onReponse={(juste) => props.onReponse(juste, 'retournee')}
+            rebelle={props.rebelle}
+            niveau={props.niveau}
+            mecanisme={mecanisme}
+          />
+        ) : (
+          <CartePosee {...props} mecanisme={mecanisme} />
+        )
+      }
     </QuestionOuMecanisme>
   );
 }
 
 function CartePosee(props: PropsDeQuestionCarte & { mecanisme: GesteDuMecanisme | undefined }) {
   const { mecanisme, unite, saisie, etat, onEtat, onReponse, rebelle, niveau } = props;
-  const { cours, t, etats } = useCours();
+  const { cours, t } = useCours();
   useQuestionPosee();
   const idQuestion = useId();
   const idVerdict = useId();
@@ -93,8 +112,11 @@ function CartePosee(props: PropsDeQuestionCarte & { mecanisme: GesteDuMecanisme 
   const saisieAttendue = unite.sens === 'inverse' && saisie;
   const bloc = useBlocDeQuestion(unite.id, `${etat.retournee}:${etat.verdict !== null}`);
 
+  const enPoints = unite.definition !== undefined;
   const retourner = () => {
-    if (!etat.retournee) onEtat({ ...etat, retournee: true });
+    if (etat.retournee) return;
+    // Des points montrés retiennent la séance dès le retournement, avant une case touchée (N6-D10).
+    onEtat({ ...etat, retournee: true, ...(enPoints ? { coches: [] } : {}) });
   };
   const verifier = (donnee: string) => {
     const jugement = jugerLaCarte(donnee, unite, cours.index);
@@ -111,10 +133,7 @@ function CartePosee(props: PropsDeQuestionCarte & { mecanisme: GesteDuMecanisme 
   };
   useTouches(touches, !saisieAttendue);
 
-  const boite = etatDe(etats, unite.id).boite;
-  const meta = (
-    <span class="meta">{boite > 0 ? formater(t.cartes_boite, { n: boite }) : t.cartes_neuve}</span>
-  );
+  const meta = <BoiteDeLaCarte unite={unite.id} />;
   // La marque est au-dessus de la carte, en bloc : l'`aria-label` d'une carte à retourner cacherait
   // ce qui est dedans à un lecteur d'écran.
   const marque = rebelle === true && <MarqueDeRebelle bloc />;
@@ -261,7 +280,7 @@ function CartePosee(props: PropsDeQuestionCarte & { mecanisme: GesteDuMecanisme 
         </BarreDeReponse>
       )}
       {etat.retournee && <Signaler element={props.signalee ?? unite.carte} />}
-      <p class="kbd">{props.touches ?? t.cartes_touches}</p>
+      <p class="kbd">{props.touches ?? (enPoints ? t.niveau_touches : t.cartes_touches)}</p>
     </>
   );
 }

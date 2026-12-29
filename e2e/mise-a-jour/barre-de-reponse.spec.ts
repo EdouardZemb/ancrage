@@ -22,7 +22,7 @@ import { ouvrirOnglet } from '../aide-cours.js';
 import { test } from '../aide-csp.js';
 import { barreDeReponseAuBas, sansDefilementHorizontal } from '../aide-mise-en-page.js';
 import { DOSSIER_DU_DEPOT, type VersionServie } from './aide-versions.js';
-import { compteNeufSurHeute } from './compte-neuf.js';
+import { compteNeufSurHeute, sansDefinitionEnPoints } from './compte-neuf.js';
 
 type Langue = 'de' | 'fr';
 
@@ -51,7 +51,8 @@ const SURDITE_MS = 400;
 
 /**
  * Copie le cours d'exemple dans `dossier`, la réponse d'une carte du deuxième chapitre remplacée par
- * une réponse longue, et sa langue passée à `langue`. Les deux remplacements doivent avoir lieu.
+ * une réponse longue, et sa langue passée à `langue` : les deux remplacements doivent avoir lieu. Sans
+ * définition en points : une carte tirée au hasard a toujours ses deux boutons.
  */
 function exempleAReponseLongue(dossier: string, langue: Langue): string {
   cpSync(path.join(DOSSIER_DU_DEPOT, 'exemple-contenu'), dossier, { recursive: true });
@@ -63,7 +64,7 @@ function exempleAReponseLongue(dossier: string, langue: Langue): string {
   };
   remplacer('cartes/02-zutaten.yaml', `verso: "${REPONSE_COURTE}"`, `verso: "${REPONSE_LONGUE}"`);
   remplacer('cours.yaml', 'langue: "de"', `langue: "${langue}"`);
-  return dossier;
+  return sansDefinitionEnPoints(dossier);
 }
 
 /** La marge du bas de la page, telle que le navigateur la calcule. */

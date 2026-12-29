@@ -29,11 +29,13 @@ import {
   signaler,
   signalerDoublons,
 } from './analyse-commun.js';
+import { resoudreDefinition } from './analyse-definition.js';
 import { lireDessinCite } from './analyse-dessin.js';
 import { resoudreExplication } from './analyse-explication.js';
 import { resoudreFeuille, resoudreFeuilleAVenir } from './analyse-feuilles.js';
 import { controlerManuels, noterManuels } from './analyse-manuels.js';
 import { controlerNotions } from './analyse-notions.js';
+import { controlerLesPaliers, noterLesPaliers } from './analyse-paliers.js';
 import type { ErreurContenu } from './erreurs.js';
 import { estIdentifiant } from './identifiants.js';
 import type {
@@ -324,6 +326,7 @@ function analyserCours(
   if (!ecrit) return undefined;
   noterIdentifiant(analyse, ecrit.id, fichierCours, 'id');
   noterManuels(analyse, fichierCours, ecrit.manuels);
+  noterLesPaliers(analyse, fichierCours, ecrit.planning);
 
   const references = new Set([fichierCours]);
   const modulesCites = new Set<string>();
@@ -371,6 +374,7 @@ function analyserCours(
     if (!introuvable) controlerNotions(analyse, fichierCours, ecrit, modules);
     controlerChapitresDeMemoire(analyse, fichierCours, ecrit.memoire?.chapitres, modules);
     controlerModulesDuPlanning(analyse, fichierCours, ecrit.planning, identifiantsLus);
+    controlerLesPaliers(analyse, fichierCours, ecrit.planning, modules, introuvable);
     for (const chemin of chemins) {
       if (!references.has(chemin) && cleDuChemin(chemin) === undefined) {
         signaler(
@@ -538,6 +542,18 @@ function resoudreCartes(
               `cartes[${rang}].explication`,
               carte.explication,
               references,
+            ),
+          }),
+      ...(carte.definition === undefined
+        ? {}
+        : {
+            definition: resoudreDefinition(
+              analyse,
+              fichier,
+              `cartes[${rang}].definition`,
+              carte,
+              carte.definition,
+              langueApprise,
             ),
           }),
       ...etatHerite(carte, parent),

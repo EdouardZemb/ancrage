@@ -18,6 +18,7 @@ import { jourAffiche } from '../../src/domaine/seances/semestre.js';
 import {
   compteDeHeute,
   type GenreDeHeute,
+  jugerLaCarteRetournee,
   lePlanEstLisible,
   ouvrirOnglet,
   passerLaHalte,
@@ -118,7 +119,7 @@ async function fauteSurUneCarte(page: Page): Promise<void> {
   // L'aide du clavier est là, cachée sous un doigt (M17-D1).
   await expect(page.locator('.kbd')).toHaveCount(1);
   await expect(page.locator('.kbd')).toBeHidden();
-  await page.getByRole('button', { name: deCours.cartes_pas_su, exact: true }).click();
+  await jugerLaCarteRetournee(page, false);
   await passerLaHalte(page);
 }
 

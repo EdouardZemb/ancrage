@@ -1,5 +1,10 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { absenceDeTest, annulationDeTest } from '../../domaine/evenements.fixture.js';
+import {
+  absenceDeTest,
+  annulationDeTest,
+  cocheDeTest,
+  decalageDeTest,
+} from '../../domaine/evenements.fixture.js';
 import type { Evenement, EvenementDuJournal } from '../../domaine/journal/evenement.js';
 import {
   fermerLesBasesDeTest,
@@ -72,6 +77,21 @@ describe('journal local', () => {
     expect(await evenementsDuCours(base, ALICE, COURS_DE_TEST)).toEqual([reponse]);
     expect(await journalDuCours(base, ALICE, COURS_DE_TEST)).toEqual([recue, reponse, donnee]);
     expect(await fileDuCours(base, ALICE, COURS_DE_TEST)).toEqual([reponse, donnee]);
+  });
+
+  it('une_coche_et_un_decalage_partent_sans_se_lire_avec_les_reponses', async () => {
+    const base = await ouvrirBaseDeTest();
+    const reponse = reponseDeTest(COURS_DE_TEST, 1);
+    const instant = '2026-10-17T09:00:00.000+02:00';
+    const reglages = [
+      cocheDeTest(COURS_DE_TEST, 2, 'zzzz9999', instant),
+      decalageDeTest(COURS_DE_TEST, 3, instant, [{ depuis: '2026-10-17', semaines: 1 }]),
+    ];
+
+    await ajouterEvenements(base, ALICE, [reponse, ...reglages]);
+
+    expect(await evenementsDuCours(base, ALICE, COURS_DE_TEST)).toEqual([reponse]);
+    expect(await fileDuCours(base, ALICE, COURS_DE_TEST)).toEqual([reponse, ...reglages]);
   });
 
   it('une_reponse_annulee_reste_au_journal_et_ne_se_lit_plus_avec_les_reponses', async () => {

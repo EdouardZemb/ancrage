@@ -8,7 +8,17 @@ import { parse } from 'yaml';
 
 const RACINE = fileURLToPath(new URL('..', import.meta.url));
 const SCRIPT = join(RACINE, 'scripts', 'mutation-groupe.mjs');
-const GROUPES = ['domaine', 'ecoute', 'journee', 'progression', 'seances', 'serveur', 'textes'];
+const GROUPES = [
+  'choix',
+  'domaine',
+  'ecoute',
+  'journee',
+  'progression',
+  'seances',
+  'serveur',
+  'textes',
+  'voix',
+];
 
 let dossier: string;
 
@@ -37,6 +47,7 @@ it('chaque_glob_va_dans_un_seul_groupe_dans_l_ordre_de_la_configuration', () => 
     'src/domaine/seances/un.ts',
     'src/domaine/seances/heute.ts',
     'src/domaine/seances/heute-autre.ts',
+    'src/domaine/seances/quiz.ts',
     'src/serveur/purge.ts',
     'src/domaine/journal/*.ts',
     '!src/domaine/journal/*.test.ts',
@@ -49,6 +60,7 @@ it('chaque_glob_va_dans_un_seul_groupe_dans_l_ordre_de_la_configuration', () => 
     'src/domaine/cours/sept.ts',
     'src/domaine/ecoute/*.ts',
     '!src/domaine/ecoute/*.test.ts',
+    'src/domaine/voix/neuf.ts',
     'src/domaine/cours-perdus.ts',
   ]);
   const globs = (groupe: string) => lancer(groupe, '--config', config).stdout.trim();
@@ -57,6 +69,7 @@ it('chaque_glob_va_dans_un_seul_groupe_dans_l_ordre_de_la_configuration', () => 
     'src/domaine/seances/un.ts,src/domaine/seances/heute-autre.ts,src/domaine/feuilles/deux.ts,!src/domaine/seances/trois.ts',
   );
   expect(globs('journee')).toBe('src/domaine/seances/heute.ts');
+  expect(globs('choix')).toBe('src/domaine/seances/quiz.ts');
   expect(globs('domaine')).toBe(
     'src/domaine/acces.ts,src/domaine/journal/*.ts,!src/domaine/journal/*.test.ts,src/domaine/neuf/quatre.ts,src/domaine/cours-perdus.ts',
   );
@@ -65,6 +78,7 @@ it('chaque_glob_va_dans_un_seul_groupe_dans_l_ordre_de_la_configuration', () => 
     'src/domaine/cartes/cinq.ts,src/domaine/contenu/six.ts,src/domaine/cours/sept.ts',
   );
   expect(globs('ecoute')).toBe('src/domaine/ecoute/*.ts,!src/domaine/ecoute/*.test.ts');
+  expect(globs('voix')).toBe('src/domaine/voix/neuf.ts');
   expect(globs('serveur')).toBe('src/serveur/purge.ts');
 });
 

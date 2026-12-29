@@ -88,6 +88,8 @@ export interface Examen {
   /** La durée accordée, en minutes, au moins `minutesMinimum` ; sans effet si `chrono` est faux. */
   minutes: number;
   chrono: boolean;
+  /** Le palier que l'examen juge (M26-D13) ; absent d'un examen libre. */
+  palier?: string;
 }
 
 /**
@@ -435,51 +437,51 @@ export function avecContextes(questions: readonly QuestionExamen[]): QuestionExa
   );
 }
 
-/**
- * `buildExam` (H:1932-1972) : `choix.taille` questions sans doublon, tirées dans les chapitres
- * choisis. Le tirage lit deux nombres (H:1940-1943) :
- * - avec les modules, un premier nombre choisit une question de module : sous `tirage.schema` un
- *   schéma, sous `tirage.texte` un jeton, sous `tirage.exercice` un exercice, sous `tirage.feuille`
- *   un élément de feuille (F1-D6 ; absent, il vaut `tirage.exercice`, et aucune feuille n'est
- *   tirée). Un module que le cours n'a pas, ou sans matière, laisse tomber sur le second tirage ;
- * - le second choisit les mots (sous `tirage.mot`, et seulement si un chapitre choisi est dans
- *   `morphologie.chapitres`), sinon une carte : dans le sens direct sous `tirage.direct`, dans le
- *   sens inverse au-delà, et à taper à partir de `tirage.aTaper`.
- *
- * Une carte n'est posée qu'une fois, dans un sens ou dans l'autre. Quand le cours n'a plus de
- * question à poser, l'examen est plus court que `choix.taille` ; sa durée suit les questions posées.
- *
- * @throws RangeError si le cours n'a pas de module `examen`.
- */
-export function composerExamen(
-  cours: CoursPrepare,
-  etats: ReadonlyMap<string, EtatUnite>,
-  choix: ChoixExamen,
-  hasard: Hasard,
-): Examen {
-  const reglages = cours.examen;
-  if (reglages === undefined) throw new RangeError("Le cours n'a pas de module examen.");
-  const { tirage } = reglages;
+/** D'où se tirent des questions, et combien. */
+export interface TirageDeQuestions {
+  /** Les schémas, les textes, les exercices et les fiches viennent de ce cours. */
+  cours: CoursPrepare;
+  /** Les cartes viennent de ces chapitres. */
+  chapitres: readonly string[];
+  /** Les mots à décomposer qui peuvent être posés. */
+  mots: readonly Mot[];
+  avecModules: boolean;
+  /** Le tirage s'arrête quand l'examen a ce nombre de questions, celles d'avant comprises. */
+  taille: number;
+  /** Les cartes où se cherchent les mauvaises réponses ; sans elles, celles des chapitres. */
+  propositions?: readonly UniteDeCarte[];
+  /** Sans carte à poser, le tirage continue sur les modules (M26-D13) au lieu de s'arrêter. */
+  sansCarte?: boolean;
+}
 
-  const chapitres = cours.chapitres.filter((c) => choix.chapitres.includes(c.id)).map((c) => c.id);
-  const pool = cours.unites.filter((unite) => chapitres.includes(unite.module));
+/**
+ * Ajoute des questions à `questions`, sans doublon avec celles qui y sont, jusqu'à `source.taille`,
+ * ou jusqu'à ce que la matière manque. `vues` tient les clés des questions posées.
+ */
+export function tirerDesQuestions(
+  source: TirageDeQuestions,
+  tirage: TirageExamen,
+  etats: ReadonlyMap<string, EtatUnite>,
+  vues: Set<string>,
+  questions: QuestionExamen[],
+  hasard: Hasard,
+): void {
+  const { cours, mots } = source;
+  const pool = cours.unites.filter((unite) => source.chapitres.includes(unite.module));
+  const propositions = source.propositions ?? pool;
   const directes = pool.filter((unite) => unite.sens === 'direct');
   const inverses = pool.filter((unite) => unite.sens === 'inverse');
-  const { morphologie } = cours;
-  const mots = morphologie?.chapitres.some((id) => chapitres.includes(id)) ? morphologie.mots : [];
   const fiches = elementsTirables(cours.feuilles, GENRES_TIRABLES);
 
-  const vues = new Set<string>();
-  const questions: QuestionExamen[] = [];
   const poser = (tiree: QuestionTiree): void => {
     if (vues.has(tiree.cle)) return;
     vues.add(tiree.cle);
     questions.push(tiree.question);
   };
 
-  for (let essai = 0; questions.length < choix.taille && essai < ESSAIS_MAX; essai++) {
+  for (let essai = 0; questions.length < source.taille && essai < ESSAIS_MAX; essai++) {
     const r = hasard();
-    if (choix.avecModules) {
+    if (source.avecModules) {
       const r2 = hasard();
       const deModule =
         r2 < tirage.schema
@@ -506,9 +508,12 @@ export function composerExamen(
       }
       continue;
     }
-    const source = r < tirage.direct || inverses.length === 0 ? directes : inverses;
-    if (source.length === 0) break;
-    const unite = source[entier(source.length, hasard)];
+    const cartes = r < tirage.direct || inverses.length === 0 ? directes : inverses;
+    if (cartes.length === 0) {
+      if (source.sansCarte) continue;
+      break;
+    }
+    const unite = cartes[entier(cartes.length, hasard)];
     const cle = `carte:${unite.carte}`;
     if (vues.has(cle)) continue;
     const aTaper = unite.sens === 'inverse' && r >= tirage.aTaper;
@@ -518,16 +523,58 @@ export function composerExamen(
         genre: 'carte',
         chapitre: unite.module,
         unite,
-        ...(aTaper ? {} : { options: optionsQcm(unite, pool, cours.index, hasard) }),
+        ...(aTaper ? {} : { options: optionsQcm(unite, propositions, cours.index, hasard) }),
       },
     });
   }
+}
 
-  const minutes = Math.max(
+/** Les réglages de l'examen du cours. @throws RangeError si le cours n'a pas de module `examen`. */
+export function reglagesDeLExamen(cours: CoursPrepare): ModuleServiDe<'examen'> {
+  if (cours.examen === undefined) throw new RangeError("Le cours n'a pas de module examen.");
+  return cours.examen;
+}
+
+/** La durée accordée à `questions` questions, en minutes. */
+export function dureeDeLExamen(reglages: ModuleServiDe<'examen'>, questions: number): number {
+  return Math.max(
     reglages.minutesMinimum,
-    Math.round((questions.length * reglages.secondesParQuestion) / 60),
+    Math.round((questions * reglages.secondesParQuestion) / 60),
   );
-  return { questions: avecContextes(questions), chapitres, minutes, chrono: choix.chrono };
+}
+
+/**
+ * `buildExam` (H:1932-1972) : `choix.taille` questions sans doublon, tirées dans les chapitres
+ * choisis. Le tirage lit deux nombres (H:1940-1943) :
+ * - avec les modules, un premier nombre choisit une question de module : sous `tirage.schema` un
+ *   schéma, sous `tirage.texte` un jeton, sous `tirage.exercice` un exercice, sous `tirage.feuille`
+ *   un élément de feuille (F1-D6 ; absent, il vaut `tirage.exercice`, et aucune feuille n'est
+ *   tirée). Un module que le cours n'a pas, ou sans matière, laisse tomber sur le second tirage ;
+ * - le second choisit les mots (sous `tirage.mot`, et seulement si un chapitre choisi est dans
+ *   `morphologie.chapitres`), sinon une carte : dans le sens direct sous `tirage.direct`, dans le
+ *   sens inverse au-delà, et à taper à partir de `tirage.aTaper`.
+ *
+ * Une carte n'est posée qu'une fois, dans un sens ou dans l'autre. Quand le cours n'a plus de
+ * question à poser, l'examen est plus court que `choix.taille` ; sa durée suit les questions posées.
+ *
+ * @throws RangeError si le cours n'a pas de module `examen`.
+ */
+export function composerExamen(
+  cours: CoursPrepare,
+  etats: ReadonlyMap<string, EtatUnite>,
+  choix: ChoixExamen,
+  hasard: Hasard,
+): Examen {
+  const reglages = reglagesDeLExamen(cours);
+  const chapitres = cours.chapitres.filter((c) => choix.chapitres.includes(c.id)).map((c) => c.id);
+  const { morphologie } = cours;
+  const mots = morphologie?.chapitres.some((id) => chapitres.includes(id)) ? morphologie.mots : [];
+  const { avecModules, taille, chrono } = choix;
+  const questions: QuestionExamen[] = [];
+  const source = { cours, chapitres, mots, avecModules, taille };
+  tirerDesQuestions(source, reglages.tirage, etats, new Set(), questions, hasard);
+  const minutes = dureeDeLExamen(reglages, questions.length);
+  return { questions: avecContextes(questions), chapitres, minutes, chrono };
 }
 
 /**

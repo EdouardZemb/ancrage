@@ -12,7 +12,7 @@ import { ouvrirOnglet } from '../aide-cours.js';
 import { test } from '../aide-csp.js';
 import { sansDefilementHorizontal } from '../aide-mise-en-page.js';
 import type { VersionServie } from './aide-versions.js';
-import { compteNeufSurHeute } from './compte-neuf.js';
+import { compteNeufSurHeute, exempleRetouche, sansDefinitionEnPoints } from './compte-neuf.js';
 
 // Les écrans en allemand, comme sur le téléphone de l'apprenante.
 test.use({ locale: 'de-DE' });
@@ -27,7 +27,10 @@ test.afterEach(async () => {
 });
 
 test('une_erreur_signalee_hors_ligne_arrive_a_l_administration', async ({ page, context }) => {
-  serveur = await compteNeufSurHeute(page, test.info().outputPath('ancrage.sqlite'));
+  serveur = await compteNeufSurHeute(page, test.info().outputPath('ancrage.sqlite'), {
+    // La carte tirée au hasard garde ses deux boutons.
+    exemple: sansDefinitionEnPoints(exempleRetouche(test.info().outputPath('exemple'), [])),
+  });
   const signaler = page.getByRole('button', { name: de.signaler, exact: true });
   const retourner = page.getByRole('button', { name: de.cartes_retourner });
 

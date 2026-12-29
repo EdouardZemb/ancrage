@@ -53,6 +53,12 @@ it('une_carte_ne_passe_que_dans_un_sens_le_plus_presse', () => {
     [autreSens.id, vue('2026-10-12')],
   ]);
   expect(ids(cartesAEcouter(posables(), etats, hasardDeterministe(1)))).toEqual([autreSens.id]);
+  // Hors d'un cours de langue, aucun sens n'a la préférence : l'échéance seule décide.
+  const alEnvers = new Map([
+    [a.id, vue('2026-10-12')],
+    [autreSens.id, vue('2026-10-20')],
+  ]);
+  expect(ids(cartesAEcouter(posables(), alEnvers, hasardDeterministe(1)))).toEqual([a.id]);
 });
 
 it('a_echeance_egale_le_hasard_departage', () => {
@@ -61,4 +67,25 @@ it('a_echeance_egale_le_hasard_departage', () => {
     ids(cartesAEcouter(posables(), etats, hasardDeterministe(graine))).join(),
   );
   expect(new Set(ordres).size).toBeGreaterThan(1);
+});
+
+it('dans_un_cours_de_langue_on_dit_la_langue_apprise', () => {
+  const langue = posablesDuCours(preparerCours({ ...coursServiDeTest(), langueApprise: 'de' }));
+  const unites = langue.flatMap((p) => (p.genre === 'carte' ? [p] : []));
+  const inverse = unites.find((p) => p.unite.sens === 'inverse');
+  const direct = unites.find((p) => p.unite.carte === inverse?.unite.carte && p !== inverse);
+  const autre = unites.find((p) => p.unite.carte !== inverse?.unite.carte);
+  if (!inverse || !direct || !autre) throw new Error('le cours de test a deux cartes');
+  const ecoutees = (etats: [string, EtatUnite][]) =>
+    ids(cartesAEcouter(langue, new Map(etats), hasardDeterministe(1)));
+
+  // Le sens direct est le plus pressé : l'inverse passe quand même, à sa propre échéance.
+  const direct10 = [direct.id, vue('2026-10-10')] as [string, EtatUnite];
+  const autre15 = [autre.id, vue('2026-10-15')] as [string, EtatUnite];
+  expect(ecoutees([direct10, autre15, [inverse.id, vue('2026-10-20')]])).toEqual([
+    autre.id,
+    inverse.id,
+  ]);
+  // Tant que l'inverse n'a pas été vu, le sens direct s'écoute.
+  expect(ecoutees([direct10, autre15])).toEqual([direct.id, autre.id]);
 });

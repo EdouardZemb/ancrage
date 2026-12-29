@@ -7,8 +7,13 @@
  * jugée va au journal à son geste, au mode `ecoutee` (ADR-0019), et compte comme une carte retournée ;
  * une carte passée sans appui n'y écrit rien. La page, elle seule, reprend le dernier verdict, jusque sur
  * l'écran de fin, qui rouvre alors l'écoute en pause (U4-D11).
+ *
+ * À voix haute (lot E2), la séance ne prend que les cartes à réponse courte et laisse le temps de la dire :
+ * le téléphone l'écoute, la juge et le dit d'un bip (`tour-de-parole.ts`). Les boutons font toujours la même chose, et corrigent.
+ * Un verdict dit à voix haute se reprend comme un autre, une fois rangé ; l'écoute rouverte n'a plus le micro.
  */
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { lireLangueApprise } from '../../../domaine/cartes/phrases.js';
 import {
   appuyer,
   type Bouton,
@@ -20,13 +25,22 @@ import {
 import { cartesAEcouter, DUREES } from '../../../domaine/ecoute/seance.js';
 import { MODE_ECOUTEE } from '../../../domaine/journal/evenement.js';
 import type { Posable } from '../../../domaine/seances/heute.js';
+import { cartesADire, reponsesADire } from '../../../domaine/voix/dicible.js';
 import { declarerSeance } from '../../seance.js';
+import { MicroRefuse, type Oreille, ouvrirLOreille } from '../../voix/oreille.js';
+import {
+  type BilanDeLaVoix,
+  commencerLesTours,
+  type Moment,
+  type TourDeParole,
+} from '../../voix/tour-de-parole.js';
 import { LigneDesCompteurs, useAnnulation } from '../annulation.js';
 import { assourdirLeCours, BarreDeReponse, Enonce, useQuestionPosee } from '../composants-cours.js';
 import { useCours } from '../contexte-cours.js';
 import { LigneDElement } from '../questions/LigneDElement.js';
 import { formater } from '../textes-cours.js';
-import { bip, NOTES_A_REVOIR, NOTES_SU } from './bip.js';
+import { bip, NOTES_A_REVOIR, NOTES_DOUTE, NOTES_PARLE, NOTES_SU } from './bip.js';
+import { ChoixDeLaVoix } from './ChoixDeLaVoix.js';
 import { chargerLaSeance, type SeanceAEcouter } from './charger.js';
 
 /** Le dernier verdict, qui peut encore s'annuler : sa carte, et la promesse de son rangement. */
@@ -39,16 +53,21 @@ interface DernierVerdict {
 interface Bilan {
   ecoute: Ecoute;
   dernier: DernierVerdict | undefined;
+  /** Ce que la voix a donné, dans une séance à voix haute. */
+  voix: BilanDeLaVoix | undefined;
 }
 
-/** L'écoute rouverte par l'écran de fin, et l'endroit du son, en secondes. */
-type Reprise = ReturnType<typeof retirerLeVerdict>;
+/** L'écoute rouverte par l'écran de fin : l'endroit du son, en secondes, et ce que la voix avait donné. */
+type Reprise = ReturnType<typeof retirerLeVerdict> & Pick<Bilan, 'voix'>;
 
 type Etat =
-  | { etape: 'choix'; souci?: 'reseau' | 'aucune' }
+  | { etape: 'choix'; souci?: Souci }
   | { etape: 'chargement'; part: number }
-  | { etape: 'lecture'; seance: SeanceAEcouter; reprise?: Reprise }
+  | { etape: 'lecture'; seance: SeanceAEcouter; oreille?: Oreille | undefined; reprise?: Reprise }
   | { etape: 'fin'; seance: SeanceAEcouter; bilan: Bilan };
+
+/** Pourquoi la séance ne commence pas : le texte qui le dit. */
+type Souci = 'ecoute_fehler' | 'ecoute_keine' | 'voix_mikrofon' | 'voix_start' | 'voix_keine';
 
 export function EcouteDeHeute(props: {
   /** Les éléments que « Heute » peut poser aujourd'hui. */
@@ -57,6 +76,7 @@ export function EcouteDeHeute(props: {
 }) {
   const { cours, t, etats, hasard, lireSon, enregistrer, finDeSeance } = useCours();
   const [etat, setEtat] = useState<Etat>({ etape: 'choix' });
+  const [aVoix, setAVoix] = useState(false);
   const monte = useRef(true);
   useEffect(
     () => () => {
@@ -68,18 +88,38 @@ export function EcouteDeHeute(props: {
   const charger = async (minutes: number) => {
     setEtat({ etape: 'chargement', part: 0 });
     let suivant: Etat;
+    let oreille: Oreille | undefined;
+    try {
+      // Le micro d'abord : la permission se demande au geste, et un refus arrête tout.
+      oreille = aVoix ? await ouvrirLOreille() : undefined;
+    } catch (erreur) {
+      const souci = erreur instanceof MicroRefuse ? 'voix_mikrofon' : 'voix_start';
+      if (monte.current) setEtat({ etape: 'choix', souci });
+      return;
+    }
+    // Triées avant d'être choisies : une carte vue dans ses deux sens se pose dans celui qui se dit.
+    const posables = aVoix
+      ? props.posables.filter(
+          (p) => p.genre === 'carte' && reponsesADire(p.unite, cours.cours.langue).length > 0,
+        )
+      : props.posables;
     try {
       const seance = await chargerLaSeance(
-        cartesAEcouter(props.posables, etats, hasard),
+        cartesAEcouter(posables, etats, hasard),
         minutes,
         lireSon,
         (part) => monte.current && setEtat({ etape: 'chargement', part }),
+        oreille && cartesADire({ ...cours, cours: cours.cours }),
       );
       suivant =
-        seance === undefined ? { etape: 'choix', souci: 'aucune' } : { etape: 'lecture', seance };
+        seance === undefined
+          ? { etape: 'choix', souci: aVoix ? 'voix_keine' : 'ecoute_keine' }
+          : { etape: 'lecture', seance, oreille };
     } catch {
-      suivant = { etape: 'choix', souci: 'reseau' };
+      suivant = { etape: 'choix', souci: 'ecoute_fehler' };
     }
+    // La lecture rend le micro à sa fin ; sans elle, il se rend ici.
+    if (!monte.current || suivant.etape !== 'lecture') oreille?.fermer();
     if (monte.current) setEtat(suivant);
   };
 
@@ -88,7 +128,10 @@ export function EcouteDeHeute(props: {
     ({ rang }) => {
       if (etat.etape !== 'fin') return;
       const { seance, bilan } = etat;
-      const reprise = retirerLeVerdict(seance.reperes, rang, bilan.ecoute);
+      const reprise = {
+        ...retirerLeVerdict(seance.reperes, rang, bilan.ecoute),
+        voix: bilan.voix,
+      };
       setEtat({ etape: 'lecture', seance, reprise });
     },
   );
@@ -107,9 +150,10 @@ export function EcouteDeHeute(props: {
           <p>{t.ecoute_erklaerung}</p>
           {etat.souci !== undefined && (
             <p class="erreur" role="alert">
-              {etat.souci === 'reseau' ? t.ecoute_fehler : t.ecoute_keine}
+              {t[etat.souci]}
             </p>
           )}
+          <ChoixDeLaVoix voulue={aVoix} vouloir={setAVoix} />
           <p>{t.ecoute_wie_lange}</p>
           <div class="controls">
             {DUREES.map((minutes) => (
@@ -124,6 +168,14 @@ export function EcouteDeHeute(props: {
             ))}
           </div>
           <div class="controls">{retour}</div>
+          {lireLangueApprise(cours.cours.langueApprise) !== undefined && (
+            <p class="muted">
+              {t.ecoute_voix}{' '}
+              <a href="https://creativecommons.org/licenses/by/4.0/" rel="license noreferrer">
+                CC BY 4.0
+              </a>
+            </p>
+          )}
         </section>
       );
     case 'chargement':
@@ -135,10 +187,11 @@ export function EcouteDeHeute(props: {
         </section>
       );
     case 'lecture': {
-      const { seance, reprise } = etat;
+      const { seance, oreille, reprise } = etat;
       return (
         <Lecture
           seance={seance}
+          oreille={oreille}
           reprise={reprise}
           titre={cours.cours.titre}
           juger={(rang, juste) => enregistrer(seance.cartes[rang].id, juste, MODE_ECOUTEE)}
@@ -167,6 +220,9 @@ export function EcouteDeHeute(props: {
                     revoir: aRevoir.length,
                   })}
             </p>
+            {bilan.voix !== undefined && (
+              <p class="muted">{phraseDuBilan(t.voix_bilan, bilan.voix)}</p>
+            )}
             {annuler.bouton}
             <div class="controls">
               <button type="button" class="primary" onClick={props.fermer}>
@@ -190,20 +246,46 @@ export function EcouteDeHeute(props: {
   }
 }
 
+/** Ce que l'essai doit apprendre (E2-D12) : combien de réponses jugées, et en combien de temps. */
+function phraseDuBilan(modele: string, { entendus, durees }: BilanDeLaVoix): string {
+  const moyenne = durees.reduce((a, b) => a + b, 0) / Math.max(1, durees.length);
+  return formater(modele, {
+    juges: entendus.juste + entendus.autre,
+    doute: entendus.doute,
+    silence: entendus.silence,
+    s: (moyenne / 1000).toFixed(1),
+  });
+}
+
+/** Le temps le plus long qu'un bip peut prendre : un navigateur qui le refuse n'annonce pas sa fin. */
+const BIP_AU_PLUS_MS = 800;
+
+/** Joue un bip jusqu'au bout. Un bip refusé par le navigateur ne retient rien. */
+function jouer(signal: HTMLAudioElement | undefined): Promise<void> {
+  return new Promise((resoudre) => {
+    setTimeout(resoudre, BIP_AU_PLUS_MS);
+    signal?.addEventListener('ended', () => resoudre(), { once: true });
+    signal?.play()?.catch(() => resoudre());
+  });
+}
+
 /** L'écoute elle-même. La quitter, par la fin, un bouton ou un autre onglet, arrête le son. */
 function Lecture(props: {
   seance: SeanceAEcouter;
+  /** Le micro et le juge d'une séance à voix haute ; la lecture les rend à sa fin. */
+  oreille: Oreille | undefined;
   /** L'écoute rouverte par une annulation : en pause, à la réponse de la carte. */
   reprise: Reprise | undefined;
   titre: string;
   juger(rang: number, juste: boolean): Promise<boolean>;
   finir(bilan: Bilan): void;
 }) {
-  const { cartes, reperes, son } = props.seance;
+  const { cartes, reperes, son, aDire } = props.seance;
+  const { oreille } = props;
   const { t } = useCours();
   useQuestionPosee();
   const audio = useRef<HTMLAudioElement>(null);
-  const bips = useRef<{ su: HTMLAudioElement; aRevoir: HTMLAudioElement } | null>(null);
+  const bips = useRef<Record<'su' | 'aRevoir' | 'parle' | 'doute', HTMLAudioElement> | null>(null);
   // Les gestes de l'écran verrouillé lisent toujours le dernier état : il n'est pas dans le rendu.
   const ecoute = useRef<Ecoute>(props.reprise?.ecoute ?? ECOUTE_NEUVE);
   const rangement = useRef<Promise<boolean>>(Promise.resolve(true));
@@ -216,10 +298,17 @@ function Lecture(props: {
   const finRetenue = useRef(false);
   const [offre, setOffre] = useState<DernierVerdict>();
   const [endroit, setEndroit] = useState(() => ouEnEst(reperes, props.reprise?.vers ?? 0));
+  const [moment, setMoment] = useState<Moment>('question');
+  const tours = useRef<TourDeParole | undefined>(undefined);
+  const voix = useRef(props.reprise?.voix);
 
   useEffect(() => {
-    const adresses = [son, bip(NOTES_SU), bip(NOTES_A_REVOIR)].map((b) => URL.createObjectURL(b));
-    bips.current = { su: new Audio(adresses[1]), aRevoir: new Audio(adresses[2]) };
+    const adresses = [
+      son,
+      ...[NOTES_SU, NOTES_A_REVOIR, NOTES_PARLE, NOTES_DOUTE].map((notes) => bip(notes)),
+    ].map((b) => URL.createObjectURL(b));
+    const [su, aRevoir, parle, doute] = adresses.slice(1).map((adresse) => new Audio(adresse));
+    bips.current = { su, aRevoir, parle, doute };
     setUrl(adresses[0]);
     return () => {
       for (const adresse of adresses) URL.revokeObjectURL(adresse);
@@ -239,7 +328,51 @@ function Lecture(props: {
     [],
   );
 
+  const offrir = (verdict: DernierVerdict | undefined) => {
+    dernier.current = verdict;
+    setOffre(verdict);
+  };
+
+  const ranger = (rang: number, juste: boolean) => {
+    const rangee = props.juger(rang, juste);
+    rangement.current = rangee;
+    offrir({ rang, rangee });
+  };
+
+  useEffect(() => {
+    if (oreille === undefined) return undefined;
+    const position = () => audio.current?.currentTime ?? 0;
+    tours.current = commencerLesTours({
+      reperes,
+      aDire,
+      oreille,
+      position,
+      donnerLaParole: () => jouer(bips.current?.parle),
+      allerA: (ou) => {
+        if (audio.current !== null) audio.current.currentTime = ou;
+      },
+      montrer: (vu) => {
+        setMoment(vu);
+        // La dernière réponse est désormais celle-ci : un bouton la corrige, et elle s'annule une fois rangée.
+        const neuve = !ecoute.current.verdicts.has(ouEnEst(reperes, position()).rang);
+        if ((vu === 'juste' || vu === 'autre') && neuve) offrir(undefined);
+        const signal = { juste: 'su', autre: 'aRevoir', doute: 'doute', silence: 'doute' } as const;
+        if (vu in signal) void jouer(bips.current?.[signal[vu as keyof typeof signal]]);
+      },
+      ranger: (rang, juste) => {
+        const { verdicts, touchee } = ecoute.current;
+        // Une carte ne se juge qu'une fois par séance, même réentendue en reculant le son.
+        if (verdicts.has(rang)) return;
+        ecoute.current = { verdicts: new Map(verdicts).set(rang, juste), touchee };
+        ranger(rang, juste);
+      },
+    });
+    return () => oreille.fermer();
+  }, [oreille]);
+
   const suivre = (position: number) => {
+    const ou = tours.current?.avancer(position);
+    if (ou !== undefined && audio.current !== null) audio.current.currentTime = ou;
     const ici = ouEnEst(reperes, position);
     setEndroit((avant) => (avant.rang === ici.rang && avant.reponse === ici.reponse ? avant : ici));
   };
@@ -247,11 +380,17 @@ function Lecture(props: {
   // La synchronisation part une fois la dernière réponse rangée.
   const finir = () => {
     audio.current?.pause();
+    if (tours.current !== undefined && !annuler.enCours()) {
+      voix.current = tours.current.finir();
+      tours.current = undefined;
+      oreille?.fermer();
+    }
     // Une annulation se range, ou se demande avant que le verdict le soit : elle passe d'abord. Rangée,
     // elle ramène à la réponse ; refusée, l'écoute finit.
     void rangement.current.then(() => {
       finRetenue.current = annuler.enCours();
-      if (!finRetenue.current) props.finir({ ecoute: ecoute.current, dernier: dernier.current });
+      if (finRetenue.current) return;
+      props.finir({ ecoute: ecoute.current, dernier: dernier.current, voix: voix.current });
     });
   };
 
@@ -266,9 +405,8 @@ function Lecture(props: {
     ({ rang }) => {
       const { ecoute: sansVerdict, vers } = retirerLeVerdict(reperes, rang, ecoute.current);
       ecoute.current = sansVerdict;
-      dernier.current = undefined;
       finRetenue.current = false;
-      setOffre(undefined);
+      offrir(undefined);
       allerA(vers);
     },
     () => {
@@ -283,10 +421,8 @@ function Lecture(props: {
     ecoute.current = geste.ecoute;
     if (geste.jugee !== undefined) {
       const { rang, juste } = geste.jugee;
-      const rangee = props.juger(rang, juste);
-      rangement.current = rangee;
-      dernier.current = { rang, rangee };
-      setOffre(dernier.current);
+      tours.current?.corriger(rang);
+      ranger(rang, juste);
       const signal = juste ? bips.current?.su : bips.current?.aRevoir;
       // Un bip refusé par le navigateur ne change rien au geste.
       signal?.play()?.catch(() => undefined);
@@ -323,6 +459,11 @@ function Lecture(props: {
       <div class="card">
         <Enonce unite={unite} avecChapitre />
         {endroit.reponse && <span class="back">{unite.reponse}</span>}
+        {moment !== 'question' && (
+          <p class="muted" role="status">
+            {t[`voix_${moment}`]}
+          </p>
+        )}
       </div>
       {/* Les deux boutons sont toujours là : la barre dit quand ils changent de nom (U2-D15). */}
       <BarreDeReponse contenu={endroit.reponse ? 'jugement' : 'ecoute'}>
@@ -361,7 +502,7 @@ function Lecture(props: {
         onSeeked={(e) => suivre(e.currentTarget.currentTime)}
       />
       <p role="status">{t.ecoute_offline}</p>
-      <p class="muted">{t.ecoute_tasten}</p>
+      <p class="muted">{oreille === undefined ? t.ecoute_tasten : t.voix_tasten}</p>
     </section>
   );
 }

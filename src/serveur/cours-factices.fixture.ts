@@ -92,8 +92,8 @@ const RELUS: readonly { chemin: string; avant: string; apres: string }[] = [
 ];
 /**
  * Des questions de niveau, une aide, un terme confondu et des distracteurs sur la première carte du second module de cartes :
- * les clés `aide`, `confonduAvec`, `distracteurs`, `emploie`, `questions` et `explication` d'une carte
- * sont servies (M6, F2, N2, N3, N5). Ce
+ * les clés `aide`, `confonduAvec`, `distracteurs`, `emploie`, `questions`, `explication` et
+ * `definition` d'une carte sont servies (M6, F2, N2, N3, N5, N6). Ce
  * n'est pas une relecture : `RELUS` ne fait passer un élément qu'à `vérifié`.
  */
 const AIDE_DE_CARTE = {
@@ -108,7 +108,11 @@ const AIDE_DE_CARTE = {
     '      idee: [{ texte: "Kurz gesagt." }]\n' +
     '      formule: [{ titre: "Das Bild", texte: "Rechne.", formule: "a = 2", symboles: [{ signe: "a", nom: "Anzahl" }], calcul: ["a = 2"], tableau: { colonnes: ["x", "y"], lignes: [["1", "2"]] }, dessin: "vorsilbe.svg" }]\n' +
     '      theorie: [{ texte: "Darum." }]\n' +
-    '      retenir: ["rzbyrqna"]\n',
+    '      retenir: ["rzbyrqna"]\n' +
+    '    definition:\n' +
+    '      indispensables: ["Punkt eins", "Punkt zwei"]\n' +
+    '      en_plus: ["Punkt drei"]\n' +
+    '      a_ne_pas_dire: [{ texte: "Punkt vier", pourquoi: "Darum nicht." }]\n',
 };
 /** Un planning inventé : une étape de cours, puis une de révision (le premier module de cartes). */
 const PLANNING = `planning:

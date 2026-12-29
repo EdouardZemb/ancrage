@@ -320,6 +320,68 @@ function formesSansBlancs(texte: string): string[] {
     : [forme];
 }
 
+/** Ce que la recherche lit d'un fichier : une chaîne, ou de quoi l'observer dans un test. */
+export type Foin = Pick<string, 'length' | 'charCodeAt' | 'startsWith' | 'includes'>;
+
+/** Le nombre de caractères du début d'un texte dont l'empreinte est cherchée. */
+const LONGUEUR_EMPREINTE = 8;
+const BASE = 0x01000193;
+/** `BASE` à la puissance `LONGUEUR_EMPREINTE` : le poids du caractère qui sort de la fenêtre. */
+const POIDS_SORTANT = Array.from({ length: LONGUEUR_EMPREINTE }).reduce<number>(
+  (poids) => Math.imul(poids, BASE),
+  1,
+);
+/** Les cases de la table qui écarte presque toute position sans consulter les textes. */
+const BITS_DE_TABLE = 22;
+
+function empreinteDuDebut(texte: string): number {
+  let empreinte = 0;
+  for (let i = 0; i < LONGUEUR_EMPREINTE; i += 1) {
+    empreinte = (Math.imul(empreinte, BASE) + texte.charCodeAt(i)) | 0;
+  }
+  return empreinte;
+}
+
+/**
+ * Les rangs des `aiguilles` que contient `foin`, exactement ceux que rendrait `foin.includes` pour
+ * chacune, en une seule lecture : l'empreinte des huit derniers caractères avance d'un caractère à la
+ * fois, et un texte n'est comparé en entier que là où l'empreinte de son début est lue (Rabin-Karp).
+ * Le modèle de la voix pèse des dizaines de mégaoctets : une recherche par texte y prenait un quart
+ * d'heure. Un texte plus court que l'empreinte se cherche seul ; il n'y en a presque aucun.
+ */
+export function trouverTextes(foin: Foin, aiguilles: readonly string[]): Set<number> {
+  const trouves = new Set<number>();
+  const parEmpreinte = new Map<number, number[]>();
+  const table = new Uint8Array(1 << BITS_DE_TABLE);
+  const caseDe = (empreinte: number): number => empreinte >>> (32 - BITS_DE_TABLE);
+  aiguilles.forEach((aiguille, rang) => {
+    if (aiguille.length < LONGUEUR_EMPREINTE) {
+      if (foin.includes(aiguille)) trouves.add(rang);
+      return;
+    }
+    const empreinte = empreinteDuDebut(aiguille);
+    table[caseDe(empreinte)] = 1;
+    const rangs = parEmpreinte.get(empreinte);
+    if (rangs) rangs.push(rang);
+    else parEmpreinte.set(empreinte, [rang]);
+  });
+
+  let empreinte = 0;
+  for (let i = 0; i < foin.length; i += 1) {
+    empreinte = (Math.imul(empreinte, BASE) + foin.charCodeAt(i)) | 0;
+    const debut = i - LONGUEUR_EMPREINTE + 1;
+    if (debut < 0) continue;
+    if (debut > 0) {
+      empreinte = (empreinte - Math.imul(foin.charCodeAt(debut - 1), POIDS_SORTANT)) | 0;
+    }
+    if (table[caseDe(empreinte)] === 0) continue;
+    for (const rang of parEmpreinte.get(empreinte) ?? []) {
+      if (foin.startsWith(aiguilles[rang] as string, debut)) trouves.add(rang);
+    }
+  }
+  return trouves;
+}
+
 /**
  * Cherche chaque texte dans chaque fichier de `dossier`, trois fois : dans les octets bruts, dans
  * le fichier lu comme du texte JavaScript dont on a résolu les échappements (`desechapperJs`), puis
@@ -354,11 +416,12 @@ export function chercherTextesDansClient(
     ];
   }
 
-  const recherches = textes.map((texte) => ({
-    texte,
-    octets: Buffer.from(texte, 'utf8'),
-    formes: formesSansBlancs(texte),
-  }));
+  // En latin1, un caractère vaut un octet : une suite d'octets se cherche comme une chaîne.
+  const enOctets = textes.map((texte) => Buffer.from(texte, 'utf8').toString('latin1'));
+  const formes = textes.flatMap((texte, rang) =>
+    formesSansBlancs(texte).map((forme) => ({ forme, rang })),
+  );
+  const formesCherchees = formes.map(({ forme }) => forme);
 
   const erreurs: ErreurContenu[] = [];
   let fichiers: string[];
@@ -374,20 +437,19 @@ export function chercherTextesDansClient(
     // Un fichier binaire est décodé sans exception (U+FFFD pour chaque octet invalide) : ses octets
     // bruts sont de toute façon cherchés.
     const decode = desechapperJs(octets.toString('utf8'));
-    const ramene = blancsRamenes(decode);
-    for (const { texte, octets: brut, formes } of recherches) {
-      if (
-        octets.includes(brut) ||
-        decode.includes(texte) ||
-        formes.some((forme) => ramene.includes(forme))
-      ) {
-        erreurs.push({
-          fichier,
-          lieu: '',
-          message: `texte de cours trouvé dans un fichier servi : « ${[...texte].slice(0, LONGUEUR_EXTRAIT).join('')} »`,
-        });
-      }
-    }
+    const trouves = new Set([
+      ...trouverTextes(octets.toString('latin1'), enOctets),
+      ...trouverTextes(decode, textes),
+      ...[...trouverTextes(blancsRamenes(decode), formesCherchees)].map((i) => formes[i]?.rang),
+    ]);
+    textes.forEach((texte, rang) => {
+      if (!trouves.has(rang)) return;
+      erreurs.push({
+        fichier,
+        lieu: '',
+        message: `texte de cours trouvé dans un fichier servi : « ${[...texte].slice(0, LONGUEUR_EXTRAIT).join('')} »`,
+      });
+    });
   }
   return erreurs;
 }

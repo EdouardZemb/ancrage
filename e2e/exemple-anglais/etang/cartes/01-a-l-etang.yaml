@@ -1,0 +1,18 @@
+type: "cartes"
+id: "c2g06wm6"
+numero: 1
+titre: "À l’étang"
+statut: "source"
+cartes:
+  - id: "3b4x14vg"
+    type: "p"
+    recto: "I’m painting a frog."
+    verso: "Je peins une grenouille."
+  - id: "c3n4jm5x"
+    type: "p"
+    recto: "The owl has two spoons."
+    verso: "Le hibou a deux cuillères."
+  - id: "sc3ynz86"
+    type: "p"
+    recto: "It’s raining on the pond."
+    verso: "Il pleut sur l’étang."

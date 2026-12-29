@@ -1,8 +1,13 @@
 import type { LangueApprise } from '../contenu/modele.js';
 import { distance, jugerCanonique } from '../correction.js';
-import { formeDePhrase, motsDe, phrasesDe } from './phrases.js';
+import { formeDePhrase, lecturesDe, motsDe, phrasesDe } from './phrases.js';
 import type { JugementDeCarte } from './saisie.js';
-import { type IndexDesReponses, reponsesAcceptees, type UniteDeCarte } from './unites.js';
+import {
+  type IndexDesReponses,
+  reponsesAcceptees,
+  type Sens,
+  type UniteDeCarte,
+} from './unites.js';
 
 /*
  * Le jugement d'une phrase tapée, dans un cours de langue (lot LG1). Une lettre y change souvent la
@@ -18,9 +23,19 @@ const LONGUEUR_DU_MOT = 5;
 
 /**
  * Ce que les deux écritures d'un mot gardent en commun à la fin : la terminaison dit la grammaire. Une
- * lettre de plus en français : « parlons » et « parlions » en partagent trois.
+ * lettre de plus en français : « parlons » et « parlions » en partagent trois. En anglais aussi : « lived » et
+ * « loved » (LG2-D5).
  */
-const FIN_COMMUNE: Readonly<Record<LangueApprise, number>> = { de: 3, fr: 4 };
+const FIN_COMMUNE: Readonly<Record<LangueApprise, number>> = { de: 3, en: 4, fr: 4 };
+
+/**
+ * La langue de la réponse (LG2-D2) : la langue apprise au sens inverse, celle du cours au sens direct. Une
+ * unité ne porte pas celle-ci : face à l'anglais, elle est lue comme du français, la règle la plus stricte.
+ */
+function langueDeLaReponse(sens: Sens, apprise: LangueApprise): LangueApprise {
+  if (sens === 'inverse') return apprise;
+  return apprise === 'fr' ? 'de' : 'fr';
+}
 
 /** La forme d'un mot, où « ue » vaut « ü » comme « ae » vaut déjà « ä ». */
 function formeDuMot(mot: string): string {
@@ -73,27 +88,32 @@ function memeMotAccentsOublies(tape: string, attendu: string): boolean {
 /**
  * Un article, un possessif, un démonstratif, un pronom ou une négation, en allemand ou en français : y
  * changer une lettre change le sens (« keinen », « kleinen »). Les plus courts n'y sont pas, la
- * longueur les écarte déjà.
+ * longueur les écarte déjà. En anglais, les mots courants qu'une lettre du milieu sépare (LG2-D5).
  */
-function estUnMotOutil(mot: string): boolean {
+function estUnMotOutil(mot: string, langue: LangueApprise): boolean {
   const motsOutils =
     'einen einem einer eines keine keinen keinem keiner keines meine meinen meinem meiner meines ' +
     'deine deinen deinem deiner deines seine seinen seinem seiner seines ihren ihrem ihrer ihres ' +
     'ihnen unser unsere unseren unserem unserer unseres euren eurem eurer eures diese diesen diesem ' +
     'dieser dieses jeden jedem jeder jedes jenen jenem jener jenes welche welchen welchem welcher ' +
     'welches notre votre leurs cette celle celui elles aucun aucune quelle';
-  return motsOutils.split(' ').includes(mot.toLowerCase());
+  const couplesAnglais =
+    'though through thorough tough thought bought brought desert dessert taking talking walking ' +
+    'waking making marking setting sitting';
+  const mots = langue === 'en' ? couplesAnglais : motsOutils;
+  return mots.split(' ').includes(mot.toLowerCase());
 }
 
 /**
  * Une faute de frappe : une lettre d'écart, dans un mot assez long dont le début et la fin sont justes.
  * Un nombre n'en a pas : un chiffre changé donne une autre heure, un autre prix.
  */
-function uneLettreFausse(tape: string, attendu: string, finCommune: number): boolean {
+function uneLettreFausse(tape: string, attendu: string, langue: LangueApprise): boolean {
+  const finCommune = FIN_COMMUNE[langue];
   const [a, b] = [formeDuMot(tape), formeDuMot(attendu)];
   return (
     Math.min(a.length, b.length) >= LONGUEUR_DU_MOT &&
-    ![tape, attendu].some(estUnMotOutil) &&
+    ![tape, attendu].some((mot) => estUnMotOutil(mot, langue)) &&
     !/\d/.test(tape + attendu) &&
     // Seul l'accent diffère : il est de trop, ou c'en est un autre.
     ![sansAccents(tape), sansAccentsNiDigrammes(tape)].includes(sansAccents(attendu)) &&
@@ -133,7 +153,7 @@ function memeTenant(tapes: readonly string[], attendus: readonly string[]): bool
 function fauteDeFrappe(
   tapes: readonly string[],
   phrase: string,
-  finCommune: number,
+  langue: LangueApprise,
   estUnMotDuCours: (mot: string) => boolean,
 ): boolean {
   const attendus = motsDe(phrase);
@@ -143,7 +163,40 @@ function fauteDeFrappe(
   const ecarts = tapes.flatMap((mot, i) => (memeMot(mot, attendus[i]) ? [] : [i]));
   if (ecarts.length !== 1) return false;
   const [i] = ecarts;
-  return uneLettreFausse(tapes[i], attendus[i], finCommune) && !estUnMotDuCours(tapes[i]);
+  return uneLettreFausse(tapes[i], attendus[i], langue) && !estUnMotDuCours(tapes[i]);
+}
+
+/**
+ * Ce que les apostrophes font d'une phrase anglaise qui a, à elles près, les mots de l'attendue (LG2-D4) :
+ * `fausse` nomme le premier mot attendu en faute. `undefined` si un autre mot diffère.
+ */
+function apostrophes(
+  tapes: readonly string[],
+  attendus: readonly string[],
+): { oubliee: boolean; fausse: string | undefined } | undefined {
+  if (tapes.length !== attendus.length) return undefined;
+  if (!tapes.every((mot, i) => memeMot(mot, attendus[i]))) return undefined;
+  const nets = (mot: string) => mot.toLowerCase().replace(/[’‘]/g, "'");
+  // Sans leur apostrophe, ces mots en sont d'autres : « it's », « we're », « he'll ».
+  const autresMots = 'its were well hell shell ill wed id shed lets'.split(' ');
+  const ecarts = attendus.filter((mot, i) => nets(mot) !== nets(tapes[i]));
+  const fausse = attendus.find((mot, i) => {
+    const tape = nets(tapes[i]);
+    return nets(mot) !== tape && (tape.includes("'") || autresMots.includes(tape));
+  });
+  return { oubliee: ecarts.length > 0, fausse };
+}
+
+/** Le jugement d'une phrase anglaise qui ne diffère d'une réponse écrite que par ses apostrophes. */
+function jugerLesApostrophes(saisie: string, unite: UniteDeCarte): JugementDeCarte | undefined {
+  const tapes = motsDe(saisie);
+  const lus = phrasesAcceptees(unite)
+    .map((phrase) => apostrophes(tapes, motsDe(phrase)))
+    .filter((lu) => lu !== undefined);
+  if (lus.length === 0) return undefined;
+  if (lus.some(({ oubliee }) => !oubliee)) return { juste: true, presque: false, frappe: false };
+  const toleree = lus.some(({ fausse }) => fausse === undefined);
+  return { juste: toleree, presque: !toleree, frappe: toleree };
 }
 
 /** Le jugement d'une phrase tapée : `jugerLaCarte` y renvoie quand le cours a une langue apprise. */
@@ -152,23 +205,30 @@ export function jugerLaPhrase(
   unite: UniteDeCarte,
   index: IndexDesReponses,
 ): JugementDeCarte {
-  const g = formeDuMot(saisie);
+  // Sans langue apprise, `jugerLaCarte` n'appelle pas cette fonction.
+  const langue = langueDeLaReponse(unite.sens, unite.langueApprise as LangueApprise);
+  const parLesApostrophes = langue === 'en' ? jugerLesApostrophes(saisie, unite) : undefined;
+  if (parLesApostrophes !== undefined) return parLesApostrophes;
+
+  const lectures = lecturesDe(saisie, langue);
+  const formes = lectures.map(formeDuMot);
   const acceptees = new Set([...reponsesAcceptees(unite, index)].map(formeDuMot));
-  const jugement = jugerCanonique(g, acceptees);
+  const jugements = formes.map((forme) => jugerCanonique(forme, acceptees));
+  const jugement = {
+    juste: jugements.some(({ juste }) => juste),
+    presque: jugements.every(({ juste }) => !juste) && jugements.some(({ presque }) => presque),
+  };
   if (jugement.juste) return { ...jugement, frappe: false };
 
   const toutes = [...index.values()].flatMap((reponses) => [...reponses].map(formeDuMot));
   // La phrase d'une autre carte, ou un autre mot du cours, n'est pas une faute de frappe.
   const motsDuCours = new Set(toutes.flatMap((reponse) => reponse.split(' ')));
   const estUnMotDuCours = (mot: string) => motsDuCours.has(formeDuMot(mot));
-  const tapes = motsDe(saisie);
-  // La réponse est dans la langue apprise au sens inverse, dans l'autre au sens direct.
-  const enAllemand = (unite.langueApprise === 'de') === (unite.sens === 'inverse');
-  const finCommune = FIN_COMMUNE[enAllemand ? 'de' : 'fr'];
+  const attendues = phrasesAcceptees(unite).flatMap((phrase) => lecturesDe(phrase, langue));
   const frappe =
-    !toutes.includes(g) &&
-    phrasesAcceptees(unite).some((phrase) =>
-      fauteDeFrappe(tapes, phrase, finCommune, estUnMotDuCours),
+    !formes.some((forme) => toutes.includes(forme)) &&
+    lectures.some((lecture) =>
+      attendues.some((phrase) => fauteDeFrappe(motsDe(lecture), phrase, langue, estUnMotDuCours)),
     );
   return frappe ? { juste: true, presque: false, frappe: true } : { ...jugement, frappe: false };
 }
@@ -207,14 +267,33 @@ function motRemplace(tapes: readonly string[], attendus: readonly string[]): str
  */
 export function motEnCause(saisie: string, unite: UniteDeCarte): MotEnCause | undefined {
   if (unite.langueApprise === undefined) return undefined;
-  const tapes = motsDe(saisie);
-  for (const phrase of phrasesAcceptees(unite)) {
-    const attendus = motsDe(phrase);
-    if (attendus.length < 2) continue;
-    const attendu = motRemplace(tapes, attendus) ?? motDePlus(attendus, tapes);
-    if (attendu !== undefined) return { role: 'attendu', mot: attendu };
-    const enTrop = motDePlus(tapes, attendus);
-    if (enTrop !== undefined) return { role: 'en-trop', mot: enTrop };
+  const langue = langueDeLaReponse(unite.sens, unite.langueApprise);
+  const phrases = phrasesAcceptees(unite);
+  // Telles qu'elles s'écrivent d'abord : le mot se nomme comme dans la carte.
+  const paires = phrases.map((phrase) => [saisie, phrase]);
+  if (langue === 'en') {
+    for (const phrase of phrases) {
+      const fausse = apostrophes(motsDe(saisie), motsDe(phrase))?.fausse;
+      if (fausse !== undefined) return { role: 'attendu', mot: fausse };
+      for (const lue of lecturesDe(phrase, langue)) {
+        paires.push(...lecturesDe(saisie, langue).map((tapee) => [tapee, lue]));
+      }
+    }
+  }
+  for (const [tapee, phrase] of paires) {
+    const enCause = motQuiSepare(motsDe(tapee), motsDe(phrase));
+    if (enCause !== undefined) return enCause;
   }
   return undefined;
+}
+
+function motQuiSepare(
+  tapes: readonly string[],
+  attendus: readonly string[],
+): MotEnCause | undefined {
+  if (attendus.length < 2) return undefined;
+  const attendu = motRemplace(tapes, attendus) ?? motDePlus(attendus, tapes);
+  if (attendu !== undefined) return { role: 'attendu', mot: attendu };
+  const enTrop = motDePlus(tapes, attendus);
+  return enTrop === undefined ? undefined : { role: 'en-trop', mot: enTrop };
 }

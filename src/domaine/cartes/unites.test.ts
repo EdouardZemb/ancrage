@@ -428,3 +428,22 @@ describe('unités d’un cours de langue', () => {
     expect(estAcceptee('Der Frosch quackt', unite, index)).toBe(false);
   });
 });
+
+it('la_prufung_et_le_quiz_admettent_les_lectures_d_une_phrase_anglaise', () => {
+  const [, inverse] = unitesDeCartes(
+    [
+      {
+        id: 'm1',
+        numero: 1,
+        cartes: [
+          { id: 'c1', type: 'p', recto: "She's late.", verso: 'Elle tarde.', statut: 'source' },
+        ],
+      },
+    ],
+    'en',
+  );
+  const index = indexerReponses([inverse]);
+  expect(estAcceptee('She is late', inverse, index)).toBe(true);
+  expect(estAcceptee('she’s late', inverse, index)).toBe(true);
+  expect(estAcceptee('She was late', inverse, index)).toBe(false);
+});

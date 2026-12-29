@@ -98,6 +98,35 @@ function motsFrancais(texte: string): string {
   return remplacements.reduce((dit, [signe, mots]) => dit.replace(signe, mots), texte);
 }
 
+/** Ce qu'une phrase anglaise écrit autrement qu'elle ne le dit (LG2-D6). L'ordre compte. */
+function motsAnglais(texte: string): string {
+  const remplacements: readonly (readonly [RegExp, string])[] = [
+    [/(?<!\p{L})e\.\s?g\.,?/giu, 'for example,'],
+    [/(?<!\p{L})i\.\s?e\.,?/giu, 'that is,'],
+    [/(?<!\p{L})etc\./gu, 'et cetera'],
+    [/(?<!\p{L})(?:sth|sthg)\.?(?!\p{L})/gu, 'something'],
+    [/(?<!\p{L})sb\.?(?!\p{L})/gu, 'somebody'],
+    [/(?<!\p{L})Mr\.?\s(?=\p{Lu})/gu, 'mister '],
+    [/(?<!\p{L})Mrs\.?\s(?=\p{Lu})/gu, 'missis '],
+    [/(?<!\p{L})Dr\.?\s(?=\p{Lu})/gu, 'doctor '],
+    [/(?<=\d)\s?a\.?m\.?(?!\p{L})/giu, ' a m'],
+    [/(?<=\d)\s?p\.?m\.?(?!\p{L})/giu, ' p m'],
+    [/(?<=\d):00(?!\d)/g, ''],
+    [/(?<=\d):0(?=[1-9])/g, ' oh '],
+    [/(?<=\d):(?=[1-5]\d)/g, ' '],
+    [/[£](\d+(?:[.,]\d+)*)/g, '$1 pounds'],
+    [/[$](\d+(?:[.,]\d+)*)/g, '$1 dollars'],
+    [/€(\d+(?:[.,]\d+)*)/g, '$1 euros'],
+    [/(?<=\d)\s?€/g, ' euros'],
+    [/%/g, ' percent'],
+    [/&/g, ' and '],
+    [/\+/g, ' plus '],
+    [/=/g, ' means '],
+    [/[()[\]/→–—…]/g, ', '],
+  ];
+  return remplacements.reduce((dit, [signe, mots]) => dit.replace(signe, mots), texte);
+}
+
 function phraseAllemande(texte: string): string | undefined {
   const date = dateAuNominatif(heureAllemande(texte));
   return date === undefined ? undefined : texteAllemand(date);
@@ -108,22 +137,32 @@ function annotee(texte: string, connues: string): boolean {
   return new RegExp(`\\p{L}\\(|\\((?!(?:${connues})\\.\\))\\p{L}+\\.\\)`, 'u').test(texte);
 }
 
+interface Diction {
+  abreviations: string;
+  dire(texte: string): string | undefined;
+}
+
+/** Ce que la voix d'une langue connaît : les abréviations admises entre parenthèses, et sa façon de dire. */
+function dictionDe(langue: LangueApprise): Diction {
+  const dictions: Record<LangueApprise, Diction> = {
+    de: { abreviations: 'm|f|n|Pl|Sg|usw|etc|bzw|ca|engl|dt|lat', dire: phraseAllemande },
+    en: { abreviations: 'etc', dire: (texte) => motsAnglais(texte.replace(/\s+/g, ' ')) },
+    fr: {
+      abreviations: 'm|f|pl|plur|sg|sing|etc|env',
+      dire: (texte) => motsFrancais(heureFrancaise(texte.replace(/\s+/g, ' '))),
+    },
+  };
+  return dictions[langue];
+}
+
 /** Le texte que la voix dit pour une phrase, ou `undefined` s'il garde quelque chose d'indicible. */
 export function phraseDite(texte: string, langue: LangueApprise): string | undefined {
   const sansGuillemets = texte.normalize('NFC').replace(/[«»„“”"]/g, '');
-  if (
-    annotee(
-      sansGuillemets,
-      langue === 'de' ? 'm|f|n|Pl|Sg|usw|etc|bzw|ca|engl|dt|lat' : 'm|f|pl|plur|sg|sing|etc|env',
-    )
-  )
-    return undefined;
-  const dit =
-    langue === 'de'
-      ? phraseAllemande(sansGuillemets)
-      : motsFrancais(heureFrancaise(sansGuillemets.replace(/\s+/g, ' ')));
+  const { abreviations, dire } = dictionDe(langue);
+  if (annotee(sansGuillemets, abreviations)) return undefined;
+  const dit = dire(sansGuillemets);
   if (dit === undefined) return undefined;
-  // Un nombre collé à des lettres n'a pas de lecture sûre en français (« 2e »).
-  if (langue === 'fr' && /\d\p{L}/u.test(dit)) return undefined;
-  return finirLeTexte(dit.replace(/(?<=[.?!])\s?,/g, ''), indicible);
+  // Un nombre collé à des lettres n'a pas de lecture sûre en français ni en anglais (« 2e », « 2nd »).
+  if (langue !== 'de' && /\d\p{L}/u.test(dit)) return undefined;
+  return finirLeTexte(dit.replace(/(?<=[.?!])\s?,/g, ''), indicible, langue !== 'en');
 }

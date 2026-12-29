@@ -107,6 +107,9 @@ describe('textes du cours', () => {
       'Français → allemand',
     ]);
     expect(textesDuCours('de', 'fr').sens_direct).toBe('Französisch → Deutsch');
+    expect(textesDuCours('fr', 'en').sens_direct).toBe('Anglais → français');
+    expect(textesDuCours('fr', 'en').cartes_saisie).toBe('Écrire en anglais');
+    expect(textesDuCours('de', 'en').sens_inverse).toBe('Deutsch → Englisch');
     // Une carte à écrire ou la maîtrise d'un schéma n'y sont pour rien : tout le reste est repris.
     expect(fr.cartes_su).toBe(TEXTES_COURS.fr.cartes_su);
     for (const textes of [fr, textesDuCours('de', 'fr')]) {

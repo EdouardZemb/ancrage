@@ -57,6 +57,7 @@
     "src/domaine/contenu/analyse-definition.ts",
     "src/domaine/cartes/definition.ts",
     "src/domaine/cartes/gloses.ts",
+    "src/domaine/cartes/contractions.ts",
     "src/domaine/cartes/phrases.ts",
     "src/domaine/cartes/recherche.ts",
     "src/domaine/cartes/saisie.ts",

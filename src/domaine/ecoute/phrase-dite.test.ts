@@ -1,10 +1,11 @@
 import { expect, it } from 'vitest';
+import type { LangueApprise } from '../contenu/modele.js';
 import { phraseDite } from './phrase-dite.js';
 import { texteDit } from './texte-dit.js';
 
 /* Des phrases inventées (invariant 3). */
 
-const dites = (langue: 'de' | 'fr', cas: readonly (readonly [string, string | undefined])[]) => {
+const dites = (langue: LangueApprise, cas: readonly (readonly [string, string | undefined])[]) => {
   for (const [ecrit, dit] of cas) expect(phraseDite(ecrit, langue), ecrit).toBe(dit);
 };
 
@@ -188,5 +189,39 @@ it('une_heure_francaise_se_dit', () => {
     ['à 2 h', 'à 2 heures.'],
     ['à 9 h 00.', 'à 9 heures.'],
     ['21 hérissons', '21 hérissons.'],
+  ]);
+});
+
+it('une_phrase_anglaise_se_dit', () => {
+  dites('en', [
+    ["I'm  painting", "I'm painting."],
+    ['The “owl” paints!', 'The owl paints!'],
+    ['raise sth with sb', 'raise something with somebody.'],
+    ['Owls, e.g. grey ones', 'Owls, for example, grey ones.'],
+    ['Owls, i.e. birds', 'Owls, that is, birds.'],
+    ['Owls, frogs, etc.', 'Owls, frogs, et cetera.'],
+    ['Mr. Frog and Mrs Owl', 'mister Frog and missis Owl.'],
+    ['Dr Owl paints.', 'doctor Owl paints.'],
+    ['At 9 am or 5pm.', 'At 9 a m or 5 p m.'],
+    ['At 9:00, 9:05 or 9:30.', 'At 9, 9 oh 5 or 9 30.'],
+    ['It costs £5, $6 or €7.', 'It costs 5 pounds, 6 dollars or 7 euros.'],
+    ['8 € is 5% + 3', '8 euros is 5 percent plus 3.'],
+    ['Owls & frogs (green)', 'Owls and frogs, green.'],
+    ['owl = bird', 'owl means bird.'],
+    ['An OK for the UK', 'An OK for the UK.'],
+    ['Owls, e. g. grey ones, i. e. birds', 'Owls, for example, grey ones, that is, birds.'],
+    ['Ask sb for sth new', 'Ask somebody for something new.'],
+    ['Ask Mr  Frog or Dr. Owl', 'Ask mister Frog or doctor Owl.'],
+    ['I am here at 9am and 5 pm today', 'I am here at 9 a m and 5 p m today.'],
+    ['From 9 a.m. to 5 p.m. here', 'From 9 a m to 5 p m here.'],
+    ['It costs £12.50 now', 'It costs 12.50 pounds now.'],
+    ['It costs $12.50 now', 'It costs 12.50 dollars now.'],
+    ['It costs €12.50 or 13€ now', 'It costs 12.50 euros or 13 euros now.'],
+    ['It costs 8 € now', 'It costs 8 euros now.'],
+    ['The € is here', undefined],
+    ['Owls (etc.)', 'Owls, et cetera.'],
+    ['The 2nd owl', undefined],
+    ['an owl (adj.)', undefined],
+    ['owl ★', undefined],
   ]);
 });

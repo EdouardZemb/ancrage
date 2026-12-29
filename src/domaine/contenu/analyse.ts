@@ -13,7 +13,7 @@ import {
 } from 'yaml';
 import type { ZodType } from 'zod';
 import { ditLaMemeChose } from '../cartes/gloses.js';
-import { formeComparee, reponsesDeCarte } from '../cartes/phrases.js';
+import { formeComparee, formesComparees, reponsesDeCarte } from '../cartes/phrases.js';
 import { canonique } from '../cartes/reponses.js';
 import { estUneQuestion, unitesDeCartes } from '../cartes/unites.js';
 import { cleDuChemin } from '../ecoute/sons.js';
@@ -481,18 +481,19 @@ function descriptionDe(ecrit: { description?: string }): { description?: string 
   return ecrit.description === undefined ? {} : { description: ecrit.description };
 }
 
-/** Un cours de langue s'affiche dans l'autre des deux langues que la voix sait dire (LG1-D1). */
+/** Un cours de langue s'affiche dans une langue de l'interface, autre que celle qu'il apprend (LG1-D1, LG2-D1). */
 function controlerLangueApprise(
   analyse: Analyse,
   fichier: string,
   { langue, langue_apprise }: CoursEcrit,
 ) {
-  if (langue_apprise === undefined || langue === (langue_apprise === 'de' ? 'fr' : 'de')) return;
+  if (langue_apprise === undefined) return;
+  if (['de', 'fr'].includes(langue) && langue !== langue_apprise) return;
   signaler(
     analyse,
     fichier,
     'langue_apprise',
-    'Attendu l’autre langue de « langue », parmi « de » et « fr ».',
+    'Attendu une autre langue que « langue », qui est « de » ou « fr ».',
   );
 }
 
@@ -606,7 +607,7 @@ function controlerDistracteursDeCarte(
   if (aDesDoublons(recto.map(forme))) refuser('recto', 'Distracteurs en double.');
   if (aDesDoublons(verso.map(forme))) refuser('verso', 'Distracteurs en double.');
   const acceptees = reponsesDeCarte(carte, langueApprise);
-  if (recto.some((x) => acceptees.has(forme(x)))) {
+  if (recto.some((x) => formesComparees(x, langueApprise).some((f) => acceptees.has(f)))) {
     refuser('recto', 'Un distracteur est une réponse que la carte accepte.');
   }
   if (

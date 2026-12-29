@@ -919,7 +919,9 @@ export const schemaDeCours = z.strictObject({
   id: identifiant,
   titre: z.string(),
   langue: z.string(),
-  langue_apprise: z.enum(['de', 'fr'], { error: 'Attendu « de » ou « fr ».' }).optional(),
+  langue_apprise: z
+    .enum(['de', 'en', 'fr'], { error: 'Attendu « de », « en » ou « fr ».' })
+    .optional(),
   types_de_carte: z.record(z.string(), z.string()),
   leitner: reglagesLeitner,
   memoire: reglagesMemoire.optional(),

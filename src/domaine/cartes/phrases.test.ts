@@ -13,6 +13,7 @@ import { canonique } from './reponses.js';
 
 it('la_langue_apprise_se_lit_sans_rigueur', () => {
   expect(lireLangueApprise('de')).toBe('de');
+  expect(lireLangueApprise('en')).toBe('en');
   expect(lireLangueApprise('fr')).toBe('fr');
   for (const lue of [undefined, null, 'it', 3]) expect(lireLangueApprise(lue)).toBeUndefined();
 });
@@ -61,14 +62,14 @@ it('sans_langue_apprise_la_forme_est_celle_d_un_terme', () => {
 });
 
 it('une_barre_entre_deux_espaces_separe_une_virgule_non', () => {
-  expect([...formesDesPhrases('Ja, gern / Nein, danke')]).toEqual(['ja gern', 'nein danke']);
-  expect([...formesDesPhrases('Hund/Katze')]).toEqual(['hund/katze']);
-  expect([...formesDesPhrases(' / Ja')]).toEqual(['ja']);
+  expect([...formesDesPhrases('Ja, gern / Nein, danke', 'de')]).toEqual(['ja gern', 'nein danke']);
+  expect([...formesDesPhrases('Hund/Katze', 'de')]).toEqual(['hund/katze']);
+  expect([...formesDesPhrases(' / Ja', 'de')]).toEqual(['ja']);
 });
 
 it('une_parenthese_peut_se_taire_mais_n_est_pas_une_reponse', () => {
-  expect([...formesDesPhrases('(Bitte) komm mit')]).toEqual(['bitte komm mit', 'komm mit']);
-  expect([...formesDesPhrases('Komm(sofort)mit')]).toEqual(['kommsofortmit', 'komm mit']);
+  expect([...formesDesPhrases('(Bitte) komm mit', 'de')]).toEqual(['bitte komm mit', 'komm mit']);
+  expect([...formesDesPhrases('Komm(sofort)mit', 'de')]).toEqual(['kommsofortmit', 'komm mit']);
 });
 
 it('les_reponses_d_une_carte_de_langue_sont_ses_phrases', () => {

@@ -229,9 +229,10 @@ export function texteAllemand(texte: string): string {
 export function finirLeTexte(
   texte: string,
   estIndicible: (texte: string) => boolean,
+  epeler = true,
 ): string | undefined {
   const dit = texte
-    .replace(/[\p{L}\d]+/gu, motDit)
+    .replace(/[\p{L}\d]+/gu, (mot) => (epeler ? motDit(mot) : mot))
     .replace(/\s+/g, ' ')
     .replace(/\s(?=[,;:.?!])/g, '')
     .replace(/[,;]{2,}/g, (suite) => (suite.includes(';') ? ';' : ','))

@@ -57,10 +57,10 @@ export interface ADire {
 
 /**
  * La réponse d'une carte est en allemand, la seule langue du modèle. Dans un cours de langue, une
- * inverse fait dire la langue apprise, et une directe, l'autre.
+ * inverse fait dire la langue apprise, et une directe, celle du cours (LG2-D2).
  */
 const enAllemand = ({ sens, langueApprise }: UniteDeCarte, langue: string): boolean =>
-  langueApprise === undefined ? langue === 'de' : (langueApprise === 'de') === (sens === 'inverse');
+  (sens === 'inverse' ? (langueApprise ?? langue) : langue) === 'de';
 
 /** Les réponses d'une carte qui se jugent à la voix ; vide pour une carte qui n'en a pas. */
 export const reponsesADire = (unite: UniteDeCarte, langue: string): string[] =>

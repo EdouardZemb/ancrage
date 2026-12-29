@@ -10,6 +10,20 @@ Les entrées d'avant le lot S3 racontent des lots passés dans le dépôt d'orig
 données : leurs renvois `ancrage-donnees#NNN` désignent ses issues, qui y restent, et leurs chemins
 `instance/…` sont ceux d'alors.
 
+## Lot N6 — 2026-12-29
+
+Le lot N6 juge une définition point par point (ancrage#383). Ses décisions sont dans
+`docs/conception/lot-n6.md` :
+- une carte peut découper sa définition en points indispensables, en plus, et à ne pas dire, sans changer sa
+  phrase, dont le quiz, l'écoute et l'autre sens se servent (N6-D1 à N6-D5) ;
+- elle n'est sue que si tout l'indispensable est coché, et rien de faux (N6-D6) ;
+- les points se cochent à l'écran une fois la carte retournée, et le verdict, avec sa raison, se lit à mesure
+  au-dessus du bouton (N6-D7, N6-D8) ;
+- des points montrés retiennent la séance (N6-D10).
+
+Le lot ne change ni le journal, ni l'API en écriture. De l'« État » sort, sur le lot M26 : « des paliers, des
+objectifs et leurs examens dans le programme ».
+
 ## Lot M26 — 2026-12-29
 
 Le lot M26 donne au programme des objectifs, des paliers et leurs examens (ancrage#355). Ses décisions sont

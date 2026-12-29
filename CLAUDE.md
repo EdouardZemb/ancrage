@@ -32,14 +32,13 @@ décisions numérotées, dans `docs/conception/lot-<n>.md`.
 l'enseignante est donné, et le cours est ouvert à la classe sans relecture préalable, par la
 dérogation écrite dans son manifeste (invariant 9). L'application sert sur Android et sur iPhone.
 
-**La dernière chose faite** est le lot M26 (ancrage#355) : des paliers, des objectifs et leurs examens
-dans le programme (`docs/conception/lot-m26.md`). Il est sur le staging avec les lots LG1 (ancrage#354),
-N5 (ancrage#356), N4 (ancrage#338), U3 (ancrage#271), M25 (ancrage#327) et U5 (ancrage#286). La prod est à la
+**La dernière chose faite** est le lot N6 (ancrage#383) : une définition se juge point par point
+(`docs/conception/lot-n6.md`). Il est sur le staging avec les lots M26 (ancrage#355), LG1 (ancrage#354), N5 (ancrage#356), N4 (ancrage#338), U3 (ancrage#271), M25 (ancrage#327) et U5 (ancrage#286). La prod est à la
 `v0.34.0`.
 Un lot au changement visible complète la dernière entrée de `src/client/nouveautes.ts`, ou en ajoute une si
 elle est déjà en prod, ce que la CI refuse d'oublier. Restent à voir au téléphone : la fin d'une
 séance dans l'application installée (`docs/conception/lot-u2.md`, « L'essai ») et, sur le staging, les
-lots N5, N4, U3, M25 et P1 (ancrage#35, l'accueil à plusieurs cours), et LG1 et M26 quand un cours aura leurs clés.
+lots N5, N4, U3, M25 et P1 (ancrage#35, l'accueil à plusieurs cours), et LG1, M26 et N6 quand un cours aura leurs clés.
 
 **En cours ou à suivre** : le lot U4 (ancrage#272), annuler la dernière réponse. À
 côté, dans la milestone « Les fiches de la semaine » : le contenu du

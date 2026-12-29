@@ -19,6 +19,7 @@ import {
   LONGUEUR_MINIMALE_TEXTE,
   textesDeLaNotice,
   textesDuCours,
+  trouverTextes,
 } from './client.js';
 import {
   creerDepotTemporaire,
@@ -600,4 +601,51 @@ it('textes_du_cours_comprennent_ceux_d_une_fiche_a_venir', () => {
   ]) {
     expect(textes, texte).toContain(texte);
   }
+});
+
+describe('trouverTextes', () => {
+  it('trouve_ce_que_trouverait_une_recherche_texte_par_texte', () => {
+    // Deux lettres : les débuts communs, les répétitions et les recouvrements sont partout.
+    let graine = 7;
+    const tirer = (borne: number): number => {
+      graine = (graine * 48271) % 2147483647;
+      return graine % borne;
+    };
+    const mot = (longueur: number): string =>
+      Array.from({ length: longueur }, () => 'aé'[tirer(2)]).join('');
+    let trouves = 0;
+    for (let tour = 0; tour < 200; tour += 1) {
+      const foin = mot(tirer(400));
+      const aiguilles = Array.from({ length: 30 }, () => mot(1 + tirer(16)));
+      const attendus = aiguilles.flatMap((aiguille, i) => (foin.includes(aiguille) ? [i] : []));
+      expect([...trouverTextes(foin, aiguilles)].sort((a, b) => a - b)).toEqual(attendus);
+      trouves += attendus.length;
+    }
+    expect(trouves).toBeGreaterThan(500);
+  });
+
+  it('trouve_au_premier_et_au_dernier_caractere', () => {
+    const foin = 'premier texte, puis dernier texte';
+    expect(trouverTextes(foin, ['premier texte', 'dernier texte'])).toEqual(new Set([0, 1]));
+    expect(trouverTextes('huit car', ['huit car', 'huit cars'])).toEqual(new Set([0]));
+  });
+
+  it('ne_lit_le_fichier_qu_une_fois_quel_que_soit_le_nombre_de_textes', () => {
+    const texte = 'un fichier sans aucun texte du cours '.repeat(50);
+    let lectures = 0;
+    const foin = {
+      length: texte.length,
+      charCodeAt: (i: number) => {
+        lectures += 1;
+        return texte.charCodeAt(i);
+      },
+      startsWith: (aiguille: string, position: number) => texte.startsWith(aiguille, position),
+      includes: () => {
+        throw new Error('une recherche par texte');
+      },
+    };
+    const aiguilles = Array.from({ length: 3000 }, (_, i) => `definition numero ${i}`);
+    expect(trouverTextes(foin, aiguilles)).toEqual(new Set());
+    expect(lectures).toBeLessThanOrEqual(2 * texte.length);
+  });
 });

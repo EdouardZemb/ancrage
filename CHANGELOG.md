@@ -10,6 +10,20 @@ Les entrées d'avant le lot S3 racontent des lots passés dans le dépôt d'orig
 données : leurs renvois `ancrage-donnees#NNN` désignent ses issues, qui y restent, et leurs chemins
 `instance/…` sont ceux d'alors.
 
+## Lot U4 — 2026-12-29
+
+Le lot U4 annule la dernière réponse à une carte (ancrage#272). Ses décisions sont dans
+`docs/conception/lot-u4.md` :
+- l'annulation est un événement de plus au journal, qui n'efface rien ; la réponse annulée ne compte plus
+  nulle part (ADR-0021, U4-D1 à U4-D4) ;
+- « Rückgängig », dans « Heute » et l'onglet des cartes, rend l'écran d'avant le geste : la carte retournée, sa
+  saisie, ses points cochés, le compte du jour (U4-D5 à U4-D10) ;
+- à l'écoute, le dernier verdict se reprend aussi, dit à voix haute ou donné par un bouton, jusque sur l'écran
+  de fin (U4-D11).
+
+Il a pris deux versions : la `v0.35.0` comprend une annulation, la suivante l'émet. Le retour arrière ne
+redescend alors plus sous la `v0.35.0`.
+
 ## Lot N6 — 2026-12-29
 
 Le lot N6 juge une définition point par point (ancrage#383). Ses décisions sont dans

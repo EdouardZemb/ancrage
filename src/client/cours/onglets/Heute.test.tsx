@@ -429,7 +429,7 @@ describe('Heute', () => {
     ];
     rendreDansLeCours(<Heute />, contexteDe({ memoire, evenements }));
 
-    expect(etatGarde(memoire)).toBe(garde);
+    expect(etatGarde(memoire).seance).toBe(garde.seance);
     expect(fileDe(memoire)).toEqual([LEBER]);
   });
 
@@ -515,11 +515,12 @@ describe('Heute', () => {
     expect(t.heute_fertig).toContain('Bis morgen!');
     // La journée s'arrête là (M16-D6) : ni ronde de plus, ni envoi vers l'aperçu. Seuls des réglages
     // repliés ont encore un bouton, et l'invitation à installer, tout en bas, qui n'est pas de la
-    // séance (U2-D29).
+    // séance (U2-D29), et l'annulation de la dernière réponse (U4-D10).
     const boutons = screen
       .queryAllByRole('button')
-      .filter((b) => b.closest('details, .installer') === null);
-    expect(boutons).toEqual([]);
+      .filter((b) => b.closest('details, .installer') === null)
+      .map((b) => b.getAttribute('aria-label'));
+    expect(boutons).toEqual([t.annuler_nom]);
   });
 
   it('le_resultat_dit_le_premier_coup_et_a_part_ce_qui_est_juste_au_retour', () => {
@@ -1079,7 +1080,7 @@ describe('Heute', () => {
 
     rendreDansLeCours(<Heute />, avecChapitre(contexteDe({ memoire }), premier));
 
-    expect(etatGarde(memoire)).toBe(garde);
+    expect(etatGarde(memoire).seance).toBe(garde.seance);
     expect(fileDe(memoire)).toEqual([LEBER]);
   });
 
@@ -1386,7 +1387,7 @@ describe('Heute', () => {
     expect(cleDe(apres)).not.toBe(garde.cle);
     rendreDansLeCours(<Heute />, apres);
 
-    expect(etatGarde(memoire)).toBe(garde);
+    expect(etatGarde(memoire).seance).toBe(garde.seance);
     expect(fileDe(memoire)).toEqual([LEBER]);
   });
 
@@ -1647,6 +1648,17 @@ describe('Heute', () => {
       expect(etatGarde(memoire)).toBe(garde);
       expect(document.querySelector('.card .front')?.textContent).toBe(question);
       expect(offre()).toBeNull();
+    });
+
+    it('commencer_le_pretest_fait_tomber_l_offre_d_annuler', () => {
+      ECRANS.fin(duPlanning(), departLe('2026-10-12'));
+      const annuler = () => screen.queryByRole('button', { name: t.annuler_nom });
+      expect(annuler()).not.toBeNull();
+      cliquer(t.heute_pretest_starten);
+      repondre(5);
+      cliquer(t.heute_pretest_zurueck);
+      expect(screen.getByRole('heading', { name: t.heute_fin })).toBeTruthy();
+      expect(annuler()).toBeNull();
     });
 
     it('la_seance_reste_gardee_quand_le_journal_grandit_des_reponses_de_pretest', () => {
@@ -2023,7 +2035,7 @@ describe('les_revisions', () => {
     expect(cleDe(apres)).not.toBe(garde.cle);
     rendreDansLeCours(<Heute />, apres);
 
-    expect(etatGarde(m)).toBe(garde);
+    expect(etatGarde(m).seance).toBe(garde.seance);
     expect(fileDe(m)).toEqual(['c1000004']);
   });
 

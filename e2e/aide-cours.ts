@@ -231,8 +231,8 @@ export async function repondreALaTete(
     await bouton(t.suivante).click();
     return 'point';
   }
-  if (await visible(cours.getByLabel(t.exercices_antwort))) {
-    await cours.getByLabel(t.exercices_antwort).fill('x');
+  if (await visible(cours.getByRole('textbox', { name: t.exercices_antwort, exact: true }))) {
+    await cours.getByRole('textbox', { name: t.exercices_antwort, exact: true }).fill('x');
     await bouton(t.pruefen).click();
     await bouton(t.suivante).click();
     return 'exercice';

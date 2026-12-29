@@ -28,6 +28,7 @@ import { modeDuPremierPassage } from '../../domaine/feuilles/premier-passage.js'
 import { joursLibres, reglageDu } from '../../domaine/journal/absences.js';
 import {
   type Absence,
+  type Annulation,
   type Coche,
   creerIdEvenement,
   type Decalage,
@@ -83,6 +84,7 @@ export type Progression = Pick<
   | 'rebelles'
   | 'ecartes'
   | 'enregistrer'
+  | 'annuler'
   | 'enregistrerExamen'
   | 'rendreLaFiche'
   | 'finDeSeance'
@@ -170,6 +172,16 @@ function absenceA(cours: string, instant: number, resultat: ReglageDAbsence): Ab
     unite: cours,
     type: 'absence',
     resultat,
+  };
+}
+
+/** L'annulation de `reponse` (ADR-0021), faite à `instant`. */
+function annulationDe(reponse: Evenement, instant: number): Annulation {
+  return {
+    ...evenementDeBase(reponse.cours, horodatageLocal(instant), instant),
+    unite: reponse.unite,
+    type: 'annulation',
+    resultat: { reponse: reponse.id },
   };
 }
 
@@ -519,13 +531,35 @@ export function useProgression(
     [personne, id, ajouter, synchroniser],
   );
 
+  // Chaque réponse, sous la promesse de son rangement : c'est elle que nomme une annulation (U4-D8).
+  const donnees = useRef(
+    new WeakMap<Promise<boolean>, { reponse: Evenement; annulation?: Promise<boolean> }>(),
+  );
   const enregistrer = useCallback(
     (unite: string, juste: boolean, mode: ModeDeReponse, niveau?: NiveauHaut) => {
       // Une définition n'écrit pas la clé : son corps est celui d'avant les niveaux (N3-D3).
       const resultat = { juste, mode, ...(niveau === undefined ? {} : { niveau }) };
-      return ranger([evenementA(id, Date.now(), { type: 'reponse', unite, resultat })]);
+      const reponse = evenementA(id, Date.now(), { type: 'reponse', unite, resultat });
+      const rangee = ranger([reponse]);
+      donnees.current.set(rangee, { reponse });
+      return rangee;
     },
     [id, ranger],
+  );
+
+  const annuler = useCallback(
+    async (rangee: Promise<boolean>): Promise<boolean> => {
+      const donnee = donnees.current.get(rangee);
+      if (donnee === undefined) return false;
+      // Une seule annulation par réponse, même demandée deux fois ; refusée, elle se redemande.
+      donnee.annulation ??= rangee.then((estRangee) =>
+        estRangee ? ranger([annulationDe(donnee.reponse, Date.now())]) : true,
+      );
+      const faite = await donnee.annulation;
+      if (!faite) donnee.annulation = undefined;
+      return faite;
+    },
+    [ranger],
   );
 
   const rendreLaFiche = useCallback(
@@ -632,6 +666,7 @@ export function useProgression(
     rebelles,
     ecartes,
     enregistrer,
+    annuler,
     enregistrerExamen,
     rendreLaFiche,
     finDeSeance: synchroniser,

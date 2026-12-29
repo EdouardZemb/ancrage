@@ -264,6 +264,19 @@ export const NOUVEAUTES: readonly Nouveaute[] = [
       ],
     },
   },
+  {
+    numero: 12,
+    comptesAvant: '2027-03-15',
+    notice: '2027-01-01',
+    lignes: {
+      de: [
+        'Vertippt? In «Heute» und bei den Karteikarten nimmt «Rückgängig» deine letzte Antwort zurück: Die Frage kommt wieder, und die Antwort zählt nicht mehr.',
+      ],
+      fr: [
+        'Touché à côté ? Dans « Aujourd’hui » et les cartes, « Annuler » reprend ta dernière réponse : la question revient, et la réponse ne compte plus.',
+      ],
+    },
+  },
 ];
 
 /**
@@ -284,6 +297,7 @@ export const ECRITE_LE: Readonly<Record<number, string>> = {
   9: '2026-12-28',
   10: '2026-12-28',
   11: '2026-12-28',
+  12: '2026-12-28',
 };
 
 const PREFIXE = 'ancrage.nouveautes.';

@@ -10,6 +10,18 @@ Les entrées d'avant le lot S3 racontent des lots passés dans le dépôt d'orig
 données : leurs renvois `ancrage-donnees#NNN` désignent ses issues, qui y restent, et leurs chemins
 `instance/…` sont ceux d'alors.
 
+## Lot LG2 — 2026-12-30
+
+Le lot LG2 ajoute l'anglais aux langues qu'un cours peut apprendre (ancrage#397). Ses décisions sont dans
+`docs/conception/lot-lg2.md` :
+- la clé `langue_apprise` admet `en`, l'interface restant en allemand ou en français (LG2-D1, LG2-D2) ;
+- une phrase tapée se compare par ses formes longues, et l'apostrophe se juge (LG2-D3 à LG2-D5) ;
+- une voix américaine du domaine public dit l'anglais, et les libellés nomment la langue apprise (LG2-D6,
+  LG2-D7).
+
+Aucun cours en service ne porte encore cette valeur : rien ne change à l'écran, et l'encart des nouveautés n'en dit
+rien. De l'« État » sort, sur le lot U4 : « la dernière réponse à une carte s'annule ».
+
 ## Lot U4 — 2026-12-29
 
 Le lot U4 annule la dernière réponse à une carte (ancrage#272). Ses décisions sont dans

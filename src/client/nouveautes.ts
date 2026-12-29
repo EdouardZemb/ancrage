@@ -6,12 +6,14 @@
  * entrée n'est dans aucune étiquette `vX.Y.Z`, un autre lot la complète ; une fois en production, elle
  * ne change plus : on en ajoute une, au numéro suivant. Toutes les nouveautés visibles y sont, douze
  * lignes au plus, les trois plus utiles en tête : l'encart replie les autres (A1-D9). Dans un cours,
- * il n'en montre qu'une (U2-D2) : la première ligne est la plus utile de toutes. `comptesAvant` se
- * choisit une à deux semaines après la mise en ligne prévue. Un nom entre guillemets est le texte
- * exact d'un bouton ou d'un onglet : l'encart le rend dans la langue de l'écran qui le porte
- * (U2-D26). Un nom qu'aucun écran ne porte, ou que plusieurs clés portent avec des traductions
- * différentes, se déclare dans `noms-cites.ts` (`AUTRES_NOMS`, `CLES_CHOISIES`) : un test le demande. Un `NOTICE_VERSION` neuf s'annonce par
- * `notice` : un test le demande (A1-D8). Aucun texte d'un cours ici (invariant 3).
+ * il n'en montre qu'une (U2-D2) : la première ligne est la plus utile de toutes, en 160 caractères
+ * au plus. De deux entrées qui partent ensemble, la dernière est celle qui sert au plus de monde :
+ * elle seule se montre. `comptesAvant` se choisit une à deux semaines après la mise en ligne prévue.
+ * Un nom entre guillemets est le texte exact d'un bouton ou d'un onglet : l'encart le rend dans la
+ * langue de l'écran qui le porte (U2-D26). Un nom qu'aucun écran ne porte, ou que plusieurs clés
+ * portent avec des traductions différentes, se déclare dans `noms-cites.ts` (`AUTRES_NOMS`,
+ * `CLES_CHOISIES`) : un test le demande. Un `NOTICE_VERSION` neuf s'annonce par `notice` : un test le
+ * demande (A1-D8). Aucun texte d'un cours ici (invariant 3).
  *
  * La marque est rangée par personne dans `localStorage`, comme les préférences d'un cours : elle se
  * lit sans attendre, et l'encart paraît avec l'écran. Le serveur n'en sait rien.
@@ -206,8 +208,8 @@ export const NOUVEAUTES: readonly Nouveaute[] = [
     },
   },
   {
-    // Avant la 11, qui part avec la même version : seule la dernière entrée se montre, et aucun cours ne
-    // porte encore ce que celle-ci annonce.
+    // Avant la 11, qui part avec la même version : seule la dernière entrée se montre, et aucun cours en
+    // production ne porte encore ce que celle-ci annonce.
     numero: 10,
     comptesAvant: '2027-03-01',
     notice: '2026-12-31',
@@ -235,8 +237,8 @@ export const NOUVEAUTES: readonly Nouveaute[] = [
       de: [
         'In manchen Kursen mischt «Heute» neue Karten der Woche unter die Wiederholungen, selbst an vollen Tagen.',
         'Die Zeit, die du wählst, gilt in diesen Kursen für den ganzen Tag: Was keinen Platz hat, kommt später, und «Trotzdem weitermachen» gibt es dir sofort.',
-        'Während einer Probeprüfung und auf einem Arbeitsblatt siehst du nur noch die Frage, ohne Reiter; auf dem Arbeitsblatt stehen die Schritte 1, 2, 3 … jetzt darunter. Oben stehen in einer Zeile der Pfeil zum Verlassen, der Stand und, in einer Prüfung mit Zeitlimit, die Zeit. Deine Antworten bleiben erhalten: «Prüfung fortsetzen» oder die Zeile des Arbeitsblatts bringt dich zurück. Die Zeit einer Prüfung läuft dabei weiter.',
         'Nach einer Probeprüfung stehen «Fehler als Karteikarten üben» und «Neue Prüfung» gleich unter der Note, und die Fehler sind nach Kapitel geordnet.',
+        'Während einer Probeprüfung und auf einem Arbeitsblatt siehst du nur noch die Frage, ohne Reiter; auf dem Arbeitsblatt stehen die Schritte 1, 2, 3 … jetzt darunter. Oben stehen in einer Zeile der Pfeil zum Verlassen, der Stand und, in einer Prüfung mit Zeitlimit, die Zeit. Deine Antworten bleiben erhalten: «Prüfung fortsetzen» oder die Zeile des Arbeitsblatts bringt dich zurück. Die Zeit einer Prüfung läuft dabei weiter.',
         'In der Suche öffnet ein Treffer genau seine Karte, und ein Knopf zeigt weitere Treffer.',
         'Eine Etappe ohne eigene Karten, etwa eine Woche zum Wiederholen, dient jetzt zum Aufholen: «Heute» verteilt die neuen Karten aus früheren Themen bis zur nächsten Etappe und sagt dir, wie viele es pro Tag sind.',
         'In Kursen mit Lernplan und Prüfungsdatum kommen in den drei Wochen vor der Prüfung vor allem die Karten wieder, die du bis dahin vergessen könntest. Ein voller Tag gilt dann nicht mehr als Rückstand.',
@@ -249,8 +251,8 @@ export const NOUVEAUTES: readonly Nouveaute[] = [
       fr: [
         'Dans certains cours, « Aujourd’hui » mêle aux révisions quelques nouvelles cartes de la semaine, même un jour chargé.',
         'Le temps que tu choisis vaut, dans ces cours, pour toute la journée : ce qui n’a pas de place vient plus tard, et « Continuer quand même » le donne tout de suite.',
-        'Pendant un examen blanc et sur une fiche, tu ne vois plus que la question, sans les onglets ; sur la fiche, les étapes 1, 2, 3… sont maintenant en dessous. En haut, sur une ligne : la flèche pour quitter, l’avancement et, dans un examen à temps limité, le temps qui reste. Tes réponses sont gardées : « Continuer l’examen » ou la ligne de la fiche t’y ramène. Le temps d’un examen, lui, continue.',
         'Après un examen blanc, « Revoir les fautes en cartes » et « Nouvel examen » sont juste sous la note, et les fautes sont rangées par chapitre.',
+        'Pendant un examen blanc et sur une fiche, tu ne vois plus que la question, sans les onglets ; sur la fiche, les étapes 1, 2, 3… sont maintenant en dessous. En haut, sur une ligne : la flèche pour quitter, l’avancement et, dans un examen à temps limité, le temps qui reste. Tes réponses sont gardées : « Continuer l’examen » ou la ligne de la fiche t’y ramène. Le temps d’un examen, lui, continue.',
         'Dans la recherche, un résultat ouvre sa carte, et un bouton montre les résultats suivants.',
         'Une étape sans cartes à elle, une semaine de révision par exemple, sert maintenant à rattraper : « Aujourd’hui » répartit les nouvelles cartes des thèmes précédents jusqu’à l’étape suivante, et te dit combien il en faut par jour.',
         'Dans un cours qui a un programme et une date d’examen, les trois semaines d’avant l’examen font surtout revenir les cartes que tu risques d’oublier. Une journée chargée n’y compte plus comme un retard.',

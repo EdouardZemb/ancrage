@@ -137,6 +137,24 @@ it('un_texte_ne_se_repete_pas_dans_la_carte', () => {
   expect(avecPoints('eins', 'Etwas ganz Neues')).toEqual(repete);
 });
 
+it('un_point_juste_n_est_pas_un_mauvais_choix_du_quiz', () => {
+  const avecChoix = (cote: string, texte: string) =>
+    refusDe(
+      modifier(
+        avecDefinition(ECRITE),
+        CARTES,
+        '    definition: ',
+        `    distracteurs: ${JSON.stringify({ [cote]: ['ganz falsch', texte] })}\n    definition: `,
+      ),
+    ).filter((texte) => texte.startsWith('D '));
+  const refuse = ['D Un point juste est un mauvais choix de sa carte.'];
+  expect(avecChoix('verso', 'Etwas ganz Neues.')).toEqual(refuse);
+  expect(avecChoix('verso', 'es gibt noch kein Vorbild')).toEqual(refuse);
+  // À ne pas dire, c'est la même confusion ; et l'autre sens choisit parmi des termes.
+  expect(avecChoix('verso', 'etwas sehr Altes')).toEqual([]);
+  expect(avecChoix('recto', 'etwas ganz Neues')).toEqual([]);
+});
+
 it('un_cours_de_langue_la_refuse', () => {
   const fichiers = avecDefinition(SEULE);
   modifier(fichiers, 'essai/cours.yaml', 'langue: "de"', 'langue: "de"\nlangue_apprise: "fr"');
@@ -162,7 +180,7 @@ it('le_signalement_de_la_carte_montre_ses_points', () => {
   expect(avec.reponse).toBe('erfunden, nur zur Übung');
   expect(reponseSignalee(avec)).toBe(
     'erfunden, nur zur Übung · etwas ganz Neues · es steht vorne im Wort · ' +
-      'es gibt noch kein Vorbild · à ne pas dire : etwas sehr Altes · ' +
+      'es gibt noch kein Vorbild · à ne pas dire : etwas sehr Altes (Alt ist eine andere Vorsilbe.) · ' +
       'à ne pas dire : etwas Grosses und Rundes',
   );
   const sans = elementsSignalables(sansLaCle().modules).get(PROTO) as ElementSignalable;

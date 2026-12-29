@@ -1652,6 +1652,25 @@ describe('sans rien autour', () => {
     expect(document.querySelector('.card .front')?.textContent).toBe(question);
   });
 
+  it('un_contenu_neuf_fait_tomber_l_offre_d_annuler', async () => {
+    await enregistrerCours(page.base as BaseLocale, ALICE, {
+      ...coursServiDeTest(),
+      titre: 'Alter Übungskurs',
+    });
+    const reseau = enAttente<LectureDuCours>();
+    vi.mocked(lireCours).mockReturnValue(reseau.promesse);
+    cartesDirectes();
+    afficher('cartes');
+    await repondreALaCarte(t.cartes_su);
+    expect(await screen.findByRole('button', { name: t.annuler_nom })).toBeTruthy();
+
+    reseau.regler(lu(coursServiDeTest()));
+
+    // La série gardée porte les cartes de l'ancien contenu : elle ne revient pas.
+    expect(await screen.findByRole('heading', { name: 'Übungskurs' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: t.annuler_nom })).toBeNull();
+  });
+
   it('un_contenu_neuf_qui_ne_permet_plus_l_examen_rend_les_reglages_et_la_barre', async () => {
     await enregistrerCours(page.base as BaseLocale, ALICE, {
       ...coursServiDeTest(),

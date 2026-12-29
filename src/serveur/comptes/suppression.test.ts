@@ -1,5 +1,6 @@
 import path from 'node:path';
 import { beforeEach, expect, it, vi } from 'vitest';
+import { annulationDeTest } from '../../domaine/evenements.fixture.js';
 import { appliquerMigrations, type Base, fermerBase, ouvrirBase } from '../base/base.js';
 import { instantane, migrationsJusqua, tablesDe } from '../base/schema.fixture.js';
 import { espionnerLesTransactions, fichierContient, retenirLeWal } from '../base/wal.fixture.js';
@@ -50,7 +51,8 @@ beforeEach(() => {
 
 /**
  * Un compte complet, aux données factices : 2 passkeys, 2 sessions, un lien qu'elle a créé et un
- * lien du propriétaire pour elle, un droit direct, 3 événements, et l'appartenance à `groupe`.
+ * lien du propriétaire pour elle, un droit direct, 3 réponses dont une annulée, et l'appartenance à
+ * `groupe`.
  */
 function creerCompte(
   nomAffiche: string,
@@ -90,11 +92,9 @@ function creerCompte(
   });
   depot.ajouterMembre(groupe, personne.id);
   depot.autoriser({ cours: COURS, sujet: { type: 'personne', id: personne.id } });
-  creerDepotJournal(base).ajouter(
-    personne.id,
-    [1, 2, 3].map((n) => reponseDeTest(COURS, n)),
-    RECU_A,
-  );
+  const reponses = [1, 2, 3].map((n) => reponseDeTest(COURS, n));
+  const annulation = annulationDeTest(4, reponses[2], '2026-10-18T09:59:00.000+02:00');
+  creerDepotJournal(base).ajouter(personne.id, [...reponses, annulation], RECU_A);
   return personne;
 }
 

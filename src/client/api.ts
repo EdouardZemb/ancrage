@@ -9,6 +9,7 @@
 import type { CoteDemande } from '../domaine/ecoute/cotes.js';
 import type { EvenementDuJournal } from '../domaine/journal/evenement.js';
 import type { Signalement } from '../domaine/signalements.js';
+import { type ReponseLimitee, requeteLimitee } from './requete.js';
 import type { Langue } from './textes.js';
 
 /** Les codes d'erreur que le serveur connaît : un autre code d'un corps de réponse devient `inconnue`. */
@@ -37,7 +38,7 @@ export const CODES_DU_SERVEUR = [
 
 export type CodeErreur =
   | (typeof CODES_DU_SERVEUR)[number]
-  // Pas de réponse du serveur.
+  // Pas de réponse du serveur, ou une réponse coupée en route (H1-D1).
   | 'reseau'
   // Une réponse qui n'est pas dans le format du serveur (un mandataire, une page d'erreur…).
   | 'inconnue';
@@ -91,7 +92,7 @@ function erreurDeLaReponse(statut: number, corps: string): ErreurApi {
  * Envoie une requête à l'API et rend la réponse, quel que soit son statut. Le corps, s'il y en a un,
  * part en JSON ; sans corps, la requête n'a pas d'en-tête `content-type` : Fastify refuse un
  * `content-type` JSON sans corps par une erreur à lui, d'un autre format. `entetes` s'ajoutent aux
- * en-têtes de la requête.
+ * en-têtes de la requête. Un serveur qui se tait trop longtemps (`silence`) vaut une absence de réseau.
  */
 async function demander(
   methode: Methode,
@@ -99,7 +100,8 @@ async function demander(
   corps: unknown,
   recuperer: typeof fetch,
   entetes: Readonly<Record<string, string>>,
-): Promise<Response> {
+  silence?: number,
+): Promise<ReponseLimitee> {
   const init: RequestInit = { method: methode, credentials: 'same-origin' };
   const tous: Record<string, string> = { ...entetes };
   if (corps !== undefined) {
@@ -111,22 +113,35 @@ async function demander(
   }
 
   try {
-    return await recuperer(chemin, init);
+    return await requeteLimitee(recuperer, chemin, init, silence);
   } catch {
     throw new ErreurApi(0, 'reseau');
   }
 }
 
+/** Le corps d'une réponse. @throws `ErreurApi` `reseau` s'il se coupe en route. */
+async function lireLeCorps({ lire }: ReponseLimitee): Promise<Uint8Array<ArrayBuffer>> {
+  try {
+    return await lire();
+  } catch {
+    throw new ErreurApi(0, 'reseau');
+  }
+}
+
+const enTexte = (octets: Uint8Array): string => new TextDecoder().decode(octets);
+
 /** Le JSON d'une réponse, ou `undefined` pour un 204. @throws `ErreurApi` pour un échec. */
-async function lireLaReponse<T>(reponse: Response): Promise<T> {
+async function lireLaReponse<T>(limitee: ReponseLimitee): Promise<T> {
+  const { reponse } = limitee;
   if (!reponse.ok) {
-    throw erreurDeLaReponse(reponse.status, await reponse.text());
+    throw erreurDeLaReponse(reponse.status, enTexte(await lireLeCorps(limitee)));
   }
   if (reponse.status === 204) {
     return undefined as T;
   }
+  const corps = enTexte(await lireLeCorps(limitee));
   try {
-    return (await reponse.json()) as T;
+    return JSON.parse(corps) as T;
   } catch {
     throw new ErreurApi(reponse.status, 'inconnue');
   }
@@ -139,8 +154,9 @@ export async function appeler<T = void>(
   corps?: unknown,
   recuperer: typeof fetch = fetch,
   entetes: Readonly<Record<string, string>> = {},
+  silence?: number,
 ): Promise<T> {
-  return lireLaReponse<T>(await demander(methode, chemin, corps, recuperer, entetes));
+  return lireLaReponse<T>(await demander(methode, chemin, corps, recuperer, entetes, silence));
 }
 
 /** La réponse des routes `…/options` : les options WebAuthn, et la clé de la cérémonie. */
@@ -308,6 +324,9 @@ export function lireAppareils(
 /** L'en-tête par lequel l'application dit la révision de son code (AD4-D5). */
 const ENTETE_REVISION = 'x-ancrage-revision';
 
+/** La session se lit en quelques octets : un serveur muet se sait plus tôt qu'ailleurs (H1-D1). */
+const SILENCE_DE_LA_SESSION_MS = 8000;
+
 /**
  * La personne connectée, ou `undefined` sans session valide. C'est la requête de chaque ouverture :
  * elle dit au serveur quelle version cet appareil fait tourner (`revision`).
@@ -317,9 +336,14 @@ export async function lireMoi(
   recuperer: typeof fetch = fetch,
 ): Promise<Moi | undefined> {
   try {
-    return await appeler<Moi>('GET', '/api/moi', undefined, recuperer, {
-      [ENTETE_REVISION]: revision,
-    });
+    return await appeler<Moi>(
+      'GET',
+      '/api/moi',
+      undefined,
+      recuperer,
+      { [ENTETE_REVISION]: revision },
+      SILENCE_DE_LA_SESSION_MS,
+    );
   } catch (erreur) {
     if (erreur instanceof ErreurApi && erreur.code === 'non_connecte') {
       return undefined;
@@ -402,7 +426,7 @@ export async function lireCours(
   connue: string | undefined,
   recuperer: typeof fetch = fetch,
 ): Promise<LectureDuCours> {
-  const reponse = await demander(
+  const limitee = await demander(
     'GET',
     `/api/cours/${encodeURIComponent(id)}`,
     undefined,
@@ -412,11 +436,12 @@ export async function lireCours(
       ...(connue === undefined ? {} : { [ENTETE_EMPREINTE]: connue }),
     },
   );
+  const { reponse } = limitee;
   if (reponse.status === 204) {
     if (connue === undefined) throw new ErreurApi(204, 'inconnue');
     return 'inchange';
   }
-  const contenu = await lireLaReponse<unknown>(reponse);
+  const contenu = await lireLaReponse<unknown>(limitee);
   return { contenu, empreinte: reponse.headers.get(ENTETE_EMPREINTE) ?? undefined };
 }
 
@@ -431,21 +456,18 @@ export async function lireSon(
   personne: string,
   recuperer: typeof fetch = fetch,
 ): Promise<Uint8Array | undefined> {
-  const reponse = await demander(
+  const limitee = await demander(
     'GET',
     `/api/cours/${encodeURIComponent(cours)}/sons/${encodeURIComponent(unite)}/${cote}`,
     undefined,
     recuperer,
     { [ENTETE_PERSONNE]: personne },
   );
+  const { reponse } = limitee;
   if (reponse.status === 404) return undefined;
-  if (!reponse.ok) throw erreurDeLaReponse(reponse.status, await reponse.text());
-  try {
-    return new Uint8Array(await reponse.arrayBuffer());
-  } catch {
-    // Le réseau s'est coupé au milieu du son.
-    throw new ErreurApi(0, 'reseau');
-  }
+  const octets = await lireLeCorps(limitee);
+  if (!reponse.ok) throw erreurDeLaReponse(reponse.status, enTexte(octets));
+  return octets;
 }
 
 /** Le modèle qui juge une réponse dite (`GET /api/voix`, ADR-0023). */

@@ -6,7 +6,7 @@ ancrage à l'apprenante :
 - le registre des suppressions, rejoué à la restauration ;
 - la notice de confidentialité, en français et en allemand ;
 - la purge, les journaux sans donnée personnelle (ADR-0009) ;
-- les points notés « avant l'ouverture à l'apprenante » dans ancrage-donnees#39 et ancrage-donnees#55.
+- les points à régler avant l'ouverture à l'apprenante, notés dans ancrage-donnees#39 et ancrage-donnees#55.
 
 Son plan a été supprimé à la clôture, comme le veut la méthode. Ce document en garde deux choses,
 avec leurs numéros, parce que le code et les tests y renvoient :
@@ -90,7 +90,7 @@ sur ancrage-donnees#6 : « OK pour les défauts »). Quand un arbitrage en a cha
 13. **1e-D13, error boundaries** : une autour de l'onglet du cours (`key` = l'onglet), dans la langue du
     cours, et une autour de l'écran, dans la langue de la personne. Toutes deux proposent
     « Recharger ». 1e-R12 change la clé de celle de l'écran.
-14. **1e-D14, points de ancrage-donnees#39** :
+14. **1e-D14, points d'ancrage-donnees#39** :
     - un gestionnaire d'erreurs racine : un 4xx passe intact, un 5xx rend `{ erreur: 'interne' }`
       sans message ;
     - `Referrer-Policy: no-referrer` sur toute réponse ;

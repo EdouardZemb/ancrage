@@ -36,7 +36,7 @@ tests.**
 Edouard a validé le cadrage (« ok pour les défauts »), puis le plan (ancrage-donnees#196) et son
 exécution par sous-agents, le 05/11/2026.
 
-1. **S2-D1, le périmètre** : celui de ancrage-donnees#185.
+1. **S2-D1, le périmètre** : celui d'ancrage-donnees#185.
    - Restent hors du lot la naissance et la bascule (S3), et ce que le dépôt public devra changer
      pour tourner seul (« Ce qui reste pour S3 », plus bas).
    - Rien ne change dans l'application, la base, l'API ni la notice. Le code ne change que par ses

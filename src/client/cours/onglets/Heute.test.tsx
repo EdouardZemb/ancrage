@@ -502,6 +502,21 @@ describe('Heute', () => {
     expect(progression()).toContain('Heute: 1 gemacht');
   });
 
+  it('un_contenu_neuf_en_attente_prend_effet_a_la_seance_suivante', () => {
+    // C'est lui qui recompose l'onglet : la séance d'avant n'en compose pas une sur l'ancien (H1-D5).
+    const memoire = new Map<string, unknown>();
+    const contexte = contexteDe({ memoire, evenements: manquees(HERZ, LEBER) });
+    contexte.prendreLeContenuNeuf = vi.fn(() => true);
+    finirLaSeanceDeHerz(contexte, memoire);
+    expect(contexte.prendreLeContenuNeuf).not.toHaveBeenCalled();
+    const finie = etatGarde(memoire).seance;
+
+    cliquer(t.heute_encore);
+
+    expect(contexte.prendreLeContenuNeuf).toHaveBeenCalledTimes(1);
+    expect(etatGarde(memoire).seance).toBe(finie);
+  });
+
   it('la_fin_sans_rien_de_du_dit_la_journee_faite_et_a_demain_sans_bouton', () => {
     const memoire = new Map<string, unknown>();
     // La fiche du cours de test est rendue, et il n'a pas de plan : la fin n'a rien à proposer

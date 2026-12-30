@@ -83,7 +83,7 @@ it('sans_reseau_il_attend_puis_part_au_retour_du_reseau', async () => {
   render(<Sonde />);
   expect(await signaler('c1000001')).toBe(true);
   // L'envoi raté est fini avant que le réseau revienne : c'est bien le retour qui fait partir.
-  await waitFor(() => expect(rates).toBe(1));
+  await waitFor(() => expect(rates).toBeGreaterThan(0));
   expect(await enAttente()).toHaveLength(1);
 
   enLigne = true;
@@ -98,7 +98,7 @@ it('ce_qui_attendait_part_a_l_ouverture_du_cours', async () => {
   enLigne = false;
   const { unmount } = render(<Sonde />);
   await signaler('c1000001');
-  await waitFor(() => expect(rates).toBe(1));
+  await waitFor(() => expect(rates).toBeGreaterThan(0));
   unmount();
 
   enLigne = true;

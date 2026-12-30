@@ -6,9 +6,10 @@ name: Mutation
 # directement, la configuration de Stryker ou ce workflow est contrôlée, et une passe complète a
 # lieu chaque lundi. Le seuil bloquant est dans `stryker.config.json` (`thresholds.break`).
 #
-# La passe se fait en neuf groupes parallèles (ancrage-donnees#156, puis ancrage#11) : `journee` (ce que
+# La passe se fait en dix groupes parallèles (ancrage-donnees#156, puis ancrage#11) : `journee` (ce que
 # « Heute » compose), `choix` (les propositions d'une question), `seances` (les autres séances et les
-# fiches), `ecoute`, `voix`, `textes` (les cartes et le contenu), `progression`, `domaine` (le reste du domaine)
+# fiches), `ecoute`, `voix`, `cartes` (les cartes et les
+# notions), `textes` (le reste du contenu), `progression`, `domaine` (le reste du domaine)
 # et `serveur`. Chaque groupe prend dans
 # `stryker.config.json` les globs de ses dossiers (`scripts/mutation-groupe.mjs`), de sorte que la
 # liste reste unique ; chacun est tenu au seuil de 90 %, puis à la porte des survivants
@@ -64,13 +65,14 @@ jobs:
     # Un même groupe prend du simple au double selon la machine : `domaine` a mis 22 min, puis a dépassé
     # 35 min à 95 % (26/12/2026), d'où le groupe `textes` ; `seances` et `textes`
     # l'ont dépassé le 28/12/2026, d'où `journee` et `ecoute` ; `domaine` encore, le même jour, à
-    # 99 %, d'où `progression` ; `seances` a encore pris 29 min, d'où `choix`.
+    # 99 %, d'où `progression` ; `seances` a encore pris 29 min, d'où `choix` ; `textes` a encore
+    # dépassé 35 min, à 95 % (30/12/2026), d'où `cartes`.
     # Un groupe qui passe 20 min se coupe.
     timeout-minutes: 35
     strategy:
       fail-fast: false
       matrix:
-        groupe: [domaine, progression, journee, choix, seances, ecoute, voix, textes, serveur]
+        groupe: [domaine, progression, journee, choix, seances, ecoute, voix, cartes, textes, serveur]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

@@ -9,6 +9,7 @@ import { parse } from 'yaml';
 const RACINE = fileURLToPath(new URL('..', import.meta.url));
 const SCRIPT = join(RACINE, 'scripts', 'mutation-groupe.mjs');
 const GROUPES = [
+  'cartes',
   'choix',
   'domaine',
   'ecoute',
@@ -57,6 +58,7 @@ it('chaque_glob_va_dans_un_seul_groupe_dans_l_ordre_de_la_configuration', () => 
     'src/domaine/progression/huit.ts',
     'src/domaine/cartes/cinq.ts',
     'src/domaine/contenu/six.ts',
+    'src/domaine/contenu/notions.ts',
     'src/domaine/cours/sept.ts',
     'src/domaine/ecoute/*.ts',
     '!src/domaine/ecoute/*.test.ts',
@@ -74,9 +76,8 @@ it('chaque_glob_va_dans_un_seul_groupe_dans_l_ordre_de_la_configuration', () => 
     'src/domaine/acces.ts,src/domaine/journal/*.ts,!src/domaine/journal/*.test.ts,src/domaine/neuf/quatre.ts,src/domaine/cours-perdus.ts',
   );
   expect(globs('progression')).toBe('src/domaine/progression/huit.ts');
-  expect(globs('textes')).toBe(
-    'src/domaine/cartes/cinq.ts,src/domaine/contenu/six.ts,src/domaine/cours/sept.ts',
-  );
+  expect(globs('cartes')).toBe('src/domaine/cartes/cinq.ts,src/domaine/contenu/notions.ts');
+  expect(globs('textes')).toBe('src/domaine/contenu/six.ts,src/domaine/cours/sept.ts');
   expect(globs('ecoute')).toBe('src/domaine/ecoute/*.ts,!src/domaine/ecoute/*.test.ts');
   expect(globs('voix')).toBe('src/domaine/voix/neuf.ts');
   expect(globs('serveur')).toBe('src/serveur/purge.ts');

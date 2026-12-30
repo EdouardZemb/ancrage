@@ -138,6 +138,12 @@ function cartesDirectes(): void {
   );
 }
 
+/** Les préférences des cartes : le chapitre 1, dans le sens inverse, le terme à taper. */
+function cartesATaper(): void {
+  const cartes = { chapitre: CHAPITRE_1, sens: 'inverse', saisie: true, saisieChoisie: true };
+  localStorage.setItem(`ancrage.preferences.${ALICE}.${ID}`, JSON.stringify({ cartes }));
+}
+
 /** Une préférence du cours, hors de la carte : le reste vient des valeurs par défaut. */
 function preferer(onglet: string, valeur: unknown): void {
   localStorage.setItem(`ancrage.preferences.${ALICE}.${ID}`, JSON.stringify({ [onglet]: valeur }));
@@ -901,7 +907,7 @@ describe('EcranCours', () => {
     expect(screen.getByRole('button', { name: t.cartes_su })).toBeTruthy();
   });
 
-  it('etat_des_onglets_remis_a_zero_quand_le_contenu_change', async () => {
+  it('un_contenu_change_attend_l_ouverture_suivante_si_la_serie_n_est_pas_finie', async () => {
     cartesDirectes();
     await enregistrerCours(page.base as BaseLocale, ALICE, coursServiDeTest());
     const reseau = enAttente<LectureDuCours>();
@@ -918,10 +924,16 @@ describe('EcranCours', () => {
     expect(screen.getByRole('heading', { name: 'Übungskurs' })).toBeTruthy();
     expect(screen.getByText('1 beantwortet · 7 übrig')).toBeTruthy();
 
-    // L'onglet quitté, il prend effet : les unités de la série ne sont plus celles du cours.
+    // Un détour par un autre onglet la garde aussi.
     ouvrir('apercu');
-    expect(await screen.findByRole('heading', { name: 'Neuer Übungskurs' })).toBeTruthy();
+    expect(await screen.findByText(t.apercu_sures)).toBeTruthy();
     ouvrir('cartes');
+    expect(await screen.findByText('1 beantwortet · 7 übrig')).toBeTruthy();
+
+    // À l'ouverture suivante, le contenu neuf est là : ses unités ne sont plus celles de la série.
+    cleanup();
+    afficher('cartes');
+    expect(await screen.findByRole('heading', { name: 'Neuer Übungskurs' })).toBeTruthy();
     // Une série neuve : sans la carte répondue, qui n'est plus neuve ni due.
     expect(await screen.findByText('0 beantwortet · 7 übrig')).toBeTruthy();
   });
@@ -1689,12 +1701,7 @@ describe('sans rien autour', () => {
 
   it('un_contenu_neuf_attend_la_fin_d_une_saisie_meme_sans_reponse_encore', async () => {
     const { reseau } = await avecUneCopieAncienne();
-    localStorage.setItem(
-      `ancrage.preferences.${ALICE}.${ID}`,
-      JSON.stringify({
-        cartes: { chapitre: CHAPITRE_1, sens: 'inverse', saisie: true, saisieChoisie: true },
-      }),
-    );
+    cartesATaper();
     const { ouvrir } = afficher('cartes');
     const champ = await screen.findByRole('textbox');
     fireEvent.input(champ, { target: { value: 'Her' } });
@@ -1758,6 +1765,70 @@ describe('sans rien autour', () => {
     expect(await screen.findByRole('heading', { name: 'Übungskurs' })).toBeTruthy();
   });
 
+  it('une_carte_verifiee_et_pas_encore_comptee_survit_a_un_contenu_neuf', async () => {
+    const { reseau } = await avecUneCopieAncienne();
+    cartesATaper();
+    const { ouvrir } = afficher('cartes');
+    fireEvent.input(await screen.findByRole('textbox'), { target: { value: 'xyz' } });
+    fireEvent.click(screen.getByRole('button', { name: t.pruefen }));
+    expect(await screen.findByRole('button', { name: t.suivante })).toBeTruthy();
+    reseau.regler(lu(coursServiDeTest()));
+    await titreRange('Übungskurs');
+
+    ouvrir('apercu');
+    expect(await screen.findByText(t.apercu_sures)).toBeTruthy();
+    ouvrir('cartes');
+
+    fireEvent.click(await screen.findByRole('button', { name: t.suivante }));
+    await waitFor(async () =>
+      expect(await evenementsDuCours(page.base as BaseLocale, ALICE, ID)).toHaveLength(1),
+    );
+  });
+
+  it('une_fiche_commencee_survit_a_un_contenu_neuf_et_a_un_detour', async () => {
+    const { reseau } = await avecUneCopieAncienne();
+    // Une fiche déjà rendue, qui se refait : son premier remplissage, lui, se range à mesure.
+    await ajouterEvenement(page.base as BaseLocale, ALICE, ficheOuverteDeTest());
+    history.replaceState(null, '', `/cours/${ID}/feuilles`);
+    const { ouvrir } = afficher('feuilles');
+    fireEvent.click(await screen.findByRole('button', { name: t.feuilles_neu_beginnen }));
+    fireEvent.click(screen.getByRole('button', { name: 'Herz' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Organ im Brustkorb' }));
+    reseau.regler(lu(coursServiDeTest()));
+    await titreRange('Übungskurs');
+
+    ouvrir('apercu');
+    expect(await screen.findByText(t.apercu_sures)).toBeTruthy();
+
+    // Rien n'est encore jugé : la paire placée ne vit que dans la mémoire des onglets.
+    expect(seanceEnCours()).toBe('journalisee');
+    expect(screen.getByRole('heading', { name: 'Alter Übungskurs' })).toBeTruthy();
+  });
+
+  it('une_carte_cherchee_s_ouvre_malgre_un_contenu_neuf_en_attente', async () => {
+    const { reseau } = await avecUneCopieAncienne();
+    cartesDirectes();
+    history.replaceState(null, '', `/cours/${ID}/recherche`);
+    const Adresse = () => {
+      const onglet = useChemin().split('/').at(-1) as OngletDeTest;
+      return ecran(onglet);
+    };
+    render(<Adresse />);
+    fireEvent.input(await screen.findByRole('searchbox'), { target: { value: 'Niere' } });
+    reseau.regler(lu(coursServiDeTest()));
+    await titreRange('Übungskurs');
+
+    fireEvent.click(
+      (
+        await screen.findAllByRole('button', { name: new RegExp(`^${t.apercu_lernen}`) })
+      )[0] as HTMLElement,
+    );
+
+    await waitFor(() => expect(location.pathname).toBe(`/cours/${ID}/cartes`));
+    await screen.findByRole('button', { name: t.cartes_retourner });
+    expect(document.querySelector('.card .front')?.textContent).toContain('Niere');
+  });
+
   it('un_contenu_neuf_fait_tomber_l_offre_d_annuler', async () => {
     await enregistrerCours(page.base as BaseLocale, ALICE, {
       ...coursServiDeTest(),
@@ -1774,11 +1845,12 @@ describe('sans rien autour', () => {
     await titreRange('Übungskurs');
     expect(screen.getByRole('button', { name: t.annuler_nom })).toBeTruthy();
 
-    // La série gardée porte les cartes de l'ancien contenu : elle ne revient pas.
+    // La série gardée porte les cartes de l'ancien contenu : le contenu pris, elle ne revient pas.
+    for (let reste = 7; reste > 0; reste--) await repondreALaCarte(t.cartes_su);
     ouvrir('apercu');
     expect(await screen.findByRole('heading', { name: 'Übungskurs' })).toBeTruthy();
     ouvrir('cartes');
-    expect(await screen.findByRole('button', { name: t.cartes_retourner })).toBeTruthy();
+    expect(await screen.findByText(/übrig/)).toBeTruthy();
     expect(screen.queryByRole('button', { name: t.annuler_nom })).toBeNull();
   });
 

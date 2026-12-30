@@ -9,9 +9,9 @@
  * introuvable, l'écran ne montre que cela, même s'il en a une copie : effacer la copie est le
  * travail de la synchronisation (`synchroniserCours`).
  *
- * Un contenu neuf n'interrompt pas ce qui est commencé (H1-D5) : il est rangé, et prend effet à la série
- * suivante, à la sortie de l'onglet ou à l'ouverture suivante. L'onglet de l'examen le prend tout de
- * suite, et y garde son passage (H1-D6).
+ * Un contenu neuf n'interrompt pas ce qui est commencé (H1-D5) : il est rangé, et prend effet à la
+ * série suivante, à la sortie de l'onglet si rien n'y reste en cours, ou à l'ouverture suivante.
+ * L'onglet de l'examen le prend tout de suite, et y garde son passage (H1-D6).
  *
  * Un contenu qui n'a pas la forme que cet écran sait afficher (`coursServiUtilisable`) n'est ni
  * rangé ni affiché : c'est celui d'un serveur d'une autre version, après un retour arrière vers la
@@ -69,6 +69,7 @@ import type { LireSon } from './ecoute/charger.js';
 import { Apercu } from './onglets/Apercu.js';
 import { Cartes } from './onglets/Cartes.js';
 import { Examen } from './onglets/Examen.js';
+import { CLE_PALIER_VISE } from './onglets/ExamenDePalier.js';
 import { Exercices } from './onglets/Exercices.js';
 import { Feuilles } from './onglets/Feuilles.js';
 import { Heute } from './onglets/Heute.js';
@@ -146,10 +147,18 @@ export function synchroCalme(
 }
 
 /**
- * Ce que la personne a choisi pour sa journée : un contenu neuf ne le change pas, à la différence d'une
- * série, faite des unités d'avant.
+ * Ce que la personne a choisi, pour sa journée ou pour l'onglet qu'elle ouvre : un contenu neuf ne le
+ * change pas, à la différence d'une série, faite des unités d'avant.
  */
-const CHOIX_DU_JOUR = ['heute/libre', 'heute/courte', 'heute/pose'];
+const CHOIX_GARDES = ['heute/libre', 'heute/courte', 'heute/pose', CLE_PALIER_VISE];
+
+/**
+ * Les états que la sortie de l'onglet peut perdre pour un contenu neuf (H1-D5). Ces séries n'ont pas de
+ * fin, et chaque réponse y est au journal dès qu'elle est donnée ; une explication lue dans la recherche
+ * se relit. Toute autre séance commencée attend sa fin : une fiche, une carte vérifiée et pas encore
+ * comptée s'y perdraient.
+ */
+const SANS_FIN = ['quiz', 'mots', 'schemas', 'exercices', 'recherche/mecanisme'];
 
 /** Ce que l'écran du cours dit à celui qui lit le contenu, et l'inverse (H1-D5). */
 interface ContenuNeuf {
@@ -277,7 +286,7 @@ function CoursOuvert(props: {
   const memoireDAvant = useRef<ReadonlyMap<string, unknown>>(new Map());
   const memoireDesOnglets = useMemo(() => {
     const memoire = new Map<string, unknown>(
-      [...memoireDAvant.current].filter(([cle]) => CHOIX_DU_JOUR.includes(cle)),
+      [...memoireDAvant.current].filter(([cle]) => CHOIX_GARDES.includes(cle)),
     );
     memoireDAvant.current = memoire;
     const passage = lirePassage(personne, cours);
@@ -336,11 +345,17 @@ function CoursOuvert(props: {
   // Ce qui est commencé retient un contenu neuf (H1-D5) : la personne a touché l'onglet, même sans
   // répondre encore, ou une séance y est gardée. Un examen n'en est pas (H1-D6).
   const touche = useRef(false);
-  const seanceRetenant = () => {
-    const sansLExamen = new Map([...predicatsDeSeance].filter(([cle]) => cle !== CLE_EXAMEN));
-    return seanceDansLaMemoire(memoireDesOnglets, sansLExamen);
+  const retientHors = (exclues: readonly string[]): boolean => {
+    const comptees = new Map([...predicatsDeSeance].filter(([cle]) => !exclues.includes(cle)));
+    if (seanceDansLaMemoire(memoireDesOnglets, comptees) !== null) return true;
+    // Une carte cherchée ou des fautes à revoir, posées pour l'onglet des cartes : pas encore finies.
+    const cartes = memoireDesOnglets.get('cartes') as { seance: SeanceCartes } | undefined;
+    return (
+      memoireDesOnglets.get(CLE_SEANCE_IMPOSEE) !== undefined &&
+      (cartes === undefined || cartes.seance.file.length > 0)
+    );
   };
-  neuf.retenu.current = () => onglet !== 'examen' && (touche.current || seanceRetenant() !== null);
+  neuf.retenu.current = () => onglet !== 'examen' && (touche.current || retientHors([CLE_EXAMEN]));
   const panneau = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const noter = () => {
@@ -367,8 +382,7 @@ function CoursOuvert(props: {
     if (ongletDAvant.current === onglet) return;
     ongletDAvant.current = onglet;
     touche.current = false;
-    // Les réponses d'un texte ne vont au journal qu'à son bilan : le quitter des yeux ne les perd pas.
-    if (seanceRetenant() !== 'retenue') prendre();
+    if (!retientHors([CLE_EXAMEN, ...SANS_FIN])) prendre();
   });
   // Le titre de la page : l'onglet, puis le cours (U1, partie E).
   useTitreDePage(titreDePage(libelleDOnglet(onglet, cours, t), cours.cours.titre));

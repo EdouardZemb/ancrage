@@ -48,6 +48,7 @@ import {
 } from './stockage/cours-local.js';
 import { ALICE, BERTHE } from './stockage/evenements.fixture.js';
 import { ajouterEvenement, evenementsDuCours, fileDuCours } from './stockage/journal-local.js';
+import { ajouterSignalement } from './stockage/signalements-locaux.js';
 import { synchroniserCours } from './synchro.js';
 import { textes } from './textes.js';
 
@@ -2144,6 +2145,34 @@ describe('ouvrir sans attendre le serveur (lot H1)', () => {
     ).toBeTruthy();
     expect(serveur.envois.filter(({ statut }) => statut === 200)).toEqual([]);
     expect(await fileDuCours(base, ALICE, ID)).toHaveLength(1);
+  });
+
+  it('la_liste_des_cours_et_un_signalement_garde_attendent_aussi_la_session', async () => {
+    const base = await appareilDAlice([
+      RESUME,
+      { ...RESUME, id: 'cs000002', titre: 'Zweiter Kurs' },
+    ]);
+    await ajouterSignalement(base, ALICE, ID, {
+      id: '3f2b8c1e-5d47-4a0b-9c3e-1a2b3c4d5e6f',
+      element: 'c1000001',
+      motif: 'faute_de_frappe',
+    });
+    serveur.session = ALICE_DE;
+    const { partis, regler } = serveurMuet();
+    render(<App />);
+    fireEvent.click(await screen.findByRole('link', { name: new RegExp(`^${servi.titre}`) }));
+    expect(await screen.findByRole('tablist')).toBeTruthy();
+    await laisserPasser();
+    expect(partis).toEqual(['/api/moi']);
+    act(() => naviguer('/'));
+    expect(await screen.findByRole('link', { name: /^Zweiter Kurs/ })).toBeTruthy();
+    await laisserPasser();
+    expect(partis).toEqual(['/api/moi']);
+
+    act(() => naviguer(`/cours/${ID}`));
+    expect(await screen.findByRole('tablist')).toBeTruthy();
+    regler('repond');
+    await waitFor(() => expect(partis).toContain(`/api/cours/${ID}/signalements`));
   });
 
   it('un_ecran_qui_vit_du_serveur_attend_la_session_a_son_adresse', async () => {

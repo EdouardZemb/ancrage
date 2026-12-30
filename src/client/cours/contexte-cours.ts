@@ -139,7 +139,8 @@ export interface ContexteCours {
   /**
    * Une série neuve va commencer : si un contenu neuf attendait la fin de la précédente, il prend effet,
    * la mémoire des onglets repart de zéro, et l'onglet se compose avec lui (H1-D5). Rend `false` sans
-   * contenu en attente : l'onglet compose alors sa série lui-même.
+   * contenu en attente, ou si un autre onglet garde une séance qui s'y perdrait : l'onglet compose alors
+   * sa série lui-même.
    */
   prendreLeContenuNeuf(): boolean;
   /**

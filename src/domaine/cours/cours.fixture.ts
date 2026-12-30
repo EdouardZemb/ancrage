@@ -493,15 +493,22 @@ export function coursAvecUneAideParCarte(servi: CoursServi): CoursServi {
   };
 }
 
-/** Le cours servi dont l'élément de feuille `id` gagne ces champs, tels quels (M10). */
+/**
+ * Le cours servi dont l'élément de feuille `id` gagne ces champs, tels quels (M10). Un identifiant
+ * qu'aucune feuille ne porte lève une erreur : le test croirait éprouver ce qui n'y est pas.
+ */
 export function coursAvecChampsDElement(
   servi: CoursServi,
   id: string,
   champs: Record<string, unknown>,
 ): CoursServi {
-  const avec = (element: { id: string }) =>
-    element.id === id ? { ...element, ...champs } : element;
-  return {
+  let trouve = false;
+  const avec = (element: { id: string }) => {
+    if (element.id !== id) return element;
+    trouve = true;
+    return { ...element, ...champs };
+  };
+  const cours = {
     ...servi,
     modules: servi.modules.map((module) =>
       module.type === 'feuille'
@@ -526,6 +533,8 @@ export function coursAvecChampsDElement(
         : module,
     ),
   } as CoursServi;
+  if (!trouve) throw new Error(`aucun élément de feuille ${id} dans ce cours`);
+  return cours;
 }
 
 /** Les explications inventées du cours de test (M10-D10), par identifiant d'élément. */

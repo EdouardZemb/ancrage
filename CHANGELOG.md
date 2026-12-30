@@ -10,6 +10,28 @@ Les entrées d'avant le lot S3 racontent des lots passés dans le dépôt d'orig
 données : leurs renvois `ancrage-donnees#NNN` désignent ses issues, qui y restent, et leurs chemins
 `instance/…` sont ceux d'alors.
 
+## Lot H3 — 2026-12-30
+
+Le lot H3 fait se suivre deux appareils de la même personne (ancrage#432). Ses décisions sont dans
+`docs/conception/lot-h3.md` :
+- l'application qui revient au premier plan se synchronise (H3-D1) ;
+- la série en cours ne repose plus ce que l'autre appareil a fait, sans changer la carte à l'écran, et la ligne du
+  jour le compte (H3-D2 à H3-D5) ;
+- un appareil neuf dit que l'historique arrive, au lieu d'une journée fausse (H3-D7).
+
+De l'« État » sort, sur le lot H1 : « le cours s'ouvre sans attendre le réseau, et un contenu neuf ne remplace
+plus une carte commencée. Il est sur le staging ; la prod est à la `v0.37.0`, sans lui ».
+
+## Lot H2 — 2026-12-30
+
+Le lot H2 garde l'application rapide après des mois de réponses (ancrage#431). Ses décisions et ses mesures sont dans
+`docs/conception/lot-h2.md` :
+- le rejeu appelle le modèle de `ts-fsrs` sans son ordonnanceur, pour les mêmes échéances (H2-D1) ;
+- une copie serrée du journal, sur l'appareil, évite de le relire ligne par ligne ; le journal reste seul à faire
+  foi (H2-D2 à H2-D4) ;
+- le calcul du matin se garde d'un onglet à l'autre, et une synchronisation qui n'a rien apporté ne relit rien
+  (H2-D6, H2-D7).
+
 ## Lot H1 — 2026-12-30
 
 Le lot H1 ouvre le cours sans attendre le réseau (ancrage#412). Ses décisions sont dans

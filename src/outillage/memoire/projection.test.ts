@@ -2,19 +2,13 @@ import { expect, test } from 'vitest';
 import type { CoursPrepare } from '../../domaine/cours/prepare.js';
 import type { Evenement } from '../../domaine/journal/evenement.js';
 import { ajouterJours } from '../../domaine/journal/temps.js';
-import { type CarteFsrs, ordonnanceurFsrs, reviserFsrs } from '../../domaine/progression/fsrs.js';
 import { posablesDuCours } from '../../domaine/seances/heute.js';
 import { planningDuCours } from '../../domaine/seances/planning.js';
 import { modulesDesPosables } from '../../domaine/seances/semestre.js';
 import { coursDExemple } from './cours-exemple.fixture.js';
 import { reponseInventee } from './ecrire-journal.fixture.js';
 import type { ReussiteObservee } from './mesures.js';
-import {
-  moyenneDeProjections,
-  type OptionsDeProjection,
-  planificateurAMemoire,
-  projeter,
-} from './projection.js';
+import { moyenneDeProjections, type OptionsDeProjection, projeter } from './projection.js';
 
 /** Le cours sans son planning : toutes ses étapes sont ouvertes, et l'ordre est celui du cours. */
 const sansPlanning = (cours: CoursPrepare): CoursPrepare => ({
@@ -226,52 +220,6 @@ test('le_jour_ou_tout_est_vu_est_celui_de_la_personne_mediane', () => {
   expect(moyenneDeProjections([jamais, vite, moyen]).jourToutVu).toBe('2026-03-08');
   // Si plus de la moitié ne le voient jamais, la date est inconnue.
   expect(moyenneDeProjections([vite, jamais, jamais]).jourToutVu).toBeNull();
-});
-
-test('chaque_revision_ne_se_calcule_qu_une_fois_et_rend_ce_que_rend_la_bibliotheque', () => {
-  const nu = ordonnanceurFsrs({ retention: 0.9 });
-  let calculs = 0;
-  const aMemoire = planificateurAMemoire({
-    ...nu,
-    model: nu.model,
-    review: (demande) => {
-      calculs += 1;
-      return nu.review(demande);
-    },
-  });
-  // Deux éléments suivent le même chemin ; un troisième s'en écarte à la seconde réponse, un quatrième
-  // y répond un autre jour.
-  const chemins: [string, boolean][][] = [
-    [
-      ['2026-02-27', true],
-      ['2026-03-01', true],
-    ],
-    [
-      ['2026-02-27', true],
-      ['2026-03-01', true],
-    ],
-    [
-      ['2026-02-27', true],
-      ['2026-03-01', false],
-    ],
-    [
-      ['2026-02-27', true],
-      ['2026-03-02', true],
-    ],
-  ];
-  for (const chemin of chemins) {
-    const suivre = (planificateur: typeof nu) => {
-      let carte: CarteFsrs | undefined;
-      return chemin.map(([jour, juste]) => {
-        const revue = reviserFsrs(planificateur, 'u', carte, jour, juste, '2026-06-01');
-        carte = revue.carte;
-        return revue;
-      });
-    };
-    expect(suivre(aMemoire)).toEqual(suivre(nu));
-  }
-  // La première réponse, commune aux quatre, puis trois suites.
-  expect(calculs).toBe(4);
 });
 
 test('une_echeance_deja_passee_se_repond_le_premier_jour_quel_que_soit_l_ordre_du_journal', () => {

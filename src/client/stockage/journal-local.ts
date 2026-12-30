@@ -29,6 +29,7 @@ import {
   type EvenementRange,
   type SchemaBaseLocale,
 } from './base-locale.js';
+import { lireLeJournal } from './copie-du-journal.js';
 
 type Curseur = SchemaBaseLocale['curseurs']['value'];
 
@@ -103,8 +104,23 @@ export async function journalDuCours(
   personne: string,
   cours: string,
 ): Promise<EvenementDuJournal[]> {
-  const rangees = await base.getAllFromIndex('evenements', 'par_cours', [personne, cours]);
-  return trierEvenements(rangees.map(({ evenement }) => evenement));
+  return trierEvenements(await lireLeJournal(base, personne, cours));
+}
+
+/** Le nombre d'événements de la personne dans ce cours, et le dernier `id` : de quoi savoir, sans le relire, si le journal a changé (H2-D7). */
+export async function finDuJournal(
+  base: BaseLocale,
+  personne: string,
+  cours: string,
+): Promise<{ nombre: number; dernier: string | undefined }> {
+  const tx = base.transaction('evenements', 'readonly');
+  const index = tx.store.index('par_cours');
+  const [nombre, curseur] = await Promise.all([
+    index.count([personne, cours]),
+    index.openKeyCursor([personne, cours], 'prev'),
+    tx.done,
+  ]);
+  return { nombre, dernier: curseur?.primaryKey[1] };
 }
 
 /**

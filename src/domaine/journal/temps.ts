@@ -36,11 +36,12 @@ export function jourDe(reponduA: string): string {
  * UTC : un jour est un jour, que la nuit ait 23, 24 ou 25 heures.
  */
 export function ajouterJours(jour: string, n: number): string {
-  const annee = Number(jour.slice(0, 4));
-  const mois = Number(jour.slice(5, 7));
-  const quantieme = Number(jour.slice(8, 10));
-  return new Date(Date.UTC(annee, mois - 1, quantieme + n)).toISOString().slice(0, 10);
+  // Écrit à la main : `toISOString` coûte trois fois plus, et le rejeu y passe à chaque réponse (H2-D1).
+  const date = new Date(jourEnMs(jour) + n * MS_PAR_JOUR);
+  return `${date.getUTCFullYear()}-${surDeux(date.getUTCMonth() + 1)}-${surDeux(date.getUTCDate())}`;
 }
+
+const surDeux = (nombre: number): string => (nombre < 10 ? `0${nombre}` : `${nombre}`);
 
 const MS_PAR_JOUR = 86_400_000;
 

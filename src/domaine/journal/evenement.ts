@@ -440,6 +440,22 @@ export function fusionnerEvenements<E extends EvenementDuJournal>(
 const JOURNAUX_RANGES = new WeakSet<readonly Evenement[]>();
 
 /**
+ * Vrai si les événements sont déjà dans l'ordre du journal, chaque `id` une seule fois : le journal
+ * lu sur l'appareil l'est, et n'a pas à être trié une seconde fois (H2-D2).
+ */
+function dansLOrdre(evenements: readonly Evenement[]): boolean {
+  if (new Set(evenements.map(({ id }) => id)).size !== evenements.length) return false;
+  let avant: PositionDansLeJournal | undefined;
+  return evenements.every((evenement) => {
+    const position = positionDe(evenement);
+    // Stryker disable next-line EqualityOperator: deux `id` différents n'ont jamais la même position, `< 0` et `<= 0` disent la même chose
+    const apres = avant === undefined || comparerPositions(avant, position) <= 0;
+    avant = position;
+    return apres;
+  });
+}
+
+/**
  * Un journal rangé (M11) : sans doublon, dans l'ordre du journal (`comparerPositions`), reconnu par
  * un `WeakSet` du module. Seules ces fonctions en fabriquent ; `journalSansDoublon` le rend tel
  * quel, sans le trier de nouveau. Une copie (`[...journal]`, `slice`) n'est pas rangée. Il n'est
@@ -448,7 +464,7 @@ const JOURNAUX_RANGES = new WeakSet<readonly Evenement[]>();
  */
 export function rangerLeJournal(evenements: readonly Evenement[]): readonly Evenement[] {
   if (JOURNAUX_RANGES.has(evenements)) return evenements;
-  const journal = fusionnerEvenements(evenements, []);
+  const journal = dansLOrdre(evenements) ? [...evenements] : fusionnerEvenements(evenements, []);
   JOURNAUX_RANGES.add(journal);
   return journal;
 }

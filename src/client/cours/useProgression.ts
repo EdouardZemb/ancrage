@@ -65,7 +65,12 @@ import { surRetourUnAutreJour } from '../retour-du-jour.js';
 import { sessionVerifiee } from '../session-verifiee.js';
 import { baseDeLaPage } from '../stockage/base-de-la-page.js';
 import type { BaseLocale } from '../stockage/base-locale.js';
-import { ajouterEvenements, fileDuCours, journalDuCours } from '../stockage/journal-local.js';
+import {
+  ajouterEvenements,
+  fileDuCours,
+  finDuJournal,
+  journalDuCours,
+} from '../stockage/journal-local.js';
 import {
   effacerLesSaisies,
   fichesAvecSaisies,
@@ -323,14 +328,16 @@ function synchroniserSansEcran(personne: string, cours: string): void {
 /**
  * Un recalcul de la copie tenue, hors des `try` du stockage : une exception du domaine (le `RangeError`
  * d'un journal non rangé, une exception de `ts-fsrs`) se signale, sans passer pour une panne du
- * stockage, et ne rejette rien. La copie reste celle d'avant ; la suivante, ou le lancement suivant,
+ * stockage, et ne rejette rien : `false`. La copie reste celle d'avant ; la suivante, ou le lancement suivant,
  * la rattrape.
  */
-function recalculer(recalcul: () => void): void {
+function recalculer(recalcul: () => void): boolean {
   try {
     recalcul();
+    return true;
   } catch (erreur) {
     console.error('ancrage : le recalcul de la progression a échoué', erreur);
+    return false;
   }
 }
 
@@ -364,6 +371,9 @@ export function useProgression(
   // Change à chaque (personne, cours) et au démontage : un résultat d'avant est ignoré.
   const generation = useRef(0);
   const synchronisations = useRef(0);
+  // Les `id` des événements que l'écran connaît. Autant au journal de l'appareil, et son dernier
+  // parmi eux : rien à relire (H2-D7). Un recalcul qui échoue n'y met rien, pour être rattrapé.
+  const connus = useRef(new Set<string>());
   // Une synchronisation attend déjà que la session soit vérifiée : les suivantes n'en ajoutent pas.
   const attendLaSession = useRef(false);
   // Faux dès le démontage. Preact ne passe la fin d'un `useEffect` démonté (qui retire les
@@ -380,11 +390,12 @@ export function useProgression(
   // pendant la lecture reste, le premier reçu fait foi).
   const charger = useCallback((lus: readonly EvenementDuJournal[]) => {
     setReglages((avant) => avecLesReglages(avant, lus));
-    recalculer(() =>
+    const fait = recalculer(() =>
       setTenu((avant) =>
         etatTenu([...avant.journal, ...lus], rejeuCourant.current, avant.annulees),
       ),
     );
+    if (fait) for (const { id } of lus) connus.current.add(id);
   }, []);
 
   // Une réponse, un examen, une annulation, ce qu'une synchronisation relit : seules leurs unités se
@@ -392,9 +403,10 @@ export function useProgression(
   // Le rejeu courant passe d'abord : un autre cours ou d'autres réglages refont la copie en entier.
   const ajouter = useCallback((nouveaux: readonly EvenementDuJournal[]) => {
     setReglages((avant) => avecLesReglages(avant, nouveaux));
-    recalculer(() =>
+    const fait = recalculer(() =>
       setTenu((avant) => apresNouveaux(pourLeRejeu(avant, rejeuCourant.current), nouveaux).tenu),
     );
+    if (fait) for (const { id } of nouveaux) connus.current.add(id);
   }, []);
 
   const synchroniser = useCallback(() => {
@@ -415,9 +427,14 @@ export function useProgression(
         lancee = generation.current;
         base = await baseDeLaPage();
         const resultat = await synchroniserCours(base, personne, id);
-        const lus = await journalDuCours(base, personne, id);
+        const { nombre, dernier } = await finDuJournal(base, personne, id);
         if (lancee !== generation.current) return;
-        ajouter(lus);
+        const aRelire = dernier !== undefined && !connus.current.has(dernier);
+        if (aRelire || nombre !== connus.current.size) {
+          const lus = await journalDuCours(base, personne, id);
+          if (lancee !== generation.current) return;
+          ajouter(lus);
+        }
         setSynchro(resultat.etat);
         setEnAttente(resultat.enAttente);
         setStockageIndisponible(false);
@@ -440,6 +457,7 @@ export function useProgression(
 
   useEffect(() => {
     const lancee = ++generation.current;
+    connus.current = new Set();
     setTenu(etatTenu([], rejeuCourant.current));
     setReglages([]);
     setCharge(false);

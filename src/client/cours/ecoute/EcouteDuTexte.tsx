@@ -65,13 +65,17 @@ export function EcouteDuTexte({ texte }: { texte: string }) {
   );
 }
 
-/** Le crédit de la voix qui ouvre un dialogue allemand (ADR-0017), sous l'exercice ; rien ailleurs. */
+/**
+ * Le crédit de la voix du texte (ADR-0017), sous l'exercice : celle qui ouvre un dialogue allemand, ou la
+ * française. L'anglaise, du domaine public, n'en demande pas.
+ */
 export function CreditDeLaVoix() {
   const { cours, t } = useCours();
-  if (lireLangueApprise(cours.cours.langueApprise) !== 'de') return null;
+  const apprise = lireLangueApprise(cours.cours.langueApprise);
+  if (apprise !== 'de' && apprise !== 'fr') return null;
   return (
     <p class="muted">
-      {t.textes_voix}{' '}
+      {apprise === 'de' ? t.textes_voix : t.ecoute_voix}{' '}
       <a href="https://creativecommons.org/licenses/by/4.0/" rel="license noreferrer">
         CC BY 4.0
       </a>

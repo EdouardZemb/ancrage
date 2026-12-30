@@ -629,6 +629,19 @@ describe('Textes', () => {
       oublier.mockRestore();
     });
 
+    it('le_credit_suit_la_langue_apprise', () => {
+      const credit = (langueApprise: 'de' | 'en' | 'fr') => {
+        cleanup();
+        const contexte = aEcouter();
+        contexte.cours = { ...contexte.cours, cours: { ...contexte.cours.cours, langueApprise } };
+        rendreDansUnCoursVivant(<Textes />, contexte);
+        return screen.queryByRole('link', { name: 'CC BY 4.0' })?.parentElement?.textContent;
+      };
+      expect(credit('de')).toContain(f.textes_voix);
+      expect(credit('fr')).toContain(f.ecoute_voix);
+      expect(credit('en')).toBeUndefined();
+    });
+
     it('sans_reseau_ou_sans_son_il_le_dit_et_se_redemande', async () => {
       const contexte = aEcouter();
       vi.mocked(contexte.lireSon)

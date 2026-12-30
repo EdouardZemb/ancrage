@@ -1,5 +1,5 @@
 import type { Jeton, Question, TexteAnnote } from '../contenu/modele.js';
-import type { ModuleServiDe } from '../cours/prepare.js';
+import type { CoursPrepare, ModuleServiDe } from '../cours/prepare.js';
 import { type Hasard, melanger, uniquesPar } from '../hasard.js';
 
 /*
@@ -18,6 +18,17 @@ export function jetonsDuTexte(texte: TexteAnnote): Jeton[] {
  */
 export function jetonsDuModule(module: ModuleServiDe<'texte-annote'>): Jeton[] {
   return module.textes.flatMap(jetonsDuTexte);
+}
+
+/** Un texte et le module qui le porte : sa consigne, son seuil et les autres sens sont les siens. */
+export interface TexteDeModule {
+  module: ModuleServiDe<'texte-annote'>;
+  texte: TexteAnnote;
+}
+
+/** Tous les textes du cours, module après module : un seul numéro d'ordre les range tous. */
+export function textesAnnotes(cours: CoursPrepare): TexteDeModule[] {
+  return cours.textes.flatMap((module) => module.textes.map((texte) => ({ module, texte })));
 }
 
 /**

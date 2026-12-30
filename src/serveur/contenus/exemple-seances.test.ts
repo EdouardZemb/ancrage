@@ -21,7 +21,12 @@ import { planningDuCours } from '../../domaine/seances/planning.js';
 import { optionsQcm, questionDeQuiz } from '../../domaine/seances/quiz.js';
 import { tacheDeSchema } from '../../domaine/seances/schemas.js';
 import { etapesDuSemestre, modulesDesPosables } from '../../domaine/seances/semestre.js';
-import { jetonsDuModule, optionsDeJeton, optionsDeQuestion } from '../../domaine/seances/textes.js';
+import {
+  jetonsDuModule,
+  optionsDeJeton,
+  optionsDeQuestion,
+  textesAnnotes,
+} from '../../domaine/seances/textes.js';
 import { coursDExemple, coursDExempleServi } from './exemple.disque.fixture.js';
 
 /*
@@ -36,7 +41,7 @@ const GRAINES = [4242, 1, 99];
 
 const prepare = preparerCours(coursDExempleServi());
 
-const jetonsDuCours = prepare.textes === undefined ? [] : jetonsDuModule(prepare.textes);
+const jetonsDuCours = prepare.textes.flatMap(jetonsDuModule);
 
 describe("cours d'exemple : les niveaux d'une notion (N3)", () => {
   it('une_notion_a_les_quatre_niveaux_et_une_autre_en_saute_un', () => {
@@ -56,7 +61,7 @@ describe("cours d'exemple : cours préparé", () => {
     expect(prepare.unites.length).toBeGreaterThan(0);
     expect(prepare.morphologie?.mots.length).toBeGreaterThan(0);
     expect(prepare.schemas.length).toBeGreaterThan(0);
-    expect(prepare.textes?.textes.length).toBeGreaterThan(0);
+    expect(prepare.textes.length).toBeGreaterThan(0);
     expect(prepare.exercices?.familles.length).toBeGreaterThan(0);
     expect(prepare.feuilles.length).toBeGreaterThan(0);
     expect(prepare.examen).toBeDefined();
@@ -87,7 +92,7 @@ describe("cours d'exemple : cours préparé", () => {
       prepare.unites.length +
       (prepare.morphologie?.mots.length ?? 0) +
       prepare.schemas.reduce((n, s) => n + s.points.length, 0) +
-      (prepare.textes?.textes.length ?? 0) +
+      textesAnnotes(prepare).length +
       (prepare.exercices?.familles.reduce((n, f) => n + f.exercices.length, 0) ?? 0) +
       prepare.feuilles.reduce((n, feuille) => n + idsDeFeuille(feuille).length, 0);
 
@@ -205,7 +210,7 @@ describe("cours d'exemple : textes annotés", () => {
 
   // test_app.js l.107 : pour chaque question, trois distracteurs, distincts de la réponse.
   it('questions_de_texte_trois_distracteurs', () => {
-    const questions = (prepare.textes?.textes ?? []).flatMap((texte) => texte.questions);
+    const questions = textesAnnotes(prepare).flatMap(({ texte }) => texte.questions);
     expect(questions.length).toBeGreaterThan(0);
 
     const hasard = hasardDeterministe(4242);

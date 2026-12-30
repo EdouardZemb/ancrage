@@ -195,7 +195,7 @@ function libelleDOnglet(
     case 'schemas':
       return t.onglet_schemas;
     case 'textes':
-      return cours.textes?.titre ?? '';
+      return cours.textes[0]?.titre ?? '';
     case 'exercices':
       return cours.exercices?.titre ?? '';
     case 'feuilles':

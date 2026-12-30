@@ -64,7 +64,8 @@ export interface CoursPrepare {
   chapitres: Chapitre[];
   morphologie?: ModuleServiDe<'morphologie'>;
   schemas: ModuleServiDe<'schema'>[];
-  textes?: ModuleServiDe<'texte-annote'>;
+  /** Dans l'ordre du cours ; l'onglet porte le titre du premier. */
+  textes: ModuleServiDe<'texte-annote'>[];
   exercices?: ModuleServiDe<'exercices'>;
   examen?: ModuleServiDe<'examen'>;
   /** De la plus récente à la plus ancienne : par `numero` décroissant. */
@@ -90,8 +91,8 @@ function modulesDe<T extends ModuleServi['type']>(cours: CoursServi, type: T): M
  * feuille non plus, ni les éléments d'une fiche à venir, qui ne reçoivent de réponse qu'une fois
  * corrigée (lot F4).
  *
- * Un cours a au plus un module `morphologie`, `texte-annote`, `exercices` ou `examen` (le chargeur
- * le garantit) : le premier est pris. Il a autant de feuilles qu'on veut.
+ * Un cours a au plus un module `morphologie`, `exercices` ou `examen` (le chargeur le garantit) : le
+ * premier est pris. Il a autant de schémas, de textes annotés et de feuilles qu'on veut.
  */
 export function preparerCours(cours: CoursServi): CoursPrepare {
   const modulesDeCartes = modulesDe(cours, 'cartes');
@@ -99,7 +100,7 @@ export function preparerCours(cours: CoursServi): CoursPrepare {
   const manuels = lireManuels(cours.manuels);
   const [morphologie] = modulesDe(cours, 'morphologie');
   const schemas = modulesDe(cours, 'schema');
-  const [textes] = modulesDe(cours, 'texte-annote');
+  const textes = modulesDe(cours, 'texte-annote');
   const [exercices] = modulesDe(cours, 'exercices');
   const [examen] = modulesDe(cours, 'examen');
   // `modulesDe` rend une liste neuve : la trier laisse le cours servi dans son ordre.
@@ -110,7 +111,7 @@ export function preparerCours(cours: CoursServi): CoursPrepare {
     ...unites.map((unite) => unite.id),
     ...(morphologie?.mots.map((mot) => mot.id) ?? []),
     ...schemas.flatMap((schema) => schema.points.map((point) => point.id)),
-    ...(textes?.textes.map((texte) => texte.id) ?? []),
+    ...textes.flatMap((module) => module.textes.map((texte) => texte.id)),
     ...(exercices?.familles.flatMap((famille) => famille.exercices.map((e) => e.id)) ?? []),
     ...feuilles.flatMap((feuille) => idsDeFeuille(feuille)),
   ]);
@@ -152,7 +153,7 @@ export function ongletsDuCours(cours: CoursPrepare): Onglet[] {
   if (cours.chapitres.length > 0) onglets.push('cartes', 'quiz');
   if (cours.morphologie !== undefined) onglets.push('mots');
   if (cours.schemas.length > 0) onglets.push('schemas');
-  if (cours.textes !== undefined) onglets.push('textes');
+  if (cours.textes.length > 0) onglets.push('textes');
   if (cours.exercices !== undefined) onglets.push('exercices');
   if (cours.feuilles.length > 0 || cours.fichesAVenir.length > 0) onglets.push('feuilles');
   if (cours.examen !== undefined) onglets.push('examen');

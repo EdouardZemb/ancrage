@@ -1,5 +1,10 @@
 import { expect, it } from 'vitest';
-import { CHAPITRE_1, CHAPITRE_2, coursServiDeTest } from '../cours/cours.fixture.js';
+import {
+  CHAPITRE_1,
+  CHAPITRE_2,
+  coursAvecDeuxGroupesDeTextes,
+  coursServiDeTest,
+} from '../cours/cours.fixture.js';
 import { type CoursPrepare, preparerCours } from '../cours/prepare.js';
 import type { CoursServi } from '../cours/servi.js';
 import { hasardDeterministe } from '../hasard.js';
@@ -149,4 +154,12 @@ it('un_examen_de_palier_garde_son_palier_un_examen_libre_n_en_a_pas', () => {
   const duPalier = { ...libre, examen: { ...libre.examen, palier: 'palier01' } };
   const relu = relirePassage(JSON.parse(JSON.stringify(garderPassage(duPalier))), cours);
   expect(relu?.examen.palier).toBe('palier01');
+});
+
+it('un_examen_garde_retrouve_les_textes_de_chaque_groupe', () => {
+  const deux = preparerCours(coursAvecDeuxGroupesDeTextes());
+  const p = passage({}, deux);
+  const textes = p.examen.questions.flatMap((q) => (q.genre === 'jeton' ? [q.texte.id] : []));
+  expect(new Set(textes)).toEqual(new Set(['t1000001', 't1000002', 't3000001']));
+  expect(allerRetour(p, deux)?.examen).toStrictEqual(p.examen);
 });

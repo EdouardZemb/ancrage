@@ -170,11 +170,14 @@ export interface Reference {
   /** Dans l'ordre du cours : les modules de textes annotés qui ont une `consigne`. */
   consignes: { module: string; consigne: string }[];
   /**
-   * Les réglages des modules dont le cours n'a qu'un exemplaire : la réussite d'un texte annoté, et
-   * l'examen. Une clé est absente si le cours n'a pas le module.
+   * La réussite d'un texte annoté et les réglages de l'examen. Une clé est absente si le cours n'a
+   * pas le module.
    */
   reglages: {
+    /** Celle du premier module de textes. */
     reussite?: number;
+    /** Celle des modules de textes suivants : absente si le cours n'en a qu'un. */
+    autresReussites?: { module: string; reussite: number }[];
     examen?: {
       module: string;
       titre: string;
@@ -513,12 +516,15 @@ function tacheDeReference(tache: Tache): TacheDeReference {
   }
 }
 
-/** Au plus un module de chaque type concerné par cours : l'analyse y veille. */
+/** L'analyse veille à un seul examen ; les textes annotés peuvent avoir plusieurs modules. */
 function reglagesDe(modules: ReturnType<typeof modulesParType>): Reference['reglages'] {
-  const [texteAnnote] = modules.textes;
+  const [texteAnnote, ...autresTextes] = modules.textes;
   const [examen] = modules.examens;
   return {
     ...(texteAnnote === undefined ? {} : { reussite: texteAnnote.reussite }),
+    ...(autresTextes.length === 0
+      ? {}
+      : { autresReussites: autresTextes.map(({ id, reussite }) => ({ module: id, reussite })) }),
     ...(examen === undefined
       ? {}
       : {

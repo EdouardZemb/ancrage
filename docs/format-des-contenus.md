@@ -132,9 +132,10 @@ cours (titres, cartes, consignes) ne sont jamais traduits : ils sont ceux du con
 l'application suit la langue que la personne a choisie dans son compte.
 
 **Un module par type.** Un cours a au plus un module de chacun des types `morphologie`,
-`texte-annote`, `exercices` et `examen` : le client en tire un onglet chacun. Le deuxième, dans
+`exercices` et `examen` : le client en tire un onglet chacun. Le deuxième, dans
 l'ordre de `modules`, est une erreur (`Au plus un module « <type> » par cours`). Les modules de
-cartes (un par chapitre), de schémas et les feuilles (une par Unit) sont aussi nombreux qu'on veut.
+cartes (un par chapitre), de schémas, de textes annotés (depuis la version qui suit la `v0.37.0`) et
+les feuilles (une par Unit) sont aussi nombreux qu'on veut.
 
 ### Un cours de langue
 
@@ -1250,6 +1251,11 @@ textes:
 ```
 
 Règles des comptes rendus :
+- **Plusieurs modules** : un cours peut ranger ses comptes rendus en plusieurs modules, un par étape du
+  planning par exemple. Ils partagent un onglet, au titre du premier ; la liste des textes y fait un groupe par
+  module, et une étape à venir garde les siens hors de l'examen. La `consigne`, `reussite` et les autres sens
+  proposés pour un jeton sont ceux du module : il lui faut au moins quatre sens différents. L'application les
+  lit depuis la version qui suit la `v0.37.0` ; les versions d'avant refusent le deuxième module.
 - **Réussite** : `reussite` est obligatoire. C'est un nombre de 0 (exclu) à 1 (inclus), la part de
   réponses justes à partir de laquelle un texte est réussi. Le prototype prend 0.8.
 - **Jetons** : chaque jeton s'écrit `[[forme|sens|id]]`, sans `|` ni `]` dans la forme, le sens ou

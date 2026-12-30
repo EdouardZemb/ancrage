@@ -2,7 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { reponsesAcceptees } from '../cartes/unites.js';
 import { ID_MANUEL_ALPHA, ID_MANUEL_BETA } from '../contenu/exemple.fixture.js';
 import type { Tache } from '../contenu/modele.js';
-import { CHAPITRE_1, CHAPITRE_2, coursAvecManuels, coursServiDeTest } from './cours.fixture.js';
+import {
+  CHAPITRE_1,
+  CHAPITRE_2,
+  coursAvecDeuxGroupesDeTextes,
+  coursAvecManuels,
+  coursServiDeTest,
+} from './cours.fixture.js';
 import { type CoursPrepare, ongletsDuCours, preparerCours } from './prepare.js';
 import type { CoursServi, ModuleServi } from './servi.js';
 
@@ -58,7 +64,7 @@ describe('preparerCours', () => {
     ]);
     expect(prepare.morphologie?.id).toBe('mm000001');
     expect(prepare.schemas.map((s) => s.id)).toEqual(['sc000001']);
-    expect(prepare.textes?.id).toBe('te000001');
+    expect(prepare.textes.map((m) => m.id)).toEqual(['te000001']);
     expect(prepare.exercices?.id).toBe('ex000001');
     expect(prepare.examen?.id).toBe('ey000001');
     expect(prepare.feuilles.map((f) => f.id)).toEqual(['fe000001']);
@@ -153,7 +159,7 @@ describe('preparerCours', () => {
 
     expect(prepare.morphologie).toBeUndefined();
     expect(prepare.schemas).toEqual([]);
-    expect(prepare.textes).toBeUndefined();
+    expect(prepare.textes).toEqual([]);
     expect(prepare.exercices).toBeUndefined();
     expect(prepare.examen).toBeUndefined();
     expect(prepare.feuilles).toEqual([]);
@@ -407,6 +413,15 @@ function ficheAVenir(id: string, numero: number): ModuleServi {
     ],
   };
 }
+
+it('plusieurs_modules_de_textes_dans_l_ordre_du_cours', () => {
+  const prepare = preparerCours(coursAvecDeuxGroupesDeTextes());
+  expect(prepare.textes.map(({ id }) => id)).toEqual(['te000001', 'te000002']);
+  for (const id of ['t1000001', 't1000002', 't3000001']) {
+    expect(prepare.unitesConnues.has(id), id).toBe(true);
+  }
+  expect(ongletsDuCours(prepare).filter((onglet) => onglet === 'textes')).toHaveLength(1);
+});
 
 describe('preparerCours, les fiches à venir (F4-E7)', () => {
   it('fiches_a_venir_preparees_a_part_de_la_plus_recente_a_la_plus_ancienne', () => {

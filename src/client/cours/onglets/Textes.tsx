@@ -12,8 +12,11 @@
  * version de l'application ne s'applique pas sous ses yeux. Une absence longue n'abandonne pas le
  * texte en cours, car ses réponses ne sont pas encore au journal (2a-D4). Il recommence au
  * changement de texte. Un texte sans terme commence par ses questions, un texte sans question passe
- * au bilan après son dernier terme, et un module sans texte n'a rien à proposer : l'onglet le dit,
+ * au bilan après son dernier terme, et un cours dont les modules de textes sont vides n'a rien à proposer : l'onglet le dit,
  * et ne plante pas.
+ *
+ * Un cours range ses textes en autant de modules qu'il veut : le sélecteur en fait alors des groupes, et
+ * l'onglet garde le titre du premier.
  *
  * Un texte qui a son son (`aEcouter`, cours de langue) s'écoute d'abord : ses questions se posent sans le
  * texte, comme à l'examen, puis il se montre et ses termes se traduisent. Un bouton le montre plus tôt.
@@ -31,7 +34,9 @@ import {
   jetonsDuTexte,
   optionsDeJeton,
   optionsDeQuestion,
+  type TexteDeModule,
   texteReussi,
+  textesAnnotes,
 } from '../../../domaine/seances/textes.js';
 import { useTouches } from '../clavier.js';
 import {
@@ -53,10 +58,14 @@ const NUMEROS_D_OPTIONS = ['1', '2', '3', '4'];
 
 /** Un texte en cours de lecture. */
 interface Lecture {
-  /** L'indice du texte dans le module, en texte. */
+  /** L'indice du texte parmi tous ceux du cours, en texte. */
   cle: string;
   texte: TexteAnnote;
+  /** La part de réponses justes qui réussit le texte, celle de son module. */
+  reussite: number;
   jetons: Jeton[];
+  /** Les termes du module du texte, d'où viennent les autres sens proposés. */
+  sensPossibles: Jeton[];
   phase: 'jetons' | 'questions' | 'bilan';
   /** Le terme en cours ; le nombre de termes une fois qu'ils sont tous traduits. */
   etape: number;
@@ -78,35 +87,42 @@ const premierePhase = ({ aEcouter, questions }: TexteAnnote, jetons: Jeton[]): L
 
 export function Textes() {
   const { cours } = useCours();
-  return cours.textes === undefined ? null : <TextesDuModule module={cours.textes} />;
+  return cours.textes.length === 0 ? null : <TextesDuCours modules={cours.textes} />;
 }
 
-function TextesDuModule(props: { module: ModuleServiDe<'texte-annote'> }) {
-  const { module } = props;
+function TextesDuCours(props: { modules: ModuleServiDe<'texte-annote'>[] }) {
+  const { modules } = props;
   const { cours, t, etats, enregistrer, preferences, changerPreferences, hasard, useEtatDOnglet } =
     useCours();
   const idAnnonce = useId();
-  const total = module.textes.length;
+  const textes = useMemo(() => textesAnnotes(cours), [cours]);
+  const total = textes.length;
   // Un indice gardé au-delà du dernier texte (le contenu a rétréci) prend le dernier.
   const indice = Math.min(preferences.textes.indice, total - 1);
   const cle = String(indice);
-  const tousLesJetons = useMemo(() => jetonsDuModule(module), [module]);
+  // Le titre de l'onglet est celui du premier module ; la consigne, celle du module du texte.
+  const { titre } = modules[0];
+  const module = textes[indice]?.module ?? modules[0];
 
   /** Le texte `rang` à son premier terme, avec des options neuves ; `null` s'il n'y en a pas. */
   const commencer = (rang: number): Lecture | null => {
-    const texte = module.textes[rang];
-    if (texte === undefined) return null;
+    const choisi = textes[rang];
+    if (choisi === undefined) return null;
+    const { texte } = choisi;
     const jetons = jetonsDuTexte(texte);
     const phase = premierePhase(texte, jetons);
+    const sensPossibles = jetonsDuModule(choisi.module);
     return {
       cle: String(rang),
       texte,
+      reussite: choisi.module.reussite,
       jetons,
+      sensPossibles,
       phase,
       cache: texte.aEcouter === true && phase === 'questions',
       etape: 0,
       resultats: [],
-      options: jetons.length > 0 ? optionsDeJeton(jetons[0], tousLesJetons, hasard) : [],
+      options: jetons.length > 0 ? optionsDeJeton(jetons[0], sensPossibles, hasard) : [],
       question: 0,
       reponses: [],
       optionsDesQuestions: texte.questions.map((question) => optionsDeQuestion(question, hasard)),
@@ -129,7 +145,7 @@ function TextesDuModule(props: { module: ModuleServiDe<'texte-annote'> }) {
     if (suivante.phase !== 'bilan') return;
     const reponses = [...suivante.resultats, ...suivante.reponses];
     if (reponses.length > 0) {
-      void enregistrer(suivante.texte.id, texteReussi(reponses, module.reussite), 'lecture');
+      void enregistrer(suivante.texte.id, texteReussi(reponses, suivante.reussite), 'lecture');
     }
   };
 
@@ -142,7 +158,7 @@ function TextesDuModule(props: { module: ModuleServiDe<'texte-annote'> }) {
       const resultats = [...lecture.resultats, option === lecture.jetons[lecture.etape].sens];
       const etape = lecture.etape + 1;
       if (etape < lecture.jetons.length) {
-        const options = optionsDeJeton(lecture.jetons[etape], tousLesJetons, hasard);
+        const options = optionsDeJeton(lecture.jetons[etape], lecture.sensPossibles, hasard);
         setCourante({ ...lecture, resultats, etape, options });
       } else {
         avancer({
@@ -179,11 +195,18 @@ function TextesDuModule(props: { module: ModuleServiDe<'texte-annote'> }) {
     setCourante(commencer(rang));
   };
 
+  const option = ({ texte }: TexteDeModule, i: number) => (
+    <option key={texte.id} value={i}>
+      {etatDe(etats, texte.id).justes > 0 ? '✓ ' : ''}
+      {texte.titre}
+    </option>
+  );
+
   return (
     <section>
       <div class="controls">
         <select
-          aria-label={module.titre}
+          aria-label={titre}
           value={cle}
           onChange={(e) =>
             changerPreferences({
@@ -192,18 +215,19 @@ function TextesDuModule(props: { module: ModuleServiDe<'texte-annote'> }) {
             })
           }
         >
-          {module.textes.map((texte, i) => (
-            <option key={texte.id} value={i}>
-              {etatDe(etats, texte.id).justes > 0 ? '✓ ' : ''}
-              {texte.titre}
-            </option>
-          ))}
+          {modules.length === 1
+            ? textes.map(option)
+            : modules.map((groupe) => (
+                <optgroup key={groupe.id} label={groupe.titre}>
+                  {textes.map((choix, i) => choix.module === groupe && option(choix, i))}
+                </optgroup>
+              ))}
         </select>
         <span class="progressline">
           {formater(t.textes_geschafft, {
-            module: module.titre,
+            module: titre,
             n: reussis(
-              module.textes.map(({ id }) => id),
+              textes.map(({ texte }) => texte.id),
               etats,
             ),
             total,

@@ -60,13 +60,13 @@ const LEITNER = 'leitner:\n  intervalles: [0, 1, 2, 4, 8, 16]\n  nouvelles_par_s
  * L'exemple, dont `cours.yaml` gagne la clé `cle` : `bloc` est son contenu, déjà indenté (ou une
  * valeur après les deux-points, sur la même ligne).
  */
-function avecDerogation(bloc: string, cle = 'derogation_diffusion'): Map<string, string> {
+function avecCle(bloc: string, cle = 'derogation_diffusion'): Map<string, string> {
   const valeur = bloc.startsWith('  ') ? `\n${bloc}` : bloc;
   return modifier(exempleDeCours(), COURS, 'modules:\n', `${cle}:${valeur}modules:\n`);
 }
 
-function erreursAvecDerogation(bloc: string, cle?: string) {
-  return analyserContenus(avecDerogation(bloc, cle)).erreurs;
+function erreursAvecCle(bloc: string, cle?: string) {
+  return analyserContenus(avecCle(bloc, cle)).erreurs;
 }
 
 function erreur(fichier: string, lieu: string, message: RegExp) {
@@ -409,20 +409,18 @@ describe('analyserContenus', () => {
   });
 
   it('memoire_acceptee_avec_retention_par_defaut', () => {
-    const { cours, erreurs } = analyserContenus(
-      avecDerogation('  algorithme: "fsrs"\n', 'memoire'),
-    );
+    const { cours, erreurs } = analyserContenus(avecCle('  algorithme: "fsrs"\n', 'memoire'));
 
     expect(erreurs).toEqual([]);
     expect(cours[0].memoire).toEqual({ algorithme: 'fsrs', retention: 0.9 });
     expect(
-      analyserContenus(avecDerogation('  algorithme: "leitner"\n', 'memoire')).cours[0].memoire,
+      analyserContenus(avecCle('  algorithme: "leitner"\n', 'memoire')).cours[0].memoire,
     ).toEqual({ algorithme: 'leitner', retention: 0.9 });
   });
 
   it('memoire_acceptee_avec_retention_ecrite', () => {
     const { cours, erreurs } = analyserContenus(
-      avecDerogation('  algorithme: "fsrs"\n  retention: 0.85\n', 'memoire'),
+      avecCle('  algorithme: "fsrs"\n  retention: 0.85\n', 'memoire'),
     );
 
     expect(erreurs).toEqual([]);
@@ -430,7 +428,7 @@ describe('analyserContenus', () => {
     // Les bornes sont comprises.
     for (const retention of ['0.8', '0.95']) {
       const resultat = analyserContenus(
-        avecDerogation(`  algorithme: "fsrs"\n  retention: ${retention}\n`, 'memoire'),
+        avecCle(`  algorithme: "fsrs"\n  retention: ${retention}\n`, 'memoire'),
       );
       expect(resultat.erreurs).toEqual([]);
       expect(resultat.cours[0].memoire?.retention).toBe(Number(retention));
@@ -438,25 +436,25 @@ describe('analyserContenus', () => {
   });
 
   it('memoire_refusee_si_mal_formee', () => {
-    expect(erreursAvecDerogation('  algorithme: "sm2"\n', 'memoire')).toEqual([
+    expect(erreursAvecCle('  algorithme: "sm2"\n', 'memoire')).toEqual([
       erreur(COURS, 'memoire.algorithme', /« leitner » ou « fsrs »/),
     ]);
-    expect(erreursAvecDerogation('  retention: 0.9\n', 'memoire')).toEqual([
+    expect(erreursAvecCle('  retention: 0.9\n', 'memoire')).toEqual([
       erreur(COURS, 'memoire.algorithme', /obligatoire/i),
     ]);
     for (const retention of ['0.79', '0.96']) {
       expect(
-        erreursAvecDerogation(`  algorithme: "fsrs"\n  retention: ${retention}\n`, 'memoire'),
+        erreursAvecCle(`  algorithme: "fsrs"\n  retention: ${retention}\n`, 'memoire'),
       ).toEqual([erreur(COURS, 'memoire.retention', /entre 0,80 et 0,95/)]);
     }
-    expect(erreursAvecDerogation('  algorithme: "fsrs"\n  jours: 3\n', 'memoire')).toEqual([
+    expect(erreursAvecCle('  algorithme: "fsrs"\n  jours: 3\n', 'memoire')).toEqual([
       erreur(COURS, 'memoire.jours', /Clé inconnue/),
     ]);
   });
 
   it('memoire_par_chapitre_avec_parametres_et_examen_acceptee', () => {
     const bloc = `  algorithme: "par-chapitre"\n  parametres: ${POIDS_YAML}\n  examen: "2028-02-29"\n  chapitres: ["${CHAPITRE_1}", "${CHAPITRE_2}"]\n`;
-    const { cours, erreurs } = analyserContenus(avecDerogation(bloc, 'memoire'));
+    const { cours, erreurs } = analyserContenus(avecCle(bloc, 'memoire'));
 
     expect(erreurs).toEqual([]);
     expect(cours[0].memoire).toEqual({
@@ -470,7 +468,7 @@ describe('analyserContenus', () => {
 
   it('memoire_fsrs_avec_parametres_ou_examen_acceptee', () => {
     const bloc = `  algorithme: "fsrs"\n  parametres: ${POIDS_YAML}\n  examen: "2027-06-30"\n`;
-    const { cours, erreurs } = analyserContenus(avecDerogation(bloc, 'memoire'));
+    const { cours, erreurs } = analyserContenus(avecCle(bloc, 'memoire'));
 
     expect(erreurs).toEqual([]);
     expect(cours[0].memoire).toEqual({
@@ -484,7 +482,7 @@ describe('analyserContenus', () => {
 
   it('memoire_sans_les_cles_nouvelles_ne_les_porte_pas', () => {
     const bloc = '  algorithme: "fsrs"\n';
-    const memoire = analyserContenus(avecDerogation(bloc, 'memoire')).cours[0].memoire;
+    const memoire = analyserContenus(avecCle(bloc, 'memoire')).cours[0].memoire;
     expect(memoire).not.toHaveProperty('parametres');
     expect(memoire).not.toHaveProperty('examen');
     expect(memoire).not.toHaveProperty('chapitres');
@@ -500,7 +498,7 @@ describe('analyserContenus', () => {
     ];
     for (const [nom, valeur] of cas) {
       expect(
-        erreursAvecDerogation(`  algorithme: "fsrs"\n  parametres: ${valeur}\n`, 'memoire'),
+        erreursAvecCle(`  algorithme: "fsrs"\n  parametres: ${valeur}\n`, 'memoire'),
         nom,
       ).toEqual([erreur(COURS, 'memoire.parametres', /21 poids/)]);
     }
@@ -509,7 +507,7 @@ describe('analyserContenus', () => {
   it('memoire_parametre_non_numerique_refuse', () => {
     const poids = POIDS.map((v, i) => (i === 3 ? '"x"' : v)).join(', ');
     expect(
-      erreursAvecDerogation(
+      erreursAvecCle(
         `  algorithme: "fsrs"
   parametres: [${poids}]
 `,
@@ -521,34 +519,34 @@ describe('analyserContenus', () => {
   it('memoire_examen_mal_forme_refuse', () => {
     for (const examen of ['"2027-02-30"', '"30/06/2027"', '2027']) {
       expect(
-        erreursAvecDerogation(`  algorithme: "fsrs"\n  examen: ${examen}\n`, 'memoire'),
+        erreursAvecCle(`  algorithme: "fsrs"\n  examen: ${examen}\n`, 'memoire'),
         examen,
       ).toEqual([erreur(COURS, 'memoire.examen', /./)]);
     }
-    expect(
-      erreursAvecDerogation('  algorithme: "fsrs"\n  examen: "2027-02-30"\n', 'memoire'),
-    ).toEqual([erreur(COURS, 'memoire.examen', /Date invalide/)]);
+    expect(erreursAvecCle('  algorithme: "fsrs"\n  examen: "2027-02-30"\n', 'memoire')).toEqual([
+      erreur(COURS, 'memoire.examen', /Date invalide/),
+    ]);
   });
 
   it('memoire_parametres_et_examen_refuses_avec_leitner', () => {
     expect(
-      erreursAvecDerogation(`  algorithme: "leitner"\n  parametres: ${POIDS_YAML}\n`, 'memoire'),
+      erreursAvecCle(`  algorithme: "leitner"\n  parametres: ${POIDS_YAML}\n`, 'memoire'),
     ).toEqual([erreur(COURS, 'memoire.parametres', /« fsrs » ou « par-chapitre »/)]);
-    expect(
-      erreursAvecDerogation('  algorithme: "leitner"\n  examen: "2027-06-30"\n', 'memoire'),
-    ).toEqual([erreur(COURS, 'memoire.examen', /« fsrs » ou « par-chapitre »/)]);
+    expect(erreursAvecCle('  algorithme: "leitner"\n  examen: "2027-06-30"\n', 'memoire')).toEqual([
+      erreur(COURS, 'memoire.examen', /« fsrs » ou « par-chapitre »/),
+    ]);
   });
 
   it('memoire_chapitres_exiges_avec_par_chapitre_et_refuses_sans', () => {
-    expect(erreursAvecDerogation('  algorithme: "par-chapitre"\n', 'memoire')).toEqual([
+    expect(erreursAvecCle('  algorithme: "par-chapitre"\n', 'memoire')).toEqual([
       erreur(COURS, 'memoire.chapitres', /obligatoire.*par-chapitre/i),
     ]);
-    expect(
-      erreursAvecDerogation('  algorithme: "par-chapitre"\n  chapitres: []\n', 'memoire'),
-    ).toEqual([erreur(COURS, 'memoire.chapitres', /au moins un chapitre/i)]);
+    expect(erreursAvecCle('  algorithme: "par-chapitre"\n  chapitres: []\n', 'memoire')).toEqual([
+      erreur(COURS, 'memoire.chapitres', /au moins un chapitre/i),
+    ]);
     for (const algorithme of ['fsrs', 'leitner']) {
       expect(
-        erreursAvecDerogation(
+        erreursAvecCle(
           `  algorithme: "${algorithme}"\n  chapitres: ["${CHAPITRE_1}"]\n`,
           'memoire',
         ),
@@ -559,20 +557,20 @@ describe('analyserContenus', () => {
 
   it('memoire_chapitre_inconnu_ou_mal_forme_ou_en_double_refuse', () => {
     expect(
-      erreursAvecDerogation(
+      erreursAvecCle(
         `  algorithme: "par-chapitre"\n  chapitres: ["${CHAPITRE_1}", "abcd2345"]\n`,
         'memoire',
       ),
     ).toEqual([erreur(COURS, 'memoire.chapitres[1]', /aucun module de cartes/)]);
     // Un module qui n'est pas de cartes n'est pas un chapitre.
     expect(
-      erreursAvecDerogation('  algorithme: "par-chapitre"\n  chapitres: ["j5by5stz"]\n', 'memoire'),
+      erreursAvecCle('  algorithme: "par-chapitre"\n  chapitres: ["j5by5stz"]\n', 'memoire'),
     ).toEqual([erreur(COURS, 'memoire.chapitres[0]', /aucun module de cartes/)]);
+    expect(erreursAvecCle('  algorithme: "par-chapitre"\n  chapitres: ["X"]\n', 'memoire')).toEqual(
+      [erreur(COURS, 'memoire.chapitres[0]', /Identifiant mal formé/)],
+    );
     expect(
-      erreursAvecDerogation('  algorithme: "par-chapitre"\n  chapitres: ["X"]\n', 'memoire'),
-    ).toEqual([erreur(COURS, 'memoire.chapitres[0]', /Identifiant mal formé/)]);
-    expect(
-      erreursAvecDerogation(
+      erreursAvecCle(
         `  algorithme: "par-chapitre"\n  chapitres: ["${CHAPITRE_1}", "${CHAPITRE_1}"]\n`,
         'memoire',
       ),
@@ -592,7 +590,7 @@ describe('analyserContenus', () => {
       etape(`${TITRE}\nseance: "2030-03-04"\nmodules: ["${CHAPITRE_1}", "${MORPHOLOGIE_ID}"]`),
       etape(`titre: "Woche 2"\nseance: "2030-03-04"\ngenre: "revision"\nmodules: []`),
     );
-    expect(analyserContenus(avecDerogation(date, 'planning'))).toMatchObject({
+    expect(analyserContenus(avecCle(date, 'planning'))).toMatchObject({
       erreurs: [],
       cours: [
         {
@@ -614,14 +612,14 @@ describe('analyserContenus', () => {
       etape(`${TITRE}\nsemaine: 1\nmodules: ["${CHAPITRE_1}"]`),
       etape(`titre: "Woche 2"\nsemaine: 520\nmodules: ["${CHAPITRE_2}"]`),
     );
-    const { cours, erreurs } = analyserContenus(avecDerogation(relatif, 'planning'));
+    const { cours, erreurs } = analyserContenus(avecCle(relatif, 'planning'));
     expect(erreurs).toEqual([]);
     expect(cours[0].planning?.etapes.map((e) => [e.semaine, e.genre])).toEqual([
       [1, 'cours'],
       [520, 'cours'],
     ]);
     expect(cours[0].planning?.etapes[0]).not.toHaveProperty('seance');
-    const datee = analyserContenus(avecDerogation(date, 'planning')).cours[0].planning?.etapes[0];
+    const datee = analyserContenus(avecCle(date, 'planning')).cours[0].planning?.etapes[0];
     expect(datee).not.toHaveProperty('semaine');
   });
 
@@ -807,19 +805,19 @@ modules: ["${CHAPITRE_2}"]`),
   });
 
   it.each(REFUS_DE_PLANNING)('planning_refuse_%s', (_nom, bloc, lieu, message) => {
-    expect(erreursAvecDerogation(bloc, 'planning')).toEqual([erreur(COURS, lieu, message)]);
+    expect(erreursAvecCle(bloc, 'planning')).toEqual([erreur(COURS, lieu, message)]);
   });
 
   it('derogation_diffusion_acceptee', () => {
     const { cours, erreurs } = analyserContenus(
-      avecDerogation(`  motif: "${MOTIF}"\n  date: "2026-10-16"\n`),
+      avecCle(`  motif: "${MOTIF}"\n  date: "2026-10-16"\n`),
     );
 
     expect(erreurs).toEqual([]);
     expect(cours[0].derogationDiffusion).toEqual({ motif: MOTIF, date: '2026-10-16' });
     // L'ordre des clés est libre, et 2028-02-29 existe.
     expect(
-      analyserContenus(avecDerogation(`  date: "2028-02-29"\n  motif: "${MOTIF}"\n`)).cours[0]
+      analyserContenus(avecCle(`  date: "2028-02-29"\n  motif: "${MOTIF}"\n`)).cours[0]
         .derogationDiffusion,
     ).toEqual({ motif: MOTIF, date: '2028-02-29' });
     // Sans la clé, le cours n'a pas de dérogation.
@@ -827,48 +825,48 @@ modules: ["${CHAPITRE_2}"]`),
   });
 
   it('derogation_sans_motif_refusee', () => {
-    expect(erreursAvecDerogation('  date: "2026-10-16"\n')).toEqual([
+    expect(erreursAvecCle('  date: "2026-10-16"\n')).toEqual([
       erreur(COURS, 'derogation_diffusion.motif', /obligatoire/i),
     ]);
     for (const motif of ['""', '"   "']) {
-      expect(erreursAvecDerogation(`  motif: ${motif}\n  date: "2026-10-16"\n`), motif).toEqual([
+      expect(erreursAvecCle(`  motif: ${motif}\n  date: "2026-10-16"\n`), motif).toEqual([
         erreur(COURS, 'derogation_diffusion.motif', /vide/),
       ]);
     }
-    expect(erreursAvecDerogation('  motif: 3\n  date: "2026-10-16"\n')).toEqual([
+    expect(erreursAvecCle('  motif: 3\n  date: "2026-10-16"\n')).toEqual([
       erreur(COURS, 'derogation_diffusion.motif', /un texte entre guillemets, trouvé un nombre/),
     ]);
-    expect(erreursAvecDerogation('  motif: Relecture en cours\n  date: "2026-10-16"\n')).toEqual([
+    expect(erreursAvecCle('  motif: Relecture en cours\n  date: "2026-10-16"\n')).toEqual([
       erreur(COURS, 'derogation_diffusion.motif', /guillemets doubles/),
     ]);
     // Un drapeau n'est pas une dérogation écrite : il n'a ni motif ni date.
-    expect(erreursAvecDerogation(' true\n')).toEqual([
+    expect(erreursAvecCle(' true\n')).toEqual([
       erreur(COURS, 'derogation_diffusion', /des clés et leurs valeurs, trouvé un booléen/),
     ]);
   });
 
   it('derogation_date_invalide_refusee', () => {
     for (const date of ['2026-02-30', '2026-13-01', '26-10-01', '2026-10-1', '1er octobre']) {
-      expect(erreursAvecDerogation(`  motif: "${MOTIF}"\n  date: "${date}"\n`), date).toEqual([
+      expect(erreursAvecCle(`  motif: "${MOTIF}"\n  date: "${date}"\n`), date).toEqual([
         erreur(COURS, 'derogation_diffusion.date', /date/i),
       ]);
     }
-    expect(erreursAvecDerogation(`  motif: "${MOTIF}"\n`)).toEqual([
+    expect(erreursAvecCle(`  motif: "${MOTIF}"\n`)).toEqual([
       erreur(COURS, 'derogation_diffusion.date', /obligatoire/i),
     ]);
-    expect(erreursAvecDerogation(`  motif: "${MOTIF}"\n  date: 2026-10-16\n`)).toEqual([
+    expect(erreursAvecCle(`  motif: "${MOTIF}"\n  date: 2026-10-16\n`)).toEqual([
       erreur(COURS, 'derogation_diffusion.date', /guillemets doubles/),
     ]);
   });
 
   it('derogation_cle_inconnue_refusee', () => {
-    expect(
-      erreursAvecDerogation(`  motif: "${MOTIF}"\n  date: "2026-10-16"\n  auteur: "X"\n`),
-    ).toEqual([erreur(COURS, 'derogation_diffusion.auteur', /Clé inconnue/)]);
+    expect(erreursAvecCle(`  motif: "${MOTIF}"\n  date: "2026-10-16"\n  auteur: "X"\n`)).toEqual([
+      erreur(COURS, 'derogation_diffusion.auteur', /Clé inconnue/),
+    ]);
     // La clé de `cours.yaml` s'écrit exactement `derogation_diffusion`.
-    expect(
-      erreursAvecDerogation(`  motif: "${MOTIF}"\n  date: "2026-10-16"\n`, 'derogation'),
-    ).toEqual([erreur(COURS, 'derogation', /Clé inconnue/)]);
+    expect(erreursAvecCle(`  motif: "${MOTIF}"\n  date: "2026-10-16"\n`, 'derogation')).toEqual([
+      erreur(COURS, 'derogation', /Clé inconnue/),
+    ]);
   });
 
   it('leitner_absent_refuse', () => {
@@ -1104,12 +1102,11 @@ modules: ["${CHAPITRE_2}"]`),
   });
 
   // Un module de ces types est unique dans le cours : le client en tire ses onglets (« Wortbaukasten »,
-  // « Berichte », « Grammatik », « Prüfung »). Les cartes et les schémas, eux, sont aussi nombreux
+  // « Grammatik », « Prüfung »). Les cartes, les schémas et les textes annotés sont aussi nombreux
   // qu'on veut.
   it.each([
     ['examen', EXAMEN],
     ['morphologie', MORPHOLOGIE],
-    ['texte-annote', TEXTES],
     ['exercices', EXERCICES],
   ])('deux_modules_%s_refuses', (type, fichier) => {
     const copie = `essai/copie-${type}.yaml`;
@@ -1130,15 +1127,13 @@ modules: ["${CHAPITRE_2}"]`),
     expect(erreurs).toEqual([erreur(copie, 'type', new RegExp(`« ${type} ».*${fichier}`))]);
   });
 
-  it('plusieurs_modules_de_schemas_admis', () => {
+  it.each([
+    ['schemas', SCHEMA],
+    ['textes', TEXTES],
+  ])('plusieurs_modules_de_%s_admis', (_nom, fichier) => {
     const fichiers = exempleDeCours();
-    fichiers.set('essai/schemas/copie.yaml', fichiers.get(SCHEMA) ?? '');
-    modifier(
-      fichiers,
-      COURS,
-      '  - "examen.yaml"\n',
-      '  - "examen.yaml"\n  - "schemas/copie.yaml"\n',
-    );
+    fichiers.set('essai/copie.yaml', fichiers.get(fichier) ?? '');
+    modifier(fichiers, COURS, '  - "examen.yaml"\n', '  - "examen.yaml"\n  - "copie.yaml"\n');
 
     const erreurs = analyserContenus(fichiers).erreurs;
 

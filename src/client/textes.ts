@@ -201,7 +201,7 @@ const fr = {
   // Appareils
   sessions_titre: 'Appareils connectés',
   passkeys_titre: 'Passkeys',
-  passkeys_aide: 'Chaque passkey ouvre ton compte depuis un appareil.',
+  passkeys_aide: 'Une passkey ouvre ton compte sur chaque appareil qui la connaît.',
   passkey_seule:
     'C’est ta seule passkey. Tu pourras la supprimer quand un autre appareil aura la sienne.',
   cet_appareil: 'Cet appareil',
@@ -218,7 +218,8 @@ const fr = {
   annuler: 'Annuler',
   lien_autre_appareil: 'Lien pour un autre appareil',
   lien_autre_appareil_aide:
-    'Ouvre ce lien sur l’autre appareil pour y créer une passkey. Il est valable 24 heures et ne sert qu’une fois.',
+    'Essaie d’abord « Se connecter avec une passkey » sur l’autre appareil : s’il utilise le même compte Google ou Apple, cela suffit. Sinon, ouvre-y ce lien pour créer une passkey. Il est valable 24 heures et ne sert qu’une fois.',
+  lien_code_qr: 'Ou scanne ce code avec l’appareil photo de l’autre appareil.',
   // Le lien actif, que la personne peut annuler : un seul à la fois (1e-D7). `{date}` : son échéance.
   lien_actif: 'Un lien est actif jusqu’au {date}.',
   lien_annuler: 'Annuler le lien',
@@ -384,7 +385,7 @@ const de: Record<CleTexte, string> = {
 
   sessions_titre: 'Angemeldete Geräte',
   passkeys_titre: 'Passkeys',
-  passkeys_aide: 'Jeder Passkey öffnet dein Konto von einem Gerät aus.',
+  passkeys_aide: 'Ein Passkey öffnet dein Konto auf jedem Gerät, das ihn kennt.',
   passkey_seule:
     'Das ist dein einziger Passkey. Du kannst ihn löschen, sobald ein anderes Gerät einen eigenen hat.',
   cet_appareil: 'Dieses Gerät',
@@ -399,7 +400,8 @@ const de: Record<CleTexte, string> = {
   annuler: 'Abbrechen',
   lien_autre_appareil: 'Link für ein anderes Gerät',
   lien_autre_appareil_aide:
-    'Öffne diesen Link auf dem anderen Gerät, um dort einen Passkey zu erstellen. Er ist 24 Stunden gültig und kann nur einmal benutzt werden.',
+    'Versuche auf dem anderen Gerät zuerst «Mit Passkey anmelden»: Benutzt es dasselbe Google- oder Apple-Konto, reicht das. Sonst öffne dort diesen Link, um einen Passkey zu erstellen. Er ist 24 Stunden gültig und kann nur einmal benutzt werden.',
+  lien_code_qr: 'Oder scanne diesen Code mit der Kamera des anderen Geräts.',
   lien_actif: 'Ein Link ist gültig bis {date}.',
   lien_annuler: 'Link widerrufen',
   lien_remplace: 'Ein neuer Link ersetzt den vorherigen.',

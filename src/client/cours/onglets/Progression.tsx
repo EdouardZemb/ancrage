@@ -16,6 +16,7 @@ import { reponsesParJour, serie } from '../../../domaine/progression/etat.js';
 import { examensRelus } from '../../../domaine/progression/fautes-d-examen.js';
 import { reussis } from '../../../domaine/progression/statistiques.js';
 import { duesDuJour, posablesDuCours, sansLesEcartes } from '../../../domaine/seances/heute.js';
+import { textesAnnotes } from '../../../domaine/seances/textes.js';
 import { useCours } from '../contexte-cours.js';
 import { useNeuvesDuCours, usePortionDuCours } from '../portion-du-cours.js';
 import { formater, formatsDuCours } from '../textes-cours.js';
@@ -89,7 +90,11 @@ export function Progression() {
         : undefined,
       t.progression_schemas,
     ],
-    [textes?.textes.map(({ id }) => id), t.progression_textes, textes?.titre],
+    [
+      textes.length > 0 ? textesAnnotes(cours).map(({ texte }) => texte.id) : undefined,
+      t.progression_textes,
+      textes[0]?.titre,
+    ],
     [
       exercices?.familles.flatMap((famille) => famille.exercices.map(({ id }) => id)),
       t.progression_exercices,

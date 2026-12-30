@@ -1,15 +1,11 @@
 import { expect, test } from 'vitest';
 import type { Evenement } from '../../domaine/journal/evenement.js';
 import { ajouterJours } from '../../domaine/journal/temps.js';
+import { posablesDuCours } from '../../domaine/seances/heute.js';
 import { coursDExemple } from './cours-exemple.fixture.js';
 import { reponseInventee } from './ecrire-journal.fixture.js';
 import type { ReussiteObservee } from './mesures.js';
-import {
-  calendrier,
-  moyenneDeProjections,
-  type OptionsDeProjection,
-  projeter,
-} from './projection.js';
+import { moyenneDeProjections, type OptionsDeProjection, projeter } from './projection.js';
 
 const leitner = coursDExemple();
 const ID_DU_COURS = leitner.cours.id;
@@ -217,18 +213,16 @@ test('le_jour_ou_tout_est_vu_est_celui_de_la_personne_mediane', () => {
   expect(moyenneDeProjections([vite, jamais, jamais]).jourToutVu).toBeNull();
 });
 
-test('le_calendrier_ne_calcule_chaque_jour_qu_une_fois', () => {
-  const calculs: string[] = [];
-  const plusTard = calendrier((jour, n) => {
-    calculs.push(`${jour}+${n}`);
-    return ajouterJours(jour, n);
-  });
-  for (let tour = 0; tour < 2; tour++) {
-    expect(plusTard('2026-02-27', 2)).toBe('2026-03-01');
-    expect(plusTard('2026-02-27', 0)).toBe('2026-02-27');
-    expect(plusTard('2026-12-31', 2)).toBe('2027-01-02');
-  }
-  expect(calculs).toEqual(['2026-02-27+2', '2026-02-27+0', '2026-12-31+2']);
+test('une_echeance_deja_passee_se_repond_le_premier_jour_quel_que_soit_l_ordre_du_journal', () => {
+  // Deux éléments en retard : le hasard se tire dans l'ordre du cours, pas dans celui du journal.
+  const B = posablesDuCours(leitner)[1]?.id ?? '';
+  const journal = [A, B].map((unite, rang) =>
+    reponseInventee(Date.UTC(2026, 0, 5, 10, rang), rang, unite, true, ID_DU_COURS),
+  );
+  const reussite: ReussiteObservee = { ...TOUT_JUSTE, parBoite: [0, 0.5, 0.5, 0.5, 0.5, 0.5] };
+  const de = (en: Evenement[]) => projeter(en, leitner, options({ reussite, nouvellesParJour: 0 }));
+  expect(de(journal).chargeParJour[0]).toBeGreaterThanOrEqual(2);
+  expect(de([...journal].reverse())).toEqual(de(journal));
 });
 
 const haute = (jour: number, mois: number, rang: number): Evenement => ({

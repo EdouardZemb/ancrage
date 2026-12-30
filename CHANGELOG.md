@@ -10,6 +10,20 @@ Les entrées d'avant le lot S3 racontent des lots passés dans le dépôt d'orig
 données : leurs renvois `ancrage-donnees#NNN` désignent ses issues, qui y restent, et leurs chemins
 `instance/…` sont ceux d'alors.
 
+## Lot H1 — 2026-12-30
+
+Le lot H1 ouvre le cours sans attendre le réseau (ancrage#412). Ses décisions sont dans
+`docs/conception/lot-h1.md` :
+- l'appareil qui connaît la personne affiche son cours tout de suite ; la session se vérifie ensuite, et rien ne
+  part ni ne se range avant la réponse du serveur (H1-D2 à H1-D4) ;
+- une requête qui ne reçoit plus rien est abandonnée, et vaut une absence de réseau (H1-D1) ; son retour envoie ce
+  qui attend, même si le navigateur ne le dit pas (H1-D8) ;
+- un contenu neuf attend la fin de ce qui est commencé, et un champ de saisie ne passe plus d'une carte à l'autre
+  (H1-D5 à H1-D7).
+
+De l'« État » sort, sur le lot LG2 : « un cours peut apprendre l'anglais. Il est sur le staging, sans cours qui le
+montre ».
+
 ## Lot LG2 — 2026-12-30
 
 Le lot LG2 ajoute l'anglais aux langues qu'un cours peut apprendre (ancrage#397). Ses décisions sont dans

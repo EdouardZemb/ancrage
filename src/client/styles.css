@@ -2025,9 +2025,11 @@ p.muted > .linkbtn {
 }
 
 /* Au bout de la ligne, avec ou sans l'offre d'annuler : le doigt le retrouve où il l'a vu. */
-.ligne-d-ecoute > .small-btn {
+.ligne-d-ecoute > .ghost {
   flex: none;
   margin-left: auto;
+  padding: 6px 12px;
+  font-size: 0.85rem;
 }
 
 @media (max-width: 600px) {

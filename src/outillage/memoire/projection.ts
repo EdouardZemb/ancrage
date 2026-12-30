@@ -70,9 +70,12 @@ export interface Projection {
   partSure: number;
 }
 
-/** Ce que chaque algorithme sait d'un élément vu : où il en est, et quand le revoir. */
+/**
+ * Ce que chaque algorithme sait d'un élément vu : où il en est, et quand le revoir. Un jour est ici un
+ * rang : 0 le jour du rapport, négatif avant lui.
+ */
 interface Suivi {
-  echeance: string;
+  echeance: number;
   /** La dernière réponse était juste. */
   juste: boolean;
   /** Leitner : la boîte, de 1 à 5. */
@@ -92,41 +95,13 @@ interface Tirage {
 /** Ce qui change d'un algorithme à l'autre : l'effet d'une réponse, et le seuil du « sûr ». */
 interface Algorithme {
   depart: (journal: readonly Evenement[], ids: ReadonlySet<string>) => Map<string, Suivi>;
-  repondre: (unite: string, suivi: Suivi | undefined, jour: string, juste: boolean) => Suivi;
+  repondre: (unite: string, suivi: Suivi | undefined, jour: number, juste: boolean) => Suivi;
   /** La probabilité de rappel d'une révision, d'après l'élément tel qu'il était. */
   reussite: (suivi: Suivi) => number;
   sur: (suivi: Suivi) => boolean;
 }
 
-type Calendrier = typeof ajouterJours;
-
-/**
- * `ajouterJours`, chaque jour calculé une seule fois : les tirages d'une projection redemandent les
- * mêmes quelques centaines de jours des dizaines de milliers de fois. La mémoire vit le temps d'une
- * projection.
- */
-export function calendrier(calculer: Calendrier = ajouterJours): Calendrier {
-  const connus = new Map<string, Map<number, string>>();
-  return (jour, n) => {
-    let depuis = connus.get(jour);
-    if (depuis === undefined) {
-      depuis = new Map();
-      connus.set(jour, depuis);
-    }
-    let trouve = depuis.get(n);
-    if (trouve === undefined) {
-      trouve = calculer(jour, n);
-      depuis.set(n, trouve);
-    }
-    return trouve;
-  };
-}
-
-function algorithmeLeitner(
-  cours: CoursPrepare,
-  options: OptionsDeProjection,
-  plusTard: Calendrier,
-): Algorithme {
+function algorithmeLeitner(cours: CoursPrepare, options: OptionsDeProjection): Algorithme {
   const { intervalles } = cours.cours.leitner;
   return {
     depart: (journal, ids) =>
@@ -136,7 +111,7 @@ function algorithmeLeitner(
           .map(([unite, etat]) => [
             unite,
             {
-              echeance: etat.echeance as string,
+              echeance: joursEntre(options.aujourdhui, etat.echeance as string),
               boite: etat.boite,
               // L'état de Leitner ne garde pas le verdict : une boîte 1 est une faute (ou une
               // première réponse juste, qui reviendra demain).
@@ -148,7 +123,7 @@ function algorithmeLeitner(
       if (!juste) return { echeance: jour, boite: 1, juste: false };
       const boite = Math.min(BOITE_MAXIMALE, (suivi?.boite ?? 0) + 1);
       return {
-        echeance: plusTard(jour, intervalles[boite] ?? 1),
+        echeance: jour + (intervalles[boite] ?? 1),
         boite,
         juste: true,
       };
@@ -158,17 +133,52 @@ function algorithmeLeitner(
   };
 }
 
-function algorithmeFsrs(cours: CoursPrepare, plusTard: Calendrier): Algorithme {
+type Planificateur = ReturnType<typeof ordonnanceurFsrs>;
+
+/**
+ * Le même planificateur, chaque révision calculée une seule fois. Une révision ne dépend que de la
+ * carte, du jour et du verdict : les éléments découverts le même jour, et les tirages qui partent des
+ * mêmes cartes, suivent les mêmes chemins et partagent les mêmes objets. La mémoire vit le temps d'une
+ * projection.
+ */
+export function planificateurAMemoire(planificateur: Planificateur): Planificateur {
+  const neuves = new Map<number, CarteFsrs>();
+  const revues = new Map<CarteFsrs, Map<number, ReturnType<Planificateur['review']>>>();
+  return {
+    ...planificateur,
+    model: planificateur.model,
+    newCard: (demande) => {
+      const instant = Number(demande?.now);
+      const connue = neuves.get(instant) ?? planificateur.newCard(demande);
+      neuves.set(instant, connue);
+      return connue;
+    },
+    review: (demande) => {
+      const carte = demande.card as CarteFsrs;
+      const deLaCarte = revues.get(carte) ?? new Map();
+      revues.set(carte, deLaCarte);
+      // Un jour est daté de son midi : l'instant plus la note (1 à 4) ne désigne qu'une révision.
+      const cle = Number(demande.now) + demande.grade;
+      const revue = deLaCarte.get(cle) ?? planificateur.review(demande);
+      deLaCarte.set(cle, revue);
+      return revue;
+    },
+  };
+}
+
+function algorithmeFsrs(cours: CoursPrepare, aujourdhui: string, jours: number): Algorithme {
   const memoire = memoireDuCours(cours.cours);
   const retention = memoire?.retention ?? RETENTION_PAR_DEFAUT;
   const examen = memoire?.examen;
   const reglages = { retention, parametres: memoire?.parametres, examen };
-  const planificateur = ordonnanceurFsrs(reglages);
+  const planificateur = planificateurAMemoire(ordonnanceurFsrs(reglages));
+  const dates = Array.from({ length: jours }, (_, rang) => ajouterJours(aujourdhui, rang));
   const reviser = (
     unite: string,
     suivi: Suivi | undefined,
-    jour: string,
+    rang: number,
     juste: boolean,
+    jour = dates[rang] as string,
   ): Suivi => {
     const { carte, intervalle } = reviserFsrs(
       planificateur,
@@ -179,7 +189,7 @@ function algorithmeFsrs(cours: CoursPrepare, plusTard: Calendrier): Algorithme {
       examen,
     );
     return {
-      echeance: juste ? plusTard(jour, intervalle) : jour,
+      echeance: juste ? rang + intervalle : rang,
       boite: 0,
       juste,
       carte,
@@ -196,10 +206,12 @@ function algorithmeFsrs(cours: CoursPrepare, plusTard: Calendrier): Algorithme {
         let suivi: Suivi | undefined;
         jours.forEach((jour, rang) => {
           const juste = justes[rang] === true;
-          if (juste || niveaux[rang] === undefined) suivi = reviser(unite, suivi, jour, juste);
+          if (juste || niveaux[rang] === undefined) suivi = reviser(unite, suivi, 0, juste, jour);
         });
         const { echeance } = etatDe(etats, unite);
-        if (suivi !== undefined && echeance !== null) depart.set(unite, { ...suivi, echeance });
+        if (suivi !== undefined && echeance !== null) {
+          depart.set(unite, { ...suivi, echeance: joursEntre(aujourdhui, echeance) });
+        }
       }
       return depart;
     },
@@ -217,43 +229,54 @@ function simuler(
   options: OptionsDeProjection,
   jours: number,
   hasard: Hasard,
-  plusTard: Calendrier,
 ): Tirage {
-  const suivis = new Map(depart);
-  const jamaisVus = ids.filter((id) => !suivis.has(id));
+  const suivis = ids.map((id) => depart.get(id));
+  const jamaisVus = suivis.flatMap((suivi, element) => (suivi === undefined ? [element] : []));
   let prochain = 0;
   const charge: number[] = [];
   let toutVu: number | null = jamaisVus.length === 0 ? 0 : null;
 
+  // L'agenda : pour chaque jour simulé, le rang dans le cours des éléments à y revoir. Un jour ne lit
+  // que les siens, au lieu de parcourir tout le cours. Une échéance d'après l'examen n'y entre pas.
+  const agenda: number[][] = Array.from({ length: jours }, () => []);
+  suivis.forEach((suivi, element) => {
+    if (suivi !== undefined) agenda[Math.max(0, suivi.echeance)]?.push(element);
+  });
+
   /** Répond une fois, et redonne une fois le même jour après une faute. Rend le nombre de réponses. */
-  const repondre = (id: string, jour: string, probabilite: number): number => {
+  const repondre = (element: number, jour: number, probabilite: number): number => {
+    const id = ids[element] as string;
     const premiere = hasard() < probabilite;
-    suivis.set(id, algorithme.repondre(id, suivis.get(id), jour, premiere));
-    if (premiere) return 1;
-    const reprise = hasard() < options.reussite.memeJour;
-    const suivi = algorithme.repondre(id, suivis.get(id), jour, reprise);
-    // Une seconde faute remet l'élément au lendemain : il ne se redonne pas indéfiniment.
-    suivis.set(id, reprise ? suivi : { ...suivi, echeance: plusTard(jour, 1) });
-    return 2;
+    let suivi = algorithme.repondre(id, suivis[element], jour, premiere);
+    if (!premiere) {
+      const reprise = hasard() < options.reussite.memeJour;
+      suivi = algorithme.repondre(id, suivi, jour, reprise);
+      // Une seconde faute remet l'élément au lendemain : il ne se redonne pas indéfiniment.
+      if (!reprise) suivi = { ...suivi, echeance: jour + 1 };
+    }
+    suivis[element] = suivi;
+    // Un intervalle nul ne ramène pas l'élément le jour même.
+    agenda[Math.max(jour + 1, suivi.echeance)]?.push(element);
+    return premiere ? 1 : 2;
   };
 
-  for (let rang = 0; rang < jours; rang++) {
-    const jour = plusTard(options.aujourdhui, rang);
+  for (let jour = 0; jour < jours; jour++) {
     let reponses = 0;
-    for (const id of ids) {
-      const suivi = suivis.get(id);
-      if (suivi === undefined || suivi.echeance > jour) continue;
-      reponses += repondre(id, jour, algorithme.reussite(suivi));
+    // Dans l'ordre du cours : le hasard se tire dans cet ordre, et la même graine rend la même projection.
+    const dus = (agenda[jour] ?? []).sort((a, b) => a - b);
+    for (const element of dus) {
+      reponses += repondre(element, jour, algorithme.reussite(suivis[element] as Suivi));
     }
     const decouvertes = jamaisVus.slice(prochain, prochain + options.nouvellesParJour);
     prochain += decouvertes.length;
-    for (const id of decouvertes) reponses += repondre(id, jour, options.reussite.premiere);
+    for (const element of decouvertes) {
+      reponses += repondre(element, jour, options.reussite.premiere);
+    }
     charge.push(reponses);
-    if (toutVu === null && prochain >= jamaisVus.length) toutVu = rang;
+    if (toutVu === null && prochain >= jamaisVus.length) toutVu = jour;
   }
-  let sures = 0;
-  for (const suivi of suivis.values()) if (algorithme.sur(suivi)) sures += 1;
-  return { charge, toutVu, vues: suivis.size, sures };
+  const vus = suivis.filter((suivi) => suivi !== undefined);
+  return { charge, toutVu, vues: vus.length, sures: vus.filter(algorithme.sur).length };
 }
 
 const somme = (valeurs: readonly number[]): number => valeurs.reduce((a, b) => a + b, 0);
@@ -270,23 +293,14 @@ export function projeter(
   const ids = posablesDuCours(cours).map((posable) => posable.id);
   const connus = new Set(ids);
   const jours = Math.max(0, joursEntre(options.aujourdhui, options.jusquau));
-  const plusTard = calendrier();
   const algorithme =
     options.algorithme === 'fsrs'
-      ? algorithmeFsrs(cours, plusTard)
-      : algorithmeLeitner(cours, options, plusTard);
+      ? algorithmeFsrs(cours, options.aujourdhui, jours)
+      : algorithmeLeitner(cours, options);
   const depart = algorithme.depart(journal, connus);
 
   const tirages = Array.from({ length: TIRAGES }, (_, rang) =>
-    simuler(
-      depart,
-      ids,
-      algorithme,
-      options,
-      jours,
-      hasardDeterministe(options.graine + rang),
-      plusTard,
-    ),
+    simuler(depart, ids, algorithme, options, jours, hasardDeterministe(options.graine + rang)),
   );
   const chargeParJour = Array.from(
     { length: jours },

@@ -4,8 +4,8 @@ import { hasardDeterministe } from '../../domaine/hasard.js';
 import type { EvenementDuJournal } from '../../domaine/journal/evenement.js';
 import { fermerLesBasesDeTest, ouvrirBaseDeTest } from './base-locale.fixture.js';
 import type { BaseLocale } from './base-locale.js';
-import { cleDeLaCopie, reserverA, viderSaufLesFiles } from './base-locale.js';
-import { ecrireLaCopie, HORS_COPIE_MAX } from './copie-du-journal.js';
+import { cleDeLaCopie, clesDe, reserverA, viderSaufLesFiles } from './base-locale.js';
+import { ecrireLaCopie, HORS_COPIE_MAX, type JournalLu } from './copie-du-journal.js';
 import { oublierCours } from './cours-local.js';
 import {
   ALICE,
@@ -30,9 +30,15 @@ const cle = cleDeLaCopie(ALICE, COURS_DE_TEST);
 const recevoir = (base: BaseLocale, evenements: EvenementDuJournal[]) =>
   recevoirEvenements(base, ALICE, COURS_DE_TEST, evenements);
 
+/** Le journal tel qu'il est au magasin, et le dernier `id` d'Alice, tous cours compris. */
+async function lu(base: BaseLocale): Promise<JournalLu> {
+  const cles = await base.getAllKeys('evenements', clesDe(ALICE));
+  return { evenements: await lire(base), borne: cles.at(-1)?.[1] ?? '' };
+}
+
 /** La copie du journal tel qu'il est au magasin. */
 async function copier(base: BaseLocale): Promise<void> {
-  await ecrireLaCopie(base, ALICE, COURS_DE_TEST, await lire(base));
+  await ecrireLaCopie(base, ALICE, COURS_DE_TEST, await lu(base));
 }
 
 /** Les lignes du magasin que `geste` a lues une à une. */
@@ -129,13 +135,13 @@ describe('la copie serrée du journal (H2-D2)', () => {
   ])('disparait_avec_le_journal_%s', async (_nom, effacer) => {
     const base = await ouvrirBaseDeTest();
     await ajouterEvenements(base, ALICE, [rep(1)]);
-    const lus = await lire(base);
+    const avant = await lu(base);
     await copier(base);
     expect(await base.get('etat', cle)).toBeDefined();
     await effacer(base);
     expect(await base.get('etat', cle)).toBeUndefined();
     // Une copie en route au moment de l'effacement n'est pas rangée après lui.
-    await ecrireLaCopie(base, ALICE, COURS_DE_TEST, lus);
+    await ecrireLaCopie(base, ALICE, COURS_DE_TEST, avant);
     expect(await base.get('etat', cle)).toBeUndefined();
   });
 
@@ -165,6 +171,30 @@ describe('la copie serrée du journal (H2-D2)', () => {
     await vi.waitFor(async () => expect(await base.get('etat', cle)).toBeDefined());
     expect(await lignesLues(() => lire(base))).toBe(0);
     expect(gestes).toHaveLength(1);
+  });
+
+  it('un_cours_calme_ne_relit_pas_sans_fin_ce_qui_se_repond_ailleurs', async () => {
+    const gestes: (() => void)[] = [];
+    vi.stubGlobal('requestIdleCallback', (geste: () => void) => gestes.push(geste));
+    const base = await ouvrirBaseDeTest();
+    await ajouterEvenements(base, ALICE, [rep(1), rep(2)]);
+    await copier(base);
+    const ailleurs = Array.from({ length: HORS_COPIE_MAX + 1 }, (_, n) =>
+      reponseDeTest(AUTRE_COURS_DE_TEST, n + 3),
+    );
+    await ajouterEvenements(base, ALICE, ailleurs);
+    expect(await lire(base)).toEqual([rep(1), rep(2)]);
+    expect(gestes).toHaveLength(1);
+    const { valeur: ancienne } = (await base.get('etat', cle)) as { valeur: unknown };
+    gestes[0]();
+    await vi.waitFor(async () =>
+      expect((await base.get('etat', cle))?.valeur).not.toEqual(ancienne),
+    );
+    // La copie refaite part de la dernière réponse de l'autre cours : plus rien à relire.
+    expect(await lignesLues(() => lire(base))).toBe(0);
+    await ajouterEvenements(base, ALICE, [rep(900)]);
+    expect(await lire(base)).toEqual([rep(1), rep(2), rep(900)]);
+    expect(await lignesLues(() => lire(base))).toBe(1);
   });
 
   it('s_ecrit_aussi_la_ou_le_navigateur_ne_dit_pas_son_repos', async () => {

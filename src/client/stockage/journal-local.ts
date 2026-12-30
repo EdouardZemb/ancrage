@@ -107,13 +107,20 @@ export async function journalDuCours(
   return trierEvenements(await lireLeJournal(base, personne, cours));
 }
 
-/** Le nombre d'événements de la personne dans ce cours : ce que `journalDuCours` rendrait (H2-D7). */
-export async function nombreAuJournal(
+/** Le nombre d'événements de la personne dans ce cours, et le dernier `id` : de quoi savoir, sans le relire, si le journal a changé (H2-D7). */
+export async function finDuJournal(
   base: BaseLocale,
   personne: string,
   cours: string,
-): Promise<number> {
-  return base.countFromIndex('evenements', 'par_cours', [personne, cours]);
+): Promise<{ nombre: number; dernier: string | undefined }> {
+  const tx = base.transaction('evenements', 'readonly');
+  const index = tx.store.index('par_cours');
+  const [nombre, curseur] = await Promise.all([
+    index.count([personne, cours]),
+    index.openKeyCursor([personne, cours], 'prev'),
+    tx.done,
+  ]);
+  return { nombre, dernier: curseur?.primaryKey[1] };
 }
 
 /**

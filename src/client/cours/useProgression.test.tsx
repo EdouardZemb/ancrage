@@ -769,6 +769,48 @@ describe('useProgression', () => {
     expect(page.lectures).toBe(2);
   });
 
+  it('un_recalcul_qui_echoue_est_rattrape_par_la_synchronisation_suivante', async () => {
+    const base = page.base as BaseLocale;
+    await ajouterEvenement(base, ALICE, reponseDeTest(1, 'c1000001', true, '2026-10-10'));
+    const erreur = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      // Au lancement, tout échoue : l'écran est vide.
+      page.echecDuLancement = true;
+      page.echecDuDomaine = true;
+      await afficher();
+      expect(progression().evenements).toHaveLength(0);
+      page.echecDuLancement = false;
+      page.echecDuDomaine = false;
+      act(() => progression().finDeSeance());
+      await waitFor(() => expect(progression().evenements).toHaveLength(1));
+
+      // Puis sur une seule réponse, rangée mais pas recalculée.
+      page.echecDuDomaine = true;
+      await act(async () => {
+        await progression().enregistrer('c1000002', true, 'retournee');
+      });
+      expect(progression().evenements).toHaveLength(1);
+      page.echecDuDomaine = false;
+      act(() => progression().finDeSeance());
+      await waitFor(() => expect(progression().evenements).toHaveLength(2));
+    } finally {
+      erreur.mockRestore();
+    }
+  });
+
+  it('un_autre_journal_du_meme_nombre_se_relit', async () => {
+    const base = page.base as BaseLocale;
+    await ajouterEvenement(base, ALICE, reponseDeTest(1, 'c1000001', true, '2026-10-10'));
+    await afficher();
+    // Un autre onglet a abandonné la réponse, puis en a donné une autre.
+    await base.clear('evenements');
+    await ajouterEvenement(base, ALICE, reponseDeTest(2, 'c1000002', true, '2026-10-11'));
+
+    act(() => progression().finDeSeance());
+
+    await waitFor(() => expect(progression().etats.has('c1000002')).toBe(true));
+  });
+
   it('une_reponse_datee_d_avant_apportee_par_la_synchronisation_recalcule_son_unite', async () => {
     const base = page.base as BaseLocale;
     const un = reponseDeTest(1, 'c1000001', true, '2026-10-12');

@@ -448,6 +448,7 @@ function dansLOrdre(evenements: readonly Evenement[]): boolean {
   let avant: PositionDansLeJournal | undefined;
   return evenements.every((evenement) => {
     const position = positionDe(evenement);
+    // Stryker disable next-line EqualityOperator: deux `id` différents n'ont jamais la même position, `< 0` et `<= 0` disent la même chose
     const apres = avant === undefined || comparerPositions(avant, position) <= 0;
     avant = position;
     return apres;

@@ -113,6 +113,17 @@ parties:
             texte: "Dort geht er unter einem feuchten ___ auf."
             reponses:
               - "Tuch"
+          - id: "c4w61q5g"
+            texte: "Für einen einfachen Brotteig brauchst du vor allem ___ und ___."
+            reponses:
+              - "Mehl"
+              - "Wasser"
+            ordre_libre: true
+          - id: "bdpvtrwf"
+            texte: "Am Anfang von «…uchen» steht ein grosses ___."
+            reponses:
+              - "K"
+            exacte: true
       - id: "hgmas953"
         genre: "orthographe"
         consigne: "Schreib das Wort richtig."

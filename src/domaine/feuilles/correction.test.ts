@@ -168,6 +168,56 @@ it('variantes_illisibles_ignorees', () => {
   }
 });
 
+const ORDRE_LIBRE: PhraseATrous = { ...AVEC_VARIANTES, ordreLibre: true };
+
+it('ordre_libre_admet_les_reponses_dans_tous_les_ordres', () => {
+  for (const avecListe of [false, true]) {
+    expect(phraseJuste(['Blech', 'Ofen'], ORDRE_LIBRE, avecListe)).toBe(true);
+    expect(phraseJuste(['Ofen', 'Blech'], ORDRE_LIBRE, avecListe)).toBe(true);
+    expect(phraseJuste(['Ofen', 'Blech'], AVEC_VARIANTES, avecListe)).toBe(false);
+  }
+  const trois = { ...ORDRE_LIBRE, reponses: ['Blech', 'Ofen', 'Topf'], variantes: undefined };
+  expect(phraseJuste(['Topf', 'Blech', 'Ofen'], trois, false)).toBe(true);
+  expect(phraseJuste(['Topf', 'Blech', 'Tasse'], trois, false)).toBe(false);
+});
+
+it('ordre_libre_ne_compte_une_reponse_qu_une_fois', () => {
+  expect(phraseJuste(['Ofen', 'Ofen'], ORDRE_LIBRE, false)).toBe(false);
+  // Une réponse et sa variante ne font qu'une réponse.
+  expect(phraseJuste(['Ofen', 'Herd'], ORDRE_LIBRE, false)).toBe(false);
+  expect(phraseJuste(['Blech', 'Ofen', 'Ofen'], ORDRE_LIBRE, false)).toBe(false);
+});
+
+it('ordre_libre_une_variante_suit_sa_reponse', () => {
+  expect(phraseJuste(['Herd', 'Blech'], ORDRE_LIBRE, false)).toBe(true);
+  // Un trou à liste veut l'option exacte.
+  expect(phraseJuste(['Herd', 'Blech'], ORDRE_LIBRE, true)).toBe(false);
+});
+
+const LETTRE: PhraseATrous = {
+  id: 'lettre01',
+  texte: 'Am Anfang von «…uchen» steht ein ___.',
+  reponses: ['k'],
+  statut: 'source',
+};
+
+it('trou_exact_ne_confond_ni_les_lettres_ni_la_casse', () => {
+  const exacte: PhraseATrous = { ...LETTRE, exacte: true };
+  for (const saisie of ['c', 'K', 'k.', '-k']) {
+    expect(phraseJuste([saisie], LETTRE, false)).toBe(true);
+    expect(phraseJuste([saisie], exacte, false)).toBe(false);
+  }
+  expect(phraseJuste([' k '], exacte, false)).toBe(true);
+  expect(phraseJuste(['K'], { ...exacte, variantes: [['K']] }, false)).toBe(true);
+  expect(phraseJuste(['C'], { ...exacte, variantes: [['K']] }, false)).toBe(false);
+});
+
+it('ordre_libre_et_graphie_exacte_illisibles_ignores', () => {
+  const illisible = { ...AVEC_VARIANTES, ordreLibre: 'ja', exacte: 1 } as unknown as PhraseATrous;
+  expect(phraseJuste(['Blech', 'ofen'], illisible, false)).toBe(true);
+  expect(phraseJuste(['Ofen', 'Blech'], illisible, false)).toBe(false);
+});
+
 const QCM: QuestionAChoix = {
   id: 'qcm00001',
   question: 'Welcher Buchstabe?',

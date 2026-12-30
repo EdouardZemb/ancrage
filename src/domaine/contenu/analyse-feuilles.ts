@@ -1,4 +1,4 @@
-import { egalOrthographe, formeDuTrou } from '../feuilles/correction.js';
+import { egalOrthographe, formeDuTrou, formeOrthographe } from '../feuilles/correction.js';
 import {
   type Analyse,
   aDesDoublons,
@@ -15,6 +15,7 @@ import type {
   Etat,
   ModuleFeuille,
   ModuleFeuilleAVenir,
+  PhraseATrous,
   Statut,
   Tache,
   TacheAVenir,
@@ -214,6 +215,8 @@ function resoudreTache(
         texte: ecrit.texte,
         reponses: ecrit.reponses,
         ...(ecrit.variantes === undefined ? {} : { variantes: ecrit.variantes }),
+        ...(ecrit.ordre_libre === undefined ? {} : { ordreLibre: ecrit.ordre_libre }),
+        ...(ecrit.exacte === undefined ? {} : { exacte: ecrit.exacte }),
         ...avecExplication(ecrit.explication),
       }));
       if (tache.liste !== undefined) {
@@ -223,6 +226,7 @@ function resoudreTache(
       phrases.forEach((phrase, rang) => {
         controlerTrous(analyse, fichier, phrase, tache.liste, `${lieu}.phrases[${rang}]`);
         controlerVariantes(analyse, fichier, phrase, tache.liste, `${lieu}.phrases[${rang}]`);
+        controlerOrdreEtGraphie(analyse, fichier, phrase, tache.liste, `${lieu}.phrases[${rang}]`);
       });
       return {
         id,
@@ -296,6 +300,42 @@ function controlerTrous(
   });
 }
 
+/** Ce qu'une phrase à trous écrit de ses réponses. */
+type PhraseEcrite = Pick<PhraseATrous, 'reponses' | 'variantes' | 'ordreLibre' | 'exacte'>;
+
+/** La forme où se comparent les saisies tapées de cette phrase (V1-D1, V2-D2). */
+const formeComparee = ({ exacte }: PhraseEcrite) => (exacte ? formeOrthographe : formeDuTrou);
+
+/**
+ * L'ordre libre et la graphie exacte (V2-D1, V2-D2). Un ordre libre veut au moins deux trous, et
+ * aucune réponse admise à deux d'entre eux : une même saisie y vaudrait pour les deux. La graphie
+ * exacte ne se dit que de trous qui se tapent.
+ */
+function controlerOrdreEtGraphie(
+  analyse: Analyse,
+  fichier: string,
+  phrase: PhraseEcrite,
+  liste: readonly string[] | undefined,
+  lieu: string,
+): void {
+  const refuser = (cle: string, message: string) =>
+    signaler(analyse, fichier, `${lieu}.${cle}`, message);
+  if (phrase.exacte && liste !== undefined) {
+    refuser('exacte', 'Pas de graphie exacte dans une tâche à liste : le mot se choisit.');
+  }
+  if (!phrase.ordreLibre) return;
+  if (phrase.reponses.length < 2) {
+    refuser('ordre_libre', 'Un ordre libre demande au moins deux trous.');
+  }
+  const forme = formeComparee(phrase);
+  const admises = phrase.reponses.flatMap((reponse, rang) => [
+    ...new Set([reponse, ...(phrase.variantes?.[rang] ?? [])].map(forme)),
+  ]);
+  if (new Set(admises).size !== admises.length) {
+    refuser('ordre_libre', "Deux trous à l'ordre libre admettent la même réponse.");
+  }
+}
+
 /**
  * Les variantes d'une phrase (V1-D2) : une liste par trou, dont une au moins n'est pas vide, et
  * seulement si les trous se tapent. Dans un trou, chacune se distingue de la réponse et des autres,
@@ -304,7 +344,7 @@ function controlerTrous(
 function controlerVariantes(
   analyse: Analyse,
   fichier: string,
-  phrase: { reponses: readonly string[]; variantes?: readonly (readonly string[])[] },
+  phrase: PhraseEcrite,
   liste: readonly string[] | undefined,
   lieu: string,
 ): void {
@@ -325,17 +365,18 @@ function controlerVariantes(
   if (variantes.every((duTrou) => duTrou.length === 0)) {
     refuser(`${lieu}.variantes`, 'Aucune variante : retirer la clé.');
   }
+  const forme = formeComparee(phrase);
   variantes.forEach((duTrou, rang) => {
-    const formes = new Set(['', formeDuTrou(reponses[rang])]);
+    const formes = new Set(['', forme(reponses[rang])]);
     duTrou.forEach((variante, n) => {
-      const forme = formeDuTrou(variante);
-      if (formes.has(forme)) {
+      const comparee = forme(variante);
+      if (formes.has(comparee)) {
         refuser(
           `${lieu}.variantes[${rang}][${n}]`,
           'Variante inutile : elle est vide, ou vaut déjà la réponse ou une autre variante.',
         );
       }
-      formes.add(forme);
+      formes.add(comparee);
     });
   });
 }

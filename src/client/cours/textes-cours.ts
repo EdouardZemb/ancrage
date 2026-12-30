@@ -646,10 +646,10 @@ const de = {
   // cours : il vient de l'API, et la phrase le cite sans l'accorder (P1-D5).
   progression_dues: 'Heute insgesamt fällig: {n}.',
   progression_jours: 'Letzte 14 Tage',
-  progression_jour: '{jour}: {n} Antworten',
+  progression_jour: '{jour} – Antworten: {n}',
   progression_aucune_reponse:
     'Noch keine Antworten. Nach deiner ersten Runde in «{onglet}» siehst du hier, was du schon geschafft hast.',
-  progression_antworten: '{n} Antworten insgesamt',
+  progression_antworten: 'Antworten insgesamt: {n}',
   progression_serie: '{n} Tage in Folge',
   progression_serie_1: '1 Tag in Folge',
   progression_mots: '{n} von {total} Wörtern in «{module}»',

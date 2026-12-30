@@ -130,7 +130,7 @@ describe('Progression', () => {
     };
     const jours = Array.from({ length: 14 }, (_, i) => `2026-10-${String(4 + i).padStart(2, '0')}`);
     expect(barres().map((barre) => barre.getAttribute('title'))).toEqual(
-      jours.map((jour) => `${jour.slice(8)}.10.2026: ${attendu[jour] ?? 0} Antworten`),
+      jours.map((jour) => `${jour.slice(8)}.10.2026 – Antworten: ${attendu[jour] ?? 0}`),
     );
     // La barre la plus haute est celle du jour le plus chargé ; un jour sans réponse est un trait.
     const hauteurs = barres().map((barre) => Number.parseFloat(barre.style.height));
@@ -144,12 +144,12 @@ describe('Progression', () => {
       jours.map((jour) => (attendu[jour] === undefined ? 'zero' : '')),
     );
     // Les barres se lisent aussi sans les voir.
-    expect(screen.getAllByRole('img', { name: '14.10.2026: 6 Antworten' })).toHaveLength(1);
+    expect(screen.getAllByRole('img', { name: '14.10.2026 – Antworten: 6' })).toHaveLength(1);
 
     // 17 réponses en tout (dont cinq avant la fenêtre), la série du 16 au 17, et les réussites
     // de chaque module.
     expect(total()).toBe(
-      '17 Antworten insgesamt · 2 Tage in Folge · 1 von 3 Wörtern in «Baukasten» · ' +
+      'Antworten insgesamt: 17 · 2 Tage in Folge · 1 von 3 Wörtern in «Baukasten» · ' +
         '2 von 5 Strukturen in den Schemata · Berichte: 1 von 2 · Grammatik: 2 von 5 Aufgaben',
     );
   });
@@ -186,7 +186,7 @@ describe('Progression', () => {
     expect(barres().every((barre) => barre.className === 'zero')).toBe(true);
     expect(barres().every((barre) => Number.parseFloat(barre.style.height) === 2)).toBe(true);
     expect(total()).toBe(
-      '1 Antworten insgesamt · 0 Tage in Folge · 0 von 3 Wörtern in «Baukasten» · ' +
+      'Antworten insgesamt: 1 · 0 Tage in Folge · 0 von 3 Wörtern in «Baukasten» · ' +
         '0 von 5 Strukturen in den Schemata · Berichte: 0 von 2 · Grammatik: 0 von 5 Aufgaben',
     );
   });
@@ -203,7 +203,7 @@ describe('Progression', () => {
         contexteDeTest({ cours: coursSans(sans), evenements: JOURNAL }),
       );
       const ligne = total();
-      expect(ligne, sans).toContain('17 Antworten insgesamt · 2 Tage in Folge');
+      expect(ligne, sans).toContain('Antworten insgesamt: 17 · 2 Tage in Folge');
       expect(ligne, sans).not.toContain(absent);
       expect(ligne, sans).not.toContain(' 0 von 0 ');
       // Les trois autres y sont, séparés comme avant.
@@ -215,7 +215,7 @@ describe('Progression', () => {
       <Progression />,
       contexteDeTest({ cours: coursSans(...MODULES_ANNEXES), evenements: JOURNAL }),
     );
-    expect(total()).toBe('17 Antworten insgesamt · 2 Tage in Folge');
+    expect(total()).toBe('Antworten insgesamt: 17 · 2 Tage in Folge');
   });
 
   it('le_titre_du_module_des_mots_vient_du_contenu', () => {
@@ -241,7 +241,7 @@ describe('Progression', () => {
     ];
     rendreDansLeCours(<Progression />, contexteDeTest({ evenements, aujourdhui: '2026-10-17' }));
 
-    expect(total()).toContain('2 Antworten insgesamt · 2 Tage in Folge');
+    expect(total()).toContain('Antworten insgesamt: 2 · 2 Tage in Folge');
   });
 
   it('une_serie_d_un_jour_est_au_singulier', () => {
@@ -263,7 +263,7 @@ describe('Progression', () => {
       barres()
         .map((barre) => barre.getAttribute('title'))
         .slice(-2),
-    ).toEqual(['16.10.2026: 1 Antworten', '17.10.2026: 0 Antworten']);
+    ).toEqual(['16.10.2026 – Antworten: 1', '17.10.2026 – Antworten: 0']);
   });
 
   it('dix_derniers_examens', () => {

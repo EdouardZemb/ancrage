@@ -1,8 +1,12 @@
 // @vitest-environment happy-dom
-import { cleanup, fireEvent, screen } from '@testing-library/preact';
+import { cleanup, fireEvent, render, screen } from '@testing-library/preact';
 import { useState } from 'preact/hooks';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { type UniteDeCarte, unitesDeCartes } from '../../../domaine/cartes/unites.js';
+import {
+  indexerReponses,
+  type UniteDeCarte,
+  unitesDeCartes,
+} from '../../../domaine/cartes/unites.js';
 import { coursServiDeTest } from '../../../domaine/cours/cours.fixture.js';
 import {
   barres,
@@ -17,6 +21,7 @@ import {
   poserPuisRemplacer,
 } from '../bloc-de-question.fixture.js';
 import { contexteDeTest, rendreDansLeCours } from '../contexte-cours.fixture.js';
+import { ContexteDuCours } from '../contexte-cours.js';
 import { touche } from '../onglets/onglets.fixture.js';
 import { avecLaProprieteAutocorrect, correctionDe } from '../sans-correction.fixture.js';
 import { TEXTES_COURS } from '../textes-cours.js';
@@ -296,6 +301,24 @@ describe('QuestionCarte', () => {
     expect(screen.getByText(AIDE)).toBeTruthy();
   });
 
+  it('la_réponse_d_une_autre_carte_se_dit_et_compte_fausse', () => {
+    const autre = { ...AVEC_AIDE, id: 'autre:inverse', carte: 'autre', question: 'Ein Topf' };
+    const index = indexerReponses([AVEC_AIDE, { ...autre, reponse: 'Murmelkraft' }]);
+    const onReponse = vi.fn();
+    const contexte = contexteDeTest();
+    rendreDansLeCours(<Posee unite={AVEC_AIDE} saisie onReponse={onReponse} />, {
+      ...contexte,
+      cours: { ...contexte.cours, index },
+    });
+
+    saisir('Murmelkraft');
+
+    expect(screen.getByText(t.cartes_autre)).toBeTruthy();
+    expect(screen.queryByText(t.cartes_presque)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: t.cartes_suivante }));
+    expect(onReponse).toHaveBeenCalledWith(false, 'saisie');
+  });
+
   it('une_saisie_juste_ne_montre_pas_l_aide', () => {
     rendreDansLeCours(<Posee unite={AVEC_AIDE} saisie onReponse={vi.fn()} />, contexteDeTest());
 
@@ -484,5 +507,23 @@ describe('QuestionCarte', () => {
     rendre('ich male, einen Frosch');
     expect(mots()).toBeUndefined();
     expect(document.querySelector('.verdict')?.textContent).not.toContain('ich male,');
+  });
+});
+
+describe('une autre carte (H1-D7)', () => {
+  it('ce_qui_etait_tape_ne_passe_pas_a_la_carte_suivante', () => {
+    const AUTRE = unites.find((u) => u.sens === 'inverse' && u.id !== HERZ_INVERSE.id);
+    if (AUTRE === undefined) throw new Error('cours de test changé');
+    const poser = (unite: UniteDeCarte) => (
+      <ContexteDuCours.Provider value={contexteDeTest()}>
+        <Posee unite={unite} saisie onReponse={() => {}} />
+      </ContexteDuCours.Provider>
+    );
+    const { rerender } = render(poser(HERZ_INVERSE));
+    fireEvent.input(screen.getByRole('textbox'), { target: { value: 'Her' } });
+    rerender(poser(HERZ_INVERSE));
+    expect(screen.getByRole<HTMLInputElement>('textbox').value).toBe('Her');
+    rerender(poser(AUTRE));
+    expect(screen.getByRole<HTMLInputElement>('textbox').value).toBe('');
   });
 });

@@ -30,6 +30,7 @@ import {
   rangementParEtape,
 } from '../../../domaine/seances/planning.js';
 import { chapitreDeLEtape } from '../../../domaine/seances/semestre.js';
+import { textesAnnotes } from '../../../domaine/seances/textes.js';
 import {
   Avancement,
   Barre,
@@ -401,11 +402,14 @@ export function Apercu() {
       );
     }
     if (schemas !== undefined) lignes.push(schemas);
-    if (textes !== undefined) {
+    // Tous les groupes de textes sur une ligne : elle nomme les groupes s'il y en a plusieurs.
+    if (textes.length > 0) {
       ajouter(
         'textes',
-        textes,
-        textes.textes.map(({ id }) => id),
+        textes.length === 1
+          ? textes[0]
+          : { titre: textes[0].titre, description: textes.map(({ titre }) => titre).join(' · ') },
+        textesAnnotes(cours).map(({ texte }) => texte.id),
       );
     }
     if (exercices !== undefined) {

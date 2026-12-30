@@ -28,7 +28,7 @@ export function libelleDuGroupe(groupe: string, cours: CoursPrepare, t: Textes):
     case 'schemas':
       return t.onglet_schemas;
     case 'textes':
-      return cours.textes?.titre ?? groupe;
+      return cours.textes[0]?.titre ?? groupe;
     case 'exercices':
       return cours.exercices?.titre ?? groupe;
     case 'feuilles':
@@ -42,9 +42,19 @@ export function libelleDuGroupe(groupe: string, cours: CoursPrepare, t: Textes):
 export function nomDuModule(id: string, cours: CoursPrepare): string {
   const chapitre = cours.chapitres.find((celui) => celui.id === id);
   if (chapitre !== undefined) return nomDuChapitre(chapitre);
-  const modules = [...cours.schemas, ...cours.feuilles, cours.morphologie, cours.exercices];
+  const modules = [
+    ...cours.schemas,
+    ...cours.textes,
+    ...cours.feuilles,
+    cours.morphologie,
+    cours.exercices,
+  ];
   return modules.find((module) => module?.id === id)?.titre ?? id;
 }
+
+/** Le module de textes qui porte ce texte, s'il est encore au cours. */
+const moduleDuTexte = (id: string, cours: CoursPrepare) =>
+  cours.textes.find(({ textes }) => textes.some((texte) => texte.id === id));
 
 /** L'étiquette d'une question (`label` et chapitre, H:1954-1982). */
 export function etiquetteDe(question: QuestionExamen, cours: CoursPrepare, t: Textes): string {
@@ -69,7 +79,9 @@ export function etiquetteDe(question: QuestionExamen, cours: CoursPrepare, t: Te
     case 'schema':
       return t.examen_schema;
     case 'jeton':
-      return [cours.textes?.titre, question.texte.titre].filter(Boolean).join(' · ');
+      return [moduleDuTexte(question.texte.id, cours)?.titre, question.texte.titre]
+        .filter(Boolean)
+        .join(' · ');
     case 'exercice':
       return question.famille.libelle;
     case 'feuille':

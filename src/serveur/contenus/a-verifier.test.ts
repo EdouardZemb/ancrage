@@ -542,6 +542,22 @@ describe('a_verifier, explications', () => {
     });
   });
 
+  it('la_liste_dit_l_ordre_libre_et_la_graphie_exacte', () => {
+    const phrase = { id: 'po', texte: '___ und ___', reponses: ['a', 'b'], statut: V };
+    const champs = (cles: object) => {
+      const phrases = [{ ...phrase, ...cles }];
+      const parties = [{ titre: 'T', taches: [tache({ genre: 'trous', phrases })] }];
+      const feuille = { id: 'mo', fichier: 'f.yaml', numero: 1, titre: 'U', parties };
+      const [liste] = listeAVerifier(cours([{ type: 'feuille', ...feuille }]));
+      return liste.elements[0].champs.slice(3);
+    };
+    expect(champs({})).toEqual([]);
+    expect(champs({ ordreLibre: true })).toEqual([{ libelle: 'Reihenfolge', valeur: 'beliebig' }]);
+    expect(champs({ exacte: true })).toEqual([
+      { libelle: 'Schreibweise', valeur: 'muss genau stimmen' },
+    ]);
+  });
+
   it('la_page_imprime_les_explications_sous_leur_libelle_et_echappe', () => {
     const html = htmlAVerifier(listeAVerifier(coursAvecExplications()), '01.11.2026');
 

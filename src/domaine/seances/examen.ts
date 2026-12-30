@@ -29,7 +29,7 @@ import {
 import { poidsSelonReponses } from './poids.js';
 import { optionsQcm } from './quiz.js';
 import { tacheDeSchema } from './schemas.js';
-import { jetonsDuModule, jetonsDuTexte, optionsDeJeton } from './textes.js';
+import { jetonsDuModule, jetonsDuTexte, optionsDeJeton, textesAnnotes } from './textes.js';
 
 /*
  * L'examen blanc (« Probeprüfung »), repris du prototype (H:1932-1991, H:1694). Le lot F2 en change
@@ -119,7 +119,7 @@ export function coursDeLExamen(
   return {
     ...cours,
     schemas: cours.schemas.filter(({ id }) => !fermes.has(id)),
-    textes: ouvert(cours.textes),
+    textes: cours.textes.filter(({ id }) => !fermes.has(id)),
     exercices: ouvert(cours.exercices),
     feuilles: cours.feuilles.filter(({ id }) => !fermes.has(id)),
   };
@@ -142,7 +142,7 @@ export function modulesDeLExamen(cours: CoursPrepare): GroupeDeModule[] {
     ['schemas', cours.schemas.some((s) => s.points.length > 0) && tirage.schema > 0],
     [
       'textes',
-      (cours.textes?.textes.some((texte) => jetonsDuTexte(texte).length > 0) ?? false) &&
+      textesAnnotes(cours).some(({ texte }) => jetonsDuTexte(texte).length > 0) &&
         tirage.texte > tirage.schema,
     ],
     [
@@ -325,14 +325,13 @@ function questionDeSchema(
 }
 
 /**
- * `reportExamQ` : un jeton d'un texte, à traduire parmi les sens des jetons de tous les textes. Un
+ * `reportExamQ` : un jeton d'un texte, à traduire parmi les sens des jetons de son module. Un
  * jeton répété (même forme, même sens) dans deux textes est la même question.
  */
 function questionDeJeton(cours: CoursPrepare, hasard: Hasard): QuestionTiree | undefined {
-  if (cours.textes === undefined) return undefined;
-  const textes = cours.textes.textes.filter((texte) => jetonsDuTexte(texte).length > 0);
+  const textes = textesAnnotes(cours).filter(({ texte }) => jetonsDuTexte(texte).length > 0);
   if (textes.length === 0) return undefined;
-  const texte = textes[entier(textes.length, hasard)];
+  const { module, texte } = textes[entier(textes.length, hasard)];
   const jetons = jetonsDuTexte(texte);
   const jeton = jetons[entier(jetons.length, hasard)];
   return {
@@ -341,7 +340,7 @@ function questionDeJeton(cours: CoursPrepare, hasard: Hasard): QuestionTiree | u
       genre: 'jeton',
       texte,
       jeton,
-      options: optionsDeJeton(jeton, jetonsDuModule(cours.textes), hasard),
+      options: optionsDeJeton(jeton, jetonsDuModule(module), hasard),
     },
   };
 }

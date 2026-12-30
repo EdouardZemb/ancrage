@@ -13,7 +13,7 @@ Ce que le lot a livré :
   toucher » pour le clavier et le lecteur d'écran ;
 - **la Unit 1**, passée de « Grammatik » à sa feuille, avec ses identifiants ;
 - **le Quiz et la Prüfung**, qui tirent aussi des fiches ;
-- **deux points de ancrage-donnees#79** : le contenu servi en liste blanche, et la garde de `resoudreModule` ;
+- **deux points d'ancrage-donnees#79** : le contenu servi en liste blanche, et la garde de `resoudreModule` ;
 - **la compétence `/feuille`**, pour transcrire la fiche de chaque semaine.
 
 Le plan a été supprimé à la clôture, comme le veut la méthode. Ce document garde, avec leurs

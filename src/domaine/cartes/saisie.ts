@@ -23,6 +23,11 @@ export interface JugementDeCarte {
    * vrai si la saisie est exacte.
    */
   frappe: boolean;
+  /**
+   * La saisie est une réponse admise d'une autre carte : deux termes confondus, et non mal écrits.
+   * Jamais avec `juste`, `presque` ou `frappe`. Une phrase d'un cours de langue ne le dit pas.
+   */
+  autre?: true;
 }
 
 /** La longueur d'une réponse admise à partir de laquelle une lettre fausse est tolérée. */
@@ -53,19 +58,20 @@ export function jugerLaCarte(
   const jugement = jugerCanonique(g, pliees);
   if (jugement.juste) return { ...jugement, frappe: false };
 
+  if (g === '') return { ...jugement, frappe: false };
+
   // Une réponse admise d'une autre carte n'est pas une faute de frappe (M5-D2).
+  if ([...index.values()].some((reponses) => [...reponses].some((x) => plier(x) === g))) {
+    return { juste: false, presque: false, frappe: false, autre: true };
+  }
   const frappe = { juste: true, presque: false, frappe: true };
-  const autreReponse = () =>
-    [...index.values()].some((reponses) => [...reponses].some((x) => plier(x) === g));
   // Stryker disable next-line ArrayDeclaration: équivalent, le texte que Stryker met dans le repli n'a ni ae, ni oe, ni ue
   const autresReponses = unite.reponses ?? [];
   const ecritsBruts = [saisie, unite.reponse, ...autresReponses];
   const avecDigramme = ecritsBruts.some((e) => DIGRAMME.test(e.normalize('NFC')));
   const nu = sansTrema(g);
-  if (!avecDigramme && [...pliees].some((x) => sansTrema(x) === nu) && !autreReponse()) {
-    return frappe;
-  }
+  if (!avecDigramme && [...pliees].some((x) => sansTrema(x) === nu)) return frappe;
   const voisine = [...pliees].some((x) => x.length >= LONGUEUR_TOLEREE && distance(g, x) === 1);
-  if (voisine && !autreReponse()) return frappe;
+  if (voisine) return frappe;
   return { ...jugement, frappe: false };
 }

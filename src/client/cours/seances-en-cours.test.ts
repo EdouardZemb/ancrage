@@ -20,12 +20,19 @@ describe('seances-en-cours', () => {
     expect(cartesEnCours({ seance: { faites: 2, file: [] } })).toBe(false);
     expect(cartesEnCours({ seance: { faites: 2, file: ['u'] } })).toBe(true);
     expect(cartesEnCours({ seance: { faites: 0, file: ['u'] } })).toBe(false);
+    const posee = { seance: { faites: 0, file: ['u'] } };
+    expect(cartesEnCours({ ...posee, carte: { verdict: null } })).toBe(false);
+    expect(cartesEnCours({ ...posee, carte: { verdict: { juste: true } } })).toBe(true);
   });
 
   it('heute_en_cours_des_la_premiere_reponse_jugee_et_tant_que_la_file_n_est_pas_vide', () => {
     const file = ['u'];
     // Aucune réponse : pas une séance.
     expect(heuteEnCours({ seance: { faites: 0, file }, repondue: null })).toBe(false);
+    const tapee = (verdict: unknown) => ({ genre: 'carte', etat: { retournee: false, verdict } });
+    const posee = { seance: { faites: 0, file }, repondue: null };
+    expect(heuteEnCours({ ...posee, question: tapee(null) })).toBe(false);
+    expect(heuteEnCours({ ...posee, question: tapee({ juste: false }) })).toBe(true);
     // La première réponse est jugée, la file n'a pas encore avancé : déjà en cours.
     expect(heuteEnCours({ seance: { faites: 0, file }, repondue: true })).toBe(true);
     expect(heuteEnCours({ seance: { faites: 0, file }, repondue: false })).toBe(true);

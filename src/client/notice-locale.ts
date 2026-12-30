@@ -6,6 +6,7 @@
  * avec le reste (`viderSaufLesFiles`).
  */
 import { CLES_DE_NOTICE, type ValeursDeNotice } from '../domaine/notice.js';
+import { requeteLimitee } from './requete.js';
 import type { BaseLocale } from './stockage/base-locale.js';
 
 const CLE = 'notice';
@@ -64,9 +65,9 @@ export async function chargerNotice(
     base === undefined ? undefined : await lireNoticeLocale(base).catch(() => undefined);
   let lue: unknown;
   try {
-    const reponse = await recuperer('/api/notice');
+    const { reponse, lire } = await requeteLimitee(recuperer, '/api/notice');
     if (!reponse.ok) return await copie();
-    lue = await reponse.json();
+    lue = JSON.parse(new TextDecoder().decode(await lire()));
   } catch {
     return await copie();
   }

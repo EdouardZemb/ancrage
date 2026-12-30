@@ -621,6 +621,13 @@ p.ok {
   margin: 0.75rem 0;
 }
 
+.code-qr {
+  display: block;
+  width: min(100%, 15rem);
+  margin: 0.5rem 0;
+  border-radius: 8px;
+}
+
 /* La notice de confidentialité (1e-D15) : un texte à lire, en listes à puces. */
 .notice ul {
   margin: 0 0 0.75rem;
@@ -2018,9 +2025,11 @@ p.muted > .linkbtn {
 }
 
 /* Au bout de la ligne, avec ou sans l'offre d'annuler : le doigt le retrouve où il l'a vu. */
-.ligne-d-ecoute > .small-btn {
+.ligne-d-ecoute > .ghost {
   flex: none;
   margin-left: auto;
+  padding: 6px 12px;
+  font-size: 0.85rem;
 }
 
 @media (max-width: 600px) {

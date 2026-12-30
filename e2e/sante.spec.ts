@@ -15,3 +15,9 @@ test('pas_de_defilement_horizontal', async ({ page }) => {
 
   await sansDefilementHorizontal(page);
 });
+
+test('robots_txt_n_est_pas_la_page_de_l_application', async ({ request }) => {
+  const reponse = await request.get('/robots.txt');
+  expect(reponse.headers()['content-type']).toContain('text/plain');
+  expect(await reponse.text()).toContain('Disallow: /');
+});

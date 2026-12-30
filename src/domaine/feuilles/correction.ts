@@ -11,8 +11,8 @@ import { type Hasard, melanger } from '../hasard.js';
 export const VRAI = 'vrai';
 export const FAUX = 'faux';
 
-/** La forme comparée d'une saisie d'orthographe : NFC, espaces de bord retirés, internes réduits. */
-function formeOrthographe(s: string): string {
+/** La forme comparée d'une saisie d'orthographe, ou d'un trou exact (V2-D2) : NFC, espaces de bord retirés, internes réduits. */
+export function formeOrthographe(s: string): string {
   return s.normalize('NFC').trim().replace(/\s+/g, ' ');
 }
 
@@ -56,7 +56,24 @@ export function reponsesDuTrou(phrase: PhraseATrous, rang: number): string[] {
   return [phrase.reponses[rang], ...variantes];
 }
 
-/** Une phrase est juste si tous ses trous le sont (F1-D5) ; un nombre de saisies différent du nombre de trous la rend fausse. */
+/** `saisie` convient-elle au trou `rang` ? `exacte`, lue sans rigueur, ne vaut que pour un trou tapé (V2-D2). */
+function convientAuTrou(
+  saisie: string,
+  phrase: PhraseATrous,
+  rang: number,
+  avecListe: boolean,
+): boolean {
+  if (avecListe) return trouJuste(saisie, phrase.reponses[rang], true);
+  return reponsesDuTrou(phrase, rang).some((admise) =>
+    phrase.exacte === true ? egalOrthographe(saisie, admise) : trouJuste(saisie, admise, false),
+  );
+}
+
+/**
+ * Une phrase est juste si tous ses trous le sont (F1-D5) ; un nombre de saisies différent du nombre de
+ * trous la rend fausse. À l'ordre libre, chaque réponse doit être donnée quelque part (V2-D1) : comme
+ * l'analyse refuse deux trous qui admettent la même, aucune saisie n'en vaut deux.
+ */
 export function phraseJuste(
   saisies: readonly string[],
   phrase: PhraseATrous,
@@ -64,10 +81,10 @@ export function phraseJuste(
 ): boolean {
   return (
     saisies.length === phrase.reponses.length &&
-    phrase.reponses.every((attendue, rang) =>
-      avecListe
-        ? trouJuste(saisies[rang], attendue, true)
-        : reponsesDuTrou(phrase, rang).some((admise) => trouJuste(saisies[rang], admise, false)),
+    phrase.reponses.every((_, rang) =>
+      phrase.ordreLibre === true
+        ? saisies.some((saisie) => convientAuTrou(saisie, phrase, rang, avecListe))
+        : convientAuTrou(saisies[rang], phrase, rang, avecListe),
     )
   );
 }

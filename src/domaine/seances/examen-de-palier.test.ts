@@ -1,6 +1,11 @@
 import { expect, it } from 'vitest';
 import type { EtapeDePlanning, Planning } from '../contenu/modele.js';
-import { CHAPITRE_1, CHAPITRE_2, coursServiDeTest } from '../cours/cours.fixture.js';
+import {
+  CHAPITRE_1,
+  CHAPITRE_2,
+  coursAvecDeuxGroupesDeTextes,
+  coursServiDeTest,
+} from '../cours/cours.fixture.js';
 import { type CoursPrepare, preparerCours } from '../cours/prepare.js';
 import { examenRemisDeTest, reponseDeTest } from '../evenements.fixture.js';
 import { hasardDeterministe } from '../hasard.js';
@@ -114,6 +119,16 @@ it('un_mot_n_est_pose_que_si_une_etape_admise_cite_la_morphologie', () => {
   for (const graine of GRAINES) expect(compte(composer(aVenir, 0, graine), MORPHOLOGIE)).toBe(0);
   // Le palier de la morphologie n'a qu'elle : ses trois mots font sa part.
   for (const graine of GRAINES) expect(compte(composer(aVenir, 1, graine), MORPHOLOGIE)).toBe(3);
+});
+
+it('un_palier_ne_pose_que_les_textes_du_groupe_qu_il_cite', () => {
+  const deux = preparerCours(coursAvecDeuxGroupesDeTextes());
+  const textes = GRAINES.flatMap((graine) =>
+    composer(programme([['te000002'], ['te000001']], 4), 0, graine, deux).questions.map((q) =>
+      q.genre === 'jeton' ? q.texte.id : q.genre,
+    ),
+  );
+  expect(new Set(textes)).toEqual(new Set(['t3000001']));
 });
 
 it('un_palier_sans_carte_continue_sur_ses_modules', () => {

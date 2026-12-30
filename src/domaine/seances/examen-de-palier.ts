@@ -55,7 +55,7 @@ function coursDesEtapes(cours: CoursPrepare, etapes: readonly EtapeDePlanning[])
     chapitres: cours.chapitres.filter(cite),
     schemas: cours.schemas.filter(cite),
     feuilles: cours.feuilles.filter(cite),
-    textes: seul(cours.textes),
+    textes: cours.textes.filter(cite),
     exercices: seul(cours.exercices),
     morphologie: seul(cours.morphologie),
   };

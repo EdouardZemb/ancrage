@@ -71,11 +71,12 @@ const empreinte = (texte: string): string => createHash('sha256').update(texte).
 
 // Les empreintes suivent le texte des pages : le lot F4 y nomme les réponses anticipées, écartées
 // comme les pré-tests ; le rapport limité n'a pas ces phrases.
+// Les trois premières suivent la projection, qui découvre au rythme du planning et compte les rebelles.
 // Celle des reprises suit aussi l'omission des tableaux sans ligne et des boîtes d'une seule ligne.
-const EMPREINTE_ENSEMBLE = 'a38c49386c93fc2b6d64513ce16f2fa445ae18ae50dffedbca464a9a19f3696c';
-const EMPREINTE_PERSONNE = '7112b3aee279e5795d5360971e4c94a3b4d5dfcabcd91fa7a0b0b111157d87b5';
+const EMPREINTE_ENSEMBLE = 'bff6f950c42108808720ea54716b9e5b4a0bbcb3d86a63abc471b19c0bb65056';
+const EMPREINTE_PERSONNE = '4b9df81ce0574eaf5d7727bd17efa01ddfd524bdd59bcb76c98f0a8bbcb7d7e7';
 const EMPREINTE_LIMITE = 'f03f458a6733f7376df44e9a3c6a2266a4a527def6ec37f475c8c5ca96bbc52f';
-const EMPREINTE_REPRISES = '57c854b9113dafc1c09b8499a823d3007d911fc947c1c45d042d506dff1351b0';
+const EMPREINTE_REPRISES = '32c4d0e3e33b79c4d67a40754eda9a02a48d9be40811fddbf4c3686f2bbbd419';
 
 test('sans_depuis_la_page_est_celle_d_avant_le_lot', () => {
   const pages = lesQuatrePages();

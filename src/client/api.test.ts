@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   annulerLienDeConnexion,
   appeler,
@@ -180,6 +180,43 @@ describe('appeler', () => {
     const erreur = await appeler('GET', '/api/x', undefined, recuperer).catch((e) => e);
 
     expect(erreur).toMatchObject({ statut: 200, code: 'inconnue' });
+  });
+});
+
+describe('un serveur qui se tait (H1-D1)', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+  const muet = (() => new Promise(() => {})) as unknown as typeof fetch;
+
+  it('la_session_n_attend_que_huit_secondes_et_le_reste_quinze', async () => {
+    const session = vi.fn();
+    const liste = vi.fn();
+    lireMoi('abcdef0', muet).then(session, session);
+    listerCours('p1', muet).then(liste, liste);
+    await vi.advanceTimersByTimeAsync(7999);
+    expect(session).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(session.mock.calls[0]?.[0]).toMatchObject({ code: 'reseau', statut: 0 });
+    await vi.advanceTimersByTimeAsync(6999);
+    expect(liste).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(liste.mock.calls[0]?.[0]).toMatchObject({ code: 'reseau', statut: 0 });
+  });
+
+  it('une_reponse_coupee_en_route_vaut_une_absence_de_reseau', async () => {
+    const coupee = new ReadableStream({
+      start(flux) {
+        flux.enqueue(new TextEncoder().encode('[{"id":'));
+      },
+    });
+    const liste = vi.fn();
+    listerCours('p1', async () => new Response(coupee, { status: 200 })).then(liste, liste);
+    await vi.advanceTimersByTimeAsync(15_000);
+    expect(liste.mock.calls[0]?.[0]).toMatchObject({ code: 'reseau', statut: 0 });
   });
 });
 
@@ -577,6 +614,7 @@ describe('lireSon', () => {
       method: 'GET',
       credentials: 'same-origin',
       headers: { 'x-ancrage-personne': 'p-alice' },
+      signal: expect.any(AbortSignal),
     });
   });
 

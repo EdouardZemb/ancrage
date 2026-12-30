@@ -283,9 +283,11 @@ export const NOUVEAUTES: readonly Nouveaute[] = [
     lignes: {
       de: [
         'Prüfung: Was du gerade tippst, geht nicht mehr verloren, wenn die Zeit abläuft oder die Seite neu lädt.',
+        'Bei schlechtem Netz öffnet sich dein Kurs jetzt sofort, statt zu warten: Du lernst weiter, und deine Antworten gehen später raus.',
       ],
       fr: [
         'Examen : ce que tu es en train de taper ne se perd plus quand le temps finit ou que la page se recharge.',
+        'Avec un mauvais réseau, ton cours s’ouvre maintenant tout de suite, au lieu d’attendre : tu révises, et tes réponses partent plus tard.',
       ],
     },
   },

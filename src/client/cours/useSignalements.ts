@@ -7,6 +7,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks'
 import type { Motif } from '../../domaine/signalements.js';
 import { envoyerSignalement } from '../api.js';
 import { installerDeclencheurs } from '../declencheurs.js';
+import { sessionVerifiee } from '../session-verifiee.js';
 import { baseDeLaPage } from '../stockage/base-de-la-page.js';
 import { ajouterSignalement, envoyerLesSignalements } from '../stockage/signalements-locaux.js';
 
@@ -27,6 +28,7 @@ export function useSignalements(personne: string, cours: string): SignalementsDu
 
   const envoyer = useCallback(async () => {
     redemande.current = true;
+    await sessionVerifiee();
     if (enCours.current) return;
     enCours.current = true;
     try {

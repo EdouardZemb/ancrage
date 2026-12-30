@@ -79,6 +79,7 @@ export function Cartes(props: {
     useEtatDOnglet,
     oublierEtatDOnglet,
     rebelles,
+    prendreLeContenuNeuf,
   } = useCours();
   const { chapitre, sens, saisie } = preferences.cartes;
   const cle = `${chapitre}|${sens}`;
@@ -148,13 +149,15 @@ export function Cartes(props: {
       annulable: { rangee, avant: sansOffre(serie) },
     });
   };
-  const plusDeCartes = () =>
+  const plusDeCartes = () => {
+    if (prendreLeContenuNeuf()) return;
     setCourante({
       ...sansOffre(serie),
       seance: seanceDeNouvelles(unitesDuChoix(cours, chapitre, sens), etats, nouvelles, hasard),
       carte: ETAT_DE_CARTE_NEUF,
       descente: SANS_DESCENTE,
     });
+  };
   const versLeQuiz = () => {
     changerPreferences({ ...preferences, quiz: { ...preferences.quiz, chapitre } });
     // Une question neuve, même sur le chapitre du quiz en cours (H:1766).

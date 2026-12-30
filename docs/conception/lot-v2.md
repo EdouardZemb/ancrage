@@ -1,4 +1,4 @@
-# Lot V2 : l'ordre libre et la graphie exacte des trous
+# Lot V2 : l'ordre libre et la graphie exacte des trous (ancrage#433)
 
 Le lot V2 finit ce que le lot V1 ([`lot-v1.md`](lot-v1.md)) a commencé : une phrase à trous ne refuse
 plus une réponse juste donnée dans un autre ordre, et ne confond plus deux lettres quand la question

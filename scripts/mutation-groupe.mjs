@@ -1,5 +1,5 @@
 // Les globs d'un groupe de mutation, lus dans `stryker.config.json` (la seule liste, ancrage-donnees#156) :
-// `node scripts/mutation-groupe.mjs <domaine|journee|choix|seances|ecoute|voix|cartes|textes|progression|serveur> [--config <fichier>]`.
+// `node scripts/mutation-groupe.mjs <domaine|journee|choix|seances|ecoute|voix|cartes|manuels|textes|progression|serveur> [--config <fichier>]`.
 // Le workflow `mutation.yml` lance un job par groupe ; au poste, le script sert à voir ce qu'un
 // groupe mute (`jq` n'y est pas).
 //
@@ -7,14 +7,14 @@
 //   une négation), joints par des virgules, dans l'ordre de la configuration.
 // - `journee` prend ce que « Heute » compose, et `choix` les propositions d'une question, fichier par
 //   fichier ; `seances` prend le reste de leur dossier, un fichier nouveau compris, et les fiches. `cartes` prend les
-//   cartes et les notions, `textes` le reste du contenu et les cours. `ecoute`, `voix` et `progression` ont leurs
+//   cartes et les notions, `manuels` l'accord des manuels, `textes` le reste du contenu et les cours. `ecoute`, `voix` et `progression` ont leurs
 //   dossiers à eux ; `domaine` prend le reste, un dossier nouveau compris. Un glob n'est jamais dans
 //   deux groupes : le premier qui le reconnaît le prend.
 // - Un glob d'aucun groupe ferait un fichier que personne ne mute : le script échoue (code 1).
 import fs from 'node:fs';
 import path from 'node:path';
 
-// L'ordre compte : `journee` et `choix` passent avant `seances`, `cartes` avant `textes`, et tous avant `domaine`, dont ils font partie.
+// L'ordre compte : `journee` et `choix` passent avant `seances`, `cartes` et `manuels` avant `textes`, et tous avant `domaine`, dont ils font partie.
 const DOSSIERS = {
   journee: [
     'src/domaine/seances/descente.ts',
@@ -36,6 +36,7 @@ const DOSSIERS = {
   ecoute: ['src/domaine/ecoute/'],
   voix: ['src/domaine/voix/'],
   cartes: ['src/domaine/cartes/', 'src/domaine/contenu/notions.ts'],
+  manuels: ['src/domaine/contenu/analyse-manuels.ts', 'src/domaine/cours/manuels.ts'],
   textes: ['src/domaine/contenu/', 'src/domaine/cours/'],
   progression: ['src/domaine/progression/'],
   domaine: ['src/domaine/'],
@@ -49,6 +50,7 @@ const GROUPES = [
   'ecoute',
   'voix',
   'cartes',
+  'manuels',
   'textes',
   'progression',
   'serveur',

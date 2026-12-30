@@ -180,6 +180,7 @@ import { heuteEnCours, pointsMontres, pretestEnCours } from '../seances-en-cours
 import { formater, formatsDuCours } from '../textes-cours.js';
 import { AbsenceReglages } from './AbsenceReglages.js';
 import { CeQuiVient, EffortDuCours, useEtapeARattraper } from './CeQuiVient.js';
+import { ChapitreFini, chapitreSuivant } from './ChapitreSuivant.js';
 import { ExamenDePalierDuJour } from './ExamenDePalier.js';
 import { CarteDeLHorizon, Horizon, type SuiviDeLHorizon } from './Horizon.js';
 import { JourneePleine } from './JourneePleine.js';
@@ -807,11 +808,13 @@ export function Heute() {
   // Arrêtée, la séance les laisse aux jours suivants.
   const deLaSeance = etat.neuves;
   const arretee = etat.arretee !== undefined;
-  const { neuvesRestantes, prevues, duJour } = useMemo(() => {
+  const { neuvesRestantes, toutesVues, prevues, duJour } = useMemo(() => {
     const vues = new Set(deLaSeance);
-    const encoreNeuves = candidates.filter(({ id }) => !vues.has(id)).slice(0, quota);
+    const pasVues = candidates.filter(({ id }) => !vues.has(id));
+    const encoreNeuves = pasVues.slice(0, quota);
     return {
       neuvesRestantes: encoreNeuves.length,
+      toutesVues: pasVues.length === 0,
       prevues: arretee ? [] : encoreNeuves,
       // Avant le premier geste, la journée donnera aussi celles de la séance.
       duJour: candidates.slice(0, quota),
@@ -943,6 +946,14 @@ export function Heute() {
     const finDePortion = portionFaite && (
       <FinDePortion reste={reste} plein={suitePleine} continuer={continuer} />
     );
+    // Sans planning, les cartes neuves viennent du chapitre choisi : fini, il laisse sa place au suivant.
+    const suivant =
+      planning === undefined && quota > 0 && reste + restantes === 0 && toutesVues
+        ? chapitreSuivant({ cours, etats, preferences })
+        : undefined;
+    const chapitreFini = suivant !== undefined && (
+      <ChapitreFini suivant={suivant} continuer={encore} />
+    );
     // Un rebelle manqué, écarté pour aujourd'hui, reste dû : il revient demain. Arrêtée, la séance
     // laisse aussi à demain ce qui restait de la portion.
     const ecartesDus = duesDuJour(tous, etats, aujourdhui).length - toutesLesDues.length;
@@ -1032,10 +1043,10 @@ export function Heute() {
             ) : (
               finDePortion || (
                 <>
-                  <p class="muted">{t.heute_fertig}</p>
+                  {chapitreFini || <p class="muted">{t.heute_fertig}</p>}
                   {voisines}
                   <SuiteDeSeance
-                    plein={suitePleine}
+                    plein={suitePleine && !chapitreFini}
                     sinon={<p class="muted">{t.heute_rien_suite}</p>}
                   />
                 </>
@@ -1057,9 +1068,13 @@ export function Heute() {
           <div class="done">
             <h2>{t.heute_rien}</h2>
             {compteARebours}
-            <p class="muted">{t.heute_rien_suite}</p>
+            {chapitreFini || <p class="muted">{t.heute_rien_suite}</p>}
             <div class="controls">
-              <button type="button" class="primary" onClick={() => aller('apercu')}>
+              <button
+                type="button"
+                class={chapitreFini ? 'ghost' : 'primary'}
+                onClick={() => aller('apercu')}
+              >
                 {t.heute_vers_apercu}
               </button>
             </div>

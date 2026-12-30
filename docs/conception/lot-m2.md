@@ -117,8 +117,8 @@ tirage dans tout le cours faisait découvrir des chapitres que la classe n'a pas
   jours : la charge de révision croît avec le volume du cours.
 - **Les nouveautés ne sont que des cartes.** Un mot, un schéma ou un exercice se découvre dans son
   onglet, puis revient dans « Heute ».
-- **Quand le chapitre choisi n'a plus de carte neuve**, « Heute » n'en propose plus et ne le dit
-  pas : on change de chapitre dans Karteikarten.
+- **Quand le chapitre choisi n'a plus de carte neuve**, « Heute » n'en propose plus. Depuis le
+  30/12/2026, dans un cours sans planning, il le dit et offre de passer au chapitre suivant.
 - **Les appariements, les classements, les questions ouvertes et les textes annotés** restent dans
   leur onglet : ils ne se posent pas seuls.
 

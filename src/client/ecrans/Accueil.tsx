@@ -1,12 +1,14 @@
 /*
- * L'accueil (`/`) de `personne` (P1-D1 à P1-D3). Il lit la liste des cours et la range pour le
- * hors-ligne. Avec un seul cours, il mène à sa séance du jour ; sans cours, au compte
- * (`destinationDeLAccueil`) : c'est une redirection, le bouton « retour » ne la retrouve pas. Avec
- * plusieurs, il les liste, et dit de chacun ce qui est dû aujourd'hui. La redirection se décide sur
- * la première liste seulement : une liste affichée ne change pas d'écran sous le doigt.
+ * L'accueil (`/`) de `personne` (P1-D1 à P1-D3). Il montre la liste des cours que garde l'appareil,
+ * sans attendre le serveur (H1-D4), puis lit celle du serveur, et la range. Avec un seul cours, il
+ * mène à sa séance du jour ; sans cours, au compte (`destinationDeLAccueil`) : c'est une redirection,
+ * le bouton « retour » ne la retrouve pas. Avec plusieurs, il les liste, et dit de chacun ce qui est dû
+ * aujourd'hui. La redirection se décide sur la première liste seulement : une liste affichée ne change
+ * pas d'écran sous le doigt.
  *
- * Sans réseau, ou la session expirée ou d'une autre personne, il prend la liste gardée sur
- * l'appareil (R23) : on révise hors ligne. La lecture nomme la personne sous laquelle la liste sera
+ * Sans réseau, ou la session expirée ou d'une autre personne, il garde la liste de l'appareil (R23) :
+ * on révise hors ligne. Mené au seul cours de l'appareil, il ne lit pas celle du serveur : l'écran du
+ * cours s'en charge (`RetourAuxCours`). La lecture nomme la personne sous laquelle la liste sera
  * rangée (R36) : si la session est celle d'une autre, le serveur ne rend rien, rien n'est rangé, et
  * l'application passe en reconnexion.
  *
@@ -26,10 +28,12 @@ import { useApp } from '../contexte.js';
 import { type EtatDuCours, etatSurLAppareil } from '../cours/dues-du-cours.js';
 import { formater, langueDuCours } from '../cours/textes-cours.js';
 import { aujourdhuiLocal } from '../cours/useProgression.js';
+import { surRetourDuReseau } from '../declencheurs.js';
 import { EncartNouveautes } from '../EncartNouveautes.js';
 import { messageDErreur, sessionPerdue } from '../erreurs.js';
-import { surRetourUnAutreJour } from '../retour-du-jour.js';
+import { surRetourAuPremierPlan, surRetourUnAutreJour } from '../retour-du-jour.js';
 import { cheminDOuverture, destinationDeLAccueil, naviguer } from '../routeur.js';
+import { sessionVerifiee } from '../session-verifiee.js';
 import { baseDeLaPage } from '../stockage/base-de-la-page.js';
 import type { BaseLocale } from '../stockage/base-locale.js';
 import {
@@ -120,37 +124,27 @@ async function mettreAJour(
   return etat !== 'reconnexion' && etat !== 'hors_ligne';
 }
 
-/** La liste du réseau, rangée, ou celle de l'appareil. @throws l'échec du réseau, sans copie. */
+/** La liste du réseau, rangée. @throws l'échec du réseau. */
 async function lireLaListe(
   base: BaseLocale | undefined,
   personne: string,
   tour: Tour,
-): Promise<{ cours: CoursResume[]; duReseau: boolean }> {
-  try {
-    const cours = await listerCours(personne);
-    if (base !== undefined && tour.actif()) {
-      // La liste rangée sert hors ligne ; ne pas pouvoir la ranger n'empêche pas d'avancer.
-      await enregistrerListe(base, personne, cours).catch(() => {});
-    }
-    return { cours, duReseau: true };
-  } catch (echec) {
-    const cours =
-      base === undefined ? undefined : await listeLocale(base, personne).catch(() => undefined);
-    if (cours === undefined) throw echec;
-    if (sessionPerdue(echec)) tour.perdreLaSession();
-    return { cours, duReseau: false };
+): Promise<CoursResume[]> {
+  const cours = await listerCours(personne);
+  if (base !== undefined && tour.actif()) {
+    // La liste rangée sert hors ligne ; ne pas pouvoir la ranger n'empêche pas d'avancer.
+    await enregistrerListe(base, personne, cours).catch(() => {});
   }
+  return cours;
 }
 
-async function faireLeTour(personne: string, tour: Tour): Promise<void> {
-  const base = await baseDeLaPage().catch(() => undefined);
-  const { cours, duReseau } = await lireLaListe(base, personne, tour);
-  if (!tour.actif()) return;
-  if (!tour.lister(cours)) return;
-  if (base === undefined) {
-    for (const { id } of cours) tour.dire(id, { etat: 'absent' });
-    return;
-  }
+/** Dit ce que l'appareil sait de chaque cours. */
+async function direLesCours(
+  base: BaseLocale,
+  personne: string,
+  cours: readonly CoursResume[],
+  tour: Tour,
+): Promise<void> {
   for (const { id } of cours) {
     try {
       tour.dire(id, await etatSurLAppareil(base, personne, id, aujourdhuiLocal()));
@@ -159,7 +153,41 @@ async function faireLeTour(personne: string, tour: Tour): Promise<void> {
       tour.direFaute(id);
     }
   }
-  if (!duReseau) return;
+}
+
+async function faireLeTour(personne: string, tour: Tour): Promise<void> {
+  const base = await baseDeLaPage().catch(() => undefined);
+  const gardee =
+    base === undefined ? undefined : await listeLocale(base, personne).catch(() => undefined);
+  if (!tour.actif()) return;
+  // Une liste vide ne décide de rien : un cours a pu s'ouvrir depuis.
+  const connue = gardee !== undefined && gardee.length > 0 ? gardee : [];
+  if (connue.length > 0 && !tour.lister(connue)) return;
+  if (base !== undefined) await direLesCours(base, personne, connue, tour);
+  await sessionVerifiee();
+  if (!tour.actif()) return;
+  let cours: CoursResume[];
+  try {
+    cours = await lireLaListe(base, personne, tour);
+  } catch (echec) {
+    if (gardee === undefined) throw echec;
+    if (sessionPerdue(echec)) tour.perdreLaSession();
+    if (connue.length === 0) tour.lister(gardee);
+    return;
+  }
+  if (!tour.actif()) return;
+  if (!tour.lister(cours)) return;
+  if (base === undefined) {
+    for (const { id } of cours) tour.dire(id, { etat: 'absent' });
+    return;
+  }
+  const dits = new Set(connue.map(({ id }) => id));
+  await direLesCours(
+    base,
+    personne,
+    cours.filter(({ id }) => !dits.has(id)),
+    tour,
+  );
   for (const { id } of cours) {
     if (!tour.actif()) return;
     try {
@@ -223,11 +251,13 @@ export function Accueil(props: { personne: string }) {
 
   useEffect(() => {
     const relire = () => setEssai((n) => n + 1);
-    window.addEventListener('online', relire);
+    const retirerLeRetour = surRetourDuReseau(relire);
     const retirer = surRetourUnAutreJour(aujourdhuiLocal, relire);
+    const retirerLePremierPlan = surRetourAuPremierPlan(relire);
     return () => {
-      window.removeEventListener('online', relire);
+      retirerLeRetour();
       retirer();
+      retirerLePremierPlan();
     };
   }, []);
 

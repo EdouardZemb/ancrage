@@ -6,6 +6,7 @@ import {
   CHAPITRE_1,
   CHAPITRE_2,
   carte,
+  coursAvecDeuxGroupesDeTextes,
   coursAvecManuels,
   coursSans,
   coursServiDeTest,
@@ -218,6 +219,13 @@ describe('Apercu', () => {
     const [oubli] = (contexte.oublierEtatDOnglet as Mock).mock.invocationCallOrder;
     const [aller] = (contexte.aller as Mock).mock.invocationCallOrder;
     expect(oubli).toBeLessThan(aller);
+  });
+
+  it('deux_groupes_de_textes_tiennent_sur_une_ligne_qui_les_nomme', () => {
+    rendreDansLeCours(<Apercu />, contexteDeTest({ cours: coursAvecDeuxGroupesDeTextes() }));
+    const autres = lignes('Weitere Übungen');
+    expect(autres).toHaveLength(5);
+    expect(autres[2].textContent).toContain('Berichte · Menüs · 0/3');
   });
 
   it('weitere_uebungen_sous_titres_et_onglets', () => {

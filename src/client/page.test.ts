@@ -128,3 +128,11 @@ it('un_compteur_n_a_qu_une_taille_et_elle_fait_14_px', () => {
   expect(tailles('.examenline')).toStrictEqual(tailles('.progressline'));
   expect(tailles('.nombres')).toStrictEqual([['.meta.nombres', 'font-size: 0.875rem;']]);
 });
+
+it('aucun_moteur_de_recherche_n_est_invite_a_parcourir_l_application', () => {
+  // Sans ce fichier, le serveur rendrait la page de l'application à `/robots.txt`.
+  const regles = readFileSync(join(DOSSIER, 'public/robots.txt'), 'utf8')
+    .split('\n')
+    .filter((ligne) => ligne !== '' && !ligne.startsWith('#'));
+  expect(regles).toStrictEqual(['User-agent: *', 'Disallow: /']);
+});

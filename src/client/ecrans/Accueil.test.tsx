@@ -367,6 +367,25 @@ describe('Accueil', () => {
     await waitFor(() => expect(listerCours).toHaveBeenCalledTimes(2));
   });
 
+  it('retour_au_premier_plan_le_meme_jour_relit_la_liste', async () => {
+    const poses = vi.spyOn(document, 'addEventListener');
+    const retires = vi.spyOn(document, 'removeEventListener');
+    afficher();
+    await attendre([`Kurs ${UN}Noch nicht begonnen`, `Kurs ${DEUX}Noch nicht begonnen`]);
+    const maintenant = Date.now();
+    vi.spyOn(Date, 'now').mockReturnValue(maintenant + 60_000);
+    act(() => void document.dispatchEvent(new Event('visibilitychange')));
+    await waitFor(() => expect(listerCours).toHaveBeenCalledTimes(2));
+    // L'écran quitté n'écoute plus : autant d'écouteurs retirés que posés.
+    cleanup();
+    const visibilite = (espion: { mock: { calls: unknown[][] } }) =>
+      espion.mock.calls.filter(([type]) => type === 'visibilitychange').map(([, rappel]) => rappel);
+    expect(visibilite(poses).length).toBeGreaterThan(0);
+    await waitFor(() =>
+      expect(visibilite(retires)).toEqual(expect.arrayContaining(visibilite(poses))),
+    );
+  });
+
   it('sans_stockage_la_liste_mene_aux_cours', async () => {
     page.base = undefined;
     afficher();

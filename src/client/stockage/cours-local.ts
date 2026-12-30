@@ -4,12 +4,12 @@
  * ligne.
  *
  * Un cours dont le droit est retiré ou suspendu s'oublie (`oublierCours`, décision 13) : son
- * contenu, ses événements et son curseur (avec sa note des envois) disparaissent, mais pas sa file
+ * contenu, ses événements, leur copie et son curseur (avec sa note des envois) disparaissent, mais pas sa file
  * d'envoi, pour ne perdre aucune révision.
  */
 import { type CoursServi, coursServiUtilisable } from '../../domaine/cours/servi.js';
 import type { CoursResume } from '../api.js';
-import { type BaseLocale, cleDesSignalements } from './base-locale.js';
+import { type BaseLocale, cleDeLaCopie, cleDesSignalements } from './base-locale.js';
 
 /** Range un cours, avec l'empreinte que le serveur a donnée à ce contenu, s'il en a donné une. */
 export async function enregistrerCours(
@@ -97,6 +97,7 @@ export async function oublierCours(base: BaseLocale, personne: string, id: strin
     tx.objectStore('cours').delete([personne, id]),
     tx.objectStore('curseurs').delete([personne, id]),
     tx.objectStore('etat').delete(cleDesSignalements(personne, id)),
+    tx.objectStore('etat').delete(cleDeLaCopie(personne, id)),
     effacerLesEvenements(),
     retirerDeLaListe(),
     tx.done,

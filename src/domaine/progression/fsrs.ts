@@ -1,8 +1,4 @@
-import { dateChrono, defineScheduler, Rating } from 'ts-fsrs';
-import {
-  schedulerDesiredRetentionMiddleware,
-  schedulerScheduledDaysMiddleware,
-} from 'ts-fsrs/middlewares';
+import { Rating } from 'ts-fsrs';
 import { FSRS6_DEFAULT_WEIGHTS, FSRS6Model } from 'ts-fsrs/models/fsrs-6';
 import { entier, graineDe, hasardDeterministe } from '../hasard.js';
 import type { Evenement } from '../journal/evenement.js';
@@ -22,8 +18,8 @@ import { apresReponse, type CransDe, SANS_CRAN } from './niveaux.js';
  *   jamais celui que `ts-fsrs` prend quand on ne dit rien ;
  * - aucune dispersion des intervalles (pas de `fuzz`), aucune étape courte : le résultat ne contient
  *   pas de hasard et se compte en jours entiers ;
- * - une réponse est datée de son jour local (`jourDe`), porté à midi UTC : l'heure ne compte pas,
- *   seul l'écart en jours compte ;
+ * - une réponse est datée de son jour local (`jourDe`) : l'heure ne compte pas, seul l'écart en
+ *   jours compte ;
  * - le jour d'une unité ne recule jamais : le journal est trié par instant, mais le jour local peut
  *   reculer (changement de fuseau, deux appareils) et la bibliothèque refuse une date antérieure ;
  *   on garde alors le dernier jour déjà rejoué ;
@@ -34,7 +30,8 @@ import { apresReponse, type CransDe, SANS_CRAN } from './niveaux.js';
  *   le rejeu retient pour la réponse, jamais d'aujourd'hui, et son jour se tire de l'identifiant de
  *   l'unité : deux appareils au même journal s'accordent.
  *
- * Le test « le calcul est fixé » compare un journal à un état écrit en dur : il se relit à chaque
+ * Le rejeu appelle le modèle de la bibliothèque, jamais son ordonnanceur (H2-D1) : un test compare les
+ * deux. Le test « le calcul est fixé » compare un journal à un état écrit en dur : il se relit à chaque
  * montée de version de `ts-fsrs`.
  */
 
@@ -67,23 +64,21 @@ export interface ReglagesFsrs {
   examen?: string | undefined;
 }
 
-/** Un ordonnanceur FSRS-6 sans dispersion ni étapes courtes, à la rétention et aux poids visés. */
-export function ordonnanceurFsrs({ retention, parametres }: ReglagesFsrs) {
-  return defineScheduler({ model: FSRS6Model, chrono: dateChrono })
-    .use(schedulerDesiredRetentionMiddleware)
-    .use(schedulerScheduledDaysMiddleware)
-    .create({
-      config: {
-        weights: parametres === undefined ? FSRS6_DEFAULT_WEIGHTS : [...parametres],
-        enableShortTerm: false,
-        numRelearningSteps: 0,
-        desiredRetention: retention,
-      },
-    });
+/**
+ * Le modèle FSRS-6 aux poids et à la rétention visés (H2-D1), sans étapes courtes ni dispersion :
+ * une réponse fait avancer la mémoire d'un pas, sans l'ordonnanceur de la bibliothèque, qui valide
+ * et recopie la carte à chaque réponse pour le même résultat.
+ */
+export function modeleFsrs({ retention, parametres }: ReglagesFsrs) {
+  const { step, nextInterval, forgettingCurve } = FSRS6Model.create({
+    config: {
+      weights: parametres === undefined ? FSRS6_DEFAULT_WEIGHTS : [...parametres],
+      enableShortTerm: false,
+      numRelearningSteps: 0,
+    },
+  });
+  return { retention, step, nextInterval, forgettingCurve };
 }
-
-/** Le jour local, porté à midi UTC : l'heure de la réponse ne compte pas. */
-export const midiUtc = (jour: string): Date => new Date(`${jour}T12:00:00.000Z`);
 
 /** Les révisions d'une unité, un rang par réponse. */
 export interface SuiteDeRevues {
@@ -155,8 +150,12 @@ export function intervalleAvantExamen(
   return restant - 1 - entier(JOURS_DE_DERNIERE_REVISION, hasardDeterministe(graineDe(unite)));
 }
 
-/** La carte que garde `ts-fsrs` pour une unité. */
-export type CarteFsrs = ReturnType<ReturnType<typeof ordonnanceurFsrs>['newCard']>;
+/** Ce que FSRS garde d'une unité : sa mémoire, et le jour de sa dernière réponse. */
+export interface CarteFsrs {
+  stability: number;
+  difficulty: number;
+  jour: string;
+}
 
 /**
  * Une révision : la carte d'une `unite` (neuve si `carte` est absente) après une réponse donnée au
@@ -165,28 +164,27 @@ export type CarteFsrs = ReturnType<ReturnType<typeof ordonnanceurFsrs>['newCard'
  * cours. Le rejeu et la projection du rapport de suivi calculent par elle, d'une seule façon.
  */
 export function reviserFsrs(
-  planificateur: ReturnType<typeof ordonnanceurFsrs>,
+  modele: ReturnType<typeof modeleFsrs>,
   unite: string,
   carte: CarteFsrs | undefined,
   jour: string,
   juste: boolean,
   examen: string | undefined,
 ): { carte: CarteFsrs; intervalle: number } {
-  const maintenant = midiUtc(jour);
-  const revue = planificateur.review({
-    card: carte ?? planificateur.newCard({ now: maintenant }),
-    grade: juste ? Rating.Good : Rating.Again,
-    now: maintenant,
+  const memoire = modele.step({
+    memoryState: carte ?? null,
+    rating: juste ? Rating.Good : Rating.Again,
+    elapsedDays: carte === undefined ? 0 : joursEntre(carte.jour, jour),
   });
-  const { card } = revue;
+  const { stability, difficulty } = memoire;
   return {
-    carte: card,
+    carte: { stability, difficulty, jour },
     intervalle: intervalleAvantExamen(
       unite,
       jour,
-      Math.max(1, card.scheduledDays),
+      modele.nextInterval(memoire, modele.retention),
       examen,
-      (jours) => planificateur.model.forgettingCurve(card, jours),
+      (jours) => modele.forgettingCurve(memoire, jours),
     ),
   };
 }
@@ -211,7 +209,7 @@ function rejouerFsrs(
   cransDe: CransDe,
   rendre: (unite: string, etat: EtatUnite, memoire: MemoireFsrs | undefined) => void,
 ): void {
-  const planificateur = ordonnanceurFsrs(reglages);
+  const modele = modeleFsrs(reglages);
   for (const { unite, jours, justes, niveaux } of revuesDuJournal(evenements)) {
     const crans = cransDe(unite);
     let carte: CarteFsrs | undefined;
@@ -222,7 +220,7 @@ function rejouerFsrs(
       // La première réponse n'a pas de jour d'avant : la comparaison à `undefined` est fausse.
       const autreJour = jours[rang - 1] < jour;
       etat = apresReponse(etat, { jour, juste, niveau: niveaux[rang], autreJour }, crans, () => {
-        const revue = reviserFsrs(planificateur, unite, carte, jour, juste, reglages.examen);
+        const revue = reviserFsrs(modele, unite, carte, jour, juste, reglages.examen);
         carte = revue.carte;
         memoire = { stabilite: revue.carte.stability, jour };
         return {

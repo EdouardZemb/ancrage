@@ -135,7 +135,7 @@ describe('Planning', () => {
     expect(rangees[2].querySelector('.meta')?.textContent).toBe('Révision · dès le 24/10/2026');
   });
 
-  it('chaque_morceau_de_la_meta_est_insecable_dans_son_span', () => {
+  it('chaque_morceau_de_la_meta_a_son_span', () => {
     rendre();
 
     const morceaux = (titre: string) =>

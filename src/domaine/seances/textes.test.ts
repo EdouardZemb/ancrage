@@ -179,7 +179,7 @@ it('texte_reussi_sans_aucune_reponse_n_est_pas_reussi', () => {
 });
 
 it('jetons_du_module_tous_les_jetons_de_tous_les_textes_dans_l_ordre', () => {
-  const textes = preparerCours(coursServiDeTest()).textes;
+  const [textes] = preparerCours(coursServiDeTest()).textes;
   if (textes === undefined) throw new Error('la fixture a des textes');
 
   expect(jetonsDuModule(textes).map((j) => j.id)).toEqual([
@@ -193,7 +193,7 @@ it('jetons_du_module_tous_les_jetons_de_tous_les_textes_dans_l_ordre', () => {
 });
 
 it('jetons_du_module_ignore_les_textes_sans_jeton_et_les_questions', () => {
-  const textes = preparerCours(coursServiDeTest()).textes;
+  const [textes] = preparerCours(coursServiDeTest()).textes;
   if (textes === undefined) throw new Error('la fixture a des textes');
   const sansJeton = { ...textes.textes[0], segments: [{ texte: 'Nur Text.' }] };
 
@@ -207,7 +207,7 @@ it('jetons_du_module_ignore_les_textes_sans_jeton_et_les_questions', () => {
 });
 
 it('les_jetons_de_la_fixture_donnent_des_options_valides', () => {
-  const textes = preparerCours(coursServiDeTest()).textes;
+  const [textes] = preparerCours(coursServiDeTest()).textes;
   if (textes === undefined) throw new Error('la fixture a des textes');
   const jetons = jetonsDuModule(textes);
 

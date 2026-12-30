@@ -16,6 +16,8 @@ export interface ExamenRelu {
  * jeton) n'a pas de réponse au journal : ses fautes ne se retrouvent pas ici.
  */
 export function examensRelus(evenements: readonly Evenement[]): ExamenRelu[] {
+  // Sans examen, la table de toutes les réponses ne servirait à rien (H2-D8).
+  if (!evenements.some(({ type }) => type === 'examen')) return [];
   const journal = journalSansDoublon(evenements);
   const place = (appareil: string, instant: number): string => `${appareil}|${instant}`;
   const reponses = new Map(

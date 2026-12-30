@@ -21,6 +21,7 @@ import {
   secondesParElement,
   tailleDuJour,
 } from '../../domaine/seances/portion.js';
+import { useCalculGarde } from './calcul-garde.js';
 import { useCours } from './contexte-cours.js';
 import { memoiresDuCours, ordonnanceurDuCours } from './ordonnanceur-du-cours.js';
 import { usePlanningLu } from './planning-du-cours.js';
@@ -46,7 +47,7 @@ export interface PortionDuCours {
 
 /**
  * Les jours actifs de la personne et la portion du jour (M20, M22), que « Heute » et « Fortschritt »
- * se partagent. Une petite journée est la même portion, au plafond d'une séance et sans carte gardée,
+ * se partagent : passer de l'un à l'autre ne refait rien (`useCalculGarde`, H2-D6). Une petite journée est la même portion, au plafond d'une séance et sans carte gardée,
  * dont les places vont aux révisions (`petitePortion`, M22-D6).
  *
  * Là où le lot M25 joue, dans un cours qui a un planning et une date d'examen (`gardeUnePart`), la
@@ -59,25 +60,30 @@ export function usePortionDuCours(): PortionDuCours {
     useCours();
   const [jourCourt, setJourCourt] = useEtatDOnglet<string | null>('heute/courte', () => null);
   const courte = jourCourt === aujourdhui;
-  const ordonnanceur = useMemo(() => ordonnanceurDuCours(cours), [cours]);
-  const memoiresDuTout = useMemo(() => memoiresDuCours(cours), [cours]);
+  const ordonnanceur = useCalculGarde('ordonnanceur', () => ordonnanceurDuCours(cours), [cours]);
+  const memoiresDuTout = useCalculGarde('memoires', () => memoiresDuCours(cours), [cours]);
   const lu = usePlanningLu();
   const memoires = gardeUnePart(lu) ? memoiresDuTout : undefined;
   const { sens } = preferences.cartes;
   const { temps } = preferences.rythme;
-  const jours = useMemo(() => joursActifs(evenements, aujourdhui), [evenements, aujourdhui]);
+  const jours = useCalculGarde('jours', () => joursActifs(evenements, aujourdhui), [
+    evenements,
+    aujourdhui,
+  ]);
   const { capacite } = useTempsChoisi(jours);
-  const posables = useMemo(() => posablesDuCours(cours), [cours]);
+  const posables = useCalculGarde('posables', () => posablesDuCours(cours), [cours]);
   // Les posables entiers : un rebelle écarté pour aujourd'hui était dû ce matin comme les autres.
-  const matin = useMemo(
+  const matin = useCalculGarde(
+    'matin',
     () => matinDuJour(posables, { etats, evenements, aujourdhui }, ordonnanceur),
     [posables, etats, evenements, aujourdhui, ordonnanceur],
   );
-  const taille = useMemo(
+  const taille = useCalculGarde(
+    'taille',
     () => tailleDuJour(jours, temps, joursLibres(aujourdhui) ? undefined : lu),
     [jours, temps, joursLibres, aujourdhui, lu],
   );
-  const { portion, gardees } = useMemo(() => {
+  const { portion, gardees } = useCalculGarde('portion', () => {
     const unites = unitesDuChoix(cours, 'tous', sens);
     const neuveCeMatin = ({ id }: { id: string }) => etatDe(matin.etats, id).boite === 0;
     const partage = lu && unitesDeLEtape(unites, lu, aujourdhui);

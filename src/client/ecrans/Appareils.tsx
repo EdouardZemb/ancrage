@@ -176,7 +176,9 @@ export function Appareils() {
               {t.lien_autre_appareil}
             </button>
             <p class="detail">{t.lien_remplace}</p>
-            {lien !== undefined && <LienAPartager key={lien} lien={lien} t={t} />}
+            {lien !== undefined && (
+              <LienAPartager key={lien} lien={lien} t={t} codeQr={t.lien_code_qr} />
+            )}
           </section>
         </>
       )}

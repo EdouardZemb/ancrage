@@ -2,9 +2,13 @@
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/preact';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Jeton, TexteAnnote } from '../../../domaine/contenu/modele.js';
-import { coursServiDeTest } from '../../../domaine/cours/cours.fixture.js';
+import {
+  coursAvecDeuxGroupesDeTextes,
+  coursServiDeTest,
+} from '../../../domaine/cours/cours.fixture.js';
 import type { ModuleServiDe } from '../../../domaine/cours/prepare.js';
 import type { CoursServi } from '../../../domaine/cours/servi.js';
+import { jetonsDuModule } from '../../../domaine/seances/textes.js';
 import {
   barres,
   boutonsDeLaBarre,
@@ -15,7 +19,7 @@ import { blocs, ecranOuToutDepasse } from '../bloc-de-question.fixture.js';
 import { AllerRetour, contexteDeTest, rendreDansUnCoursVivant } from '../contexte-cours.fixture.js';
 import type { ContexteCours } from '../contexte-cours.js';
 import { TEXTES_COURS, textesDuCours } from '../textes-cours.js';
-import { boutons, progression, texteDe, touche } from './onglets.fixture.js';
+import { boutons, groupesDe, progression, texteDe, touche } from './onglets.fixture.js';
 import { Textes } from './Textes.js';
 
 afterEach(cleanup);
@@ -105,11 +109,7 @@ function termes(): HTMLElement[] {
 
 /** Tous les jetons du module de textes du contexte. */
 function tousLesJetons(contexte: ContexteCours): Jeton[] {
-  return (
-    contexte.cours.textes?.textes.flatMap((texte) =>
-      texte.segments.flatMap((segment) => ('jeton' in segment ? [segment.jeton] : [])),
-    ) ?? []
-  );
+  return contexte.cours.textes.flatMap(jetonsDuModule);
 }
 
 /** Traduit le terme en cours : le bon sens ou un autre. */
@@ -345,6 +345,43 @@ describe('Textes', () => {
     });
     expect(titre()).toBe('Bericht 1');
     expect(invite()).toBe('Begriff 1 von 2: Was bedeutet «EL»?');
+  });
+
+  it('deux_groupes_un_optgroup_chacun_et_un_seul_ordre_pour_leurs_textes', () => {
+    const contexte = contexteDe(coursAvecDeuxGroupesDeTextes(), 2);
+    rendreDansUnCoursVivant(<Textes />, contexte);
+
+    // L'onglet garde le titre du premier groupe, et compte les textes des deux.
+    const choix = screen.getByLabelText('Berichte') as HTMLSelectElement;
+    expect(groupesDe(choix)).toEqual([
+      ['Berichte', ['Bericht 1', 'Bericht 2']],
+      ['Menüs', ['Menü 1']],
+    ]);
+    expect(Array.from(choix.options).map((x) => x.value)).toEqual(['0', '1', '2']);
+    expect(choix.value).toBe('2');
+    expect(progression()).toBe('Berichte: 0 von 3 geschafft');
+
+    // La consigne, les autres sens et le seuil sont ceux du groupe du texte.
+    expect(titre()).toBe('Menü 1');
+    expect(document.querySelector('section > p.muted')?.textContent).toBe(
+      `Menüs zum Lesen. ${t.textes_anleitung}`,
+    );
+    for (const juste of [true, true, false, false]) {
+      expect(boutons().map(texteDe).sort()).toEqual([
+        'Speise 1',
+        'Speise 2',
+        'Speise 3',
+        'Speise 4',
+      ]);
+      traduire(contexte, juste);
+    }
+    repondre('Kompott', false);
+    // Deux justes sur cinq : le seuil de ce groupe est 0,4, celui du premier 0,8.
+    expect(contexte.enregistrer).toHaveBeenCalledExactlyOnceWith('t3000001', true, 'lecture');
+
+    // Après le dernier texte du dernier groupe, le premier du premier.
+    fireEvent.click(screen.getByRole('button', { name: t.textes_naechster }));
+    expect(titre()).toBe('Bericht 1');
   });
 
   it('naechster_bericht_avec_un_seul_texte_le_recommence', () => {

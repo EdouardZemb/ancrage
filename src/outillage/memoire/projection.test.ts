@@ -1,17 +1,22 @@
 import { expect, test } from 'vitest';
+import type { CoursPrepare } from '../../domaine/cours/prepare.js';
 import type { Evenement } from '../../domaine/journal/evenement.js';
 import { ajouterJours } from '../../domaine/journal/temps.js';
+import { posablesDuCours } from '../../domaine/seances/heute.js';
+import { planningDuCours } from '../../domaine/seances/planning.js';
+import { modulesDesPosables } from '../../domaine/seances/semestre.js';
 import { coursDExemple } from './cours-exemple.fixture.js';
 import { reponseInventee } from './ecrire-journal.fixture.js';
 import type { ReussiteObservee } from './mesures.js';
-import {
-  calendrier,
-  moyenneDeProjections,
-  type OptionsDeProjection,
-  projeter,
-} from './projection.js';
+import { moyenneDeProjections, type OptionsDeProjection, projeter } from './projection.js';
 
-const leitner = coursDExemple();
+/** Le cours sans son planning : toutes ses étapes sont ouvertes, et l'ordre est celui du cours. */
+const sansPlanning = (cours: CoursPrepare): CoursPrepare => ({
+  ...cours,
+  cours: { ...cours.cours, planning: undefined },
+});
+
+const leitner = sansPlanning(coursDExemple());
 const ID_DU_COURS = leitner.cours.id;
 const A = 'xyv4pn7g';
 
@@ -121,7 +126,7 @@ test('un_jour_d_examen_deja_passe_ne_donne_aucune_charge', () => {
   expect(p.parSemaine).toEqual([]);
 });
 
-const fsrs = coursDExemple({ algorithme: 'fsrs', retention: 0.9 });
+const fsrs = sansPlanning(coursDExemple({ algorithme: 'fsrs', retention: 0.9 }));
 
 test('fsrs_part_du_journal_rejoue_et_projette_a_la_retention_visee', () => {
   const journal = [reponse(20, 2, 1, true)];
@@ -217,18 +222,16 @@ test('le_jour_ou_tout_est_vu_est_celui_de_la_personne_mediane', () => {
   expect(moyenneDeProjections([vite, jamais, jamais]).jourToutVu).toBeNull();
 });
 
-test('le_calendrier_ne_calcule_chaque_jour_qu_une_fois', () => {
-  const calculs: string[] = [];
-  const plusTard = calendrier((jour, n) => {
-    calculs.push(`${jour}+${n}`);
-    return ajouterJours(jour, n);
-  });
-  for (let tour = 0; tour < 2; tour++) {
-    expect(plusTard('2026-02-27', 2)).toBe('2026-03-01');
-    expect(plusTard('2026-02-27', 0)).toBe('2026-02-27');
-    expect(plusTard('2026-12-31', 2)).toBe('2027-01-02');
-  }
-  expect(calculs).toEqual(['2026-02-27+2', '2026-02-27+0', '2026-12-31+2']);
+test('une_echeance_deja_passee_se_repond_le_premier_jour_quel_que_soit_l_ordre_du_journal', () => {
+  // Deux éléments en retard : le hasard se tire dans l'ordre du cours, pas dans celui du journal.
+  const B = posablesDuCours(leitner)[1]?.id ?? '';
+  const journal = [A, B].map((unite, rang) =>
+    reponseInventee(Date.UTC(2026, 0, 5, 10, rang), rang, unite, true, ID_DU_COURS),
+  );
+  const reussite: ReussiteObservee = { ...TOUT_JUSTE, parBoite: [0, 0.5, 0.5, 0.5, 0.5, 0.5] };
+  const de = (en: Evenement[]) => projeter(en, leitner, options({ reussite, nouvellesParJour: 0 }));
+  expect(de(journal).chargeParJour[0]).toBeGreaterThanOrEqual(2);
+  expect(de([...journal].reverse())).toEqual(de(journal));
 });
 
 const haute = (jour: number, mois: number, rang: number): Evenement => ({
@@ -297,4 +300,91 @@ test('le_depart_suit_la_borne_d_une_question_qui_attend', () => {
     ).chargeParJour;
   expect(enCours(false).every((charge) => charge === 0)).toBe(true);
   expect(enCours(true)[20]).toBeGreaterThanOrEqual(1);
+});
+
+test('avec_un_planning_chaque_jour_ne_decouvre_que_dans_les_etapes_ouvertes', () => {
+  const cours = coursDExemple();
+  const modules = modulesDesPosables(cours);
+  const etapes = planningDuCours(cours.cours)?.etapes ?? [];
+  const cites = etapes.map((etape) => etape.modules);
+  const posables = posablesDuCours(cours).map(({ id }) => modules.get(id) ?? '');
+  const ouvertsEn = (semaine: number): number =>
+    posables.filter((module) => !cites.slice(semaine).flat().includes(module)).length;
+  const [un, deux, trois] = [ouvertsEn(1), ouvertsEn(2), ouvertsEn(3)] as [number, number, number];
+  expect(un).toBeLessThan(deux);
+  expect(deux).toBeLessThan(trois);
+  expect(trois).toBe(80);
+  // Cent par jour : la file d'une étape se vide le jour de son ouverture, et rien ne vient avant la
+  // suivante. Les étapes s'ouvrent les 1er, 8 et 15 mars, sept jours l'une après l'autre.
+  const vuesLe = (jusquau: string): number =>
+    projeter([], cours, options({ jusquau, nouvellesParJour: 100 })).partVue * 80;
+  expect(vuesLe('2026-03-02')).toBeCloseTo(un);
+  expect(vuesLe('2026-03-08')).toBeCloseTo(un);
+  expect(vuesLe('2026-03-09')).toBeCloseTo(deux);
+  expect(vuesLe('2026-03-15')).toBeCloseTo(deux);
+  expect(vuesLe('2026-03-16')).toBeCloseTo(80);
+  const p = projeter([], cours, options({ nouvellesParJour: 100 }));
+  expect(p.jourToutVu).toBe('2026-03-15');
+  expect(p.chargeParJour[0]).toBe(un);
+  // Un examen avant la dernière ouverture : tout le cours n'est pas vu.
+  expect(
+    projeter([], cours, options({ jusquau: '2026-03-15', nouvellesParJour: 100 })).jourToutVu,
+  ).toBeNull();
+});
+
+test('le_planning_se_compte_depuis_le_premier_jour_du_journal', () => {
+  // Commencé quatorze jours plus tôt : les trois étapes sont ouvertes dès le jour du rapport.
+  const journal = [reponse(15, 2, 1, true)];
+  const p = projeter(journal, coursDExemple(), options({ nouvellesParJour: 100 }));
+  expect(p.jourToutVu).toBe('2026-03-01');
+});
+
+/** Juste, puis `fautes` jours de faute de suite, le dernier la veille du 1er mars. */
+const rebelleApres = (fautes: number): Evenement[] => [
+  reponse(20, 2, 1, true),
+  ...Array.from({ length: fautes }, (_, rang) =>
+    reponse(28 - fautes + rang + 1, 2, rang + 2, false),
+  ),
+];
+
+test('un_rebelle_manque_ne_se_redonne_que_le_lendemain', () => {
+  const de = (fautes: number, algorithme: 'leitner' | 'fsrs') =>
+    projeter(
+      rebelleApres(fautes),
+      algorithme === 'fsrs' ? fsrs : leitner,
+      options({ algorithme, reussite: TOUT_FAUX, nouvellesParJour: 0, jusquau: '2026-03-04' }),
+    ).chargeParJour;
+  // Le seuil du cours d'exemple est de trois fautes : manqué, un rebelle ne compte qu'une réponse.
+  expect(de(3, 'leitner')).toEqual([1, 1, 1]);
+  // À deux fautes, la troisième le rend rebelle, mais il se redonne encore ce jour-là.
+  expect(de(2, 'leitner')).toEqual([2, 1, 1]);
+  expect(de(1, 'leitner')).toEqual([2, 2, 1]);
+  // Avec FSRS, une révision réussit à la rétention : au plus une réponse par jour, aux douze tirages.
+  expect(Math.max(...de(3, 'fsrs'))).toBeLessThanOrEqual(1);
+});
+
+test('un_rebelle_deja_repondu_ce_jour_la_ne_revient_que_le_lendemain', () => {
+  const manqueCeMatin = (fautes: number) =>
+    projeter(
+      [...rebelleApres(fautes), reponse(1, 3, 9, false)],
+      leitner,
+      options({ nouvellesParJour: 0, jusquau: '2026-03-03' }),
+    ).chargeParJour;
+  expect(manqueCeMatin(3)).toEqual([0, 1]);
+  // Sous le seuil, il se redonne le jour même ; juste, il ne revient que deux jours après.
+  expect(manqueCeMatin(1)).toEqual([1, 0]);
+});
+
+test('les_fautes_simulees_font_un_rebelle_meme_quand_chaque_reprise_est_juste', () => {
+  // Une faute au journal, puis une par passage, tous les deux jours : à la troisième, il est rebelle.
+  const p = projeter(
+    rebelleApres(1),
+    leitner,
+    options({
+      reussite: { ...TOUT_FAUX, memeJour: 1 },
+      nouvellesParJour: 0,
+      jusquau: '2026-03-08',
+    }),
+  );
+  expect(p.chargeParJour).toEqual([2, 0, 2, 0, 1, 1, 1]);
 });

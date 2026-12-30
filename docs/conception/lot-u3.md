@@ -155,8 +155,8 @@ des questions et au passage d'une question à l'autre.
   qui attendait se pose (U3-D4).
 - Un contenu neuf qui ne permet plus l'examen, arrivé pendant qu'il est ouvert, rend les réglages et
   laisse son étape dans l'historique : un « retour » y est sans effet, une fois.
-- Une saisie tapée et pas validée est perdue quand le temps expire sur sa question, ou quand on la
-  saute par « Überspringen ». Quitter, la liste, « Zurück » et « Zur Abgabe » la gardent.
+- Une saisie tapée et pas validée est perdue quand on saute sa question par « Überspringen ». Quitter,
+  la liste, « Zurück », « Zur Abgabe », le temps qui expire et une page rechargée la gardent.
 - Une étape dont la consigne seule dépasserait l'écran mettrait son premier champ dessous.
 - Des « Weiter » touchés à moins de 400 ms d'intervalle ne comptent que pour un, comme des
   « Überspringen » (U3-D12).

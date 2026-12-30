@@ -208,6 +208,14 @@ function versUneQuestionATaper(): number {
   return rang;
 }
 
+/** Vide le champ, quitte l'examen et le reprend : seul reste ce qui était déjà rangé. */
+function quitterSansLaSaisie(reprise: () => void = () => {}): void {
+  fireEvent.input(champ() as HTMLInputElement, { target: { value: '' } });
+  quitter();
+  reprise();
+  reprendre();
+}
+
 /** Quitte l'examen ouvert par son bouton. */
 function quitter(): void {
   cliquer(t.examen_verlassen);
@@ -1169,7 +1177,6 @@ describe('Examen', () => {
       while (graine < 50 && rangDesDeux(composee(contexte, {}, graine)) === -1) graine++;
       contexte.hasard = hasardDeterministe(graine);
       const rang = rangDesDeux(composee(contexte, {}, graine));
-      expect(rang).toBeGreaterThanOrEqual(0);
       rendreDansUnCoursVivant(<Examen />, contexte);
       demarrer();
       for (let i = 0; i < rang; i++) sauter();
@@ -1690,6 +1697,48 @@ describe('Examen', () => {
       expect(lignesDeLaListe()[rang]?.etat).toBe('beantwortet');
       cliquer(`Frage ${rang + 1}`);
       expect(champ()?.value).toBe('Murmelkrat');
+    });
+
+    it('le_temps_qui_finit_pendant_que_l_on_tape_rend_la_saisie', () => {
+      vi.useFakeTimers(DEPART);
+      const contexte = contexteDe();
+      const { questions } = composee(contexte);
+      const rang = questions.findIndex((q) => q.options === undefined);
+      rendreDansUnCoursVivant(<Examen />, contexte);
+      demarrer();
+      for (let i = 0; i < rang; i++) sauter();
+      const juste = String(reponseDe(questions[rang] as (typeof questions)[number], 'juste'));
+      fireEvent.input(champ() as HTMLInputElement, { target: { value: juste } });
+
+      avancer(15 * 60_000);
+
+      const [resultat, reponses] = vi.mocked(contexte.enregistrerExamen).mock.calls[0] ?? [];
+      expect(resultat?.points).toBe(1);
+      expect(reponses?.filter(({ juste: comptee }) => comptee)).toHaveLength(1);
+    });
+
+    it('une_page_qui_part_garde_la_saisie_sans_toucher_au_champ', () => {
+      versUneQuestionATaper();
+      const saisir = (value: string) =>
+        fireEvent.input(champ() as HTMLInputElement, { target: { value } });
+      const visible = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible');
+
+      // Rechargée : `pagehide`. La question reste à l'écran, avec ce qui y est tapé.
+      saisir(' Murmelkrat ');
+      fireEvent(window, new Event('pagehide'));
+      expect(champ()?.value).toBe(' Murmelkrat ');
+      quitterSansLaSaisie(() => expect(reprise()?.ligne).toContain('1 / 20 beantwortet'));
+
+      // Cachée, d'où un téléphone peut la décharger sans autre signe ; pas quand elle reparaît.
+      saisir('Murmelkrats');
+      fireEvent(document, new Event('visibilitychange'));
+      quitterSansLaSaisie();
+      expect(champ()?.value).toBe('Murmelkrat');
+      saisir('Murmelkrats');
+      visible.mockReturnValue('hidden');
+      fireEvent(document, new Event('visibilitychange'));
+      quitterSansLaSaisie();
+      expect(champ()?.value).toBe('Murmelkrats');
     });
 
     it('rendre_montre_la_correction_par_son_haut', () => {

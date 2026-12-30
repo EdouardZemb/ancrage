@@ -1521,6 +1521,8 @@ describe('mes appareils (1e-D7)', () => {
     expect((await screen.findByTestId('lien-genere')).textContent).toBe(
       'https://ancrage.test/lien/exemple',
     );
+    // Avec son code QR, pour l'ouvrir sans se l'envoyer.
+    expect(screen.getByRole('img', { name: de.lien_code_qr })).toBeTruthy();
     expect(await screen.findByText(actif)).toBeTruthy();
 
     // L'annuler retire aussi le lien qu'on venait de voir : il ne sert plus.

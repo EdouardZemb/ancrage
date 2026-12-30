@@ -621,6 +621,13 @@ p.ok {
   margin: 0.75rem 0;
 }
 
+.code-qr {
+  display: block;
+  width: min(100%, 15rem);
+  margin: 0.5rem 0;
+  border-radius: 8px;
+}
+
 /* La notice de confidentialité (1e-D15) : un texte à lire, en listes à puces. */
 .notice ul {
   margin: 0 0 0.75rem;

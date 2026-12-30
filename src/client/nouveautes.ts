@@ -285,11 +285,13 @@ export const NOUVEAUTES: readonly Nouveaute[] = [
         'Prüfung: Was du gerade tippst, geht nicht mehr verloren, wenn die Zeit abläuft oder die Seite neu lädt.',
         'Sind alle Karten deines Kapitels entdeckt, sagt es dir «Heute» und bietet das nächste an.',
         'Auf einem grossen Bildschirm siehst du alle Bereiche eines Kurses auf einmal.',
+        'Der Link für ein anderes Gerät kommt auch als QR-Code, den du mit dessen Kamera scannst.',
       ],
       fr: [
         'Examen : ce que tu es en train de taper ne se perd plus quand le temps finit ou que la page se recharge.',
         'Quand toutes les cartes de ton chapitre sont découvertes, « Aujourd’hui » le dit et te propose le suivant.',
         'Sur un grand écran, tu vois tous les onglets d’un cours d’un coup.',
+        'Le lien pour un autre appareil vient aussi en code QR, à scanner avec son appareil photo.',
       ],
     },
   },

@@ -13,7 +13,7 @@ Ce que le lot a livré :
   fiche entamée retiennent la version ;
 - **cinq fichiers découpés**, par des déplacements purs : `analyse.ts`, `depot.ts`, `Admin.tsx`,
   `Examen.tsx` et `synchro.test.ts` ;
-- **les cases de ancrage-donnees#81**, chacune réglée, rayée avec sa raison ou portée par une autre issue.
+- **les cases d'ancrage-donnees#81**, chacune réglée, rayée avec sa raison ou portée par une autre issue.
 
 Le plan a été supprimé à la clôture, comme le veut la méthode. Ce document garde, avec leurs
 numéros, ce à quoi le code et les tests renvoient :

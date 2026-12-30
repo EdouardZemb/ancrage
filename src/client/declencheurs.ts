@@ -8,6 +8,9 @@
  * - 3 s après la dernière réponse : `planifierApresReponse` ; l'écran quitté avant, la
  *   synchronisation part aussitôt (`retirerSynchroProgrammee`).
  *
+ * Le réseau peut revenir sans que le navigateur le dise : `annoncerLeRetour`, quand la session se relit
+ * après une absence (H1-D8), vaut l'événement `online`.
+ *
  * Si l'envoi échoue faute de réseau, `demanderSyncArrierePlan` confie la suite au service worker
  * (événement `sync`, `sw-sync.ts`), quand le navigateur le propose.
  *
@@ -18,6 +21,26 @@ import { ETIQUETTE_SYNC } from './sw-sync.js';
 
 /** Le délai entre la dernière réponse et la synchronisation. */
 const APRES_REPONSE_MS = 3000;
+
+/** Ce que lance le retour du réseau, tant que son écran est là. */
+const auRetour = new Set<() => void>();
+
+/** Lance `relire` au retour du réseau, que le navigateur ou la session le dise ; rend le retrait. */
+export function surRetourDuReseau(relire: () => void, fenetre: Window = window): () => void {
+  // Une fonction par écran : deux écrans qui passent la même ne se retirent pas l'un l'autre.
+  const lancer = () => relire();
+  auRetour.add(lancer);
+  fenetre.addEventListener('online', lancer);
+  return () => {
+    auRetour.delete(lancer);
+    fenetre.removeEventListener('online', lancer);
+  };
+}
+
+/** Le serveur répond de nouveau, sans que le navigateur ait rien dit (H1-D8). */
+export function annoncerLeRetour(): void {
+  for (const lancer of [...auRetour]) lancer();
+}
 
 /** Le minuteur de chaque fonction de synchronisation (un par écran de cours). */
 const minuteurs = new Map<() => void, ReturnType<typeof setTimeout>>();
@@ -35,7 +58,7 @@ export function installerDeclencheurs(
   synchroniser: () => void,
   cible: { fenetre: Window; document: Document } = { fenetre: window, document },
 ): () => void {
-  const enLigne = () => synchroniser();
+  const retirerLeRetour = surRetourDuReseau(synchroniser, cible.fenetre);
   let quittee = false;
   const visibilite = () => {
     if (cible.document.visibilityState === 'hidden' && !quittee) synchroniser();
@@ -48,12 +71,11 @@ export function installerDeclencheurs(
     quittee = false;
     synchroniser();
   };
-  cible.fenetre.addEventListener('online', enLigne);
   cible.fenetre.addEventListener('pagehide', depart);
   cible.fenetre.addEventListener('pageshow', retour);
   cible.document.addEventListener('visibilitychange', visibilite);
   return () => {
-    cible.fenetre.removeEventListener('online', enLigne);
+    retirerLeRetour();
     cible.fenetre.removeEventListener('pagehide', depart);
     cible.fenetre.removeEventListener('pageshow', retour);
     cible.document.removeEventListener('visibilitychange', visibilite);

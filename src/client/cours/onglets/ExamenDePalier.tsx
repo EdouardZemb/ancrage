@@ -22,7 +22,7 @@ import { nomDuModule } from './examen-libelles.js';
  * Le palier que l'onglet de l'examen vise, d'un geste de « Heute », du programme ou d'un résultat. Une
  * sous-clé de l'examen, dans la mémoire des onglets : un rechargement ramène à l'examen libre.
  */
-const CLE_PALIER_VISE = 'examen/palier';
+export const CLE_PALIER_VISE = 'examen/palier';
 
 export function usePalierVise() {
   const { useEtatDOnglet } = useCours();

@@ -373,7 +373,11 @@ function CoursOuvert(props: {
     };
   }, []);
   const { prendre } = neuf;
+  // Une série finie laisse la place au contenu neuf, sauf si une séance d'un autre onglet s'y perdrait.
+  const finRetenue = useRef<() => boolean>(() => false);
+  finRetenue.current = () => retientHors([CLE_EXAMEN, ...SANS_FIN]);
   const prendreLeContenuNeuf = useCallback(() => {
+    if (finRetenue.current()) return false;
     touche.current = false;
     return prendre();
   }, [prendre]);
@@ -382,7 +386,7 @@ function CoursOuvert(props: {
     if (ongletDAvant.current === onglet) return;
     ongletDAvant.current = onglet;
     touche.current = false;
-    if (!retientHors([CLE_EXAMEN, ...SANS_FIN])) prendre();
+    if (!finRetenue.current()) prendre();
   });
   // Le titre de la page : l'onglet, puis le cours (U1, partie E).
   useTitreDePage(titreDePage(libelleDOnglet(onglet, cours, t), cours.cours.titre));

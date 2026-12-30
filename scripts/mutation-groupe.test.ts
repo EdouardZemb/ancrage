@@ -14,6 +14,7 @@ const GROUPES = [
   'domaine',
   'ecoute',
   'journee',
+  'manuels',
   'progression',
   'seances',
   'serveur',
@@ -60,6 +61,8 @@ it('chaque_glob_va_dans_un_seul_groupe_dans_l_ordre_de_la_configuration', () => 
     'src/domaine/contenu/six.ts',
     'src/domaine/contenu/notions.ts',
     'src/domaine/cours/sept.ts',
+    'src/domaine/cours/manuels.ts',
+    'src/domaine/contenu/analyse-manuels.ts',
     'src/domaine/ecoute/*.ts',
     '!src/domaine/ecoute/*.test.ts',
     'src/domaine/voix/neuf.ts',
@@ -77,6 +80,9 @@ it('chaque_glob_va_dans_un_seul_groupe_dans_l_ordre_de_la_configuration', () => 
   );
   expect(globs('progression')).toBe('src/domaine/progression/huit.ts');
   expect(globs('cartes')).toBe('src/domaine/cartes/cinq.ts,src/domaine/contenu/notions.ts');
+  expect(globs('manuels')).toBe(
+    'src/domaine/cours/manuels.ts,src/domaine/contenu/analyse-manuels.ts',
+  );
   expect(globs('textes')).toBe('src/domaine/contenu/six.ts,src/domaine/cours/sept.ts');
   expect(globs('ecoute')).toBe('src/domaine/ecoute/*.ts,!src/domaine/ecoute/*.test.ts');
   expect(globs('voix')).toBe('src/domaine/voix/neuf.ts');

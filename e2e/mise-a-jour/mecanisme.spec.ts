@@ -13,7 +13,7 @@ import { expect, type Page } from '@playwright/test';
 import { formater, TEXTES_COURS } from '../../src/client/cours/textes-cours.js';
 import { ouvrirOnglet } from '../aide-cours.js';
 import { test } from '../aide-csp.js';
-import { pageControlee } from '../aide-hors-ligne.js';
+import { couperLeReseauSurLeCours, pageControlee } from '../aide-hors-ligne.js';
 import { barreDeReponseAuBas, sansDefilementHorizontal } from '../aide-mise-en-page.js';
 import type { VersionServie } from './aide-versions.js';
 import { compteNeufSurHeute, exempleRetouche } from './compte-neuf.js';
@@ -74,13 +74,13 @@ const exemplesLongs = (dossier: string, langue: Langue) =>
 test.describe('le mécanisme d’une notion', () => {
   test.use({ locale: 'de-DE' });
 
-  test('il_se_lit_sans_reseau_et_ne_juge_rien', async ({ page, context }) => {
+  test('il_se_lit_sans_reseau_et_ne_juge_rien', async ({ page }) => {
     test.setTimeout(60_000);
     page.setDefaultTimeout(10_000);
     const t = TEXTES_COURS.de;
     serveur = await compteNeufSurHeute(page, test.info().outputPath('ancrage.sqlite'));
     await pageControlee(page);
-    await context.setOffline(true);
+    await couperLeReseauSurLeCours(page);
 
     // La recherche : le bouton passe devant la zone qui ouvre la carte.
     await chercher(page, 'en');

@@ -12,7 +12,7 @@
 import { expect, type Page } from '@playwright/test';
 import { formater, TEXTES_COURS } from '../../src/client/cours/textes-cours.js';
 import { test } from '../aide-csp.js';
-import { pageControlee } from '../aide-hors-ligne.js';
+import { couperLeReseauSurLeCours, pageControlee } from '../aide-hors-ligne.js';
 import { barreDeReponseAuBas } from '../aide-mise-en-page.js';
 import type { VersionServie } from './aide-versions.js';
 import { compteNeufSurHeute, exempleRetouche, pourChaqueEcran } from './compte-neuf.js';
@@ -71,10 +71,10 @@ test.describe('la définition en points du cours d’exemple', () => {
   test.use({ locale: 'de-DE' });
   const t = TEXTES_COURS.de;
 
-  test('les_indispensables_coches_valident_la_carte_sans_reseau', async ({ page, context }) => {
+  test('les_indispensables_coches_valident_la_carte_sans_reseau', async ({ page }) => {
     serveur = await compteNeufSurHeute(page, test.info().outputPath('ancrage.sqlite'));
     await pageControlee(page);
-    await context.setOffline(true);
+    await couperLeReseauSurLeCours(page);
     await poserLaCarte(page, 'de');
     const verdict = page.locator('.compte');
     const point = (nom: string) => page.getByRole('checkbox', { name: nom });
@@ -110,10 +110,10 @@ test.describe('la définition en points du cours d’exemple', () => {
     ]);
   });
 
-  test('au_clavier_espace_tenue_ne_coche_rien_et_entree_juge', async ({ page, context }) => {
+  test('au_clavier_espace_tenue_ne_coche_rien_et_entree_juge', async ({ page }) => {
     serveur = await compteNeufSurHeute(page, test.info().outputPath('ancrage.sqlite'));
     await pageControlee(page);
-    await context.setOffline(true);
+    await couperLeReseauSurLeCours(page);
     await poserLaCarte(page, 'de');
     const premier = page.locator('.points').getByRole('checkbox').first();
     // La carte écoute ses touches juste après s'être dessinée : une frappe trop tôt se refait.

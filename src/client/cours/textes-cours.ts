@@ -105,6 +105,8 @@ const de = {
   heute_reste_neues: 'Noch {n} neu für heute.',
   heute_manques: 'Das war noch nicht richtig',
   heute_encore: 'Nächste Runde',
+  heute_historique:
+    'Deine bisherigen Antworten werden geladen. Gleich siehst du, was heute dran ist.',
   heute_rien: 'Heute ist nichts fällig.',
   heute_fertig: 'Für heute ist alles erledigt. Bis morgen!',
   heute_programme_a_venir: 'Der «{plan}» beginnt am {datum}.',
@@ -756,6 +758,8 @@ const fr: Record<CleTexteCours, string> = {
   heute_reste_neues: 'Nouvelles pour aujourd’hui : encore {n}.',
   heute_manques: 'Ce n’était pas encore juste',
   heute_encore: 'Séance suivante',
+  heute_historique:
+    'Tes réponses précédentes arrivent. Tu verras dans un instant ce qu’il y a à faire aujourd’hui.',
   heute_rien: 'Rien à revoir aujourd’hui.',
   heute_fertig: 'Tout est fait pour aujourd’hui. À demain !',
   heute_programme_a_venir: 'Le « {plan} » commence le {datum}.',

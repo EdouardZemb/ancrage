@@ -287,6 +287,8 @@ export const NOUVEAUTES: readonly Nouveaute[] = [
         'Auf einem grossen Bildschirm siehst du alle Bereiche eines Kurses auf einmal.',
         'Der Link für ein anderes Gerät kommt auch als QR-Code, den du mit dessen Kamera scannst.',
         'Bei schlechtem Netz öffnet sich dein Kurs jetzt sofort, statt zu warten: Du lernst weiter, und deine Antworten gehen später raus.',
+        'Auch nach vielen Monaten öffnet sich dein Kurs rasch, und du wechselst schneller von einem Bereich zum anderen.',
+        'Lernst du auf zwei Geräten? Kommst du auf eines zurück, holt es deine Antworten vom anderen und fragt nicht noch einmal, was du dort schon gemacht hast.',
       ],
       fr: [
         'Examen : ce que tu es en train de taper ne se perd plus quand le temps finit ou que la page se recharge.',
@@ -294,6 +296,8 @@ export const NOUVEAUTES: readonly Nouveaute[] = [
         'Sur un grand écran, tu vois tous les onglets d’un cours d’un coup.',
         'Le lien pour un autre appareil vient aussi en code QR, à scanner avec son appareil photo.',
         'Avec un mauvais réseau, ton cours s’ouvre maintenant tout de suite, au lieu d’attendre : tu révises, et tes réponses partent plus tard.',
+        'Même après des mois de révisions, ton cours s’ouvre vite, et tu passes plus vite d’un onglet à l’autre.',
+        'Tu révises sur deux appareils ? Quand tu reviens sur l’un, il reprend tes réponses de l’autre et ne te repose plus ce que tu y as déjà fait.',
       ],
     },
   },

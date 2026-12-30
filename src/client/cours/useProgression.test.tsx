@@ -47,7 +47,7 @@ import {
 import { synchroniserCours } from '../synchro.js';
 import { reponseDeTest } from './contexte-cours.fixture.js';
 import { ordonnanceurDuCours } from './ordonnanceur-du-cours.js';
-import { useProgression } from './useProgression.js';
+import { ATTENTE_DE_L_HISTORIQUE_MS, useProgression } from './useProgression.js';
 
 // La synchronisation est simulée ; la base de la page est celle du test.
 vi.mock('../synchro.js', async (original) => ({
@@ -751,6 +751,156 @@ describe('useProgression', () => {
     expect(progression().rebelles).toBe(avant.rebelles);
   });
 
+  it('une_synchronisation_ne_relit_le_journal_que_s_il_a_change', async () => {
+    const base = await afficher();
+    expect(page.lectures).toBe(1);
+    await act(async () => {
+      await progression().enregistrer('c2000001', true, 'retournee');
+    });
+    act(() => progression().finDeSeance());
+    await waitFor(() => expect(progression().enCours).toBe(false));
+    // Sa propre réponse, l'écran la connaît déjà : rien n'est relu.
+    expect(page.lectures).toBe(1);
+
+    // Un autre onglet du navigateur range dans la même base : son événement se compte, et paraît.
+    await ajouterEvenement(base, ALICE, reponseDeTest(2, 'c1000002', true, '2026-10-11'));
+    act(() => progression().finDeSeance());
+    await waitFor(() => expect(progression().evenements).toHaveLength(2));
+    expect(page.lectures).toBe(2);
+  });
+
+  it('un_recalcul_qui_echoue_est_rattrape_par_la_synchronisation_suivante', async () => {
+    const base = page.base as BaseLocale;
+    await ajouterEvenement(base, ALICE, reponseDeTest(1, 'c1000001', true, '2026-10-10'));
+    const erreur = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      // Au lancement, tout échoue : l'écran est vide.
+      page.echecDuLancement = true;
+      page.echecDuDomaine = true;
+      await afficher();
+      expect(progression().evenements).toHaveLength(0);
+      page.echecDuLancement = false;
+      page.echecDuDomaine = false;
+      act(() => progression().finDeSeance());
+      await waitFor(() => expect(progression().evenements).toHaveLength(1));
+
+      // Puis sur une seule réponse, rangée mais pas recalculée.
+      page.echecDuDomaine = true;
+      await act(async () => {
+        await progression().enregistrer('c1000002', true, 'retournee');
+      });
+      expect(progression().evenements).toHaveLength(1);
+      page.echecDuDomaine = false;
+      act(() => progression().finDeSeance());
+      await waitFor(() => expect(progression().evenements).toHaveLength(2));
+    } finally {
+      erreur.mockRestore();
+    }
+  });
+
+  it('un_appareil_sans_historique_l_attend_jusqu_a_la_premiere_synchronisation', async () => {
+    let finir = () => {};
+    vi.mocked(synchroniserCours).mockImplementation(async (b, personne, idCours) => {
+      await new Promise<void>((resolve) => {
+        finir = resolve;
+      });
+      const recu = reponseDeTest(1, 'c1000001', true, '2026-10-10');
+      await recevoirEvenements(b, personne, idCours, [recu], 1);
+      return { etat: 'a_jour', enAttente: 0 };
+    });
+    render(<Sonde personne={ALICE} cours={cours} />);
+    await waitFor(() => expect(progression().historiqueAttendu).toBe(true));
+    expect(progression().charge).toBe(true);
+    await waitFor(() => expect(synchroniserCours).toHaveBeenCalledTimes(1));
+    finir();
+    await waitFor(() => expect(progression().historiqueAttendu).toBe(false));
+    // L'historique est là au moment où l'attente finit : pas de journée fausse entre les deux.
+    expect(progression().evenements).toHaveLength(1);
+    cleanup();
+
+    // Le même appareil, ensuite : plus rien à attendre, même le temps d'une synchronisation.
+    render(<Sonde personne={ALICE} cours={cours} />);
+    await waitFor(() => expect(progression().charge).toBe(true));
+    expect(progression().historiqueAttendu).toBe(false);
+    await waitFor(() => expect(synchroniserCours).toHaveBeenCalledTimes(2));
+    finir();
+    await waitFor(() => expect(progression().enCours).toBe(false));
+  });
+
+  it('sans_reseau_ou_s_il_tarde_l_historique_ne_se_fait_plus_attendre', async () => {
+    vi.mocked(synchroniserCours).mockResolvedValueOnce({ etat: 'hors_ligne', enAttente: 0 });
+    await afficher();
+    expect(progression().historiqueAttendu).toBe(false);
+    cleanup();
+
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    vi.mocked(synchroniserCours).mockReturnValue(new Promise(() => {}));
+    render(<Sonde personne={BERTHE} cours={cours} />);
+    // `vi.waitFor` fait lui-même avancer l'horloge, d'un peu : la marge d'une seconde.
+    await vi.waitFor(() => expect(progression().historiqueAttendu).toBe(true));
+    act(() => void vi.advanceTimersByTime(ATTENTE_DE_L_HISTORIQUE_MS - 1_000));
+    expect(progression().historiqueAttendu).toBe(true);
+    act(() => void vi.advanceTimersByTime(1_000));
+    expect(progression().historiqueAttendu).toBe(false);
+  });
+
+  it('un_journal_deja_lu_ou_une_reponse_d_ici_ne_font_rien_attendre', async () => {
+    vi.mocked(synchroniserCours).mockReturnValue(new Promise(() => {}));
+    const base = page.base as BaseLocale;
+    // Le serveur a déjà rendu ce journal, et plus rien n'en reste ici.
+    const recu = reponseDeTest(1, 'c1000001', true, '2026-10-10');
+    await recevoirEvenements(base, ALICE, ID, [recu], 1);
+    await base.clear('evenements');
+    // Une réponse donnée ici, et jamais de lecture.
+    await ajouterEvenement(base, BERTHE, reponseDeTest(2, 'c1000001', true, '2026-10-10'));
+    for (const personne of [ALICE, BERTHE]) {
+      render(<Sonde personne={personne} cours={cours} />);
+      await waitFor(() => expect(progression().charge).toBe(true));
+      expect(progression().historiqueAttendu).toBe(false);
+      cleanup();
+    }
+  });
+
+  it('l_attente_d_une_personne_ne_finit_pas_celle_de_la_suivante', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const fins: (() => void)[] = [];
+    vi.mocked(synchroniserCours).mockImplementation(
+      () => new Promise((resolve) => fins.push(() => resolve({ etat: 'a_jour', enAttente: 0 }))),
+    );
+    // La synchronisation finit, et tout ce qu'elle entraîne a le temps de se faire.
+    const finir = (rang: number) =>
+      act(async () => {
+        fins[rang]?.();
+        // Les lectures de la base passent par `setImmediate`, que le test ne fausse pas.
+        for (let n = 0; n < 50; n++) await new Promise((resolve) => setImmediate(resolve));
+      });
+    const { rerender } = render(<Sonde personne={ALICE} cours={cours} />);
+    await vi.waitFor(() => expect(fins).toHaveLength(1));
+    act(() => void vi.advanceTimersByTime(ATTENTE_DE_L_HISTORIQUE_MS - 2_000));
+    rerender(<Sonde personne={BERTHE} cours={cours} />);
+    await vi.waitFor(() => expect(fins).toHaveLength(2));
+    // La première attente aurait fini ici, par son délai puis par sa synchronisation.
+    act(() => void vi.advanceTimersByTime(2_000));
+    expect(progression().historiqueAttendu).toBe(true);
+    await finir(0);
+    expect(progression().historiqueAttendu).toBe(true);
+    await finir(1);
+    expect(progression().historiqueAttendu).toBe(false);
+  });
+
+  it('un_autre_journal_du_meme_nombre_se_relit', async () => {
+    const base = page.base as BaseLocale;
+    await ajouterEvenement(base, ALICE, reponseDeTest(1, 'c1000001', true, '2026-10-10'));
+    await afficher();
+    // Un autre onglet a abandonné la réponse, puis en a donné une autre.
+    await base.clear('evenements');
+    await ajouterEvenement(base, ALICE, reponseDeTest(2, 'c1000002', true, '2026-10-11'));
+
+    act(() => progression().finDeSeance());
+
+    await waitFor(() => expect(progression().etats.has('c1000002')).toBe(true));
+  });
+
   it('une_reponse_datee_d_avant_apportee_par_la_synchronisation_recalcule_son_unite', async () => {
     const base = page.base as BaseLocale;
     const un = reponseDeTest(1, 'c1000001', true, '2026-10-12');
@@ -1148,6 +1298,11 @@ describe('useProgression', () => {
   it('une_fiche_corrigee_qui_a_des_saisies_est_jugee_au_montage', async () => {
     const base = page.base as BaseLocale;
     await remplirLaFiche(base);
+    // Comme la vraie : ce qui attend est ce que la file contient à cet instant.
+    vi.mocked(synchroniserCours).mockImplementation(async (b, personne, idCours) => ({
+      etat: 'en_attente',
+      enAttente: (await fileDuCours(b, personne, idCours)).length,
+    }));
 
     await afficher();
 

@@ -34,6 +34,7 @@ import type { SeanceCartes } from '../../domaine/seances/cartes.js';
 import type { Passage } from '../../domaine/seances/examen-garde.js';
 import { departDuPlanning } from '../../domaine/seances/planning.js';
 import { ErreurApi, type LectureDuCours, lireCours, lireSon, listerCours } from '../api.js';
+import { identifiantAppareil } from '../appareil.js';
 import { LienInterne, MessageErreur, Rattrapage } from '../composants.js';
 import { useApp } from '../contexte.js';
 import { EncartNouveautesTenu, useEncartNouveautes } from '../EncartNouveautes.js';
@@ -52,6 +53,7 @@ import {
 } from '../stockage/cours-local.js';
 import { titreDePage, useTitreDePage } from '../titre-de-page.js';
 import { useBarreDOnglets } from './barre-d-onglets.js';
+import type { CalculsGardes } from './calcul-garde.js';
 import { assourdirLeCours } from './composants-cours.js';
 import {
   CLE_EXAMEN,
@@ -468,6 +470,7 @@ function CoursOuvert(props: {
   // L'encart des nouveautés : l'écran le tient, pour dire aux onglets s'il est ouvert (U2-D3). Il
   // compte comme fermé pour un onglet qui n'a rien autour : il n'est pas rendu, sans être lu.
   const encart = useEncartNouveautes();
+  const calculsGardes = useRef<CalculsGardes>(new Map());
   const encartOuvert = encart.aMontrer !== undefined && !sansRienAutour;
   const contexte = useMemo<ContexteCours>(
     () => ({
@@ -477,6 +480,8 @@ function CoursOuvert(props: {
       evenements,
       etats,
       aujourdhui,
+      appareil: identifiantAppareil(),
+      historiqueAttendu: progression.historiqueAttendu,
       fautes,
       rebelles,
       ecartes,
@@ -503,6 +508,7 @@ function CoursOuvert(props: {
       oublierEtatDOnglet,
       seanceSousCle,
       prendreLeContenuNeuf,
+      calculsGardes: calculsGardes.current,
       encartOuvert,
       sansRienAutour: direSansRienAutour,
     }),
@@ -513,6 +519,7 @@ function CoursOuvert(props: {
       evenements,
       etats,
       aujourdhui,
+      progression.historiqueAttendu,
       fautes,
       rebelles,
       ecartes,

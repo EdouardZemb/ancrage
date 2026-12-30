@@ -8,7 +8,7 @@ import { etatDe, etatsDesUnites } from '../../domaine/progression/etat.js';
 import {
   type CarteFsrs,
   etatsFsrs,
-  ordonnanceurFsrs,
+  modeleFsrs,
   reviserFsrs,
   revuesDuJournal,
 } from '../../domaine/progression/fsrs.js';
@@ -149,45 +149,12 @@ function algorithmeLeitner(cours: CoursPrepare, options: OptionsDeProjection): A
 const datesDe = (aujourdhui: string, jours: number): string[] =>
   Array.from({ length: jours }, (_, rang) => ajouterJours(aujourdhui, rang));
 
-type Planificateur = ReturnType<typeof ordonnanceurFsrs>;
-
-/**
- * Le même planificateur, chaque révision calculée une seule fois. Une révision ne dépend que de la
- * carte, du jour et du verdict : les éléments découverts le même jour, et les tirages qui partent des
- * mêmes cartes, suivent les mêmes chemins et partagent les mêmes objets. La mémoire vit le temps d'une
- * projection.
- */
-export function planificateurAMemoire(planificateur: Planificateur): Planificateur {
-  const neuves = new Map<number, CarteFsrs>();
-  const revues = new Map<CarteFsrs, Map<number, ReturnType<Planificateur['review']>>>();
-  return {
-    ...planificateur,
-    model: planificateur.model,
-    newCard: (demande) => {
-      const instant = Number(demande?.now);
-      const connue = neuves.get(instant) ?? planificateur.newCard(demande);
-      neuves.set(instant, connue);
-      return connue;
-    },
-    review: (demande) => {
-      const carte = demande.card as CarteFsrs;
-      const deLaCarte = revues.get(carte) ?? new Map();
-      revues.set(carte, deLaCarte);
-      // Un jour est daté de son midi : l'instant plus la note (1 à 4) ne désigne qu'une révision.
-      const cle = Number(demande.now) + demande.grade;
-      const revue = deLaCarte.get(cle) ?? planificateur.review(demande);
-      deLaCarte.set(cle, revue);
-      return revue;
-    },
-  };
-}
-
 function algorithmeFsrs(cours: CoursPrepare, aujourdhui: string, jours: number): Algorithme {
   const memoire = memoireDuCours(cours.cours);
   const retention = memoire?.retention ?? RETENTION_PAR_DEFAUT;
   const examen = memoire?.examen;
   const reglages = { retention, parametres: memoire?.parametres, examen };
-  const planificateur = planificateurAMemoire(ordonnanceurFsrs(reglages));
+  const modele = modeleFsrs(reglages);
   const dates = datesDe(aujourdhui, jours);
   const reviser = (
     unite: string,
@@ -196,14 +163,7 @@ function algorithmeFsrs(cours: CoursPrepare, aujourdhui: string, jours: number):
     juste: boolean,
     jour = dates[rang] as string,
   ): Suivi => {
-    const { carte, intervalle } = reviserFsrs(
-      planificateur,
-      unite,
-      suivi?.carte,
-      jour,
-      juste,
-      examen,
-    );
+    const { carte, intervalle } = reviserFsrs(modele, unite, suivi?.carte, jour, juste, examen);
     return {
       echeance: juste ? rang + intervalle : rang,
       boite: 0,

@@ -5,6 +5,7 @@ import { type Hasard, melanger } from '../hasard.js';
 import { type Evenement, estUneFauteHaute } from '../journal/evenement.js';
 import { jourDe } from '../journal/temps.js';
 import { type EtatUnite, estDue, etatDe, journalDesRevisions } from '../progression/etat.js';
+import { fileSansLesFaites } from './ailleurs.js';
 import { type ElementFerme, elementsTirables, GENRES_FERMES, idDeLElement } from './feuilles.js';
 import { lesPretesDAbord } from './horizon.js';
 import { tiersDe } from './journee.js';
@@ -251,6 +252,22 @@ export function sansLaNotionSue(seance: SeanceDuJour, id: string): SeanceDuJour 
     file: seance.file.filter((p) => p.id !== id),
     revenus: seance.revenus.filter((revenu) => revenu !== id),
   };
+}
+
+/**
+ * La séance sans ce qui a été fait sur un autre appareil depuis son début (`fileSansLesFaites`). Un
+ * élément manqué ici, puis su là-bas, quitte `revenus` : il n'a reçu qu'une réponse dans la file, et
+ * `bilanDuJour` le compte une fois. La même séance quand rien n'en sort.
+ */
+export function sansLesFaitesAilleurs(
+  seance: SeanceDuJour,
+  faites: readonly string[],
+  avant: readonly string[],
+): SeanceDuJour {
+  const file = fileSansLesFaites(seance.file, faites, avant);
+  if (file === seance.file) return seance;
+  const sorties = new Set(seance.file.filter((p) => !file.includes(p)).map(({ id }) => id));
+  return { ...seance, file, revenus: seance.revenus.filter((id) => !sorties.has(id)) };
 }
 
 /**

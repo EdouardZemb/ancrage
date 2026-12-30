@@ -15,6 +15,7 @@ import type { CoursServi } from '../../domaine/cours/servi.js';
 import type { EvenementDuJournal } from '../../domaine/journal/evenement.js';
 import type { ValeursDeNotice } from '../../domaine/notice.js';
 import type { CoursResume, Moi } from '../api.js';
+import type { CopieRangee } from './copie-du-journal.js';
 
 export const NOM_BASE = 'ancrage';
 const VERSION = 1;
@@ -78,7 +79,8 @@ export interface SchemaBaseLocale extends DBSchema {
    * copie de la notice de l'instance, pour la lire hors ligne (`notice-locale.ts`, S1-D8). Les
    * saisies d'une fiche à venir y sont aussi, sous `cleDesSaisies` (ADR-0015, F4-S5,
    * `saisies-locales.ts`), et les signalements pas encore partis, sous `cleDesSignalements`
-   * (ADR-0016, `signalements-locaux.ts`).
+   * (ADR-0016, `signalements-locaux.ts`), et la copie serrée d'un journal, sous `cleDeLaCopie` (H2-D2,
+   * `copie-du-journal.ts`).
    */
   etat: {
     key: string;
@@ -86,7 +88,8 @@ export interface SchemaBaseLocale extends DBSchema {
       | { cle: 'moi'; valeur: Moi }
       | { cle: 'notice'; valeur: ValeursDeNotice }
       | { cle: CleDesSaisies; valeur: unknown }
-      | { cle: CleDesSignalements; valeur: unknown };
+      | { cle: CleDesSignalements; valeur: unknown }
+      | { cle: CleDeLaCopie; valeur: CopieRangee };
   };
 }
 
@@ -100,6 +103,10 @@ const PREFIXE_DES_SIGNALEMENTS = 'signalements/';
 
 type CleDesSignalements = `${typeof PREFIXE_DES_SIGNALEMENTS}${string}`;
 
+const PREFIXE_DES_COPIES = 'journal/';
+
+type CleDeLaCopie = `${typeof PREFIXE_DES_COPIES}${string}`;
+
 /**
  * La clé, dans `etat`, des saisies de `personne` sur la fiche à venir `feuille` du cours `cours`
  * (ADR-0015, F4-S5). La personne vient d'abord : `reserverA` efface celles d'une autre.
@@ -111,6 +118,11 @@ export function cleDesSaisies(personne: string, cours: string, feuille: string):
 /** La clé, dans `etat`, des signalements de `personne` dans `cours` pas encore partis (ADR-0016). */
 export function cleDesSignalements(personne: string, cours: string): CleDesSignalements {
   return `${PREFIXE_DES_SIGNALEMENTS}${personne}/${cours}`;
+}
+
+/** La clé, dans `etat`, de la copie du journal de `personne` dans `cours` (H2-D2). */
+export function cleDeLaCopie(personne: string, cours: string): CleDeLaCopie {
+  return `${PREFIXE_DES_COPIES}${personne}/${cours}`;
 }
 
 export async function ouvrirBaseLocale(nom: string = NOM_BASE): Promise<BaseLocale> {
@@ -169,7 +181,7 @@ export async function viderSaufLesFiles(base: BaseLocale): Promise<void> {
 
 /**
  * Réserve l'appareil à `personne` : efface tout ce qui est à une autre personne (cours, contenu,
- * événements, curseurs et leur note des envois, ce que l'on sait d'elle, ses saisies, ses signalements),
+ * événements, curseurs et leur note des envois, ce que l'on sait d'elle, ses saisies, ses signalements, les copies de son journal),
  * **sauf les files d'envoi**. Une file reste attachée à sa personne et n'est envoyée que sous sa session
  * (ADR-0004) : elle ne se perd pas parce qu'une autre personne s'est connectée entre-temps
  * (décision 12).
@@ -195,15 +207,15 @@ export async function reserverA(base: BaseLocale, personne: string): Promise<voi
     const moi = await magasin.get('moi');
     if (moi?.cle === 'moi' && moi.valeur.id !== personne) await magasin.delete('moi');
   };
-  // Les saisies d'une fiche à venir (ADR-0015) et les signalements (ADR-0016) : ceux d'une autre
-  // personne s'effacent.
+  // Les saisies d'une fiche à venir (ADR-0015), les signalements (ADR-0016) et les copies du journal
+  // (H2-D4) : ceux d'une autre personne s'effacent.
   const effacerLesSaisiesDesAutres = async () => {
     const magasin = tx.objectStore('etat');
     const cles = await magasin.getAllKeys();
     await Promise.all(
       cles
         .filter((cle) =>
-          [PREFIXE_DES_SAISIES, PREFIXE_DES_SIGNALEMENTS].some(
+          [PREFIXE_DES_SAISIES, PREFIXE_DES_SIGNALEMENTS, PREFIXE_DES_COPIES].some(
             (prefixe) => cle.startsWith(prefixe) && !cle.startsWith(`${prefixe}${personne}/`),
           ),
         )

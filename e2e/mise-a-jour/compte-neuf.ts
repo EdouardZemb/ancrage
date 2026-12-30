@@ -8,7 +8,7 @@
  */
 import { cpSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { expect, type Locator, type Page, test } from '@playwright/test';
+import { devices, expect, type Locator, type Page, test } from '@playwright/test';
 import Database from 'better-sqlite3';
 import { type Langue, textes } from '../../src/client/textes.js';
 import { ajouterAuthentificateur } from '../aide-webauthn.js';
@@ -81,6 +81,31 @@ export async function compteNeufSurHeute(
     throw erreur;
   }
   return serveur;
+}
+
+/**
+ * Passe à `parcourir` une page d'un second appareil de la même personne : sa session, et rien d'autre
+ * du premier. L'appareil est fermé ensuite, même après un échec.
+ */
+export async function surUnSecondAppareil(
+  page: Page,
+  parcourir: (seconde: Page) => Promise<void>,
+): Promise<void> {
+  const contexte = page.context();
+  const { cookies } = await contexte.storageState();
+  const autre = await contexte.browser()?.newContext({
+    ...devices['Pixel 7'],
+    baseURL: ORIGINE,
+    locale: 'de-DE',
+    storageState: { cookies, origins: [] },
+  });
+  if (autre === undefined)
+    throw new Error('la page n’a pas de navigateur où ouvrir un second appareil');
+  try {
+    await parcourir(await autre.newPage());
+  } finally {
+    await autre.close();
+  }
 }
 
 /**

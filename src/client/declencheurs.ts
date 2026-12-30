@@ -4,7 +4,8 @@
  * - à l'accueil, quand il liste plusieurs cours : à son ouverture, au retour du réseau et au retour
  *   un autre jour, cours par cours (`Accueil`) ;
  * - dans un cours, au retour du réseau (`online`) et au passage en arrière-plan (`visibilitychange` vers
- *   `hidden`), mais pas quand la page est quittée (M18-D6) : `installerDeclencheurs` ;
+ *   `hidden`), mais pas quand la page est quittée (M18-D6), et au retour au premier plan (H3-D1) :
+ *   `installerDeclencheurs` ;
  * - 3 s après la dernière réponse : `planifierApresReponse` ; l'écran quitté avant, la
  *   synchronisation part aussitôt (`retirerSynchroProgrammee`).
  *
@@ -17,6 +18,7 @@
  * Avant tout changement de session, les synchronisations programmées sont annulées
  * (`annulerSynchrosProgrammees`, R19) : un minuteur ne doit pas partir sous la session suivante.
  */
+import { surRetourAuPremierPlan } from './retour-du-jour.js';
 import { ETIQUETTE_SYNC } from './sw-sync.js';
 
 /** Le délai entre la dernière réponse et la synchronisation. */
@@ -46,7 +48,7 @@ export function annoncerLeRetour(): void {
 const minuteurs = new Map<() => void, ReturnType<typeof setTimeout>>();
 
 /**
- * Synchronise au retour du réseau et au passage en arrière-plan. Rend la fonction qui retire ces
+ * Synchronise au retour du réseau, au passage en arrière-plan et au retour au premier plan. Rend la fonction qui retire ces
  * déclencheurs, à appeler quand l'écran disparaît.
  *
  * Une page quittée pour une autre adresse (`pagehide`, qui précède `visibilitychange`) ne synchronise
@@ -59,6 +61,7 @@ export function installerDeclencheurs(
   cible: { fenetre: Window; document: Document } = { fenetre: window, document },
 ): () => void {
   const retirerLeRetour = surRetourDuReseau(synchroniser, cible.fenetre);
+  const retirerLePremierPlan = surRetourAuPremierPlan(synchroniser, cible.document);
   let quittee = false;
   const visibilite = () => {
     if (cible.document.visibilityState === 'hidden' && !quittee) synchroniser();
@@ -76,6 +79,7 @@ export function installerDeclencheurs(
   cible.document.addEventListener('visibilitychange', visibilite);
   return () => {
     retirerLeRetour();
+    retirerLePremierPlan();
     cible.fenetre.removeEventListener('pagehide', depart);
     cible.fenetre.removeEventListener('pageshow', retour);
     cible.document.removeEventListener('visibilitychange', visibilite);

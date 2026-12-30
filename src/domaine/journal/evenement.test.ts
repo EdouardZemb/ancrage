@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import {
   absenceDeTest,
   annulationDeTest,
@@ -792,6 +792,29 @@ const aHeure = (n: number, heure: number): Evenement =>
 const E10 = aHeure(10, 10);
 const E11 = aHeure(11, 11);
 const E12 = aHeure(12, 12);
+
+it('ranger_un_journal_deja_dans_l_ordre_ne_le_trie_pas', () => {
+  const donne = [aHeure(1, 10), aHeure(2, 10), aHeure(3, 11)];
+  const tri = vi.spyOn(Array.prototype, 'sort');
+  const journal = rangerLeJournal(donne);
+  const tris = tri.mock.calls.length;
+  tri.mockRestore();
+  expect(tris).toBe(0);
+  expect(journal).toEqual(donne);
+  // Une copie : ce que l'appelant fait de sa liste ne touche pas le journal rangé.
+  expect(journal).not.toBe(donne);
+});
+
+it('ranger_un_journal_trie_un_id_en_double_ou_une_seule_inversion', () => {
+  const [a, b, c] = [aHeure(1, 10), aHeure(2, 11), aHeure(3, 12)];
+  expect(rangerLeJournal([a, c, b])).toEqual([a, b, c]);
+  expect(rangerLeJournal([b, a, c])).toEqual([a, b, c]);
+  // Le même instant : l'`id` départage.
+  const jumeau = aHeure(4, 10);
+  expect(rangerLeJournal([jumeau, a, b])).toEqual([a, jumeau, b]);
+  // Le même `id` à deux heures : l'ordre est bon, et le premier reçu fait foi.
+  expect(rangerLeJournal([a, b, { ...a, repondu_a: c.repondu_a }])).toEqual([a, b]);
+});
 
 it('ranger_le_journal_trie_et_dedoublonne', () => {
   const donne = [E12, E10, E11, { ...E10 }];

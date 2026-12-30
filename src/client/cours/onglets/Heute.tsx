@@ -68,6 +68,10 @@
  * pose à la place de l'écran de fin, hors de la file : le bilan ne bouge pas, sauf les cartes
  * découvertes. Manquée, elle peut ouvrir la descente ; on revient ensuite à l'écran de fin.
  *
+ * Un autre appareil (H3) : ce que la personne y fait pendant la séance sort de la file, sauf la carte de
+ * tête, et compte à la ligne du jour. Un appareil qui n'a jamais reçu l'historique l'attend un instant, au
+ * lieu d'annoncer une journée fausse.
+ *
  * « Anhören » (E1) ouvre la séance à écouter (`EcouteDeHeute`), quand le cours a des sons et que la
  * personne a déjà vu une carte.
  *
@@ -121,6 +125,11 @@ import {
 } from '../../../domaine/progression/niveaux.js';
 import { reponduesLe } from '../../../domaine/progression/rebelles.js';
 import {
+  avecLaManquee,
+  faitesAilleurs,
+  reponsesDuJour,
+} from '../../../domaine/seances/ailleurs.js';
+import {
   apresReponseDuJour,
   arreterLaSeance,
   bilanDuJour,
@@ -132,6 +141,7 @@ import {
   type SeanceDuJour,
   sansLaNotionSue,
   sansLesEcartes,
+  sansLesFaitesAilleurs,
   TAILLE_DE_SEANCE,
 } from '../../../domaine/seances/heute.js';
 import { pointsDeDepart } from '../../../domaine/seances/horizon.js';
@@ -229,6 +239,13 @@ export interface EtatDeHeute {
    * l'arrêt n'en laisse aucun. `composer()` ne le pose jamais.
    */
   arretee?: number;
+  /**
+   * Ce qu'un autre appareil avait déjà fait quand la séance s'est composée, ou quand la carte a été manquée
+   * ici (H3-D3) ; absent si rien.
+   */
+  ailleurs?: readonly string[];
+  /** Les réponses du jour d'un autre appareil quand la séance s'est composée (H3-D4) ; absent si aucune. */
+  dAilleurs?: number;
   /** Le cran où la séance a trouvé chaque notion qui a des questions (N3-D13). */
   crans?: Readonly<Record<string, Cran>>;
   /** Les questions d'un niveau haut manquées, telles qu'elles ont été posées (N3-D13). */
@@ -267,8 +284,33 @@ function apresLaReponse(etat: EtatDeHeute): EtatDeHeute {
 /** Un seul tableau vide : les propositions ne se refont pas à chaque rendu. */
 const AUCUNE_NEUVE: readonly string[] = [];
 
+/** Une séance qui n'a rien trouvé de fait sur un autre appareil. */
+const RIEN_AILLEURS: readonly string[] = [];
+
 /** Et un seul tableau sans départ, hors d'un écran de fin. */
 const AUCUNE_NOTION: readonly UniteDeCarte[] = [];
+
+/**
+ * La séance recomposée le même jour garde en tête l'élément déjà à l'écran, et sa question telle quelle,
+ * s'il y est toujours (H3-D4) : les réponses d'un autre appareil arrivent parfois sous une carte retournée
+ * ou une réponse à moitié tapée. Une carte pas touchée laisse sinon la place, aux dues par exemple.
+ */
+function avecLaMemeTete(neuve: EtatDeHeute, ancienne: EtatDeHeute): EtatDeHeute {
+  const { file } = neuve.seance;
+  const tete = ancienne.seance.file[0];
+  const { question } = ancienne;
+  const retournee = question?.genre === 'carte' && question.etat !== ETAT_DE_CARTE_NEUF;
+  if (tete === undefined || (!retournee && neuve.dAilleurs === ancienne.dAilleurs)) return neuve;
+  // Le même contenu, pas seulement le même identifiant : un cours neuf refait la question.
+  const contenu = Object.values(tete);
+  const gardee = file.find((posable) => Object.values(posable).every((v, n) => v === contenu[n]));
+  if (gardee === undefined) return neuve;
+  return {
+    ...neuve,
+    seance: { ...neuve.seance, file: [gardee, ...file.filter((posable) => posable !== gardee)] },
+    question,
+  };
+}
 
 /** Une séance où aucune notion proposée n'a été touchée. */
 const SANS_HORIZON: SuiviDeLHorizon = { posee: null, reponses: 0, montrees: [] };
@@ -375,6 +417,8 @@ export function Heute() {
     etats,
     evenements,
     aujourdhui,
+    appareil,
+    historiqueAttendu,
     enregistrer,
     finDeSeance,
     preferences,
@@ -465,6 +509,18 @@ export function Heute() {
     [planning, depart, aujourdhui, cours, etats, evenements],
   );
 
+  // Ce que la personne fait aujourd'hui sur un autre appareil (H3) : la ligne du jour le compte dès qu'il
+  // arrive, et la séance ne le repose pas.
+  const duJourMeme = useMemo(
+    () => reponsesDuJour(evenements, aujourdhui),
+    [evenements, aujourdhui],
+  );
+  const dAilleurs = duJourMeme.filter((e) => e.appareil !== appareil).length;
+  const faitesLaBas = useMemo(
+    () => faitesAilleurs(duJourMeme, appareil, etats, aujourdhui),
+    [duJourMeme, appareil, etats, aujourdhui],
+  );
+
   // Les éléments que la séance en cours a réussis : le journal ne les montre qu'une fois rangés,
   // et l'écran de fin ne les compte plus parmi les dues. Une séance neuve repart d'un ensemble vide.
   const reussis = useRef(new Set<string>());
@@ -495,6 +551,8 @@ export function Heute() {
       question: questionDe(seance.file[0], cours, hasard, etats, crans),
       repondue: null,
       ...(Object.keys(crans).length === 0 ? {} : { crans }),
+      ...(faitesLaBas.length === 0 ? {} : { ailleurs: faitesLaBas }),
+      ...(dAilleurs === 0 ? {} : { dAilleurs }),
       neuves: cartesNeuves(seance.file, etats).map(({ id }) => id),
       ...(retenues.length === 0 ? {} : { revisions: retenues }),
     };
@@ -511,15 +569,17 @@ export function Heute() {
   // la séance n'a jugé aucune réponse, puis c'est elle qui compte.
   const parJour = useMemo(() => reponsesParJour(evenements), [evenements]);
   const reponduCeJour = parJour.get(aujourdhui) ?? 0;
-  const [deja, setDeja] = useEtatDOnglet<number>('heute/deja', () => reponduCeJour);
+  // Celles d'un autre appareil se comptent à part : elles peuvent arriver en pleine séance (H3-D5).
+  const reponduIci = reponduCeJour - dAilleurs;
+  const [deja, setDeja] = useEtatDOnglet<number>('heute/deja', () => reponduIci);
   if (
     courante.seance.faites === 0 &&
     !verdictAffiche(courante) &&
     // Arrêtée sans réponse, elle compte elle-même celles d'une notion proposée (N4-D7).
     courante.horizon === undefined &&
-    deja !== reponduCeJour
+    deja !== reponduIci
   ) {
-    setDeja(reponduCeJour);
+    setDeja(reponduIci);
   }
   // La pose des cartes de la séance : à part d'elle, tenue d'une série à la suivante, sans toucher
   // la préférence, perdue au rechargement (M5-D7). Vrai : les cartes se retournent.
@@ -555,8 +615,9 @@ export function Heute() {
     (courante.descente?.ouverte ?? null) === null &&
     // Ni la carte d'une notion proposée (N4-D7).
     (courante.horizon?.posee ?? null) === null;
-  if ((courante.cle !== cle && avantLePremierGeste) || dUnAutreJour) {
-    etat = composer();
+  if (dUnAutreJour) etat = composer();
+  else if (courante.cle !== cle && avantLePremierGeste) {
+    etat = avecLaMemeTete(composer(), courante);
   }
   // Tant qu'aucun geste n'y est fait, la question de tête suit le cran : une définition manquée en
   // descendant, ou dans un autre onglet, remplace la question d'un niveau haut (N3-D10).
@@ -568,6 +629,22 @@ export function Heute() {
   ) {
     const { file } = etat.seance;
     etat = { ...etat, question: questionDe(file[0], cours, hasard, etats, etat.crans) };
+  }
+  // Ce qui a été fait sur un autre appareil depuis le début de la séance sort de la file, sauf la tête
+  // (H3-D3, H3-D4). Une carte neuve sortie ainsi n'a pas été découverte ici, à moins d'y avoir été vue.
+  const sansElles = sansLesFaitesAilleurs(etat.seance, faitesLaBas, etat.ailleurs ?? RIEN_AILLEURS);
+  if (sansElles !== etat.seance) {
+    const vues = new Set([
+      ...sansElles.file.map(({ id }) => id),
+      ...sansElles.manques,
+      ...(etat.descente?.revues ?? []),
+    ]);
+    const sorties = new Set(etat.seance.file.map(({ id }) => id).filter((id) => !vues.has(id)));
+    etat = {
+      ...etat,
+      seance: sansElles,
+      ...(etat.neuves && { neuves: etat.neuves.filter((id) => !sorties.has(id)) }),
+    };
   }
   if (etat !== courante) setCourante(etat);
 
@@ -645,6 +722,9 @@ export function Heute() {
       seance: suivante,
       question: questionDe(suivante.file[0], cours, hasard, etats, etat.crans),
       repondue: null,
+      ...(juste || tete === undefined || !faitesLaBas.includes(tete.id)
+        ? {}
+        : { ailleurs: avecLaManquee(etat.ailleurs ?? RIEN_AILLEURS, faitesLaBas, tete.id) }),
       ...(juste || haute === undefined || tete === undefined
         ? {}
         : { hautes: { ...etat.hautes, [tete.id]: haute } }),
@@ -784,7 +864,7 @@ export function Heute() {
   ).length;
   const compteARebours = ligneDExamen(joursAvantExamen(examen, aujourdhui), t);
   // La ligne du jour : les réponses de la descente y comptent, la file n'en sait rien (N2-D8).
-  const faites = deja + seance.faites + descente.reponses + horizon.reponses;
+  const faites = deja + dAilleurs + seance.faites + descente.reponses + horizon.reponses;
   // Les jours de suite, comptés comme dans l'aperçu et la progression, jours libres compris : les
   // trois écrans de fin les disent sous leur titre (U2-D28). Le journal ne montre une réponse qu'une
   // fois rangée : celles que la séance vient de juger comptent déjà pour aujourd'hui.
@@ -852,6 +932,15 @@ export function Heute() {
     accueillirLeRetour(titre);
   }, []);
 
+  if (historiqueAttendu && avantLePremierGeste) {
+    return (
+      <section>
+        <p class="muted" role="status">
+          {t.heute_historique}
+        </p>
+      </section>
+    );
+  }
   if (ecoute) {
     return <EcouteDeHeute posables={posables} fermer={() => setEcoute(false)} />;
   }

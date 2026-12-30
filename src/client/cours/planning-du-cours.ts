@@ -11,6 +11,7 @@ import {
   rangementParEtape,
 } from '../../domaine/seances/planning.js';
 import type { PlanningDuJour } from '../../domaine/seances/semestre.js';
+import { useCalculGarde } from './calcul-garde.js';
 import { useCours } from './contexte-cours.js';
 import { formater } from './textes-cours.js';
 
@@ -26,12 +27,13 @@ export function usePlanningDuCours(): {
   examen: string | undefined;
 } {
   const { cours, evenements, aujourdhui, decalages } = useCours();
-  const duCours = useMemo(() => planningDuCours(cours.cours), [cours]);
+  const duCours = useCalculGarde('planning/cours', () => planningDuCours(cours.cours), [cours]);
   const depart = useMemo(
     () => (duCours === undefined ? aujourdhui : departDuPlanning(evenements, aujourdhui)),
     [duCours, evenements, aujourdhui],
   );
-  const planning = useMemo(
+  const planning = useCalculGarde(
+    'planning/decale',
     () => duCours && planningDecale(duCours, depart, decalages),
     [duCours, depart, decalages],
   );
@@ -42,7 +44,8 @@ export function usePlanningDuCours(): {
 /** Le même, d'une seule pièce, comme le lisent les calculs du jour ; `undefined` sans planning. */
 export function usePlanningLu(): PlanningDuJour | undefined {
   const { planning, depart, examen } = usePlanningDuCours();
-  return useMemo(
+  return useCalculGarde(
+    'planning/lu',
     () => (planning === undefined ? undefined : { planning, depart, examen }),
     [planning, depart, examen],
   );

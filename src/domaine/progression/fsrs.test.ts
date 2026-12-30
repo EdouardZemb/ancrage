@@ -1,4 +1,9 @@
-import { FSRS6_DEFAULT_WEIGHTS } from 'ts-fsrs/models/fsrs-6';
+import { dateChrono, defineScheduler, Rating } from 'ts-fsrs';
+import {
+  schedulerDesiredRetentionMiddleware,
+  schedulerScheduledDaysMiddleware,
+} from 'ts-fsrs/middlewares';
+import { FSRS6_DEFAULT_WEIGHTS, FSRS6Model } from 'ts-fsrs/models/fsrs-6';
 import { expect, it, vi } from 'vitest';
 import {
   examenRemisDeTest,
@@ -6,6 +11,7 @@ import {
   reponseDeTest,
   reponseHauteDeTest,
 } from '../evenements.fixture.js';
+import { hasardDeterministe } from '../hasard.js';
 import type { Evenement } from '../journal/evenement.js';
 import { ajouterJours } from '../journal/temps.js';
 import { NIVEAUX_HAUTS, type NiveauHaut } from '../niveaux.js';
@@ -17,8 +23,7 @@ import {
   intervalleAvantExamen,
   type MemoireFsrs,
   memoiresFsrs,
-  midiUtc,
-  ordonnanceurFsrs,
+  modeleFsrs,
   reviserFsrs,
   revuesDuJournal,
 } from './fsrs.js';
@@ -457,7 +462,7 @@ it('aucun mur la veille : des cartes toujours sues ne reviennent pas toutes les 
   const parJour = new Map<string, number>();
   const passagesALaFin = new Map<string, number>();
   const sures: number[] = [];
-  const planificateur = ordonnanceurFsrs({ retention: 0.9 });
+  const modele = modeleFsrs({ retention: 0.9 });
   const ids = unites(210);
   ids.forEach((unite, n) => {
     let carte: CarteFsrs | undefined;
@@ -467,13 +472,13 @@ it('aucun mur la veille : des cartes toujours sues ne reviennent pas toutes les 
       if (jour >= ajouterJours(examen, -21)) {
         passagesALaFin.set(unite, (passagesALaFin.get(unite) ?? 0) + 1);
       }
-      const revue = reviserFsrs(planificateur, unite, carte, jour, true, examen);
+      const revue = reviserFsrs(modele, unite, carte, jour, true, examen);
       carte = revue.carte;
       const derniere = jour;
       jour = ajouterJours(jour, revue.intervalle);
       // Celle qui n'y repasse pas sera sue à 95 % au moins (M25-D9).
       if (jour >= examen && !passagesALaFin.has(unite)) {
-        sures.push(planificateur.model.forgettingCurve(revue.carte, ecart(derniere, examen)));
+        sures.push(modele.forgettingCurve(revue.carte, ecart(derniere, examen)));
       }
     }
   });
@@ -554,12 +559,51 @@ it('des poids donnés changent les échéances', () => {
   expect(ajuste?.justes).toBe(4);
 });
 
-it('une_carte_neuve_nait_au_jour_de_la_reponse_pas_a_l_heure_de_l_appareil', () => {
-  const planificateur = ordonnanceurFsrs({ retention: 0.9 });
-  const newCard = vi.fn(planificateur.newCard.bind(planificateur));
-  const espionne = Object.assign(Object.create(planificateur), { newCard });
-  reviserFsrs(espionne, 'u1', undefined, J0, true, undefined);
-  expect(newCard.mock.calls).toEqual([[{ now: midiUtc(J0) }]]);
+it('le_modele_seul_rend_ce_que_rend_l_ordonnanceur_complet_de_la_bibliotheque', () => {
+  const hasard = hasardDeterministe(20261230);
+  const autresPoids = FSRS6_DEFAULT_WEIGHTS.map((poids, rang) => (rang < 4 ? poids * 1.3 : poids));
+  for (const [retention, parametres] of [
+    [0.8, undefined],
+    [0.9, undefined],
+    [0.95, autresPoids],
+  ] as const) {
+    const complet = defineScheduler({ model: FSRS6Model, chrono: dateChrono })
+      .use(schedulerDesiredRetentionMiddleware)
+      .use(schedulerScheduledDaysMiddleware)
+      .create({
+        config: {
+          weights: parametres ?? FSRS6_DEFAULT_WEIGHTS,
+          enableShortTerm: false,
+          numRelearningSteps: 0,
+          desiredRetention: retention,
+        },
+      });
+    const modele = modeleFsrs({ retention, parametres });
+    for (let n = 0; n < 60; n++) {
+      let jour = J0;
+      let seule: CarteFsrs | undefined;
+      let carte: ReturnType<typeof complet.newCard> | undefined;
+      for (let rang = 0; rang < 12; rang++) {
+        // Des écarts courts surtout, le même jour compris, et quelques très longs.
+        jour = ajouterJours(jour, Math.floor(hasard() ** 3 * 200));
+        const juste = hasard() < 0.75;
+        const now = new Date(`${jour}T12:00:00.000Z`);
+        carte = complet.review({
+          card: carte ?? complet.newCard({ now }),
+          grade: juste ? Rating.Good : Rating.Again,
+          now,
+        }).card;
+        const revue = reviserFsrs(modele, 'u1', seule, jour, juste, undefined);
+        seule = revue.carte;
+        expect([seule.stability, seule.difficulty, revue.intervalle]).toEqual([
+          carte.stability,
+          carte.difficulty,
+          carte.scheduledDays,
+        ]);
+        expect(seule.jour).toBe(jour);
+      }
+    }
+  }
 });
 
 it('revues_du_journal_saute_une_reponse_de_pretest', () => {
@@ -706,10 +750,10 @@ it('revues_du_journal_dit_le_niveau_de_chaque_reponse', () => {
 
 /** La carte de la bibliothèque après des réponses données aux `jours`, justes ou non. */
 function carteApres(reponses: readonly [jour: string, juste: boolean][], parametres?: number[]) {
-  const planificateur = ordonnanceurFsrs({ retention: 0.9, parametres });
+  const modele = modeleFsrs({ retention: 0.9, parametres });
   let carte: CarteFsrs | undefined;
   for (const [jour, juste] of reponses) {
-    carte = reviserFsrs(planificateur, 'u', carte, jour, juste, undefined).carte;
+    carte = reviserFsrs(modele, 'u', carte, jour, juste, undefined).carte;
   }
   return carte;
 }

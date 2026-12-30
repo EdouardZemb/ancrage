@@ -16,6 +16,7 @@ import { hasardDeterministe } from '../../domaine/hasard.js';
 import { ajouterJours, horodatage, jourDe } from '../../domaine/journal/temps.js';
 import { posablesDuCours } from '../../domaine/seances/heute.js';
 import { ErreurApi, type LectureDuCours, lireCours, listerCours, type Moi } from '../api.js';
+import { identifiantAppareil } from '../appareil.js';
 import { enAttente } from '../attente.fixture.js';
 import { contexteAppDeTest, dansLApp } from '../contexte.fixture.js';
 import { annulerSynchrosProgrammees } from '../declencheurs.js';
@@ -1500,6 +1501,27 @@ it('le_cours_donne_aux_onglets_la_langue_de_la_personne', async () => {
   afficher('quiz');
 
   expect((await screen.findByTestId('langue-de-la-personne')).textContent).toBe('fr');
+});
+
+it('le_cours_donne_aux_onglets_l_appareil_et_l_attente_de_l_historique', async () => {
+  let finir = () => {};
+  vi.mocked(synchroniserCours).mockReturnValue(
+    new Promise((resolve) => {
+      finir = () => resolve({ etat: 'a_jour', enAttente: 0 });
+    }),
+  );
+  vi.mocked(Quiz).mockImplementation(() => {
+    const { appareil, historiqueAttendu } = useCours();
+    return <p data-testid="lu">{`${appareil} ${historiqueAttendu}`}</p>;
+  });
+
+  afficher('quiz');
+
+  const lue = await screen.findByTestId('lu');
+  await waitFor(() => expect(lue.textContent).toBe(`${identifiantAppareil()} true`));
+  await waitFor(() => expect(synchroniserCours).toHaveBeenCalled());
+  finir();
+  await waitFor(() => expect(lue.textContent).toBe(`${identifiantAppareil()} false`));
 });
 
 /* Un écran qui n'a rien autour de lui (U3-D1) : un examen ouvert. */

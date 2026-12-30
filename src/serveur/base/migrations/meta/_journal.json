@@ -43,6 +43,13 @@
       "when": 1798355917007,
       "tag": "0005_session_revision",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1798655636426,
+      "tag": "0006_index_personne",
+      "breakpoints": true
     }
   ]
 }

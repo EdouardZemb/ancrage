@@ -1,6 +1,11 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { CHAPITRE_1, CHAPITRE_2, coursServiDeTest } from '../../domaine/cours/cours.fixture.js';
+import {
+  CHAPITRE_1,
+  CHAPITRE_2,
+  coursAvecDeuxGroupesDeTextes,
+  coursServiDeTest,
+} from '../../domaine/cours/cours.fixture.js';
 import { preparerCours } from '../../domaine/cours/prepare.js';
 import type { CoursServi } from '../../domaine/cours/servi.js';
 import {
@@ -70,6 +75,16 @@ describe('preferences', () => {
     expect(lirePreferences(BERTHE, cours)).toEqual(PAR_DEFAUT);
     const autreCours = preparerCours({ ...coursServiDeTest(), id: 'cs000002' });
     expect(lirePreferences(ALICE, autreCours)).toEqual(PAR_DEFAUT);
+  });
+
+  it('un_texte_du_second_groupe_se_retient', () => {
+    const deux = preparerCours(coursAvecDeuxGroupesDeTextes());
+    const garder = (indice: number) => {
+      localStorage.setItem(cle(ALICE, deux.cours.id), JSON.stringify({ textes: { indice } }));
+      return lirePreferences(ALICE, deux).textes.indice;
+    };
+    expect(garder(2)).toBe(2);
+    expect(garder(3)).toBe(0);
   });
 
   it('preferences_inconnues_du_cours_remplacees_par_defaut', () => {

@@ -1102,12 +1102,11 @@ modules: ["${CHAPITRE_2}"]`),
   });
 
   // Un module de ces types est unique dans le cours : le client en tire ses onglets (« Wortbaukasten »,
-  // « Berichte », « Grammatik », « Prüfung »). Les cartes et les schémas, eux, sont aussi nombreux
+  // « Grammatik », « Prüfung »). Les cartes, les schémas et les textes annotés sont aussi nombreux
   // qu'on veut.
   it.each([
     ['examen', EXAMEN],
     ['morphologie', MORPHOLOGIE],
-    ['texte-annote', TEXTES],
     ['exercices', EXERCICES],
   ])('deux_modules_%s_refuses', (type, fichier) => {
     const copie = `essai/copie-${type}.yaml`;
@@ -1128,15 +1127,13 @@ modules: ["${CHAPITRE_2}"]`),
     expect(erreurs).toEqual([erreur(copie, 'type', new RegExp(`« ${type} ».*${fichier}`))]);
   });
 
-  it('plusieurs_modules_de_schemas_admis', () => {
+  it.each([
+    ['schemas', SCHEMA],
+    ['textes', TEXTES],
+  ])('plusieurs_modules_de_%s_admis', (_nom, fichier) => {
     const fichiers = exempleDeCours();
-    fichiers.set('essai/schemas/copie.yaml', fichiers.get(SCHEMA) ?? '');
-    modifier(
-      fichiers,
-      COURS,
-      '  - "examen.yaml"\n',
-      '  - "examen.yaml"\n  - "schemas/copie.yaml"\n',
-    );
+    fichiers.set('essai/copie.yaml', fichiers.get(fichier) ?? '');
+    modifier(fichiers, COURS, '  - "examen.yaml"\n', '  - "examen.yaml"\n  - "copie.yaml"\n');
 
     const erreurs = analyserContenus(fichiers).erreurs;
 

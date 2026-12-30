@@ -11,7 +11,7 @@ import {
   reponseAttendue,
 } from './examen.js';
 import { elementsTirables, GENRES_TIRABLES } from './feuilles.js';
-import { jetonsDuTexte } from './textes.js';
+import { jetonsDuTexte, textesAnnotes } from './textes.js';
 
 /*
  * Une Prüfung gardée le temps d'un rechargement (M15) : des renvois au cours, jamais ses questions, et
@@ -113,7 +113,7 @@ function questionsDuCours(cours: CoursPrepare): ReadonlyMap<string, QuestionDuCo
         aChoix((options) => ({ genre: 'schema', schema, point, options })),
       ]),
     ),
-    ...(cours.textes?.textes ?? []).flatMap((texte) =>
+    ...textesAnnotes(cours).flatMap(({ texte }) =>
       jetonsDuTexte(texte).map((jeton): [string, QuestionDuCours] => [
         jeton.id,
         aChoix((options) => ({ genre: 'jeton', texte, jeton, options })),

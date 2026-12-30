@@ -78,11 +78,11 @@ const MARGE = 8;
 const ECART_MINIMAL = 19;
 /**
  * Les types dont un cours n'a qu'un module au plus : le client en tire un onglet chacun
- * (décision 19 du lot 1d). Les cartes (un module par chapitre) et les schémas sont plusieurs.
+ * (décision 19 du lot 1d). Les cartes (un module par chapitre), les schémas et les textes annotés
+ * (un groupe par étape, par exemple) sont plusieurs.
  */
 const TYPES_DE_MODULE_UNIQUES: ReadonlySet<string> = new Set([
   'morphologie',
-  'texte-annote',
   'exercices',
   'examen',
 ]);

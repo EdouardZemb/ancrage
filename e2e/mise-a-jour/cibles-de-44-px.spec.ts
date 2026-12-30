@@ -193,8 +193,10 @@ for (const { ecran, tactile } of CAS) {
         ];
         for (const { quoi, lien, vers } of liens) {
           for (const cote of ['dessus', 'dessous'] as const) {
-            // Le retour aux cours arrive après le cours, et pousse l'en-tête : il est attendu.
+            // Le retour aux cours et le cours arrivent dans un ordre ou dans l'autre (lot H1) : le premier
+            // pousse l'en-tête, et le second resserre le premier. Les deux sont attendus.
             await expect(page.locator('.retour-cours')).toBeVisible();
+            await expect(page.locator('body')).toHaveClass(/dans-un-cours/);
             await page.evaluate(() => window.scrollTo(0, 0));
             const points = await surfaceDuLien(lien, quoi);
             await toucher(page, points.x, points[cote]);

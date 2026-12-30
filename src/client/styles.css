@@ -2529,6 +2529,15 @@ details.groupe-de-fautes > .table > div:last-child {
   background: var(--line);
 }
 
+/* Les totaux, un par ligne sous le graphique. */
+.totaux {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
 .dayl {
   display: grid;
   grid-template-columns: repeat(14, 1fr);

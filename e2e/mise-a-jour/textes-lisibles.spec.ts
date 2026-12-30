@@ -14,7 +14,8 @@
  * le lien du propriétaire ne sert qu'une fois.
  */
 import { expect, type Page } from '@playwright/test';
-import { ouvrirOnglet } from '../aide-cours.js';
+import { TEXTES_COURS } from '../../src/client/cours/textes-cours.js';
+import { ouvrirOnglet, repondreGewusst } from '../aide-cours.js';
 import { test } from '../aide-csp.js';
 import { pourChaqueEcran } from './compte-neuf.js';
 
@@ -100,7 +101,7 @@ async function morceauxEntiers(page: Page, selecteur: string, auMoins: number, n
   }
 }
 
-pourChaqueEcran((compteNeuf) => {
+pourChaqueEcran((compteNeuf, { langue }) => {
   test('un_compteur_fait_14_px_et_aucun_texte_ne_descend_sous_12_px', async ({ page }) => {
     test.setTimeout(120_000);
     await compteNeuf(page);
@@ -153,6 +154,11 @@ pourChaqueEcran((compteNeuf) => {
     });
 
     await test.step('la progression : les jours de son calendrier', async () => {
+      // Avant la première réponse, une phrase tient lieu du calendrier : l'une, puis l'autre.
+      await ouvrirOnglet(page, 'progression');
+      await expect(page.locator('.cours .dayl')).toHaveCount(0);
+      expect(await textesTropPetits(page)).toStrictEqual([]);
+      await repondreGewusst(page, 1, TEXTES_COURS[langue]);
       await ouvrirOnglet(page, 'progression');
       await expect(page.locator('.cours .dayl')).toBeVisible();
       expect(await textesTropPetits(page)).toStrictEqual([]);

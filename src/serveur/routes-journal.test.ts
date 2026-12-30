@@ -28,6 +28,7 @@ import {
   reponseDeTest,
   UNITE_DE_TEST,
 } from './journal/evenements.fixture.js';
+import { EVENEMENTS_PAR_JOUR } from './journal/plafond.js';
 import { empreinteReponse } from './reponses.fixture.js';
 
 const T0 = new Date('2026-10-17T08:00:00.000Z');
@@ -59,8 +60,8 @@ const {
 );
 
 /** Une session valide pour la personne, et le jeton de son cookie. */
-function connecter(personne: string): string {
-  const { jeton } = ouvrirSessionDeTest(depot, personne, new Date(T0.getTime() + UN_JOUR));
+function connecter(personne: string, jours = 1): string {
+  const { jeton } = ouvrirSessionDeTest(depot, personne, new Date(T0.getTime() + jours * UN_JOUR));
   personnesDesJetons.set(jeton, personne);
   return jeton;
 }
@@ -791,6 +792,45 @@ describe('validation du lot', () => {
     expect(plein.statusCode).toBe(200);
     expect(plein.json()).toStrictEqual({ acceptes: LOT_MAX });
     expect(nombreDeLignes()).toBe(LOT_MAX);
+  });
+
+  it('plafond_du_jour_429_par_personne_et_un_renvoi_ne_compte_pas', async () => {
+    const app = creerAppDeTest();
+    const alice = creerLectrice('Lernende Test');
+    const bruno = creerLectrice('Prüfer Test');
+    const premier = lot(ID_SOURCE, 1, LOT_MAX);
+    // Deux renvois du même lot : une seule fois compté.
+    for (let i = 0; i < 3; i += 1) {
+      await envoyer(app, ID_SOURCE, { evenements: premier }, alice.jeton);
+    }
+    for (let depuis = LOT_MAX + 1; depuis <= EVENEMENTS_PAR_JOUR; depuis += LOT_MAX) {
+      const envoi = await envoyer(
+        app,
+        ID_SOURCE,
+        { evenements: lot(ID_SOURCE, depuis, LOT_MAX) },
+        alice.jeton,
+      );
+      expect(envoi.json()).toStrictEqual({ acceptes: LOT_MAX });
+    }
+
+    const deTrop = { evenements: [reponseDeTest(ID_SOURCE, EVENEMENTS_PAR_JOUR + 1)] };
+    const refus = await envoyer(app, ID_SOURCE, deTrop, alice.jeton);
+    expect(refus.statusCode).toBe(429);
+    expect(refus.json()).toStrictEqual({ erreur: 'trop_de_requetes' });
+    expect(nombreDeLignes()).toBe(EVENEMENTS_PAR_JOUR);
+    // Une autre personne écrit encore, et la première relit son journal.
+    const autre = { evenements: [reponseDeTest(ID_SOURCE, EVENEMENTS_PAR_JOUR + 2)] };
+    expect((await envoyer(app, ID_SOURCE, autre, bruno.jeton)).json()).toStrictEqual({
+      acceptes: 1,
+    });
+    expect((await lire(app, ID_SOURCE, alice.jeton)).statusCode).toBe(200);
+
+    // Le lendemain, le même envoi passe.
+    horloge.maintenant = new Date(T0.getTime() + UN_JOUR - 1);
+    expect((await envoyer(app, ID_SOURCE, deTrop, alice.jeton)).statusCode).toBe(429);
+    const demain = connecter(alice.id, 3);
+    horloge.maintenant = new Date(T0.getTime() + UN_JOUR);
+    expect((await envoyer(app, ID_SOURCE, deTrop, demain)).json()).toStrictEqual({ acceptes: 1 });
   });
 
   it('corps_mal_forme_400_rien_n_est_ecrit', async () => {

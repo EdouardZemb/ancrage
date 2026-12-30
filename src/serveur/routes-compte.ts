@@ -31,6 +31,8 @@
  * Aucune réponse ne cite un jeton déjà émis ni une empreinte. Le lien de `POST /api/moi/lien` est
  * rendu une fois, par la réponse qui le crée. Les réponses ne se mettent jamais en cache.
  */
+import { Readable } from 'node:stream';
+import { setImmediate } from 'node:timers/promises';
 import type { FastifyPluginAsync } from 'fastify';
 import * as z from 'zod';
 import { coursVisiblesPour, INTROUVABLE, personneConnectee } from './acces/index.js';
@@ -55,6 +57,14 @@ const CLASSEE_CONNECTE = { config: { acces: 'connecte' } } as const;
 const REQUETE = { erreur: 'requete' };
 const DERNIERE_PASSKEY = { erreur: 'derniere_passkey' };
 const PROPRIETAIRE = { erreur: 'proprietaire' };
+
+/** Les mêmes morceaux ; entre deux, le serveur répond aux autres requêtes en attente. */
+async function* enCedantLaMain(morceaux: Iterable<string>): AsyncGenerator<string> {
+  for (const morceau of morceaux) {
+    yield morceau;
+    await setImmediate();
+  }
+}
 
 // Au moins un champ à changer ; rien d'autre n'est modifiable (ni le rôle, ni l'identifiant).
 const corpsModification = z
@@ -143,15 +153,16 @@ export const routesCompte: FastifyPluginAsync<OptionsRoutesCompte> = async (rout
       fermerSession(requete, reponse);
       return reponse.code(404).send(INTROUVABLE);
     }
-    // Le texte est déjà du JSON : Fastify l'envoie tel quel, avec l'indentation voulue. Le nom du
+    // Le texte est déjà du JSON : Fastify l'envoie tel quel, morceau par morceau, au rythme du
+    // téléphone, qui en attend un avant que le suivant ne se lise en base. Le nom du
     // fichier ne porte que la date (UTC) : ni nom ni identifiant (1e-D10).
     return reponse
-      .type('application/json')
+      .type('application/json; charset=utf-8')
       .header(
         'content-disposition',
         `attachment; filename="ancrage-export-${instant.toISOString().slice(0, 10)}.json"`,
       )
-      .send(JSON.stringify(donnees, null, 2));
+      .send(Readable.from(enCedantLaMain(donnees), { highWaterMark: 1 }));
   });
 
   routes.get('/api/moi/appareils', CLASSEE_CONNECTE, async (requete, reponse) => {

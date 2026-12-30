@@ -18,7 +18,7 @@ import {
   UNITE_DE_TEST,
 } from '../journal/evenements.fixture.js';
 import { creerDepot, type Depot, type PersonneEnregistree } from './depot.js';
-import { exporterPersonne } from './export.js';
+import { type ExportPersonne, exporterPersonne, PAGE_EXPORT } from './export.js';
 
 /*
  * NE PAS METTRE DE `describe` DANS CE FICHIER : voir le commentaire de `../../domaine/acces.test.ts`
@@ -83,14 +83,25 @@ function creerLernende(): PersonneEnregistree {
   return personne;
 }
 
-function exporter(
+function morceaux(
   personne: string,
   cours: readonly { id: string; titre: string }[],
-): NonNullable<ReturnType<typeof exporterPersonne>> {
+): Generator<string> {
   const donnees = exporterPersonne(base, depot, personne, cours, EXPORTE_LE);
   if (donnees === undefined) {
     throw new Error("l'export d'une personne qui existe ne doit pas être vide");
   }
+  return donnees;
+}
+
+function exporter(
+  personne: string,
+  cours: readonly { id: string; titre: string }[],
+): ExportPersonne {
+  const texte = [...morceaux(personne, cours)].join('');
+  const donnees = JSON.parse(texte) as ExportPersonne;
+  // Le texte, écrit par morceaux, est celui que `JSON.stringify` écrirait d'un coup.
+  expect(texte).toBe(JSON.stringify(donnees, null, 2));
   return donnees;
 }
 
@@ -375,9 +386,8 @@ it('export_sans_aucun_cours_visible', () => {
   expect(JSON.stringify(donnees)).not.toContain(COURS_A);
 });
 
-// Le garde `coursVisibles.length === 0` n'a pas d'effet sur le résultat (Drizzle rend `false` pour
-// un `inArray` vide) : seule la lecture elle-même le montre. Sans cours visible, aucun événement
-// n'est lu (invariant 1), même ceux d'un cours que la personne ne voit plus.
+// Sans cours visible, aucun événement n'est lu (invariant 1), même ceux d'un cours que la personne ne
+// voit plus.
 it('export_sans_cours_visible_ne_lit_aucun_evenement', () => {
   const lernende = creerLernende();
   creerDepotJournal(base).ajouter(lernende.id, [reponseDeTest(COURS_A, 1)], RECU_A);
@@ -416,8 +426,8 @@ it('export_sans_empreinte_ni_lien', () => {
 
 it('export_complet_au_dela_d_une_page', () => {
   const lernende = creerLernende();
-  // 1001 événements : un de plus que la page de lecture du journal (1000).
-  const total = 1001;
+  // Deux pages pleines et un événement.
+  const total = 2 * PAGE_EXPORT + 1;
   base.sqlite.transaction(() => {
     for (let numero = 1; numero <= total; numero += 1) {
       insererEvenementBrut(base.sqlite, {
@@ -436,6 +446,33 @@ it('export_complet_au_dela_d_une_page', () => {
     Array.from({ length: total }, (_, i) => i + 1),
   );
   expect(cours?.evenements.at(-1)?.id).toBe(idDeTest(total));
+});
+
+it('export_ne_garde_qu_une_page_a_la_fois', () => {
+  const lernende = creerLernende();
+  for (let numero = 1; numero <= PAGE_EXPORT + 1; numero += 1) {
+    insererEvenementBrut(base.sqlite, {
+      id: idDeTest(numero),
+      personne: lernende.id,
+      cours: COURS_A,
+      numero,
+    });
+  }
+  const preparer = vi.spyOn(base.sqlite, 'prepare');
+  const lectures = () => preparer.mock.calls.filter(([sql]) => /"evenement"/.test(sql)).length;
+  const evenements = (texte: string | undefined) => texte?.match(/"numero": /g)?.length ?? 0;
+
+  const texte = morceaux(lernende.id, [{ id: COURS_A, titre: TITRE_A }]);
+  // L'en-tête, puis celui du cours : rien n'est encore lu du journal.
+  texte.next();
+  texte.next();
+  expect(lectures()).toBe(0);
+  // Une page se lit quand on la demande, et la suivante après elle.
+  expect(evenements(texte.next().value as string)).toBe(PAGE_EXPORT);
+  expect(lectures()).toBe(1);
+  expect(evenements(texte.next().value as string)).toBe(1);
+  expect(lectures()).toBe(2);
+  preparer.mockRestore();
 });
 
 it('export_d_une_personne_inconnue_est_vide', () => {

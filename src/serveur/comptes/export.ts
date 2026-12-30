@@ -1,6 +1,6 @@
 /*
  * L'export des données d'une personne (ADR-0007, 1e-D5) : ce que l'instance garde d'elle, en un
- * objet que la route rend en pièce jointe JSON. C'est le droit d'accès du RGPD et de la nLPD, avec
+ * texte JSON que la route rend en pièce jointe. C'est le droit d'accès du RGPD et de la nLPD, avec
  * des exceptions voulues : les événements d'un cours que la personne ne voit plus restent en base mais
  * ne sont pas exportés (invariant 1), et ce que dit « Ne sortent jamais », plus bas. La notice le dit,
  * et renvoie au responsable pour le reste.
@@ -13,12 +13,13 @@
  * identifiant, ni son titre, ni ses unités, même si des événements en restent en base.
  *
  * Ne sortent jamais : l'empreinte d'une session, les liens, le `rang` du journal (une clé interne,
- * commune à toute la table) et tout ce qui touche une autre personne. Les événements sont lus par
- * une requête directe, sans la pagination du journal (`depot-journal`) : l'export est complet.
+ * commune à toute la table) et tout ce qui touche une autre personne. Les événements sont lus
+ * page après page jusqu'au dernier : l'export est complet. Il s'écrit au fil de l'envoi, une page en mémoire à la fois : un long journal ne coûte
+ * pas plus au serveur qu'un court.
  */
-import { and, asc, eq, inArray } from 'drizzle-orm';
 import type { Base } from '../base/base.js';
-import * as schema from '../base/schema.js';
+import type * as schema from '../base/schema.js';
+import { lignesDuJournal } from '../journal/depot-journal.js';
 import type { Depot, Langue } from './depot.js';
 
 export interface EvenementExporte {
@@ -87,10 +88,58 @@ function versEvenement(ligne: typeof schema.evenement.$inferSelect): EvenementEx
   };
 }
 
+/** Les événements lus, et gardés en mémoire, à la fois. */
+export const PAGE_EXPORT = 500;
+
+/** `valeur` en JSON indenté de deux espaces, comme à `retrait` espaces du bord. */
+function json(valeur: unknown, retrait: number): string {
+  // Un retour à la ligne dans une chaîne est échappé : ceux du texte ne sont que de la mise en page.
+  return JSON.stringify(valeur, null, 2).replaceAll('\n', `\n${' '.repeat(retrait)}`);
+}
+
+/** Les événements de la personne dans ce cours, par numéro, une page à la fois. */
+function* pagesDuJournal(
+  base: Base,
+  personne: string,
+  cours: string,
+): Generator<EvenementExporte[]> {
+  let depuis = 0;
+  for (;;) {
+    const page = lignesDuJournal(base, personne, cours, depuis, PAGE_EXPORT).map(versEvenement);
+    const dernier = page.at(-1);
+    if (dernier === undefined) {
+      return;
+    }
+    yield page;
+    depuis = dernier.numero;
+  }
+}
+
+/** Le texte de l'export, morceau par morceau : `entete`, puis chaque cours et ses événements. */
+function* ecrire(
+  base: Base,
+  entete: Omit<ExportPersonne, 'cours'>,
+  coursVisibles: readonly { id: string; titre: string }[],
+): Generator<string> {
+  yield `${JSON.stringify(entete, null, 2).slice(0, -'\n}'.length)},\n  "cours": [`;
+  let avantLeCours = '\n    ';
+  for (const { id, titre } of coursVisibles) {
+    yield `${avantLeCours}${json({ id, titre }, 4).slice(0, -'\n    }'.length)},\n      "evenements": [`;
+    let avantLEvenement = '\n        ';
+    for (const page of pagesDuJournal(base, entete.personne.id, id)) {
+      yield `${avantLEvenement}${page.map((e) => json(e, 8)).join(',\n        ')}`;
+      avantLEvenement = ',\n        ';
+    }
+    yield avantLEvenement.startsWith(',') ? '\n      ]\n    }' : ']\n    }';
+    avantLeCours = ',\n    ';
+  }
+  yield avantLeCours.startsWith(',') ? '\n  ]\n}' : ']\n}';
+}
+
 /**
- * Les données de la personne, ou `undefined` si elle n'existe plus. `coursVisibles` est la liste
- * des cours qu'elle peut lire, dans l'ordre où l'on veut les rendre : il n'y a rien d'autre dans
- * l'export, et aucun autre cours n'est lu.
+ * Les données de la personne, un texte JSON (`ExportPersonne`) par morceaux, ou `undefined` si elle
+ * n'existe plus. `coursVisibles` est la liste des cours qu'elle peut lire, dans l'ordre où l'on veut
+ * les rendre : il n'y a rien d'autre dans l'export, et aucun autre cours n'est lu.
  */
 export function exporterPersonne(
   base: Base,
@@ -98,40 +147,14 @@ export function exporterPersonne(
   personne: string,
   coursVisibles: readonly { id: string; titre: string }[],
   instant: Date,
-): ExportPersonne | undefined {
+): Generator<string> | undefined {
   const profil = depot.personne(personne);
   if (profil === undefined) {
     return undefined;
   }
 
   const idsDesGroupes = new Set(depot.groupesDe(personne));
-
-  // Aucun cours visible : rien à lire (et `inArray` d'une liste vide n'a pas de sens en SQL).
-  const lignes =
-    coursVisibles.length === 0
-      ? []
-      : base.db
-          .select()
-          .from(schema.evenement)
-          .where(
-            and(
-              eq(schema.evenement.personne, personne),
-              inArray(
-                schema.evenement.cours,
-                coursVisibles.map((cours) => cours.id),
-              ),
-            ),
-          )
-          .orderBy(asc(schema.evenement.cours), asc(schema.evenement.numero))
-          .all();
-  const parCours = new Map<string, EvenementExporte[]>();
-  for (const ligne of lignes) {
-    const evenements = parCours.get(ligne.cours) ?? [];
-    evenements.push(versEvenement(ligne));
-    parCours.set(ligne.cours, evenements);
-  }
-
-  return {
+  const entete = {
     format: 'ancrage-export',
     version: 1,
     exporteLe: instant.toISOString(),
@@ -165,10 +188,6 @@ export function exporterPersonne(
       .groupes()
       .filter((groupe) => idsDesGroupes.has(groupe.id))
       .map((groupe) => groupe.nom),
-    cours: coursVisibles.map(({ id, titre }) => ({
-      id,
-      titre,
-      evenements: parCours.get(id) ?? [],
-    })),
-  };
+  } as const;
+  return ecrire(base, entete, coursVisibles);
 }

@@ -57,6 +57,29 @@ function versEvenement(ligne: typeof schema.evenement.$inferSelect): EvenementDu
   } as EvenementDuJournal;
 }
 
+/** Les lignes de la personne dans ce cours, après le numéro `depuis`, par numéro, `limite` au plus. */
+export function lignesDuJournal(
+  base: Base,
+  personne: string,
+  cours: string,
+  depuis: number,
+  limite: number,
+) {
+  return base.db
+    .select()
+    .from(schema.evenement)
+    .where(
+      and(
+        eq(schema.evenement.personne, personne),
+        eq(schema.evenement.cours, cours),
+        gt(schema.evenement.numero, depuis),
+      ),
+    )
+    .orderBy(asc(schema.evenement.numero))
+    .limit(limite)
+    .all();
+}
+
 export function creerDepotJournal(base: Base): DepotJournal {
   const { db, sqlite } = base;
 
@@ -114,19 +137,7 @@ export function creerDepotJournal(base: Base): DepotJournal {
 
     lire(personne, cours, depuis, limite) {
       // Une ligne de plus que la page : c'est ce qui dit s'il y a une suite.
-      const lignes = db
-        .select()
-        .from(schema.evenement)
-        .where(
-          and(
-            eq(schema.evenement.personne, personne),
-            eq(schema.evenement.cours, cours),
-            gt(schema.evenement.numero, depuis),
-          ),
-        )
-        .orderBy(asc(schema.evenement.numero))
-        .limit(limite + 1)
-        .all();
+      const lignes = lignesDuJournal(base, personne, cours, depuis, limite + 1);
       const page = lignes.slice(0, limite);
       return {
         evenements: page.map(versEvenement),

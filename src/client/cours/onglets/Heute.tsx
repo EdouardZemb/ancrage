@@ -981,6 +981,8 @@ export function Heute() {
       />
     );
     const titre = { tabIndex: -1, ref: accueillir };
+    // Une suite possible parmi les autres, dans la carte de fin et après son bouton plein.
+    const versLEcouteEnFin = versLEcoute && <div class="controls">{versLEcoute}</div>;
     const niveauxMontes = montees > 0 && (
       <p class="muted">
         {montees === 1 ? t.niveau_montee_1 : formater(t.niveau_montee_n, { n: montees })}
@@ -991,7 +993,6 @@ export function Heute() {
         {offre}
         {annonce}
         <ExamenDePalierDuJour />
-        {versLEcoute && <div class="controls">{versLEcoute}</div>}
         {etat.arretee !== undefined ? (
           <div class="done">
             <h2 {...titre}>{t.heute_arretee}</h2>
@@ -1014,6 +1015,7 @@ export function Heute() {
             </div>
             {voisines}
             <SuiteDeSeance plein={false} />
+            {versLEcouteEnFin}
             {lienDesRebelles}
           </div>
         ) : seance.faites > 0 ? (
@@ -1052,6 +1054,7 @@ export function Heute() {
                 </>
               )
             )}
+            {versLEcouteEnFin}
             {lienDesRebelles}
           </div>
         ) : portionFaite ? (
@@ -1060,6 +1063,7 @@ export function Heute() {
             {joursDeSuite}
             {compteARebours}
             {finDePortion}
+            {versLEcouteEnFin}
             {lienDesRebelles}
           </div>
         ) : (
@@ -1084,6 +1088,7 @@ export function Heute() {
                 {t.heute_vers_apercu}
               </button>
             </div>
+            {versLEcouteEnFin}
             {lienDesRebelles}
           </div>
         )}

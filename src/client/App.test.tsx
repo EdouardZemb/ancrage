@@ -1530,6 +1530,24 @@ describe('mes appareils (1e-D7)', () => {
     expect(serveur.appels).toEqual(['POST /api/moi/lien', 'DELETE /api/moi/lien']);
   });
 
+  it('la_seule_passkey_ne_propose_pas_de_se_supprimer_et_dit_pourquoi', async () => {
+    serveur.session = ALICE_DE;
+    history.replaceState(null, '', '/appareils');
+    const boutons = (liste: HTMLElement) => within(liste).queryAllByRole('button');
+
+    serveur.passkeys = PASSKEYS;
+    render(<App />);
+    expect(boutons(await screen.findByTestId('liste-passkeys'))).toHaveLength(2);
+    expect(screen.queryByText(de.passkey_seule)).toBeNull();
+    cleanup();
+
+    serveur.passkeys = PASSKEYS.slice(0, 1);
+    render(<App />);
+    const liste = await screen.findByTestId('liste-passkeys');
+    expect(boutons(liste)).toHaveLength(0);
+    expect(within(liste).getByText(de.passkey_seule)).toBeTruthy();
+  });
+
   it('appareils_sans_lien_actif_ne_propose_pas_de_l_annuler', async () => {
     serveur.session = ALICE_DE;
     serveur.passkeys = PASSKEYS;

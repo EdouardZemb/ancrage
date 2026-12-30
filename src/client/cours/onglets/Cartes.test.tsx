@@ -330,6 +330,8 @@ describe('Cartes', () => {
     // Rien à barrer ; la bonne réponse s'affiche.
     expect(verdict.querySelector('s')).toBeNull();
     expect(verdict.querySelector('b')?.textContent).toBe('Herz');
+    // Rien de tapé n'était pas juste « aussi » : la réponse ne se déclare pas.
+    expect(screen.queryByRole('button', { name: t.cartes_aussi_juste })).toBeNull();
     repondre(t.cartes_suivante);
     expect(contexte.enregistrer).toHaveBeenCalledWith(`${HERZ}:inverse`, false, 'saisie');
   });

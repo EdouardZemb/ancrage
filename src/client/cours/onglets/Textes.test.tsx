@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
-import { cleanup, fireEvent, screen } from '@testing-library/preact';
-import { afterEach, describe, expect, it } from 'vitest';
+import { cleanup, fireEvent, screen, waitFor } from '@testing-library/preact';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Jeton, TexteAnnote } from '../../../domaine/contenu/modele.js';
 import { coursServiDeTest } from '../../../domaine/cours/cours.fixture.js';
 import type { ModuleServiDe } from '../../../domaine/cours/prepare.js';
@@ -14,7 +14,7 @@ import {
 import { blocs, ecranOuToutDepasse } from '../bloc-de-question.fixture.js';
 import { AllerRetour, contexteDeTest, rendreDansUnCoursVivant } from '../contexte-cours.fixture.js';
 import type { ContexteCours } from '../contexte-cours.js';
-import { TEXTES_COURS } from '../textes-cours.js';
+import { TEXTES_COURS, textesDuCours } from '../textes-cours.js';
 import { boutons, progression, texteDe, touche } from './onglets.fixture.js';
 import { Textes } from './Textes.js';
 
@@ -549,5 +549,107 @@ describe('Textes', () => {
     expect(document.querySelector('.report')?.textContent).toContain('— Quak? Term1.— Ja');
     expect(dialogue(langue, 'Quak — ')).toBe(0);
     expect(dialogue(coursServiDeTest())).toBe(0);
+  });
+
+  describe('un texte à écouter', () => {
+    const SON = new Uint8Array([1, 2, 3]);
+    const report = () => document.querySelector('.report');
+    const audio = () => document.querySelector('audio');
+    const bouton = (nom: string) => screen.getByRole('button', { name: nom });
+
+    function aEcouter(modifier: (texte: TexteAnnote) => TexteAnnote = (texte) => texte) {
+      const servi = coursAvecTextes((module) => ({
+        ...module,
+        textes: [modifier({ ...texteDeCinqReponses(), aEcouter: true })],
+      }));
+      return contexteDe({ ...servi, langueApprise: 'de', langue: 'fr' });
+    }
+    const f = textesDuCours('fr', 'de');
+
+    it('questions_a_l_oreille_puis_le_texte_et_ses_termes', async () => {
+      const contexte = aEcouter();
+      rendreDansUnCoursVivant(<Textes />, contexte);
+      expect(document.querySelector('section > p.muted')?.textContent).toContain(
+        f.textes_anleitung_son,
+      );
+      expect(report()).toBeNull();
+      expect(invite()).toContain('Wie war es?');
+
+      repondre('Gut', true);
+      expect(report()).not.toBeNull();
+      expect(invite()).toContain('«Term1»');
+      expect(contexte.enregistrer).not.toHaveBeenCalled();
+      for (let n = 1; n <= 4; n++) {
+        traduire(contexte, true);
+        // Le verdict de chaque terme se dit, bien que les questions soient passées.
+        expect(document.querySelector('[role="status"]')?.textContent).toContain(`Sens ${n}`);
+      }
+      expect(contexte.enregistrer).toHaveBeenCalledExactlyOnceWith('t2000001', true, 'lecture');
+      expect(titre()).toBe('Bericht Fünf');
+      expect(document.querySelector('.done')?.textContent).toContain(f.textes_alles_richtig);
+    });
+
+    it('le_texte_se_montre_plus_tot_d_un_bouton_sans_changer_la_question', () => {
+      rendreDansUnCoursVivant(<Textes />, aEcouter());
+      fireEvent.click(bouton(f.textes_montrer));
+      expect(report()).not.toBeNull();
+      expect(invite()).toContain('Wie war es?');
+      expect(screen.queryByRole('button', { name: f.textes_montrer })).toBeNull();
+    });
+
+    it('sans_question_le_texte_est_montre_et_sans_terme_le_bilan_suit_les_questions', () => {
+      rendreDansUnCoursVivant(
+        <Textes />,
+        aEcouter((texte) => ({ ...texte, questions: [] })),
+      );
+      expect(report()).not.toBeNull();
+      expect(invite()).toContain('«Term1»');
+      cleanup();
+      const sansTerme = aEcouter((texte) => ({ ...texte, segments: [{ texte: 'A.' }] }));
+      rendreDansUnCoursVivant(<Textes />, sansTerme);
+      expect(report()).toBeNull();
+      repondre('Gut', false);
+      expect(report()).not.toBeNull();
+      expect(sansTerme.enregistrer).toHaveBeenCalledExactlyOnceWith('t2000001', false, 'lecture');
+    });
+
+    it('le_son_se_demande_au_geste_et_se_joue_avec_son_credit', async () => {
+      const contexte = aEcouter();
+      const lireSon = vi.mocked(contexte.lireSon).mockResolvedValue(SON);
+      const oublier = vi.spyOn(URL, 'revokeObjectURL');
+      rendreDansUnCoursVivant(<Textes />, contexte);
+      expect(lireSon).not.toHaveBeenCalled();
+      fireEvent.click(bouton(f.textes_ecouter));
+      await waitFor(() => expect(audio()).not.toBeNull());
+      expect(lireSon).toHaveBeenCalledExactlyOnceWith('t2000001', 'texte');
+      expect(audio()?.src).toMatch(/^blob:/);
+      expect(document.body.textContent).toContain(f.textes_voix);
+      cleanup();
+      expect(oublier).toHaveBeenCalledOnce();
+      oublier.mockRestore();
+    });
+
+    it('sans_reseau_ou_sans_son_il_le_dit_et_se_redemande', async () => {
+      const contexte = aEcouter();
+      vi.mocked(contexte.lireSon)
+        .mockRejectedValueOnce(new Error('réseau'))
+        .mockResolvedValueOnce(undefined)
+        .mockResolvedValueOnce(SON);
+      rendreDansUnCoursVivant(<Textes />, contexte);
+      for (let essai = 0; essai < 2; essai++) {
+        fireEvent.click(bouton(f.textes_ecouter));
+        await waitFor(() => expect(screen.getByRole('alert').textContent).toBe(f.ecoute_fehler));
+      }
+      fireEvent.click(bouton(f.textes_ecouter));
+      await waitFor(() => expect(audio()).not.toBeNull());
+      expect(screen.queryByRole('alert')).toBeNull();
+    });
+
+    it('un_texte_sans_son_garde_son_deroulement', () => {
+      rendreDansUnCoursVivant(<Textes />, contexteDe(coursDeCinqReponses(0.8)));
+      expect(report()).not.toBeNull();
+      expect(invite()).toContain('«Term1»');
+      expect(screen.queryByRole('button', { name: t.textes_ecouter })).toBeNull();
+    });
   });
 });

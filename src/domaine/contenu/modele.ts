@@ -177,6 +177,8 @@ export interface TexteAnnote extends Etat {
   texte: string;
   segments: SegmentDeTexte[];
   questions: Question[];
+  /** Posé par le serveur, jamais par le contenu : le texte a son son, en entier. */
+  aEcouter?: true;
 }
 
 export interface ModuleTexteAnnote {

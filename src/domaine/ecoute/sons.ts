@@ -5,7 +5,9 @@
  */
 import { type UniteDeCarte, unitesDeCartes } from '../cartes/unites.js';
 import type { Cours, LangueApprise } from '../contenu/modele.js';
+import type { Cote } from './cotes.js';
 import { phraseDite } from './phrase-dite.js';
+import { estUnDialogue, repliquesDuTexte } from './repliques.js';
 import { texteDit } from './texte-dit.js';
 
 /** Le dossier des sons, dans celui du cours. */
@@ -19,6 +21,14 @@ const VOIX: Readonly<Record<LangueApprise, { nom: string; reglages: number }>> =
   de: { nom: 'de_DE-thorsten-high', reglages: 1 },
   en: { nom: 'en_US-ljspeech-high', reglages: 1 },
   fr: { nom: 'fr_FR-siwis-medium', reglages: 1 },
+};
+
+/**
+ * La voix qui ouvre un dialogue, une femme ; celle des cartes lui répond. Une langue qui n'en a pas
+ * garde la sienne pour les deux rôles.
+ */
+const VOIX_QUI_OUVRE: Partial<typeof VOIX> = {
+  de: { nom: 'de_DE-kerstin-medium', reglages: 1 },
 };
 
 const MOTIF_DE_SON = new RegExp(`^[^/]+/${DOSSIER_DES_SONS}/([0-9a-f]{16})\\.mp3$`);
@@ -54,11 +64,16 @@ function empreinte(texte: string): string {
 interface Dit {
   texte: string;
   langue: LangueApprise;
+  /** Dit par la voix qui ouvre un dialogue. */
+  ouvre?: boolean;
 }
 
+const voixDe = (langue: LangueApprise, ouvre: boolean) =>
+  (ouvre ? VOIX_QUI_OUVRE[langue] : undefined) ?? VOIX[langue];
+
 /** La clé du son d'un texte dit. */
-export function cleDuSon(texte: string, langue: LangueApprise = 'de'): string {
-  const { nom, reglages } = VOIX[langue];
+export function cleDuSon(texte: string, langue: LangueApprise = 'de', ouvre = false): string {
+  const { nom, reglages } = voixDe(langue, ouvre);
   return empreinte(`${nom}/${reglages}|${texte}`);
 }
 
@@ -86,10 +101,6 @@ function cotesDits(
   const reponse = coteDit(unite.reponse, unite.sens === 'inverse', cours);
   return question === undefined || reponse === undefined ? undefined : { question, reponse };
 }
-
-/** Ce que dit un son d'une carte : le thème qui l'annonce, sa question ou sa réponse. */
-export const COTES = ['theme', 'question', 'reponse'] as const;
-export type Cote = (typeof COTES)[number];
 
 /** Les clés des sons d'une carte ; un thème qui ne se dit pas n'empêche pas de l'écouter. */
 type ClesDUneCarte = Readonly<Record<Exclude<Cote, 'theme'>, string> & { theme?: string }>;
@@ -136,6 +147,38 @@ export function sonsParUnite(cours: Cours): ReadonlyMap<string, ClesDUneCarte> {
   );
 }
 
+/**
+ * Ce que disent les répliques de chaque texte annoté d'un cours de langue, par identifiant de texte. Un
+ * texte dont une réplique ne se dit pas n'y est pas : un dialogue troué ne se comprend plus.
+ */
+function textesDits(cours: Cours): ReadonlyMap<string, Dit[]> {
+  const { langueApprise: langue } = cours;
+  if (langue === undefined) return new Map();
+  const textes = cours.modules.flatMap((module) =>
+    module.type === 'texte-annote' ? module.textes : [],
+  );
+  return new Map(
+    textes.flatMap((texte) => {
+      const dialogue = estUnDialogue(texte.segments);
+      const repliques = repliquesDuTexte(texte);
+      const dits = repliques.flatMap((replique, rang): Dit[] => {
+        const dit = phraseDite(replique, langue);
+        return dit === undefined ? [] : [{ texte: dit, langue, ouvre: dialogue && rang % 2 === 0 }];
+      });
+      return dits.length < repliques.length ? [] : [[texte.id, dits] as const];
+    }),
+  );
+}
+
+/** Les clés des sons de chaque texte que le cours peut faire écouter en entier, par identifiant de texte. */
+export function sonsParTexte(cours: Cours): ReadonlyMap<string, readonly string[]> {
+  return new Map(
+    [...textesDits(cours)]
+      .map(([id, dits]) => [id, dits.map((d) => cleDuSon(d.texte, d.langue, d.ouvre))] as const)
+      .filter(([, cles]) => cles.every((cle) => cours.sons?.has(cle))),
+  );
+}
+
 /** Un son à fabriquer : son texte, et le nom de la voix qui le dit. */
 export interface SonAttendu {
   texte: string;
@@ -151,24 +194,25 @@ export interface SonsDuCours {
   enTrop: readonly string[];
 }
 
-/** Ce que les cartes du cours demandent comme sons, comparé à ceux qu'il a. */
+/** Ce que les cartes et les textes du cours demandent comme sons, comparé à ceux qu'il a. */
 export function sonsDuCours(cours: Cours): SonsDuCours {
   const attendus = new Map<string, SonAttendu>();
+  const attendre = ({ texte, langue, ouvre = false }: Dit) => {
+    const cle = cleDuSon(texte, langue, ouvre);
+    const deja = attendus.get(cle);
+    // Stryker disable next-line ConditionalExpression,StringLiteral,CallExpression: garde contre une collision de 64 bits, qu'aucun test ne sait fabriquer.
+    if (deja !== undefined && deja.texte !== texte) throw new Error(`deux textes : ${cle}`);
+    attendus.set(cle, { texte, voix: voixDe(langue, ouvre).nom });
+  };
   const themes = themesDuCours(cours);
   for (const unite of cartesDuCours(cours)) {
     const cotes = cotesDits(unite, cours);
     if (cotes === undefined) continue;
     const theme = themes.get(unite.module);
-    const dits: Dit[] = [cotes.question, cotes.reponse];
-    if (theme !== undefined) dits.unshift({ texte: theme, langue: 'de' });
-    for (const { texte, langue } of dits) {
-      const cle = cleDuSon(texte, langue);
-      const deja = attendus.get(cle);
-      // Stryker disable next-line ConditionalExpression,StringLiteral,CallExpression: garde contre une collision de 64 bits, qu'aucun test ne sait fabriquer.
-      if (deja !== undefined && deja.texte !== texte) throw new Error(`deux textes : ${cle}`);
-      attendus.set(cle, { texte, voix: VOIX[langue].nom });
-    }
+    if (theme !== undefined) attendre({ texte: theme, langue: 'de' });
+    [cotes.question, cotes.reponse].forEach(attendre);
   }
+  for (const dits of textesDits(cours).values()) dits.forEach(attendre);
   const presents = cours.sons ?? new Set<string>();
   return {
     attendus,

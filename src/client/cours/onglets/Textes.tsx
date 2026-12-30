@@ -14,12 +14,16 @@
  * changement de texte. Un texte sans terme commence par ses questions, un texte sans question passe
  * au bilan après son dernier terme, et un module sans texte n'a rien à proposer : l'onglet le dit,
  * et ne plante pas.
+ *
+ * Un texte qui a son son (`aEcouter`, cours de langue) s'écoute d'abord : ses questions se posent sans le
+ * texte, comme à l'examen, puis il se montre et ses termes se traduisent. Un bouton le montre plus tôt.
  */
 import { Fragment } from 'preact';
 import { useId, useMemo } from 'preact/hooks';
 import { lireLangueApprise } from '../../../domaine/cartes/phrases.js';
 import type { Jeton, TexteAnnote } from '../../../domaine/contenu/modele.js';
 import type { ModuleServiDe } from '../../../domaine/cours/prepare.js';
+import { ENTRE_REPLIQUES, estUnDialogue } from '../../../domaine/ecoute/repliques.js';
 import { etatDe } from '../../../domaine/progression/etat.js';
 import { reussis } from '../../../domaine/progression/statistiques.js';
 import {
@@ -38,6 +42,7 @@ import {
   useQuestionPosee,
 } from '../composants-cours.js';
 import { useCours } from '../contexte-cours.js';
+import { CreditDeLaVoix, EcouteDuTexte } from '../ecoute/EcouteDuTexte.js';
 import { Signaler } from '../questions/Signaler.js';
 import { Annonce, verdictAvecSens } from '../questions/Verdict.js';
 import { texteEnCours } from '../seances-en-cours.js';
@@ -61,7 +66,15 @@ interface Lecture {
   question: number;
   reponses: boolean[];
   optionsDesQuestions: string[][];
+  /** Un texte à écouter dont les mots sont encore cachés : ses questions se posent à l'oreille. */
+  cache: boolean;
 }
+
+/** La phase où commence un texte : ses questions d'abord s'il s'écoute, ses termes sinon. */
+const premierePhase = ({ aEcouter, questions }: TexteAnnote, jetons: Jeton[]): Lecture['phase'] => {
+  if (questions.length > 0 && (aEcouter || jetons.length === 0)) return 'questions';
+  return jetons.length > 0 ? 'jetons' : 'bilan';
+};
 
 export function Textes() {
   const { cours } = useCours();
@@ -84,11 +97,13 @@ function TextesDuModule(props: { module: ModuleServiDe<'texte-annote'> }) {
     const texte = module.textes[rang];
     if (texte === undefined) return null;
     const jetons = jetonsDuTexte(texte);
+    const phase = premierePhase(texte, jetons);
     return {
       cle: String(rang),
       texte,
       jetons,
-      phase: jetons.length > 0 ? 'jetons' : texte.questions.length > 0 ? 'questions' : 'bilan',
+      phase,
+      cache: texte.aEcouter === true && phase === 'questions',
       etape: 0,
       resultats: [],
       options: jetons.length > 0 ? optionsDeJeton(jetons[0], tousLesJetons, hasard) : [],
@@ -134,7 +149,7 @@ function TextesDuModule(props: { module: ModuleServiDe<'texte-annote'> }) {
           ...lecture,
           resultats,
           etape,
-          phase: texte.questions.length > 0 ? 'questions' : 'bilan',
+          phase: lecture.question < texte.questions.length ? 'questions' : 'bilan',
         });
       }
     } else if (lecture.phase === 'questions') {
@@ -142,12 +157,13 @@ function TextesDuModule(props: { module: ModuleServiDe<'texte-annote'> }) {
       if (option === undefined) return;
       const reponses = [...lecture.reponses, option === texte.questions[lecture.question].reponse];
       const question = lecture.question + 1;
-      avancer({
-        ...lecture,
-        reponses,
-        question,
-        phase: question < texte.questions.length ? 'questions' : 'bilan',
-      });
+      if (question < texte.questions.length) {
+        setCourante({ ...lecture, reponses, question });
+      } else {
+        // Les questions finies, le texte se montre : ses termes, s'il en reste, se traduisent en lisant.
+        const phase = lecture.etape < lecture.jetons.length ? 'jetons' : 'bilan';
+        avancer({ ...lecture, reponses, question, phase, cache: false });
+      }
     }
   };
 
@@ -195,7 +211,9 @@ function TextesDuModule(props: { module: ModuleServiDe<'texte-annote'> }) {
         </span>
       </div>
       <p class="muted" style={{ fontSize: '.88rem' }}>
-        {[module.consigne, t.textes_anleitung].filter(Boolean).join(' ')}
+        {[module.consigne, lecture?.texte.aEcouter ? t.textes_anleitung_son : t.textes_anleitung]
+          .filter(Boolean)
+          .join(' ')}
       </p>
 
       {lecture === null ? (
@@ -203,9 +221,24 @@ function TextesDuModule(props: { module: ModuleServiDe<'texte-annote'> }) {
       ) : (
         <>
           <h2>{lecture.texte.titre}</h2>
-          <div class="report">
-            {texteMarque(lecture, lireLangueApprise(cours.cours.langueApprise) !== undefined)}
-          </div>
+          {lecture.texte.aEcouter && (
+            <EcouteDuTexte key={lecture.texte.id} texte={lecture.texte.id} />
+          )}
+          {lecture.cache ? (
+            <div class="controls">
+              <button
+                type="button"
+                class="ghost"
+                onClick={() => setCourante({ ...lecture, cache: false })}
+              >
+                {t.textes_montrer}
+              </button>
+            </div>
+          ) : (
+            <div class="report">
+              {texteMarque(lecture, lireLangueApprise(cours.cours.langueApprise) !== undefined)}
+            </div>
+          )}
           <Suite lecture={lecture} repondre={repondre} />
           <Annonce
             id={idAnnonce}
@@ -220,14 +253,12 @@ function TextesDuModule(props: { module: ModuleServiDe<'texte-annote'> }) {
               recommencer={() => setCourante(commencer(indice))}
             />
           )}
+          {lecture.texte.aEcouter && <CreditDeLaVoix />}
         </>
       )}
     </section>
   );
 }
-
-/** L'espace devant le tiret d'une réplique. */
-const REPLIQUE = /\s(?=— )/;
 
 /**
  * Le texte, ses termes déjà traduits en vert ou en rouge avec leur sens, celui en cours mis en
@@ -235,14 +266,12 @@ const REPLIQUE = /\s(?=— )/;
  * « — » est un dialogue : chaque réplique ouvre une ligne (LG1-D11).
  */
 function texteMarque(lecture: Lecture, coursDeLangue: boolean) {
-  const [premier] = lecture.texte.segments;
-  const dialogue =
-    coursDeLangue && premier !== undefined && 'texte' in premier && premier.texte.startsWith('— ');
+  const dialogue = coursDeLangue && estUnDialogue(lecture.texte.segments);
   let rang = 0;
   return lecture.texte.segments.map((segment, i) => {
     if ('texte' in segment) {
       if (!dialogue) return segment.texte;
-      return segment.texte.split(REPLIQUE).map((replique, n) => (
+      return segment.texte.split(ENTRE_REPLIQUES).map((replique, n) => (
         <Fragment key={`${i}-${n}`}>
           {n > 0 && <br />}
           {replique}
@@ -304,11 +333,12 @@ function Suite(props: { lecture: Lecture; repondre(i: number): void }) {
 
 /**
  * Le verdict du dernier terme traduit, avec son sens (L1-D4) : la lecture passe aussitôt au suivant.
- * Il se tait dès la première question, dont le verdict attend le bilan, à l'écran aussi.
+ * Il se tait dès la première question, dont le verdict attend le bilan, à l'écran aussi. Dans un texte à
+ * écouter, les questions sont déjà passées : il se dit toujours.
  */
 function verdictDuTerme(lecture: Lecture, t: Record<CleTexteCours, string>): string | undefined {
-  const { resultats, reponses, jetons } = lecture;
-  if (resultats.length === 0 || reponses.length > 0) return undefined;
+  const { resultats, reponses, jetons, texte } = lecture;
+  if (resultats.length === 0 || (reponses.length > 0 && !texte.aEcouter)) return undefined;
   const { forme, sens } = jetons[resultats.length - 1];
   return verdictAvecSens(t, resultats[resultats.length - 1], `${forme} = ${sens}`);
 }

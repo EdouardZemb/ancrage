@@ -2,7 +2,8 @@
 
 - **Statut** : accepté le 2026-12-25
 - **Amendé** le 2026-12-28 : un cours de langue a deux voix, une par langue (`ancrage#354`) ; le 2026-12-29 : une
-  troisième voix, pour l'anglais (`ancrage#397`)
+  troisième voix, pour l'anglais (`ancrage#397`) ; le 2026-12-30 : un texte annoté d'un cours de langue s'écoute,
+  avec une seconde voix allemande pour les dialogues
 - **Contexte amont** : `ancrage#226` (le lot) ; `EdouardZemb/ancrage-donnees#301` (le retour) ;
   ADR-0001 (les droits), ADR-0003 (le contenu), ADR-0008 (hors ligne et compatibilité), ADR-0011 (le
   contenu de l'instance hors de l'image).
@@ -46,6 +47,11 @@
 - **L'anglais** se dit par `en_US-ljspeech-high` de Piper, une voix américaine. Son `MODEL_CARD` la dit entraînée
   depuis zéro sur le corpus LJ Speech, du domaine public : elle ne demande aucun crédit. Une langue de plus pèse
   quelques mégaoctets par cours, et ne remet pas l'option 1 en cause.
+- **Un texte annoté d'un cours de langue** a un son par réplique, et le serveur les sert bout à bout, en un
+  seul son, sous le côté `texte`. Le cours servi dit lesquels sont complets. Dans un dialogue allemand,
+  `de_DE-kerstin-medium` de Piper ouvre et la voix des cartes répond : on n'entend qui parle que si les voix
+  diffèrent. Ses données sont en CC0, et son `MODEL_CARD` la dit réglée depuis la voix de base du corpus
+  Hi-Fi TTS (CC BY 4.0), que l'écran crédite.
 - **La sortie** : `GET /api/cours/:id/sons/:unite/:cote`, après le même contrôle que le cours, sans cache.
   Un son se demande par sa carte et son côté : les règles du texte dit restent au serveur, et le client
   construit n'en porte aucun mot. Un son que le cours n'a pas répond comme un cours inexistant.
@@ -66,7 +72,7 @@
 
 ## Confirmation
 
-- `routes-cours.test.ts` : les droits, la personne nommée, un son inconnu.
+- `routes-cours.test.ts` : les droits, la personne nommée, un son inconnu, un texte complet ou non.
 - `chargeur.test.ts` : les sons de l'exemple sont complets et leurs trames se mettent bout à bout ; un
   autre fichier du dossier est refusé.
 - `sons.test.ts` : des clés figées, qu'un changement d'empreinte ferait échouer.

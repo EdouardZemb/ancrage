@@ -2827,6 +2827,12 @@ details.rythme > label {
 }
 
 /* Berichte */
+.son-du-texte {
+  display: block;
+  width: 100%;
+  margin: 8px 0;
+}
+
 .report {
   background: var(--surface);
   border: 1px solid var(--line);

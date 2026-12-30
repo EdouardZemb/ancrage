@@ -1256,6 +1256,9 @@ Règles des comptes rendus :
   l'identifiant. Aucun `[[` ni `]]` ne reste hors d'un jeton. L'identifiant d'un jeton est un
   identifiant comme les autres : unique, et dans `ids.lock`.
 - **Questions** : exactement 3 distracteurs, distincts, dont aucun n'est égal à la réponse.
+- **À l'oreille** : dans un cours de langue, un texte qui a tous ses sons (« Les sons ») s'écoute d'abord.
+  Ses questions se posent sans le texte, puis il se montre et ses termes se traduisent. Une question doit donc
+  se résoudre en écoutant, sans avoir vu les sens des termes.
 
 ## Module `exercices`
 
@@ -1577,7 +1580,12 @@ n'est annoncé (`src/domaine/ecoute/phrase-dite.ts`). Une phrase dont la diction
 son : un ordinal au cas incertain (« und der 3. »), une annotation comme « un(e) » ou « (fam.) ». L'écoute prend le sens qui fait dire la langue apprise,
 dès qu'il a été vu.
 
-Fabriquer les sons, après une PR qui ajoute ou corrige des cartes, avec `piper-tts` et `ffmpeg` :
+Dans un cours de langue, un texte annoté s'écoute aussi, en entier (`src/domaine/ecoute/repliques.ts`). Un
+texte qui commence par « — » est un dialogue : une voix de femme dit la première réplique, celle des cartes lui
+répond, et ainsi de suite. Le premier à parler est donc une femme, et les rôles alternent toujours. Une
+réplique indicible laisse tout le texte sans son.
+
+Fabriquer les sons, après une PR qui ajoute ou corrige des cartes ou des dialogues, avec `piper-tts` et `ffmpeg` :
 
 ```
 corepack pnpm contenus:sons travail.json --contenu <dossier>
@@ -1586,7 +1594,7 @@ python -I scripts/fabriquer-sons.py travail.json <dossier> de_DE-thorsten-high.o
 
 Le travail nomme la voix de chaque son. Pour un cours de langue, donner aussi `fr_FR-siwis-medium.onnx`,
 dans sa version de fin 2026 : son `MODEL_CARD`, à garder à côté, nomme `hifi_tts_92` (ADR-0017). Pour l'anglais,
-donner `en_US-ljspeech-high.onnx`.
+donner `en_US-ljspeech-high.onnx` ; pour un dialogue allemand, `de_DE-kerstin-medium.onnx`.
 
 `travail.json` cite les textes du cours : il reste hors des dépôts.
 

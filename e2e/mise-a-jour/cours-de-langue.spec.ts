@@ -2,7 +2,7 @@
  * Un cours de langue (lot LG1), de bout en bout, à 360 × 640, sur le cours inventé de
  * `e2e/exemple-langue/` : les libellés nomment les deux langues, une question se demande aussi vers
  * l'allemand, une saisie sans ponctuation est juste, une faute nomme son mot, et un dialogue
- * s'affiche réplique par réplique. Puis, sur `e2e/exemple-anglais/` (lot LG2), une phrase anglaise se tape
+ * s'écoute avant de se lire, réplique par réplique. Puis, sur `e2e/exemple-anglais/` (lot LG2), une phrase anglaise se tape
  * en forme longue, une terminaison fausse et une apostrophe oubliée se jugent.
  *
  * Il tourne avec les tests des deux versions (`pnpm e2e:mise-a-jour`), sur son compte et sa base.
@@ -69,7 +69,17 @@ test('des_phrases_se_tapent_et_un_dialogue_se_lit_dans_un_cours_de_langue', asyn
   }
   expect(vues.size, 'les deux phrases posées vers l’allemand').toBe(2);
 
+  // Le dialogue s'écoute d'abord : sa question se pose sans le texte, qui se montre ensuite.
   await ouvrirOnglet(page, 'textes');
+  await expect(cours.locator('.report')).toHaveCount(0);
+  await page.getByRole('button', { name: t.textes_ecouter }).click();
+  const son = cours.locator('audio');
+  await expect
+    .poll(() => son.evaluate((audio: HTMLAudioElement) => audio.duration))
+    .toBeGreaterThan(5);
+  await sansDefilementHorizontal(page);
+  await page.screenshot({ path: test.info().outputPath('a-l-oreille.png') });
+  await cours.getByRole('button', { name: 'Ein Igel' }).click();
   await expect(cours.locator('.report br')).toHaveCount(3);
   await sansDefilementHorizontal(page);
   await page.screenshot({ path: test.info().outputPath('dialogue.png') });

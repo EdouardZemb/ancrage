@@ -1,10 +1,12 @@
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import type { FastifyInstance, LightMyRequestResponse } from 'fastify';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, onTestFinished } from 'vitest';
 import { versCoursAcces } from '../domaine/contenu/acces-cours.js';
 import type { Cours, Module } from '../domaine/contenu/modele.js';
-import { cheminDuSon, sonsParUnite } from '../domaine/ecoute/sons.js';
+import { sonDuTexte } from '../domaine/ecoute/repliques.js';
+import { cheminDuSon, cleDuSon, sonsParUnite } from '../domaine/ecoute/sons.js';
 import type { Base } from './base/base.js';
 import type { Depot } from './comptes/depot.js';
 import { nouveauJeton } from './comptes/jetons.js';
@@ -1070,5 +1072,77 @@ describe('GET /api/cours/:id/sons/:unite/:cote (ADR-0017)', () => {
     const reponse = await demander(creerApp(), `/api/cours/${exemple.id}`, jeton);
     expect(reponse.json()).toMatchObject({ sons: true });
     expect(reponse.body).not.toContain(cles.reponse);
+  });
+
+  describe('le son d’un texte annoté', () => {
+    const TEXTE = 't9000001';
+    const cleOuvre = cleDuSon('Der Topf?', 'de', true);
+    /** L'exemple en cours de langue, avec un dialogue de deux répliques et ces sons. */
+    const deLangue = (sons: readonly string[]): Cours => ({
+      ...exemple,
+      langue: 'fr',
+      langueApprise: 'de',
+      sons: new Set(sons),
+      modules: [
+        {
+          type: 'texte-annote',
+          id: 'm9000001',
+          fichier: 'x/textes.yaml',
+          titre: 'Textes',
+          reussite: 0.6,
+          textes: [
+            {
+              id: TEXTE,
+              titre: 'Der Topf',
+              texte: '— Der Topf? — Hier.',
+              statut: 'source',
+              segments: [{ texte: '— Der Topf? — Hier.' }],
+              questions: [],
+            },
+          ],
+        },
+      ],
+    });
+    const adresse = `/api/cours/${exemple.id}/sons/${TEXTE}/texte`;
+
+    /** Le dossier d'un cours qui porte ces sons, dit depuis celui du contenu. */
+    function dossierDe(sons: Record<string, string>): string {
+      const dossier = fs.mkdtempSync(path.join(os.tmpdir(), 'sons-de-texte-'));
+      onTestFinished(() => fs.rmSync(dossier, { recursive: true }));
+      fs.mkdirSync(path.join(dossier, 'sons'));
+      for (const [cle, son] of Object.entries(sons)) {
+        fs.writeFileSync(cheminDuSon(dossier, cle), son);
+      }
+      return path.relative(DOSSIER_EXEMPLE, dossier);
+    }
+
+    it('ses_repliques_sortent_en_un_seul_son_et_le_cours_le_dit', async () => {
+      const dossier = dossierDe({ [cleOuvre]: 'AB', [cleDuSon('Hier.')]: 'C' });
+      const cours = { ...deLangue([cleOuvre, cleDuSon('Hier.')]), dossier };
+      const app = creerAppDeTest([cours, ...CATALOGUE]);
+      const { id, jeton } = lecteur();
+      const reponse = await demanderPour(app, adresse, jeton, id);
+      expect([reponse.statusCode, reponse.headers['content-type']]).toEqual([200, 'audio/mpeg']);
+      expect(reponse.headers['cache-control']).toBe('no-store');
+      expect(reponse.rawPayload).toEqual(
+        Buffer.from(sonDuTexte([Buffer.from('AB'), Buffer.from('C')])),
+      );
+      const servi = (await demander(app, `/api/cours/${exemple.id}`, jeton)).json();
+      expect(servi.modules[0].textes[0]).toMatchObject({ id: TEXTE, aEcouter: true });
+    });
+
+    it('sans_droit_ou_incomplet_404_et_le_cours_ne_l_annonce_pas', async () => {
+      const app = creerAppDeTest([deLangue([cleOuvre]), ...CATALOGUE]);
+      const { id, jeton } = lecteur();
+      const incomplet = await demanderPour(app, adresse, jeton, id);
+      expect([incomplet.statusCode, incomplet.body]).toEqual([404, INTROUVABLE]);
+      const servi = (await demander(app, `/api/cours/${exemple.id}`, jeton)).json();
+      expect(servi.modules[0].textes[0]).not.toHaveProperty('aEcouter');
+
+      const complet = creerAppDeTest([deLangue([cleOuvre, cleDuSon('Hier.')]), ...CATALOGUE]);
+      const sansDroit = connecter(creerPersonne('Ohne Recht Test'));
+      const refuse = await demanderPour(complet, adresse, sansDroit, undefined);
+      expect([refuse.statusCode, refuse.body]).toEqual([404, INTROUVABLE]);
+    });
   });
 });

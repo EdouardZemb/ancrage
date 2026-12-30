@@ -21,6 +21,7 @@ function avecIndex(...unites: UniteDeCarte[]): { index: IndexDesReponses } {
   return { index: indexerReponses(unites) };
 }
 const FAUX = { juste: false, presque: false, frappe: false };
+const AUTRE = { ...FAUX, autre: true };
 const PRESQUE = { juste: false, presque: true, frappe: false };
 const JUSTE = { juste: true, presque: false, frappe: false };
 const FRAPPE = { juste: true, presque: false, frappe: true };
@@ -70,9 +71,20 @@ it('deux_termes_voisins_de_l_index_ne_se_confondent_pas', () => {
   const a = inverse('c1', 'définition six', 'Torvanel', ['Zelmira']);
   const b = inverse('c2', 'définition sept', 'Torvanex');
   const { index } = avecIndex(a, b);
-  expect(jugerLaCarte('Torvanex', a, index)).toEqual(PRESQUE);
-  expect(jugerLaCarte('Torvanel', b, index)).toEqual(PRESQUE);
+  expect(jugerLaCarte('Torvanex', a, index)).toEqual(AUTRE);
+  expect(jugerLaCarte('Torvanel', b, index)).toEqual(AUTRE);
   expect(jugerLaCarte('Torvanel', a, index)).toEqual(JUSTE);
+});
+
+it('la_réponse_d_une_autre_carte_se_dit_même_sans_ressemblance_et_pas_dans_une_phrase', () => {
+  const autre = inverse('c3', 'définition trente', 'Zelmira', ['Quobalt']);
+  const { index } = avecIndex(six, autre);
+  expect(jugerLaCarte('zelmira', six, index)).toEqual(AUTRE);
+  expect(jugerLaCarte('Quobalt', six, index)).toEqual(AUTRE);
+  // Une lettre de travers sur le terme de l'autre carte n'est pas ce terme.
+  expect(jugerLaCarte('Zelmiro', six, index)).toEqual(FAUX);
+  const phrase: UniteDeCarte = { ...six, langueApprise: 'de' };
+  expect(jugerLaCarte('Zelmira', phrase, index)).not.toHaveProperty('autre');
 });
 
 it('la_tolérance_joue_sur_une_réponse_admise_par_reponses', () => {
@@ -120,7 +132,7 @@ it('le_recto_ponctué_d_une_autre_carte_voisine_d_une_lettre_est_faux', () => {
   const autre = inverse('g1', 'définition onze', 'Ka.erlitum');
   const u = inverse('g2', 'définition douze', 'Ka.erlitom');
   const { index } = avecIndex(autre, u);
-  expect(jugerLaCarte('Ka.erlitum', u, index)).toEqual(PRESQUE);
+  expect(jugerLaCarte('Ka.erlitum', u, index)).toEqual(AUTRE);
 });
 
 it('une_saisie_exacte_n_est_jamais_une_frappe_même_avec_une_voisine_admise_hors_de_l_index', () => {
@@ -153,8 +165,8 @@ it('deux_termes_de_l_index_qui_ne_diffèrent_que_par_un_tréma_ne_se_confondent_
   const a = inverse('k1', 'définition dix-sept', 'Kübo');
   const b = inverse('k2', 'définition dix-huit', 'Kubo');
   const { index } = avecIndex(a, b);
-  expect(jugerLaCarte('Kubo', a, index)).toEqual(PRESQUE);
-  expect(jugerLaCarte('Kübo', b, index)).toEqual(PRESQUE);
+  expect(jugerLaCarte('Kubo', a, index)).toEqual(AUTRE);
+  expect(jugerLaCarte('Kübo', b, index)).toEqual(AUTRE);
   expect(jugerLaCarte('Kübo', a, index)).toEqual(JUSTE);
 });
 
@@ -188,8 +200,8 @@ it('un_digramme_ae_n_est_pas_un_tréma_oublié', () => {
   const avecAe = inverse('p1', 'définition vingt-quatre', 'Murae');
   const sansAe = inverse('p2', 'définition vingt-cinq', 'Mura');
   const { index } = avecIndex(avecAe, sansAe);
-  expect(jugerLaCarte('Mura', avecAe, index)).toEqual(PRESQUE);
-  expect(jugerLaCarte('Murae', sansAe, index)).toEqual(PRESQUE);
+  expect(jugerLaCarte('Mura', avecAe, index)).toEqual(AUTRE);
+  expect(jugerLaCarte('Murae', sansAe, index)).toEqual(AUTRE);
 });
 
 it('un_digramme_ue_ou_oe_du_recto_ferme_la_tolérance_du_tréma', () => {

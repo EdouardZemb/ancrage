@@ -2,7 +2,11 @@
 import { cleanup, fireEvent, screen } from '@testing-library/preact';
 import { useState } from 'preact/hooks';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { type UniteDeCarte, unitesDeCartes } from '../../../domaine/cartes/unites.js';
+import {
+  indexerReponses,
+  type UniteDeCarte,
+  unitesDeCartes,
+} from '../../../domaine/cartes/unites.js';
 import { coursServiDeTest } from '../../../domaine/cours/cours.fixture.js';
 import {
   barres,
@@ -294,6 +298,24 @@ describe('QuestionCarte', () => {
 
     expect(screen.getByText(t.cartes_presque)).toBeTruthy();
     expect(screen.getByText(AIDE)).toBeTruthy();
+  });
+
+  it('la_réponse_d_une_autre_carte_se_dit_et_compte_fausse', () => {
+    const autre = { ...AVEC_AIDE, id: 'autre:inverse', carte: 'autre', question: 'Ein Topf' };
+    const index = indexerReponses([AVEC_AIDE, { ...autre, reponse: 'Murmelkraft' }]);
+    const onReponse = vi.fn();
+    const contexte = contexteDeTest();
+    rendreDansLeCours(<Posee unite={AVEC_AIDE} saisie onReponse={onReponse} />, {
+      ...contexte,
+      cours: { ...contexte.cours, index },
+    });
+
+    saisir('Murmelkraft');
+
+    expect(screen.getByText(t.cartes_autre)).toBeTruthy();
+    expect(screen.queryByText(t.cartes_presque)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: t.cartes_suivante }));
+    expect(onReponse).toHaveBeenCalledWith(false, 'saisie');
   });
 
   it('une_saisie_juste_ne_montre_pas_l_aide', () => {

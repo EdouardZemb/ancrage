@@ -72,6 +72,8 @@ it('sur_un_iphone_la_ligne_dit_le_partage', () => {
 
   expect(screen.getByText(de.installer_partage)).toBeTruthy();
   expect(screen.queryByText(de.installer_menu)).toBeNull();
+  // Un autre navigateur d'un iPhone lit la même phrase : elle n'en nomme aucun.
+  expect(`${de.installer_partage} ${fr.installer_partage}`).not.toContain('Safari');
 });
 
 it('l_offre_du_navigateur_donne_un_bouton_meme_arrivee_apres_l_ecran', async () => {

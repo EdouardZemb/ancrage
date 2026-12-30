@@ -159,7 +159,7 @@ const fr = {
     'Pose l’application sur ton écran d’accueil : elle s’ouvre alors d’un seul geste.',
   installer_bouton: 'Installer',
   installer_partage:
-    'Dans Safari, ouvre « Partager » (parfois sous « … »), puis choisis « Sur l’écran d’accueil ».',
+    'Ouvre « Partager » dans ton navigateur (parfois sous « … »), puis choisis « Sur l’écran d’accueil ».',
   installer_menu:
     'Le menu de ton navigateur le propose peut-être : « Ajouter à l’écran d’accueil » ou « Installer ».',
   installer_fermer: 'Ne plus proposer',
@@ -355,7 +355,7 @@ const de: Record<CleTexte, string> = {
     'Lege die App auf deinen Startbildschirm: Dann öffnest du sie mit einem Tippen.',
   installer_bouton: 'Installieren',
   installer_partage:
-    'Öffne in Safari «Teilen» (manchmal unter «…») und wähle dort den Eintrag mit «Home-Bildschirm».',
+    'Öffne in deinem Browser «Teilen» (manchmal unter «…») und wähle dort den Eintrag mit «Home-Bildschirm».',
   installer_menu:
     'Vielleicht bietet es das Menü deines Browsers an: «Zum Startbildschirm hinzufügen» oder «Installieren».',
   installer_fermer: 'Nicht mehr anzeigen',

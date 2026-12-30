@@ -244,6 +244,8 @@ export interface EtatDeHeute {
    * ici (H3-D3) ; absent si rien.
    */
   ailleurs?: readonly string[];
+  /** Les réponses du jour d'un autre appareil quand la séance s'est composée (H3-D4) ; absent si aucune. */
+  dAilleurs?: number;
   /** Le cran où la séance a trouvé chaque notion qui a des questions (N3-D13). */
   crans?: Readonly<Record<string, Cran>>;
   /** Les questions d'un niveau haut manquées, telles qu'elles ont été posées (N3-D13). */
@@ -291,12 +293,14 @@ const AUCUNE_NOTION: readonly UniteDeCarte[] = [];
 /**
  * La séance recomposée le même jour garde en tête l'élément déjà à l'écran, et sa question telle quelle,
  * s'il y est toujours (H3-D4) : les réponses d'un autre appareil arrivent parfois sous une carte retournée
- * ou une réponse à moitié tapée.
+ * ou une réponse à moitié tapée. Une carte pas touchée laisse sinon la place, aux dues par exemple.
  */
 function avecLaMemeTete(neuve: EtatDeHeute, ancienne: EtatDeHeute): EtatDeHeute {
   const { file } = neuve.seance;
   const tete = ancienne.seance.file[0];
-  if (tete === undefined) return neuve;
+  const { question } = ancienne;
+  const retournee = question?.genre === 'carte' && question.etat !== ETAT_DE_CARTE_NEUF;
+  if (tete === undefined || (!retournee && neuve.dAilleurs === ancienne.dAilleurs)) return neuve;
   // Le même contenu, pas seulement le même identifiant : un cours neuf refait la question.
   const contenu = Object.values(tete);
   const gardee = file.find((posable) => Object.values(posable).every((v, n) => v === contenu[n]));
@@ -304,7 +308,7 @@ function avecLaMemeTete(neuve: EtatDeHeute, ancienne: EtatDeHeute): EtatDeHeute 
   return {
     ...neuve,
     seance: { ...neuve.seance, file: [gardee, ...file.filter((posable) => posable !== gardee)] },
-    question: ancienne.question,
+    question,
   };
 }
 
@@ -548,6 +552,7 @@ export function Heute() {
       repondue: null,
       ...(Object.keys(crans).length === 0 ? {} : { crans }),
       ...(faitesLaBas.length === 0 ? {} : { ailleurs: faitesLaBas }),
+      ...(dAilleurs === 0 ? {} : { dAilleurs }),
       neuves: cartesNeuves(seance.file, etats).map(({ id }) => id),
       ...(retenues.length === 0 ? {} : { revisions: retenues }),
     };

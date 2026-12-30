@@ -232,6 +232,32 @@ describe('heute', () => {
     }
   });
 
+  it('avant_la_premiere_reponse_une_carte_retournee_reste_quand_des_jours_passes_arrivent', () => {
+    const veille = DUES.slice(1).map((unite, n) => ({
+      ...reponseDeTest(40 + n, unite, true, '2026-10-11'),
+      appareil: LA_BAS,
+    }));
+    const { file, afficher, recevoir } = serie('heute');
+    afficher();
+    cliquer(t.cartes_retourner);
+    const [tete] = file();
+    recevoir(veille);
+    expect(file()[0]).toBe(tete);
+    expect(screen.getByRole('button', { name: t.cartes_su })).toBeTruthy();
+  });
+
+  it('une_carte_neuve_pas_touchee_laisse_la_place_a_une_due', () => {
+    // Le seul cas de la file : des cartes neuves, puis une faute d'ici, donnée dans un autre onglet.
+    const { file, afficher, recevoir } = serie('heute', []);
+    const { preferences } = contexteDeTest();
+    afficher([], { preferences });
+    const [tete] = file();
+    const manquee = COURS.unites.map(({ id }) => id).find((id) => !file().includes(id)) ?? '';
+    recevoir([ici(10, manquee, false)], { preferences });
+    expect(file()[0]).toBe(manquee);
+    expect(file()[0]).not.toBe(tete);
+  });
+
   it('avant_la_premiere_reponse_une_carte_faite_ailleurs_laisse_la_place', () => {
     const { file, afficher, recevoir } = serie('heute');
     afficher();

@@ -194,6 +194,17 @@ function installerCibles() {
   return { victime, passkey, groupe, autorisation, sessionVictime };
 }
 
+/** Un lien de connexion qui n'a pas servi, valable un jour. */
+function creerLienDeConnexion(empreinte: string, personne: string, creePar: string): void {
+  depot.creerLien({
+    empreinte,
+    type: 'connexion',
+    personne,
+    creePar,
+    expireLe: new Date(T0.getTime() + 24 * 60 * 60 * 1000).toISOString(),
+  });
+}
+
 describe("protection de l'administration", () => {
   it('admin_sans_session_401', async () => {
     const app = creerAppDeTest();
@@ -1228,6 +1239,24 @@ describe('sessions et liens des personnes', () => {
     expect(encore.statusCode).toBe(204);
   });
 
+  it('deconnecter_ses_appareils_annule_aussi_ses_liens_de_connexion', async () => {
+    const app = creerAppDeTest();
+    const chef = proprietaire();
+    const lernende = creerPersonne('Lernende Test');
+    const autre = creerPersonne('Andere Test');
+    creerLienDeConnexion('lien-a', lernende.id, lernende.id);
+    creerLienDeConnexion('lien-b', lernende.id, chef.personne.id);
+    creerLienDeConnexion('lien-autre', autre.id, autre.id);
+
+    const reponse = await appeler(app, 'DELETE', `/api/admin/personnes/${lernende.id}/sessions`, {
+      jeton: chef.jeton,
+    });
+
+    expect(reponse.statusCode).toBe(204);
+    expect(depot.lienDeConnexionActif(lernende.id)).toBeUndefined();
+    expect(depot.lienDeConnexionActif(autre.id)).toBeDefined();
+  });
+
   it('deconnecter_ses_propres_appareils_efface_le_cookie', async () => {
     const app = creerAppDeTest();
     const chef = proprietaire();
@@ -1435,6 +1464,28 @@ describe('DELETE /api/admin/personnes/:id/passkeys/:passkey', () => {
     expect((await appeler(app, 'GET', '/api/moi', { jeton: telephone.jeton })).statusCode).toBe(
       200,
     );
+  });
+
+  it('admin_supprime_une_passkey_et_le_lien_que_la_personne_s_etait_cree', async () => {
+    const app = creerAppDeTest();
+    const chef = proprietaire();
+    const lernende = creerPersonne('Lernende Test');
+    const autre = creerPersonne('Andere Test');
+    ajouterPasskeyDeTest(depot, lernende, 'cle-a');
+    ajouterPasskeyDeTest(depot, lernende, 'cle-b');
+    const retirer = (cle: string) =>
+      appeler(app, 'DELETE', urlPasskey(lernende.id, cle), { jeton: chef.jeton });
+    creerLienDeConnexion('lien-a', lernende.id, lernende.id);
+    creerLienDeConnexion('lien-autre', autre.id, autre.id);
+
+    expect((await retirer('cle-a')).statusCode).toBe(204);
+    expect(depot.lienDeConnexionActif(lernende.id)).toBeUndefined();
+    expect(depot.lienDeConnexionActif(autre.id)).toBeDefined();
+
+    // Le lien de secours que le propriétaire vient de lui donner reste, dans quelque ordre qu'il agisse.
+    creerLienDeConnexion('lien-secours', lernende.id, chef.personne.id);
+    expect((await retirer('cle-b')).statusCode).toBe(204);
+    expect(depot.lienDeConnexionActif(lernende.id)).toBeDefined();
   });
 
   it('admin_passkey_d_une_autre_personne', async () => {

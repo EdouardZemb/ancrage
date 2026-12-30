@@ -18,7 +18,14 @@ import {
 } from './base/sauvegarde.js';
 import { creerDepot, type Depot } from './comptes/depot.js';
 import { creerEmetteurDeLiens, type EmetteurDeLiens } from './comptes/liens.js';
-import { type EntreeRegistre, lireRegistre, rejouerRegistre } from './comptes/suppression.js';
+import {
+  type EntreeRegistre,
+  type LignePasskey,
+  lirePasskeys,
+  lireRegistre,
+  rejouerRegistre,
+  reprendreLesAcces,
+} from './comptes/suppression.js';
 import { lireConfig } from './config.js';
 import { chargerContenus, estUnDossier as dossierExiste } from './contenus/chargeur.js';
 import { formaterErreur } from './contenus/erreurs.js';
@@ -318,7 +325,8 @@ function nombreDeComptes(sqlite: Database.Database): number {
  *
  * La forme `--dossiers` est la commande REPORTER du modèle (`<REPORTER…> /actuel /donnees`). Elle
  * reprend ce que l'ancien `restaurer.sh` d'ancrage faisait autour du rejeu, et que le crochet
- * générique ne fait pas : elle refuse une base en service sans compte, et, après le rejeu, une cible
+ * générique ne fait pas : elle refuse une base en service sans compte, reprend les accès de celle-ci
+ * (`reprendreLesAcces` : sessions, liens et passkeys), et refuse, après le rejeu, une cible
  * qui garde un journal `-wal` (des pages qui ne suivraient pas le fichier mis en place) ; son rapport,
  * `{"entrees_registre":n,"comptes_effaces":m}`, ne sort qu'avec deux entiers. Les formes sur fichier
  * ne changent pas : ni ces contrôles, ni leur rapport `{"registre":n,"effaces":m}`.
@@ -335,19 +343,24 @@ function commandeRejouerSuppressions(
   }
   const lecture = new Database(args.source, { readonly: true, fileMustExist: true });
   let entrees: EntreeRegistre[];
-  let sansCompte = false;
+  let passkeys: LignePasskey[] | undefined;
   try {
     entrees = lireRegistre(lecture);
-    sansCompte = args.parDossiers && nombreDeComptes(lecture) === 0;
+    if (args.parDossiers) {
+      if (nombreDeComptes(lecture) === 0) {
+        throw new Error(SOURCE_SANS_COMPTE);
+      }
+      passkeys = lirePasskeys(lecture);
+    }
   } finally {
     lecture.close();
-  }
-  if (sansCompte) {
-    throw new Error(SOURCE_SANS_COMPTE);
   }
   let effaces = 0;
   surBaseMigreeA(args.cible, (base) => {
     effaces = rejouerRegistre(base, entrees);
+    if (passkeys !== undefined) {
+      reprendreLesAcces(base, passkeys);
+    }
   });
   if (!args.parDossiers) {
     ecrire(JSON.stringify({ registre: entrees.length, effaces }));

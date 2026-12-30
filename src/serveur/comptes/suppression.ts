@@ -20,7 +20,7 @@
  * reçoit l'avertissement d'un point de contrôle incomplet, qui n'en cite pas non plus.
  */
 import type Database from 'better-sqlite3';
-import { eq } from 'drizzle-orm';
+import { eq, isNull } from 'drizzle-orm';
 import { type Base, tableExiste } from '../base/base.js';
 import * as schema from '../base/schema.js';
 
@@ -167,4 +167,46 @@ export function rejouerRegistre(
     viderLeWal(base, avertir);
   }
   return effacees;
+}
+
+/** Une ligne de la table des passkeys, telle qu'une autre base la rend. */
+export type LignePasskey = typeof schema.passkey.$inferSelect;
+
+/** Toutes les passkeys d'une base, dans l'ordre de leur identifiant. */
+export function lirePasskeys(sqlite: Database.Database): LignePasskey[] {
+  return sqlite
+    .prepare(
+      'select id, personne, cle_publique, compteur, transports, appareil, cree_le, utilise_le from passkey order by id',
+    )
+    .all() as LignePasskey[];
+}
+
+/**
+ * Remet les accès d'une base restaurée dans l'état d'aujourd'hui, avant qu'elle ne serve : toutes les
+ * sessions sont fermées, tous les liens qui n'ont pas servi sont annulés, et chaque personne qui a
+ * une passkey dans la base en service (`enService`) reprend celles-là, et elles seules. Une personne
+ * que la base en service ne connaît pas, ou qui n'y a aucune passkey, garde celles de l'instantané :
+ * une base en service abîmée n'enferme personne dehors. Les droits et les groupes ne changent pas :
+ * les retrouver est souvent la raison de restaurer.
+ */
+export function reprendreLesAcces(base: Base, enService: readonly LignePasskey[]): void {
+  const reprendre = base.sqlite.transaction(() => {
+    base.db.delete(schema.session).run();
+    base.db.delete(schema.lien).where(isNull(schema.lien.utilise_le)).run();
+    const connues = new Set(
+      base.db
+        .select({ id: schema.personne.id })
+        .from(schema.personne)
+        .all()
+        .map(({ id }) => id),
+    );
+    const reprises = enService.filter(({ personne }) => connues.has(personne));
+    for (const personne of new Set(reprises.map((passkey) => passkey.personne))) {
+      base.db.delete(schema.passkey).where(eq(schema.passkey.personne, personne)).run();
+    }
+    for (const passkey of reprises) {
+      base.db.insert(schema.passkey).values(passkey).run();
+    }
+  });
+  reprendre.immediate();
 }

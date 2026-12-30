@@ -152,6 +152,13 @@ it('trou_tape_juste_par_une_variante', () => {
   expect(saisieJuste({ genre: 'trous', phrase, liste: LISTE }, 'Harn-Organ')).toBe(false);
 });
 
+it('trou_exact_compare_a_la_lettre_dans_l_examen', () => {
+  const phrase = { ...NIERE, reponses: ['k'] };
+  expect(saisieJuste({ genre: 'trous', phrase }, 'c')).toBe(true);
+  expect(saisieJuste({ genre: 'trous', phrase: { ...phrase, exacte: true } }, 'c')).toBe(false);
+  expect(saisieJuste({ genre: 'trous', phrase: { ...phrase, exacte: true } }, 'k')).toBe(true);
+});
+
 it('question_fermee_pondere_les_non_sues', () => {
   const etats = new Map([['fb000007', etat(4)]]);
   const poids = poidsObserves(

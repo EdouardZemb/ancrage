@@ -1330,7 +1330,7 @@ Une tâche a un `id`, un `genre` et une `consigne`, puis les champs propres à s
 | `classement` | `categories` (une liste de textes), et `elements` : `id`, `terme`, `categorie` |
 | `qcm` | `questions` : `id`, `question`, `reponse`, `distracteurs` (2 ou 3), `explication` et `explications_distracteurs` facultatifs |
 | `vrai-faux` | `affirmations` : `id`, `affirmation`, `vrai` (`true` ou `false`), `correction` facultative |
-| `trous` | `liste` facultative (la liste de mots), et `phrases` : `id`, `texte` avec ses `___`, `reponses` dans l'ordre des trous, `variantes` et `explication` facultatives |
+| `trous` | `liste` facultative (la liste de mots), et `phrases` : `id`, `texte` avec ses `___`, `reponses` dans l'ordre des trous, `variantes`, `ordre_libre`, `exacte` et `explication` facultatives |
 | `orthographe` | `mots` : `id`, `fautif`, `reponse` |
 | `ouverte` | `questions` : `id`, `question`, `reponse` (la réponse modèle) |
 
@@ -1376,6 +1376,29 @@ Règles des feuilles :
   les cherche. Le client les lit sans rigueur : une valeur illisible est ignorée. **Un cours monté ne
   reçoit cette clé qu'à partir de la version qui suit la première étiquette posée après le lot V1** :
   l'image précédente la refuserait (invariant 8). Le cours d'exemple, qui est dans l'image, l'écrit.
+- **Ordre libre** (V2) : `ordre_libre: true`, sur une phrase d'au moins deux trous, avec ou sans
+  `liste`, admet ses réponses dans tous les ordres, chacune une fois. Une variante suit sa réponse.
+
+  ```yaml
+  texte: "Für einen einfachen Brotteig brauchst du vor allem ___ und ___."
+  reponses:
+    - "Mehl"
+    - "Wasser"
+  ordre_libre: true
+  ```
+
+  Sont refusées : la clé sur une phrase à un trou, et deux trous qui admettent la même réponse,
+  variantes comprises. La clé vaut pour tous les trous de la phrase : quand un seul garde sa place,
+  elle ne convient pas.
+- **Graphie exacte** (V2) : `exacte: true`, sur une phrase qui se tape, juge ses trous comme un mot
+  d'`orthographe` : la casse, les accents, les tirets et la ponctuation comptent, et c ne se confond
+  ni avec k ni avec z. Une majuscule admise s'écrit dans `variantes` (« K » pour « k »), comparées de
+  même. La clé est refusée dans une tâche à `liste`, où le mot se choisit déjà à l'identique.
+
+  Ces deux clés ne s'écrivent qu'à `true` : sans elles, la phrase est jugée comme avant. Le client les
+  lit sans rigueur, et la liste à relire les dit. **Un cours monté ne les reçoit qu'à partir de la
+  version qui suit la première étiquette posée après le lot V2** : l'image précédente les refuserait
+  (invariant 8). Le cours d'exemple, qui est dans l'image, les écrit.
 - **Orthographe** : `fautif` diffère de `reponse`.
 - **Explications** (M10) : `explication` d'une paire d'appariement, d'une question `qcm` ou d'une
   phrase à trous dit pourquoi la bonne réponse est la bonne. Elle suit la règle de l'`aide` d'une
@@ -1418,11 +1441,11 @@ Comment l'application juge une réponse (F1-D4, F1-D5), dans l'onglet comme dans
   mais « Backofen » est faux. « ß » vaut
   « ss ». Une des `variantes` du trou est juste aussi. Enfin, la lettre c se confond
   avec k (avec z devant e, i, y, ä, ö). Ainsi « c » est jugé juste pour un trou dont la réponse
-  est « k » : une phrase qui porte sur ces lettres gagne à avoir une `liste`.
+  est « k » : une phrase qui porte sur ces lettres s'écrit avec `exacte` (V2), ou avec une `liste`.
 - **Trous avec liste, QCM, vrai/faux** : le choix doit être l'option, à l'identique.
 - **Phrase à plusieurs trous** : c'est un seul élément, juste si chacun de ses trous l'est. Les trous
   se jugent un par un, dans l'ordre : le premier trou contre la première des `reponses`, et ainsi de
-  suite. La Prüfung ne pose que les phrases à un trou.
+  suite, sauf à l'`ordre_libre` (V2), où chaque réponse vaut dans n'importe quel trou. La Prüfung ne pose que les phrases à un trou.
 - **La phrase d'avant** (V1) : dans la Prüfung, une phrase dont la première proposition porte un mot
   de renvoi (« Dort », « Sie », « Dieses »… ; « il », « cette »… en français ;
   `src/domaine/feuilles/contexte.ts`) s'affiche avec la phrase qui la précède dans sa tâche, et

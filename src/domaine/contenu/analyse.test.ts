@@ -2320,6 +2320,68 @@ modules: ["${CHAPITRE_2}"]`),
     expect(erreurs('[["unteres Ende"], []]')).toEqual([]);
   });
 
+  it('feuille_ordre_libre_resolu_et_controle', () => {
+    const PHRASE = 'parties[2].taches[0].phrases[0]';
+    const reponses = 'reponses: ["oberes Ende", "unteres Ende"]';
+    const cle = '\n            ordre_libre: true';
+    // Avec une liste de mots comme sans.
+    const aListe = modifier(exempleDeCours(), FEUILLE, reponses, `${reponses}${cle}`);
+    expect(analyserContenus(aListe).erreurs).toEqual([]);
+    const tache = moduleDe(modulesDe(aListe), FEUILLE, 'feuille').parties[2].taches[0];
+    if (tache.genre !== 'trous') throw new Error("la feuille d'essai a changé de forme");
+    expect(tache.phrases[0].ordreLibre).toBe(true);
+    expect(tache.phrases[0]).not.toHaveProperty('exacte');
+
+    const erreurs = (suite: string) => analyserContenus(exempleAvecVariantes(suite)).erreurs;
+    expect(erreurs(`[["Ende oben"], []]${cle}`)).toEqual([]);
+    // Une réponse admise à deux trous, à la forme comparée : la réponse de l'un, ou deux variantes.
+    for (const variantes of ['[["unteres-ende"], []]', '[["Rand"], ["rand"]]']) {
+      expect(erreurs(`${variantes}${cle}`)).toEqual([
+        erreur(FEUILLE, `${PHRASE}.ordre_libre`, /admettent la même réponse/),
+      ]);
+    }
+    // Une variante déjà refusée ne se redit pas ici.
+    expect(erreurs(`[["Oberes Ende"], []]${cle}`)).toEqual([
+      erreur(FEUILLE, `${PHRASE}.variantes[0][0]`, /Variante inutile/),
+    ]);
+    expect(
+      erreursApres(FEUILLE, reponses, `${reponses}\n            ordre_libre: false`),
+    ).toHaveLength(1);
+  });
+
+  it('feuille_ordre_libre_d_un_seul_trou_refuse', () => {
+    const cours = [...exempleDeCours()].find(([chemin]) => chemin === FEUILLE)?.[1] ?? '';
+    const texte = /texte: ".*___.*___.*"/.exec(cours)?.[0] ?? '';
+    const reponses = 'reponses: ["oberes Ende", "unteres Ende"]';
+    const unTrou = modifier(exempleDeCours(), FEUILLE, texte, 'texte: "Das ___ ist rund."');
+    const libre = 'reponses: ["oberes Ende"]\n            ordre_libre: true';
+    expect(analyserContenus(modifier(unTrou, FEUILLE, reponses, libre)).erreurs).toEqual([
+      erreur(FEUILLE, 'parties[2].taches[0].phrases[0].ordre_libre', /au moins deux trous/),
+    ]);
+  });
+
+  it('feuille_graphie_exacte_resolue_et_controlee', () => {
+    const PHRASE = 'parties[2].taches[0].phrases[0]';
+    const cle = '\n            exacte: true';
+    // À l'exact, une variante qui ne diffère que par la casse est utile, et distingue deux trous.
+    const admise = exempleAvecVariantes(`[["Oberes Ende"], []]${cle}`);
+    expect(analyserContenus(admise).erreurs).toEqual([]);
+    const tache = moduleDe(modulesDe(admise), FEUILLE, 'feuille').parties[2].taches[0];
+    if (tache.genre !== 'trous') throw new Error("la feuille d'essai a changé de forme");
+    expect(tache.phrases[0].exacte).toBe(true);
+    expect(tache.phrases[0]).not.toHaveProperty('ordreLibre');
+    const deux = `[["Unteres Ende"], []]${cle}\n            ordre_libre: true`;
+    expect(analyserContenus(exempleAvecVariantes(deux)).erreurs).toEqual([]);
+    expect(analyserContenus(exempleAvecVariantes(`[["oberes  Ende"], []]${cle}`)).erreurs).toEqual([
+      erreur(FEUILLE, `${PHRASE}.variantes[0][0]`, /Variante inutile/),
+    ]);
+
+    const reponses = 'reponses: ["oberes Ende", "unteres Ende"]';
+    expect(erreursApres(FEUILLE, reponses, `${reponses}${cle}`)).toEqual([
+      erreur(FEUILLE, `${PHRASE}.exacte`, /tâche à liste/),
+    ]);
+  });
+
   it('feuille_orthographe_identique_refusee', () => {
     const erreurs = erreursApres(
       FEUILLE,

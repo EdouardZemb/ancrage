@@ -41,17 +41,6 @@ feuille de route. On n'y ajoute que ce qui n'a pas encore d'issue.
   stockage, relecture, versionnage.
 - **Une explication pour le classement** : une explication par élément à classer, après « Prüfen » ;
   écartée du lot M10 (M10-C1).
-- **Des trous à l'ordre libre** dans les feuilles : une phrase à deux trous accepterait
-  les deux réponses dans l'un ou l'autre ordre (lot F1, F1-R12).
-- **Une comparaison exacte pour un trou sans liste** : une phrase qui porte sur l'orthographe d'une
-  lettre (c, k ou z) ne passerait plus par
-  `canonique`, qui confond c, k et z (lot F1, F1-R19).
-- **Plusieurs réponses admises pour un trou sans liste.** Un trou n'admet aujourd'hui qu'une
-  réponse, si bien qu'un synonyme juste est compté faux. C'est le cas, dans la feuille de la
-  Unit 3 :
-  - d'un synonyme allemand du terme attendu ;
-  - d'un adverbe de direction pour son équivalent savant ;
-  - de la forme latine d'un mot pour son Wortstamm grec.
 
 ## Technique
 

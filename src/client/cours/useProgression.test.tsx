@@ -47,7 +47,7 @@ import {
 import { synchroniserCours } from '../synchro.js';
 import { reponseDeTest } from './contexte-cours.fixture.js';
 import { ordonnanceurDuCours } from './ordonnanceur-du-cours.js';
-import { useProgression } from './useProgression.js';
+import { ATTENTE_DE_L_HISTORIQUE_MS, useProgression } from './useProgression.js';
 
 // La synchronisation est simulée ; la base de la page est celle du test.
 vi.mock('../synchro.js', async (original) => ({
@@ -796,6 +796,52 @@ describe('useProgression', () => {
     } finally {
       erreur.mockRestore();
     }
+  });
+
+  it('un_appareil_sans_historique_l_attend_jusqu_a_la_premiere_synchronisation', async () => {
+    let finir = () => {};
+    vi.mocked(synchroniserCours).mockImplementation(async (b, personne, idCours) => {
+      await new Promise<void>((resolve) => {
+        finir = resolve;
+      });
+      const recu = reponseDeTest(1, 'c1000001', true, '2026-10-10');
+      await recevoirEvenements(b, personne, idCours, [recu], 1);
+      return { etat: 'a_jour', enAttente: 0 };
+    });
+    render(<Sonde personne={ALICE} cours={cours} />);
+    await waitFor(() => expect(progression().historiqueAttendu).toBe(true));
+    expect(progression().charge).toBe(true);
+    await waitFor(() => expect(synchroniserCours).toHaveBeenCalledTimes(1));
+    finir();
+    await waitFor(() => expect(progression().historiqueAttendu).toBe(false));
+    // L'historique est là au moment où l'attente finit : pas de journée fausse entre les deux.
+    expect(progression().evenements).toHaveLength(1);
+    cleanup();
+
+    // Le même appareil, ensuite : plus rien à attendre, même le temps d'une synchronisation.
+    render(<Sonde personne={ALICE} cours={cours} />);
+    await waitFor(() => expect(progression().charge).toBe(true));
+    expect(progression().historiqueAttendu).toBe(false);
+    await waitFor(() => expect(synchroniserCours).toHaveBeenCalledTimes(2));
+    finir();
+    await waitFor(() => expect(progression().enCours).toBe(false));
+  });
+
+  it('sans_reseau_ou_s_il_tarde_l_historique_ne_se_fait_plus_attendre', async () => {
+    vi.mocked(synchroniserCours).mockResolvedValueOnce({ etat: 'hors_ligne', enAttente: 0 });
+    await afficher();
+    expect(progression().historiqueAttendu).toBe(false);
+    cleanup();
+
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    vi.mocked(synchroniserCours).mockReturnValue(new Promise(() => {}));
+    render(<Sonde personne={BERTHE} cours={cours} />);
+    // `vi.waitFor` fait lui-même avancer l'horloge, d'un peu : la marge d'une seconde.
+    await vi.waitFor(() => expect(progression().historiqueAttendu).toBe(true));
+    act(() => void vi.advanceTimersByTime(ATTENTE_DE_L_HISTORIQUE_MS - 1_000));
+    expect(progression().historiqueAttendu).toBe(true);
+    act(() => void vi.advanceTimersByTime(1_000));
+    expect(progression().historiqueAttendu).toBe(false);
   });
 
   it('un_autre_journal_du_meme_nombre_se_relit', async () => {

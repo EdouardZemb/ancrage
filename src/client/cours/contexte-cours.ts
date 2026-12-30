@@ -43,6 +43,10 @@ export interface ContexteCours {
   etats: ReadonlyMap<string, EtatUnite>;
   /** Le jour local de l'appareil, `AAAA-MM-JJ`. */
   aujourdhui: string;
+  /** L'identifiant de cet appareil : ce qui se répond sur un autre s'en distingue (H3-D2). */
+  appareil: string;
+  /** L'appareil n'a jamais reçu l'historique de la personne, et l'attend (H3-D7). */
+  historiqueAttendu: boolean;
   /** Les fautes de chaque unité du journal, sans seuil (M6). */
   fautes: ReadonlyMap<string, EtatDeRebelle>;
   /** Les éléments rebelles du cours, au seuil du cours (T2-D2). */

@@ -367,6 +367,15 @@ describe('Accueil', () => {
     await waitFor(() => expect(listerCours).toHaveBeenCalledTimes(2));
   });
 
+  it('retour_au_premier_plan_le_meme_jour_relit_la_liste', async () => {
+    afficher();
+    await attendre([`Kurs ${UN}Noch nicht begonnen`, `Kurs ${DEUX}Noch nicht begonnen`]);
+    const maintenant = Date.now();
+    vi.spyOn(Date, 'now').mockReturnValue(maintenant + 60_000);
+    act(() => void document.dispatchEvent(new Event('visibilitychange')));
+    await waitFor(() => expect(listerCours).toHaveBeenCalledTimes(2));
+  });
+
   it('sans_stockage_la_liste_mene_aux_cours', async () => {
     page.base = undefined;
     afficher();

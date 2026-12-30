@@ -34,6 +34,7 @@ import type { SeanceCartes } from '../../domaine/seances/cartes.js';
 import type { Passage } from '../../domaine/seances/examen-garde.js';
 import { departDuPlanning } from '../../domaine/seances/planning.js';
 import { ErreurApi, type LectureDuCours, lireCours, lireSon, listerCours } from '../api.js';
+import { identifiantAppareil } from '../appareil.js';
 import { LienInterne, MessageErreur, Rattrapage } from '../composants.js';
 import { useApp } from '../contexte.js';
 import { EncartNouveautesTenu, useEncartNouveautes } from '../EncartNouveautes.js';
@@ -475,6 +476,8 @@ function CoursOuvert(props: {
       evenements,
       etats,
       aujourdhui,
+      appareil: identifiantAppareil(),
+      historiqueAttendu: progression.historiqueAttendu,
       fautes,
       rebelles,
       ecartes,
@@ -512,6 +515,7 @@ function CoursOuvert(props: {
       evenements,
       etats,
       aujourdhui,
+      progression.historiqueAttendu,
       fautes,
       rebelles,
       ecartes,

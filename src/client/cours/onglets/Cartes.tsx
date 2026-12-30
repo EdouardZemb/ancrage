@@ -9,15 +9,21 @@
  *
  * La séance se construit une fois, au premier affichage et à chaque changement de chapitre ou de
  * sens, puis vit dans l'écran du cours (`useEtatDOnglet`) : les réponses qui arrivent au journal ne
- * la changent pas, et un détour par un autre onglet la retrouve telle quelle.
+ * la changent pas, et un détour par un autre onglet la retrouve telle quelle. Une seule exception : ce
+ * que la personne vient de faire sur un autre appareil en sort, sauf la carte à l'écran (H3-D3).
  *
  * La descente (lot N2) : une carte manquée qui en emploie d'autres propose ses notions avant la carte
  * suivante, comme dans « Heute ». Une notion sue sort de la file ; la carte manquée, elle, y attend
  * toujours : la série ne finit jamais en descendant.
  */
-import { useLayoutEffect, useRef } from 'preact/hooks';
+import { useLayoutEffect, useMemo, useRef } from 'preact/hooks';
 import type { UniteDeCarte } from '../../../domaine/cartes/unites.js';
 import type { ModeDeReponse } from '../../../domaine/journal/evenement.js';
+import {
+  faitesAilleurs,
+  fileSansLesFaites,
+  reponsesDAilleurs,
+} from '../../../domaine/seances/ailleurs.js';
 import {
   apresReponse,
   construireSeance,
@@ -51,6 +57,8 @@ interface Serie {
   seance: SeanceCartes;
   carte: EtatDeCarte;
   descente: SuiviDeDescente;
+  /** Ce qui était déjà fait sur un autre appareil au début de la série (H3-D3). */
+  ailleurs: readonly string[];
   /** La dernière réponse, qui peut encore s'annuler (U4-D7) ; absente dès qu'un geste la fait tomber. */
   annulable?: OffreDAnnuler<Serie>;
 }
@@ -69,7 +77,9 @@ export function Cartes(props: {
     cours,
     t,
     etats,
+    evenements,
     aujourdhui,
+    appareil,
     enregistrer,
     finDeSeance,
     preferences,
@@ -85,6 +95,12 @@ export function Cartes(props: {
   const cle = `${chapitre}|${sens}`;
   const nouvelles = cours.cours.leitner.nouvellesParSeance;
 
+  // Ce que la personne fait aujourd'hui sur un autre appareil (H3).
+  const faitesLaBas = useMemo(
+    () => faitesAilleurs(reponsesDAilleurs(evenements, aujourdhui, appareil), etats, aujourdhui),
+    [evenements, etats, aujourdhui, appareil],
+  );
+
   const demarrer = (depart: SeanceCartes | undefined): Serie => ({
     cle,
     imposee: seanceImposee,
@@ -93,6 +109,7 @@ export function Cartes(props: {
       construireSeance(unitesDuChoix(cours, chapitre, sens), etats, aujourdhui, nouvelles, hasard),
     carte: ETAT_DE_CARTE_NEUF,
     descente: SANS_DESCENTE,
+    ailleurs: faitesLaBas,
   });
   const [courante, setCourante] = useEtatDOnglet<Serie>(
     'cartes',
@@ -107,6 +124,9 @@ export function Cartes(props: {
   const aMonter = useRef(true);
   if (aMonter.current) serie = sansOffre(serie);
   aMonter.current = false;
+  // Faites sur un autre appareil depuis le début, les cartes suivantes sortent de la file.
+  const file = fileSansLesFaites(serie.seance.file, faitesLaBas, serie.ailleurs);
+  if (file !== serie.seance.file) serie = { ...serie, seance: { ...serie.seance, file } };
   if (serie !== courante) setCourante(serie);
 
   const { seance, descente } = serie;
@@ -156,6 +176,7 @@ export function Cartes(props: {
       seance: seanceDeNouvelles(unitesDuChoix(cours, chapitre, sens), etats, nouvelles, hasard),
       carte: ETAT_DE_CARTE_NEUF,
       descente: SANS_DESCENTE,
+      ailleurs: faitesLaBas,
     });
   };
   const versLeQuiz = () => {

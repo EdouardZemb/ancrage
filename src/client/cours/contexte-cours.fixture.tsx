@@ -80,6 +80,8 @@ export function contexteDeTest(
     evenements,
     etats: tenu.etats,
     aujourdhui,
+    appareil: APPAREIL_DE_TEST,
+    historiqueAttendu: false,
     ...rebellesDuCours(cours, posablesDuCours(cours), tenu.fautes, tenu.journal, aujourdhui),
     enregistrer: vi.fn(async () => true),
     annuler: vi.fn(async () => true),

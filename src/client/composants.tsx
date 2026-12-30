@@ -3,8 +3,10 @@
  * un bouton d'action à confirmer, un geste grave et son panneau, l'affichage d'un lien à usage
  * unique avec son bouton de partage, et le filet qui retient une erreur d'affichage.
  */
+
 import { Component, type ComponentChildren } from 'preact';
 import { useEffect, useId, useRef, useState } from 'preact/hooks';
+import { CodeQr } from './CodeQr.js';
 import { useApp } from './contexte.js';
 import { naviguer } from './routeur.js';
 import type { CleTexte, Langue } from './textes.js';
@@ -305,6 +307,8 @@ export function LienAPartager(props: {
   consigne?: string;
   /** La consigne dit que le geste a réussi : elle s'annonce et reçoit le focus (AD2-D6). */
   annoncer?: boolean;
+  /** Montre aussi le lien en code QR, sous cette phrase : pour l'ouvrir sur un autre appareil. */
+  codeQr?: string;
 }) {
   const consigne = useRef<HTMLParagraphElement>(null);
   const [message, setMessage] = useState<string | undefined>();
@@ -352,6 +356,12 @@ export function LienAPartager(props: {
       <code class="lien-genere" data-testid="lien-genere">
         {props.lien}
       </code>
+      {props.codeQr !== undefined && (
+        <>
+          <p>{props.codeQr}</p>
+          <CodeQr texte={props.lien} nom={props.codeQr} />
+        </>
+      )}
       <p class="detail">{props.t.lien_secret}</p>
       <button type="button" class="principal" data-testid="partager" onClick={partager}>
         {peutPartager ? props.t.partager : props.t.copier}

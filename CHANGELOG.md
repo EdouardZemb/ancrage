@@ -10,6 +10,16 @@ Les entrées d'avant le lot S3 racontent des lots passés dans le dépôt d'orig
 données : leurs renvois `ancrage-donnees#NNN` désignent ses issues, qui y restent, et leurs chemins
 `instance/…` sont ceux d'alors.
 
+## Lot V2 — 2026-12-30
+
+Le lot V2 juge les trous d'une fiche sans refuser ni accepter à tort (ancrage#433). Ses décisions sont dans
+`docs/conception/lot-v2.md` :
+- la clé `ordre_libre` admet les réponses d'une phrase dans tous les ordres, chacune une fois (V2-D1) ;
+- la clé `exacte` compare un trou tapé à la lettre près, comme un mot d'orthographe (V2-D2) ;
+- l'instantané de référence et la liste à relire disent les deux clés (V2-D3).
+
+Aucun cours en service ne porte encore ces clés : rien ne change à l'écran, et l'encart des nouveautés n'en dit rien.
+
 ## Lot H1 — 2026-12-30
 
 Le lot H1 ouvre le cours sans attendre le réseau (ancrage#412). Ses décisions sont dans

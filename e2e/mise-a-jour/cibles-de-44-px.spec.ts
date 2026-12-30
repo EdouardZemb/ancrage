@@ -193,7 +193,9 @@ for (const { ecran, tactile } of CAS) {
         ];
         for (const { quoi, lien, vers } of liens) {
           for (const cote of ['dessus', 'dessous'] as const) {
-            // Le retour aux cours arrive après le cours, et pousse l'en-tête : il est attendu.
+            // Le retour aux cours et le cours arrivent dans l'un ou l'autre ordre : sans le cours, le
+            // retour a sa boîte de 48 px ; sans le retour, l'en-tête n'est pas encore à sa place.
+            await expect(cours.locator('header.top')).toBeVisible();
             await expect(page.locator('.retour-cours')).toBeVisible();
             await page.evaluate(() => window.scrollTo(0, 0));
             const points = await surfaceDuLien(lien, quoi);

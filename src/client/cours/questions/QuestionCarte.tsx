@@ -153,10 +153,8 @@ function CartePosee(props: PropsDeQuestionCarte & { mecanisme: GesteDuMecanisme 
     const forme = (texte: string) => formeComparee(texte, unite.langueApprise);
     // La saisie se montre quand elle diffère du terme : barrée si elle est fausse ou porte une faute
     // de frappe, telle quelle si elle est une autre réponse admise.
-    const barree =
-      verdict !== null &&
-      verdict.donnee.trim() !== '' &&
-      (!verdict.juste || verdict.frappe === true);
+    const tapee = verdict !== null && verdict.donnee.trim() !== '';
+    const barree = tapee && (!verdict.juste || verdict.frappe === true);
     const autrement =
       verdict?.juste === true &&
       !verdict.frappe &&
@@ -200,7 +198,8 @@ function CartePosee(props: PropsDeQuestionCarte & { mecanisme: GesteDuMecanisme 
                       </small>
                     )}
                   </div>
-                  {!etat.verdict.juste && (
+                  {/* Rien de tapé : il n'y a pas de réponse à déclarer juste. */}
+                  {!etat.verdict.juste && tapee && (
                     <button
                       type="button"
                       class="linkbtn"

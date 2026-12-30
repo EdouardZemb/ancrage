@@ -5,6 +5,7 @@
  */
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { type DescriptionDuModele, lireLaVoix } from '../../api.js';
+import { sessionVerifiee } from '../../session-verifiee.js';
 import {
   appareilCapable,
   descriptionGardee,
@@ -27,7 +28,9 @@ type Etat =
 async function regarder(): Promise<Etat> {
   if (!appareilCapable()) return { etape: 'rien' };
   const garde = await descriptionGardee();
-  const propose = await lireLaVoix().catch(() => garde);
+  const propose = await sessionVerifiee()
+    .then(() => lireLaVoix())
+    .catch(() => garde);
   if (garde !== undefined && garde.empreinte === propose?.empreinte) {
     return { etape: 'garde', modele: garde };
   }

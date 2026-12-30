@@ -21,7 +21,7 @@ avec leurs numéros, parce que le code et les tests y renvoient :
 - les arbitrages faits pendant l'exécution (« 2d-R<n> »).
 
 Il dit ce qui a été décidé, et pourquoi. **Le comportement, lui, est fixé par le code et les
-tests.** La spécification est le commentaire « Cadrage du 02/11/2026 » de ancrage-donnees#85.
+tests.** La spécification est le commentaire « Cadrage du 02/11/2026 » d'ancrage-donnees#85.
 
 ## Les décisions du plan (02/11/2026)
 
@@ -73,7 +73,7 @@ Edouard a pris les défauts des neuf questions du cadrage, puis a validé le pla
    - un effacement incomplet garde `appareil=non_efface` (1e-R14) ;
    - une seule fonction écrit les trois adresses : `adresseApresSuppression`, dans `Connexion.tsx`,
      à côté de celle qui les lit.
-7. **2d-D7, la notice** : les cinq passages de ancrage-donnees#168, en français et en allemand. `NOTICE_VERSION`
+7. **2d-D7, la notice** : les cinq passages d'ancrage-donnees#168, en français et en allemand. `NOTICE_VERSION`
    prend la date de fusion de la PR qui la change. 2d-R6 a repris une phrase allemande le même jour.
 8. **2d-D8, la version** : `v0.9.0`, avec l'accord d'Edouard. Elle emporte aussi ancrage-donnees#163 et ancrage-donnees#164.
    Un message court pour l'apprenante, en français, attend dans la boîte de réception d'Edouard.
@@ -130,7 +130,7 @@ lignes ajoutées (`docs/conception/lot-2c.md`, « Le relevé de la mutation ») 
     aussi que la notice le dise, et elle le dit.
   - La donnée ne change pas : un identifiant opaque et une date, 100 jours.
   - Un ADR ne se réécrit pas. Celui-ci reste juste, et ce document le complète.
-- **2d-R8, l'en-tête du squash de ancrage-donnees#167** : le titre de la PR, suivi du numéro de la PR entre parenthèses que GitHub
+- **2d-R8, l'en-tête du squash d'ancrage-donnees#167** : le titre de la PR, suivi du numéro de la PR entre parenthèses que GitHub
   ajoute (sept caractères, espace compris), faisait 104 caractères.
   - La CI de `main` a échoué sur ce commit, et son image n'a pas été construite. Celle du commit
     suivant a tout déployé au staging.

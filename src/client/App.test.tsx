@@ -18,6 +18,7 @@ import type { Evenement } from '../domaine/journal/evenement.js';
 import { GABARIT_DE_NOTICE } from '../domaine/notice-gabarit.js';
 import { App } from './App.js';
 import type { CoursResume, Moi, PasskeyEnregistree, ReponseAppareils } from './api.js';
+import { enAttente } from './attente.fixture.js';
 import { formaterDate } from './composants.js';
 import { reponseDeTest } from './cours/contexte-cours.fixture.js';
 import { ecrirePreferences, preferencesParDefaut } from './cours/preferences.js';
@@ -47,6 +48,7 @@ import {
 } from './stockage/cours-local.js';
 import { ALICE, BERTHE } from './stockage/evenements.fixture.js';
 import { ajouterEvenement, evenementsDuCours, fileDuCours } from './stockage/journal-local.js';
+import { ajouterSignalement } from './stockage/signalements-locaux.js';
 import { synchroniserCours } from './synchro.js';
 import { textes } from './textes.js';
 
@@ -336,10 +338,10 @@ function repondre(url: string, init: RequestInit | undefined): Response {
 }
 
 /** Tout ce qu'Alice a laissé sur l'appareil, dont une réponse pas encore partie. */
-async function appareilDAlice(): Promise<BaseLocale> {
+async function appareilDAlice(liste: CoursResume[] = [RESUME]): Promise<BaseLocale> {
   const base = page.base as BaseLocale;
   await memoriserMoi(base, ALICE_DE);
-  await enregistrerListe(base, ALICE, [RESUME]);
+  await enregistrerListe(base, ALICE, liste);
   await enregistrerCours(base, ALICE, servi);
   await ajouterEvenement(base, ALICE, reponseDeTest(1, 'c1000001', true, '2026-10-16'));
   ecrirePreferences(ALICE, ID, preferencesParDefaut(preparerCours(servi)));
@@ -1848,7 +1850,9 @@ describe('autre personne (R36)', () => {
     expect(await screen.findByTestId('bandeau-session')).toBeTruthy();
     // Le cours relit son contenu : refusé de même.
     act(() => naviguer(`/cours/${ID}`));
-    await waitFor(() => expect(serveur.refus).toEqual(['/api/cours', `/api/cours/${ID}`]));
+    await waitFor(() =>
+      expect(new Set(serveur.refus)).toEqual(new Set(['/api/cours', `/api/cours/${ID}`])),
+    );
     expect(await screen.findByText(de.erreur_autre_personne)).toBeTruthy();
 
     // Rien de ce que la session de Berthe aurait rendu n'est rangé, ni chez Alice ni chez elle.
@@ -1971,7 +1975,7 @@ describe('nouveautés après une mise à jour (lot A1)', () => {
     screen.queryByRole('region', { name: textes[langue].nouveautes_titre });
 
   it('un_compte_ancien_les_voit_une_fois_dans_la_langue_du_cours', async () => {
-    await appareilDAlice();
+    await memoriserMoi(await appareilDAlice(), ANCIENNE);
     serveur.session = ANCIENNE;
 
     render(<App />);
@@ -2009,9 +2013,9 @@ describe('nouveautés après une mise à jour (lot A1)', () => {
   });
 
   it('avec_plusieurs_cours_la_liste_les_porte_dans_la_langue_de_la_personne', async () => {
-    await appareilDAlice();
-    serveur.session = ANCIENNE;
     serveur.cours = [RESUME, { id: 'cs000002', titre: 'Zweiter Kurs', langue: 'de' }];
+    await memoriserMoi(await appareilDAlice(serveur.cours), ANCIENNE);
+    serveur.session = ANCIENNE;
 
     render(<App />);
 
@@ -2038,13 +2042,186 @@ describe('nouveautés après une mise à jour (lot A1)', () => {
   });
 });
 
+describe('ouvrir sans attendre le serveur (lot H1)', () => {
+  /**
+   * Un réseau qui accepte sans répondre : le premier `/api/moi` attend que le test le règle, et tout ce qui part
+   * au serveur est noté, sauf la santé et la notice, qui ne nomment personne.
+   */
+  function serveurMuet() {
+    const { promesse, regler } = enAttente<'repond' | 'se tait'>();
+    const reel = fetch;
+    const partis: string[] = [];
+    vi.stubGlobal('fetch', async (entree: string | URL | Request, init?: RequestInit) => {
+      const chemin = String(entree);
+      if (chemin === '/api/sante' || chemin === '/api/notice') return reel(entree, init);
+      partis.push(chemin.split('?')[0] ?? '');
+      const premiere = chemin === '/api/moi' && !partis.slice(0, -1).includes('/api/moi');
+      if (premiere && (await promesse) === 'se tait') {
+        throw new TypeError('The operation was aborted');
+      }
+      return reel(entree, init);
+    });
+    return { partis, regler };
+  }
+  const laisserPasser = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, 100)));
+
+  it('la_personne_connue_a_son_cours_avant_la_reponse_du_serveur', async () => {
+    const base = await appareilDAlice();
+    serveur.session = ALICE_DE;
+    const { partis, regler } = serveurMuet();
+
+    render(<App />);
+
+    expect(await screen.findByRole('heading', { name: servi.titre })).toBeTruthy();
+    expect(location.pathname).toBe(`/cours/${ID}/heute`);
+    expect(await screen.findByRole('tablist')).toBeTruthy();
+    await laisserPasser();
+    // La session n'est pas vérifiée : rien d'autre n'est parti, et la réponse est toujours en file.
+    expect(partis).toEqual(['/api/moi']);
+    expect(await fileDuCours(base, ALICE, ID)).toHaveLength(1);
+    expect(bandeau()).toBeNull();
+
+    // Le serveur répond : la suite part, sous la session d'Alice.
+    regler('repond');
+    await waitFor(() => expect(serveur.recus.get(ALICE)).toHaveLength(1));
+    expect(serveur.envois.every(({ personne }) => personne === ALICE)).toBe(true);
+    expect(bandeau()).toBeNull();
+  });
+
+  it('le_serveur_qui_se_tait_vaut_une_absence_de_reseau_et_son_retour_envoie_seul', async () => {
+    const base = await appareilDAlice();
+    const minuteries = vi.spyOn(globalThis, 'setInterval');
+    const { regler } = serveurMuet();
+    render(<App />);
+    expect(await screen.findByRole('tablist')).toBeTruthy();
+
+    serveur.enLigne = false;
+    regler('se tait');
+    await waitFor(() => expect(bandeau()?.textContent).toBe(de.session_hors_ligne));
+    await waitFor(() =>
+      expect(screen.getByTestId('etat-synchro').textContent).toBe(tc.synchro_une_en_attente),
+    );
+    expect(screen.getByRole('tablist')).toBeTruthy();
+
+    // Le réseau revient sans que le navigateur le dise : la session relue suffit (H1-D8).
+    serveur.enLigne = true;
+    serveur.session = ALICE_DE;
+    await waitFor(() => expect(minuteries.mock.calls.some(([, ms]) => ms === 30_000)).toBe(true));
+    const [battre] = minuteries.mock.calls.findLast(([, ms]) => ms === 30_000) ?? [];
+    act(() => (battre as () => void)());
+    await waitFor(() => expect(serveur.recus.get(ALICE)).toHaveLength(1));
+    await waitFor(async () => expect(await fileDuCours(base, ALICE, ID)).toEqual([]));
+    await waitFor(() => expect(bandeau()).toBeNull());
+  });
+
+  it('la_session_d_une_autre_personne_remplace_l_ecran_sans_rien_envoyer_pour_la_premiere', async () => {
+    const base = await appareilDAlice();
+    serveur.session = BERTHE_FR;
+    const { regler } = serveurMuet();
+    render(<App />);
+    expect(await screen.findByRole('tablist')).toBeTruthy();
+
+    regler('repond');
+
+    await waitFor(async () => expect((await moiLocal(base))?.id).toBe(BERTHE));
+    await laisserPasser();
+    // Aucune requête au nom d'Alice, donc aucun refus ; sa réponse reste chez elle.
+    expect(serveur.refus).toEqual([]);
+    expect(serveur.envois.filter(({ personne }) => personne === ALICE)).toEqual([]);
+    expect(await fileDuCours(base, ALICE, ID)).toHaveLength(1);
+    expect(serveur.recus.get(BERTHE)).toBeUndefined();
+    expect(screen.queryByTestId('bandeau-session')).toBeNull();
+  });
+
+  it('la_session_expiree_se_dit_des_la_reponse_sans_rien_envoyer', async () => {
+    const base = await appareilDAlice();
+    const { regler } = serveurMuet();
+    render(<App />);
+    expect(await screen.findByRole('tablist')).toBeTruthy();
+    expect(bandeau()).toBeNull();
+
+    regler('repond');
+
+    expect(
+      await screen.findByRole('link', { name: 'Sitzung abgelaufen – bitte neu anmelden' }),
+    ).toBeTruthy();
+    expect(serveur.envois.filter(({ statut }) => statut === 200)).toEqual([]);
+    expect(await fileDuCours(base, ALICE, ID)).toHaveLength(1);
+  });
+
+  it('la_liste_des_cours_et_un_signalement_garde_attendent_aussi_la_session', async () => {
+    const base = await appareilDAlice([
+      RESUME,
+      { ...RESUME, id: 'cs000002', titre: 'Zweiter Kurs' },
+    ]);
+    await ajouterSignalement(base, ALICE, ID, {
+      id: '3f2b8c1e-5d47-4a0b-9c3e-1a2b3c4d5e6f',
+      element: 'c1000001',
+      motif: 'faute_de_frappe',
+    });
+    serveur.session = ALICE_DE;
+    const { partis, regler } = serveurMuet();
+    render(<App />);
+    fireEvent.click(await screen.findByRole('link', { name: new RegExp(`^${servi.titre}`) }));
+    expect(await screen.findByRole('tablist')).toBeTruthy();
+    await laisserPasser();
+    expect(partis).toEqual(['/api/moi']);
+    act(() => naviguer('/'));
+    expect(await screen.findByRole('link', { name: /^Zweiter Kurs/ })).toBeTruthy();
+    await laisserPasser();
+    expect(partis).toEqual(['/api/moi']);
+
+    act(() => naviguer(`/cours/${ID}`));
+    expect(await screen.findByRole('tablist')).toBeTruthy();
+    regler('repond');
+    await waitFor(() => expect(partis).toContain(`/api/cours/${ID}/signalements`));
+  });
+
+  it('un_ecran_qui_vit_du_serveur_attend_la_session_a_son_adresse', async () => {
+    await appareilDAlice();
+    serveur.session = ALICE_DE;
+    history.replaceState(null, '', '/compte');
+    const { partis, regler } = serveurMuet();
+    render(<App />);
+    await laisserPasser();
+    expect(screen.getByText(de.chargement)).toBeTruthy();
+    expect(location.pathname).toBe('/compte');
+    expect(partis).toEqual(['/api/moi']);
+
+    regler('repond');
+    expect(await screen.findByRole('heading', { name: 'Hallo Lernende Test' })).toBeTruthy();
+  });
+
+  it('un_appareil_qui_ne_connait_personne_attend_le_serveur', async () => {
+    const { regler } = serveurMuet();
+    render(<App />);
+    await laisserPasser();
+    expect(screen.getByText(de.chargement)).toBeTruthy();
+    regler('repond');
+    expect(await screen.findByRole('heading', { name: de.connexion_titre })).toBeTruthy();
+  });
+
+  it('un_cours_ouvert_depuis_se_range_et_le_retour_a_la_liste_apparait', async () => {
+    const base = await appareilDAlice();
+    serveur.session = ALICE_DE;
+    serveur.cours = [RESUME, { id: 'cs000002', titre: 'Zweiter Kurs', langue: 'de' }];
+
+    render(<App />);
+
+    // Un seul cours sur l'appareil : son écran, qui relit la liste du serveur (H1-D4).
+    expect(await screen.findByRole('link', { name: '← Meine Kurse' })).toBeTruthy();
+    expect(location.pathname).toBe(`/cours/${ID}/heute`);
+    await waitFor(async () => expect(await listeLocale(base, ALICE)).toEqual(serveur.cours));
+  });
+});
+
 describe('plusieurs cours (P1-D1)', () => {
   const SECOND: CoursResume = { id: 'cs000002', titre: 'Zweiter Kurs', langue: 'de' };
 
   it('plusieurs_cours_l_accueil_les_liste_et_y_ramene', async () => {
-    await appareilDAlice();
-    serveur.session = ALICE_DE;
     serveur.cours = [RESUME, SECOND];
+    await appareilDAlice(serveur.cours);
+    serveur.session = ALICE_DE;
 
     render(<App />);
 
@@ -2095,9 +2272,10 @@ describe('une adresse fausse (U5-D9)', () => {
   const ligne = () => screen.queryByTestId('adresse-fausse');
   /** Alice, avec deux cours, a ouvert une adresse fausse : l'accueil est là, ses écoutes posées. */
   async function accueilSousUneAdresseFausse(): Promise<void> {
-    await appareilDAlice();
-    serveur.session = ALICE_DE;
     serveur.cours = [RESUME, SECOND];
+    await appareilDAlice(serveur.cours);
+    serveur.session = ALICE_DE;
+
     history.replaceState(null, '', '/nimporte');
     render(<App />);
     await screen.findByRole('link', { name: /^Zweiter Kurs/ });
@@ -2111,9 +2289,10 @@ describe('une adresse fausse (U5-D9)', () => {
   });
 
   it('chemin_inconnu_l_accueil_le_dit_remplace_l_adresse_et_l_oublie_au_premier_pas', async () => {
-    await appareilDAlice();
-    serveur.session = ALICE_DE;
     serveur.cours = [RESUME, SECOND];
+    await appareilDAlice(serveur.cours);
+    serveur.session = ALICE_DE;
+
     history.replaceState(null, '', '/nimporte/quoi');
     const entrees = history.length;
 
@@ -2217,9 +2396,10 @@ describe('une adresse fausse (U5-D9)', () => {
   });
 
   it('un_stockage_qui_leve_n_empeche_ni_l_ecran_ni_la_ligne', async () => {
-    await appareilDAlice();
-    serveur.session = ALICE_DE;
     serveur.cours = [RESUME, SECOND];
+    await appareilDAlice(serveur.cours);
+    serveur.session = ALICE_DE;
+
     vi.spyOn(window, 'sessionStorage', 'get').mockImplementation(() => {
       throw new Error('stockage refusé');
     });

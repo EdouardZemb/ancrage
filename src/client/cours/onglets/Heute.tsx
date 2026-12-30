@@ -385,6 +385,7 @@ export function Heute() {
     ecartes: ecartesDuJournal,
     joursLibres,
     absence,
+    prendreLeContenuNeuf,
   } = useCours();
   // Les rebelles auxquels l'onglet a fait répondre aujourd'hui : gardés avec leur jour, dans la
   // mémoire de l'onglet, pour que la séance ne les repose pas même si la réponse n'est pas au journal.
@@ -710,7 +711,9 @@ export function Heute() {
   const suivante = () => {
     if (repondue !== null) setCourante(avancer(repondue, etat.rebelle === true));
   };
-  const encore = () => setCourante(composer());
+  const encore = () => {
+    if (!prendreLeContenuNeuf()) setCourante(composer());
+  };
   // Au-delà de la petite journée, puis de la portion : les dues changent au rendu suivant, et la
   // séance, sans geste, se recompose avec elles.
   const continuer = () => {

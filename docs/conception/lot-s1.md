@@ -34,7 +34,7 @@ tests.**
 
 Edouard a validé la spec, puis le plan (ancrage-donnees#187) et son exécution par sous-agents, le 04/11/2026.
 
-1. **S1-D1, le périmètre** : celui de ancrage-donnees#184. Restent hors du lot :
+1. **S1-D1, le périmètre** : celui d'ancrage-donnees#184. Restent hors du lot :
    - la scission elle-même (S3, ancrage-donnees#186) ;
    - le nettoyage des docs et la liste d'inclusion du dépôt public (S2, ancrage-donnees#185) ;
    - tout changement de fond de la notice ;

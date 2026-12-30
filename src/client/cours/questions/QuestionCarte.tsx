@@ -167,7 +167,8 @@ function CartePosee(props: PropsDeQuestionCarte & { mecanisme: GesteDuMecanisme 
           <div class="card">
             <Enonce unite={unite} avecChapitre />
             {etat.verdict === null ? (
-              <SaisieDuTerme onVerifier={verifier} />
+              // Une autre carte en monte un neuf : ce qui fut tapé ne passe pas à la suivante (H1-D7).
+              <SaisieDuTerme key={unite.id} onVerifier={verifier} />
             ) : (
               <>
                 <div

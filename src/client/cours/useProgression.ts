@@ -2,7 +2,8 @@
  * La progression d'une personne dans un cours, côté écran : le journal local, l'état qui en dérive,
  * l'enregistrement des réponses et la synchronisation (ADR-0004, invariant 5).
  *
- * Au montage, le journal est lu dans IndexedDB (affichage immédiat), puis une synchronisation part.
+ * Au montage, le journal est lu dans IndexedDB (affichage immédiat), puis une synchronisation part,
+ * une fois la session vérifiée (H1-D3, `session-verifiee.ts`).
  * Une réponse entre au journal local et dans la file d'envoi (`ajouterEvenements`) ; elle part à la
  * synchronisation suivante (décision 15, `declencheurs.ts`) : 3 s après la dernière réponse (ou
  * aussitôt si l'écran est quitté avant), en fin de séance (`finDeSeance`), au retour du réseau, au
@@ -61,6 +62,7 @@ import {
   retirerSynchroProgrammee,
 } from '../declencheurs.js';
 import { surRetourUnAutreJour } from '../retour-du-jour.js';
+import { sessionVerifiee } from '../session-verifiee.js';
 import { baseDeLaPage } from '../stockage/base-de-la-page.js';
 import type { BaseLocale } from '../stockage/base-locale.js';
 import { ajouterEvenements, fileDuCours, journalDuCours } from '../stockage/journal-local.js';
@@ -307,7 +309,8 @@ export function aujourdhuiLocal(): string {
  * le service worker enverra la file à son retour, même page fermée (`demanderSyncArrierePlan`).
  */
 function synchroniserSansEcran(personne: string, cours: string): void {
-  void baseDeLaPage()
+  void sessionVerifiee()
+    .then(baseDeLaPage)
     .then((base) => synchroniserCours(base, personne, cours))
     .then(({ etat }) => {
       if (etat === 'hors_ligne') void demanderSyncArrierePlan();
@@ -361,6 +364,8 @@ export function useProgression(
   // Change à chaque (personne, cours) et au démontage : un résultat d'avant est ignoré.
   const generation = useRef(0);
   const synchronisations = useRef(0);
+  // Une synchronisation attend déjà que la session soit vérifiée : les suivantes n'en ajoutent pas.
+  const attendLaSession = useRef(false);
   // Faux dès le démontage. Preact ne passe la fin d'un `useEffect` démonté (qui retire les
   // déclencheurs) qu'après l'affichage suivant ; celle d'un `useLayoutEffect`, tout de suite.
   const monte = useRef(true);
@@ -395,13 +400,19 @@ export function useProgression(
   const synchroniser = useCallback(() => {
     // L'écran quitté (une autre personne s'est peut-être connectée), un déclencheur ou un minuteur
     // resté en place ne synchronise plus rien pour lui.
-    if (!monte.current) return;
-    const lancee = generation.current;
+    if (!monte.current || attendLaSession.current) return;
+    attendLaSession.current = true;
     synchronisations.current += 1;
     setEnCours(true);
     void (async () => {
       let base: BaseLocale | undefined;
+      let lancee = generation.current;
       try {
+        await sessionVerifiee();
+        attendLaSession.current = false;
+        // La session est celle d'une autre personne, dont l'écran a pris la place : rien ne part.
+        if (!monte.current) return;
+        lancee = generation.current;
         base = await baseDeLaPage();
         const resultat = await synchroniserCours(base, personne, id);
         const lus = await journalDuCours(base, personne, id);

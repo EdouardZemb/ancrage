@@ -1,7 +1,12 @@
 import { expect, it } from 'vitest';
 import type { UniteDeCarte } from '../cartes/unites.js';
 import type { Exercice, GenreDeTache, Tache, TirageExamen } from '../contenu/modele.js';
-import { CHAPITRE_1, CHAPITRE_2, coursServiDeTest } from '../cours/cours.fixture.js';
+import {
+  CHAPITRE_1,
+  CHAPITRE_2,
+  coursAvecDeuxGroupesDeTextes,
+  coursServiDeTest,
+} from '../cours/cours.fixture.js';
 import { type CoursPrepare, type ModuleServiDe, preparerCours } from '../cours/prepare.js';
 import type { ModuleServi } from '../cours/servi.js';
 import { FAUX, VRAI } from '../feuilles/correction.js';
@@ -84,7 +89,7 @@ function carte(id: string, options?: string[]): QuestionExamen {
 }
 
 const schema = cours.schemas[0];
-const textes = cours.textes;
+const [textes] = cours.textes;
 const exercices = cours.exercices;
 const morphologie = cours.morphologie;
 if (textes === undefined || exercices === undefined || morphologie === undefined) {
@@ -820,6 +825,20 @@ it('question_de_jeton_options_puisees_dans_tous_les_textes', () => {
   expect([...q.options].sort()).toEqual(
     ['Esslöffel', 'Kartoffelgericht', 'Teelöffel', 'Kuchen'].sort(),
   );
+});
+
+it('question_de_jeton_d_un_second_groupe_options_de_son_groupe', () => {
+  const deux = preparerCours(coursAvecDeuxGroupesDeTextes());
+  // Le tirage du texte, au dernier des trois : celui du second groupe.
+  const q = premiere(deux, { avecModules: true }, [0.5, 0.12, 0.99, 0]);
+
+  if (q.genre !== 'jeton') throw new Error(`genre inattendu : ${q.genre}`);
+  expect(q.texte.id).toBe('t3000001');
+  expect([...q.options].sort()).toEqual(['Speise 1', 'Speise 2', 'Speise 3', 'Speise 4']);
+  // Un groupe fermé quitte l'examen, l'autre y reste.
+  const reste = coursDeLExamen(deux, [CHAPITRE_1], new Set(['te000001']));
+  expect(reste.textes.map(({ id }) => id)).toEqual(['te000002']);
+  expect(modulesDeLExamen(reste)).toContain('textes');
 });
 
 it('question_d_exercice_a_choix_ou_a_taper', () => {
@@ -1702,7 +1721,7 @@ it('chapitres_de_depart_ceux_des_etapes_ouvertes', () => {
 it('cours_de_l_examen_sans_les_modules_des_etapes_a_venir', () => {
   const annexes = {
     schemas: cours.schemas[0]?.id ?? '',
-    textes: cours.textes?.id ?? '',
+    textes: cours.textes[0]?.id ?? '',
     exercices: cours.exercices?.id ?? '',
     feuilles: cours.feuilles[0]?.id ?? '',
   } as const;

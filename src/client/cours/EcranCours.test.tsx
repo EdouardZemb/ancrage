@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/preact';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/preact';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   CHAPITRE_1,
@@ -15,7 +15,8 @@ import { decalageDeTest } from '../../domaine/evenements.fixture.js';
 import { hasardDeterministe } from '../../domaine/hasard.js';
 import { ajouterJours, horodatage, jourDe } from '../../domaine/journal/temps.js';
 import { posablesDuCours } from '../../domaine/seances/heute.js';
-import { ErreurApi, type LectureDuCours, lireCours, type Moi } from '../api.js';
+import { ErreurApi, type LectureDuCours, lireCours, listerCours, type Moi } from '../api.js';
+import { identifiantAppareil } from '../appareil.js';
 import { enAttente } from '../attente.fixture.js';
 import { contexteAppDeTest, dansLApp } from '../contexte.fixture.js';
 import { annulerSynchrosProgrammees } from '../declencheurs.js';
@@ -61,6 +62,7 @@ vi.mock('../synchro.js', async (original) => ({
 vi.mock('../api.js', async (original) => ({
   ...(await original<typeof import('../api.js')>()),
   lireCours: vi.fn(),
+  listerCours: vi.fn(),
 }));
 // Une liste inventée : la vraie change à chaque version. Seul un compte daté la voit.
 vi.mock('../nouveautes.js', async (original) => ({
@@ -137,6 +139,12 @@ function cartesDirectes(): void {
   );
 }
 
+/** Les préférences des cartes : le chapitre 1, dans le sens inverse, le terme à taper. */
+function cartesATaper(): void {
+  const cartes = { chapitre: CHAPITRE_1, sens: 'inverse', saisie: true, saisieChoisie: true };
+  localStorage.setItem(`ancrage.preferences.${ALICE}.${ID}`, JSON.stringify({ cartes }));
+}
+
 /** Une préférence du cours, hors de la carte : le reste vient des valeurs par défaut. */
 function preferer(onglet: string, valeur: unknown): void {
   localStorage.setItem(`ancrage.preferences.${ALICE}.${ID}`, JSON.stringify({ [onglet]: valeur }));
@@ -161,6 +169,27 @@ async function semerDesDuesSansCarte(): Promise<void> {
       reponseDeTest(n, id, false, ajouterJours(aujourdhui, -7)),
     );
   }
+}
+
+/** Une copie d'avant sur l'appareil, et un serveur dont le test règle la réponse. */
+async function avecUneCopieAncienne() {
+  await enregistrerCours(page.base as BaseLocale, ALICE, {
+    ...coursServiDeTest(),
+    titre: 'Alter Übungskurs',
+  });
+  const reseau = enAttente<LectureDuCours>();
+  vi.mocked(lireCours).mockReturnValue(reseau.promesse);
+  return { reseau };
+}
+
+/** Le contenu venu du serveur est dans l'appareil, et l'écran a eu le temps de le prendre. */
+async function titreRange(titre: string): Promise<void> {
+  await waitFor(async () =>
+    expect(
+      ((await coursLocal(page.base as BaseLocale, ALICE, ID)) as CoursServi | undefined)?.titre,
+    ).toBe(titre),
+  );
+  await act(() => new Promise<void>((resolve) => setTimeout(resolve, 20)));
 }
 
 async function repondreALaCarte(libelle: string): Promise<void> {
@@ -213,6 +242,8 @@ beforeEach(async () => {
   definirMoi.mockReset();
   vi.mocked(synchroniserCours).mockResolvedValue({ etat: 'a_jour', enAttente: 0 });
   vi.mocked(lireCours).mockResolvedValue(lu(coursServiDeTest()));
+  vi.mocked(listerCours).mockReset();
+  vi.mocked(listerCours).mockRejectedValue(new ErreurApi(0, 'reseau'));
   history.replaceState(null, '', `/cours/${ID}`);
 });
 
@@ -877,20 +908,32 @@ describe('EcranCours', () => {
     expect(screen.getByRole('button', { name: t.cartes_su })).toBeTruthy();
   });
 
-  it('etat_des_onglets_remis_a_zero_quand_le_contenu_change', async () => {
+  it('un_contenu_change_attend_l_ouverture_suivante_si_la_serie_n_est_pas_finie', async () => {
     cartesDirectes();
     await enregistrerCours(page.base as BaseLocale, ALICE, coursServiDeTest());
     const reseau = enAttente<LectureDuCours>();
     vi.mocked(lireCours).mockReturnValue(reseau.promesse);
-    afficher('cartes');
+    const { ouvrir } = afficher('cartes');
     expect(await screen.findByText('0 beantwortet · 8 übrig')).toBeTruthy();
     await repondreALaCarte(t.cartes_su);
     expect(screen.getByText('1 beantwortet · 7 übrig')).toBeTruthy();
     await uneReponseRangee();
 
-    // Le serveur rend un contenu qui a changé : les unités de la série ne sont plus celles du cours.
+    // Le serveur rend un contenu qui a changé : il est rangé, et la série commencée continue (H1-D5).
     reseau.regler(lu({ ...coursServiDeTest(), titre: 'Neuer Übungskurs' }));
+    await titreRange('Neuer Übungskurs');
+    expect(screen.getByRole('heading', { name: 'Übungskurs' })).toBeTruthy();
+    expect(screen.getByText('1 beantwortet · 7 übrig')).toBeTruthy();
 
+    // Un détour par un autre onglet la garde aussi.
+    ouvrir('apercu');
+    expect(await screen.findByText(t.apercu_sures)).toBeTruthy();
+    ouvrir('cartes');
+    expect(await screen.findByText('1 beantwortet · 7 übrig')).toBeTruthy();
+
+    // À l'ouverture suivante, le contenu neuf est là : ses unités ne sont plus celles de la série.
+    cleanup();
+    afficher('cartes');
     expect(await screen.findByRole('heading', { name: 'Neuer Übungskurs' })).toBeTruthy();
     // Une série neuve : sans la carte répondue, qui n'est plus neuve ni due.
     expect(await screen.findByText('0 beantwortet · 7 übrig')).toBeTruthy();
@@ -1150,14 +1193,17 @@ describe('EcranCours', () => {
     const reseau = enAttente<LectureDuCours>();
     vi.mocked(lireCours).mockReturnValue(reseau.promesse);
     history.replaceState(null, '', `/cours/${ID}/quiz`);
-    afficher('quiz');
+    const { ouvrir } = afficher('quiz');
     const [reponse] = await screen.findAllByRole('button', { name: /^\d\s/ });
     fireEvent.click(reponse as HTMLElement);
     expect(seanceEnCours()).toBe('journalisee');
 
-    // Un autre contenu arrive du réseau : la mémoire des onglets, et la séance avec elle, repart
-    // de zéro, car les unités de la série ne seraient plus celles du cours.
+    // Un autre contenu arrive du réseau : la séance le retient. L'onglet quitté, la mémoire des
+    // onglets, et la séance avec elle, repart de zéro, car les unités ne seraient plus celles du cours.
     reseau.regler(lu({ ...coursServiDeTest(), titre: 'Neuer Kurs' }));
+    await titreRange('Neuer Kurs');
+    expect(seanceEnCours()).toBe('journalisee');
+    ouvrir('apercu');
     expect(await screen.findByRole('heading', { name: 'Neuer Kurs' })).toBeTruthy();
 
     expect(seanceEnCours()).toBeNull();
@@ -1424,8 +1470,10 @@ describe('EcranCours', () => {
       vi.mocked(lireCours).mockRejectedValueOnce(echec);
       afficher();
       expect(await screen.findByRole('link', { name: '← Mes cours' })).toBeTruthy();
+      await waitFor(() => expect(lireCours).toHaveBeenCalled());
       expect(screen.queryByRole('tablist')).toBeNull();
       cleanup();
+      vi.mocked(lireCours).mockClear();
     }
     vi.mocked(synchroniserCours).mockResolvedValue({ etat: 'indisponible', enAttente: 0 });
     afficher();
@@ -1453,6 +1501,27 @@ it('le_cours_donne_aux_onglets_la_langue_de_la_personne', async () => {
   afficher('quiz');
 
   expect((await screen.findByTestId('langue-de-la-personne')).textContent).toBe('fr');
+});
+
+it('le_cours_donne_aux_onglets_l_appareil_et_l_attente_de_l_historique', async () => {
+  let finir = () => {};
+  vi.mocked(synchroniserCours).mockReturnValue(
+    new Promise((resolve) => {
+      finir = () => resolve({ etat: 'a_jour', enAttente: 0 });
+    }),
+  );
+  vi.mocked(Quiz).mockImplementation(() => {
+    const { appareil, historiqueAttendu } = useCours();
+    return <p data-testid="lu">{`${appareil} ${historiqueAttendu}`}</p>;
+  });
+
+  afficher('quiz');
+
+  const lue = await screen.findByTestId('lu');
+  await waitFor(() => expect(lue.textContent).toBe(`${identifiantAppareil()} true`));
+  await waitFor(() => expect(synchroniserCours).toHaveBeenCalled());
+  finir();
+  await waitFor(() => expect(lue.textContent).toBe(`${identifiantAppareil()} false`));
 });
 
 /* Un écran qui n'a rien autour de lui (U3-D1) : un examen ouvert. */
@@ -1652,6 +1721,156 @@ describe('sans rien autour', () => {
     expect(document.querySelector('.card .front')?.textContent).toBe(question);
   });
 
+  it('un_contenu_neuf_attend_la_fin_d_une_saisie_meme_sans_reponse_encore', async () => {
+    const { reseau } = await avecUneCopieAncienne();
+    cartesATaper();
+    const { ouvrir } = afficher('cartes');
+    const champ = await screen.findByRole('textbox');
+    fireEvent.input(champ, { target: { value: 'Her' } });
+
+    reseau.regler(lu(coursServiDeTest()));
+    await titreRange('Übungskurs');
+
+    // Le même champ, avec ce qui est tapé ; le contenu neuf est rangé, pas montré.
+    expect(screen.getByRole('textbox')).toBe(champ);
+    expect((champ as HTMLInputElement).value).toBe('Her');
+    expect(screen.getByRole('heading', { name: 'Alter Übungskurs' })).toBeTruthy();
+
+    ouvrir('apercu');
+    expect(await screen.findByRole('heading', { name: 'Übungskurs' })).toBeTruthy();
+  });
+
+  it('un_contenu_neuf_prend_effet_tout_de_suite_si_rien_n_est_commence', async () => {
+    const { reseau } = await avecUneCopieAncienne();
+    cartesDirectes();
+    afficher('cartes');
+    expect(await screen.findByRole('button', { name: t.cartes_retourner })).toBeTruthy();
+
+    reseau.regler(lu(coursServiDeTest()));
+
+    expect(await screen.findByRole('heading', { name: 'Übungskurs' })).toBeTruthy();
+  });
+
+  it('un_contenu_neuf_prend_effet_a_la_serie_suivante', async () => {
+    const { reseau } = await avecUneCopieAncienne();
+    cartesDirectes();
+    afficher('cartes');
+    await repondreALaCarte(t.cartes_su);
+    reseau.regler(lu(coursServiDeTest()));
+    await titreRange('Übungskurs');
+    for (let reste = 7; reste > 0; reste--) await repondreALaCarte(t.cartes_su);
+    expect(screen.getByRole('heading', { name: 'Alter Übungskurs' })).toBeTruthy();
+
+    fireEvent.click(await screen.findByRole('button', { name: t.cartes_plus }));
+
+    expect(await screen.findByRole('heading', { name: 'Übungskurs' })).toBeTruthy();
+  });
+
+  it('un_texte_commence_n_est_pas_coupe_par_un_contenu_neuf_meme_en_changeant_d_onglet', async () => {
+    const { reseau } = await avecUneCopieAncienne();
+    history.replaceState(null, '', `/cours/${ID}/textes`);
+    const { ouvrir } = afficher('textes');
+    const [option] = await screen.findAllByRole('button', { name: /^\d\s/ });
+    fireEvent.click(option as HTMLElement);
+    expect(seanceEnCours()).toBe('retenue');
+
+    reseau.regler(lu(coursServiDeTest()));
+    await titreRange('Übungskurs');
+    ouvrir('apercu');
+    expect(await screen.findByText(t.apercu_sures)).toBeTruthy();
+
+    // Ses réponses ne vont au journal qu'au bilan : le contenu neuf attend l'ouverture suivante.
+    expect(seanceEnCours()).toBe('retenue');
+    expect(screen.getByRole('heading', { name: 'Alter Übungskurs' })).toBeTruthy();
+    cleanup();
+    afficher('apercu');
+    expect(await screen.findByRole('heading', { name: 'Übungskurs' })).toBeTruthy();
+  });
+
+  it('une_serie_finie_ne_prend_pas_un_contenu_neuf_qui_couperait_un_texte_commence', async () => {
+    const { reseau } = await avecUneCopieAncienne();
+    cartesDirectes();
+    history.replaceState(null, '', `/cours/${ID}/textes`);
+    const { ouvrir } = afficher('textes');
+    const [option] = await screen.findAllByRole('button', { name: /^\d\s/ });
+    fireEvent.click(option as HTMLElement);
+    ouvrir('cartes');
+    for (let reste = 8; reste > 0; reste--) await repondreALaCarte(t.cartes_su);
+    reseau.regler(lu(coursServiDeTest()));
+    await titreRange('Übungskurs');
+
+    fireEvent.click(await screen.findByRole('button', { name: t.cartes_plus }));
+
+    // Le texte garde ses réponses : le contenu neuf attend encore.
+    await act(async () => {});
+    expect(screen.getByRole('heading', { name: 'Alter Übungskurs' })).toBeTruthy();
+    expect(seanceEnCours()).toBe('retenue');
+  });
+
+  it('une_carte_verifiee_et_pas_encore_comptee_survit_a_un_contenu_neuf', async () => {
+    const { reseau } = await avecUneCopieAncienne();
+    cartesATaper();
+    const { ouvrir } = afficher('cartes');
+    fireEvent.input(await screen.findByRole('textbox'), { target: { value: 'xyz' } });
+    fireEvent.click(screen.getByRole('button', { name: t.pruefen }));
+    expect(await screen.findByRole('button', { name: t.suivante })).toBeTruthy();
+    reseau.regler(lu(coursServiDeTest()));
+    await titreRange('Übungskurs');
+
+    ouvrir('apercu');
+    expect(await screen.findByText(t.apercu_sures)).toBeTruthy();
+    ouvrir('cartes');
+
+    fireEvent.click(await screen.findByRole('button', { name: t.suivante }));
+    await waitFor(async () =>
+      expect(await evenementsDuCours(page.base as BaseLocale, ALICE, ID)).toHaveLength(1),
+    );
+  });
+
+  it('une_fiche_commencee_survit_a_un_contenu_neuf_et_a_un_detour', async () => {
+    const { reseau } = await avecUneCopieAncienne();
+    // Une fiche déjà rendue, qui se refait : son premier remplissage, lui, se range à mesure.
+    await ajouterEvenement(page.base as BaseLocale, ALICE, ficheOuverteDeTest());
+    history.replaceState(null, '', `/cours/${ID}/feuilles`);
+    const { ouvrir } = afficher('feuilles');
+    fireEvent.click(await screen.findByRole('button', { name: t.feuilles_neu_beginnen }));
+    fireEvent.click(screen.getByRole('button', { name: 'Herz' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Organ im Brustkorb' }));
+    reseau.regler(lu(coursServiDeTest()));
+    await titreRange('Übungskurs');
+
+    ouvrir('apercu');
+    expect(await screen.findByText(t.apercu_sures)).toBeTruthy();
+
+    // Rien n'est encore jugé : la paire placée ne vit que dans la mémoire des onglets.
+    expect(seanceEnCours()).toBe('journalisee');
+    expect(screen.getByRole('heading', { name: 'Alter Übungskurs' })).toBeTruthy();
+  });
+
+  it('une_carte_cherchee_s_ouvre_malgre_un_contenu_neuf_en_attente', async () => {
+    const { reseau } = await avecUneCopieAncienne();
+    cartesDirectes();
+    history.replaceState(null, '', `/cours/${ID}/recherche`);
+    const Adresse = () => {
+      const onglet = useChemin().split('/').at(-1) as OngletDeTest;
+      return ecran(onglet);
+    };
+    render(<Adresse />);
+    fireEvent.input(await screen.findByRole('searchbox'), { target: { value: 'Niere' } });
+    reseau.regler(lu(coursServiDeTest()));
+    await titreRange('Übungskurs');
+
+    fireEvent.click(
+      (
+        await screen.findAllByRole('button', { name: new RegExp(`^${t.apercu_lernen}`) })
+      )[0] as HTMLElement,
+    );
+
+    await waitFor(() => expect(location.pathname).toBe(`/cours/${ID}/cartes`));
+    await screen.findByRole('button', { name: t.cartes_retourner });
+    expect(document.querySelector('.card .front')?.textContent).toContain('Niere');
+  });
+
   it('un_contenu_neuf_fait_tomber_l_offre_d_annuler', async () => {
     await enregistrerCours(page.base as BaseLocale, ALICE, {
       ...coursServiDeTest(),
@@ -1660,14 +1879,20 @@ describe('sans rien autour', () => {
     const reseau = enAttente<LectureDuCours>();
     vi.mocked(lireCours).mockReturnValue(reseau.promesse);
     cartesDirectes();
-    afficher('cartes');
+    const { ouvrir } = afficher('cartes');
     await repondreALaCarte(t.cartes_su);
     expect(await screen.findByRole('button', { name: t.annuler_nom })).toBeTruthy();
 
     reseau.regler(lu(coursServiDeTest()));
+    await titreRange('Übungskurs');
+    expect(screen.getByRole('button', { name: t.annuler_nom })).toBeTruthy();
 
-    // La série gardée porte les cartes de l'ancien contenu : elle ne revient pas.
+    // La série gardée porte les cartes de l'ancien contenu : le contenu pris, elle ne revient pas.
+    for (let reste = 7; reste > 0; reste--) await repondreALaCarte(t.cartes_su);
+    ouvrir('apercu');
     expect(await screen.findByRole('heading', { name: 'Übungskurs' })).toBeTruthy();
+    ouvrir('cartes');
+    expect(await screen.findByText(/übrig/)).toBeTruthy();
     expect(screen.queryByRole('button', { name: t.annuler_nom })).toBeNull();
   });
 

@@ -1140,7 +1140,8 @@ describe('inventaire et journal du serveur', () => {
       evenement.appareil,
       evenement.unite,
       'unite-secrete',
-      'juste',
+      // La clé, avec son guillemet : le mot seul se trouverait dans un chemin de fichier.
+      '"juste',
     ]) {
       expect(journal, secret).not.toContain(secret);
     }

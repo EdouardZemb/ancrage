@@ -254,6 +254,8 @@ function tacheServie(tache: Tache): Tache {
           ...(phrase.variantes === undefined
             ? {}
             : { variantes: phrase.variantes.map((duTrou) => [...duTrou]) }),
+          ...(phrase.ordreLibre === undefined ? {} : { ordreLibre: phrase.ordreLibre }),
+          ...(phrase.exacte === undefined ? {} : { exacte: phrase.exacte }),
           ...explicationServie(phrase),
           ...etatServi(phrase),
         })),

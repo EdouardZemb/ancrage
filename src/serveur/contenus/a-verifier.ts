@@ -213,6 +213,8 @@ function elementsDeFeuille(tache: Tache): ElementAVerifier[] {
             champ('Text', p.texte),
             champ('Antworten', p.reponses),
             ...champVariantes(p.variantes),
+            ...(p.ordreLibre ? [champ('Reihenfolge', 'beliebig')] : []),
+            ...(p.exacte ? [champ('Schreibweise', 'muss genau stimmen')] : []),
             ...champExplication(p.explication),
           ]),
         );

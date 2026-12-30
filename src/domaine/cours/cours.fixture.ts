@@ -413,6 +413,47 @@ export function coursServiParLaV030(): Record<string, unknown> {
 }
 
 /**
+ * Le cours de test avec un second module de textes, « Menüs », juste après l'examen : un seul texte de
+ * quatre termes et d'une question, une autre consigne et un seuil plus bas que « Berichte ».
+ */
+export function coursAvecDeuxGroupesDeTextes(): CoursServi {
+  const servi = coursServiDeTest();
+  const jeton = (n: number) => ({
+    jeton: { id: `j300000${n}`, forme: `Gang${n}`, sens: `Speise ${n}` },
+  });
+  return {
+    ...servi,
+    modules: [
+      ...servi.modules,
+      {
+        type: 'texte-annote',
+        id: 'te000002',
+        titre: 'Menüs',
+        consigne: 'Menüs zum Lesen.',
+        reussite: 0.4,
+        textes: [
+          {
+            id: 't3000001',
+            titre: 'Menü 1',
+            texte: '',
+            statut: 'source',
+            segments: [jeton(1), jeton(2), jeton(3), jeton(4)],
+            questions: [
+              {
+                id: 'k3000001',
+                question: 'Was kommt zuletzt?',
+                reponse: 'Kompott',
+                distracteurs: ['Suppe', 'Salat', 'Braten'],
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  };
+}
+
+/**
  * Le cours de test avec trois manuels inventés, « Lehrbuch Alpha », « Lehrbuch Beta » et
  * « Lehrbuch Gamma » (cité par aucun module). `CHAPITRE_1` est au chapitre 2 de Beta, Unit 1 ;
  * `CHAPITRE_2` au chapitre 1 de Beta, Unit 2 ; le schéma est dans Alpha ; un second schéma,
@@ -493,15 +534,22 @@ export function coursAvecUneAideParCarte(servi: CoursServi): CoursServi {
   };
 }
 
-/** Le cours servi dont l'élément de feuille `id` gagne ces champs, tels quels (M10). */
+/**
+ * Le cours servi dont l'élément de feuille `id` gagne ces champs, tels quels (M10). Un identifiant
+ * qu'aucune feuille ne porte lève une erreur : le test croirait éprouver ce qui n'y est pas.
+ */
 export function coursAvecChampsDElement(
   servi: CoursServi,
   id: string,
   champs: Record<string, unknown>,
 ): CoursServi {
-  const avec = (element: { id: string }) =>
-    element.id === id ? { ...element, ...champs } : element;
-  return {
+  let trouve = false;
+  const avec = (element: { id: string }) => {
+    if (element.id !== id) return element;
+    trouve = true;
+    return { ...element, ...champs };
+  };
+  const cours = {
     ...servi,
     modules: servi.modules.map((module) =>
       module.type === 'feuille'
@@ -526,6 +574,8 @@ export function coursAvecChampsDElement(
         : module,
     ),
   } as CoursServi;
+  if (!trouve) throw new Error(`aucun élément de feuille ${id} dans ce cours`);
+  return cours;
 }
 
 /** Les explications inventées du cours de test (M10-D10), par identifiant d'élément. */

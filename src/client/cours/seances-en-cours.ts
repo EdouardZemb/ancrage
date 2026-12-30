@@ -13,21 +13,24 @@ export function serieCommencee(s: { faites: number }): boolean {
  * la carte manquée d'où elle part attend dans la file. Une explication ouverte se lit jusqu'au bout,
  * même sous la première carte, et la carte où l'on revient reste posée : fermer l'explication est une
  * navigation, qui sans cela appliquerait la mise à jour (N5-D11). Une définition montrée en points se
- * juge de même (N6-D10).
+ * juge de même (N6-D10). Un terme vérifié ne se compte qu'à « Weiter » : son verdict aussi (H1-D5).
  */
 export function cartesEnCours(s: {
   seance: { faites: number; file: readonly unknown[] };
-  carte?: { mecanisme?: string; coches?: readonly number[] };
+  carte?: { verdict?: unknown; mecanisme?: string; coches?: readonly number[] };
 }): boolean {
   const { carte } = s;
-  const geste = carte?.mecanisme !== undefined || carte?.coches !== undefined;
+  const geste =
+    carte?.mecanisme !== undefined ||
+    carte?.coches !== undefined ||
+    (carte?.verdict ?? null) !== null;
   return (s.seance.faites > 0 || geste) && s.seance.file.length > 0;
 }
 
 /** Ce que la question de tête dit d'elle : son état, et son niveau s'il est haut. */
 interface QuestionPosee {
   genre: string;
-  etat?: { retournee: boolean; mecanisme?: string; coches?: readonly number[] };
+  etat?: { retournee: boolean; verdict?: unknown; mecanisme?: string; coches?: readonly number[] };
   haute?: { niveau: string };
 }
 
@@ -47,7 +50,7 @@ export function pointsMontres(question: QuestionPosee | null | undefined): boole
  * la première réponse. Une réponse montrée en points, à cocher, retient de même la séance (N3-D11). Une
  * descente ouverte est en cours même quand la file est vide (N2-D9), la carte d'une notion proposée à la
  * fin aussi (N4-D7). Une explication ouverte, ou lue sous la carte posée, retient la séance avant toute
- * réponse aussi (N5-D11).
+ * réponse aussi (N5-D11), et le verdict d'un terme tapé, que « Weiter » compte (H1-D5).
  */
 export function heuteEnCours(s: {
   seance: { faites: number; file: readonly unknown[] };
@@ -62,6 +65,7 @@ export function heuteEnCours(s: {
     s.seance.file.length > 0 &&
     (s.seance.faites > 0 ||
       s.repondue !== null ||
+      (s.question?.etat?.verdict ?? null) !== null ||
       pointsMontres(s.question) ||
       s.question?.etat?.mecanisme !== undefined)
   );

@@ -49,6 +49,8 @@ export { memoriserMoi };
 /** Ce que l'application sait de la session. */
 export type EtatSession =
   | { etat: 'chargement' }
+  /** L'appareil connaît la personne, et le serveur n'a pas encore dit de qui est la session (H1-D2). */
+  | { etat: 'a_verifier'; moi: Moi }
   | { etat: 'anonyme' }
   /**
    * Une session valide. `stockageEnEchec` : l'appareil n'a pas pu être réservé à la personne
@@ -122,7 +124,7 @@ function reprendreApres(base: BaseLocale, debloquer: () => void): Reprise {
 }
 
 /** La personne connue de l'appareil ; `undefined` sans stockage. */
-async function personneConnue(base: BaseLocale | undefined): Promise<Moi | undefined> {
+export async function personneConnue(base: BaseLocale | undefined): Promise<Moi | undefined> {
   if (base === undefined) return undefined;
   try {
     return await moiLocal(base);

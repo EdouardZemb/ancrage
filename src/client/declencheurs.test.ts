@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  annoncerLeRetour,
   annulerSynchrosProgrammees,
   demanderSyncArrierePlan,
   installerDeclencheurs,
@@ -33,6 +34,22 @@ afterEach(() => {
 });
 
 describe('installerDeclencheurs', () => {
+  it('le_retour_du_reseau_annonce_par_la_session_vaut_celui_du_navigateur', () => {
+    const synchroniser = vi.fn();
+    const { pour } = cible();
+    const premier = installerDeclencheurs(synchroniser, pour);
+    const second = installerDeclencheurs(synchroniser, pour);
+    annoncerLeRetour();
+    expect(synchroniser).toHaveBeenCalledTimes(2);
+    // Un écran qui part ne retire pas l'autre, même s'il passe la même fonction.
+    premier();
+    annoncerLeRetour();
+    expect(synchroniser).toHaveBeenCalledTimes(3);
+    second();
+    annoncerLeRetour();
+    expect(synchroniser).toHaveBeenCalledTimes(3);
+  });
+
   it('declencheurs_online_et_arriere_plan', () => {
     const synchroniser = vi.fn();
     const { fenetre, document, pour } = cible();
@@ -42,18 +59,27 @@ describe('installerDeclencheurs', () => {
     // Le retour du réseau.
     fenetre.dispatchEvent(new Event('online'));
     expect(synchroniser).toHaveBeenCalledTimes(1);
-    // Le passage en arrière-plan, et lui seul : revenir au premier plan ne synchronise pas.
+    // Le passage en arrière-plan ; revenir aussitôt ne synchronise pas.
     passerA(document, 'hidden');
     expect(synchroniser).toHaveBeenCalledTimes(2);
     passerA(document, 'visible');
     fenetre.dispatchEvent(new Event('offline'));
     expect(synchroniser).toHaveBeenCalledTimes(2);
 
+    // Le retour, plus tard : un autre appareil a pu servir entre-temps (H3-D1).
+    const plusTard = Date.now() + 60_000;
+    const horloge = vi.spyOn(Date, 'now').mockImplementation(() => plusTard);
+    passerA(document, 'visible');
+    expect(synchroniser).toHaveBeenCalledTimes(3);
+
     // Désinstallés, ils ne déclenchent plus rien.
     desinstaller();
+    horloge.mockReturnValue(plusTard + 60_000);
     fenetre.dispatchEvent(new Event('online'));
     passerA(document, 'hidden');
-    expect(synchroniser).toHaveBeenCalledTimes(2);
+    passerA(document, 'visible');
+    expect(synchroniser).toHaveBeenCalledTimes(3);
+    horloge.mockRestore();
   });
 
   it('page_quittee_ne_synchronise_qu_a_son_retour', () => {

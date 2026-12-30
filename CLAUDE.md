@@ -32,13 +32,13 @@ décisions numérotées, dans `docs/conception/lot-<n>.md`.
 l'enseignante est donné, et le cours est ouvert à la classe sans relecture préalable, par la
 dérogation écrite dans son manifeste (invariant 9). L'application sert sur Android et sur iPhone.
 
-**La dernière chose faite** est le lot LG2 (ancrage#397) : un cours peut apprendre l'anglais
-(`docs/conception/lot-lg2.md`). Il est sur le staging, sans cours qui le montre. La prod est à la `v0.36.0`, avec
-le lot U4.
+**La dernière chose faite** est le lot H1 (ancrage#412) : le cours s'ouvre sans attendre le réseau, et un contenu
+neuf ne remplace plus une carte commencée (`docs/conception/lot-h1.md`). Il est sur le staging ; la prod est à la
+`v0.37.0`, sans lui.
 Un lot au changement visible complète la dernière entrée de `src/client/nouveautes.ts`, ou en ajoute une si
 elle est déjà en prod, ce que la CI refuse d'oublier. Restent à voir au téléphone : la fin d'une
-séance dans l'application installée (`docs/conception/lot-u2.md`, « L'essai »), les lots U4, N5, N4,
-U3, M25 et P1 (ancrage#35, l'accueil à plusieurs cours), et LG1, LG2, M26 et N6 quand un cours aura leurs clés.
+séance dans l'application installée (`docs/conception/lot-u2.md`, « L'essai »), les lots H1, U4, N5, N4,
+U3, M25 et P1 (ancrage#35, l'accueil à plusieurs cours), et LG1, LG2, M26, N6 et V2 quand un cours aura leurs clés.
 
 **En cours ou à suivre**, dans la milestone « Les fiches de la semaine » : le contenu du
 quiz calibré (ancrage-donnees#308), les Units 7 à 22 (ancrage-donnees#93), que la compétence `/feuille` du

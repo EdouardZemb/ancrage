@@ -41,7 +41,14 @@ import { Annonce, Repere } from './Verdict.js';
  */
 export interface EtatDeCarte {
   retournee: boolean;
-  verdict: { juste: boolean; presque: boolean; frappe?: boolean; donnee: string } | null;
+  verdict: {
+    juste: boolean;
+    presque: boolean;
+    frappe?: boolean;
+    /** La saisie est la réponse d'une autre carte. */
+    autre?: true;
+    donnee: string;
+  } | null;
   coches?: readonly number[];
   mecanisme?: 'ouvert' | 'lu';
 }
@@ -167,7 +174,8 @@ function CartePosee(props: PropsDeQuestionCarte & { mecanisme: GesteDuMecanisme 
           <div class="card">
             <Enonce unite={unite} avecChapitre />
             {etat.verdict === null ? (
-              <SaisieDuTerme onVerifier={verifier} />
+              // Une autre carte en monte un neuf : ce qui fut tapé ne passe pas à la suivante (H1-D7).
+              <SaisieDuTerme key={unite.id} onVerifier={verifier} />
             ) : (
               <>
                 <div
@@ -182,7 +190,9 @@ function CartePosee(props: PropsDeQuestionCarte & { mecanisme: GesteDuMecanisme 
                           ? t.cartes_juste
                           : etat.verdict.presque
                             ? t.cartes_presque
-                            : t.cartes_fausse}
+                            : etat.verdict.autre
+                              ? t.cartes_autre
+                              : t.cartes_fausse}
                     </span>
                     {(barree || autrement) && <Repere de="donnee" />}
                     {barree && <s>{etat.verdict.donnee}</s>}

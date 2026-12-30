@@ -25,6 +25,7 @@
     "src/domaine/feuilles/ordre.ts",
     "src/domaine/feuilles/premier-passage.ts",
     "src/domaine/feuilles/saisies.ts",
+    "src/domaine/seances/ailleurs.ts",
     "src/domaine/seances/bareme.ts",
     "src/domaine/seances/choix-pauvres.ts",
     "src/domaine/seances/descente.ts",

@@ -1,5 +1,5 @@
 import type { ComponentChildren } from 'preact';
-import { useCallback, useEffect, useMemo, useState } from 'preact/hooks';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { ReponseSante } from '../domaine/sante.js';
 import { adresseFausseRetenue, retenirAdresseFausse } from './adresse-fausse.js';
 import { lireMoi, type Moi } from './api.js';
@@ -7,6 +7,7 @@ import { retenirLeChemin } from './chemin-d-avant.js';
 import { LienInterne, Rattrapage } from './composants.js';
 import { ContexteApp, useApp } from './contexte.js';
 import { EcranCours } from './cours/EcranCours.js';
+import { annoncerLeRetour } from './declencheurs.js';
 import { Accueil } from './ecrans/Accueil.js';
 import { Admin } from './ecrans/Admin.js';
 import { Appareils } from './ecrans/Appareils.js';
@@ -35,9 +36,11 @@ import {
   adopterPersonne,
   type EtatSession,
   memoriserMoi,
+  personneConnue,
   resoudreSession,
   verifierLaSuppression,
 } from './session-locale.js';
+import { fermerJusquALaSession } from './session-verifiee.js';
 import { baseDeLaPage } from './stockage/base-de-la-page.js';
 import type { BaseLocale } from './stockage/base-locale.js';
 import { langueDuNavigateur, textes } from './textes.js';
@@ -54,6 +57,13 @@ type EtatSante =
   { etat: 'chargement' } | { etat: 'erreur' } | { etat: 'pret'; sante: ReponseSante };
 
 /**
+ * Les écrans que l'appareil sait montrer avant que la session soit vérifiée (H1-D2) : l'accueil et les
+ * cours. Les autres ne vivent que du serveur, ou changent la session : ils l'attendent.
+ */
+const vitDeLAppareil = (ecran: Route): boolean =>
+  ecran.ecran === 'accueil' || ecran.ecran === 'cours';
+
+/**
  * Ce que l'on sait du visiteur pour le choix des écrans. Hors ligne ou en session expirée, la
  * personne connue de l'appareil garde ses écrans : elle révise (décision 14).
  */
@@ -64,6 +74,7 @@ function visiteurDe(session: EtatSession): Visiteur {
       return 'inconnu';
     case 'anonyme':
       return 'anonyme';
+    case 'a_verifier':
     case 'connecte':
     case 'hors_ligne':
     case 'expiree':
@@ -252,6 +263,25 @@ export function App() {
   const [essai, setEssai] = useState(0);
   // Le réseau perdu page ouverte, d'après le navigateur (plus bas).
   const [reseauPerdu, setReseauPerdu] = useState(false);
+  // Le nombre de fois où la session s'est relue après une absence de réseau (H1-D8).
+  const [retours, setRetours] = useState(0);
+
+  // La porte de l'ouverture (H1-D3) s'ouvre après l'affichage de la session résolue : l'écran d'une
+  // autre personne est alors déjà démonté, et n'envoie rien.
+  const ouvrirLaPorte = useRef<() => void>(() => {});
+  useLayoutEffect(() => {
+    ouvrirLaPorte.current = fermerJusquALaSession();
+    return () => ouvrirLaPorte.current();
+  }, []);
+  const resolue = session.etat !== 'chargement' && session.etat !== 'a_verifier';
+  useEffect(() => {
+    if (resolue) ouvrirLaPorte.current();
+  }, [resolue]);
+  useEffect(() => {
+    if (retours > 0) annoncerLeRetour();
+  }, [retours]);
+  const sansServeur = useRef(false);
+  sansServeur.current = session.etat === 'hors_ligne' || reseauPerdu;
 
   const actualiserMoi = useCallback(async () => {
     const moi = await lireMoi(REVISION_CLIENT);
@@ -289,8 +319,20 @@ export function App() {
   useEffect(() => {
     let actif = true;
     void (async () => {
-      const resolue = await resoudreSession(await baseSiPossible(), () => lireMoi(REVISION_CLIENT));
+      const lecture = lireMoi(REVISION_CLIENT);
+      // Son échec se lit plus bas : il ne doit pas passer pour oublié d'ici là.
+      lecture.catch(() => {});
+      const base = await baseSiPossible();
+      const connue = await personneConnue(base);
       if (!actif) return;
+      if (connue !== undefined) {
+        setSession((courante) =>
+          courante.etat === 'chargement' ? { etat: 'a_verifier', moi: connue } : courante,
+        );
+      }
+      const resolue = await resoudreSession(base, () => lecture);
+      if (!actif) return;
+      if (resolue.etat === 'connecte' && sansServeur.current) setRetours((n) => n + 1);
       // Une relecture qui trouve encore le serveur muet ne change rien à l'écran.
       setSession((courante) =>
         courante.etat === 'hors_ligne' && resolue.etat === 'hors_ligne' ? courante : resolue,
@@ -373,9 +415,10 @@ export function App() {
   }, [langue]);
 
   const ecran = route(chemin);
+  const attendLaSession = session.etat === 'a_verifier' && !vitDeLAppareil(ecran);
   // En session expirée, l'écran de connexion reste ouvert : c'est là que mène le bandeau.
   const cible =
-    session.etat === 'expiree' && ecran.ecran === 'connexion'
+    attendLaSession || (session.etat === 'expiree' && ecran.ecran === 'connexion')
       ? undefined
       : redirection(ecran, visiteurDe(session));
   useEffect(() => {
@@ -460,7 +503,7 @@ export function App() {
         </button>
       </>
     );
-  } else if (session.etat === 'chargement' || cible !== undefined) {
+  } else if (session.etat === 'chargement' || attendLaSession || cible !== undefined) {
     contenu = <p>{t.chargement}</p>;
   } else {
     contenu = <Ecran ecran={ecran} />;

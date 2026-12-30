@@ -2344,6 +2344,26 @@ modules: ["${CHAPITRE_2}"]`),
     ).toHaveLength(1);
   });
 
+  it('feuille_ordre_libre_avec_liste_se_compare_a_l_identique', () => {
+    // Le mot se choisit : deux mots que seule la casse distingue ne se confondent pas (F1-D4).
+    const reponses = 'reponses: ["oberes Ende", "unteres Ende"]';
+    const liste = 'liste: ["oberes Ende", "unteres Ende", "seitlicher Rand"]';
+    const deuxMots = 'liste: ["oberes Ende", "Oberes Ende", "seitlicher Rand"]';
+    const erreurs = (mots: string) =>
+      analyserContenus(
+        modifier(
+          modifier(exempleDeCours(), FEUILLE, liste, deuxMots),
+          FEUILLE,
+          reponses,
+          `reponses: ${mots}\n            ordre_libre: true`,
+        ),
+      ).erreurs;
+    expect(erreurs('["oberes Ende", "Oberes Ende"]')).toEqual([]);
+    expect(erreurs('["oberes Ende", "oberes Ende"]')).toEqual([
+      erreur(FEUILLE, 'parties[2].taches[0].phrases[0].ordre_libre', /admettent la même réponse/),
+    ]);
+  });
+
   it('feuille_ordre_libre_d_un_seul_trou_refuse', () => {
     const cours = [...exempleDeCours()].find(([chemin]) => chemin === FEUILLE)?.[1] ?? '';
     const texte = /texte: ".*___.*___.*"/.exec(cours)?.[0] ?? '';

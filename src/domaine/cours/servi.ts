@@ -365,7 +365,10 @@ export function tacheAVenirServie(tache: TacheAVenir): TacheAVenir {
  * `contenu_servi_avec_droit` (il compare le cours servi au modèle) et
  * `cles_servies_de_chaque_type_de_module` (`routes-cours.test.ts`, une liste exacte des clés).
  */
-export function moduleServi(module: Module): ModuleServi {
+export function moduleServi(
+  module: Module,
+  aEcouter: ReadonlySet<string> = new Set(),
+): ModuleServi {
   switch (module.type) {
     case 'cartes':
       return {
@@ -432,6 +435,7 @@ export function moduleServi(module: Module): ModuleServi {
             reponse,
             distracteurs: [...distracteurs],
           })),
+          ...(aEcouter.has(texte.id) ? { aEcouter: true as const } : {}),
           ...etatServi(texte),
         })),
       };
@@ -502,9 +506,10 @@ export function moduleServi(module: Module): ModuleServi {
 /**
  * Le cours tel que l'API le sert (`GET /api/cours/:id`), et tel que les tests du vrai cours le
  * préparent. Les champs du cours sont nommés un à un, et ceux de chaque module par `moduleServi` :
- * rien ne part sans avoir été décidé (liste blanche, ancrage-donnees#79).
+ * rien ne part sans avoir été décidé (liste blanche, ancrage-donnees#79). `aEcouter` nomme les textes
+ * annotés qui ont leur son en entier (`sonsParTexte`).
  */
-export function versCoursServi(cours: Cours): CoursServi {
+export function versCoursServi(cours: Cours, aEcouter?: ReadonlySet<string>): CoursServi {
   return {
     id: cours.id,
     titre: cours.titre,
@@ -520,7 +525,7 @@ export function versCoursServi(cours: Cours): CoursServi {
     ...(cours.poseDesCartes === undefined ? {} : { poseDesCartes: cours.poseDesCartes }),
     ...(cours.rebelles === undefined ? {} : { rebelles: { fautes: cours.rebelles.fautes } }),
     ...(cours.sons === undefined ? {} : { sons: true }),
-    modules: cours.modules.map(moduleServi),
+    modules: cours.modules.map((module) => moduleServi(module, aEcouter)),
   };
 }
 

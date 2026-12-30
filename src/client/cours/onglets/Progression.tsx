@@ -6,7 +6,8 @@
  * fautes à relire (M15) ; la liste
  * des éléments rebelles (M6, `ListeDesRebelles`).
  *
- * Un module que le cours n'a pas n'a pas de total. Les examens ne sont filtrés par aucune unité :
+ * Avant la première réponse, une phrase tient lieu du graphique et des totaux, qui n'auraient que des
+ * zéros. Un module que le cours n'a pas n'a pas de total. Les examens ne sont filtrés par aucune unité :
  * ils comptent tous, même si le module qui les a posés n'est plus dans le cours.
  */
 import { useMemo } from 'preact/hooks';
@@ -107,32 +108,42 @@ export function Progression() {
       <p>{formater(t.progression_dues, { n: dues.length })}</p>
       <CeQuiVient jours={actifs} reste={reste} prevues={prevues} titre="h2" />
       <h2>{t.progression_jours}</h2>
-      <div>
-        <div class="days">
-          {jours.map((jour) => {
-            const n = parJour.get(jour) ?? 0;
-            const titre = formater(t.progression_jour, { jour: f.date(jour), n });
-            return (
-              <div
-                key={jour}
-                role="img"
-                aria-label={titre}
-                title={titre}
-                class={n > 0 ? '' : 'zero'}
-                style={{
-                  height: `${n > 0 ? Math.max(HAUTEUR_MIN, (n / maximum) * 100) : HAUTEUR_VIDE}%`,
-                }}
-              />
-            );
-          })}
-        </div>
-        <div class="dayl" aria-hidden="true">
-          {jours.map((jour) => (
-            <span key={jour}>{Number(jour.slice(8))}</span>
-          ))}
-        </div>
-      </div>
-      <p class="muted">{totaux.join(' · ')}</p>
+      {reponses === 0 ? (
+        <p class="muted">{formater(t.progression_aucune_reponse, { onglet: t.onglet_heute })}</p>
+      ) : (
+        <>
+          <div>
+            <div class="days">
+              {jours.map((jour) => {
+                const n = parJour.get(jour) ?? 0;
+                const titre = formater(t.progression_jour, { jour: f.date(jour), n });
+                return (
+                  <div
+                    key={jour}
+                    role="img"
+                    aria-label={titre}
+                    title={titre}
+                    class={n > 0 ? '' : 'zero'}
+                    style={{
+                      height: `${n > 0 ? Math.max(HAUTEUR_MIN, (n / maximum) * 100) : HAUTEUR_VIDE}%`,
+                    }}
+                  />
+                );
+              })}
+            </div>
+            <div class="dayl" aria-hidden="true">
+              {jours.map((jour) => (
+                <span key={jour}>{Number(jour.slice(8))}</span>
+              ))}
+            </div>
+          </div>
+          <ul class="muted totaux">
+            {totaux.map((total) => (
+              <li key={total}>{total}</li>
+            ))}
+          </ul>
+        </>
+      )}
 
       {(examen !== undefined || examens.length > 0) && (
         <>

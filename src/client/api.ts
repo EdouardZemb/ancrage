@@ -6,7 +6,7 @@
  * Un échec devient une `ErreurApi` dont le code est l'un de ceux que le serveur connaît : le corps
  * brut d'une erreur n'est jamais montré, un texte traduit le remplace (`erreurs.ts`).
  */
-import type { Cote } from '../domaine/ecoute/sons.js';
+import type { CoteDemande } from '../domaine/ecoute/cotes.js';
 import type { EvenementDuJournal } from '../domaine/journal/evenement.js';
 import type { Signalement } from '../domaine/signalements.js';
 import { type ReponseLimitee, requeteLimitee } from './requete.js';
@@ -447,12 +447,12 @@ export async function lireCours(
 
 /**
  * Un son d'un cours (`GET /api/cours/:id/sons/:unite/:cote`, ADR-0017), au nom de `personne` :
- * ce que la voix dit d'un côté d'une carte, ou le thème qui l'annonce. `undefined` si le cours ne l'a pas (404).
+ * ce que la voix dit d'un côté d'une carte, le thème qui l'annonce, ou un texte entier. `undefined` si le cours ne l'a pas (404).
  */
 export async function lireSon(
   cours: string,
   unite: string,
-  cote: Cote,
+  cote: CoteDemande,
   personne: string,
   recuperer: typeof fetch = fetch,
 ): Promise<Uint8Array | undefined> {

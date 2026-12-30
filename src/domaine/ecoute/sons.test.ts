@@ -1,6 +1,14 @@
 import { expect, it } from 'vitest';
 import type { Cours, ModuleCartes } from '../contenu/modele.js';
-import { cheminDuSon, cleDuChemin, cleDuSon, sonsDuCours, sonsParUnite, themeDit } from './sons.js';
+import {
+  cheminDuSon,
+  cleDuChemin,
+  cleDuSon,
+  sonsDuCours,
+  sonsParTexte,
+  sonsParUnite,
+  themeDit,
+} from './sons.js';
 
 const carte = (id: string, recto: string, verso: string) => ({
   id,
@@ -150,4 +158,68 @@ it('un_cours_de_langue_dit_chaque_cote_dans_sa_langue', () => {
   // Dans l'autre sens, le recto est en français et le verso en allemand.
   const envers = langue('fr', [carte('c1', 'Je peins.', 'Ich male.')]);
   expect(sonsParUnite(envers).get('c1')).toEqual({ question: francais, reponse: allemand });
+});
+
+const KERSTIN = 'de_DE-kerstin-medium';
+const annote = (id: string, texte: string) => ({
+  id,
+  titre: id,
+  texte,
+  statut: 'source' as const,
+  segments: [{ texte }],
+  questions: [],
+});
+
+/** Un cours d'allemand pour francophone, avec ces textes annotés et aucune carte. */
+function coursDeTextes(textes: ReturnType<typeof annote>[], sons?: readonly string[]): Cours {
+  const module = {
+    type: 'texte-annote' as const,
+    id: 'm2',
+    fichier: 'essai/textes.yaml',
+    titre: 'Textes',
+    reussite: 0.6,
+    textes,
+  };
+  return { ...cours(sons, 'fr'), langueApprise: 'de', modules: [module] };
+}
+
+it('dans un dialogue, deux voix se répondent, et un autre texte n’a que celle des cartes', () => {
+  const { attendus } = sonsDuCours(
+    coursDeTextes([
+      annote('t1', '— Der Topf? — Hier. — Danke.'),
+      annote('t2', 'Der Löffel ist neu.'),
+    ]),
+  );
+  expect([...attendus.values()]).toEqual([
+    { texte: 'Der Topf?', voix: KERSTIN },
+    { texte: 'Hier.', voix: ALLEMANDE },
+    { texte: 'Danke.', voix: KERSTIN },
+    { texte: 'Der Löffel ist neu.', voix: ALLEMANDE },
+  ]);
+});
+
+it('une langue sans seconde voix garde la sienne pour les deux rôles', () => {
+  const anglais: Cours = {
+    ...coursDeTextes([annote('t1', '— The pot? — Here.')]),
+    langueApprise: 'en',
+  };
+  const voix = [...sonsDuCours(anglais).attendus.values()].map((son) => son.voix);
+  expect(voix).toEqual(['en_US-ljspeech-high', 'en_US-ljspeech-high']);
+});
+
+it('hors d’un cours de langue, un texte annoté ne demande aucun son', () => {
+  const { langueApprise: _, ...sansLangue } = coursDeTextes([annote('t1', 'Der Topf ist da.')]);
+  expect(sonsDuCours({ ...sansLangue, langue: 'de' }).attendus.size).toBe(0);
+  expect(sonsParTexte({ ...sansLangue, langue: 'de' }).size).toBe(0);
+});
+
+it('un texte s’écoute en entier ou pas du tout', () => {
+  const texte = '— Der Topf? — Hier.';
+  const cles = [cleDuSon('Der Topf?', 'de', true), cleDuSon('Hier.')];
+  expect(sonsParTexte(coursDeTextes([annote('t1', texte)], cles))).toEqual(new Map([['t1', cles]]));
+  expect(sonsParTexte(coursDeTextes([annote('t1', texte)], [cles[0]])).size).toBe(0);
+  expect(sonsParTexte(coursDeTextes([annote('t1', texte)])).size).toBe(0);
+  // « ☂ » ne se dit pas : le dialogue entier reste sans son.
+  const troue = coursDeTextes([annote('t1', '— Der Topf? — ☂')]);
+  expect(sonsDuCours(troue).attendus.size).toBe(0);
 });

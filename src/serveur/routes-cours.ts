@@ -27,7 +27,9 @@ import path from 'node:path';
 import type { FastifyPluginAsync } from 'fastify';
 import type { Cours } from '../domaine/contenu/modele.js';
 import { versCoursServi } from '../domaine/cours/servi.js';
-import { COTES, type Cote, cheminDuSon, sonsParUnite } from '../domaine/ecoute/sons.js';
+import { COTE_D_UN_TEXTE, COTES, type Cote } from '../domaine/ecoute/cotes.js';
+import { sonDuTexte } from '../domaine/ecoute/repliques.js';
+import { cheminDuSon, sonsParTexte, sonsParUnite } from '../domaine/ecoute/sons.js';
 import { coursAutorise, coursVisiblesPour, INTROUVABLE } from './acces/index.js';
 import { AUTRE_PERSONNE, autrePersonneNommee } from './entete-personne.js';
 
@@ -55,7 +57,7 @@ interface Servi {
  * serveur qui le sert sous une autre forme.
  */
 function servir(cours: Cours): Servi {
-  const corps = JSON.stringify(versCoursServi(cours));
+  const corps = JSON.stringify(versCoursServi(cours, new Set(sonsParTexte(cours).keys())));
   return { corps, empreinte: createHash('sha256').update(corps).digest('base64url') };
 }
 
@@ -75,8 +77,15 @@ export const routesCours: FastifyPluginAsync<OptionsDesCours> = async (
     return servi;
   };
 
+  const clesDesTextes = new WeakMap<Cours, ReturnType<typeof sonsParTexte>>();
+  const clesDuTexte = (cours: Cours, texte: string): readonly string[] | undefined => {
+    const cles = clesDesTextes.get(cours) ?? sonsParTexte(cours);
+    clesDesTextes.set(cours, cles);
+    return cles.get(texte);
+  };
+
   const clesDesSons = new WeakMap<Cours, ReturnType<typeof sonsParUnite>>();
-  /** La clé d'un son que le cours a ; `undefined` sinon. */
+  /** La clé d'un son de carte que le cours a ; `undefined` sinon. */
   const cleDuSonServi = (cours: Cours, unite: string, cote: string): string | undefined => {
     if (cours.sons === undefined || !estUnCote(cote)) return undefined;
     const cles = clesDesSons.get(cours) ?? sonsParUnite(cours);
@@ -109,11 +118,18 @@ export const routesCours: FastifyPluginAsync<OptionsDesCours> = async (
       const cours = coursAutorise(requete);
       if (autrePersonneNommee(requete)) return reponse.code(409).send(AUTRE_PERSONNE);
       const { unite, cote } = requete.params as { unite: string; cote: string };
-      // Le chemin du fichier vient des clés du cours, jamais de la requête.
+      // Le chemin d'un fichier vient des clés du cours, jamais de la requête.
+      const lire = (cle: string) =>
+        fs.readFile(path.join(dossierContenu, cheminDuSon(cours.dossier, cle)));
+      if (cote === COTE_D_UN_TEXTE) {
+        const cles = clesDuTexte(cours, unite);
+        if (cles === undefined) return reponse.code(404).send(INTROUVABLE);
+        const son = sonDuTexte(await Promise.all(cles.map(lire)));
+        return reponse.type('audio/mpeg').send(Buffer.from(son.buffer));
+      }
       const cle = cleDuSonServi(cours, unite, cote);
       if (cle === undefined) return reponse.code(404).send(INTROUVABLE);
-      const son = await fs.readFile(path.join(dossierContenu, cheminDuSon(cours.dossier, cle)));
-      return reponse.type('audio/mpeg').send(son);
+      return reponse.type('audio/mpeg').send(await lire(cle));
     },
   );
 };

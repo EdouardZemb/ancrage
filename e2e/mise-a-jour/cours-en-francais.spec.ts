@@ -13,7 +13,7 @@
  * le lien du propriétaire ne sert qu'une fois.
  */
 import { expect, type Page } from '@playwright/test';
-import { TEXTES_COURS } from '../../src/client/cours/textes-cours.js';
+import { formater, TEXTES_COURS } from '../../src/client/cours/textes-cours.js';
 import { textes } from '../../src/client/textes.js';
 import { lePlanEstLisible, lesListesSOuvrentParLeurLigne, ouvrirOnglet } from '../aide-cours.js';
 import { test } from '../aide-csp.js';
@@ -91,7 +91,9 @@ test('un_cours_en_francais_s_affiche_en_francais', async ({ page }) => {
     await expect(page.getByRole('checkbox', { name: fr.cartes_saisie })).toBeVisible();
     await ouvrirOnglet(page, 'progression');
     await expect(page.getByRole('heading', { name: fr.progression_jours })).toBeVisible();
-    await expect(page.locator('#onglet-courant')).toContainText(phrase(fr.progression_antworten));
+    await expect(page.locator('#onglet-courant')).toContainText(
+      formater(fr.progression_aucune_reponse, { onglet: fr.onglet_heute }),
+    );
   });
 
   await test.step('5. l’en-tête tient en une ligne, en français, à 360 px puis à 320 px', async () => {

@@ -4,6 +4,7 @@
  * effacer de l'appareil.
  */
 import type { UniteDeCarte } from '../../../domaine/cartes/unites.js';
+import type { CoteDemande } from '../../../domaine/ecoute/cotes.js';
 import {
   dureeDeCarte,
   monter,
@@ -11,11 +12,10 @@ import {
   type SonsDeCarte,
 } from '../../../domaine/ecoute/montage.js';
 import type { CarteAEcouter } from '../../../domaine/ecoute/seance.js';
-import type { Cote } from '../../../domaine/ecoute/sons.js';
 import type { ADire } from '../../../domaine/voix/dicible.js';
 
-/** Ce que la voix dit d'un côté d'une unité ; `undefined` sans son. Rejette sans réseau. */
-export type LireSon = (unite: string, cote: Cote) => Promise<Uint8Array | undefined>;
+/** Ce que la voix dit d'un côté d'une unité, ou d'un texte ; `undefined` sans son. Rejette sans réseau. */
+export type LireSon = (unite: string, cote: CoteDemande) => Promise<Uint8Array | undefined>;
 
 export interface SeanceAEcouter {
   cartes: CarteAEcouter[];

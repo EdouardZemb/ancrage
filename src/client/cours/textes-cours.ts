@@ -427,6 +427,13 @@ const de = {
   // Les textes annotés (H:2113-2170) : le nom du module vient du contenu (P1-D5).
   textes_geschafft: '{module}: {n} von {total} geschafft',
   textes_anleitung: 'Erst die markierten Begriffe übersetzen, dann Fragen zum Inhalt beantworten.',
+  textes_anleitung_son:
+    'Hör zuerst zu und beantworte die Fragen, ohne den Text zu sehen. Danach übersetzt du die markierten Wörter.',
+  textes_ecouter: 'Text anhören',
+  textes_son: 'Der Text zum Anhören',
+  textes_montrer: 'Text anzeigen',
+  textes_voix:
+    'Zweite deutsche Stimme: synthetisch, nach Kerstin und Hi-Fi TTS (Bakhturina, Lavrukhin, Ginsburg, Zhang),',
   textes_begriff: 'Begriff {n} von {total}: Was bedeutet {forme}?',
   textes_frage: 'Frage {n} von {total}: {frage}',
   textes_alles_richtig: 'Alles richtig!',
@@ -639,6 +646,8 @@ const de = {
   progression_dues: 'Heute insgesamt fällig: {n}.',
   progression_jours: 'Letzte 14 Tage',
   progression_jour: '{jour}: {n} Antworten',
+  progression_aucune_reponse:
+    'Noch keine Antworten. Nach deiner ersten Runde in «{onglet}» siehst du hier, was du schon geschafft hast.',
   progression_antworten: '{n} Antworten insgesamt',
   progression_serie: '{n} Tage in Folge',
   progression_serie_1: '1 Tag in Folge',
@@ -1039,6 +1048,13 @@ const fr: Record<CleTexteCours, string> = {
   textes_geschafft: '{module} – réussis : {n} sur {total}',
   textes_anleitung:
     'Traduis d’abord les notions en surbrillance, puis réponds aux questions sur le contenu.',
+  textes_anleitung_son:
+    'Écoute d’abord, et réponds aux questions sans voir le texte. Tu traduiras ensuite les mots en surbrillance.',
+  textes_ecouter: 'Écouter le texte',
+  textes_son: 'Le texte à écouter',
+  textes_montrer: 'Montrer le texte',
+  textes_voix:
+    'Seconde voix allemande : synthétique, d’après Kerstin et Hi-Fi TTS (Bakhturina, Lavrukhin, Ginsburg, Zhang),',
   textes_begriff: 'Notion {n} sur {total} : que signifie {forme} ?',
   textes_frage: 'Question {n} sur {total} : {frage}',
   textes_alles_richtig: 'Tout est juste !',
@@ -1227,6 +1243,8 @@ const fr: Record<CleTexteCours, string> = {
   progression_dues: 'À revoir aujourd’hui, en tout : {n}.',
   progression_jours: '14 derniers jours',
   progression_jour: '{jour} – réponses : {n}',
+  progression_aucune_reponse:
+    'Pas encore de réponse. Après ta première séance dans « {onglet} », tu verras ici ce que tu as déjà fait.',
   progression_antworten: 'Réponses au total : {n}',
   progression_serie: 'Jours d’affilée : {n}',
   progression_serie_1: 'Jour d’affilée : 1',

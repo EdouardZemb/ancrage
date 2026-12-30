@@ -461,7 +461,7 @@ function Lecture(props: {
             {formater(t.ecoute_karte, { i: endroit.rang + 1, n: cartes.length })}
           </span>
         </LigneDesCompteurs>
-        <button type="button" class="small-btn" onClick={finir}>
+        <button type="button" class="ghost" onClick={finir}>
           {t.ecoute_beenden}
         </button>
       </div>

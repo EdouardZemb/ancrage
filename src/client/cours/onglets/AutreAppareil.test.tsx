@@ -233,16 +233,19 @@ describe('heute', () => {
   });
 
   it('avant_la_premiere_reponse_une_carte_retournee_reste_quand_des_jours_passes_arrivent', () => {
-    const veille = DUES.slice(1).map((unite, n) => ({
-      ...reponseDeTest(40 + n, unite, true, '2026-10-11'),
-      appareil: LA_BAS,
-    }));
     const { file, afficher, recevoir } = serie('heute');
     afficher();
     cliquer(t.cartes_retourner);
-    const [tete] = file();
-    recevoir(veille);
-    expect(file()[0]).toBe(tete);
+    const [tete = ''] = file();
+    // Une seule des trois autres reste due : la séance est bien recomposée.
+    const [due = '', ...sues] = DUES.filter((id) => id !== tete);
+    recevoir(
+      sues.map((unite, n) => ({
+        ...reponseDeTest(40 + n, unite, true, '2026-10-16'),
+        appareil: LA_BAS,
+      })),
+    );
+    expect(file().slice(0, 2)).toEqual([tete, due]);
     expect(screen.getByRole('button', { name: t.cartes_su })).toBeTruthy();
   });
 

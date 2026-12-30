@@ -162,7 +162,7 @@ import {
   type RebellesRepondus,
 } from '../ecartes-du-jour.js';
 import { EcouteDeHeute } from '../ecoute/EcouteDeHeute.js';
-import { useLeRestePeutAttendre, usePlanningDuCours } from '../planning-du-cours.js';
+import { debutAVenir, useLeRestePeutAttendre, usePlanningDuCours } from '../planning-du-cours.js';
 import { useNeuvesDuCours, usePortionDuCours } from '../portion-du-cours.js';
 import { BilanDeDescente, EcranDeDescente } from '../questions/EcranDeDescente.js';
 import { LigneDElement } from '../questions/LigneDElement.js';
@@ -946,6 +946,8 @@ export function Heute() {
     const finDePortion = portionFaite && (
       <FinDePortion reste={reste} plein={suitePleine} continuer={continuer} />
     );
+    // Avant la première étape, l'écran vide dit quand le programme commence.
+    const debut = debutAVenir(planning && { planning, depart, examen }, aujourdhui);
     // Sans planning, les cartes neuves viennent du chapitre choisi : fini, il laisse sa place au suivant.
     const suivant =
       planning === undefined && quota > 0 && reste + restantes === 0 && toutesVues
@@ -1064,6 +1066,14 @@ export function Heute() {
           <div class="done">
             <h2>{t.heute_rien}</h2>
             {compteARebours}
+            {debut !== undefined && (
+              <p>
+                {formater(t.heute_programme_a_venir, {
+                  plan: t.onglet_planning,
+                  datum: formatsDuCours(cours.cours.langue).date(debut),
+                })}
+              </p>
+            )}
             {chapitreFini || <p class="muted">{t.heute_rien_suite}</p>}
             <div class="controls">
               <button

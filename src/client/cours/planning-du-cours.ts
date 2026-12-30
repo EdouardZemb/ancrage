@@ -6,6 +6,7 @@ import { joursDePreparation } from '../../domaine/seances/journee.js';
 import {
   departDuPlanning,
   type GroupeDEtape,
+  ouvertureDe,
   planningDuCours,
   rangementParEtape,
 } from '../../domaine/seances/planning.js';
@@ -45,6 +46,20 @@ export function usePlanningLu(): PlanningDuJour | undefined {
     () => (planning === undefined ? undefined : { planning, depart, examen }),
     [planning, depart, examen],
   );
+}
+
+/**
+ * Le jour où le programme commence, tant qu'aucune étape n'est ouverte ; `undefined` ensuite, ou sans
+ * planning. Des dates `AAAA-MM-JJ` se classent comme des chaînes.
+ */
+export function debutAVenir(
+  lu: PlanningDuJour | undefined,
+  aujourdhui: string,
+): string | undefined {
+  const [premiere] = (lu?.planning.etapes ?? [])
+    .map((etape) => ouvertureDe(etape, lu?.depart ?? aujourdhui))
+    .sort();
+  return premiere !== undefined && premiere > aujourdhui ? premiere : undefined;
 }
 
 /**

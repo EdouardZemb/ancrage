@@ -1,7 +1,7 @@
 /*
  * Les signalements d'une erreur de contenu, pour l'écran d'un cours (ADR-0016). Un signalement est
  * d'abord rangé sur l'appareil, puis envoyé : tout de suite, à l'ouverture du cours, au retour du
- * réseau et au passage en arrière-plan.
+ * réseau, au passage en arrière-plan et au retour au premier plan.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { Motif } from '../../domaine/signalements.js';

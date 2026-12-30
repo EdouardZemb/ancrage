@@ -20,9 +20,10 @@ import { useLayoutEffect, useMemo, useRef } from 'preact/hooks';
 import type { UniteDeCarte } from '../../../domaine/cartes/unites.js';
 import type { ModeDeReponse } from '../../../domaine/journal/evenement.js';
 import {
+  avecLaManquee,
   faitesAilleurs,
   fileSansLesFaites,
-  reponsesDAilleurs,
+  reponsesDuJour,
 } from '../../../domaine/seances/ailleurs.js';
 import {
   apresReponse,
@@ -57,7 +58,7 @@ interface Serie {
   seance: SeanceCartes;
   carte: EtatDeCarte;
   descente: SuiviDeDescente;
-  /** Ce qui était déjà fait sur un autre appareil au début de la série (H3-D3). */
+  /** Ce qu'un autre appareil avait déjà fait au début de la série, ou de la carte manquée ici (H3-D3). */
   ailleurs: readonly string[];
   /** La dernière réponse, qui peut encore s'annuler (U4-D7) ; absente dès qu'un geste la fait tomber. */
   annulable?: OffreDAnnuler<Serie>;
@@ -97,7 +98,7 @@ export function Cartes(props: {
 
   // Ce que la personne fait aujourd'hui sur un autre appareil (H3).
   const faitesLaBas = useMemo(
-    () => faitesAilleurs(reponsesDAilleurs(evenements, aujourdhui, appareil), etats, aujourdhui),
+    () => faitesAilleurs(reponsesDuJour(evenements, aujourdhui), appareil, etats, aujourdhui),
     [evenements, etats, aujourdhui, appareil],
   );
 
@@ -154,7 +155,10 @@ export function Cartes(props: {
       carte: ETAT_DE_CARTE_NEUF,
       ...(juste
         ? {}
-        : { descente: apresUneFaute(descente, unite, { unites: cours.unites, etats }) }),
+        : {
+            descente: apresUneFaute(descente, unite, { unites: cours.unites, etats }),
+            ailleurs: avecLaManquee(serie.ailleurs, faitesLaBas, unite.id),
+          }),
       annulable: { rangee, avant: sansOffre(serie) },
     });
     // La synchronisation lit la file : elle attend que cette dernière réponse y soit.

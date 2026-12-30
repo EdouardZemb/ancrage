@@ -844,6 +844,50 @@ describe('useProgression', () => {
     expect(progression().historiqueAttendu).toBe(false);
   });
 
+  it('un_journal_deja_lu_ou_une_reponse_d_ici_ne_font_rien_attendre', async () => {
+    vi.mocked(synchroniserCours).mockReturnValue(new Promise(() => {}));
+    const base = page.base as BaseLocale;
+    // Le serveur a déjà rendu ce journal, et plus rien n'en reste ici.
+    const recu = reponseDeTest(1, 'c1000001', true, '2026-10-10');
+    await recevoirEvenements(base, ALICE, ID, [recu], 1);
+    await base.clear('evenements');
+    // Une réponse donnée ici, et jamais de lecture.
+    await ajouterEvenement(base, BERTHE, reponseDeTest(2, 'c1000001', true, '2026-10-10'));
+    for (const personne of [ALICE, BERTHE]) {
+      render(<Sonde personne={personne} cours={cours} />);
+      await waitFor(() => expect(progression().charge).toBe(true));
+      expect(progression().historiqueAttendu).toBe(false);
+      cleanup();
+    }
+  });
+
+  it('l_attente_d_une_personne_ne_finit_pas_celle_de_la_suivante', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const fins: (() => void)[] = [];
+    vi.mocked(synchroniserCours).mockImplementation(
+      () => new Promise((resolve) => fins.push(() => resolve({ etat: 'a_jour', enAttente: 0 }))),
+    );
+    // La synchronisation finit, et tout ce qu'elle entraîne a le temps de se faire.
+    const finir = (rang: number) =>
+      act(async () => {
+        fins[rang]?.();
+        // Les lectures de la base passent par `setImmediate`, que le test ne fausse pas.
+        for (let n = 0; n < 50; n++) await new Promise((resolve) => setImmediate(resolve));
+      });
+    const { rerender } = render(<Sonde personne={ALICE} cours={cours} />);
+    await vi.waitFor(() => expect(fins).toHaveLength(1));
+    act(() => void vi.advanceTimersByTime(ATTENTE_DE_L_HISTORIQUE_MS - 2_000));
+    rerender(<Sonde personne={BERTHE} cours={cours} />);
+    await vi.waitFor(() => expect(fins).toHaveLength(2));
+    // La première attente aurait fini ici, par son délai puis par sa synchronisation.
+    act(() => void vi.advanceTimersByTime(2_000));
+    expect(progression().historiqueAttendu).toBe(true);
+    await finir(0);
+    expect(progression().historiqueAttendu).toBe(true);
+    await finir(1);
+    expect(progression().historiqueAttendu).toBe(false);
+  });
+
   it('un_autre_journal_du_meme_nombre_se_relit', async () => {
     const base = page.base as BaseLocale;
     await ajouterEvenement(base, ALICE, reponseDeTest(1, 'c1000001', true, '2026-10-10'));

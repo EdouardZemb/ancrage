@@ -6,27 +6,27 @@ import type { Evenement } from '../journal/evenement.js';
 import { jourDe } from '../journal/temps.js';
 import { type EtatUnite, estDue, etatDe, journalDesRevisions } from '../progression/etat.js';
 
-/** Les réponses du `jour` données sur un autre appareil que `appareil`, celles qui comptent aux révisions. */
-export function reponsesDAilleurs(
-  evenements: readonly Evenement[],
-  jour: string,
-  appareil: string,
-): Evenement[] {
+/** Les réponses du `jour`, sur n'importe quel appareil, celles qui comptent aux révisions, dans l'ordre. */
+export function reponsesDuJour(evenements: readonly Evenement[], jour: string): Evenement[] {
   return journalDesRevisions(
-    evenements.filter(
-      (e) => e.type === 'reponse' && e.appareil !== appareil && jourDe(e.repondu_a) === jour,
-    ),
+    evenements.filter((e) => e.type === 'reponse' && jourDe(e.repondu_a) === jour),
   );
 }
 
-/** Les unités de ces réponses qui ne sont plus dues : manquée là-bas, une carte reste à revoir. */
+/**
+ * Les unités que la dernière de ces réponses, donnée sur un autre appareil que `appareil`, a rendues non
+ * dues : manquée là-bas, une carte reste à revoir ; reprise ici depuis, elle n'est plus faite ailleurs.
+ */
 export function faitesAilleurs(
-  reponses: readonly Evenement[],
+  duJour: readonly Evenement[],
+  appareil: string,
   etats: ReadonlyMap<string, EtatUnite>,
   jour: string,
 ): string[] {
-  const unites = new Set(reponses.map(({ unite }) => unite));
-  return [...unites].filter((id) => !estDue(etatDe(etats, id), jour));
+  const dernier = new Map(duJour.map((e) => [e.unite, e.appareil]));
+  return [...dernier]
+    .filter(([id, ou]) => ou !== appareil && !estDue(etatDe(etats, id), jour))
+    .map(([id]) => id);
 }
 
 /**
@@ -42,4 +42,16 @@ export function fileSansLesFaites<U extends { id: string }>(
   for (const id of avant) neuves.delete(id);
   const reste = file.filter(({ id }, rang) => rang === 0 || !neuves.has(id));
   return reste.length === file.length ? file : reste;
+}
+
+/**
+ * Le relevé `avant`, avec la carte que la personne vient de manquer ici alors qu'un autre appareil
+ * l'avait faite : elle revient dans la série, même tant que le journal n'a pas rangé la faute.
+ */
+export function avecLaManquee(
+  avant: readonly string[],
+  faites: readonly string[],
+  id: string,
+): readonly string[] {
+  return faites.includes(id) ? [...avant, id] : avant;
 }

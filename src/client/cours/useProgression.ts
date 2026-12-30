@@ -7,7 +7,7 @@
  * Une réponse entre au journal local et dans la file d'envoi (`ajouterEvenements`) ; elle part à la
  * synchronisation suivante (décision 15, `declencheurs.ts`) : 3 s après la dernière réponse (ou
  * aussitôt si l'écran est quitté avant), en fin de séance (`finDeSeance`), au retour du réseau, au
- * passage en arrière-plan. Si le réseau manque, le service worker est chargé de l'envoi
+ * passage en arrière-plan et au retour au premier plan (H3-D1). Si le réseau manque, le service worker est chargé de l'envoi
  * (`demanderSyncArrierePlan`).
  *
  * L'état en mémoire est une copie tenue (`EtatTenu`, M11) : le journal rangé, et l'état et les fautes
@@ -529,7 +529,7 @@ export function useProgression(
     })();
   }, [personne, cours, duReseau, ajouter, synchroniser]);
 
-  // Le retour du réseau, le passage en arrière-plan : tant que l'écran est là.
+  // Le retour du réseau, le passage en arrière-plan, le retour au premier plan : tant que l'écran est là.
   useEffect(() => installerDeclencheurs(synchroniser), [synchroniser]);
 
   // Le retour sur la page un autre jour redessine l'écran, qui relit le jour (M12-D6) : la séance

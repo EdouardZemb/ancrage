@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import type { Evenement } from '../journal/evenement.js';
 import type { EtatUnite } from '../progression/etat.js';
-import { faitesAilleurs, fileSansLesFaites, reponsesDAilleurs } from './ailleurs.js';
+import { avecLaManquee, faitesAilleurs, fileSansLesFaites, reponsesDuJour } from './ailleurs.js';
 import { bilanDuJour, type Posable, type SeanceDuJour, sansLesFaitesAilleurs } from './heute.js';
 
 /* Données factices, écrites à la main (invariant 7). */
@@ -24,9 +24,9 @@ function rep(unite: string, appareil: string, reponduA: string, mode?: string): 
   } as Evenement;
 }
 
-it('seules_comptent_les_reponses_du_jour_d_un_autre_appareil', () => {
+it('seules_comptent_les_reponses_du_jour_aux_revisions', () => {
   const laBas = rep('u1', LA_BAS, `${JOUR}T08:00:00.000+02:00`);
-  // Le jour est celui de la personne, là où elle a répondu : 0 h 30 à Bâle est encore la veille en UTC.
+  // Le jour est celui de la personne, là où elle a répondu : 0 h 30, à deux heures de l'heure universelle, est encore la veille en UTC.
   const deNuit = rep('u2', LA_BAS, `${JOUR}T00:30:00.000+02:00`);
   const journal = [
     laBas,
@@ -41,7 +41,7 @@ it('seules_comptent_les_reponses_du_jour_d_un_autre_appareil', () => {
       resultat: { points: 1, questions: 1, note: 6, minutes: 1, chapitres: 1 },
     } as Evenement,
   ];
-  expect(reponsesDAilleurs(journal, JOUR, ICI).map(({ unite }) => unite)).toEqual(['u2', 'u1']);
+  expect(reponsesDuJour(journal, JOUR).map(({ unite }) => unite)).toEqual(['u2', 'u1', 'u3']);
 });
 
 it('une_carte_encore_due_n_est_pas_faite', () => {
@@ -51,7 +51,16 @@ it('une_carte_encore_due_n_est_pas_faite', () => {
     ['manquee', etat(1, JOUR)],
   ]);
   const reponses = ['sue', 'manquee', 'sue'].map((u) => rep(u, LA_BAS, `${JOUR}T08:00:00.000Z`));
-  expect(faitesAilleurs(reponses, etats, JOUR)).toEqual(['sue']);
+  expect(faitesAilleurs(reponses, ICI, etats, JOUR)).toEqual(['sue']);
+  // Reprise ici ensuite : c'est cet appareil qui l'a faite.
+  const reprise = rep('sue', ICI, `${JOUR}T09:00:00.000Z`);
+  expect(faitesAilleurs([...reponses, reprise], ICI, etats, JOUR)).toEqual([]);
+});
+
+it('seule_une_carte_faite_ailleurs_entre_au_releve_quand_elle_est_manquee_ici', () => {
+  const avant = ['a'];
+  expect(avecLaManquee(avant, ['a', 'b'], 'b')).toEqual(['a', 'b']);
+  expect(avecLaManquee(avant, ['a', 'b'], 'c')).toBe(avant);
 });
 
 it('la_file_perd_les_faites_sauf_la_tete_et_celles_d_avant', () => {

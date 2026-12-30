@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { cleanup, screen } from '@testing-library/preact';
+import { cleanup, fireEvent, screen } from '@testing-library/preact';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { Evenement } from '../../../domaine/journal/evenement.js';
 import {
@@ -8,7 +8,7 @@ import {
   rendreDansLeCours,
   reponseDeTest,
 } from '../contexte-cours.fixture.js';
-import type { ContexteCours } from '../contexte-cours.js';
+import { type ContexteCours, ContexteDuCours } from '../contexte-cours.js';
 import { formater, TEXTES_COURS } from '../textes-cours.js';
 import { Cartes } from './Cartes.js';
 import { type EtatDeHeute, Heute } from './Heute.js';
@@ -24,7 +24,8 @@ afterEach(cleanup);
 const t = TEXTES_COURS.de;
 const LA_BAS = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 const DUES = ['c1000001', 'c1000002', 'c1000003', 'c1000004'];
-const HIER = DUES.map((unite, n) => reponseDeTest(n, unite, false, '2026-10-10'));
+// Le même cours d'un affichage à l'autre, comme dans l'application.
+const { cours: COURS } = contexteDeTest();
 
 const ici = (n: number, unite: string, juste = true) =>
   reponseDeTest(n, unite, juste, AUJOURDHUI_DE_TEST);
@@ -34,25 +35,47 @@ const laBas = (n: number, unite: string, juste = true): Evenement => ({
 });
 
 /** Une série qui vit d'un affichage à l'autre, sans carte neuve : quatre cartes dues. */
-function serie(cle: 'heute' | 'cartes') {
+function serie(cle: 'heute' | 'cartes', dues = DUES) {
+  const hier = dues.map((unite, n) => reponseDeTest(n, unite, false, '2026-10-10'));
   const memoire = new Map<string, unknown>();
   const file = () =>
     (memoire.get(cle) as { seance: { file: { id: string }[] } }).seance.file.map(({ id }) => id);
   const contexte = (journal: Evenement[], autre: Partial<ContexteCours> = {}) => {
-    const neuf = contexteDeTest({ evenements: [...HIER, ...journal], memoire });
+    const neuf = contexteDeTest({ evenements: [...hier, ...journal], memoire });
     const { cartes, rythme } = neuf.preferences;
     const preferences = {
       ...neuf.preferences,
       cartes: { ...cartes, sens: 'direct' as const, saisie: false },
       rythme: { ...rythme, temps: 0 },
     };
-    return { ...neuf, preferences, ...autre };
+    return { ...neuf, cours: COURS, preferences, ...autre };
   };
+  const onglet = cle === 'heute' ? <Heute /> : <Cartes />;
+  let rendu: ReturnType<typeof rendreDansLeCours> | undefined;
   const afficher = (journal: Evenement[] = [], autre: Partial<ContexteCours> = {}) => {
     cleanup();
-    rendreDansLeCours(cle === 'heute' ? <Heute /> : <Cartes />, contexte(journal, autre));
+    rendu = rendreDansLeCours(onglet, contexte(journal, autre));
   };
-  return { memoire, file, afficher, etat: () => memoire.get('heute') as EtatDeHeute };
+  /** Le journal change sous l'écran, qui reste affiché. */
+  const recevoir = (journal: Evenement[], autre: Partial<ContexteCours> = {}) =>
+    rendu?.rerender(
+      <ContexteDuCours.Provider value={contexte(journal, autre)}>
+        {onglet}
+      </ContexteDuCours.Provider>,
+    );
+  /** Les préférences où les cartes se tapent. */
+  const enTapant = (): Partial<ContexteCours> => {
+    const { preferences } = contexte([]);
+    return { preferences: { ...preferences, cartes: { ...preferences.cartes, saisie: true } } };
+  };
+  return {
+    memoire,
+    file,
+    afficher,
+    recevoir,
+    enTapant,
+    etat: () => memoire.get('heute') as EtatDeHeute,
+  };
 }
 
 const savoir = () => {
@@ -80,12 +103,45 @@ describe.each(['heute', 'cartes'] as const)('une_serie_de_%s', (cle) => {
     expect(file()[0]).toBe(quatrieme);
   });
 
+  it('une_carte_sue_ailleurs_puis_manquee_ici_revient_dans_la_serie', () => {
+    const { file, afficher, recevoir } = serie(cle);
+    afficher();
+    const premiere = file()[0] ?? '';
+    savoir();
+    const tete = file()[0] ?? '';
+    const journal = [ici(10, premiere), laBas(20, tete)];
+    recevoir(journal);
+    cliquer(t.cartes_retourner);
+    cliquer(t.cartes_pas_su);
+    // La faute n'est pas encore rangée : le journal dit toujours la carte sue là-bas.
+    recevoir(journal);
+    expect(file().slice(1)).toContain(tete);
+    recevoir([...journal, ici(30, tete, false)]);
+    expect(file().slice(1)).toContain(tete);
+  });
+
+  it('garde_ce_que_l_autre_appareil_avait_fait_avant_la_serie', () => {
+    const { file, afficher, memoire } = serie(cle);
+    const faite = DUES[3] ?? '';
+    afficher([laBas(20, faite)]);
+    savoir();
+    // La série la repose exprès (une révision pas encore due) : elle n'en sort pas.
+    const etat = memoire.get(cle) as { seance: { file: { id: string }[] } };
+    const avant = [...etat.seance.file, { ...etat.seance.file[0], id: faite }];
+    memoire.set(cle, { ...etat, seance: { ...etat.seance, file: avant } });
+    afficher([laBas(20, faite)]);
+    expect(file()).toEqual(avant.map(({ id }) => id));
+  });
+
   it('ne_suit_pas_une_reponse_du_meme_appareil', () => {
     const { file, afficher } = serie(cle);
     afficher();
     savoir();
     const avant = file();
     afficher([ici(10, avant[1] ?? '')]);
+    expect(file()).toEqual(avant);
+    // Même si l'autre appareil l'avait manquée plus tôt dans la journée.
+    afficher([laBas(9, avant[1] ?? '', false), ici(10, avant[1] ?? '')]);
     expect(file()).toEqual(avant);
   });
 
@@ -129,15 +185,78 @@ describe('heute', () => {
     expect(screen.getByText(/2 von 2 auf Anhieb richtig/)).toBeTruthy();
   });
 
-  it('un_texte_tape_reste_quand_une_suivante_est_faite_ailleurs', () => {
-    const { file, afficher, memoire } = serie('heute');
-    afficher();
-    savoir();
+  it('un_texte_tape_reste_quand_l_autre_appareil_avance_meme_avant_la_premiere_reponse', () => {
+    // Seul le sens inverse se tape.
+    const inverses = DUES.map((id) => `${id}:inverse`);
+    const { file, afficher, recevoir, enTapant } = serie('heute', inverses);
+    const reglages = enTapant();
+    const champ = () => screen.getByLabelText<HTMLInputElement>(t.cartes_saisie_etiquette);
+    afficher([], reglages);
+    fireEvent.input(champ(), { target: { value: 'Herz' } });
+    const [premiere = '', deuxieme = ''] = file();
+    recevoir([laBas(20, deuxieme)], reglages);
+    expect(champ().value).toBe('Herz');
+    expect(file()[0]).toBe(premiere);
+    expect(file()).not.toContain(deuxieme);
+
+    cliquer(t.cartes_verifier);
+    cliquer(t.cartes_suivante);
+    fireEvent.input(champ(), { target: { value: 'Magen' } });
     const [tete = '', suivante = ''] = file();
-    const question = (memoire.get('heute') as EtatDeHeute).question;
-    afficher([laBas(20, suivante), laBas(21, tete)]);
-    // La même question, le même objet : le champ de la carte n'est pas remonté.
-    expect((memoire.get('heute') as EtatDeHeute).question).toBe(question);
+    const journal = [laBas(20, deuxieme), laBas(21, suivante), laBas(22, tete)];
+    recevoir(journal, reglages);
+    expect(champ().value).toBe('Magen');
+    expect(file()[0]).toBe(tete);
+
+    // Et un verdict affiché reste sous les yeux.
+    cliquer(t.cartes_verifier);
+    recevoir([...journal, ...inverses.map((unite, n) => laBas(30 + n, unite))], reglages);
+    expect(screen.getByRole('button', { name: t.cartes_suivante })).toBeTruthy();
+    expect(file()[0]).toBe(tete);
+  });
+
+  it('avant_la_premiere_reponse_la_carte_retournee_reste_en_tete', () => {
+    // Chacune des trois autres, faite là-bas : aucune ne change la carte à l'écran.
+    for (const rang of [1, 2, 3]) {
+      const { file, afficher, recevoir, etat } = serie('heute');
+      afficher();
+      cliquer(t.cartes_retourner);
+      const [tete = '', ...autres] = file();
+      const { question } = etat();
+      const faite = autres[rang - 1] ?? '';
+      recevoir([laBas(20, faite)]);
+      expect(etat().question).toBe(question);
+      expect(file()[0]).toBe(tete);
+      expect([...file()].sort()).toEqual(DUES.filter((id) => id !== faite));
+      expect(screen.getByRole('button', { name: t.cartes_su })).toBeTruthy();
+    }
+  });
+
+  it('avant_la_premiere_reponse_une_carte_faite_ailleurs_laisse_la_place', () => {
+    const { file, afficher, recevoir } = serie('heute');
+    afficher();
+    const [tete = ''] = file();
+    recevoir([laBas(20, tete)]);
+    expect([...file()].sort()).toEqual(DUES.filter((id) => id !== tete));
+    expect(screen.getByRole('button', { name: t.cartes_retourner })).toBeTruthy();
+  });
+
+  it('une_carte_neuve_manquee_ici_ou_revue_en_descendant_reste_une_decouverte', () => {
+    const { memoire, afficher, etat } = serie('heute');
+    const { preferences } = contexteDeTest();
+    afficher([], { preferences });
+    const neuves = etat().neuves ?? [];
+    const [manquee = '', revue = ''] = neuves.slice(-2);
+    const { seance } = etat();
+    memoire.set('heute', {
+      ...etat(),
+      revenue: true,
+      seance: { ...seance, manques: [manquee], revenus: [manquee] },
+      descente: { ouverte: null, revues: [revue], reponses: 1 },
+    });
+    afficher([laBas(20, manquee), laBas(21, revue)], { preferences });
+    expect(etat().seance.file.map(({ id }) => id)).not.toContain(manquee);
+    expect(etat().neuves).toEqual(neuves);
   });
 
   it('une_carte_neuve_apprise_ailleurs_n_est_pas_une_decouverte_d_ici', () => {
@@ -160,5 +279,25 @@ describe('heute', () => {
     expect(screen.queryByRole('button')).toBeNull();
     afficher();
     expect(progression()).toContain(formater(t.heute_progression, { faites: 0, restantes: 4 }));
+    // Une série commencée ne s'efface pas pour l'attendre.
+    savoir();
+    afficher([], { historiqueAttendu: true });
+    expect(progression()).toContain(formater(t.heute_progression, { faites: 1, restantes: 3 }));
   });
+});
+
+it('de_nouvelles_cartes_demandees_apres_coup_ne_sortent_pas_de_l_onglet_des_cartes', () => {
+  const { file, afficher } = serie('cartes');
+  afficher();
+  const journal = COURS.unites.map(({ id }, n) => laBas(100 + n, id));
+  // Tout est su là-bas depuis le début de la série : elle finit, et « Weitere neue Karten » repose tout.
+  savoir();
+  afficher(journal);
+  savoir();
+  expect(file()).toEqual([]);
+  cliquer(t.cartes_plus);
+  const reposees = file();
+  expect(reposees.length).toBeGreaterThan(1);
+  afficher(journal);
+  expect(file()).toEqual(reposees);
 });

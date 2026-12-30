@@ -1,8 +1,7 @@
 /*
  * Le retour sur la page un autre jour (M12-D6). Le jour se lit à chaque rendu de l'écran du cours
  * (`useProgression`), mais rien ne redessine l'écran quand une application restée ouverte la nuit
- * revient au premier plan : les autres écouteurs de `visibilitychange` ne réagissent qu'au passage
- * en arrière-plan. Ce module rappelle l'écran quand la page redevient visible un autre jour.
+ * revient au premier plan sans que rien n'ait changé. Ce module rappelle l'écran quand la page redevient visible un autre jour.
  *
  * Et le retour au premier plan, quel que soit le jour (H3-D1) : une application restée ouverte relit alors
  * ce que la personne a fait sur un autre appareil.

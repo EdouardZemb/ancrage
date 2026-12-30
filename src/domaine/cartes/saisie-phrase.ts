@@ -1,6 +1,14 @@
 import type { LangueApprise } from '../contenu/modele.js';
 import { distance, jugerCanonique } from '../correction.js';
-import { formeDePhrase, lecturesDe, motsDe, phrasesDe } from './phrases.js';
+import { lecturesAnglaises } from './contractions.js';
+import {
+  formeDePhrase,
+  formesComparees,
+  lecturesDe,
+  motsDe,
+  phrasesDe,
+  sansPossessif,
+} from './phrases.js';
 import type { JugementDeCarte } from './saisie.js';
 import {
   type IndexDesReponses,
@@ -187,13 +195,26 @@ function apostrophes(
   return { oubliee: ecarts.length > 0, fausse };
 }
 
+/** Chaque lecture d'une saisie, face à chaque lecture d'une phrase acceptée. */
+function paires(
+  saisie: string,
+  unite: UniteDeCarte,
+  lectures: (texte: string) => string[],
+): (readonly [string, string])[] {
+  const tapees = lectures(saisie);
+  return phrasesAcceptees(unite)
+    .flatMap(lectures)
+    .flatMap((phrase) => tapees.map((tapee) => [tapee, phrase] as const));
+}
+
 /** Le jugement d'une phrase anglaise qui ne diffère d'une réponse écrite que par ses apostrophes. */
 function jugerLesApostrophes(saisie: string, unite: UniteDeCarte): JugementDeCarte | undefined {
-  const tapes = motsDe(saisie);
-  const lus = phrasesAcceptees(unite)
-    .map((phrase) => apostrophes(tapes, motsDe(phrase)))
-    .filter((lu) => lu !== undefined);
-  if (lus.length === 0) return undefined;
+  // Telles qu'elles s'écrivent d'abord : « its » n'est une apostrophe oubliée que face à « it's ».
+  const lus = [paires(saisie, unite, (texte) => [texte]), paires(saisie, unite, lecturesAnglaises)]
+    .map((lues) => lues.map(([tapee, phrase]) => apostrophes(motsDe(tapee), motsDe(phrase))))
+    .map((trouves) => trouves.filter((lu) => lu !== undefined))
+    .find((trouves) => trouves.length > 0);
+  if (lus === undefined) return undefined;
   if (lus.some(({ oubliee }) => !oubliee)) return { juste: true, presque: false, frappe: false };
   const toleree = lus.some(({ fausse }) => fausse === undefined);
   return { juste: toleree, presque: !toleree, frappe: toleree };
@@ -211,7 +232,7 @@ export function jugerLaPhrase(
   if (parLesApostrophes !== undefined) return parLesApostrophes;
 
   const lectures = lecturesDe(saisie, langue);
-  const formes = lectures.map(formeDuMot);
+  const formes = formesComparees(saisie, unite.langueApprise).map(formeDuMot);
   const acceptees = new Set([...reponsesAcceptees(unite, index)].map(formeDuMot));
   const jugements = formes.map((forme) => jugerCanonique(forme, acceptees));
   const jugement = {
@@ -222,7 +243,7 @@ export function jugerLaPhrase(
 
   const toutes = [...index.values()].flatMap((reponses) => [...reponses].map(formeDuMot));
   // La phrase d'une autre carte, ou un autre mot du cours, n'est pas une faute de frappe.
-  const motsDuCours = new Set(toutes.flatMap((reponse) => reponse.split(' ')));
+  const motsDuCours = new Set(toutes.flatMap((reponse) => sansPossessif(reponse).split(' ')));
   const estUnMotDuCours = (mot: string) => motsDuCours.has(formeDuMot(mot));
   const attendues = phrasesAcceptees(unite).flatMap((phrase) => lecturesDe(phrase, langue));
   const frappe =
@@ -268,19 +289,16 @@ function motRemplace(tapes: readonly string[], attendus: readonly string[]): str
 export function motEnCause(saisie: string, unite: UniteDeCarte): MotEnCause | undefined {
   if (unite.langueApprise === undefined) return undefined;
   const langue = langueDeLaReponse(unite.sens, unite.langueApprise);
-  const phrases = phrasesAcceptees(unite);
   // Telles qu'elles s'écrivent d'abord : le mot se nomme comme dans la carte.
-  const paires = phrases.map((phrase) => [saisie, phrase]);
+  const lues = paires(saisie, unite, (texte) => [texte]);
   if (langue === 'en') {
-    for (const phrase of phrases) {
-      const fausse = apostrophes(motsDe(saisie), motsDe(phrase))?.fausse;
+    lues.push(...paires(saisie, unite, lecturesAnglaises));
+    for (const [tapee, phrase] of lues) {
+      const fausse = apostrophes(motsDe(tapee), motsDe(phrase))?.fausse;
       if (fausse !== undefined) return { role: 'attendu', mot: fausse };
-      for (const lue of lecturesDe(phrase, langue)) {
-        paires.push(...lecturesDe(saisie, langue).map((tapee) => [tapee, lue]));
-      }
     }
   }
-  for (const [tapee, phrase] of paires) {
+  for (const [tapee, phrase] of lues) {
     const enCause = motQuiSepare(motsDe(tapee), motsDe(phrase));
     if (enCause !== undefined) return enCause;
   }

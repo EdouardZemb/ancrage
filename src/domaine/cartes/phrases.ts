@@ -42,10 +42,29 @@ export function lecturesDe(texte: string, langueApprise: LangueApprise | undefin
   return langueApprise === 'en' ? lecturesAnglaises(texte) : [texte];
 }
 
+/** L'apostrophe qui se compare : une lettre, que la forme canonique garde. */
+const APOSTROPHE_GARDEE = 'ʼ';
+
+/**
+ * Une lecture où l'apostrophe d'un possesseur se garde : « frog's » et « frogs' » ne sont pas « frogs »
+ * (LG2-D4). Ni le français ni l'allemand n'écrivent ces deux formes, sauf « geht's ».
+ */
+function garderLesPossessifs(lecture: string): string {
+  return lecture
+    .replace(/(?<=\p{L})['’‘](?=s(?!\p{L}))/giu, APOSTROPHE_GARDEE)
+    .replace(/(?<=\p{L}s)['’‘](?=\s)/giu, APOSTROPHE_GARDEE);
+}
+
+/** Une forme comparée, sans l'apostrophe de ses possessifs. */
+export function sansPossessif(forme: string): string {
+  return forme.replaceAll(APOSTROPHE_GARDEE, '');
+}
+
 /** Les formes comparées d'un texte de carte, une par lecture : celles d'une phrase dans un cours de langue. */
 export function formesComparees(texte: string, langueApprise: LangueApprise | undefined): string[] {
   if (langueApprise === undefined) return [canonique(texte)];
-  return lecturesDe(texte, langueApprise).map(formeDePhrase);
+  if (langueApprise !== 'en') return [formeDePhrase(texte)];
+  return lecturesAnglaises(texte).map((lecture) => formeDePhrase(garderLesPossessifs(lecture)));
 }
 
 /** La forme comparée d'un texte de carte, celle de sa première lecture. */

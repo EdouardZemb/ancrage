@@ -554,3 +554,13 @@ it('en_anglais_un_distracteur_dont_une_lecture_est_acceptee_ne_se_propose_pas', 
   const options = optionsQcm(inverse, [inverse], indexerReponses([inverse]), hasardDeterministe(3));
   expect([...options].sort()).toEqual(['She is painting.', 'She paints']);
 });
+
+it('en_anglais_une_reponse_dont_une_lecture_est_acceptee_ne_complete_pas_un_quiz', () => {
+  // La seule autre carte dit la même chose : le repli ne la reprend pas.
+  const cartes = ['She has painted it.', "She's painted it."].map((reponse, n) => ({
+    ...unite(`a${n}:inverse`, 'inverse', 'p', `Phrase ${n}`, reponse),
+    langueApprise: 'en' as const,
+  }));
+  const options = optionsQcm(cartes[0], cartes, indexerReponses(cartes), hasardDeterministe(3));
+  expect(options).toEqual(['She has painted it.']);
+});

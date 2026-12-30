@@ -8,7 +8,7 @@ import {
 } from '../cartes/unites.js';
 import { type Hasard, melanger, tirerPondere, uniquesPar } from '../hasard.js';
 import { type EtatUnite, etatDe } from '../progression/etat.js';
-import { formeDeLaReponse, proximite, seRecouvrent } from './proximite.js';
+import { formesDeLaReponse, proximite, seRecouvrent } from './proximite.js';
 
 /*
  * Le quiz à choix multiple, repris du prototype (H:1821-1859). Le lot F2 en change le tirage des
@@ -75,7 +75,9 @@ export function optionsQcm(
     unite.sens === 'inverse' ? reponsesAcceptees(unite, index) : new Set();
   const possibles = pool.filter(
     (x) =>
-      x.sens === unite.sens && x.reponse !== unite.reponse && !acceptees.has(formeDeLaReponse(x)),
+      x.sens === unite.sens &&
+      x.reponse !== unite.reponse &&
+      !formesDeLaReponse(x).some((forme) => acceptees.has(forme)),
   );
   const distinctes = possibles.filter((x) => !seRecouvrent(unite, x));
   const fausseEcrite = (x: string): boolean =>

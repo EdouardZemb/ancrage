@@ -374,3 +374,25 @@ it('hors_de_l_anglais_l_apostrophe_ne_compte_pas', () => {
   const direct = { ...phrase('Nous chanterons ici.'), sens: 'direct' as const };
   expect(juger('Nous chonterons ici', direct)).toBe('frappe');
 });
+
+it('en_anglais_l_apostrophe_d_un_possesseur_se_juge_aussi_en_forme_longue', () => {
+  const chapeau = enAnglais("It's the frog's hat.");
+  expect(juger("It is the frog's hat", chapeau)).toBe('juste');
+  expect(juger('It is the frogs hat', chapeau)).toBe('frappe');
+  const grenouilles = enAnglais("It's near the frogs.");
+  expect(juger("It is near the frog's", grenouilles)).toBe('presque');
+  expect(motEnCause("It is near the frog's", grenouilles)).toEqual({
+    role: 'attendu',
+    mot: 'frogs',
+  });
+  // Un possessif du cours est un de ses mots, avec ou sans son apostrophe.
+  const cruches = enAnglais('The crocks are here.');
+  expect(juger('The clocks are here', cruches)).toBe('frappe');
+  expect(juger('The clocks are here', cruches, enAnglais("The clocks' hands."))).toBe('presque');
+});
+
+it('en_anglais_la_reponse_d_une_autre_carte_a_la_meme_question_vaut_par_une_lecture', () => {
+  const unite = enAnglais('The owl paints.');
+  const autre = { ...enAnglais('She is painting.'), question: unite.question };
+  expect(juger("She's painting", unite, autre)).toBe('juste');
+});

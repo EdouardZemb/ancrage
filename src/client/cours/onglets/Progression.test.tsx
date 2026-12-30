@@ -89,7 +89,8 @@ function barres(): HTMLElement[] {
 }
 
 function total(): string {
-  return document.querySelector('section > p.muted')?.textContent ?? '';
+  const lignes = document.querySelectorAll('section > ul.totaux > li');
+  return Array.from(lignes, (ligne) => ligne.textContent).join(' · ');
 }
 
 /** Les lignes `<b> <span> <em>` du tableau qui suit le titre. */
@@ -169,14 +170,23 @@ describe('Progression', () => {
     expect(hauteurs.slice(-4)).toEqual([2, 100, 6, 2]);
   });
 
-  it('sans_reponse_rien_n_est_compte_et_les_barres_sont_des_traits', () => {
-    rendreDansLeCours(<Progression />, contexteDeTest());
+  it('avant_la_premiere_reponse_une_phrase_tient_lieu_du_graphique_et_des_totaux', () => {
+    const phrase = () => screen.queryByText(/^Noch keine Antworten\. .*«Heute»/);
+    const neuve = rendreDansLeCours(<Progression />, contexteDeTest());
 
+    expect(phrase()?.previousElementSibling?.textContent).toBe('Letzte 14 Tage');
+    expect(document.querySelector('.days, .dayl, .totaux')).toBeNull();
+    neuve.unmount();
+
+    // Une réponse d'avant la fenêtre : le graphique est là, tout en traits, et les totaux comptent.
+    const evenements = reponses(0, '2026-09-01', ['c1000001', false]);
+    rendreDansLeCours(<Progression />, contexteDeTest({ evenements }));
+    expect(phrase()).toBeNull();
     expect(barres()).toHaveLength(14);
     expect(barres().every((barre) => barre.className === 'zero')).toBe(true);
     expect(barres().every((barre) => Number.parseFloat(barre.style.height) === 2)).toBe(true);
     expect(total()).toBe(
-      '0 Antworten insgesamt · 0 Tage in Folge · 0 von 3 Wörtern in «Baukasten» · ' +
+      '1 Antworten insgesamt · 0 Tage in Folge · 0 von 3 Wörtern in «Baukasten» · ' +
         '0 von 5 Strukturen in den Schemata · Berichte: 0 von 2 · Grammatik: 0 von 5 Aufgaben',
     );
   });
@@ -216,7 +226,8 @@ describe('Progression', () => {
         module.type === 'morphologie' ? { ...module, titre: 'Wortbaukasten' } : module,
       ),
     };
-    rendreDansLeCours(<Progression />, contexteDeTest({ cours }));
+    const evenements = reponses(0, '2026-10-17', ['c1000001', true]);
+    rendreDansLeCours(<Progression />, contexteDeTest({ cours, evenements }));
 
     expect(total()).toContain(
       '0 von 3 Wörtern in «Wortbaukasten» · 0 von 5 Strukturen in den Schemata',
@@ -365,11 +376,9 @@ describe('Progression', () => {
     expect(lignes('Examens d’entraînement')).toEqual([
       ['12/10/2026', 'Points : 16 / 20 · chapitres : 4 · 21 min', 'Note 4,5'],
     ]);
-    expect(
-      screen.getByText(
-        /^Réponses au total : 1 · Jour d’affilée : 1 · Mots dans « Baukasten » : 1 sur 3/,
-      ),
-    ).toBeTruthy();
+    expect(total()).toMatch(
+      /^Réponses au total : 1 · Jour d’affilée : 1 · Mots dans « Baukasten » : 1 sur 3/,
+    );
   });
 
   it('examens_colores_selon_la_note_suffisante_du_contenu', () => {

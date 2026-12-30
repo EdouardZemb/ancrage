@@ -637,6 +637,8 @@ const de = {
   progression_dues: 'Heute insgesamt fällig: {n}.',
   progression_jours: 'Letzte 14 Tage',
   progression_jour: '{jour}: {n} Antworten',
+  progression_aucune_reponse:
+    'Noch keine Antworten. Nach deiner ersten Runde in «{onglet}» siehst du hier, was du schon geschafft hast.',
   progression_antworten: '{n} Antworten insgesamt',
   progression_serie: '{n} Tage in Folge',
   progression_serie_1: '1 Tag in Folge',
@@ -1223,6 +1225,8 @@ const fr: Record<CleTexteCours, string> = {
   progression_dues: 'À revoir aujourd’hui, en tout : {n}.',
   progression_jours: '14 derniers jours',
   progression_jour: '{jour} – réponses : {n}',
+  progression_aucune_reponse:
+    'Pas encore de réponse. Après ta première séance dans « {onglet} », tu verras ici ce que tu as déjà fait.',
   progression_antworten: 'Réponses au total : {n}',
   progression_serie: 'Jours d’affilée : {n}',
   progression_serie_1: 'Jour d’affilée : 1',

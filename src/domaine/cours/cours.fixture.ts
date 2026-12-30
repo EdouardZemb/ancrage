@@ -413,6 +413,47 @@ export function coursServiParLaV030(): Record<string, unknown> {
 }
 
 /**
+ * Le cours de test avec un second module de textes, « Menüs », juste après l'examen : un seul texte de
+ * quatre termes et d'une question, une autre consigne et un seuil plus bas que « Berichte ».
+ */
+export function coursAvecDeuxGroupesDeTextes(): CoursServi {
+  const servi = coursServiDeTest();
+  const jeton = (n: number) => ({
+    jeton: { id: `j300000${n}`, forme: `Gang${n}`, sens: `Speise ${n}` },
+  });
+  return {
+    ...servi,
+    modules: [
+      ...servi.modules,
+      {
+        type: 'texte-annote',
+        id: 'te000002',
+        titre: 'Menüs',
+        consigne: 'Menüs zum Lesen.',
+        reussite: 0.4,
+        textes: [
+          {
+            id: 't3000001',
+            titre: 'Menü 1',
+            texte: '',
+            statut: 'source',
+            segments: [jeton(1), jeton(2), jeton(3), jeton(4)],
+            questions: [
+              {
+                id: 'k3000001',
+                question: 'Was kommt zuletzt?',
+                reponse: 'Kompott',
+                distracteurs: ['Suppe', 'Salat', 'Braten'],
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  };
+}
+
+/**
  * Le cours de test avec trois manuels inventés, « Lehrbuch Alpha », « Lehrbuch Beta » et
  * « Lehrbuch Gamma » (cité par aucun module). `CHAPITRE_1` est au chapitre 2 de Beta, Unit 1 ;
  * `CHAPITRE_2` au chapitre 1 de Beta, Unit 2 ; le schéma est dans Alpha ; un second schéma,

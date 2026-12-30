@@ -20,6 +20,7 @@ import {
   planningDuCours,
   premierDeLEtapeEnCours,
 } from '../../domaine/seances/planning.js';
+import { textesAnnotes } from '../../domaine/seances/textes.js';
 import { effacerClesDe } from '../stockage/cles-locales.js';
 
 export interface Preferences {
@@ -165,7 +166,7 @@ export function lirePreferences(
   const saisieChoisie = cartes.saisieChoisie === true;
   // De même, sans marque : une version d'avant gardait tous les chapitres sans qu'on les ait choisis.
   const chapitresChoisis = examen.chapitresChoisis === true && Array.isArray(examen.chapitres);
-  const nombreDeTextes = cours.textes?.textes.length ?? 0;
+  const nombreDeTextes = textesAnnotes(cours).length;
   const indice = textes.indice;
 
   return {

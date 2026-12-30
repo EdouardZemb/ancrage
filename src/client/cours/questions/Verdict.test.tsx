@@ -251,7 +251,7 @@ describe('mot', () => {
 describe('texte annoté', () => {
   it('chaque_terme_annonce_son_verdict_et_deux_verdicts_de_suite_sont_deux_annonces', () => {
     rendreDansUnCoursVivant(<Textes />, contexteDeTest());
-    const { segments, questions } = (cours.textes as ModuleServiDe<'texte-annote'>).textes[0];
+    const { segments, questions } = cours.textes[0].textes[0];
     const jetons = segments.flatMap((s) => ('jeton' in s ? [s.jeton] : []));
     const zone = screen.getByRole('status');
     expect(zone.textContent).toBe('');

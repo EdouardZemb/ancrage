@@ -3,6 +3,7 @@ import { cleanup, fireEvent, screen } from '@testing-library/preact';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   coursAvecChampsDeCarte,
+  coursAvecDeuxGroupesDeTextes,
   coursAvecReglages,
   coursSans,
   coursServiDeTest,
@@ -152,6 +153,13 @@ describe('Progression', () => {
       '17 Antworten insgesamt · 2 Tage in Folge · 1 von 3 Wörtern in «Baukasten» · ' +
         '2 von 5 Strukturen in den Schemata · Berichte: 1 von 2 · Grammatik: 2 von 5 Aufgaben',
     );
+  });
+
+  it('deux_groupes_de_textes_font_un_seul_total', () => {
+    const evenements = reponses(0, '2026-10-16', ['t3000001', true]);
+    const cours = coursAvecDeuxGroupesDeTextes();
+    rendreDansLeCours(<Progression />, contexteDeTest({ cours, evenements }));
+    expect(total()).toContain('Berichte: 1 von 3 ·');
   });
 
   it('un_jour_peu_charge_garde_une_barre_lisible', () => {

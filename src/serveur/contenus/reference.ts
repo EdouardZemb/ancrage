@@ -513,7 +513,7 @@ function tacheDeReference(tache: Tache): TacheDeReference {
   }
 }
 
-/** Au plus un module de chaque type concerné par cours : l'analyse y veille. */
+/** L'analyse veille à un seul examen ; `reussite` est celle du premier module de textes. */
 function reglagesDe(modules: ReturnType<typeof modulesParType>): Reference['reglages'] {
   const [texteAnnote] = modules.textes;
   const [examen] = modules.examens;

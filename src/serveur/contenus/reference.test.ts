@@ -753,3 +753,21 @@ it('reference_range_les_fiches_a_venir_a_part_et_seulement_s_il_y_en_a', () => {
   });
   expect(Object.keys(classement)).toEqual(['id', 'genre', 'consigne', 'categories', 'elements']);
 });
+
+it('reference_dit_la_reussite_de_chaque_module_de_textes_apres_le_premier', () => {
+  const fichiers = exempleDeCours();
+  const cours = coursDe(fichiers);
+  const premier = cours.modules.find((m) => m.type === 'texte-annote');
+  if (premier === undefined) throw new Error('le cours a un module de textes');
+  const deux: Cours = {
+    ...cours,
+    modules: [...cours.modules, { ...premier, id: 'te000002', reussite: 0.7 }],
+  };
+
+  // Un seul module : la clé n'existe pas, et les instantanés d'avant ne bougent pas.
+  expect(calculerReference(cours).reglages).not.toHaveProperty('autresReussites');
+  const { reglages } = calculerReference(deux);
+  expect(Object.keys(reglages)).toEqual(['reussite', 'autresReussites', 'examen']);
+  expect(reglages.reussite).toBe(0.8);
+  expect(reglages.autresReussites).toEqual([{ module: 'te000002', reussite: 0.7 }]);
+});

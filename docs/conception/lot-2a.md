@@ -147,7 +147,7 @@ tâche, puis une revue finale de tout le lot. La session a fusionné elle-même 
   - un téléphone dont le service worker de la v0.7.2 redevient actif garde la marque
     `ancrage-protocole-1`. À la remontée suivante, le nouveau service worker voit la marque, et ne
     prend pas la main au démarrage ; le client de la v0.7.2 ne sait pas envoyer le message. On
-    retombe alors, pour ce téléphone, dans le défaut de ancrage-donnees#115.
+    retombe alors, pour ce téléphone, dans le défaut d'ancrage-donnees#115.
 
   **Remède** : la version qui suit un tel retour passe `CACHE_PROTOCOLE` à `ancrage-protocole-2`
   (`src/client/sw-protocole.ts`). Voir `docs/exploitation.md`, « Après un retour arrière ».

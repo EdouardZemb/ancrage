@@ -136,6 +136,12 @@ export interface ContexteCours {
    */
   seanceSousCle(cle: string): boolean;
   /**
+   * Une série neuve va commencer : si un contenu neuf attendait la fin de la précédente, il prend effet,
+   * la mémoire des onglets repart de zéro, et l'onglet se compose avec lui (H1-D5). Rend `false` sans
+   * contenu en attente : l'onglet compose alors sa série lui-même.
+   */
+  prendreLeContenuNeuf(): boolean;
+  /**
    * L'encart des nouveautés est ouvert, sous la barre d'onglets (U2-D3). Tant qu'il l'est, un champ
    * à taper (une carte, un exercice, l'examen, la recherche) ne prend pas le focus en apparaissant,
    * à l'arrivée comme à la question suivante, et le plan ne défile pas jusqu'à l'étape en cours. Un

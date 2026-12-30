@@ -129,8 +129,13 @@ it('le_bouton_de_l_ecoute_est_discret_pendant_la_seance_et_a_sa_fin', () => {
   presser(t.cartes_retourner);
   presser(t.cartes_su);
   presser(t.heute_arreter);
-  expect(document.querySelector('.done')).not.toBeNull();
-  expect(screen.getByRole('button', { name: t.ecoute_ouvrir }).className).toBe('ghost');
+  const fin = document.querySelector('.done');
+  const ecouter = screen.getByRole('button', { name: t.ecoute_ouvrir });
+  expect(ecouter.className).toBe('ghost');
+  // Dans la carte de fin, après son bouton plein : une suite possible, pas l'action attendue.
+  expect(fin?.contains(ecouter)).toBe(true);
+  const plein = fin?.querySelector('button.primary') as HTMLElement;
+  expect(plein.compareDocumentPosition(ecouter)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
 });
 
 it('les_boutons_du_casque_jugent_les_cartes_et_la_fin_montre_celles_a_revoir', async () => {

@@ -277,6 +277,18 @@ export const NOUVEAUTES: readonly Nouveaute[] = [
       ],
     },
   },
+  {
+    numero: 13,
+    comptesAvant: '2027-03-22',
+    lignes: {
+      de: [
+        'Prüfung: Was du gerade tippst, geht nicht mehr verloren, wenn die Zeit abläuft oder die Seite neu lädt.',
+      ],
+      fr: [
+        'Examen : ce que tu es en train de taper ne se perd plus quand le temps finit ou que la page se recharge.',
+      ],
+    },
+  },
 ];
 
 /**
@@ -298,6 +310,7 @@ export const ECRITE_LE: Readonly<Record<number, string>> = {
   10: '2026-12-28',
   11: '2026-12-28',
   12: '2026-12-28',
+  13: '2026-12-30',
 };
 
 const PREFIXE = 'ancrage.nouveautes.';

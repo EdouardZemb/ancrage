@@ -125,8 +125,10 @@ function ExamenDuModule(props: { module: ModuleServiDe<'examen'> }) {
     const maintenant = Date.now();
     const fin = passage.echeance === null ? maintenant : Math.min(maintenant, passage.echeance);
     const minutes = Math.max(1, Math.round((fin - passage.debut) / MS_PAR_MINUTE));
-    const correction = corrigerExamen(cours, passage.examen, passage.reponses);
-    setPassage({ ...passage, confirmer: false, resultat: { correction, minutes } });
+    // Le temps finit pendant que l'on tape : la saisie compte comme la réponse de sa question.
+    const reponses = saisieEnCours.current?.() ?? passage.reponses;
+    const correction = corrigerExamen(cours, passage.examen, reponses);
+    setPassage({ ...passage, reponses, confirmer: false, resultat: { correction, minutes } });
     // Rendu par son chrono depuis la reprise, il s'efface devant le palier que l'on venait passer.
     if (affiche) viser(null);
     // « Abgeben » est au bas de la liste des questions, défilée : la correction, par son haut.

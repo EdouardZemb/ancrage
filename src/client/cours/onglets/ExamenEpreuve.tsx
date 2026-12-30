@@ -5,7 +5,7 @@
  * d'avant et le passage à la suivante.
  */
 import type { RefObject } from 'preact';
-import { useLayoutEffect, useRef } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
 import type { ReponseExamen } from '../../../domaine/seances/examen.js';
 import type { Passage } from '../../../domaine/seances/examen-garde.js';
 import { useTouches } from '../clavier.js';
@@ -83,11 +83,29 @@ export function Epreuve(props: {
     suivantes[indice] = saisie;
     return suivantes;
   };
-  // Qui quitte l'examen, par le bouton ou par « retour », la garde de même (U3-D3).
+  // Qui quitte l'examen, par le bouton ou par « retour », la garde de même (U3-D3), comme le chrono
+  // qui le rend à l'échéance.
   useLayoutEffect(() => {
     saisieEnCours.current = avecLaSaisie;
     return () => {
       saisieEnCours.current = null;
+    };
+  });
+  // Une page rechargée, ou qu'un téléphone décharge une fois cachée, reprend l'examen avec elle : la
+  // réponse est rangée au départ de la page, et l'écran du cours l'écrit aussitôt (M15-D1).
+  useEffect(() => {
+    const garder = () => {
+      const suivantes = avecLaSaisie();
+      if (suivantes !== reponses) changer({ ...passage, reponses: suivantes });
+    };
+    const garderSiCachee = () => {
+      if (document.visibilityState === 'hidden') garder();
+    };
+    window.addEventListener('pagehide', garder);
+    document.addEventListener('visibilitychange', garderSiCachee);
+    return () => {
+      window.removeEventListener('pagehide', garder);
+      document.removeEventListener('visibilitychange', garderSiCachee);
     };
   });
 

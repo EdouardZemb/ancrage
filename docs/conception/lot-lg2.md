@@ -26,9 +26,10 @@ Ni onglet, ni écran, ni route, ni table, ni dépendance. Est neuve la lecture d
   écrite en entier : « I'm » se lit « I am ». « 's » après un pronom se lit « is » ou « has », « 'd » se lit
   « had » ou « would » : les deux comptent. Écrite en entier, une forme ne vaut qu'elle-même : « she is » n'est pas
   « she has ». Un « 's » après un nom reste tel quel. Au-delà de six formes ambiguës, les suivantes restent telles
-  quelles.
+  quelles. Le quiz écarte une fausse réponse dès qu'une de ses lectures est juste.
 - **LG2-D4. L'apostrophe.** Oubliée, elle est tolérée et signalée, sauf si le mot nu en est un autre (« its »,
-  « were », « well »). De trop, c'est une faute.
+  « were », « well »). De trop, c'est une faute. À l'examen, qui juge à la lettre, la forme comparée garde l'apostrophe du
+  possesseur : « the frogs hat » n'y vaut pas « the frog's hat ».
 - **LG2-D5. La lettre fausse** suit LG1-D5, avec les quatre dernières lettres justes. Les couples courants qu'une
   lettre sépare (« though », « through ») n'ont pas cette tolérance.
 - **LG2-D6. La voix** anglaise est `en_US-ljspeech-high` de Piper, entraînée depuis zéro sur des enregistrements du

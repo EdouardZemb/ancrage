@@ -824,6 +824,16 @@ body.dans-un-cours .retour-cours::after,
 }
 
 /*
+ * Sur un grand écran, la barre passe à la ligne au lieu de défiler : la colonne reste étroite, et une
+ * souris ne fait pas défiler une barre à l'horizontale. Tous les onglets se voient.
+ */
+@media (min-width: 1000px) {
+  .tabs {
+    flex-wrap: wrap;
+  }
+}
+
+/*
  * Tant que des onglets restent hors de vue d'un côté, la barre s'y estompe sur 24 px : son bord dit
  * qu'elle continue (U2-D24). `barre-d-onglets.ts` écrit l'état, et compte la même largeur pour
  * arrêter l'onglet choisi avant le bord. Le préfixe est pour les Safari d'avant 15.4.

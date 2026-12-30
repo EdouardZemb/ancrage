@@ -59,7 +59,7 @@ function lireLaBarre(page: Page): Promise<Barre | null> {
   });
 }
 
-type Bord = 'debut' | 'fin' | 'debut fin';
+type Bord = keyof typeof MASQUES;
 
 const DEMI_PIXEL = 0.5;
 
@@ -240,17 +240,26 @@ pourChaqueEcran((compteNeuf, ecran) => {
       await masqueDeLaBarre(page, 'debut fin');
     });
 
-    await test.step('à 1 400 px de large, la barre déborde encore et s’estompe', async () => {
+    await test.step('à 1 400 px de large, la barre passe à la ligne et montre tout', async () => {
       await page.setViewportSize({ width: 1400, height: 900 });
       await page.goto(adresse(noms[0]));
-      const barre = await barreAuBord(page, 'fin', noms[0]);
-      expect(barre.resteADroite).toBeGreaterThan(BORD_ESTOMPE);
+      const barre = await barreAuBord(page, 'aucun', noms[0]);
+      expect(barre.resteADroite).toBe(0);
+      const cadres = await onglets.evaluateAll((tous) =>
+        tous.map((onglet) => onglet.getBoundingClientRect().toJSON() as DOMRect),
+      );
+      for (const cadre of cadres) {
+        expect(cadre.left).toBeGreaterThanOrEqual(barre.gauche);
+        expect(cadre.right).toBeLessThanOrEqual(barre.droite);
+      }
+      // Sur plusieurs lignes, et non rétrécie.
+      expect(new Set(cadres.map((cadre) => cadre.top)).size).toBeGreaterThan(1);
     });
 
     await test.step('l’écran rétréci, l’onglet choisi revient dans la barre', async () => {
-      // Sur une barre de 760 px, l'onglet du milieu se voit sans qu'elle défile.
+      // Sur un grand écran, l'onglet du milieu se voit sans que la barre défile.
       await page.goto(adresse(noms[milieu]));
-      const large = await barreAuBord(page, 'fin', noms[milieu]);
+      const large = await barreAuBord(page, 'aucun', noms[milieu]);
       expect(large.resteAGauche).toBe(0);
       // Un téléphone tourné : la barre n'a plus la place, et cet onglet en est sorti.
       await page.setViewportSize(reglagesDe(ecran).viewport);

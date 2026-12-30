@@ -11,14 +11,14 @@
  * Il tourne avec les tests des deux versions (`pnpm e2e:mise-a-jour`), sur ses comptes et ses bases :
  * le lien du propriétaire ne sert qu'une fois.
  */
-import { devices, expect, type Locator, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 import { TEXTES_COURS } from '../../src/client/cours/textes-cours.js';
 import { jugerLaCarteRetournee, ouvrirOnglet } from '../aide-cours.js';
 import { test } from '../aide-csp.js';
 import { pageControlee, retourDuReseau } from '../aide-hors-ligne.js';
 import { sansDefilementHorizontal } from '../aide-mise-en-page.js';
 import type { VersionServie } from './aide-versions.js';
-import { compteNeufSurHeute, pourChaqueEcran } from './compte-neuf.js';
+import { compteNeufSurHeute, pourChaqueEcran, surUnSecondAppareil } from './compte-neuf.js';
 
 /** Le côté d'une cible, en px, pour le pouce (U2-D19). */
 const CIBLE = 44;
@@ -67,8 +67,6 @@ test.describe('le journal', () => {
   test('une_reponse_annulee_sans_reseau_ne_compte_pas_non_plus_sur_un_second_appareil', async ({
     page,
     context,
-    browser,
-    baseURL,
   }) => {
     test.setTimeout(60_000);
     const t = TEXTES_COURS.de;
@@ -107,23 +105,12 @@ test.describe('le journal', () => {
     expect(evenements.map(({ type }) => type)).toEqual(['reponse', 'annulation']);
     expect(evenements[1]?.resultat.reponse).toBe(evenements[0]?.id);
 
-    // Le second appareil : la même session, et rien d'autre du premier.
-    const { cookies } = await context.storageState();
-    const autre = await browser.newContext({
-      ...devices['Pixel 7'],
-      baseURL,
-      locale: 'de-DE',
-      storageState: { cookies, origins: [] },
-    });
-    try {
-      const seconde = await autre.newPage();
+    await surUnSecondAppareil(page, async (seconde) => {
       const recu = seconde.waitForResponse((reponse) => /\/journal(\?|$)/.test(reponse.url()));
       await seconde.goto(page.url().replace(/[^/]+$/, 'heute'));
       expect(JSON.stringify(await (await recu).json())).toContain('"annulation"');
       await expect(seconde.locator('.cours .progressline strong')).toContainText(/^Heute: 0 /);
-    } finally {
-      await autre.close();
-    }
+    });
   });
 });
 

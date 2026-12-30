@@ -31,7 +31,7 @@ import { aujourdhuiLocal } from '../cours/useProgression.js';
 import { surRetourDuReseau } from '../declencheurs.js';
 import { EncartNouveautes } from '../EncartNouveautes.js';
 import { messageDErreur, sessionPerdue } from '../erreurs.js';
-import { surRetourUnAutreJour } from '../retour-du-jour.js';
+import { surRetourAuPremierPlan, surRetourUnAutreJour } from '../retour-du-jour.js';
 import { cheminDOuverture, destinationDeLAccueil, naviguer } from '../routeur.js';
 import { sessionVerifiee } from '../session-verifiee.js';
 import { baseDeLaPage } from '../stockage/base-de-la-page.js';
@@ -253,9 +253,11 @@ export function Accueil(props: { personne: string }) {
     const relire = () => setEssai((n) => n + 1);
     const retirerLeRetour = surRetourDuReseau(relire);
     const retirer = surRetourUnAutreJour(aujourdhuiLocal, relire);
+    const retirerLePremierPlan = surRetourAuPremierPlan(relire);
     return () => {
       retirerLeRetour();
       retirer();
+      retirerLePremierPlan();
     };
   }, []);
 

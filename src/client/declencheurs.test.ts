@@ -59,18 +59,27 @@ describe('installerDeclencheurs', () => {
     // Le retour du réseau.
     fenetre.dispatchEvent(new Event('online'));
     expect(synchroniser).toHaveBeenCalledTimes(1);
-    // Le passage en arrière-plan, et lui seul : revenir au premier plan ne synchronise pas.
+    // Le passage en arrière-plan ; revenir aussitôt ne synchronise pas.
     passerA(document, 'hidden');
     expect(synchroniser).toHaveBeenCalledTimes(2);
     passerA(document, 'visible');
     fenetre.dispatchEvent(new Event('offline'));
     expect(synchroniser).toHaveBeenCalledTimes(2);
 
+    // Le retour, plus tard : un autre appareil a pu servir entre-temps (H3-D1).
+    const plusTard = Date.now() + 60_000;
+    const horloge = vi.spyOn(Date, 'now').mockImplementation(() => plusTard);
+    passerA(document, 'visible');
+    expect(synchroniser).toHaveBeenCalledTimes(3);
+
     // Désinstallés, ils ne déclenchent plus rien.
     desinstaller();
+    horloge.mockReturnValue(plusTard + 60_000);
     fenetre.dispatchEvent(new Event('online'));
     passerA(document, 'hidden');
-    expect(synchroniser).toHaveBeenCalledTimes(2);
+    passerA(document, 'visible');
+    expect(synchroniser).toHaveBeenCalledTimes(3);
+    horloge.mockRestore();
   });
 
   it('page_quittee_ne_synchronise_qu_a_son_retour', () => {

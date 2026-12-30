@@ -202,6 +202,8 @@ const fr = {
   sessions_titre: 'Appareils connectés',
   passkeys_titre: 'Passkeys',
   passkeys_aide: 'Chaque passkey ouvre ton compte depuis un appareil.',
+  passkey_seule:
+    'C’est ta seule passkey. Tu pourras la supprimer quand un autre appareil aura la sienne.',
   cet_appareil: 'Cet appareil',
   appareil_autre: 'Autre appareil',
   depuis: 'Depuis le',
@@ -383,6 +385,8 @@ const de: Record<CleTexte, string> = {
   sessions_titre: 'Angemeldete Geräte',
   passkeys_titre: 'Passkeys',
   passkeys_aide: 'Jeder Passkey öffnet dein Konto von einem Gerät aus.',
+  passkey_seule:
+    'Das ist dein einziger Passkey. Du kannst ihn löschen, sobald ein anderes Gerät einen eigenen hat.',
   cet_appareil: 'Dieses Gerät',
   appareil_autre: 'Anderes Gerät',
   depuis: 'Seit dem',

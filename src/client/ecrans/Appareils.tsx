@@ -16,8 +16,8 @@ import { DetailAppareil, DetailPasskey, nomAppareil } from './detail-appareil.js
 
 /**
  * Les appareils de la personne : les sessions ouvertes (qu'elle peut fermer), les passkeys
- * enregistrées (qu'elle peut supprimer, sauf la dernière, en confirmant) et un lien pour en ajouter
- * un.
+ * enregistrées (qu'elle peut supprimer en confirmant ; la seule du compte n'a pas de bouton, l'écran
+ * dit pourquoi, et le serveur la refuserait) et un lien pour en ajouter un.
  *
  * Une personne n'a qu'un lien de connexion actif (1e-D7) : l'écran dit jusqu'à quand il vaut et
  * permet de l'annuler, sans nouvelle vérification par passkey ; en créer un annule le précédent.
@@ -143,13 +143,17 @@ export function Appareils() {
                       textes={t}
                     />
                   </p>
-                  <BoutonConfirme
-                    libelle={t.supprimer}
-                    confirmer={t.confirmer}
-                    description={`${t.supprimer} : ${t.passkeys_titre}, ${nomAppareil(passkey.appareil, t.appareil_autre)}, ${formaterDate(passkey.creeLe, langue)}`}
-                    disabled={eteint}
-                    onConfirme={() => supprimer(passkey.id)}
-                  />
+                  {donnees.passkeys.length === 1 ? (
+                    <p class="detail">{t.passkey_seule}</p>
+                  ) : (
+                    <BoutonConfirme
+                      libelle={t.supprimer}
+                      confirmer={t.confirmer}
+                      description={`${t.supprimer} : ${t.passkeys_titre}, ${nomAppareil(passkey.appareil, t.appareil_autre)}, ${formaterDate(passkey.creeLe, langue)}`}
+                      disabled={eteint}
+                      onConfirme={() => supprimer(passkey.id)}
+                    />
+                  )}
                 </li>
               ))}
             </ul>

@@ -412,8 +412,8 @@ fin d'une séance est la fiche la plus récente du cours (U2-D31).
 - La fiche et l'examen restent hors de la barre de réponse : U3-D9 (`docs/conception/lot-u3.md`)
   l'a tranché.
 - L'application installée et un iPhone n'ont pas de parcours de bout en bout : l'invitation qui s'y
-  tait, le geste du partage et le clavier s'y lisent à l'essai. La phrase du partage nomme Safari,
-  même dans un autre navigateur d'un iPhone.
+  tait, le geste du partage et le clavier s'y lisent à l'essai. La phrase du partage ne nomme aucun
+  navigateur : depuis iOS 16.4, les autres que Safari offrent aussi ce geste.
 - La fin de l'écoute et celle d'un pré-test ne proposent pas la suite. Le bouton de la suite ouvre
   l'onglet des fiches tel qu'il a été laissé, et une fiche de la semaine jamais ouverte est proposée
   à chaque fin de séance.

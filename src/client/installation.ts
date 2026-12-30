@@ -3,7 +3,7 @@
  *
  * Chromium offre de lancer l'installation par un évènement, `beforeinstallprompt`, qu'il envoie tôt :
  * `main.tsx` l'écoute dès son évaluation, et ce module le retient jusqu'à la fin d'une séance. Safari
- * n'offre rien : l'écran dit alors le geste. L'application installée ne s'invite pas elle-même.
+ * n'offre rien, ni un autre navigateur d'un iPhone : l'écran dit alors le geste. L'application installée ne s'invite pas elle-même.
  *
  * Refermée, l'invitation ne revient pas sur cet appareil : une clé du `localStorage`,
  * `ancrage.installation`, le dit. Elle ne nomme personne, et reste après la déconnexion, le

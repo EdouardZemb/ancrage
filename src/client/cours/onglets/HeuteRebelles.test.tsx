@@ -359,7 +359,7 @@ describe('Heute, les rebelles', () => {
 });
 
 /** L'aide de Herz et sa confusion avec Leber, montrées sous la carte retournée. */
-function verAideEtConfusion(): void {
+function attendreLAideEtLaConfusion(): void {
   expect(screen.getByText(t.aide_titre)).toBeTruthy();
   expect(screen.getByText('Herz pumpt, Leber filtert.')).toBeTruthy();
   expect(screen.getByText(/Nicht verwechseln mit:/)).toBeTruthy();
@@ -374,7 +374,7 @@ describe('Heute, l_aide d_un element', () => {
 
     cliquer(t.cartes_retourner);
 
-    verAideEtConfusion();
+    attendreLAideEtLaConfusion();
   });
 
   it('une_carte_saisie_montre_l_aide_avec_le_verdict_juste_ou_faux', () => {
@@ -405,7 +405,7 @@ describe('Heute, l_aide d_un element', () => {
 
     cliquer(t.cartes_retourner);
 
-    verAideEtConfusion();
+    attendreLAideEtLaConfusion();
   });
 
   it('une_carte_saisie_qui_n_est_pas_rebelle_montre_l_aide_apres_une_faute_seulement', () => {

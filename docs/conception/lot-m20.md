@@ -61,5 +61,6 @@ dans `src/domaine/seances/portion.ts`.
 
 - C'est une prévision : elle suppose faite la portion du jour, et bouge avec chaque réponse.
 - Sans planning, les cartes neuves à venir sont celles du chapitre choisi dans Karteikarten, comme dans
-  « Heute » : ce chapitre fini, les barres n'en montrent plus.
+  « Heute » : ce chapitre fini, les barres n'en montrent plus tant que la personne n'est pas passée au
+  suivant.
 - L'essai s'est fait dans un navigateur, à la taille d'un téléphone en local ; pas sur un téléphone.

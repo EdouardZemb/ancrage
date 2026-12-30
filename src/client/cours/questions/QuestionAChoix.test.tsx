@@ -53,18 +53,17 @@ function question(choisie: number | null = null): QuestionDeChoix {
 
 function poser(
   q: QuestionDeChoix,
-  onChoix = vi.fn(),
-  onSuivante = vi.fn(),
-  sansFaute = false,
-  extra: { aide?: string; rebelle?: boolean; qcm?: QuestionDeQcm } = {},
+  en: { sansFaute?: boolean; aide?: string; rebelle?: boolean; qcm?: QuestionDeQcm } = {},
 ) {
+  const onChoix = vi.fn();
+  const onSuivante = vi.fn();
   rendreDansLeCours(
     <QuestionAChoix
       question={q}
-      sansFaute={sansFaute}
-      aide={extra.aide}
-      rebelle={extra.rebelle}
-      qcm={extra.qcm}
+      sansFaute={en.sansFaute ?? false}
+      aide={en.aide}
+      rebelle={en.rebelle}
+      qcm={en.qcm}
       libelleSuivante="Weiter"
       onChoix={onChoix}
       onSuivante={onSuivante}
@@ -107,16 +106,16 @@ describe('QuestionAChoix', () => {
     poser(question(0));
     expect(boutons().map((b) => b.className)).toEqual(['wrong', 'right', '']);
     cleanup();
-    poser(question(0), vi.fn(), vi.fn(), true);
+    poser(question(0), { sansFaute: true });
     expect(boutons().map((b) => b.className)).toEqual(['sel', 'right', '']);
     cleanup();
     // Un bon choix reste vert, et une question sans réponse n'a aucune classe.
-    poser(question(1), vi.fn(), vi.fn(), true);
+    poser(question(1), { sansFaute: true });
     expect(boutons().map((b) => b.className)).toEqual(['', 'right', '']);
   });
 
   it('sans_faute_la_bonne_option_se_dit_aux_lecteurs_d_ecran_et_le_choix_faux_prend_le_style_neutre', () => {
-    poser(question(0), vi.fn(), vi.fn(), true);
+    poser(question(0), { sansFaute: true });
     expect(boutons().map((b) => b.getAttribute('aria-label'))).toEqual([
       null,
       expect.stringContaining(t.heute_pretest_richtig),
@@ -147,18 +146,18 @@ describe('QuestionAChoix', () => {
     }
   });
   it('une_faute_montre_l_aide_sans_etre_rebelle', () => {
-    poser(question(0), vi.fn(), vi.fn(), false, { aide: AIDE });
+    poser(question(0), { aide: AIDE });
     expect(boutons().map((b) => b.className)).toEqual(['wrong', 'right', '']);
     expect(screen.getByText(t.aide_titre)).toBeTruthy();
     expect(screen.getByText(AIDE)).toBeTruthy();
   });
 
   it('une_reponse_juste_ne_montre_pas_l_aide_sauf_a_un_rebelle', () => {
-    poser(question(1), vi.fn(), vi.fn(), false, { aide: AIDE });
+    poser(question(1), { aide: AIDE });
     expect(boutons().map((b) => b.className)).toEqual(['', 'right', '']);
     expect(document.querySelector('.aide')).toBeNull();
     cleanup();
-    poser(question(1), vi.fn(), vi.fn(), false, { aide: AIDE, rebelle: true });
+    poser(question(1), { aide: AIDE, rebelle: true });
     expect(boutons().map((b) => b.className)).toEqual(['', 'right', '']);
     expect(screen.getByText(AIDE)).toBeTruthy();
   });
@@ -166,7 +165,7 @@ describe('QuestionAChoix', () => {
   it('l_aide_attend_la_reponse', () => {
     for (const rebelle of [false, true]) {
       cleanup();
-      poser(question(), vi.fn(), vi.fn(), false, { aide: AIDE, rebelle });
+      poser(question(), { aide: AIDE, rebelle });
       expect(screen.getByText(t.quiz_touches)).toBeTruthy();
       expect(document.querySelector('.aide')).toBeNull();
       expect(screen.queryByText(AIDE)).toBeNull();
@@ -178,13 +177,13 @@ describe('QuestionAChoix', () => {
     expect(boutons().map((b) => b.className)).toEqual(['wrong', 'right', '']);
     expect(document.querySelector('.aide')).toBeNull();
     cleanup();
-    poser(question(0), vi.fn(), vi.fn(), false, { aide: '' });
+    poser(question(0), { aide: '' });
     expect(boutons().map((b) => b.className)).toEqual(['wrong', 'right', '']);
     expect(document.querySelector('.aide')).toBeNull();
   });
 
   it('un_qcm_faux_montre_l_explication_du_choix_puis_celle_de_la_reponse_et_l_annonce', () => {
-    poser(question(0), vi.fn(), vi.fn(), false, { qcm: QCM });
+    poser(question(0), { qcm: QCM });
     expect(boutons().map((b) => b.className)).toEqual(['wrong', 'right', '']);
     const bloc = document.querySelector('.explication[role="status"]') as HTMLElement;
     expect(bloc).toBeTruthy();
@@ -200,18 +199,18 @@ describe('QuestionAChoix', () => {
   });
 
   it('un_qcm_juste_ne_montre_l_explication_qu_a_un_rebelle', () => {
-    poser(question(1), vi.fn(), vi.fn(), false, { qcm: QCM });
+    poser(question(1), { qcm: QCM });
     expect(boutons().map((b) => b.className)).toEqual(['', 'right', '']);
     expect(document.querySelector('.explication')).toBeNull();
     cleanup();
-    poser(question(1), vi.fn(), vi.fn(), false, { qcm: QCM, rebelle: true });
+    poser(question(1), { qcm: QCM, rebelle: true });
     expect(boutons().map((b) => b.className)).toEqual(['', 'right', '']);
     const bloc = document.querySelector('.explication') as HTMLElement;
     expect(Array.from(bloc.querySelectorAll('p')).map((p) => p.textContent)).toEqual([EXPLICATION]);
   });
 
   it('l_explication_attend_la_reponse_meme_d_un_rebelle', () => {
-    poser(question(), vi.fn(), vi.fn(), false, { qcm: QCM, rebelle: true });
+    poser(question(), { qcm: QCM, rebelle: true });
     expect(screen.getByText(t.quiz_touches)).toBeTruthy();
     expect(document.querySelector('.explication')).toBeNull();
   });
@@ -241,12 +240,12 @@ describe('QuestionAChoix', () => {
       vraiFaux: true,
     });
     const CORRECTION = 'Eine Korrektur zum Testen.';
-    poser(vraiFaux(0), vi.fn(), vi.fn(), false, { aide: CORRECTION });
+    poser(vraiFaux(0), { aide: CORRECTION });
     expect(boutons().map((b) => texteDe(b))).toEqual([t.feuille_richtig, t.feuille_falsch]);
     expect(boutons().map((b) => b.className)).toEqual(['wrong', 'right']);
     expect(screen.getByText(CORRECTION)).toBeTruthy();
     cleanup();
-    poser(vraiFaux(1), vi.fn(), vi.fn(), false, { aide: CORRECTION });
+    poser(vraiFaux(1), { aide: CORRECTION });
     expect(boutons().map((b) => b.className)).toEqual(['', 'right']);
     expect(screen.queryByText(CORRECTION)).toBeNull();
   });
@@ -259,7 +258,7 @@ describe('QuestionAChoix', () => {
   });
 
   it('la_suite_d_une_question_a_choix_est_dans_la_barre_et_elle_seule', () => {
-    poser(question(1), vi.fn(), vi.fn(), false, { aide: AIDE, qcm: QCM });
+    poser(question(1), { aide: AIDE, qcm: QCM });
 
     expect(barres()).toHaveLength(1);
     expect(boutonsDeLaBarre()).toEqual(['Weiter']);
@@ -270,7 +269,7 @@ describe('QuestionAChoix', () => {
   });
 
   it('au_pre_test_la_suite_est_aussi_dans_la_barre', () => {
-    poser(question(1), vi.fn(), vi.fn(), true);
+    poser(question(1), { sansFaute: true });
 
     expect(boutonsDeLaBarre()).toEqual(['Weiter']);
   });
@@ -293,7 +292,7 @@ describe('QuestionAChoix', () => {
     expect(document.querySelector('.kbd')?.closest('.bloc-question')).toBeNull();
     cleanup();
 
-    poser(question(0), vi.fn(), vi.fn(), false, { aide: AIDE, rebelle: true, qcm: QCM });
+    poser(question(0), { aide: AIDE, rebelle: true, qcm: QCM });
     expect(elementsDuBloc().slice(0, 3)).toEqual(['rebelle', 'card', 'options']);
     expect(blocs()[0].querySelector('.aide')).not.toBeNull();
     expect(blocs()[0].textContent).toContain(EXPLICATION);

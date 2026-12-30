@@ -698,6 +698,17 @@ it('variantes_servies_en_copie_pour_la_seule_phrase_qui_les_porte', () => {
   expect(coursServiUtilisable(JSON.parse(JSON.stringify(servi)))).toBe(true);
 });
 
+it('ordre_libre_et_graphie_exacte_servis_a_la_seule_phrase_qui_les_porte', () => {
+  const cles = '\n            ordre_libre: true\n            exacte: true';
+  const phrase = (contenus: Map<string, string>) =>
+    elementsDeFeuille(versCoursServi(analyserContenus(contenus).cours[0])).get('ymn0s16n');
+  const avec = phrase(exempleAvecVariantes(`[["Ende oben"], []]${cles}`));
+  expect(avec).toMatchObject({ ordreLibre: true, exacte: true });
+  const sans = phrase(exempleAvecVariantes());
+  expect(sans).not.toHaveProperty('ordreLibre');
+  expect(sans).not.toHaveProperty('exacte');
+});
+
 it('variantes_illisibles_ne_bloquent_pas_le_client', () => {
   const cours = coursAvecChampsDElement(coursServiDeTest(), 'fb000011', { variantes: 42 });
   expect(coursServiUtilisable(JSON.parse(JSON.stringify(cours)))).toBe(true);

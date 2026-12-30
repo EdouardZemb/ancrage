@@ -22,6 +22,7 @@ import type { EtatUnite } from '../../domaine/progression/etat.js';
 import type { EtatDeRebelle } from '../../domaine/progression/rebelles.js';
 import type { Seance } from '../seance.js';
 import type { Langue } from '../textes.js';
+import type { CalculsGardes } from './calcul-garde.js';
 import type { LireSon } from './ecoute/charger.js';
 import type { Preferences } from './preferences.js';
 import type { CleTexteCours } from './textes-cours.js';
@@ -42,6 +43,10 @@ export interface ContexteCours {
   etats: ReadonlyMap<string, EtatUnite>;
   /** Le jour local de l'appareil, `AAAA-MM-JJ`. */
   aujourdhui: string;
+  /** L'identifiant de cet appareil : ce qui se répond sur un autre s'en distingue (H3-D2). */
+  appareil: string;
+  /** L'appareil n'a jamais reçu l'historique de la personne, et l'attend (H3-D7). */
+  historiqueAttendu: boolean;
   /** Les fautes de chaque unité du journal, sans seuil (M6). */
   fautes: ReadonlyMap<string, EtatDeRebelle>;
   /** Les éléments rebelles du cours, au seuil du cours (T2-D2). */
@@ -138,9 +143,14 @@ export interface ContexteCours {
   /**
    * Une série neuve va commencer : si un contenu neuf attendait la fin de la précédente, il prend effet,
    * la mémoire des onglets repart de zéro, et l'onglet se compose avec lui (H1-D5). Rend `false` sans
-   * contenu en attente : l'onglet compose alors sa série lui-même.
+   * contenu en attente, ou si un autre onglet garde une séance qui s'y perdrait : l'onglet compose alors
+   * sa série lui-même.
    */
   prendreLeContenuNeuf(): boolean;
+  /**
+   * Ce que les onglets se partagent sans le recalculer (`useCalculGarde`, H2-D6). Jamais lu ailleurs.
+   */
+  readonly calculsGardes: CalculsGardes;
   /**
    * L'encart des nouveautés est ouvert, sous la barre d'onglets (U2-D3). Tant qu'il l'est, un champ
    * à taper (une carte, un exercice, l'examen, la recherche) ne prend pas le focus en apparaissant,

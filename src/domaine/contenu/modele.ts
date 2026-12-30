@@ -266,6 +266,10 @@ export interface PhraseATrous extends Etat {
   reponses: string[];
   /** D'autres réponses admises : une liste par trou, vide s'il n'en a pas (V1-D2). */
   variantes?: string[][];
+  /** Les réponses se tapent ou se placent dans n'importe quel ordre, chacune une fois (V2-D1). */
+  ordreLibre?: true;
+  /** Les trous tapés se comparent à la lettre près, comme un mot d'orthographe (V2-D2). */
+  exacte?: true;
   /** Ce qui explique la bonne réponse, après une faute (M10). */
   explication?: string;
 }

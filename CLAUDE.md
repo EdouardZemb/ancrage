@@ -38,7 +38,7 @@ neuf ne remplace plus une carte commencée (`docs/conception/lot-h1.md`). Il est
 Un lot au changement visible complète la dernière entrée de `src/client/nouveautes.ts`, ou en ajoute une si
 elle est déjà en prod, ce que la CI refuse d'oublier. Restent à voir au téléphone : la fin d'une
 séance dans l'application installée (`docs/conception/lot-u2.md`, « L'essai »), les lots H1, U4, N5, N4,
-U3, M25 et P1 (ancrage#35, l'accueil à plusieurs cours), et LG1, LG2, M26 et N6 quand un cours aura leurs clés.
+U3, M25 et P1 (ancrage#35, l'accueil à plusieurs cours), et LG1, LG2, M26, N6 et V2 quand un cours aura leurs clés.
 
 **En cours ou à suivre**, dans la milestone « Les fiches de la semaine » : le contenu du
 quiz calibré (ancrage-donnees#308), les Units 7 à 22 (ancrage-donnees#93), que la compétence `/feuille` du

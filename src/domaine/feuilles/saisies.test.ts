@@ -283,6 +283,19 @@ it('juger_trous_sans_liste_admet_une_variante', () => {
   ).toEqual([{ unite: 'ymn0s16n', juste: true, reponduA: A }]);
 });
 
+it('juger_trous_a_l_ordre_libre_ou_exacts', () => {
+  const juste = (cle: object, saisie: string[]) => {
+    const corrigee = feuilleSansListe();
+    for (const tache of corrigee.parties.flatMap(({ taches }) => taches)) {
+      if (tache.genre === 'trous') Object.assign(tache.phrases[0], cle);
+    }
+    return jugerLesSaisies(corrigee, saisies({ ymn0s16n: saisie }), RIEN).jugees[0].juste;
+  };
+  expect(juste({ ordreLibre: true }, ['unteres Ende', 'oberes Ende'])).toBe(true);
+  expect(juste({}, ['unteres Ende', 'oberes Ende'])).toBe(false);
+  expect(juste({ exacte: true }, ['oberes Ende', 'unteres ende'])).toBe(false);
+});
+
 it('juger_trous_avec_liste_un_mot_hors_liste_ecarte_un_trou_vide_faux', () => {
   expect(
     jugerLesSaisies(feuille(), saisies({ ymn0s16n: ['oberes Ende', 'Mitte'] }), RIEN).ecartees,

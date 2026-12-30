@@ -228,9 +228,10 @@ test('les_chiffres_de_la_projection_et_de_l_etat_sont_dans_la_page', () => {
   expect(html).toContain('<details>');
   expect(html).toMatch(/<th[^>]*>Nouveautés par jour<\/th>/);
   expect(html).toContain('FSRS');
-  // La limite des rebelles est dite (M6) : la projection les redonne le jour même.
+  // Ce que la projection suit du cours, et ce qu'elle ne connaît pas, est dit.
+  expect(html).toContain('dans les étapes du planning déjà ouvertes ce jour-là');
   expect(html).toContain(
-    'La projection ne modélise pas les éléments rebelles, qui ne sont pas redonnés le jour même, et surestime d’autant la charge.',
+    'Un élément déjà rebelle n’est pas redonné le jour même : il revient le lendemain. La projection ne connaît ni un programme décalé par la personne, ni ses jours libres, ni le temps qu’elle se donne.',
   );
 });
 

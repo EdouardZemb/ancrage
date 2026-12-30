@@ -16,6 +16,7 @@ import { hasardDeterministe } from '../../domaine/hasard.js';
 import { ajouterJours, horodatage, jourDe } from '../../domaine/journal/temps.js';
 import { posablesDuCours } from '../../domaine/seances/heute.js';
 import { ErreurApi, type LectureDuCours, lireCours, listerCours, type Moi } from '../api.js';
+import { identifiantAppareil } from '../appareil.js';
 import { enAttente } from '../attente.fixture.js';
 import { contexteAppDeTest, dansLApp } from '../contexte.fixture.js';
 import { annulerSynchrosProgrammees } from '../declencheurs.js';
@@ -1502,6 +1503,27 @@ it('le_cours_donne_aux_onglets_la_langue_de_la_personne', async () => {
   expect((await screen.findByTestId('langue-de-la-personne')).textContent).toBe('fr');
 });
 
+it('le_cours_donne_aux_onglets_l_appareil_et_l_attente_de_l_historique', async () => {
+  let finir = () => {};
+  vi.mocked(synchroniserCours).mockReturnValue(
+    new Promise((resolve) => {
+      finir = () => resolve({ etat: 'a_jour', enAttente: 0 });
+    }),
+  );
+  vi.mocked(Quiz).mockImplementation(() => {
+    const { appareil, historiqueAttendu } = useCours();
+    return <p data-testid="lu">{`${appareil} ${historiqueAttendu}`}</p>;
+  });
+
+  afficher('quiz');
+
+  const lue = await screen.findByTestId('lu');
+  await waitFor(() => expect(lue.textContent).toBe(`${identifiantAppareil()} true`));
+  await waitFor(() => expect(synchroniserCours).toHaveBeenCalled());
+  finir();
+  await waitFor(() => expect(lue.textContent).toBe(`${identifiantAppareil()} false`));
+});
+
 /* Un écran qui n'a rien autour de lui (U3-D1) : un examen ouvert. */
 describe('sans rien autour', () => {
   /** Ouvre l'onglet de l'examen pour `moi`, et rend le bouton qui le commence. */
@@ -1763,6 +1785,26 @@ describe('sans rien autour', () => {
     cleanup();
     afficher('apercu');
     expect(await screen.findByRole('heading', { name: 'Übungskurs' })).toBeTruthy();
+  });
+
+  it('une_serie_finie_ne_prend_pas_un_contenu_neuf_qui_couperait_un_texte_commence', async () => {
+    const { reseau } = await avecUneCopieAncienne();
+    cartesDirectes();
+    history.replaceState(null, '', `/cours/${ID}/textes`);
+    const { ouvrir } = afficher('textes');
+    const [option] = await screen.findAllByRole('button', { name: /^\d\s/ });
+    fireEvent.click(option as HTMLElement);
+    ouvrir('cartes');
+    for (let reste = 8; reste > 0; reste--) await repondreALaCarte(t.cartes_su);
+    reseau.regler(lu(coursServiDeTest()));
+    await titreRange('Übungskurs');
+
+    fireEvent.click(await screen.findByRole('button', { name: t.cartes_plus }));
+
+    // Le texte garde ses réponses : le contenu neuf attend encore.
+    await act(async () => {});
+    expect(screen.getByRole('heading', { name: 'Alter Übungskurs' })).toBeTruthy();
+    expect(seanceEnCours()).toBe('retenue');
   });
 
   it('une_carte_verifiee_et_pas_encore_comptee_survit_a_un_contenu_neuf', async () => {

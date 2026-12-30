@@ -1765,6 +1765,26 @@ describe('sans rien autour', () => {
     expect(await screen.findByRole('heading', { name: 'Übungskurs' })).toBeTruthy();
   });
 
+  it('une_serie_finie_ne_prend_pas_un_contenu_neuf_qui_couperait_un_texte_commence', async () => {
+    const { reseau } = await avecUneCopieAncienne();
+    cartesDirectes();
+    history.replaceState(null, '', `/cours/${ID}/textes`);
+    const { ouvrir } = afficher('textes');
+    const [option] = await screen.findAllByRole('button', { name: /^\d\s/ });
+    fireEvent.click(option as HTMLElement);
+    ouvrir('cartes');
+    for (let reste = 8; reste > 0; reste--) await repondreALaCarte(t.cartes_su);
+    reseau.regler(lu(coursServiDeTest()));
+    await titreRange('Übungskurs');
+
+    fireEvent.click(await screen.findByRole('button', { name: t.cartes_plus }));
+
+    // Le texte garde ses réponses : le contenu neuf attend encore.
+    await act(async () => {});
+    expect(screen.getByRole('heading', { name: 'Alter Übungskurs' })).toBeTruthy();
+    expect(seanceEnCours()).toBe('retenue');
+  });
+
   it('une_carte_verifiee_et_pas_encore_comptee_survit_a_un_contenu_neuf', async () => {
     const { reseau } = await avecUneCopieAncienne();
     cartesATaper();

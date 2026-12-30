@@ -76,7 +76,7 @@ export async function reponsesDuJour(page: Page): Promise<number | undefined> {
 }
 
 /**
- * Le nombre de réponses que dit « Fortschritt » (« 7 Antworten insgesamt »). L'onglet doit être
+ * Le nombre de réponses que dit « Fortschritt » (« Antworten insgesamt: 7 »). L'onglet doit être
  * ouvert ; à lire par `expect.poll`.
  */
 export async function reponsesAuTotal(page: Page): Promise<number | undefined> {

@@ -21,7 +21,7 @@ import {
   tailleDuJour,
 } from '../../../domaine/seances/portion.js';
 import { useCours } from '../contexte-cours.js';
-import { usePlanningLu } from '../planning-du-cours.js';
+import { debutAVenir, usePlanningLu } from '../planning-du-cours.js';
 import { useTempsChoisi } from '../portion-du-cours.js';
 import { premierRetourDuCours } from '../premier-retour.js';
 import { formater, formatsDuCours } from '../textes-cours.js';
@@ -151,7 +151,8 @@ export function EffortDuCours(journee: Journee) {
 }
 
 export function CeQuiVient({ titre: Titre = 'h3', ...journee }: Journee & { titre?: 'h2' | 'h3' }) {
-  const { cours, t } = useCours();
+  const { cours, t, aujourdhui } = useCours();
+  const lu = usePlanningLu();
   const { jours } = journee;
   const f = formatsDuCours(cours.cours.langue);
   const { jours: vient, effort, manquent } = usePrevision(journee);
@@ -160,6 +161,18 @@ export function CeQuiVient({ titre: Titre = 'h3', ...journee }: Journee & { titr
   const [demain] = vient;
   const total = demain.dues + demain.neuves;
   const maximum = Math.max(1, ...vient.map(({ dues, neuves }) => dues + neuves));
+  // Avant la première étape, sept jours vides ne disent rien : le jour où le programme commence, si.
+  const debut = debutAVenir(lu, aujourdhui);
+  if (debut !== undefined && vient.every(({ dues, neuves }) => dues + neuves === 0)) {
+    return (
+      <div class="vient">
+        <Titre>{t.vient_titre}</Titre>
+        <p>
+          {formater(t.heute_programme_a_venir, { plan: t.onglet_planning, datum: f.date(debut) })}
+        </p>
+      </div>
+    );
+  }
   return (
     <div class="vient">
       <Titre>{t.vient_titre}</Titre>

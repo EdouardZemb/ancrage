@@ -78,6 +78,21 @@ describe('deploiement/projet.env', () => {
     }
   });
 
+  it('compter_est_une_commande_que_la_cli_connait', async () => {
+    // Une commande inconnue rendrait 64, et le test hebdomadaire de restauration échouerait. Un
+    // dossier absent : la CLI refuse (1), sans usage.
+    const mots = lireProjetEnv().get('COMPTER') ?? [];
+    const lignes: string[] = [];
+
+    const code = await executer([...mots.slice(CLI.length), '/absent/ancrage'], (l) =>
+      lignes.push(l),
+    );
+
+    expect(mots).toEqual([...CLI, 'compter']);
+    expect(code).toBe(1);
+    expect(lignes.join('\n')).not.toContain('usage');
+  });
+
   it('declare_la_verification_du_contenu', () => {
     // La règle des paires du modèle : le dossier du contenu de l'instance exige VERIFIER_CONTENU,
     // et l'inverse. Sans elle, le déploiement refuserait le premier couple avec un commit de

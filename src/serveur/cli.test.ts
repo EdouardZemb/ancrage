@@ -411,6 +411,40 @@ describe('executer', () => {
       ]);
     });
 
+    it('compter rend l identité et les nombres, sans rien d autre ni toucher au dossier', async () => {
+      const identite = avecDepot((_, base) => {
+        for (const id of ['p1', 'p2']) {
+          base.sqlite
+            .prepare(
+              "insert into personne (id, nom_affiche, langue, cree_le) values (?, 'Nom', 'fr', '')",
+            )
+            .run(id);
+        }
+        return (base.sqlite.prepare('select id from instance').get() as { id: string }).id;
+      });
+      await lancer('sauvegarder', sortie);
+      const avant = fs.readdirSync(sortie);
+
+      const { code, lignes } = await lancer('compter', sortie);
+
+      expect(code).toBe(0);
+      expect(lignes).toEqual([
+        JSON.stringify({ identite, nombres: { comptes: 2, evenements: 0 } }),
+      ]);
+      expect(fs.readdirSync(sortie)).toEqual(avant);
+    });
+
+    it('compter refuse un dossier sans base ou une base abîmée, et 64 sans dossier', async () => {
+      expect((await lancer('compter', path.join(dossier, 'absent'))).code).toBe(1);
+      await lancer('sauvegarder', sortie);
+      fs.writeFileSync(base(), Buffer.alloc(8192, 1));
+      const abimee = await lancer('compter', sortie);
+      expect(abimee.code).toBe(1);
+      expect(abimee.lignes[0]).toContain('base non intègre');
+      expect((await lancer('compter')).code).toBe(64);
+      expect((await lancer('compter', sortie, sortie)).code).toBe(64);
+    });
+
     it('usage invalide rend 64', async () => {
       await lancer('sauvegarder', sortie);
 

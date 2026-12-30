@@ -42,6 +42,8 @@ const USAGE = [
   '                                              ancrage.sqlite et ancrage.sqlite.comptes.json)',
   '  verifier <fichier> [--comptes <json>]       contrôle une copie ; 0 conforme, 2 sinon',
   '  verifier <dossier>                          contrôle un dossier de sauvegarde ; 0 ou 2',
+  '  compter <dossier>                           compte ce que porte un dossier de sauvegarde ; rapport',
+  '                                              {"identite":"…","nombres":{"comptes":n,"evenements":m}}',
   "  proprietaire                                écrit le lien d'invitation du propriétaire",
   '  secours-proprietaire                        écrit un lien de connexion de 24 h pour lui',
   '  verifier-contenu <dossier> [<en service>]   contrôle un dossier de contenu, et son ids.lock contre',
@@ -238,6 +240,22 @@ function commandeVerifier(args: ArgumentsVerifier, ecrire: (ligne: string) => vo
   return rapport.conforme ? SORTIE_OK : SORTIE_NON_CONFORME;
 }
 
+/**
+ * Ce que porte un dossier de sauvegarde, pour le test hebdomadaire de restauration, qui le compare à
+ * d'anciennes sauvegardes (COMPTER, M-0003 du modèle) : l'identité de l'instance, qu'une base neuve
+ * n'a pas, et des nombres, sans aucune donnée personnelle. La base n'est pas migrée : une sauvegarde
+ * d'une version plus ancienne se compte telle quelle.
+ */
+function commandeCompter(dossier: string, ecrire: (ligne: string) => void): number {
+  const { integrite, comptes, instance } = verifier(path.join(dossier, FICHIER_BASE));
+  if (integrite !== 'ok') {
+    throw new Error(`base non intègre : ${integrite}`);
+  }
+  const nombres = { comptes: comptes.personne, evenements: comptes.evenement };
+  ecrire(JSON.stringify({ identite: instance, nombres }));
+  return SORTIE_OK;
+}
+
 /** Ouvre la base à ce chemin, la migre (elle peut être d'avant), et la ferme quoi qu'il arrive. */
 function surBaseMigreeA(chemin: string, action: (base: Base) => void): void {
   const base = ouvrirBase(chemin);
@@ -424,6 +442,9 @@ export async function executer(argv: string[], ecrire: (ligne: string) => void):
       return parametres === undefined
         ? afficherUsage(ecrire)
         : commandeVerifier(parametres, ecrire);
+    }
+    if (commande === 'compter' && args.length === 1) {
+      return commandeCompter(args[0] ?? '', ecrire);
     }
     if (commande === 'verifier-contenu') {
       return args.length === 1 || args.length === 2

@@ -3,6 +3,7 @@ import {
   formeComparee,
   formeDePhrase,
   formesDesPhrases,
+  lecturesDe,
   lireLangueApprise,
   motsDe,
   reponsesDeCarte,
@@ -91,4 +92,11 @@ it('les_mots_d_une_phrase_gardent_leur_ecriture', () => {
   expect(motsDe('Ja – «Baden-Baden»?')).toEqual(['Ja', 'Baden-Baden']);
   expect(motsDe('…«L’ours»')).toEqual(['L’ours']);
   expect(motsDe(' … ')).toEqual([]);
+});
+
+it('les_formes_contractees_ne_se_lisent_que_dans_un_cours_d_anglais', () => {
+  expect(lecturesDe("She's late", 'en')).toEqual(['She is late', 'She has late']);
+  for (const langue of ['de', 'fr', undefined] as const) {
+    expect(lecturesDe("She's late", langue)).toEqual(["She's late"]);
+  }
 });

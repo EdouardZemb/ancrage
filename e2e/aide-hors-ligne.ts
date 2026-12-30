@@ -44,6 +44,15 @@ export async function pageControlee(page: Page): Promise<void> {
 }
 
 /**
+ * Coupe le réseau d'une page qui montre un cours, une fois ce cours reçu : `compteNeufSurHeute` et
+ * `pageControlee` rendent la main dès l'adresse, et un cours coupé avant d'arriver ne s'affiche pas.
+ */
+export async function couperLeReseauSurLeCours(page: Page): Promise<void> {
+  await expect(page.locator('#onglet-recherche')).toBeVisible();
+  await page.context().setOffline(true);
+}
+
+/**
  * Rend le réseau au téléphone, comme il revient sur un vrai : le navigateur d'un téléphone émet
  * alors `online` dans la page, ce que Playwright ne fait pas. L'application synchronise à cet
  * événement (décision 15).

@@ -256,9 +256,9 @@ et U2-D31 amende M16-D6 (`docs/conception/lot-m16.md`).
   où il n'en reste pas. Il y revient quand la barre change de taille (un téléphone tourné) et quand
   les polices sont arrivées. Pendant qu'un onglet a le focus du clavier, la barre n'estompe rien, et
   cet onglet est ramené comme l'onglet choisi — un navigateur le laisse rogné s'il est en partie
-  visible : l'anneau du focus se voit entier. Une barre qui tient entière n'a aucun bord estompé. La
-  barre d'un cours aux douze onglets déborde aussi sur un grand écran, où la page est bornée à
-  760 px : son bord s'y estompe de même.
+  visible : l'anneau du focus se voit entier. Une barre qui tient entière n'a aucun bord estompé. Dès
+  1 000 px de large, où une souris ne la fait pas défiler, la barre d'un cours aux douze onglets passe
+  à la ligne dans sa colonne de 760 px au lieu de déborder (30/12/2026).
 - **U2-D25. La confirmation d'un examen compte ce qui manque.** Avant de rendre, la confirmation dit
   le nombre de questions sans réponse, et qu'elles comptent comme fausses ; sans question en
   attente, elle garde sa phrase. Une question, le singulier. Le nombre est celui des questions de

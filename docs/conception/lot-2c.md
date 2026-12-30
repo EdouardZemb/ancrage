@@ -25,9 +25,9 @@ tests.**
 Edouard les a validées le 01/11/2026 (« ok pour les défauts », sur la PR du plan, ancrage-donnees#146). Quand un
 arbitrage en a précisé une, la ligne le dit.
 
-1. **2c-D1, le périmètre** : les deux cases ouvertes de ancrage-donnees#79. La liste imprimable de ancrage-donnees#8, que ancrage-donnees#79
+1. **2c-D1, le périmètre** : les deux cases ouvertes d'ancrage-donnees#79. La liste imprimable d'ancrage-donnees#8, qu'ancrage-donnees#79
    rangeait dans ce lot, a été faite à part, à la demande d'Edouard (ancrage-donnees#147). Les deux cases déjà
-   cochées de ancrage-donnees#79 (la liste blanche du contenu servi, la garde de `resoudreModule`) l'avaient été
+   cochées d'ancrage-donnees#79 (la liste blanche du contenu servi, la garde de `resoudreModule`) l'avaient été
    au lot F1.
 2. **2c-D2, ce qui est muté** : `src/serveur/acces/index.ts`, et lui seul. `session.ts` et les
    routes restent hors de la mutation : l'ADR-0001 vise le module `acces`, et sa moitié pure était
@@ -91,7 +91,7 @@ La cause n'est pas trouvée.
 ## Les arbitrages de l'exécution (01-02/11/2026)
 
 - **2c-R1** : le plan citait la PR Dependabot ancrage-donnees#144 (la paire Stryker 10.1.1). Elle avait été
-  fermée le 01/11, et ancrage-donnees#149 la remplaçait. ancrage-donnees#149 s'est fermée à la fusion de ancrage-donnees#151.
+  fermée le 01/11, et ancrage-donnees#149 la remplaçait. ancrage-donnees#149 s'est fermée à la fusion d'ancrage-donnees#151.
 - **2c-R2** : quatre cas d'échappement du plan avaient été enregistrés décodés : trois cas de
   `desechapperJs` et le « ß » du mélange. Un paramètre d'outil de Claude décode la séquence
   « barre oblique inverse, u, quatre chiffres hexadécimaux », et les cas étaient devenus
@@ -150,6 +150,6 @@ Vite 8 n'en produit aucune.
   de Claude décode les échappements, et quatre cas du plan, le ledger et un heredoc l'ont subi.
 - **L'essai de 2c-R4**, **la nouvelle mesure de Stryker** (2c-R3) et **la durée du job `mutation`**
   attendent dans « Au prochain passage : suites du lot 2c » (ancrage-donnees#156).
-- **La case iPhone de ancrage-donnees#9** (2c-D7) est posée.
+- **La case iPhone d'ancrage-donnees#9** (2c-D7) est posée.
 - **Vérifié sur Android** : sans objet. Le lot ne change ni le client ni le serveur servi, seulement
   des tests, des outils de CI et la porte `contenus:client`, qui tourne sur le client construit.

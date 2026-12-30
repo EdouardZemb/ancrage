@@ -4,6 +4,7 @@
  * autres caches (`session-locale.ts`).
  */
 import type { DescriptionDuModele } from '../api.js';
+import { type ReponseLimitee, requeteLimitee } from '../requete.js';
 
 const CACHE = 'ancrage-voix';
 const DESCRIPTION = '/api/voix';
@@ -48,21 +49,18 @@ const enHexadecimal = (octets: ArrayBuffer): string =>
 
 /** Le corps d'une réponse, lu au fil de l'eau. `surAvance` reçoit la part lue, de 0 à 1. */
 async function lireLeCorps(
-  reponse: Response,
+  { parcourir }: ReponseLimitee,
   taille: number,
   surAvance: (part: number) => void,
 ): Promise<Uint8Array<ArrayBuffer>> {
   const octets = new Uint8Array(taille);
   let lus = 0;
-  const lecteur = reponse.body?.getReader();
-  for (;;) {
-    const { done, value } = (await lecteur?.read()) ?? { done: true, value: undefined };
-    if (done || value === undefined) break;
-    if (lus + value.length > taille) throw new ModeleAbime();
-    octets.set(value, lus);
-    lus += value.length;
+  await parcourir((morceau) => {
+    if (lus + morceau.length > taille) throw new ModeleAbime();
+    octets.set(morceau, lus);
+    lus += morceau.length;
     surAvance(lus / taille);
-  }
+  });
   return octets;
 }
 
@@ -75,9 +73,9 @@ export async function prendreLeModele(
   surAvance: (part: number) => void,
   recuperer: typeof fetch = fetch,
 ): Promise<void> {
-  const reponse = await recuperer(MODELE);
-  if (!reponse.ok) throw new Error(`modèle : ${reponse.status}`);
-  const octets = await lireLeCorps(reponse, description.taille, surAvance);
+  const limitee = await requeteLimitee(recuperer, MODELE);
+  if (!limitee.reponse.ok) throw new Error(`modèle : ${limitee.reponse.status}`);
+  const octets = await lireLeCorps(limitee, description.taille, surAvance);
   const empreinte = enHexadecimal(await crypto.subtle.digest('SHA-256', octets));
   if (empreinte !== description.empreinte) throw new ModeleAbime();
   const cache = await caches.open(CACHE);

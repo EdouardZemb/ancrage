@@ -112,6 +112,7 @@ export function contexteDeTest(
     useEtatDOnglet: etatDOngletSur(memoire, predicats),
     oublierEtatDOnglet: vi.fn(oublier),
     seanceSousCle: seanceSousCleSur(memoire, predicats),
+    prendreLeContenuNeuf: vi.fn(() => false),
     encartOuvert: false,
     // Ce qui défait la déclaration est un espion à lui, lu dans les résultats du premier.
     sansRienAutour: vi.fn(() => vi.fn()),

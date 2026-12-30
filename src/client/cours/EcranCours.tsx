@@ -9,6 +9,10 @@
  * introuvable, l'écran ne montre que cela, même s'il en a une copie : effacer la copie est le
  * travail de la synchronisation (`synchroniserCours`).
  *
+ * Un contenu neuf n'interrompt pas ce qui est commencé (H1-D5) : il est rangé, et prend effet à la
+ * série suivante, à la sortie de l'onglet si rien n'y reste en cours, ou à l'ouverture suivante.
+ * L'onglet de l'examen le prend tout de suite, et y garde son passage (H1-D6).
+ *
  * Un contenu qui n'a pas la forme que cet écran sait afficher (`coursServiUtilisable`) n'est ni
  * rangé ni affiché : c'est celui d'un serveur d'une autre version, après un retour arrière vers la
  * v0.3.0 par exemple. La copie de l'appareil reste alors affichée ; sans copie utilisable, l'écran
@@ -29,19 +33,21 @@ import { type CoursServi, coursServiUtilisable } from '../../domaine/cours/servi
 import type { SeanceCartes } from '../../domaine/seances/cartes.js';
 import type { Passage } from '../../domaine/seances/examen-garde.js';
 import { departDuPlanning } from '../../domaine/seances/planning.js';
-import { ErreurApi, type LectureDuCours, lireCours, lireSon } from '../api.js';
+import { ErreurApi, type LectureDuCours, lireCours, lireSon, listerCours } from '../api.js';
 import { LienInterne, MessageErreur, Rattrapage } from '../composants.js';
 import { useApp } from '../contexte.js';
 import { EncartNouveautesTenu, useEncartNouveautes } from '../EncartNouveautes.js';
 import { messageDErreur, sessionPerdue } from '../erreurs.js';
 import { cheminDuCours, naviguer } from '../routeur.js';
 import { declarerSeance } from '../seance.js';
+import { sessionVerifiee } from '../session-verifiee.js';
 import { baseDeLaPage } from '../stockage/base-de-la-page.js';
 import type { BaseLocale } from '../stockage/base-locale.js';
 import {
   type CopieDuCours,
   copieDuCours,
   enregistrerCours,
+  enregistrerListe,
   listeLocale,
 } from '../stockage/cours-local.js';
 import { titreDePage, useTitreDePage } from '../titre-de-page.js';
@@ -63,6 +69,7 @@ import type { LireSon } from './ecoute/charger.js';
 import { Apercu } from './onglets/Apercu.js';
 import { Cartes } from './onglets/Cartes.js';
 import { Examen } from './onglets/Examen.js';
+import { CLE_PALIER_VISE } from './onglets/ExamenDePalier.js';
 import { Exercices } from './onglets/Exercices.js';
 import { Feuilles } from './onglets/Feuilles.js';
 import { Heute } from './onglets/Heute.js';
@@ -137,6 +144,28 @@ export function synchroCalme(
   if (progression.stockageIndisponible) return false;
   if (progression.enCours || progression.enAttente === 0) return true;
   return progression.synchro !== 'hors_ligne' && progression.synchro !== 'reconnexion';
+}
+
+/**
+ * Ce que la personne a choisi, pour sa journée ou pour l'onglet qu'elle ouvre : un contenu neuf ne le
+ * change pas, à la différence d'une série, faite des unités d'avant.
+ */
+const CHOIX_GARDES = ['heute/libre', 'heute/courte', 'heute/pose', CLE_PALIER_VISE];
+
+/**
+ * Les états que la sortie de l'onglet peut perdre pour un contenu neuf (H1-D5). Ces séries n'ont pas de
+ * fin, et chaque réponse y est au journal dès qu'elle est donnée ; une explication lue dans la recherche
+ * se relit. Toute autre séance commencée attend sa fin : une fiche, une carte vérifiée et pas encore
+ * comptée s'y perdraient.
+ */
+const SANS_FIN = ['quiz', 'mots', 'schemas', 'exercices', 'recherche/mecanisme'];
+
+/** Ce que l'écran du cours dit à celui qui lit le contenu, et l'inverse (H1-D5). */
+interface ContenuNeuf {
+  /** Quelque chose est commencé : un contenu neuf attendrait. Posé par l'écran du cours. */
+  retenu: { current: () => boolean };
+  /** Le contenu neuf qui attend prend effet ; rend `false` s'il n'y en a pas. */
+  prendre(): boolean;
 }
 
 /** Dans un cours, l'encart des nouveautés montre une ligne et replie les autres (U2-D2). */
@@ -232,8 +261,9 @@ function CoursOuvert(props: {
   servi: CoursServi;
   duReseau: boolean;
   onglet: Onglet;
+  neuf: ContenuNeuf;
 }) {
-  const { personne, servi } = props;
+  const { personne, servi, neuf } = props;
   const app = useApp();
   const cours = useMemo(() => preparerCours(servi), [servi]);
   const id = cours.cours.id;
@@ -246,15 +276,19 @@ function CoursOuvert(props: {
   const saisies = useSaisies(personne, id, progression.jugementsDesFiches);
   const signalements = useSignalements(personne, id);
   const lireSonDuCours = useCallback<LireSon>(
-    (unite, cote) => lireSon(id, unite, cote, personne),
+    (unite, cote) => sessionVerifiee().then(() => lireSon(id, unite, cote, personne)),
     [id, personne],
   );
 
   // La mémoire des onglets : un autre contenu du cours la remet à zéro, car les unités d'une série
   // gardée ne seraient plus celles du cours. Seule une Prüfung y revient, sur les questions de ce
   // contenu, après un rechargement comme après un contenu neuf (M15-D4).
+  const memoireDAvant = useRef<ReadonlyMap<string, unknown>>(new Map());
   const memoireDesOnglets = useMemo(() => {
-    const memoire = new Map<string, unknown>();
+    const memoire = new Map<string, unknown>(
+      [...memoireDAvant.current].filter(([cle]) => CHOIX_GARDES.includes(cle)),
+    );
+    memoireDAvant.current = memoire;
     const passage = lirePassage(personne, cours);
     if (passage !== null) memoire.set(CLE_EXAMEN, passage);
     return memoire;
@@ -308,6 +342,48 @@ function CoursOuvert(props: {
   // Un onglet que ce cours n'a pas (un module retiré, une adresse ancienne) : l'aperçu.
   const ouvrable = props.onglet === 'recherche' ? peutChercher : onglets.includes(props.onglet);
   const onglet = ouvrable ? props.onglet : 'apercu';
+  // Ce qui est commencé retient un contenu neuf (H1-D5) : la personne a touché l'onglet, même sans
+  // répondre encore, ou une séance y est gardée. Un examen n'en est pas (H1-D6).
+  const touche = useRef(false);
+  const retientHors = (exclues: readonly string[]): boolean => {
+    const comptees = new Map([...predicatsDeSeance].filter(([cle]) => !exclues.includes(cle)));
+    if (seanceDansLaMemoire(memoireDesOnglets, comptees) !== null) return true;
+    // Une carte cherchée ou des fautes à revoir, posées pour l'onglet des cartes : pas encore finies.
+    const cartes = memoireDesOnglets.get('cartes') as { seance: SeanceCartes } | undefined;
+    return (
+      memoireDesOnglets.get(CLE_SEANCE_IMPOSEE) !== undefined &&
+      (cartes === undefined || cartes.seance.file.length > 0)
+    );
+  };
+  neuf.retenu.current = () => onglet !== 'examen' && (touche.current || retientHors([CLE_EXAMEN]));
+  const panneau = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const noter = () => {
+      touche.current = true;
+    };
+    const noeud = panneau.current;
+    noeud?.addEventListener('click', noter, true);
+    noeud?.addEventListener('input', noter, true);
+    // Les touches d'une carte jouent pour tout l'écran (`useTouches`).
+    window.addEventListener('keydown', noter, true);
+    return () => {
+      noeud?.removeEventListener('click', noter, true);
+      noeud?.removeEventListener('input', noter, true);
+      window.removeEventListener('keydown', noter, true);
+    };
+  }, []);
+  const { prendre } = neuf;
+  const prendreLeContenuNeuf = useCallback(() => {
+    touche.current = false;
+    return prendre();
+  }, [prendre]);
+  const ongletDAvant = useRef(onglet);
+  useLayoutEffect(() => {
+    if (ongletDAvant.current === onglet) return;
+    ongletDAvant.current = onglet;
+    touche.current = false;
+    if (!retientHors([CLE_EXAMEN, ...SANS_FIN])) prendre();
+  });
   // Le titre de la page : l'onglet, puis le cours (U1, partie E).
   useTitreDePage(titreDePage(libelleDOnglet(onglet, cours, t), cours.cours.titre));
   // L'onglet choisi, ramené dans la barre qui défile, par son seul défilement (R40) : ni
@@ -422,6 +498,7 @@ function CoursOuvert(props: {
       useEtatDOnglet,
       oublierEtatDOnglet,
       seanceSousCle,
+      prendreLeContenuNeuf,
       encartOuvert,
       sansRienAutour: direSansRienAutour,
     }),
@@ -456,6 +533,7 @@ function CoursOuvert(props: {
       useEtatDOnglet,
       oublierEtatDOnglet,
       seanceSousCle,
+      prendreLeContenuNeuf,
       encartOuvert,
       direSansRienAutour,
     ],
@@ -568,6 +646,7 @@ function CoursOuvert(props: {
           rendue. */}
       <div
         role="tabpanel"
+        ref={panneau}
         id="onglet-courant"
         {...(sansRienAutour
           ? { 'aria-label': libelleDOnglet(onglet, cours, t) }
@@ -591,19 +670,32 @@ function CoursOuvert(props: {
 /**
  * Le retour à la liste des cours (P1-D4), si celle que garde l'appareil en a plusieurs. Il est hors
  * du cours : dans la langue de la personne, et là aussi quand le cours ne s'ouvre pas.
+ *
+ * L'accueil, qui n'a trouvé qu'un cours sur l'appareil, y mène sans lire la liste du serveur (H1-D4) :
+ * elle se relit alors ici, et se range.
  */
 function RetourAuxCours(props: { personne: string }) {
   const { personne } = props;
   const { t } = useApp();
   const [plusieurs, setPlusieurs] = useState(false);
-  useEffect(() => {
+  // Sa fin passe au démontage même : l'écran d'une autre personne venu, rien ne se range (R36).
+  useLayoutEffect(() => {
     let actif = true;
     void baseDeLaPage()
-      .then((base) => listeLocale(base, personne))
-      .then((liste) => {
-        if (actif) setPlusieurs((liste?.length ?? 0) > 1);
+      .then(async (base) => {
+        const gardee = (await listeLocale(base, personne)) ?? [];
+        if (!actif) return;
+        setPlusieurs(gardee.length > 1);
+        if (gardee.length > 1) return;
+        await sessionVerifiee();
+        if (!actif) return;
+        const lue = await listerCours(personne);
+        if (!actif) return;
+        setPlusieurs(lue.length > 1);
+        await enregistrerListe(base, personne, lue);
       })
-      // Sans stockage, pas de liste : l'en-tête mène au compte, qui les liste aussi.
+      // Sans réseau, celle de l'appareil suffit. Sans stockage, pas de liste : l'en-tête mène au
+      // compte, qui les liste aussi.
       .catch(() => {});
     return () => {
       actif = false;
@@ -637,6 +729,24 @@ function ContenuDuCours(props: { personne: string; cours: string; onglet: Onglet
   const { personne, cours: id } = props;
   const [contenu, setContenu] = useState<Contenu>({ etat: 'chargement' });
   const [essai, setEssai] = useState(0);
+  const affiche = useRef(contenu);
+  affiche.current = contenu;
+  // Le contenu neuf qui attend la fin de ce qui est commencé (H1-D5) ; il est déjà rangé.
+  const enAttente = useRef<CoursServi | undefined>(undefined);
+  const retenu = useRef(() => false);
+  const neuf = useMemo<ContenuNeuf>(
+    () => ({
+      retenu,
+      prendre() {
+        const cours = enAttente.current;
+        if (cours === undefined) return false;
+        enAttente.current = undefined;
+        setContenu({ etat: 'pret', cours, duReseau: true });
+        return true;
+      },
+    }),
+    [],
+  );
   // Faux dès le démontage. Preact ne passe la fin d'un `useEffect` démonté qu'après l'affichage
   // suivant ; celle d'un `useLayoutEffect`, tout de suite.
   const monte = useRef(true);
@@ -651,6 +761,7 @@ function ContenuDuCours(props: { personne: string; cours: string; onglet: Onglet
     let actif = true;
     // Rien de ce qui a été lu pour une autre personne, ou un autre cours, ne reste affiché.
     setContenu({ etat: 'chargement' });
+    enAttente.current = undefined;
     void (async () => {
       let base: BaseLocale | undefined;
       let copie: CopieDuCours | undefined;
@@ -667,6 +778,9 @@ function ContenuDuCours(props: { personne: string; cours: string; onglet: Onglet
         // Pas de base locale (stockage refusé) : le réseau seul.
       }
 
+      // La copie s'affiche sans attendre le serveur ; lui demander le cours attend la session (H1-D3).
+      await sessionVerifiee();
+      if (!actif || !monte.current) return;
       let lu: LectureDuCours;
       try {
         // La personne nommée : sous la session d'une autre, le serveur ne rend rien (R36).
@@ -707,6 +821,11 @@ function ContenuDuCours(props: { personne: string; cours: string; onglet: Onglet
         await enregistrerCours(base, personne, servi, lu.empreinte).catch(() => {});
       }
       if (actif) {
+        const { current: vu } = affiche;
+        if (vu.etat === 'pret' && !memeContenu(vu.cours, servi) && retenu.current()) {
+          enAttente.current = servi;
+          return;
+        }
         setContenu((avant) =>
           avant.etat === 'pret' && memeContenu(avant.cours, servi)
             ? avant.duReseau
@@ -742,6 +861,7 @@ function ContenuDuCours(props: { personne: string; cours: string; onglet: Onglet
           servi={contenu.cours}
           duReseau={contenu.duReseau}
           onglet={props.onglet}
+          neuf={neuf}
         />
       );
   }

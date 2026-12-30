@@ -37,7 +37,7 @@ questions :
 - les textes allemands tels quels, puis relus avec ancrage-donnees#80 ;
 - l'exécution par sous-agents.
 
-1. **F3-D1, le périmètre** : celui de ancrage-donnees#175. Restent hors du lot :
+1. **F3-D1, le périmètre** : celui d'ancrage-donnees#175. Restent hors du lot :
    - la liste des passages, qui viendra avec F4 (ancrage-donnees#176) ;
    - ce que la personne avait répondu, que le journal ne garde pas (ADR-0007) ;
    - le trou fautif d'une phrase à plusieurs trous, car le journal juge la phrase entière (F1-D5) ;

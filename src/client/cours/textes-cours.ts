@@ -363,6 +363,7 @@ const de = {
   cartes_presque: 'Fast – achte auf die Schreibweise',
   cartes_frappe: 'Richtig – achte auf die Schreibweise',
   cartes_fausse: 'Leider falsch',
+  cartes_autre: 'Leider falsch – das ist die Antwort einer anderen Karte',
   // Le mot en cause d'une phrase tapée (LG1-D6).
   cartes_mot_attendu: 'Achte auf dieses Wort: {mot}',
   cartes_mot_en_trop: 'Ein Wort zu viel: {mot}',
@@ -993,6 +994,7 @@ const fr: Record<CleTexteCours, string> = {
   cartes_presque: 'Presque – attention à l’orthographe',
   cartes_frappe: 'Juste – attention à l’orthographe',
   cartes_fausse: 'Malheureusement faux',
+  cartes_autre: 'Malheureusement faux – c’est la réponse d’une autre carte',
   cartes_mot_attendu: 'Le mot à revoir : {mot}',
   cartes_mot_en_trop: 'Un mot de trop : {mot}',
   cartes_aussi_juste: 'Ma réponse était juste aussi',

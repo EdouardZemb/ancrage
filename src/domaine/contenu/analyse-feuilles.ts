@@ -327,7 +327,8 @@ function controlerOrdreEtGraphie(
   if (phrase.reponses.length < 2) {
     refuser('ordre_libre', 'Un ordre libre demande au moins deux trous.');
   }
-  const forme = formeComparee(phrase);
+  // Avec une liste, le mot choisi se compare à l'identique, comme à la correction (F1-D4).
+  const forme = liste === undefined ? formeComparee(phrase) : (mot: string) => mot;
   const admises = phrase.reponses.flatMap((reponse, rang) => [
     ...new Set([reponse, ...(phrase.variantes?.[rang] ?? [])].map(forme)),
   ]);

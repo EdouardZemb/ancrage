@@ -9,8 +9,8 @@ une seule PR, sans écran, route ni dépendance.
 
 - **V2-D1. La clé `ordre_libre`**, sur une phrase d'au moins deux trous, avec ou sans `liste` : chaque
   réponse doit être donnée quelque part, une fois, et une variante suit sa réponse. L'analyse refuse
-  deux trous qui admettent la même réponse, à la forme où les saisies se comparent : aucune saisie n'en
-  vaut alors deux, et le jugement n'a pas d'appariement à chercher. La clé vaut pour toute la phrase.
+  deux trous qui admettent la même réponse, à la forme où les saisies se comparent (à l'identique avec
+  une `liste`) : aucune saisie n'en vaut alors deux, et le jugement n'a pas d'appariement à chercher. La clé vaut pour toute la phrase.
 - **V2-D2. La clé `exacte`**, sur une phrase qui se tape : ses trous se comparent par
   `egalOrthographe`, la règle du genre `orthographe`, au lieu de `formeDuTrou`. Une seule règle stricte,
   donc : la casse y compte, et une majuscule admise s'écrit dans `variantes`. Refusée avec une `liste`.

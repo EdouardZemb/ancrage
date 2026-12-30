@@ -2,6 +2,7 @@ import { sql } from 'drizzle-orm';
 import {
   blob,
   check,
+  index,
   integer,
   primaryKey,
   sqliteTable,
@@ -28,52 +29,67 @@ export const personne = sqliteTable('personne', {
   cree_le: text('cree_le').notNull(),
 });
 
+// Les tables qui nomment une personne ont un index sur elle : la suppression d'un compte les parcourt
+// en cascade, et ses écrans les lisent par personne (ancrage-donnees#133).
+
 // `id` est l'identifiant de la clé, en base64url.
-export const passkey = sqliteTable('passkey', {
-  id: text('id').primaryKey(),
-  personne: text('personne')
-    .notNull()
-    .references(() => personne.id, { onDelete: 'cascade' }),
-  cle_publique: blob('cle_publique', { mode: 'buffer' }).notNull(),
-  compteur: integer('compteur').notNull(),
-  // Tableau JSON des transports de l'authentificateur.
-  transports: text('transports').notNull(),
-  appareil: text('appareil').notNull(),
-  cree_le: text('cree_le').notNull(),
-  // Nul tant que la clé n'a servi à aucune connexion.
-  utilise_le: text('utilise_le'),
-});
+export const passkey = sqliteTable(
+  'passkey',
+  {
+    id: text('id').primaryKey(),
+    personne: text('personne')
+      .notNull()
+      .references(() => personne.id, { onDelete: 'cascade' }),
+    cle_publique: blob('cle_publique', { mode: 'buffer' }).notNull(),
+    compteur: integer('compteur').notNull(),
+    // Tableau JSON des transports de l'authentificateur.
+    transports: text('transports').notNull(),
+    appareil: text('appareil').notNull(),
+    cree_le: text('cree_le').notNull(),
+    // Nul tant que la clé n'a servi à aucune connexion.
+    utilise_le: text('utilise_le'),
+  },
+  (t) => [index('passkey_personne').on(t.personne)],
+);
 
 // Seule l'empreinte SHA-256 du jeton est stockée, jamais le jeton.
-export const session = sqliteTable('session', {
-  id: text('id').primaryKey(),
-  empreinte: text('empreinte').notNull().unique(),
-  personne: text('personne')
-    .notNull()
-    .references(() => personne.id, { onDelete: 'cascade' }),
-  appareil: text('appareil').notNull(),
-  cree_le: text('cree_le').notNull(),
-  utilise_le: text('utilise_le').notNull(),
-  expire_le: text('expire_le').notNull(),
-  // La révision du code que l'application de cet appareil a dite à sa dernière ouverture (AD4-D5) ;
-  // nulle tant qu'elle est trop ancienne pour la dire.
-  revision: text('revision'),
-});
+export const session = sqliteTable(
+  'session',
+  {
+    id: text('id').primaryKey(),
+    empreinte: text('empreinte').notNull().unique(),
+    personne: text('personne')
+      .notNull()
+      .references(() => personne.id, { onDelete: 'cascade' }),
+    appareil: text('appareil').notNull(),
+    cree_le: text('cree_le').notNull(),
+    utilise_le: text('utilise_le').notNull(),
+    expire_le: text('expire_le').notNull(),
+    // La révision du code que l'application de cet appareil a dite à sa dernière ouverture (AD4-D5) ;
+    // nulle tant qu'elle est trop ancienne pour la dire.
+    revision: text('revision'),
+  },
+  (t) => [index('session_personne').on(t.personne)],
+);
 
 // Un lien à usage unique, identifié par l'empreinte de son jeton. Une invitation n'a pas de
 // personne : le compte n'existe pas encore. `cree_par` est nul pour l'amorçage du propriétaire.
-export const lien = sqliteTable('lien', {
-  empreinte: text('empreinte').primaryKey(),
-  type: text('type', { enum: ['invitation', 'connexion'] }).notNull(),
-  personne: text('personne').references(() => personne.id, { onDelete: 'cascade' }),
-  proprietaire: integer('proprietaire', { mode: 'boolean' }).notNull().default(sql`0`),
-  // JSON `{ groupes: string[]; cours: string[] }`, appliqué à la création du compte.
-  octroi: text('octroi').notNull(),
-  cree_par: text('cree_par').references(() => personne.id, { onDelete: 'cascade' }),
-  cree_le: text('cree_le').notNull(),
-  expire_le: text('expire_le').notNull(),
-  utilise_le: text('utilise_le'),
-});
+export const lien = sqliteTable(
+  'lien',
+  {
+    empreinte: text('empreinte').primaryKey(),
+    type: text('type', { enum: ['invitation', 'connexion'] }).notNull(),
+    personne: text('personne').references(() => personne.id, { onDelete: 'cascade' }),
+    proprietaire: integer('proprietaire', { mode: 'boolean' }).notNull().default(sql`0`),
+    // JSON `{ groupes: string[]; cours: string[] }`, appliqué à la création du compte.
+    octroi: text('octroi').notNull(),
+    cree_par: text('cree_par').references(() => personne.id, { onDelete: 'cascade' }),
+    cree_le: text('cree_le').notNull(),
+    expire_le: text('expire_le').notNull(),
+    utilise_le: text('utilise_le'),
+  },
+  (t) => [index('lien_personne').on(t.personne), index('lien_cree_par').on(t.cree_par)],
+);
 
 export const groupe = sqliteTable('groupe', {
   id: text('id').primaryKey(),
@@ -91,7 +107,11 @@ export const membre = sqliteTable(
       .notNull()
       .references(() => personne.id, { onDelete: 'cascade' }),
   },
-  (t) => [primaryKey({ columns: [t.groupe, t.personne] })],
+  (t) => [
+    primaryKey({ columns: [t.groupe, t.personne] }),
+    // La clé primaire commence par le groupe : elle ne sert pas à chercher par personne.
+    index('membre_personne').on(t.personne),
+  ],
 );
 
 // Le droit d'une personne ou d'un groupe sur un cours (ADR-0001). `cours` est l'identifiant du
@@ -117,6 +137,9 @@ export const autorisation = sqliteTable(
     uniqueIndex('autorisation_cours_permission_groupe')
       .on(t.cours, t.permission, t.groupe)
       .where(sql`${t.groupe} IS NOT NULL`),
+    // Les droits d'une personne, et la cascade de sa suppression : les deux index du dessus commencent
+    // par le cours.
+    index('autorisation_personne').on(t.personne),
   ],
 );
 

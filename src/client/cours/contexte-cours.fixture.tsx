@@ -113,6 +113,7 @@ export function contexteDeTest(
     oublierEtatDOnglet: vi.fn(oublier),
     seanceSousCle: seanceSousCleSur(memoire, predicats),
     prendreLeContenuNeuf: vi.fn(() => false),
+    calculsGardes: new Map(),
     encartOuvert: false,
     // Ce qui défait la déclaration est un espion à lui, lu dans les résultats du premier.
     sansRienAutour: vi.fn(() => vi.fn()),

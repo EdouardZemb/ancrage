@@ -22,6 +22,7 @@ import type { EtatUnite } from '../../domaine/progression/etat.js';
 import type { EtatDeRebelle } from '../../domaine/progression/rebelles.js';
 import type { Seance } from '../seance.js';
 import type { Langue } from '../textes.js';
+import type { CalculsGardes } from './calcul-garde.js';
 import type { LireSon } from './ecoute/charger.js';
 import type { Preferences } from './preferences.js';
 import type { CleTexteCours } from './textes-cours.js';
@@ -141,6 +142,10 @@ export interface ContexteCours {
    * contenu en attente : l'onglet compose alors sa série lui-même.
    */
   prendreLeContenuNeuf(): boolean;
+  /**
+   * Ce que les onglets se partagent sans le recalculer (`useCalculGarde`, H2-D6). Jamais lu ailleurs.
+   */
+  readonly calculsGardes: CalculsGardes;
   /**
    * L'encart des nouveautés est ouvert, sous la barre d'onglets (U2-D3). Tant qu'il l'est, un champ
    * à taper (une carte, un exercice, l'examen, la recherche) ne prend pas le focus en apparaissant,

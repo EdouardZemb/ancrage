@@ -751,6 +751,24 @@ describe('useProgression', () => {
     expect(progression().rebelles).toBe(avant.rebelles);
   });
 
+  it('une_synchronisation_ne_relit_le_journal_que_s_il_a_change', async () => {
+    const base = await afficher();
+    expect(page.lectures).toBe(1);
+    await act(async () => {
+      await progression().enregistrer('c2000001', true, 'retournee');
+    });
+    act(() => progression().finDeSeance());
+    await waitFor(() => expect(progression().enCours).toBe(false));
+    // Sa propre réponse, l'écran la connaît déjà : rien n'est relu.
+    expect(page.lectures).toBe(1);
+
+    // Un autre onglet du navigateur range dans la même base : son événement se compte, et paraît.
+    await ajouterEvenement(base, ALICE, reponseDeTest(2, 'c1000002', true, '2026-10-11'));
+    act(() => progression().finDeSeance());
+    await waitFor(() => expect(progression().evenements).toHaveLength(2));
+    expect(page.lectures).toBe(2);
+  });
+
   it('une_reponse_datee_d_avant_apportee_par_la_synchronisation_recalcule_son_unite', async () => {
     const base = page.base as BaseLocale;
     const un = reponseDeTest(1, 'c1000001', true, '2026-10-12');
@@ -1148,6 +1166,11 @@ describe('useProgression', () => {
   it('une_fiche_corrigee_qui_a_des_saisies_est_jugee_au_montage', async () => {
     const base = page.base as BaseLocale;
     await remplirLaFiche(base);
+    // Comme la vraie : ce qui attend est ce que la file contient à cet instant.
+    vi.mocked(synchroniserCours).mockImplementation(async (b, personne, idCours) => ({
+      etat: 'en_attente',
+      enAttente: (await fileDuCours(b, personne, idCours)).length,
+    }));
 
     await afficher();
 

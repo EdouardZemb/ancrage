@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import type { Evenement } from '../journal/evenement.js';
 import { examensRelus } from './fautes-d-examen.js';
 
@@ -93,5 +93,9 @@ it('le_changement_d_heure_ne_coupe_pas_la_suite', () => {
 });
 
 it('sans_examen_rien', () => {
+  // Sans examen, aucune réponse n'est rangée dans la table (H2-D8).
+  const horloge = vi.spyOn(Date, 'parse');
   expect(examensRelus([rep('u1', false, a(100))])).toEqual([]);
+  expect(horloge).not.toHaveBeenCalled();
+  horloge.mockRestore();
 });

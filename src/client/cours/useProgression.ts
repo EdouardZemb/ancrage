@@ -65,7 +65,12 @@ import { surRetourUnAutreJour } from '../retour-du-jour.js';
 import { sessionVerifiee } from '../session-verifiee.js';
 import { baseDeLaPage } from '../stockage/base-de-la-page.js';
 import type { BaseLocale } from '../stockage/base-locale.js';
-import { ajouterEvenements, fileDuCours, journalDuCours } from '../stockage/journal-local.js';
+import {
+  ajouterEvenements,
+  fileDuCours,
+  journalDuCours,
+  nombreAuJournal,
+} from '../stockage/journal-local.js';
 import {
   effacerLesSaisies,
   fichesAvecSaisies,
@@ -364,6 +369,8 @@ export function useProgression(
   // Change à chaque (personne, cours) et au démontage : un résultat d'avant est ignoré.
   const generation = useRef(0);
   const synchronisations = useRef(0);
+  // Les `id` des événements que l'écran connaît. Autant au journal de l'appareil : rien à relire (H2-D7).
+  const connus = useRef(new Set<string>());
   // Une synchronisation attend déjà que la session soit vérifiée : les suivantes n'en ajoutent pas.
   const attendLaSession = useRef(false);
   // Faux dès le démontage. Preact ne passe la fin d'un `useEffect` démonté (qui retire les
@@ -379,6 +386,7 @@ export function useProgression(
   // Le lancement : la copie est refaite en entier, la copie d'avant d'abord (une réponse donnée
   // pendant la lecture reste, le premier reçu fait foi).
   const charger = useCallback((lus: readonly EvenementDuJournal[]) => {
+    for (const { id } of lus) connus.current.add(id);
     setReglages((avant) => avecLesReglages(avant, lus));
     recalculer(() =>
       setTenu((avant) =>
@@ -391,6 +399,7 @@ export function useProgression(
   // rejouent.
   // Le rejeu courant passe d'abord : un autre cours ou d'autres réglages refont la copie en entier.
   const ajouter = useCallback((nouveaux: readonly EvenementDuJournal[]) => {
+    for (const { id } of nouveaux) connus.current.add(id);
     setReglages((avant) => avecLesReglages(avant, nouveaux));
     recalculer(() =>
       setTenu((avant) => apresNouveaux(pourLeRejeu(avant, rejeuCourant.current), nouveaux).tenu),
@@ -415,9 +424,13 @@ export function useProgression(
         lancee = generation.current;
         base = await baseDeLaPage();
         const resultat = await synchroniserCours(base, personne, id);
-        const lus = await journalDuCours(base, personne, id);
+        const nombre = await nombreAuJournal(base, personne, id);
         if (lancee !== generation.current) return;
-        ajouter(lus);
+        if (nombre !== connus.current.size) {
+          const lus = await journalDuCours(base, personne, id);
+          if (lancee !== generation.current) return;
+          ajouter(lus);
+        }
         setSynchro(resultat.etat);
         setEnAttente(resultat.enAttente);
         setStockageIndisponible(false);
@@ -440,6 +453,7 @@ export function useProgression(
 
   useEffect(() => {
     const lancee = ++generation.current;
+    connus.current = new Set();
     setTenu(etatTenu([], rejeuCourant.current));
     setReglages([]);
     setCharge(false);

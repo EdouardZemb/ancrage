@@ -8,7 +8,7 @@ import { etatDe, etatsDesUnites } from '../../domaine/progression/etat.js';
 import {
   type CarteFsrs,
   etatsFsrs,
-  ordonnanceurFsrs,
+  modeleFsrs,
   reviserFsrs,
   revuesDuJournal,
 } from '../../domaine/progression/fsrs.js';
@@ -163,21 +163,14 @@ function algorithmeFsrs(cours: CoursPrepare, plusTard: Calendrier): Algorithme {
   const retention = memoire?.retention ?? RETENTION_PAR_DEFAUT;
   const examen = memoire?.examen;
   const reglages = { retention, parametres: memoire?.parametres, examen };
-  const planificateur = ordonnanceurFsrs(reglages);
+  const modele = modeleFsrs(reglages);
   const reviser = (
     unite: string,
     suivi: Suivi | undefined,
     jour: string,
     juste: boolean,
   ): Suivi => {
-    const { carte, intervalle } = reviserFsrs(
-      planificateur,
-      unite,
-      suivi?.carte,
-      jour,
-      juste,
-      examen,
-    );
+    const { carte, intervalle } = reviserFsrs(modele, unite, suivi?.carte, jour, juste, examen);
     return {
       echeance: juste ? plusTard(jour, intervalle) : jour,
       boite: 0,

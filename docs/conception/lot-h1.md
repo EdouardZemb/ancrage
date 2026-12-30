@@ -34,7 +34,8 @@ montrait déjà. Sont neufs la limite de temps (`src/client/requete.ts`), la por
 - **H1-D5. Un contenu neuf attend la fin de ce qui est commencé.** Commencé : la personne a touché l'onglet (un
   clic, une touche, une saisie), une séance est en cours, ou une carte cherchée est posée. Le contenu est rangé, et
   prend effet à la série suivante (« Heute » et les cartes), à la sortie de l'onglet, ou à l'ouverture suivante.
-  À la sortie de l'onglet, ce qui a une fin et ne l'a pas atteinte le retient encore : une fiche pas encore jugée,
+  À la sortie de l'onglet comme à la série suivante, ce qui a une fin et ne l'a pas atteinte, dans n'importe quel
+  onglet, le retient encore : une fiche pas encore jugée,
   un texte avant son bilan, une série de cartes, un terme vérifié que « Weiter » n'a pas compté. Le quiz et les
   exercices n'ont pas de fin, et rangent chaque réponse aussitôt : la sortie de l'onglet leur suffit. Une journée
   libre ou courte, et l'examen de palier visé, survivent au contenu neuf.

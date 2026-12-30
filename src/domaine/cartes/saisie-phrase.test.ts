@@ -269,3 +269,130 @@ it('hors_d_un_cours_de_langue_aucun_mot_n_est_nomme', () => {
   const { langueApprise: _, ...terme } = phrase('der Frosch');
   expect(motEnCause('die Frosch', terme)).toBeUndefined();
 });
+
+const enAnglais = (reponse: string, reponses?: string[]): UniteDeCarte => ({
+  ...phrase(reponse, reponses),
+  langueApprise: 'en',
+});
+
+it('en_anglais_une_forme_contractee_vaut_sa_forme_longue', () => {
+  for (const [attendu, saisie] of [
+    ['I’m painting.', 'I am painting'],
+    ['I am painting.', "I'm painting"],
+    ["I don't paint.", 'I do not paint'],
+    ["She's painted it.", 'She has painted it'],
+    ["She's painted it.", 'She is painted it'],
+    ['She has painted it.', "She's painted it"],
+    ["He'd paint.", 'He would paint'],
+    ["He'd paint.", 'He had paint'],
+  ]) {
+    expect(juger(saisie, enAnglais(attendu)), saisie).toBe('juste');
+  }
+  // En entier, une forme ne vaut qu'elle-même.
+  expect(juger('She is painted it', enAnglais('She has painted it.'))).not.toBe('juste');
+  expect(juger('He had paint', enAnglais('He would paint.'))).toBe('faux');
+  expect(juger("I'm painting", phrase('I am painting'))).not.toBe('juste');
+});
+
+it('en_anglais_la_grammaire_n_est_pas_une_frappe', () => {
+  for (const [attendu, saisie, mot] of [
+    ['He draws two spoons.', 'He draws two spoon', 'spoons'],
+    ['It depends on the frog.', 'It depends of the frog', 'on'],
+    ['She has painted here.', 'She as painted here', 'has'],
+    ['He painted an owl.', 'He painted a owl', 'an'],
+    ['They lived here.', 'They loved here', 'lived'],
+    ['He walked through the pond.', 'He walked though the pond', 'through'],
+    ["I'm used to painting.", 'I am used to paint', 'painting'],
+    ['The frog brought it.', 'The frog bought it', 'brought'],
+  ]) {
+    expect(['presque', 'faux'], saisie).toContain(juger(saisie, enAnglais(attendu)));
+    expect(motEnCause(saisie, enAnglais(attendu)), saisie).toEqual({ role: 'attendu', mot });
+  }
+  expect(motEnCause('I am agree', enAnglais('I agree.'))).toEqual({ role: 'en-trop', mot: 'am' });
+  // Une autre lettre reste une frappe, aussi sous une forme contractée.
+  expect(juger('The frog is woking', enAnglais('The frog is working.'))).toBe('frappe');
+  expect(juger("The frog isn't woking", enAnglais('The frog is not working.'))).toBe('frappe');
+  // Les couples de l'anglais ne valent que pour lui.
+  expect(juger('Er mag talking', phrase('Er mag taking'))).toBe('frappe');
+  // Le sens direct répond dans la langue du cours, sous la règle la plus stricte.
+  const direct = { ...enAnglais('Nous peignons ici.'), sens: 'direct' as const };
+  expect(juger('Nous peignions ici', direct)).toBe('presque');
+});
+
+it('en_anglais_une_apostrophe_oubliee_se_tolere_sauf_si_le_mot_en_devient_un_autre', () => {
+  expect(juger('Im painting', enAnglais('I’m painting.'))).toBe('frappe');
+  expect(juger('He dont paint', enAnglais("He don't paint."))).toBe('frappe');
+  expect(juger('The frogs hat', enAnglais("The frog's hat."))).toBe('frappe');
+  expect(juger('i’m painting', enAnglais("I'm painting."))).toBe('juste');
+  for (const [attendu, saisie, mot] of [
+    ["It's late.", 'Its late', "It's"],
+    ['The owl eats its hat.', "The owl eats it's hat", 'its'],
+    ["We're late.", 'Were late', "We're"],
+    ['We’ll paint.', 'Well paint', 'We’ll'],
+    ["He'll paint.", 'Hell paint', "He'll"],
+    ["She'll paint.", 'Shell paint', "She'll"],
+    ["I'll paint.", 'Ill paint', "I'll"],
+    ["We'd paint.", 'Wed paint', "We'd"],
+    ["I'd paint.", 'Id paint', "I'd"],
+    ["She'd paint.", 'Shed paint', "She'd"],
+    ["Let's paint.", 'Lets paint', "Let's"],
+    ['Two frogs paint.', "Two frog's paint", 'frogs'],
+  ]) {
+    expect(juger(saisie, enAnglais(attendu)), saisie).toBe('presque');
+    expect(motEnCause(saisie, enAnglais(attendu)), saisie).toEqual({ role: 'attendu', mot });
+  }
+  // Une autre réponse de la carte peut l'écrire ainsi.
+  const deux = enAnglais("It's late.", ['Its late.']);
+  expect(juger('Its late', deux)).toBe('juste');
+  expect(juger('Its late', enAnglais("It's late.", ["Its' late."]))).toBe('presque');
+  expect(juger('Im late', enAnglais("I'm, late", ["I'm late."]))).toBe('frappe');
+});
+
+it('en_anglais_chaque_lecture_et_chaque_reponse_compte', () => {
+  // Une saisie ambiguë : une seule de ses lectures est proche.
+  expect(juger("She's woking", enAnglais('She is working.'))).toBe('frappe');
+  expect(juger("She's woking", enAnglais('She is working.'), enAnglais('She has woking.'))).toBe(
+    'presque',
+  );
+  const accentue = enAnglais('She is résumé.');
+  expect(juger("She's resume", accentue)).toBe('frappe');
+  expect(juger("She's resume", accentue, enAnglais('She has resume.'))).toBe('presque');
+  expect(juger("She's painted an ow", enAnglais('She has painted an owl.'))).toBe('presque');
+  // Une réponse la refuse, l'autre la tolère.
+  const deux = enAnglais("It's the frogs hat.", ["Its the frog's hat."]);
+  expect(juger('Its the frogs hat', deux)).toBe('frappe');
+  // Un mot juste, avec son apostrophe, n'est pas en faute.
+  expect(juger("I'm sure we dont paint", enAnglais("I'm sure we don't paint."))).toBe('frappe');
+  expect(juger('The frog', enAnglais('The frog paints.'))).toBe('faux');
+  expect(juger('He is setting', enAnglais('He is sitting.'))).toBe('presque');
+});
+
+it('hors_de_l_anglais_l_apostrophe_ne_compte_pas', () => {
+  const unite = phrase('Wie gehts dir?');
+  expect(juger("Wie geht's dir", unite)).toBe('juste');
+  expect(motEnCause("Wie geht's dir", unite)).toBeUndefined();
+  const direct = { ...phrase('Nous chanterons ici.'), sens: 'direct' as const };
+  expect(juger('Nous chonterons ici', direct)).toBe('frappe');
+});
+
+it('en_anglais_l_apostrophe_d_un_possesseur_se_juge_aussi_en_forme_longue', () => {
+  const chapeau = enAnglais("It's the frog's hat.");
+  expect(juger("It is the frog's hat", chapeau)).toBe('juste');
+  expect(juger('It is the frogs hat', chapeau)).toBe('frappe');
+  const grenouilles = enAnglais("It's near the frogs.");
+  expect(juger("It is near the frog's", grenouilles)).toBe('presque');
+  expect(motEnCause("It is near the frog's", grenouilles)).toEqual({
+    role: 'attendu',
+    mot: 'frogs',
+  });
+  // Un possessif du cours est un de ses mots, avec ou sans son apostrophe.
+  const cruches = enAnglais('The crocks are here.');
+  expect(juger('The clocks are here', cruches)).toBe('frappe');
+  expect(juger('The clocks are here', cruches, enAnglais("The clocks' hands."))).toBe('presque');
+});
+
+it('en_anglais_la_reponse_d_une_autre_carte_a_la_meme_question_vaut_par_une_lecture', () => {
+  const unite = enAnglais('The owl paints.');
+  const autre = { ...enAnglais('She is painting.'), question: unite.question };
+  expect(juger("She's painting", unite, autre)).toBe('juste');
+});

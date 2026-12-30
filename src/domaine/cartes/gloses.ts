@@ -26,13 +26,13 @@ function parties(texte: string): ReadonlySet<string> {
 
 /** Les gloses d'une définition : les parties de sa tête, hors parenthèses. */
 export function glosesDe(definition: string, langueApprise?: LangueApprise): ReadonlySet<string> {
-  if (langueApprise !== undefined) return formesDesPhrases(teteDe(definition));
+  if (langueApprise !== undefined) return formesDesPhrases(teteDe(definition), langueApprise);
   return parties(teteDe(definition).replace(/\([^)]*\)/g, ' '));
 }
 
 /** Les formes d'un terme : ses parties, parenthèses gardées, qui distinguent parfois deux termes. */
 export function formesDuTerme(terme: string, langueApprise?: LangueApprise): ReadonlySet<string> {
-  if (langueApprise !== undefined) return formesDesPhrases(teteDe(terme));
+  if (langueApprise !== undefined) return formesDesPhrases(teteDe(terme), langueApprise);
   return parties(teteDe(terme));
 }
 

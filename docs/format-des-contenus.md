@@ -138,7 +138,8 @@ cartes (un par chapitre), de schémas et les feuilles (une par Unit) sont aussi 
 
 ### Un cours de langue
 
-`langue_apprise` (lot LG1), facultative, vaut `de` ou `fr`, et `langue` vaut alors l'autre des deux :
+`langue_apprise` (lots LG1 et LG2), facultative, vaut `de`, `en` ou `fr`. `langue`, celle de l'interface, vaut alors
+`de` ou `fr`, et en diffère :
 le recto d'une carte est une phrase ou un mot de la langue apprise, le verso sa traduction. Avec elle :
 - une carte se demande dans les deux sens même si son recto finit par « ? », ou s'il se lit dans son
   verso (« Pizza », « une pizza »). Un type `q` ou `g`, ou un recto qui porte « – », garde un seul sens ;
@@ -150,17 +151,23 @@ le recto d'une carte est une phrase ou un mot de la langue apprise, le verso sa 
   son « ? » ;
 - la saisie tolère un accent oublié, jamais un accent de trop ou un autre accent (sauf celui d'une capitale
   française que le cours écrit nue), et une lettre fausse au milieu d'un mot de
-  cinq lettres ou plus, ni au début, ni dans les trois dernières (quatre en français), ni dans un article,
+  cinq lettres ou plus, ni au début, ni dans les trois dernières (quatre en français et en anglais), ni dans un article,
   un possessif, un pronom ou un nombre ; sinon, l'écran nomme le mot en cause. La Prüfung ne tolère
   rien (`src/domaine/cartes/saisie-phrase.ts`) ;
+- en anglais, une forme contractée vaut sa forme longue (« I'm » et « I am ») ; après un pronom, « 's » vaut « is »
+  ou « has », et « 'd », « had » ou « would » (`src/domaine/cartes/contractions.ts`). Une apostrophe oubliée se tolère, sauf
+  si le mot nu en est un autre (« its », « were ») ; de trop, c'est une faute. Après un nom, « 's » reste tel quel, et
+  une graphie britannique ou américaine de plus s'écrit dans `reponses` ;
 - les libellés nomment les deux langues (« Français → allemand ») ;
 - un texte annoté qui commence par « — » est un dialogue : chaque « — » entre deux espaces ouvre une
   ligne.
 
-Un cours inventé, `e2e/exemple-langue/`, porte la clé pour les tests ; l'image ne le porte pas.
+Deux cours inventés, `e2e/exemple-langue/` et `e2e/exemple-anglais/`, portent la clé pour les tests ; l'image ne
+les porte pas.
 
 **Un cours monté ne reçoit cette clé qu'à partir de la version qui suit la première étiquette posée
-après la `v0.34.0`** : le manifeste est strict, et l'image précédente la refuserait (invariant 8).
+après la `v0.34.0`**, ni sa valeur `en` qu'à partir de celle qui suit la première étiquette posée après la
+`v0.36.0` : le manifeste est strict, et l'image précédente la refuserait (invariant 8).
 
 ### Réglages de Leitner
 
@@ -1578,7 +1585,8 @@ python -I scripts/fabriquer-sons.py travail.json <dossier> de_DE-thorsten-high.o
 ```
 
 Le travail nomme la voix de chaque son. Pour un cours de langue, donner aussi `fr_FR-siwis-medium.onnx`,
-dans sa version de fin 2026 : son `MODEL_CARD`, à garder à côté, nomme `hifi_tts_92` (ADR-0017).
+dans sa version de fin 2026 : son `MODEL_CARD`, à garder à côté, nomme `hifi_tts_92` (ADR-0017). Pour l'anglais,
+donner `en_US-ljspeech-high.onnx`.
 
 `travail.json` cite les textes du cours : il reste hors des dépôts.
 

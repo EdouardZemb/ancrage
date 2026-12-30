@@ -114,4 +114,9 @@ it('seule_une_reponse_en_allemand_se_juge', () => {
   const francais = { langue: 'de', langueApprise: 'fr' as const, modules };
   expect(aDire('c1000001', francais)?.attendues).toEqual(['Bonjour']);
   expect(aDire('c1000001:inverse', francais)).toBeUndefined();
+  // Un cours d'anglais en français ne fait rien dire en allemand (LG2-D2).
+  const anglais = { langue: 'fr', langueApprise: 'en' as const, modules };
+  expect(aDire('c1000001', anglais)).toBeUndefined();
+  expect(aDire('c1000001:inverse', anglais)).toBeUndefined();
+  expect(aDire('c1000001', { ...anglais, langue: 'de' })?.attendues).toEqual(['Bonjour']);
 });

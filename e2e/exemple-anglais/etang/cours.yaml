@@ -1,0 +1,13 @@
+# Un cours d'anglais inventé (lot LG2), pour les tests : l'image ne le porte pas.
+format: 1
+id: "4khyq63q"
+titre: "L’anglais de l’étang (exemple)"
+langue: "fr"
+langue_apprise: "en"
+types_de_carte:
+  p: "Phrase"
+leitner:
+  intervalles: [0, 1, 2, 4, 8, 16]
+  nouvelles_par_seance: 15
+modules:
+  - "cartes/01-a-l-etang.yaml"

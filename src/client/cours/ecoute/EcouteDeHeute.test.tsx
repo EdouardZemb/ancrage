@@ -106,10 +106,17 @@ it('un_cours_de_langue_credite_sa_voix_francaise', () => {
   expect(credit()).toBeNull();
   cleanup();
   const ctx = contexte();
-  const deLangue = { ...coursServiDeTest(), sons: true, langueApprise: 'fr' as const };
-  rendreDansLeCours(<Heute />, { ...ctx, cours: contexteDeTest({ cours: deLangue }).cours });
-  presser(t.ecoute_ouvrir);
+  const ouvrir = (langueApprise: 'en' | 'fr') => {
+    const deLangue = { ...coursServiDeTest(), sons: true, langueApprise };
+    rendreDansLeCours(<Heute />, { ...ctx, cours: contexteDeTest({ cours: deLangue }).cours });
+    presser(t.ecoute_ouvrir);
+  };
+  ouvrir('fr');
   expect(credit()?.closest('p')?.textContent).toContain('SIWIS');
+  cleanup();
+  // L'anglais et l'allemand : aucun des deux côtés n'est en français (LG2-D7).
+  ouvrir('en');
+  expect(credit()).toBeNull();
 });
 
 it('le_bouton_de_l_ecoute_est_discret_pendant_la_seance_et_a_sa_fin', () => {

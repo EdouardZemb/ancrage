@@ -17,6 +17,7 @@ export const DOSSIER_DES_SONS = 'sons';
  */
 const VOIX: Readonly<Record<LangueApprise, { nom: string; reglages: number }>> = {
   de: { nom: 'de_DE-thorsten-high', reglages: 1 },
+  en: { nom: 'en_US-ljspeech-high', reglages: 1 },
   fr: { nom: 'fr_FR-siwis-medium', reglages: 1 },
 };
 
@@ -70,7 +71,8 @@ function coteDit(texte: string, estAppris: boolean, cours: LanguesDuCours): Dit 
     const dit = texteDit(texte, langue);
     return dit === undefined ? undefined : { texte: dit, langue: 'de' };
   }
-  const langueDuCote = estAppris === (langueApprise === 'de') ? 'de' : 'fr';
+  const langueDuVerso = langue === 'fr' ? 'fr' : 'de';
+  const langueDuCote = estAppris ? langueApprise : langueDuVerso;
   const dit = phraseDite(texte, langueDuCote);
   return dit === undefined ? undefined : { texte: dit, langue: langueDuCote };
 }

@@ -1,5 +1,5 @@
 import { formesDuTerme, glosesDe, teteDe } from '../cartes/gloses.js';
-import { formeComparee } from '../cartes/phrases.js';
+import { formesComparees } from '../cartes/phrases.js';
 import { canonique } from '../cartes/reponses.js';
 import type { UniteDeCarte } from '../cartes/unites.js';
 
@@ -26,8 +26,8 @@ export function dice(a: ReadonlySet<string>, b: ReadonlySet<string>): number {
 }
 
 interface Traits {
-  /** La réponse en forme canonique. */
-  forme: string;
+  /** Les formes comparées de la réponse, une par lecture. */
+  formes: readonly string[];
   question: ReadonlySet<string>;
   reponse: ReadonlySet<string>;
   terme: ReadonlySet<string>;
@@ -49,7 +49,7 @@ function traitsDe(unite: UniteDeCarte): Traits {
     unite.sens === 'direct' ? [unite.question, unite.reponse] : [unite.reponse, unite.question];
   const termes = [terme, ...(unite.reponses ?? unite.autresTermes ?? [])];
   const traits = {
-    forme: formeComparee(unite.reponse, langueApprise),
+    formes: formesComparees(unite.reponse, langueApprise),
     question: pairesDeLettres(unite.question),
     reponse: pairesDeLettres(unite.reponse),
     terme: new Set(termes.flatMap((x) => [...formesDuTerme(x, langueApprise)])),
@@ -61,9 +61,9 @@ function traitsDe(unite: UniteDeCarte): Traits {
   return traits;
 }
 
-/** La réponse d'une unité en forme canonique. */
-export function formeDeLaReponse(unite: UniteDeCarte): string {
-  return traitsDe(unite).forme;
+/** Les formes comparées de la réponse d'une unité : plusieurs si elle se lit de plusieurs façons. */
+export function formesDeLaReponse(unite: UniteDeCarte): readonly string[] {
+  return traitsDe(unite).formes;
 }
 
 /**

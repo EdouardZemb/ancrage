@@ -75,6 +75,9 @@ export function EcouteDeHeute(props: {
   fermer(): void;
 }) {
   const { cours, t, etats, hasard, lireSon, enregistrer, finDeSeance } = useCours();
+  // Dans un cours de langue, la voix française parle si l'un des deux côtés est en français (LG2-D7).
+  const apprise = lireLangueApprise(cours.cours.langueApprise);
+  const entendLeFrancais = apprise !== undefined && [apprise, cours.cours.langue].includes('fr');
   const [etat, setEtat] = useState<Etat>({ etape: 'choix' });
   const [aVoix, setAVoix] = useState(false);
   const monte = useRef(true);
@@ -168,7 +171,7 @@ export function EcouteDeHeute(props: {
             ))}
           </div>
           <div class="controls">{retour}</div>
-          {lireLangueApprise(cours.cours.langueApprise) !== undefined && (
+          {entendLeFrancais && (
             <p class="muted">
               {t.ecoute_voix}{' '}
               <a href="https://creativecommons.org/licenses/by/4.0/" rel="license noreferrer">

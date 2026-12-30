@@ -1,5 +1,5 @@
 import { ditLaMemeChose } from '../cartes/gloses.js';
-import { formeComparee } from '../cartes/phrases.js';
+import { formesComparees } from '../cartes/phrases.js';
 import {
   estUneQuestion,
   type IndexDesReponses,
@@ -8,7 +8,7 @@ import {
 } from '../cartes/unites.js';
 import { type Hasard, melanger, tirerPondere, uniquesPar } from '../hasard.js';
 import { type EtatUnite, etatDe } from '../progression/etat.js';
-import { formeDeLaReponse, proximite, seRecouvrent } from './proximite.js';
+import { formesDeLaReponse, proximite, seRecouvrent } from './proximite.js';
 
 /*
  * Le quiz à choix multiple, repris du prototype (H:1821-1859). Le lot F2 en change le tirage des
@@ -75,12 +75,14 @@ export function optionsQcm(
     unite.sens === 'inverse' ? reponsesAcceptees(unite, index) : new Set();
   const possibles = pool.filter(
     (x) =>
-      x.sens === unite.sens && x.reponse !== unite.reponse && !acceptees.has(formeDeLaReponse(x)),
+      x.sens === unite.sens &&
+      x.reponse !== unite.reponse &&
+      !formesDeLaReponse(x).some((forme) => acceptees.has(forme)),
   );
   const distinctes = possibles.filter((x) => !seRecouvrent(unite, x));
   const fausseEcrite = (x: string): boolean =>
     unite.sens === 'inverse'
-      ? !acceptees.has(formeComparee(x, unite.langueApprise))
+      ? !formesComparees(x, unite.langueApprise).some((forme) => acceptees.has(forme))
       : !ditLaMemeChose(x, unite.reponse, estUneQuestion(unite.type), unite.langueApprise);
   const ecrites = distracteursEcrits(unite).filter(fausseEcrite);
   // Tout écarter laisserait la seule bonne réponse : on garde alors la règle du prototype.

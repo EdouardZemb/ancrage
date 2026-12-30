@@ -537,8 +537,8 @@ export interface Manuel {
   titre: string;
 }
 
-/** Une langue qu'un cours peut apprendre (LG1-D1) : la voix des sons sait dire les deux. */
-export type LangueApprise = 'de' | 'fr';
+/** Une langue qu'un cours peut apprendre (LG1-D1, LG2-D1) : la voix des sons sait les dire toutes. */
+export type LangueApprise = 'de' | 'en' | 'fr';
 
 export interface Cours {
   id: string;

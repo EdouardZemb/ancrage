@@ -1,7 +1,8 @@
 # ADR-0017 — Les sons d'un cours : du contenu, fabriqué d'avance, un fichier par texte dit
 
 - **Statut** : accepté le 2026-12-25
-- **Amendé** le 2026-12-28 : un cours de langue a deux voix, une par langue (`ancrage#354`)
+- **Amendé** le 2026-12-28 : un cours de langue a deux voix, une par langue (`ancrage#354`) ; le 2026-12-29 : une
+  troisième voix, pour l'anglais (`ancrage#397`)
 - **Contexte amont** : `ancrage#226` (le lot) ; `EdouardZemb/ancrage-donnees#301` (le retour) ;
   ADR-0001 (les droits), ADR-0003 (le contenu), ADR-0008 (hors ligne et compatibilité), ADR-0011 (le
   contenu de l'instance hors de l'image).
@@ -42,6 +43,9 @@
   corpus Hi-Fi TTS (Bakhturina, Lavrukhin, Ginsburg, Zhang), les deux en CC BY 4.0. L'écran d'écoute de ces
   cours porte ce crédit. Son `MODEL_CARD` nomme `hifi_tts_92` ; l'ancienne, qui cite « lessac », descend
   d'un corpus réservé à la recherche et ne sert pas, sous le même nom de fichier.
+- **L'anglais** se dit par `en_US-ljspeech-high` de Piper, une voix américaine. Son `MODEL_CARD` la dit entraînée
+  depuis zéro sur le corpus LJ Speech, du domaine public : elle ne demande aucun crédit. Une langue de plus pèse
+  quelques mégaoctets par cours, et ne remet pas l'option 1 en cause.
 - **La sortie** : `GET /api/cours/:id/sons/:unite/:cote`, après le même contrôle que le cours, sans cache.
   Un son se demande par sa carte et son côté : les règles du texte dit restent au serveur, et le client
   construit n'en porte aucun mot. Un son que le cours n'a pas répond comme un cours inexistant.
@@ -69,5 +73,5 @@
 
 ## Révision
 
-Si le dépôt de données dépasse 500 Mo, ou si un cours demande une troisième langue : revoir l'option 2,
+Si le dépôt de données dépasse 500 Mo, ou si un cours demande une quatrième langue : revoir l'option 2,
 ou la voix.

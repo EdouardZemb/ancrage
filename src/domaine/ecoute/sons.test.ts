@@ -132,6 +132,21 @@ it('un_cours_de_langue_dit_chaque_cote_dans_sa_langue', () => {
     [francais, { texte: 'Je peins.', voix: FRANCAISE }],
   ]);
 
+  // Un cours d'anglais a la voix anglaise, et celle de son interface (LG2-D6).
+  const anglaise = [carte('c1', 'I paint.', 'Je peins.')];
+  const enFrancais = { ...langue('de', anglaise), langueApprise: 'en' as const };
+  const anglais = cleDuSon('I paint.', 'en');
+  expect([...sonsDuCours(enFrancais).attendus]).toEqual([
+    [anglais, { texte: 'I paint.', voix: 'en_US-ljspeech-high' }],
+    [francais, { texte: 'Je peins.', voix: FRANCAISE }],
+  ]);
+  const enAllemand = {
+    ...enFrancais,
+    langue: 'de',
+    modules: langue('fr', [carte('c1', 'I paint.', 'Ich male.')]).modules,
+  };
+  expect(sonsParUnite(enAllemand).get('c1')).toEqual({ question: anglais, reponse: allemand });
+
   // Dans l'autre sens, le recto est en français et le verso en allemand.
   const envers = langue('fr', [carte('c1', 'Je peins.', 'Ich male.')]);
   expect(sonsParUnite(envers).get('c1')).toEqual({ question: francais, reponse: allemand });

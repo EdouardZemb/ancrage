@@ -7,7 +7,7 @@ import type {
 } from '../contenu/modele.js';
 import { lireDefinition } from './definition-servie.js';
 import { lireExplication } from './explication.js';
-import { formeComparee, formeDePhrase, formesDesPhrases, reponsesDeCarte } from './phrases.js';
+import { formeDePhrase, formesComparees, formesDesPhrases, reponsesDeCarte } from './phrases.js';
 import { lireQuestions } from './questions.js';
 import { alternatives, canonique } from './reponses.js';
 
@@ -176,7 +176,7 @@ export function reponsesAcceptees(
   index: IndexDesReponses,
 ): ReadonlySet<string> {
   if (unite.langueApprise !== undefined && unite.sens === 'direct') {
-    return formesDesPhrases(unite.reponse);
+    return formesDesPhrases(unite.reponse, unite.langueApprise);
   }
   return (
     index.get(cleDeLaQuestion(unite)) ??
@@ -186,7 +186,8 @@ export function reponsesAcceptees(
 
 /** La saisie est l'une des réponses acceptées, sans tolérance : le jugement de la Prüfung (M5-D4). */
 export function estAcceptee(saisie: string, unite: UniteDeCarte, index: IndexDesReponses): boolean {
-  return reponsesAcceptees(unite, index).has(formeComparee(saisie, unite.langueApprise));
+  const acceptees = reponsesAcceptees(unite, index);
+  return formesComparees(saisie, unite.langueApprise).some((forme) => acceptees.has(forme));
 }
 
 export interface AideDeCarte {

@@ -1,4 +1,5 @@
 import type { Carte, LangueApprise } from '../contenu/modele.js';
+import { lecturesAnglaises } from './contractions.js';
 import { alternativesDeCarte, canonique } from './reponses.js';
 
 /*
@@ -8,7 +9,7 @@ import { alternativesDeCarte, canonique } from './reponses.js';
 
 /** La langue apprise d'un cours servi, lue sans rigueur : toute autre valeur compte comme absente. */
 export function lireLangueApprise(lue: unknown): LangueApprise | undefined {
-  return lue === 'de' || lue === 'fr' ? lue : undefined;
+  return lue === 'de' || lue === 'en' || lue === 'fr' ? lue : undefined;
 }
 
 /**
@@ -33,9 +34,42 @@ export function formeDePhrase(texte: string): string {
   );
 }
 
-/** La forme comparée d'un texte de carte : celle d'une phrase dans un cours de langue. */
+/**
+ * Les lectures d'un texte de carte, telles qu'elles s'écrivent (LG2-D3) : plusieurs seulement dans un cours
+ * d'anglais. Le verso y passe aussi : ni le français ni l'allemand n'ont de forme contractée anglaise.
+ */
+export function lecturesDe(texte: string, langueApprise: LangueApprise | undefined): string[] {
+  return langueApprise === 'en' ? lecturesAnglaises(texte) : [texte];
+}
+
+/** L'apostrophe qui se compare : une lettre, que la forme canonique garde. */
+const APOSTROPHE_GARDEE = 'ʼ';
+
+/**
+ * Une lecture où l'apostrophe d'un possesseur se garde : « frog's » et « frogs' » ne sont pas « frogs »
+ * (LG2-D4). Ni le français ni l'allemand n'écrivent ces deux formes, sauf « geht's ».
+ */
+function garderLesPossessifs(lecture: string): string {
+  return lecture
+    .replace(/(?<=\p{L})['’‘](?=s(?!\p{L}))/giu, APOSTROPHE_GARDEE)
+    .replace(/(?<=\p{L}s)['’‘](?=\s)/giu, APOSTROPHE_GARDEE);
+}
+
+/** Une forme comparée, sans l'apostrophe de ses possessifs. */
+export function sansPossessif(forme: string): string {
+  return forme.replaceAll(APOSTROPHE_GARDEE, '');
+}
+
+/** Les formes comparées d'un texte de carte, une par lecture : celles d'une phrase dans un cours de langue. */
+export function formesComparees(texte: string, langueApprise: LangueApprise | undefined): string[] {
+  if (langueApprise === undefined) return [canonique(texte)];
+  if (langueApprise !== 'en') return [formeDePhrase(texte)];
+  return lecturesAnglaises(texte).map((lecture) => formeDePhrase(garderLesPossessifs(lecture)));
+}
+
+/** La forme comparée d'un texte de carte, celle de sa première lecture. */
 export function formeComparee(texte: string, langueApprise: LangueApprise | undefined): string {
-  return langueApprise === undefined ? canonique(texte) : formeDePhrase(texte);
+  return formesComparees(texte, langueApprise)[0];
 }
 
 /**
@@ -51,8 +85,8 @@ export function phrasesDe(texte: string): string[] {
 }
 
 /** Les formes comparées des phrases qu'un texte de carte annonce. */
-export function formesDesPhrases(texte: string): Set<string> {
-  return new Set(phrasesDe(texte).map(formeDePhrase));
+export function formesDesPhrases(texte: string, langueApprise: LangueApprise): Set<string> {
+  return new Set(phrasesDe(texte).flatMap((phrase) => formesComparees(phrase, langueApprise)));
 }
 
 /**
@@ -64,7 +98,8 @@ export function reponsesDeCarte(
   langueApprise: LangueApprise | undefined,
 ): Set<string> {
   if (langueApprise === undefined) return alternativesDeCarte(carte);
-  return new Set([carte.recto, ...(carte.reponses ?? [])].flatMap((x) => [...formesDesPhrases(x)]));
+  const textes = [carte.recto, ...(carte.reponses ?? [])];
+  return new Set(textes.flatMap((x) => [...formesDesPhrases(x, langueApprise)]));
 }
 
 /** Les mots d'une phrase, tels qu'ils s'écrivent, sans la ponctuation qui les borde. */

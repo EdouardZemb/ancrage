@@ -428,3 +428,48 @@ describe('unités d’un cours de langue', () => {
     expect(estAcceptee('Der Frosch quackt', unite, index)).toBe(false);
   });
 });
+
+it('la_prufung_et_le_quiz_admettent_les_lectures_d_une_phrase_anglaise', () => {
+  const [, inverse] = unitesDeCartes(
+    [
+      {
+        id: 'm1',
+        numero: 1,
+        cartes: [
+          { id: 'c1', type: 'p', recto: "She's late.", verso: 'Elle tarde.', statut: 'source' },
+        ],
+      },
+    ],
+    'en',
+  );
+  const index = indexerReponses([inverse]);
+  expect(estAcceptee('She is late', inverse, index)).toBe(true);
+  expect(estAcceptee('she’s late', inverse, index)).toBe(true);
+  expect(estAcceptee('She was late', inverse, index)).toBe(false);
+});
+
+it('la_prufung_garde_l_apostrophe_d_un_possesseur', () => {
+  const inverse = (recto: string) =>
+    unitesDeCartes(
+      [
+        {
+          id: 'm1',
+          numero: 1,
+          cartes: [{ id: 'c1', type: 'p', recto, verso: 'Une phrase.', statut: 'source' }],
+        },
+      ],
+      'en',
+    )[1];
+  const juste = (saisie: string, recto: string) => {
+    const unite = inverse(recto);
+    return estAcceptee(saisie, unite, indexerReponses([unite]));
+  };
+  expect(juste('the frog’s hat', "The frog's hat.")).toBe(true);
+  expect(juste('The frogs hat', "The frog's hat.")).toBe(false);
+  expect(juste("The frog's paint", 'The frogs paint.')).toBe(false);
+  expect(juste("The frogs' hats", 'The frogs’ hats.')).toBe(true);
+  expect(juste('The frogs hats', "The frogs' hats.")).toBe(false);
+  // Une phrase entre apostrophes n'a pas de possesseur.
+  expect(juste("Say 'frog'", 'Say frog.')).toBe(true);
+  expect(juste("Say 'swim' now", 'Say swim now.')).toBe(true);
+});

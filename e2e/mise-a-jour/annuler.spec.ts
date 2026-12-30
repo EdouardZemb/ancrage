@@ -43,8 +43,12 @@ async function versLesCartes(page: Page, t: Textes): Promise<void> {
   await page.getByLabel(t.choix_sens, { exact: true }).selectOption('direct');
 }
 
-/** Deux touchers bruts au milieu du bouton : ils n'attendent pas que la page écoute de nouveau. */
+/**
+ * Deux touchers bruts au milieu du bouton : le second n'attend pas que la page écoute de nouveau. Le
+ * premier, si : une carte en points, que le tirage peut donner, laisse la page sourde 400 ms une fois jugée.
+ */
 async function toucherDeuxFois(page: Page, bouton: Locator): Promise<void> {
+  await expect(page.locator('body[data-cours-sourd]')).toHaveCount(0);
   const boite = await bouton.boundingBox();
   if (boite === null) throw new Error('le bouton n’est pas à l’écran');
   const [x, y] = [boite.x + boite.width / 2, boite.y + boite.height / 2];
@@ -82,7 +86,10 @@ test.describe('le journal', () => {
 
     await expect(enonce).toHaveText(premiere ?? '');
     await expect(ligne).toHaveText(avant ?? '');
-    await expect(page.getByRole('button', { name: t.cartes_su, exact: true })).toBeVisible();
+    // Retournée, telle qu'avant le verdict ; celui d'une définition en points se donne par « Continuer ».
+    const juger = page.getByRole('button', { name: t.cartes_su, exact: true });
+    const continuer = page.getByRole('button', { name: t.niveau_continuer, exact: true });
+    await expect(juger.or(continuer)).toBeVisible();
     await expect(annuler(page, t)).toHaveCount(0);
     // Une seconde touche de validation, elle non plus, ne juge rien.
     await page.keyboard.press('Enter');

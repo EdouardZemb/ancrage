@@ -393,6 +393,33 @@ describe('interface servie par le serveur', () => {
     }
   });
 
+  it('type_annonce_et_permissions_partout', async () => {
+    const { app } = creerAppDeTest({}, creerDossierClient());
+
+    for (const [methode, url] of TOUTES_LES_REPONSES) {
+      const { headers } = await app.inject({ method: methode, url });
+
+      expect(headers['x-content-type-options'], `${methode} ${url}`).toBe('nosniff');
+      // Le micro reste ouvert à l'application : la réponse dite à voix haute en dépend.
+      expect(headers['permissions-policy'], `${methode} ${url}`).toMatch(
+        /^microphone=\(self\), camera=\(\), /,
+      );
+    }
+  });
+
+  it('https_retenu_par_le_navigateur_seulement_si_l_application_est_en_https', async () => {
+    const enTete = async (urlPublique: string) => {
+      const config = lireConfig({ ANCRAGE_ENV: 'ci', ANCRAGE_URL_PUBLIQUE: urlPublique });
+      const { app } = creerAppDeTest({ config });
+      return (await app.inject({ method: 'GET', url: '/api/sante' })).headers[
+        'strict-transport-security'
+      ];
+    };
+
+    expect(await enTete('https://ancrage.exemple.test')).toBe('max-age=31536000');
+    expect(await enTete('http://localhost:3000')).toBeUndefined();
+  });
+
   it('racine_renvoie_index_html', async () => {
     const { app } = creerAppDeTest({}, creerDossierClient());
 

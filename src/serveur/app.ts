@@ -51,6 +51,10 @@ const CACHE_FICHIER_HACHE = 'public, max-age=31536000, immutable';
 // `no-cache` : le navigateur revalide à chaque fois, un nouveau déploiement est vu aussitôt.
 const CACHE_REVALIDE = 'no-cache';
 
+/** Ce que la page peut demander à l'appareil : le micro, pour elle seule, et rien d'autre ici. */
+const PERMISSIONS =
+  'microphone=(self), camera=(), geolocation=(), payment=(), usb=(), serial=(), bluetooth=()';
+
 /**
  * La politique de sécurité du contenu (R37), posée sur toute réponse. Le navigateur ne charge que
  * ce que sert l'application elle-même : aucun script en ligne ni venu d'ailleurs (un dessin de
@@ -194,12 +198,19 @@ export function creerApp(deps: DependancesApp): FastifyInstance {
   // En premier : son crochet `onRoute` doit voir passer chaque route, pour refuser celles de l'API
   // qui n'ont pas de classement d'accès.
   enregistrerAcces(app, { depot, cours: deps.cours });
+  const enHttps = deps.config.urlPublique.startsWith('https://');
   // Sur toute réponse : page, fichier, route d'API, refus.
   app.addHook('onSend', async (_requete, reponse, corps) => {
     reponse.header('content-security-policy', POLITIQUE_DE_CONTENU);
     // Aucune adresse de l'application (ni `/invitation/…`, ni `/lien/…`) ne part dans l'en-tête
     // `Referer` d'une requête vers un autre site (1e-D14).
     reponse.header('referrer-policy', 'no-referrer');
+    // Le navigateur s'en tient au type annoncé, et n'ouvre à la page que le micro (ADR-0023).
+    reponse.header('x-content-type-options', 'nosniff');
+    reponse.header('permissions-policy', PERMISSIONS);
+    if (enHttps) {
+      reponse.header('strict-transport-security', 'max-age=31536000');
+    }
     return corps;
   });
   // Sur l'instance racine : les plugins ci-dessous ne se chargent qu'après ce corps, et chaque

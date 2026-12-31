@@ -191,6 +191,7 @@ export const routesAdmin: FastifyPluginAsync<OptionsRoutesAdmin> = async (routes
         return reponse.code(404).send(INTROUVABLE);
       }
       depot.supprimerSessionsDe(id);
+      depot.annulerLiensDeConnexion(id);
       if (id === personneConnectee(requete).id) {
         // Le propriétaire se déconnecte lui-même : son cookie part avec sa session.
         fermerSession(requete, reponse);
@@ -217,6 +218,7 @@ export const routesAdmin: FastifyPluginAsync<OptionsRoutesAdmin> = async (routes
         return reponse.code(409).send(DERNIERE_PASSKEY);
       }
       depot.supprimerPasskey(passkey, id);
+      depot.annulerLiensDeConnexionCreesPar(id);
       return reponse.code(204).send();
     },
   );

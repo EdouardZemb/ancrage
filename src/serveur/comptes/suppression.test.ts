@@ -13,9 +13,11 @@ import type { Depot, PersonneEnregistree } from './depot.js';
 import { DUREE_REGISTRE_MS, purger } from './purge.js';
 import {
   estSupprimee,
+  lirePasskeys,
   lireRegistre,
   POINT_DE_CONTROLE_INCOMPLET,
   rejouerRegistre,
+  reprendreLesAcces,
   supprimerPersonne,
   viderLeWal,
 } from './suppression.js';
@@ -520,4 +522,60 @@ it('compte_supprime_oublie_apres_la_purge', () => {
 
   purger(base, new Date(T0.getTime() + DUREE_REGISTRE_MS), vi.fn());
   expect(estSupprimee(base, partie.id)).toBe(false);
+});
+
+it('reprendre_les_acces_ferme_les_sessions_et_annule_les_liens_en_attente', () => {
+  const { proprietaire, groupe } = installer();
+  const zoe = creerCompte(NOM, 'zoe', proprietaire, groupe);
+  depot.creerLien({
+    empreinte: 'lien-utilise',
+    type: 'connexion',
+    personne: zoe.id,
+    expireLe: '2026-10-19T00:00:00.000Z',
+  });
+  depot.consommerLien('lien-utilise', 'connexion');
+  const avant = lignesSansRegistre();
+  const espion = espionnerLesTransactions(base.sqlite);
+
+  reprendreLesAcces(base, lirePasskeys(base.sqlite));
+
+  expect(espion.manieres).toEqual(['immediate']);
+  expect(depot.sessionsDe(zoe.id)).toEqual([]);
+  expect(depot.sessionsDe(proprietaire.id)).toEqual([]);
+  // Un lien qui a servi ne s'ouvre plus : il reste, jusqu'à la purge.
+  expect(base.sqlite.prepare('select empreinte from lien').all()).toEqual([
+    { empreinte: 'lien-utilise' },
+  ]);
+  // Rien d'autre ne change : ni les comptes, ni les droits, ni le journal, ni les passkeys.
+  expect({ ...lignesSansRegistre(), session: [], lien: [] }).toStrictEqual({
+    ...avant,
+    session: [],
+    lien: [],
+  });
+});
+
+it('reprendre_les_acces_prend_les_passkeys_de_la_base_en_service', () => {
+  const { proprietaire, groupe } = installer();
+  const zoe = creerCompte(NOM, 'zoe', proprietaire, groupe);
+  const max = creerCompte('Témoin-Max-2c9d', 'max', proprietaire, groupe);
+  const [premiere, seconde] = lirePasskeys(base.sqlite).filter((p) => p.personne === zoe.id);
+  if (premiere === undefined || seconde === undefined) throw new Error('fixture : deux passkeys');
+  // En service, Zoé a retiré sa première passkey, s'est servie de la seconde et en a ajouté une.
+  const gardee = { ...seconde, compteur: 7, utilise_le: '2026-10-18T09:00:00.000Z' };
+  const neuve = { ...premiere, id: 'passkey-zoe-neuve', appareil: 'iPhone' };
+  // Une personne arrivée depuis la sauvegarde n'est pas dans l'instantané : sa passkey non plus.
+  const arrivee = { ...premiere, id: 'passkey-arrivee', personne: 'arrivee-depuis' };
+  const avant = lirePasskeys(base.sqlite);
+
+  reprendreLesAcces(base, [gardee, neuve, arrivee]);
+
+  const apres = lirePasskeys(base.sqlite);
+  expect(apres.filter((p) => p.personne === zoe.id)).toStrictEqual([gardee, neuve]);
+  // Sans passkey dans la base en service, une personne garde celles de l'instantané.
+  for (const { id } of [max, proprietaire]) {
+    expect(apres.filter((p) => p.personne === id)).toStrictEqual(
+      avant.filter((p) => p.personne === id),
+    );
+  }
+  expect(apres).toHaveLength(5);
 });

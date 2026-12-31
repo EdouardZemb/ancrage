@@ -24,6 +24,7 @@ import { executer } from './cli.js';
 import { creerDepot, type Depot } from './comptes/depot.js';
 import { empreinte } from './comptes/jetons.js';
 import { jetonDuLien } from './comptes/liens.fixture.js';
+import { ajouterPasskeyDeTest } from './comptes/passkey.fixture.js';
 import { rejouerRegistre, supprimerPersonne } from './comptes/suppression.js';
 import {
   creerDepotTemporaire,
@@ -651,6 +652,34 @@ describe('executer', () => {
       expect(personnes(baseDe(dossierSource))).toBe(1);
       // La cible est fermée proprement : aucun journal ne reste à côté d'elle.
       expect(fs.existsSync(`${baseDe(dossierCible)}-wal`)).toBe(false);
+    });
+
+    it('rejouer_suppressions_dossiers_reprend_les_acces_de_la_base_en_service', async () => {
+      preparer();
+      const cle = (depot: Depot, id: string): void => {
+        const clara = depot.personnes().find((p) => p.nomAffiche === 'Clara Test');
+        if (clara === undefined) throw new Error('fixture : personne absente');
+        ajouterPasskeyDeTest(depot, clara, id);
+        depot.creerSession({
+          personne: clara.id,
+          empreinte: `session-${id}`,
+          appareil: 'Android',
+          expireLe: '2099-01-01T00:00:00.000Z',
+        });
+      };
+      avecDepot((depot) => cle(depot, 'cle-retiree'), baseDe(dossierCible));
+      avecDepot((depot) => cle(depot, 'cle-en-service'), baseDe(dossierSource));
+
+      expect((await rejouerParDossiers()).code).toBe(0);
+
+      const etat = avecDepot(
+        (_, base) => ({
+          passkeys: base.sqlite.prepare('select id from passkey').all(),
+          sessions: base.sqlite.prepare('select empreinte from session').all(),
+        }),
+        baseDe(dossierCible),
+      );
+      expect(etat).toEqual({ passkeys: [{ id: 'cle-en-service' }], sessions: [] });
     });
 
     it('rejouer_suppressions_dossiers_refuse_un_journal_restant_a_cote_de_la_cible', async () => {

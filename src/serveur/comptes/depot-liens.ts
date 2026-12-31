@@ -138,6 +138,20 @@ export function creerDepotLiens(base: Base, maintenant: () => string) {
     return changes;
   }
 
+  /** Les liens de connexion inutilisés que la personne a créés pour elle-même. */
+  function annulerLiensDeConnexionCreesPar(personne: string): void {
+    db.delete(schema.lien)
+      .where(
+        and(
+          eq(schema.lien.type, 'connexion'),
+          eq(schema.lien.personne, personne),
+          eq(schema.lien.cree_par, personne),
+          isNull(schema.lien.utilise_le),
+        ),
+      )
+      .run();
+  }
+
   /** Les invitations encore utilisables, sauf celle d'un propriétaire, qui vient de l'amorçage. */
   function invitationsUtilisables(): Lien[] {
     return db
@@ -189,6 +203,12 @@ export function creerDepotLiens(base: Base, maintenant: () => string) {
     annulerLiensDeConnexion(personne: string): number {
       return supprimerLiensDeConnexionInutilises(personne);
     },
+
+    /**
+     * Supprime les liens de connexion inutilisés que la personne a créés pour elle-même. Celui que le
+     * propriétaire lui a donné reste.
+     */
+    annulerLiensDeConnexionCreesPar,
 
     /**
      * Le lien de connexion utilisable de la personne (pas encore utilisé, pas expiré), s'il y en a

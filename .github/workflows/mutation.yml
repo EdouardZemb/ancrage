@@ -22,6 +22,8 @@ on:
       - 'src/serveur/acces/acces.test.ts'
       - 'src/serveur/comptes/jetons.ts'
       - 'src/serveur/comptes/export.ts'
+      - 'src/serveur/journal/plafond.ts'
+      - 'src/serveur/journal/plafond.test.ts'
       - 'src/serveur/comptes/export.test.ts'
       - 'src/serveur/comptes/purge.ts'
       - 'src/serveur/comptes/purge.test.ts'

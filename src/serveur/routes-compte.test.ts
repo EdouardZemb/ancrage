@@ -5,6 +5,7 @@ import type { Base } from './base/base.js';
 import { retenirLeWal } from './base/wal.fixture.js';
 import type { TypeAppareil } from './comptes/appareil.js';
 import type { Depot, PersonneEnregistree, SessionEnregistree } from './comptes/depot.js';
+import { PAGE_EXPORT } from './comptes/export.js';
 import { empreinte, nouveauJeton } from './comptes/jetons.js';
 import { demanderOptionsDeLien, jetonDuLien } from './comptes/liens.fixture.js';
 import { ajouterPasskeyDeTest } from './comptes/passkey.fixture.js';
@@ -12,7 +13,12 @@ import { attendreAvertissementSansSecret } from './comptes/suppression.fixture.j
 import { ORIGINE_DE_TEST } from './comptes/webauthn.fixture.js';
 import { installerEnvironnement, profilsDeTest, T0 } from './environnement.fixture.js';
 import { creerDepotJournal } from './journal/depot-journal.js';
-import { APPAREIL_DE_TEST, idDeTest, reponseDeTest } from './journal/evenements.fixture.js';
+import {
+  APPAREIL_DE_TEST,
+  idDeTest,
+  insererEvenementBrut,
+  reponseDeTest,
+} from './journal/evenements.fixture.js';
 
 const UNE_MINUTE = 60 * 1000;
 const UNE_HEURE = 60 * UNE_MINUTE;
@@ -847,6 +853,37 @@ describe('GET /api/moi/export', () => {
     expect(reponse.body).toBe(JSON.stringify(corps, null, 2));
     expect(corps.personne.id).toBe(personne.id);
     expect(corps.cours.map((cours) => cours.id)).toEqual([COURS_A]);
+  });
+
+  it('export_laisse_repondre_aux_autres_requetes_entre_deux_pages', async () => {
+    const app = creerAppDeTest();
+    const personne = creerPersonne('Lernende Test');
+    const { jeton } = connecter(personne);
+    depot.autoriser({ cours: COURS_A, sujet: { type: 'personne', id: personne.id } });
+    base.sqlite.transaction(() => {
+      for (let numero = 1; numero <= 10 * PAGE_EXPORT; numero += 1) {
+        insererEvenementBrut(base.sqlite, {
+          id: idDeTest(numero),
+          personne: personne.id,
+          cours: COURS_A,
+          numero,
+        });
+      }
+    })();
+    let tours = 0;
+    let fini = false;
+    const compter = () => {
+      tours += 1;
+      if (!fini) setImmediate(compter);
+    };
+    setImmediate(compter);
+
+    const reponse = await appeler(app, 'GET', '/api/moi/export', { jeton });
+    fini = true;
+
+    expect(reponse.json()).toMatchObject({ cours: [{ id: COURS_A }] });
+    // Un tour de la boucle d'événements au moins par page.
+    expect(tours).toBeGreaterThanOrEqual(10);
   });
 
   it('export_nomme_le_fichier_du_jour_du_serveur', async () => {

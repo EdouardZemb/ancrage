@@ -16,6 +16,9 @@
  * sans rien écrire ni rien rendre. Ce contrôle vient après celui des droits : sans droit, la
  * réponse reste celle d'un cours inexistant.
  *
+ * Un envoi se refuse (429 `trop_de_requetes`) quand la personne a atteint le plafond d'un jour
+ * (`journal/plafond.ts`) : le téléphone garde sa file et la renvoie plus tard.
+ *
  * Rien n'est journalisé ici : ni événement, ni personne, ni unité. Les réponses de ces
  * gestionnaires ne se mettent jamais en cache.
  */
@@ -25,6 +28,7 @@ import { schemaEvenement } from '../domaine/journal/evenement.js';
 import { coursAutorise, personneConnectee } from './acces/index.js';
 import { refusDeLaPersonne } from './entete-personne.js';
 import { type DepotJournal, LOT_MAX, PAGE_MAX } from './journal/depot-journal.js';
+import { creerPlafondDuJour } from './journal/plafond.js';
 
 export interface OptionsRoutesJournal {
   depot: DepotJournal;
@@ -35,6 +39,7 @@ export interface OptionsRoutesJournal {
 const SANS_CACHE = 'no-store';
 const CLASSEE_COURS = { config: { acces: 'cours' } } as const;
 const REQUETE = { erreur: 'requete' };
+const TROP = { erreur: 'trop_de_requetes' };
 
 const corpsEnvoi = z.strictObject({
   evenements: z.array(schemaEvenement).min(1).max(LOT_MAX),
@@ -49,6 +54,7 @@ const requeteLecture = z.object({
 
 export const routesJournal: FastifyPluginAsync<OptionsRoutesJournal> = async (routes, options) => {
   const { depot, horloge } = options;
+  const plafond = creerPlafondDuJour();
 
   // Après le crochet de contrôle des droits (`acces/`), qui répond avant lui à une requête
   // refusée : ce qui est refusé reste identique à ce qui n'existe pas.
@@ -69,7 +75,13 @@ export const routesJournal: FastifyPluginAsync<OptionsRoutesJournal> = async (ro
     if (!corps.success || corps.data.evenements.some((evenement) => evenement.cours !== cours.id)) {
       return reponse.code(400).send(REQUETE);
     }
-    return { acceptes: depot.ajouter(id, corps.data.evenements, horloge().toISOString()) };
+    const instant = horloge();
+    if (plafond.atteint(id, instant)) {
+      return reponse.code(429).send(TROP);
+    }
+    const acceptes = depot.ajouter(id, corps.data.evenements, instant.toISOString());
+    plafond.compter(id, acceptes, instant);
+    return { acceptes };
   });
 
   routes.get('/api/cours/:id/journal', CLASSEE_COURS, async (requete, reponse) => {

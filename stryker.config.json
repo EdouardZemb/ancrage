@@ -73,6 +73,7 @@
     "src/domaine/signalements.ts",
     "src/domaine/utilisation.ts",
     "src/serveur/comptes/export.ts",
+    "src/serveur/journal/plafond.ts",
     "src/serveur/comptes/purge.ts",
     "src/serveur/comptes/suppression.ts"
   ],

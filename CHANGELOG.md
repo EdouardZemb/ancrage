@@ -10,6 +10,16 @@ Les entrées d'avant le lot S3 racontent des lots passés dans le dépôt d'orig
 données : leurs renvois `ancrage-donnees#NNN` désignent ses issues, qui y restent, et leurs chemins
 `instance/…` sont ceux d'alors.
 
+## Lot M27 — 2026-12-31
+
+Le lot M27 fait voir venir l'examen (ancrage#449). Ses décisions et son essai à rebours sont dans
+`docs/conception/lot-m27.md` :
+- « Fortschritt » estime la part sue le jour de l'examen, par partie du programme s'il en a (M27-D1 à M27-D4, D6) ;
+- il montre ce que chaque semaine demande, contre le temps de la personne, qui s'y règle aussi (M27-D5, D7) ;
+- la fin d'une série invite de temps en temps à un examen blanc (M27-D9, D10).
+
+De l'« État » sort : « Les derniers lots faits sont H1 à H3 ; ils sont en prod depuis la `v0.38.0` ».
+
 ## Lot H3 — 2026-12-30
 
 Le lot H3 fait se suivre deux appareils de la même personne (ancrage#432). Ses décisions sont dans

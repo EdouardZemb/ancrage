@@ -443,8 +443,7 @@ it('annonce_vers_le_bas_de_cinq_en_cinq', () => {
 });
 
 it('periodes_les_semaines_pleines_qui_se_suivent_n_en_font_qu_une', () => {
-  // 10,5 : un vingtième de plus que la journée ne la déborde pas encore.
-  const semaines: Semaine[] = [12, 13, 9, 10.5, 10.6, 3].map((parJour, n) => ({
+  const semaines: Semaine[] = [12, 13, 9, 10, 11, 3].map((parJour, n) => ({
     debut: `d${n}`,
     fin: `f${n}`,
     parJour,

@@ -218,7 +218,7 @@ function moisSousLesBarres(semaines: readonly Semaine[], nom: (jour: string) => 
 }
 
 function ChargeParSemaine(props: { semaines: readonly Semaine[]; jours: readonly JourActif[] }) {
-  const { semaines, jours } = props;
+  const { jours } = props;
   const { cours, t, preferences } = useCours();
   const f = formatsDuCours(cours.cours.langue);
   const { temps } = preferences.rythme;
@@ -227,19 +227,25 @@ function ChargeParSemaine(props: { semaines: readonly Semaine[]; jours: readonly
   // Sans rythme connu, l'écran compte des éléments (M20-D7).
   const enUnite = (elements: number) =>
     Math.round(secondes === undefined ? elements : (elements * secondes) / 60);
+  // Tout se compare dans l'unité affichée : une semaine dite à 45 min ne dépasse pas 45 min.
+  const limite = temps !== null && secondes !== undefined ? temps : enUnite(capacite);
+  const semaines = props.semaines.map((semaine) => ({
+    ...semaine,
+    parJour: enUnite(semaine.parJour),
+  }));
   const [phraseDuTemps, phraseDUneSemaine] =
     secondes === undefined
       ? [t.charge_elements, t.charge_semaine_elements]
       : [temps === null ? t.charge_habitude : t.charge_temps, t.charge_semaine];
-  const maximum = Math.max(1, capacite, ...semaines.map(({ parJour }) => parJour));
-  const hauteur = (elements: number) => `${(elements / maximum) * 100}%`;
+  const maximum = Math.max(1, limite, ...semaines.map(({ parJour }) => parJour));
+  const hauteur = (valeur: number) => `${(valeur / maximum) * 100}%`;
   const colonnes = {
     gridTemplateColumns: `repeat(${semaines.length}, minmax(0, 1fr))`,
     columnGap: ecart(semaines.length),
   };
 
-  const pleines = semaines.filter((semaine) => deborde(semaine, capacite)).length;
-  const periodes = periodesPleines(semaines, capacite);
+  const pleines = semaines.filter((semaine) => deborde(semaine, limite)).length;
+  const periodes = periodesPleines(semaines, limite);
   const fin = semaines.at(-1)?.fin;
   const phrase = () => {
     if (pleines === 0) return t.charge_place;
@@ -262,22 +268,19 @@ function ChargeParSemaine(props: { semaines: readonly Semaine[]; jours: readonly
     <>
       <h3>{t.charge_titre}</h3>
       <p>
-        {formater(phraseDuTemps, {
-          n: temps !== null && secondes !== undefined ? temps : enUnite(capacite),
-        })}{' '}
-        {phrase()}
+        {formater(phraseDuTemps, { n: limite })} {phrase()}
       </p>
       <div class="charge" aria-hidden="true">
         <div class="barres" style={colonnes}>
           {semaines.map((semaine) => (
             <span key={semaine.debut}>
-              {deborde(semaine, capacite) && (
-                <i class="en-plus" style={{ height: hauteur(semaine.parJour - capacite) }} />
+              {deborde(semaine, limite) && (
+                <i class="en-plus" style={{ height: hauteur(semaine.parJour - limite) }} />
               )}
-              <i class="tient" style={{ height: hauteur(Math.min(semaine.parJour, capacite)) }} />
+              <i class="tient" style={{ height: hauteur(Math.min(semaine.parJour, limite)) }} />
             </span>
           ))}
-          <span class="limite" style={{ bottom: hauteur(capacite) }} />
+          <span class="limite" style={{ bottom: hauteur(limite) }} />
         </div>
         <div class="mois" style={colonnes}>
           {moisSousLesBarres(semaines, f.mois).map((mois, rang) => (
@@ -290,9 +293,9 @@ function ChargeParSemaine(props: { semaines: readonly Semaine[]; jours: readonly
           <li key={semaine.debut}>
             {formater(phraseDUneSemaine, {
               datum: f.date(semaine.debut),
-              n: enUnite(semaine.parJour),
+              n: semaine.parJour,
             })}
-            {deborde(semaine, capacite) && ` ${t.charge_en_plus}`}
+            {deborde(semaine, limite) && ` ${t.charge_en_plus}`}
           </li>
         ))}
       </ul>

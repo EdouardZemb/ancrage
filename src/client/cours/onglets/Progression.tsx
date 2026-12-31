@@ -1,7 +1,8 @@
 /*
  * « Fortschritt », la progression du cours, reprise du prototype (`renderStats`, H:2200-2216) sans
  * son « Neu anfangen » : le journal ne fait que grandir (invariant 5, décision 2), et rien ici ne le
- * remet à zéro. Dans l'ordre : ce qui est dû et les sept jours à venir (M20) ; les réponses des 14 derniers jours, avec le total, la série et ce
+ * remet à zéro. Dans l'ordre : ce qui est dû et les sept jours à venir (M20) ;
+ * ce qu'on peut attendre de l'examen, et la charge jusque-là (M27, `VoirVenir`) ; les réponses des 14 derniers jours, avec le total, la série et ce
  * que chaque module a de réussi ; les 10 derniers examens, du plus récent au plus ancien, chacun avec ses
  * fautes à relire (M15) ; la liste
  * des éléments rebelles (M6, `ListeDesRebelles`).
@@ -23,6 +24,7 @@ import { formater, formatsDuCours } from '../textes-cours.js';
 import { CeQuiVient } from './CeQuiVient.js';
 import { FautesDExamen } from './FautesDExamen.js';
 import { ListeDesRebelles } from './ListeDesRebelles.js';
+import { VoirVenir } from './VoirVenir.js';
 
 const JOURS_AFFICHES = 14;
 const EXAMENS_AFFICHES = 10;
@@ -112,6 +114,7 @@ export function Progression() {
     <section>
       <p>{formater(t.progression_dues, { n: dues.length })}</p>
       <CeQuiVient jours={actifs} reste={reste} prevues={prevues} titre="h2" />
+      <VoirVenir jours={actifs} neuves={prevues.length} dues={dues.length - horsPortion} />
       <h2>{t.progression_jours}</h2>
       {reponses === 0 ? (
         <p class="muted">{formater(t.progression_aucune_reponse, { onglet: t.onglet_heute })}</p>

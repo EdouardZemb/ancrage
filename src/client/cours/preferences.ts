@@ -11,6 +11,7 @@
 import type { CoursPrepare } from '../../domaine/cours/prepare.js';
 import { poseDuCours } from '../../domaine/cours/servi.js';
 import type { Decalage } from '../../domaine/journal/evenement.js';
+import { estDateIso } from '../../domaine/journal/temps.js';
 import type { SensChoisi } from '../../domaine/seances/cartes.js';
 import { planningDecale } from '../../domaine/seances/decalage.js';
 import { elementsTirables, GENRES_FERMES } from '../../domaine/seances/feuilles.js';
@@ -43,6 +44,8 @@ export interface Preferences {
     taille: number;
     chrono: boolean;
     avecModules: boolean;
+    /** Le jour du dernier « Pas maintenant » à l'invitation à un examen blanc (M27-D10). */
+    invitationRefusee: string | null;
   };
   schemas: { schema: string; mode: 'benennen' | 'zeigen' | 'lernen' };
   textes: { indice: number };
@@ -105,6 +108,7 @@ export function preferencesParDefaut(
       taille: cours.examen?.tailleParDefaut ?? 0,
       chrono: true,
       avecModules: true,
+      invitationRefusee: null,
     },
     schemas: { schema: (enCours(cours.schemas) ?? cours.schemas[0])?.id ?? '', mode: 'benennen' },
     textes: { indice: 0 },
@@ -199,6 +203,10 @@ export function lirePreferences(
       taille: parmi(examen.taille, cours.examen?.tailles ?? [], defaut.examen.taille),
       chrono: booleen(examen.chrono, defaut.examen.chrono),
       avecModules: booleen(examen.avecModules, defaut.examen.avecModules),
+      invitationRefusee:
+        typeof examen.invitationRefusee === 'string' && estDateIso(examen.invitationRefusee)
+          ? examen.invitationRefusee
+          : null,
     },
     schemas: {
       schema: parmi(

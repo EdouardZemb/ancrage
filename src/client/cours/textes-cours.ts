@@ -118,6 +118,11 @@ const de = {
   heute_vers_feuilles: 'Zu den Arbeitsblättern',
   heute_suite_plan: 'Im «{plan}» steht, was als Nächstes kommt.',
   heute_vers_plan: 'Zum Lernplan',
+  invitation_etape:
+    '«{etape}»: ein guter Moment für eine Probeprüfung über alles, was bisher dran war.',
+  invitation_examen: 'Ein guter Moment für eine Probeprüfung über alles, was bisher dran war.',
+  invitation_vers_examen: 'Zur Probeprüfung',
+  invitation_pas_maintenant: 'Jetzt nicht',
   heute_arreter: 'Für heute aufhören',
   heute_arreter_suite: 'Der Rest kommt beim nächsten Mal wieder.',
   heute_arretee: 'Für heute beendet.',
@@ -220,6 +225,37 @@ const de = {
   heute_pause: 'Du hast Pause bis {datum}. Wiederholen kannst du trotzdem.',
   vient_demain_libre: 'Morgen hast du frei.',
   vient_jour_libre: '{jour}: frei',
+
+  // Voir venir l'examen (M27), dans « Fortschritt ».
+  projection_titre: 'Bis zur Prüfung am {datum}',
+  projection_trop_tot:
+    'Nach {n} beantworteten Fragen siehst du hier, was du an der Prüfung wissen wirst. Noch {reste}.',
+  projection_calcul: 'Die Schätzung wird berechnet …',
+  projection_phrase:
+    'Wenn du so weitermachst, weisst du an der Prüfung ungefähr {n} % der Fragen auf den Karten. Heute sind es {heute} %.',
+  projection_toutes: 'Alle Karten',
+  projection_part: '{titre}: heute {heute} %, an der Prüfung {n} %',
+  projection_heute: 'heute gewusst',
+  projection_examen: 'an der Prüfung',
+  projection_pas_vues_1: '1 neue Karte kommt so bis zur Prüfung nicht mehr dran.',
+  projection_pas_vues_n: '{n} neue Karten kommen so bis zur Prüfung nicht mehr dran.',
+  projection_reserve:
+    'Das ist eine Schätzung, keine Note. Schemata und Aufgaben zählen hier nicht mit.',
+  charge_titre: 'Was die Wochen verlangen',
+  charge_temps: 'Deine Zeit: {n} Min. pro Tag.',
+  charge_habitude: 'Deine gewohnte Zeit: etwa {n} Min. pro Tag.',
+  charge_elements: 'Dein Tag: etwa {n} Karten.',
+  charge_place: 'Jede Woche hat darin Platz.',
+  charge_toutes: 'Jede Woche verlangt mehr.',
+  charge_nombre: 'Eng wird es in {n} von {total} Wochen.',
+  // Sans point : chaque date finit par le sien.
+  charge_eng: 'Eng wird es {zeiten}',
+  charge_du_au: 'vom {du} bis {au}',
+  charge_des: 'ab dem {du}',
+  charge_semaine: 'Woche ab {datum}: etwa {n} Min. pro Tag',
+  charge_semaine_elements: 'Woche ab {datum}: etwa {n} Karten pro Tag',
+  charge_tient: 'hat Platz',
+  charge_en_plus: 'mehr als deine Zeit',
 
   // Le Lernplan (M4, C-D7) : l'état de chaque étape, son jour, son avancement et son retard.
   planning_a_venir: 'Kommt noch',
@@ -771,6 +807,11 @@ const fr: Record<CleTexteCours, string> = {
   heute_vers_feuilles: 'Vers les fiches',
   heute_suite_plan: 'Le « {plan} » dit ce qui vient ensuite.',
   heute_vers_plan: 'Vers le programme',
+  invitation_etape:
+    '« {etape} » : un bon moment pour un examen d’entraînement sur tout ce qui a été vu.',
+  invitation_examen: 'Un bon moment pour un examen d’entraînement sur tout ce qui a été vu.',
+  invitation_vers_examen: 'Vers l’examen d’entraînement',
+  invitation_pas_maintenant: 'Pas maintenant',
   heute_arreter: 'Arrêter pour aujourd’hui',
   heute_arreter_suite: 'Le reste reviendra la prochaine fois.',
   heute_arretee: 'Séance arrêtée pour aujourd’hui.',
@@ -871,6 +912,36 @@ const fr: Record<CleTexteCours, string> = {
   heute_pause: 'Tu es en pause jusqu’au {datum}. Tu peux quand même réviser.',
   vient_demain_libre: 'Demain, c’est libre.',
   vient_jour_libre: '{jour} – libre',
+
+  // Voir venir l'examen (M27), dans « Progrès ».
+  projection_titre: 'Jusqu’à l’examen du {datum}',
+  projection_trop_tot:
+    'Après {n} questions répondues, tu verras ici ce que tu sauras à l’examen. Encore {reste}.',
+  projection_calcul: 'Estimation en cours…',
+  projection_phrase:
+    'Si tu continues ainsi, tu sauras à l’examen environ {n} % des questions des cartes. Aujourd’hui : {heute} %.',
+  projection_toutes: 'Toutes les cartes',
+  projection_part: '{titre} – aujourd’hui : {heute} %, à l’examen : {n} %',
+  projection_heute: 'su aujourd’hui',
+  projection_examen: 'à l’examen',
+  projection_pas_vues_1: 'À ce rythme, 1 carte neuve ne viendra pas avant l’examen.',
+  projection_pas_vues_n: 'À ce rythme, {n} cartes neuves ne viendront pas avant l’examen.',
+  projection_reserve:
+    'C’est une estimation, pas une note. Les schémas et les exercices n’y comptent pas.',
+  charge_titre: 'Ce que demandent les semaines',
+  charge_temps: 'Ton temps : {n} min par jour.',
+  charge_habitude: 'Ton temps habituel : environ {n} min par jour.',
+  charge_elements: 'Ta journée : environ {n} cartes.',
+  charge_place: 'Chaque semaine y tient.',
+  charge_toutes: 'Chaque semaine demande plus.',
+  charge_nombre: 'Ce sera serré {n} semaines sur {total}.',
+  charge_eng: 'Ce sera serré {zeiten}.',
+  charge_du_au: 'du {du} au {au}',
+  charge_des: 'à partir du {du}',
+  charge_semaine: 'Semaine du {datum} – environ {n} min par jour',
+  charge_semaine_elements: 'Semaine du {datum} – environ {n} cartes par jour',
+  charge_tient: 'tient dans ton temps',
+  charge_en_plus: 'plus que ton temps',
 
   planning_a_venir: 'À venir',
   planning_ouverte: 'Ouverte',
@@ -1379,6 +1450,12 @@ export interface FormatsDuCours {
   date(jour: string): string;
   /** Le nom d'un jour de la semaine, de 1 (lundi) à 7. */
   jourDeSemaine(n: number): string;
+  /** Le même jour sans son année, dans une phrase où elle va de soi. */
+  jourEtMois(jour: string): string;
+  /** Le nom court du mois d'un jour `AAAA-MM-JJ`. */
+  mois(jour: string): string;
+  /** Une énumération : « a, b et c ». */
+  liste(elements: readonly string[]): string;
   /** Une note d'examen, à une décimale. */
   note(note: number): string;
 }
@@ -1395,15 +1472,32 @@ function nomDuJour(langue: LangueDuCours): (n: number) => string {
   return (n) => format.format(Date.UTC(2026, 0, 4 + n));
 }
 
+/** Le nom court du mois d'un jour, dans la langue du cours. */
+function nomDuMois(langue: LangueDuCours): (jour: string) => string {
+  const format = new Intl.DateTimeFormat(langue, { month: 'short', timeZone: 'UTC' });
+  return (jour) => format.format(Date.parse(jour));
+}
+
+function enumeration(langue: LangueDuCours): (elements: readonly string[]) => string {
+  const format = new Intl.ListFormat(langue);
+  return (elements) => format.format(elements);
+}
+
 const FORMATS: Record<LangueDuCours, FormatsDuCours> = {
   de: {
     date: jourAffiche,
     jourDeSemaine: nomDuJour('de'),
+    jourEtMois: (jour) => jourAffiche(jour).slice(0, 6),
+    mois: nomDuMois('de'),
+    liste: enumeration('de'),
     note: (note) => note.toFixed(1),
   },
   fr: {
     date: jourEnFrancais,
     jourDeSemaine: nomDuJour('fr'),
+    jourEtMois: (jour) => jourEnFrancais(jour).slice(0, 5),
+    mois: nomDuMois('fr'),
+    liste: enumeration('fr'),
     note: (note) => note.toFixed(1).replace('.', ','),
   },
 };

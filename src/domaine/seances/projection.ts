@@ -310,9 +310,12 @@ export function pourCentAnnonce(part: number): number {
   return Math.floor(part * 20) * 5;
 }
 
-/** La semaine demande plus que les `capacite` éléments d'une journée. */
+/**
+ * La semaine demande plus que les `capacite` éléments d'une journée, d'un vingtième au moins : une ou
+ * deux minutes de trop, dans une estimation, ne chargent pas une semaine.
+ */
 export function deborde({ parJour }: Semaine, capacite: number): boolean {
-  return Math.round(parJour) > capacite;
+  return parJour * 20 > capacite * 21;
 }
 
 /** Les périodes qui demandent plus que `capacite` : les semaines qui se suivent n'en font qu'une. */

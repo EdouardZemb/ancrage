@@ -7,6 +7,7 @@ import { useMemo } from 'preact/hooks';
 import { joursEntre } from '../../../domaine/journal/temps.js';
 import {
   composerExamenDePalier,
+  type ExamensDuJour,
   examensDuJour,
   type PalierAExamen,
 } from '../../../domaine/seances/examen-de-palier.js';
@@ -47,18 +48,24 @@ export function ARevoir(props: { modules: readonly string[] }) {
   return <p>{formater(t.palier_a_revoir, { chapitres: noms.join(', ') })}</p>;
 }
 
-/** Dans « Heute » : l'examen qui vient, et celui qui est ouvert, par un bouton jamais plein. */
-export function ExamenDePalierDuJour() {
-  const { t, evenements, aujourdhui } = useCours();
+/** L'examen de palier que « Heute » annonce, et celui qu'il offre. */
+export function useExamensDuJour(): ExamensDuJour {
+  const { evenements, aujourdhui } = useCours();
   const { planning, depart } = usePlanningDuCours();
-  const ouvrir = useOuvrirLExamen();
-  const { annonce, offre } = useMemo(
+  return useMemo(
     () =>
       planning?.paliers === undefined
         ? {}
         : examensDuJour(planning, depart, paliersValides(planning, evenements), aujourdhui),
     [planning, depart, evenements, aujourdhui],
   );
+}
+
+/** Dans « Heute » : l'examen qui vient, et celui qui est ouvert, par un bouton jamais plein. */
+export function ExamenDePalierDuJour() {
+  const { t, aujourdhui } = useCours();
+  const ouvrir = useOuvrirLExamen();
+  const { annonce, offre } = useExamensDuJour();
   const jours = annonce === undefined ? 0 : joursEntre(aujourdhui, annonce.ouverture);
   return (
     <>

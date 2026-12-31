@@ -1,23 +1,65 @@
 import type { ComponentChild } from 'preact';
 import { useMemo } from 'preact/hooks';
 import type { Onglet } from '../../../domaine/cours/prepare.js';
+import { memoireDuCours } from '../../../domaine/cours/servi.js';
 import { dernieresReponses } from '../../../domaine/feuilles/deroulement.js';
+import { invitationAExamen } from '../../../domaine/seances/invitation-examen.js';
 import { planningDuCours } from '../../../domaine/seances/planning.js';
-import { useCours } from '../contexte-cours.js';
+import { CLE_EXAMEN, useCours } from '../contexte-cours.js';
 import { ficheDeLaSuite, fichesRangees } from '../feuilles/fiche-suivante.js';
-import { usePhraseDuReste } from '../planning-du-cours.js';
+import { usePhraseDuReste, usePlanningLu } from '../planning-du-cours.js';
+import { examenEnCours } from '../seances-en-cours.js';
 import { formater } from '../textes-cours.js';
+import { useExamensDuJour, usePalierVise } from './ExamenDePalier.js';
 
 /** Ce que la fin d'une séance propose : une phrase, et le mot du bouton qui mène à l'onglet. */
 interface Suite {
   phrase: string;
   mot: string;
   onglet: Onglet;
+  /** Ce que le bouton règle avant d'ouvrir l'onglet. */
+  avant?(): void;
+  /** « Pas maintenant » : la suite se retire, et la suivante prend sa place. */
+  refuser?(): void;
 }
 
 /**
- * La suite que propose la fin d'une séance (U2-D31) : la fiche de la semaine, la plus récente du
- * cours, si elle est à remplir ; sinon le plan du cours. Une fiche plus ancienne restée à remplir
+ * L'invitation à un examen blanc (M27-D9), dans un cours qui en a un. Un examen commencé se reprend
+ * dans son onglet, et un examen de palier annoncé ou ouvert a déjà sa ligne dans « Heute » : ils en
+ * tiennent lieu. Le bouton ouvre l'examen libre, les chapitres déjà abordés cochés (M27-D10).
+ */
+function useInvitationAExamen(): Suite | undefined {
+  const { cours, evenements, aujourdhui, preferences, changerPreferences, t, useEtatDOnglet } =
+    useCours();
+  const [passage] = useEtatDOnglet<{ resultat: unknown } | null>(CLE_EXAMEN, () => null);
+  const [, viser] = usePalierVise();
+  const lu = usePlanningLu();
+  const { annonce, offre } = useExamensDuJour();
+  const { invitationRefusee: refusee } = preferences.examen;
+  const invitation = useMemo(() => {
+    const examen = memoireDuCours(cours.cours)?.examen;
+    return invitationAExamen(evenements, aujourdhui, { examen, refusee, lu });
+  }, [cours, evenements, aujourdhui, refusee, lu]);
+  if (cours.examen === undefined || invitation === undefined) return undefined;
+  if (examenEnCours(passage) || annonce !== undefined || offre !== undefined) return undefined;
+  const { etape } = invitation;
+  const changer = (examen: Partial<typeof preferences.examen>) =>
+    changerPreferences({ ...preferences, examen: { ...preferences.examen, ...examen } });
+  return {
+    phrase: etape === undefined ? t.invitation_examen : formater(t.invitation_etape, { etape }),
+    mot: t.invitation_vers_examen,
+    onglet: 'examen',
+    avant: () => {
+      viser(null);
+      changer({ chapitresChoisis: false });
+    },
+    refuser: () => changer({ invitationRefusee: aujourdhui }),
+  };
+}
+
+/**
+ * La suite que propose la fin d'une séance (U2-D31) : de temps en temps, un examen blanc (M27-D9) ;
+ * sinon la fiche de la semaine, la plus récente du cours, si elle est à remplir ; sinon le plan. Une fiche plus ancienne restée à remplir
  * garde le bouton plein de la liste des fiches (U2-D5), mais la fin d'une séance ne la propose pas.
  * Aucune suite sans fiche de la semaine à remplir ni plan, ni tant que les saisies ne sont pas
  * lues : la lecture peut dire la fiche rendue. Seuls les écrans de fin l'appellent : le journal ne
@@ -25,7 +67,9 @@ interface Suite {
  */
 function useSuiteDeSeance(): Suite | undefined {
   const { cours, evenements, saisies, t } = useCours();
+  const invitation = useInvitationAExamen();
   const dernieres = useMemo(() => dernieresReponses(evenements), [evenements]);
+  if (invitation !== undefined) return invitation;
   if (!saisies.lues) return undefined;
   const fiche = ficheDeLaSuite(fichesRangees(cours).slice(0, 1), dernieres, saisies);
   if (fiche !== undefined) {
@@ -46,7 +90,8 @@ function useSuiteDeSeance(): Suite | undefined {
 /** La phrase de la suite et son bouton : plein s'il est le bouton de l'écran, discret sinon. */
 function Proposee(props: { suite: Suite; plein: boolean }) {
   const { suite, plein } = props;
-  const { aller } = useCours();
+  const { aller, t } = useCours();
+  const { avant, refuser } = suite;
   return (
     <>
       <p>{suite.phrase}</p>
@@ -54,10 +99,18 @@ function Proposee(props: { suite: Suite; plein: boolean }) {
         <button
           type="button"
           class={plein ? 'primary' : 'ghost'}
-          onClick={() => aller(suite.onglet)}
+          onClick={() => {
+            avant?.();
+            aller(suite.onglet);
+          }}
         >
           {suite.mot}
         </button>
+        {refuser !== undefined && (
+          <button type="button" class="linkbtn" onClick={refuser}>
+            {t.invitation_pas_maintenant}
+          </button>
+        )}
       </div>
     </>
   );

@@ -149,6 +149,8 @@ test.describe('les niveaux du cours d’exemple', () => {
         await expect(cours.locator('.card.halte')).toContainText(POURQUOI);
         await expect(cours.locator('.card.halte').getByRole('listitem')).toHaveCount(2);
         await bouton(t.descente_weiter).tap();
+        // Lue trop tôt, la halte encore à l'écran passe pour une autre carte, et la suivante se fait sans être jugée.
+        await expect(cours.locator('.card.halte')).toHaveCount(0);
         faites.add(question);
       } else {
         await passerLaNeuve(page, 'de');

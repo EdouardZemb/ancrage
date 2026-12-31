@@ -27,7 +27,7 @@ Sur le poste, `pnpm` s'appelle par `corepack pnpm …` ; en CI, `corepack enable
   `reports/mutation/`. Les tests de ces fichiers n'ont pas de `describe` (Stryker ne retrouve pas un
   test placé dans une suite). En CI, la passe se fait en douze groupes parallèles, `domaine`,
   `progression`, `journee` (ce que « Heute » compose), `choix` (les propositions
-  d'une question), `seances` (le reste de `seances/`, et `feuilles/`), `ecoute`, `voix`, `cartes` (`cartes/`
+  d'une question), `examen` (l'examen blanc et son estimation), `seances` (le reste de `seances/`, et `feuilles/`), `ecoute`, `voix`, `cartes` (`cartes/`
   et les notions), `manuels`, `textes` (le reste de `contenu/`, et `cours/`) et `serveur`, tirés de la même liste (`mutation.yml`), et chacun échoue
   sous 90 %. Un seul groupe,
   au poste : `corepack pnpm mutation --mutate "$(node scripts/mutation-groupe.mjs domaine)"`.

@@ -189,6 +189,61 @@ export function neuvesDuBut<U>(
   return { neuves: dansLaPlace([...etape, ...retard]), deLEtape: etape.length, aCote: 0 };
 }
 
+const AUCUNE: ReadonlySet<string> = new Set();
+
+/** Les cartes neuves d'un jour à venir, et le rythme que demande l'étape de ce jour-là. */
+export interface NeuvesAVenir<U> {
+  /** Le nombre de cartes neuves par jour de l'étape ; 0 sans planning. */
+  rythme(jour: string, decouvertes?: ReadonlySet<string>): number;
+  /** `gardees` ne se donne qu'un jour qui déborde. */
+  nouvelles(jour: string, place: number, gardees?: number, decouvertes?: ReadonlySet<string>): U[];
+}
+
+/**
+ * Les cartes neuves des jours à venir, que partagent la prévision des sept jours et l'estimation de
+ * l'examen (M27-D1). Avec un planning, `neuvesDuBut` ; sans lui, les `unites` dans leur ordre, dans la
+ * place et sous le `plafond`, et aucune un jour qui déborde (M20-D4). `decouvertes` : les cartes déjà
+ * découvertes ce jour-là, qui ne sont plus neuves et dont le rythme tient compte.
+ */
+export function neuvesAVenir<U extends { id: string; module: string; sens: Sens }>(
+  unites: readonly U[],
+  estNeuve: (unite: U) => boolean,
+  { but, plafond, libre }: { but: But; plafond: number; libre: JoursLibres },
+  lu?: PlanningDuJour,
+): NeuvesAVenir<U> {
+  if (lu === undefined) {
+    return {
+      rythme: () => 0,
+      nouvelles: (_jour, place, gardees, decouvertes = AUCUNE) =>
+        gardees === undefined
+          ? unites
+              .filter(estNeuve)
+              .slice(0, Math.max(0, Math.min(plafond - decouvertes.size, place)))
+          : [],
+    };
+  }
+  const partageDu = partageParEtape(unites, lu);
+  return {
+    rythme: (jour, decouvertes = AUCUNE) =>
+      rythmeDeLEtape(
+        partageDu(jour),
+        (unite) => estNeuve(unite) || decouvertes.has(unite.id),
+        jour,
+        lu,
+        libre,
+      ),
+    nouvelles: (jour, place, gardees, decouvertes = AUCUNE) =>
+      neuvesDuBut(
+        partageDu(jour),
+        estNeuve,
+        (groupe) => groupe.filter(({ id }) => decouvertes.has(id)).length,
+        jour,
+        lu,
+        { but, place, plafond: Math.max(0, plafond - decouvertes.size), libre, gardees },
+      ).neuves,
+  };
+}
+
 /**
  * Les cartes neuves de la séance et leur quota. La place est la capacité du jour, moins les éléments
  * déjà répondus aujourd'hui et ceux qui restent dus (M22-D4). Sans planning (B-D1) : les cartes

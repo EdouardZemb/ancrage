@@ -69,7 +69,17 @@ const fondDe = ({ declarations }: Regle): string | undefined =>
   declarations.get('background') ?? declarations.get('background-color');
 
 /** Les fonds sans texte à eux : une barre, un trait, un état désactivé que `opacity` pâlit. */
-const SANS_TEXTE = ['.chap .bar', '.vient .dues', '.vient .neuves', '.days div', '.days div.zero'];
+const SANS_TEXTE = [
+  '.chap .bar',
+  '.vient .dues',
+  '.vient .neuves',
+  '.days div',
+  '.days div.zero',
+  '.piste',
+  '.projection .a-l-examen',
+  '.projection .en-plus',
+  '.projection :is(.sues, .tient)',
+];
 
 const TOUS_LES_TEXTES = ['--ink', '--muted', '--accent'];
 

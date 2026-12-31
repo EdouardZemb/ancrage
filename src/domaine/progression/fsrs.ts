@@ -195,6 +195,8 @@ export function reviserFsrs(
  */
 export interface MemoireFsrs {
   stabilite: number;
+  /** De 1 à 10 : il la faut pour prolonger la mémoire au-delà du journal (M27-D1). */
+  difficulte: number;
   jour: string;
 }
 
@@ -222,7 +224,8 @@ function rejouerFsrs(
       etat = apresReponse(etat, { jour, juste, niveau: niveaux[rang], autreJour }, crans, () => {
         const revue = reviserFsrs(modele, unite, carte, jour, juste, reglages.examen);
         carte = revue.carte;
-        memoire = { stabilite: revue.carte.stability, jour };
+        const { stability: stabilite, difficulty: difficulte } = revue.carte;
+        memoire = { stabilite, difficulte, jour };
         return {
           boite: juste ? boiteDeStabilite(revue.carte.stability) : 1,
           echeance: juste ? ajouterJours(jour, revue.intervalle) : jour,

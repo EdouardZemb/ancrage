@@ -13,6 +13,7 @@ const GROUPES = [
   'choix',
   'domaine',
   'ecoute',
+  'examen',
   'journee',
   'manuels',
   'progression',
@@ -50,6 +51,8 @@ it('chaque_glob_va_dans_un_seul_groupe_dans_l_ordre_de_la_configuration', () => 
     'src/domaine/seances/heute.ts',
     'src/domaine/seances/heute-autre.ts',
     'src/domaine/seances/quiz.ts',
+    'src/domaine/seances/examen-garde.ts',
+    'src/domaine/seances/projection.ts',
     'src/serveur/purge.ts',
     'src/domaine/journal/*.ts',
     '!src/domaine/journal/*.test.ts',
@@ -75,6 +78,9 @@ it('chaque_glob_va_dans_un_seul_groupe_dans_l_ordre_de_la_configuration', () => 
   );
   expect(globs('journee')).toBe('src/domaine/seances/heute.ts');
   expect(globs('choix')).toBe('src/domaine/seances/quiz.ts');
+  expect(globs('examen')).toBe(
+    'src/domaine/seances/examen-garde.ts,src/domaine/seances/projection.ts',
+  );
   expect(globs('domaine')).toBe(
     'src/domaine/acces.ts,src/domaine/journal/*.ts,!src/domaine/journal/*.test.ts,src/domaine/neuf/quatre.ts,src/domaine/cours-perdus.ts',
   );

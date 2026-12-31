@@ -301,6 +301,22 @@ export const NOUVEAUTES: readonly Nouveaute[] = [
       ],
     },
   },
+  {
+    numero: 14,
+    comptesAvant: '2027-03-23',
+    lignes: {
+      de: [
+        '«Fortschritt» zeigt dir, wie viel du an der Prüfung ungefähr weisst, wenn du so weitermachst.',
+        'Darunter siehst du, in welchen Wochen es eng wird, und kannst deine Zeit pro Tag gleich dort ändern.',
+        'Ab und zu schlägt dir «Heute» am Ende einer Serie eine Probeprüfung vor.',
+      ],
+      fr: [
+        '« Progrès » te montre à peu près ce que tu sauras à l’examen si tu continues ainsi.',
+        'Juste dessous, tu vois les semaines où ce sera serré, et tu peux y changer ton temps par jour.',
+        'De temps en temps, « Aujourd’hui » te propose un examen d’entraînement à la fin d’une série.',
+      ],
+    },
+  },
 ];
 
 /**
@@ -323,6 +339,7 @@ export const ECRITE_LE: Readonly<Record<number, string>> = {
   11: '2026-12-28',
   12: '2026-12-28',
   13: '2026-12-30',
+  14: '2026-12-31',
 };
 
 const PREFIXE = 'ancrage.nouveautes.';

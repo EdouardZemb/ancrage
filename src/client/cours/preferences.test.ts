@@ -33,6 +33,7 @@ const PAR_DEFAUT: Preferences = {
     taille: 30,
     chrono: true,
     avecModules: true,
+    invitationRefusee: null,
   },
   schemas: { schema: 'sc000001', mode: 'benennen' },
   textes: { indice: 0 },
@@ -59,6 +60,7 @@ describe('preferences', () => {
         taille: 50,
         chrono: false,
         avecModules: false,
+        invitationRefusee: null,
       },
       schemas: { schema: 'sc000001', mode: 'zeigen' },
       textes: { indice: 1 },
@@ -119,6 +121,7 @@ describe('preferences', () => {
         taille: 30,
         chrono: false,
         avecModules: true,
+        invitationRefusee: null,
       },
       schemas: { schema: 'sc000001', mode: 'lernen' },
       textes: { indice: 0 },
@@ -161,6 +164,7 @@ describe('preferences', () => {
         taille: 0,
         chrono: true,
         avecModules: true,
+        invitationRefusee: null,
       },
       schemas: { schema: '', mode: 'benennen' },
     });
@@ -178,6 +182,7 @@ describe('preferences', () => {
       taille: 50,
       chrono: false,
       avecModules: true,
+      invitationRefusee: null,
     });
     // Un choix vide est un choix.
     expect(examenGarde({ chapitres: [], chapitresChoisis: true })).toMatchObject({

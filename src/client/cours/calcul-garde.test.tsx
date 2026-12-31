@@ -1,14 +1,14 @@
 // @vitest-environment happy-dom
-import { cleanup } from '@testing-library/preact';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { act, cleanup } from '@testing-library/preact';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CHAPITRE_1, CHAPITRE_2, coursServiDeTest } from '../../domaine/cours/cours.fixture.js';
 import { preparerCours } from '../../domaine/cours/prepare.js';
 import type { CoursServi } from '../../domaine/cours/servi.js';
 import { posablesDuCours } from '../../domaine/seances/heute.js';
 import { matinDuJour } from '../../domaine/seances/portion.js';
-import { useCalculGarde } from './calcul-garde.js';
+import { useCalculGarde, useCalculParMorceaux } from './calcul-garde.js';
 import { contexteDeTest, rendreDansLeCours, reponseDeTest } from './contexte-cours.fixture.js';
-import type { ContexteCours } from './contexte-cours.js';
+import { type ContexteCours, ContexteDuCours } from './contexte-cours.js';
 import { Apercu } from './onglets/Apercu.js';
 import { Heute } from './onglets/Heute.js';
 import { Progression } from './onglets/Progression.js';
@@ -177,4 +177,80 @@ it('un_calcul_garde_ne_se_refait_que_si_une_de_ses_valeurs_change', () => {
   // Un autre cours ouvert ne reçoit rien du premier.
   rendreDansLeCours(<Sonde a={4} b={3} />, contexteDeTest());
   expect(calcul).toHaveBeenCalledTimes(4);
+});
+
+describe('un calcul par morceaux', () => {
+  /** Un calcul de `pas` morceaux, chacun aussi long que la place d'un morceau. */
+  const calcul = vi.fn(function* (pas: number): Generator<void, string> {
+    for (let i = 0; i < pas; i++) {
+      faits++;
+      horloge += 20;
+      yield;
+    }
+    return `fini en ${pas}`;
+  });
+  let faits = 0;
+  let horloge = 0;
+  let rendus: unknown[] = [];
+  function Morceaux({ pas }: { pas: number }) {
+    rendus.push(useCalculParMorceaux('morceaux', () => calcul(pas), [pas]));
+    return null;
+  }
+  const avancer = () => act(() => void vi.advanceTimersToNextTimer());
+  const toutFaire = () => act(() => void vi.runAllTimers());
+
+  beforeEach(() => {
+    faits = 0;
+    rendus = [];
+    calcul.mockClear();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    vi.spyOn(performance, 'now').mockImplementation(() => horloge);
+  });
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  it('il_ne_fait_rien_pendant_l_affichage_et_rend_la_main_entre_deux_morceaux', () => {
+    const contexte = contexteDeTest();
+    rendreDansLeCours(<Morceaux pas={3} />, contexte);
+    expect({ faits, rendus }).toEqual({ faits: 0, rendus: [undefined] });
+    avancer();
+    expect({ faits, rendus }).toEqual({ faits: 1, rendus: [undefined] });
+    toutFaire();
+    expect(rendus.at(-1)).toBe('fini en 3');
+    // L'onglet rouvert reprend ce qui est gardé, sans rien recalculer.
+    cleanup();
+    rendus = [];
+    rendreDansLeCours(<Morceaux pas={3} />, contexte);
+    toutFaire();
+    expect(rendus).toEqual(['fini en 3']);
+    expect(calcul).toHaveBeenCalledTimes(1);
+  });
+
+  it('une_valeur_changee_le_recommence_et_quitter_l_ecran_l_arrete', () => {
+    const contexte = contexteDeTest();
+    const { rerender } = rendreDansLeCours(<Morceaux pas={50} />, contexte);
+    avancer();
+    expect(faits).toBe(1);
+    rerender(
+      <ContexteDuCours.Provider value={contexte}>
+        <Morceaux pas={2} />
+      </ContexteDuCours.Provider>,
+    );
+    toutFaire();
+    expect(faits).toBe(1 + 2);
+    expect(rendus.at(-1)).toBe('fini en 2');
+
+    cleanup();
+    rendreDansLeCours(<Morceaux pas={400} />, contexte);
+    avancer();
+    const quitte = faits;
+    // Preact arrête les effets d'un écran quitté après l'affichage suivant.
+    act(cleanup);
+    vi.runAllTimers();
+    expect(quitte).toBeGreaterThan(1 + 2);
+    expect(faits).toBe(quitte);
+  });
 });

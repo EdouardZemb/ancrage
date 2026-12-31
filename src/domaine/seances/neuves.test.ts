@@ -8,6 +8,7 @@ import { etatsDesUnites } from '../progression/etat.js';
 import { posablesDuCours } from './heute.js';
 import {
   type But,
+  neuvesAVenir,
   neuvesDuJour,
   partageParEtape,
   rythmeDeLEtape,
@@ -562,4 +563,19 @@ it('neuves_du_jour_aucune_un_jour_libre_et_davantage_les_autres', () => {
   const demain = { libre: (jour: string) => jour === '2026-10-18' };
   expect(neuves([], TOUS, SEMAINES_DU_14, demain).quota).toBe(5);
   expect(neuves([], TOUS, undefined, demain).quota).toBe(15);
+});
+
+it('neuves_a_venir_ce_qui_est_deja_decouvert_ce_jour_la_se_retire_du_plafond', () => {
+  // Une seule étape, finie depuis longtemps : ce qui est ouvert avance à son rythme, sous le plafond.
+  const lu = {
+    planning: datees(['2026-09-01', [CHAPITRE_1]]),
+    depart: '2026-09-01',
+    examen: undefined,
+  };
+  const { unites } = leCours();
+  const vues = new Set([unites[0].id]);
+  const reglages = { but: 'cours', plafond: 3, libre: () => false } as const;
+  const avenir = neuvesAVenir(unites, ({ id }) => !vues.has(id), reglages, lu);
+  expect(avenir.nouvelles(AUJOURDHUI, 100)).toHaveLength(3);
+  expect(avenir.nouvelles(AUJOURDHUI, 100, undefined, vues)).toHaveLength(2);
 });

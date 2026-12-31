@@ -763,10 +763,19 @@ it('memoires_fsrs_la_stabilite_et_le_jour_de_la_derniere_reponse', () => {
   const manquee = repAMidi(9, 'u2', false, '2026-03-05');
   const memoires = memoiresFsrs([...journal, manquee], { retention: 0.9 });
   const attendue = carteApres(jours.map((jour) => [jour, true]))?.stability;
-  expect(memoires.get('u1')).toEqual({ stabilite: attendue, jour: jours[2] });
+  const derniere = carteApres(jours.map((jour) => [jour, true]));
+  expect(memoires.get('u1')).toEqual({
+    stabilite: attendue,
+    difficulte: derniere?.difficulty,
+    jour: jours[2],
+  });
   expect(attendue).toBeGreaterThan(21);
   // Une faute laisse une stabilité positive (M25-D6) : un rapport ne divise jamais par zéro.
-  expect(memoires.get('u2')).toEqual({ stabilite: FSRS6_DEFAULT_WEIGHTS[0], jour: '2026-03-05' });
+  expect(memoires.get('u2')).toEqual({
+    stabilite: FSRS6_DEFAULT_WEIGHTS[0],
+    difficulte: FSRS6_DEFAULT_WEIGHTS[4],
+    jour: '2026-03-05',
+  });
   expect([...memoires.keys()]).toEqual(['u1', 'u2']);
   // Une faute après des justes : la stabilité qu'elle laisse, et son jour.
   const faute = repAMidi(10, 'u1', false, ajouterJours(jours[2], 30));
@@ -805,7 +814,7 @@ it('memoires_fsrs_les_poids_du_cours_et_le_jour_que_le_rejeu_retient', () => {
   const poids = [...FSRS6_DEFAULT_WEIGHTS];
   poids[2] = 5;
   const journal = [repAMidi(1, 'u1', true, J0)];
-  expect(memoiresFsrs(journal, { retention: 0.9, parametres: poids }).get('u1')).toEqual({
+  expect(memoiresFsrs(journal, { retention: 0.9, parametres: poids }).get('u1')).toMatchObject({
     stabilite: 5,
     jour: J0,
   });

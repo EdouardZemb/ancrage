@@ -45,6 +45,8 @@
     "src/domaine/seances/portion.ts",
     "src/domaine/seances/rythme.ts",
     "src/domaine/seances/pretest.ts",
+    "src/domaine/seances/projection.ts",
+    "src/domaine/seances/invitation-examen.ts",
     "src/domaine/seances/proximite.ts",
     "src/domaine/seances/quiz.ts",
     "src/domaine/seances/semestre.ts",

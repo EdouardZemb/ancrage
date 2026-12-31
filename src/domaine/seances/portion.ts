@@ -9,13 +9,7 @@ import type { Memoires, Ordonnanceur } from '../progression/ordonnanceur.js';
 import { type SensChoisi, unitesDuChoix } from './cartes.js';
 import { decouvertesLe, duesDuJour, type Posable, parEcheance, TAILLE_DE_SEANCE } from './heute.js';
 import { gardeUnePart, journeeDuMatin, type Taille } from './journee.js';
-import {
-  neuvesDuBut,
-  partageParEtape,
-  type RythmeChoisi,
-  rythmeDeLEtape,
-  unitesDeLEtape,
-} from './neuves.js';
+import { neuvesAVenir, type RythmeChoisi, unitesDeLEtape } from './neuves.js';
 import { rythmeDuJour } from './rythme.js';
 import { etapeEnCours, finDeLEtape, type PlanningDuJour } from './semestre.js';
 
@@ -317,21 +311,12 @@ export function prevision(
   const estNeuve = ({ id }: { id: string }) => etatDe(etats, id).boite === 0 && !prises.has(id);
   // Le planning ouvre ses modules sans égard au chapitre choisi (B-D2).
   const unites = unitesDuChoix(cours, lu === undefined ? choix.chapitre : 'tous', choix.sens);
-  const planning = lu && { lu, partageDu: partageParEtape(unites, lu) };
-  const nouvelles = (jour: string, place: number, gardees?: number) => {
-    if (planning !== undefined) {
-      return neuvesDuBut(planning.partageDu(jour), estNeuve, () => 0, jour, planning.lu, {
-        but,
-        place,
-        plafond: parSeance,
-        libre: joursLibres,
-        gardees,
-      }).neuves;
-    }
-    return gardees === undefined
-      ? unites.filter(estNeuve).slice(0, Math.max(0, Math.min(parSeance, place)))
-      : [];
-  };
+  const neuves = neuvesAVenir(
+    unites,
+    estNeuve,
+    { but, plafond: parSeance, libre: joursLibres },
+    lu,
+  );
 
   const fin = lu === undefined ? aujourdhui : finDeLEtape(lu, aujourdhui);
   const aVoir = lu && aVoirAvantLaFin(unites, lu, aujourdhui).unites;
@@ -359,10 +344,7 @@ export function prevision(
     if (jour === fin && aVoir) manquent = aVoir.filter(estNeuve).length;
     const { connues, attendues, libre } = arriveesDu(n);
     // Le partage de ce jour-là, selon ce qui y sera dû.
-    const rythme =
-      planning === undefined
-        ? 0
-        : rythmeDeLEtape(planning.partageDu(jour), estNeuve, jour, planning.lu, joursLibres);
+    const rythme = neuves.rythme(jour);
     const partage = (dues: number) => journeeDuMatin(dues, rythme, taille);
     const auPlus = reste + attendues;
     if (rattrapage === undefined && n <= RATTRAPAGE_MAX && !libre) {
@@ -372,13 +354,15 @@ export function prevision(
     const { revisions, gardees } = partage(aRevoir);
     const dues = libre ? 0 : Math.min(revisions, aRevoir);
     reste = aRevoir - dues;
-    const neuves = libre ? [] : nouvelles(jour, capacite - dues, reste > 0 ? gardees : undefined);
-    for (const { id } of neuves) prises.add(id);
+    const duJour = libre
+      ? []
+      : neuves.nouvelles(jour, capacite - dues, reste > 0 ? gardees : undefined);
+    for (const { id } of duJour) prises.add(id);
     prevoirLesRetours(
       n,
-      neuves.map(({ id }) => id),
+      duJour.map(({ id }) => id),
     );
-    if (n <= JOURS_MONTRES) jours.push({ jour, dues, neuves: neuves.length, libre });
+    if (n <= JOURS_MONTRES) jours.push({ jour, dues, neuves: duJour.length, libre });
   }
   return { jours, manquent, rattrapage };
 }

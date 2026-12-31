@@ -13,8 +13,8 @@
 # chaîne de compilation.
 
 # --- Base de construction --------------------------------------------------------------------
-# node:24-bookworm-slim (Node 24.22.0), résolue le 2026-10-15 ; empreinte de l'index
-# multi-architecture. corepack (livré avec Node 24) installe le pnpm de `packageManager`.
+# L'empreinte est celle de l'index multi-architecture ; Dependabot la met à jour, et la version de Node
+# se lit dans l'image. corepack (livré avec Node 24) installe le pnpm de `packageManager`.
 FROM node:24-bookworm-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202 AS base
 ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
 WORKDIR /app

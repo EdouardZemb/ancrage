@@ -307,6 +307,18 @@ it('aujourd_hui_ne_garde_que_la_place_que_laissent_les_reponses_deja_donnees', (
   expect(pleine.examen).toBeLessThan(trois.examen);
 });
 
+it('aujourd_hui_un_exercice_decouvert_ne_retire_rien_aux_cartes_neuves', () => {
+  // Deux cartes neuves par jour, l'examen demain : un exercice du jour n'en est pas une.
+  const pasVues = (...ids: string[]) =>
+    mener(
+      ids.map((id) => rep(id, JOUR)),
+      '2026-10-15',
+      { neuves: 2 },
+    ).pasVues;
+  expect(pasVues('e1000001')).toBe(QUESTIONS - 2);
+  expect(pasVues('c1000001')).toBe(QUESTIONS - 2);
+});
+
 it('aujourd_hui_une_decouverte_ne_prend_pas_la_place_d_une_revision_et_demain_repart_de_zero', () => {
   const dues = [rep('c1000003', '2026-10-01'), rep('c1000004', '2026-10-01')];
   const taille = { ordinaire: 2, chargee: 2, garde: true };

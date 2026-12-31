@@ -31,7 +31,10 @@ interface Suite {
 function useInvitationAExamen(): Suite | undefined {
   const { cours, evenements, aujourdhui, preferences, changerPreferences, t, useEtatDOnglet } =
     useCours();
-  const [passage] = useEtatDOnglet<{ resultat: unknown } | null>(CLE_EXAMEN, () => null);
+  const [passage, setPassage] = useEtatDOnglet<{ resultat: unknown } | null>(
+    CLE_EXAMEN,
+    () => null,
+  );
   const [, viser] = usePalierVise();
   const lu = usePlanningLu();
   const { annonce, offre } = useExamensDuJour();
@@ -50,6 +53,8 @@ function useInvitationAExamen(): Suite | undefined {
     mot: t.invitation_vers_examen,
     onglet: 'examen',
     avant: () => {
+      // La correction d'un examen d'avant laisse la place aux réglages du suivant.
+      setPassage(null);
       viser(null);
       changer({ chapitresChoisis: false });
     },

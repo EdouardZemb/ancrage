@@ -165,6 +165,7 @@ function* mener(
       .map(({ unite }) => unite);
   };
 
+  const cartes = new Set(cours.unites.map(({ id }) => id));
   const menes: JourMene[] = [];
   for (let jour = aujourdhui; jour < reglages.examen; jour = ajouterJours(jour, 1)) {
     const { faites, decouvertes } = jour === aujourdhui ? passe : RIEN_DE_FAIT;
@@ -175,13 +176,15 @@ function* mener(
     if (!estLibre) {
       const dues = [...suivis].filter(([, suivi]) => estDue(suivi, jour));
       const revues = finies.filter((id) => !decouvertes.has(id)).length;
-      const rythme = neuves.rythme(jour, decouvertes);
+      // Un exercice ou un schéma découvert ne prend rien aux cartes neuves, comme dans « Heute ».
+      const cartesVues = new Set([...decouvertes].filter((id) => cartes.has(id)));
+      const rythme = neuves.rythme(jour, cartesVues);
       const { revisions, gardees } = journeeDuMatin(dues.length + revues, rythme, taille);
       const places = Math.max(0, revisions - revues);
       const deborde = dues.length > places;
       const aRevoir = deborde ? lesPremieres(dues, jour, places) : dues.map(([unite]) => unite);
       const place = capacite - finies.length - aRevoir.length;
-      const duJour = neuves.nouvelles(jour, place, deborde ? gardees : undefined, decouvertes);
+      const duJour = neuves.nouvelles(jour, place, deborde ? gardees : undefined, cartesVues);
       for (const { id } of duJour) repondre(id, jour);
       for (const id of aRevoir) repondre(id, jour);
       elements += duJour.length + aRevoir.length;

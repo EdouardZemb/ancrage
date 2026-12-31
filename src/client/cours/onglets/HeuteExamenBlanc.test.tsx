@@ -89,6 +89,13 @@ it('pas_d_invitation_quand_un_examen_a_ete_rendu_pendant_l_etape', () => {
   expect(pleins()).toEqual([t.heute_vers_feuilles]);
 });
 
+it('le_bouton_referme_la_correction_d_un_examen_deja_rendu', () => {
+  const memoire = new Map<string, unknown>([[CLE_EXAMEN, { resultat: {} }]]);
+  finir({ ...contexteVu(3, REVISION), useEtatDOnglet: etatDOngletSur(memoire) });
+  cliquer(t.invitation_vers_examen);
+  expect(memoire.get(CLE_EXAMEN)).toBeNull();
+});
+
 it('pas_d_invitation_quand_un_examen_commence_se_reprend_dans_son_onglet', () => {
   const memoire = new Map<string, unknown>([[CLE_EXAMEN, { resultat: null }]]);
   finir({ ...contexteVu(3, REVISION), useEtatDOnglet: etatDOngletSur(memoire) });

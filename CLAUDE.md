@@ -34,10 +34,10 @@ dérogation écrite dans son manifeste (invariant 9). L'application sert sur And
 
 **Les derniers lots faits** sont H1 à H3 (ancrage#412, ancrage#431, ancrage#432) : le cours s'ouvre sans
 attendre le réseau, reste rapide après des mois, et deux appareils se suivent (`docs/conception/lot-h1.md` à
-`lot-h3.md`). Ils sont sur le staging ; la prod est à la `v0.37.0`, sans eux.
+`lot-h3.md`). Ils sont en prod depuis la `v0.38.0` (31/12/2026).
 Un lot au changement visible complète la dernière entrée de `src/client/nouveautes.ts`, ou en ajoute une si
 elle est déjà en prod, ce que la CI refuse d'oublier. Restent à voir au téléphone : la fin d'une
-séance dans l'application installée (`docs/conception/lot-u2.md`, « L'essai »), les lots H1 à H3, U4, N5, N4,
+séance dans l'application installée (`docs/conception/lot-u2.md`, « L'essai »), les lots U4, N5, N4,
 U3, M25 et P1 (ancrage#35, l'accueil à plusieurs cours), et LG1, LG2, M26, N6 et V2 quand un cours aura leurs clés.
 
 **En cours ou à suivre**, dans la milestone « Les fiches de la semaine » : le contenu du

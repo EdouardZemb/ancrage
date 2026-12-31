@@ -8,10 +8,13 @@ import type { Projection } from '../../../domaine/seances/projection.js';
 import { projeter } from '../../../domaine/seances/projection.js';
 import {
   contexteDeTest,
+  rendreDansUnCoursNavigable,
   rendreDansUnCoursVivant,
   reponseDeTest,
 } from '../contexte-cours.fixture.js';
 import { TEXTES_COURS } from '../textes-cours.js';
+import { Heute } from './Heute.js';
+import { contexteVu, repondreJuste } from './onglets.fixture.js';
 import { VoirVenir } from './VoirVenir.js';
 
 /*
@@ -102,6 +105,44 @@ it('avant_cinquante_elements_une_phrase_dit_combien_il_en_manque', () => {
   expect(texte()).toContain('Nach 50 beantworteten Fragen');
   expect(texte()).toContain('Noch 3.');
   expect(projeter).not.toHaveBeenCalled();
+});
+
+it('un_pre_test_ne_compte_pas_parmi_les_elements_repondus', () => {
+  rendre({});
+  const cours = { ...coursServiDeTest(), ...FSRS } as CoursServi;
+  const premiere = contexteDeTest({ cours }).cours.unites[0].id;
+  const pretest = reponseDeTest(0, premiere, true, '2026-10-16', 'pretest');
+  const evenements = [pretest, ...reponses(cours, 50).slice(1)];
+  const contexte = contexteDeTest({ cours, evenements });
+  rendreDansUnCoursVivant(<VoirVenir jours={JOURS} neuves={0} dues={0} />, contexte);
+  expect(texte()).toContain('Noch 1.');
+});
+
+it('un_temps_choisi_ici_laisse_la_serie_entamee_dans_heute_continuer', () => {
+  rendre({});
+  const contexte = contexteVu(12, FSRS);
+  const retires = Array.from({ length: 40 }, (_, i) =>
+    reponseDeTest(100 + i, `zz${String(i).padStart(6, '0')}`, true, '2026-10-16'),
+  );
+  const rendu = rendreDansUnCoursNavigable(
+    {
+      heute: () => <Heute />,
+      progression: () => <VoirVenir jours={JOURS} neuves={0} dues={0} />,
+    },
+    'heute',
+    { ...contexte, evenements: [...contexte.evenements, ...retires] },
+  );
+  repondreJuste();
+  const serie = () =>
+    ['.progressline', '.card'].map((ou) => document.querySelector(ou)?.textContent);
+  const avant = serie();
+  expect(avant).not.toContain(undefined);
+
+  rendu.aller('progression');
+  fireEvent.click(screen.getByRole('radio', { name: '15 Min.' }));
+  expect(vi.mocked(contexte.changerPreferences)).toHaveBeenCalled();
+  rendu.aller('heute');
+  expect(serie()).toEqual(avant);
 });
 
 it('chaque_partie_du_programme_a_sa_ligne_et_ce_qui_ne_viendra_pas_se_compte', () => {

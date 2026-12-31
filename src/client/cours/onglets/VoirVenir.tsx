@@ -62,7 +62,9 @@ export function VoirVenir(props: Reglages) {
   const { cours, t, etats } = useCours();
   const examen = useExamenAVenir();
   if (examen === undefined) return null;
-  const manquent = ELEMENTS_POUR_UN_RYTHME - etats.size;
+  // Un pré-test laisse sa question neuve : elle n'est pas répondue.
+  const repondus = [...etats.values()].filter(({ echeance }) => echeance !== null).length;
+  const manquent = ELEMENTS_POUR_UN_RYTHME - repondus;
   const datum = formatsDuCours(cours.cours.langue).date(examen);
   return (
     <div class="projection">

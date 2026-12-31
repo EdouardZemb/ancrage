@@ -7,6 +7,8 @@
 - **Amendé** le 2026-11-18, avec le lot 19 : en staging, le relais de la marque
   (`compose.marque.yml`) publie le port sur la boucle locale à la place d'`app` (§ 1)
 - **Amendé** le 2026-11-22, avec le lot 20 : la section « Confirmation »
+- **Amendé** le 2026-12-29 : avec `STAGING_CONFIG=montee`, le staging monte `/config` (§ 6 ; M-0006,
+  § 5)
 - **Contexte amont** : la chaîne de livraison d'`ancrage`, d'où vient la mécanique de la cible
   `serveur` ; M-0004 (la chaîne de livraison) ; M-0005 (les sauvegardes) ;
   M-0006 (le code et les données)
@@ -77,7 +79,7 @@ lecture seule et `/tmp` est en mémoire.
 ### 4. Le contrat de l'instantané
 
 Deux commandes de l'image, déclarées dans `deploiement/projet.env` (`SAUVEGARDER=…`,
-`VERIFIER=…`), et une troisième, facultative (`REPORTER=…`). Ce fichier est au projet ; il est lu
+`VERIFIER=…`), et deux autres, facultatives (`REPORTER=…`, `COMPTER=…`). Ce fichier est au projet ; il est lu
 par un analyseur strict et **jamais sourcé** : une ligne `CLE=mots`, des mots séparés par des
 espaces, sans caractère que le shell interpréterait.
 
@@ -119,6 +121,19 @@ espaces, sans caractère que le shell interpréterait.
 
   `REPORTER_SECTION`, facultative aussi, est le titre de la section de `docs/exploitation.md` qui
   dit comment reporter à la main, quand le report n'a pas pu avoir lieu (M-0005).
+- **`COMPTER /donnees`, facultative**, pour que le test hebdomadaire de restauration voie qu'une
+  sauvegarde conforme a perdu son contenu (M-0005, § 5). Déclarée, elle tourne dans un conteneur
+  jetable de l'image en service, qui ne voit qu'une copie jetable d'un instantané, sur `/donnees` :
+  - elle rend 0, et sa sortie standard est un seul objet JSON :
+    `{"identite":"b1f0","nombres":{"comptes":3,"reponses":1200}}`. `nombres` porte au moins un
+    entier, positif ou nul, sous son nom ; `identite`, facultative, est un texte opaque que la base
+    garde toute sa vie, et qu'une base neuve n'a pas ;
+  - 64 en cas d'erreur d'usage ; tout autre code que 0, ou une autre sortie, fait échouer le test ;
+  - elle compte ce qui ne tombe pas de moitié dans la vie normale du projet : des comptes, des
+    réponses, jamais une file ou un cache ;
+  - elle lit aussi un instantané pris par une version plus ancienne, jusqu'au plus vieux que la
+    rétention garde : ce sont eux que le test compare ;
+  - sa sortie va au journal : des nombres, et aucune donnée personnelle.
 - **Un instantané vide est refusé.** Un `/donnees` vide, même légitimement, fait donc alerter la
   sauvegarde chaque nuit. Une app qui peut n'avoir aucune donnée y garde au moins un fichier (une
   marque, la version de son schéma).
@@ -132,7 +147,8 @@ espaces, sans caractère que le shell interpréterait.
   version visée, dans l'image qu'il quitte (invariant 4). `VERIFIER` suit la même règle : elle
   tourne dans l'image déployée, avec le `projet.env` du clone. `REPORTER` aussi : une image qui ne
   la connaît pas, après un retour à une version plus ancienne par exemple, rend 64, et la
-  restauration s'arrête sans rien changer.
+  restauration s'arrête sans rien changer. `COMPTER` de même : le test hebdomadaire échoue alors, et
+  le dit.
 
 La mécanique fait le reste : l'archive, le chiffrement, l'envoi, la rétention, le test de
 restauration et la restauration (M-0005).
@@ -183,8 +199,12 @@ et `instance/contenu/` du dépôt lui-même, à un dépôt.
   Quand le projet déclare `VERIFIER_CONFIG`, le déploiement exige `exemple` en staging et `montee`
   en prod, et la sonde le contrôle à chaque passage, sur l'adresse publique. Sinon, le champ n'est
   pas lu.
-- **Le staging ne monte jamais `/config`** et n'y lance jamais `VERIFIER_CONFIG`, quoi que porte le
+- **Le staging ne monte pas `/config`** et n'y lance pas `VERIFIER_CONFIG`, quoi que porte le
   commit de données : il sert l'exemple. Il monte `/contenu`, et y lance `VERIFIER_CONTENU`.
+- **Sauf avec `STAGING_CONFIG=montee`**, à côté de `VERIFIER_CONFIG` : le staging monte alors
+  `/config`, y lance `VERIFIER_CONFIG`, et sa santé doit dire `montee`. Toute autre valeur, ou ce
+  réglage sans `VERIFIER_CONFIG`, refuse le déploiement. L'application décide de ce que cela change
+  pour elle : elle ne charge pas son jeu factice à côté des vraies données.
 - **La prod ne se replie pas sur l'exemple** : c'est l'application qui refuse de démarrer sans
   `/config` (M-0006, § 5). La chaîne, elle, garantit que la prod d'un projet qui déclare
   `VERIFIER_CONFIG` reçoit le montage, et que sa santé dit `montee`. Deux exceptions, où la prod

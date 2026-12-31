@@ -9,6 +9,11 @@
 - **Amendé** le 2026-11-01, avec la v0.7.1 : tant que la prod n'a rien déployé, `serveur` peut
   dire « non » aux heures des sauvegardes (§ 2)
 - **Amendé** le 2026-11-22, avec le lot 20 : la section « Confirmation »
+- **Amendé** le 2026-12-29 : le staging ne se sauvegarde pas, même sur des données réelles (§ 1)
+- **Amendé** le 2026-12-30 : le test hebdomadaire refuse une dernière sauvegarde de plus de deux
+  jours, et compare son contenu à d'anciennes si le projet déclare `COMPTER` (§ 5)
+- **Amendé** le 2026-12-30 : la copie distante est compressée avant d'être chiffrée ; la restauration
+  lit les deux formes, comme avant (§ 2)
 - **Contexte amont** : les sauvegardes d'`ancrage` (son ADR-0007, §4 et §5), dont la mécanique
   est extraite ; M-0003 (le contrat de l'instantané) ; M-0004 (la chaîne de livraison)
 
@@ -17,14 +22,15 @@
 Une sauvegarde qu'on n'a jamais relue ne prouve rien, et une sauvegarde qui échoue sans alerte peut
 rester en échec des semaines. Le serveur peut être perdu ; s'il est compromis, ses copies distantes
 ne doivent pas l'être avec lui. La mécanique doit tout faire sans rien savoir de la base de l'app :
-elle ne connaît que les commandes du contrat, `SAUVEGARDER`, `VERIFIER` et, facultative,
-`REPORTER` (M-0003).
+elle ne connaît que les commandes du contrat, `SAUVEGARDER`, `VERIFIER` et, facultatives,
+`REPORTER` et `COMPTER` (M-0003).
 
 ## Décision
 
 ### 1. La prod seulement
 
-Le staging n'a que des données factices (M-0001). `sauvegarder.sh`, `tester-restauration.sh` et
+Le staging a des données factices (M-0001), ou, avec `STAGING_CONFIG=montee` (M-0006, § 5), des
+données que la prod a aussi ou que la collecte refait : il ne se sauvegarde pas. `sauvegarder.sh`, `tester-restauration.sh` et
 `restaurer.sh` refusent tout autre environnement (code 64).
 
 ### 2. Chaque nuit, `sauvegarder.sh prod`
@@ -39,8 +45,8 @@ Le staging n'a que des données factices (M-0001). `sauvegarder.sh`, `tester-res
   dans le conteneur en service `quotidiennes/<nom>-<horodatage>.partiel`. Le dossier est contrôlé
   (code 0, un dossier non vide, rien que des fichiers et des dossiers), puis renommé par `mv -T`.
   Cette copie en clair reste 30 jours dans `~/backups/<nom>/`, sur le disque des données.
-- **La copie distante** est `tar --hard-dereference … | age -R …/hors-ligne.pub`, pour la clé
-  publique hors ligne, lue dans les clés du parc du clone des données (M-0004, § 4 ; amendement du
+- **La copie distante** est `tar --hard-dereference … | gzip | age -R …/hors-ligne.pub`, pour la
+  clé publique hors ligne, lue dans les clés du parc du clone des données (M-0004, § 4 ; amendement du
   2026-10-29) : un lien physique y entre comme un fichier ordinaire, et tous les membres sont sous
   un seul dossier, `<nom>-<horodatage>/`. Elle part par `rclone copy` vers
   `sauvegardes:<nom>-sauvegardes` (`sauvegardes:` est l'alias que le serveur fait pointer vers son
@@ -102,6 +108,21 @@ que déclare `serveur` (`projets/<nom>.env`). Le dernier `quotidiennes/<nom>-<ho
 un `.partiel`) est copié, contrôlé par `VERIFIER` dans un conteneur jetable de l'image en service,
 puis l'app démarre sur la copie, au port `bloc_ports + 9` : sa santé doit dire `ok`. Le test ne
 touche ni aux données de la prod ni à ses sauvegardes. Signal `HC_TEST_RESTAURATION`.
+
+Amendement du 2026-12-30 : une copie qui se relit ne prouve pas qu'elle est récente, ni qu'elle porte
+encore les données. Le test échoue aussi :
+
+- **si la dernière sauvegarde locale a plus de deux jours**, d'après son nom, ou porte une date à
+  venir. Une nuit manquée, que la sauvegarde signale elle-même, passe encore ;
+- **si le contenu s'est perdu**, pour un projet qui déclare `COMPTER` (M-0003). Le contenu de la
+  dernière sauvegarde est comparé à celui de deux repères de `quotidiennes/`, comptés dans des copies
+  jetables par la même image : le plus ancien, et le dernier qui a au moins sept jours. Une autre
+  identité de base, ou un nombre tombé sous la moitié de celui d'un repère, est un échec. Rien n'est
+  gardé d'une semaine à l'autre : l'alerte dure tant qu'un repère d'avant la perte existe, trente
+  jours au plus, le temps de le reprendre. Une perte voulue alerte donc aussi, aussi longtemps.
+
+Le signal nomme les sauvegardes comparées ; les nombres restent au journal. Sans `COMPTER`, seul l'âge
+s'ajoute.
 
 ### 6. Restaurer, à la main : `restaurer.sh prod <dossier|archive .tar.age> [--oui] [--cle <identité age>] [--sans-report]`
 

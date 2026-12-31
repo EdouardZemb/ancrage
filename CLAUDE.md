@@ -54,8 +54,6 @@ M9, la `v0.21.0`) : `memoire:rapport --depuis` le jour de sa mise en ligne, deux
   ni, depuis la `v0.34.0`, sous la `v0.33.0` (ADR-0020), ni, après la `v0.35.0`,
   sous elle (ADR-0021, `docs/exploitation.md`).
 
-La suite est dans les issues GitHub.
-
 ## Commandes
 
 Sur le poste, `pnpm` s'appelle par `corepack pnpm …` ; en CI, `corepack enable` suffit. Le détail
@@ -79,7 +77,7 @@ Sur le poste, `pnpm` s'appelle par `corepack pnpm …` ; en CI, `corepack enable
   copie de la base (`docs/exploitation.md`).
 - `node scripts/cours-absent.ts` : cherche les textes du cours dans les commits ; c'est aussi le
   hook de l'envoi, et ce que lance `scripts/avant-envoi.sh` (« Méthode »).
-- `node scripts/icones.mjs` : régénère les icônes PNG de l'application installée.
+- `node scripts/icones.mjs` : régénère les icônes PNG.
 
 ## Ce qui fait foi
 

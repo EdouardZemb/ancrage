@@ -10,6 +10,17 @@ Les entrées d'avant le lot S3 racontent des lots passés dans le dépôt d'orig
 données : leurs renvois `ancrage-donnees#NNN` désignent ses issues, qui y restent, et leurs chemins
 `instance/…` sont ceux d'alors.
 
+## Lot ED1 — 2027-01-01
+
+Le lot ED1 permet de corriger une carte dans l'application (ancrage#460, ADR-0024). Ses décisions et ses limites
+sont dans `docs/conception/lot-ed1.md` :
+- le propriétaire, ou une personne à qui il en donne le droit, corrige une carte après y avoir répondu ; git reste
+  la base, et la correction se pose par-dessus, sans étiquette ;
+- le cours corrigé passe le contrôle des fichiers dans un processus à part, et un refus se dit en mots simples ;
+- l'administration donne les droits, montre et annule les corrections, et rend le relevé que
+  `contenus:reporter` écrit dans git ;
+- la limite de mémoire du conteneur passe à 512 Mo.
+
 ## Lot M30 — 2027-01-01
 
 Le lot M30 montre côte à côte une carte difficile et celle qu'on confond avec elle (ancrage#456). Ses décisions,

@@ -51,7 +51,7 @@ it('une_alteration_precede_sa_note', () => {
 
 it('la_duree_suit_la_note_en_noires', () => {
   const durees = (texte: string) => voix(texte)[0][0].map((x) => x.duree);
-  expect(durees('C/4 C/2 C/ C3/4 C C1 C3/2 C2 C3 C4')).toEqual([1, 2, 2, 3, 4, 4, 6, 8, 12, 16]);
+  expect(durees('C/4 C/2 C/ C3/4 C C3/2 C2 C3 C4')).toEqual([1, 2, 2, 3, 4, 6, 8, 12, 16]);
 });
 
 it('une_duree_hors_de_la_liste_est_refusee_a_sa_place', () => {
@@ -61,6 +61,11 @@ it('une_duree_hors_de_la_liste_est_refusee_a_sa_place', () => {
   expect(refus('C6')).toEqual([0, 'durée inconnue « 6 »']);
   expect(refus('C0')).toEqual([0, 'durée inconnue « 0 »']);
   expect(refus('C3/0')).toEqual([0, 'durée inconnue « 3/0 »']);
+  // Une durée de la liste écrite autrement est refusée aussi.
+  for (const ecrite of ['1', '04', '4/1', '8/2', '6/4', '/1', '1/', '2/2', '1/2', '12/16']) {
+    expect(refus(`C${ecrite}`), ecrite).toEqual([0, `durée inconnue « ${ecrite} »`]);
+  }
+  expect(refus('Ctostring')).toEqual([1, 'caractère inattendu « t »']);
 });
 
 it('un_silence_s_ecrit_z_et_porte_une_duree', () => {
@@ -141,6 +146,7 @@ it('une_voix_vide_ou_une_troisieme_voix_est_refusee', () => {
 it('un_caractere_hors_de_la_notation_est_refuse_a_sa_place', () => {
   expect(refus('C D H')).toEqual([4, 'caractère inattendu « H »']);
   expect(refus('C (D')).toEqual([2, 'caractère inattendu « ( »']);
+  expect(refus('C \u{1F3B5}')).toEqual([2, 'caractère inattendu « \u{1F3B5} »']);
   expect(refus('C ^')).toEqual([2, 'altération sans note']);
   expect(refus('^z')).toEqual([0, 'altération sans note']);
   expect(refus('^^C')).toEqual([0, 'altération sans note']);

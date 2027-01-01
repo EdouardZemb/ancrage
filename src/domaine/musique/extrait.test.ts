@@ -175,6 +175,16 @@ it('sans_mesure_un_extrait_n_a_pas_de_barre_et_dure_huit_noires_au_plus', () => 
   ]);
 });
 
+it('un_extrait_qui_n_a_que_des_silences_est_refuse', () => {
+  expect(fautes({ portee: 'sol', notes: 'z z2' })).toEqual(['aucune note, que des silences']);
+  expect(fautes({ portee: 'piano', haut: 'z & z', bas: 'z' })).toEqual([
+    'aucune note, que des silences',
+  ]);
+  expect(fautes({ portee: 'piano', haut: 'z & z', bas: 'C' })).toEqual([]);
+  expect(fautes({ portee: 'piano', haut: 'z & C', bas: 'z' })).toEqual([]);
+  expect(fautes({ portee: 'sol', mesure: '2/4', notes: 'z2 | z C' })).toEqual([]);
+});
+
 it('une_voix_porte_seize_notes_au_plus', () => {
   const seize = Array(16).fill('C/4').join('');
   expect(fautes({ portee: 'sol', notes: seize })).toEqual([]);
@@ -277,5 +287,21 @@ it('deux_extraits_ont_la_meme_empreinte_s_ils_s_ecrivent_pareil_aux_espaces_pres
   const piano: Extrait = { portee: 'piano', haut: 'C', bas: 'D' };
   expect(empreinte({ portee: 'piano', haut: 'D', bas: 'C' })).not.toBe(empreinte(piano));
   expect(empreinte({ portee: 'piano', haut: 'C', bas: 'E' })).not.toBe(empreinte(piano));
-  expect(empreinte({ portee: 'sol', notes: 'C' })).toBe('sol|||C||');
+  // Ce qui se dessine pareil a la même empreinte, quelle que soit l'écriture.
+  expect(empreinte({ ...base, notes: 'C/ D/2' })).toBe(empreinte({ ...base, notes: 'C/2 D/' }));
+  expect(empreinte({ ...base, notes: '[Gce] [^F=B,]' })).toBe(
+    empreinte({ ...base, notes: '[ecG] [=B,^F]' }),
+  );
+  expect(empreinte({ ...base, notes: '[CE]' })).not.toBe(empreinte({ ...base, notes: '[CG]' }));
+  expect(empreinte({ ...base, notes: '[CE]' })).not.toBe(empreinte({ ...base, notes: '[Ce]' }));
+  expect(empreinte({ ...base, notes: '^C' })).not.toBe(empreinte({ ...base, notes: '=C' }));
+  expect(empreinte({ ...base, notes: '=C' })).not.toBe(empreinte({ ...base, notes: 'C' }));
+  expect(empreinte({ ...base, notes: 'C' })).not.toBe(empreinte({ ...base, notes: 'C2' }));
+  expect(empreinte({ ...base, notes: 'C | D' })).not.toBe(empreinte({ ...base, notes: 'C D' }));
+  expect(empreinte({ ...base, notes: 'C & D' })).not.toBe(empreinte({ ...base, notes: 'C D' }));
+  // Un extrait mal écrit garde son texte, aux espaces près.
+  expect(empreinte({ portee: 'sol', notes: ' C  H ' })).toBe('sol|||C H||');
+  expect(empreinte({ portee: 'sol', notes: 'C H' })).not.toBe(
+    empreinte({ portee: 'sol', notes: 'C' }),
+  );
 });

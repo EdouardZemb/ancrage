@@ -561,13 +561,7 @@ function resoudreCartes(
       ...(carte.musique === undefined
         ? {}
         : {
-            musique: resoudreMusique(
-              analyse,
-              fichier,
-              `cartes[${rang}].musique`,
-              carte,
-              carte.musique,
-            ),
+            musique: resoudreMusique(analyse, fichier, `cartes[${rang}]`, carte, carte.musique),
           }),
       ...etatHerite(carte, parent),
     };

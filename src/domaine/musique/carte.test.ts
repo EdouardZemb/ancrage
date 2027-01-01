@@ -36,6 +36,18 @@ it('un_extrait_que_ce_client_ne_sait_pas_lire_retire_toute_la_cle', () => {
     { portee: 'sol', notes: 'C', armure: 2 },
     { portee: 'sol', notes: 'C', mesure: 4 },
     { portee: 'sol', notes: 'C', mode: 'muet' },
+    // Une valeur qui n'est pas un texte, même là où l'extrait ne la lit pas.
+    { portee: 'sol', notes: 'C', haut: 5 },
+    { portee: 'sol', notes: 'C', bas: 5 },
+    { portee: 'piano', haut: 'C', bas: 'C,', notes: 5 },
+    { portee: 'sol', notes: 'C', armure: ['1#'] },
+    { portee: 'sol', notes: 'C', mesure: ['2/4'] },
+    { portee: 'sol', notes: 'C', mode: ['vue'] },
+    { portee: ['sol'], notes: 'C' },
+    { portee: { toString: 1 }, notes: 'C' },
+    { portee: 'sol', notes: 'C', armure: { toString: 1 } },
+    { portee: 'sol', notes: 'C', mesure: { toString: 1 } },
+    { portee: 'sol', notes: 'C', mode: { toString: 1 } },
   ];
   for (const illisible of illisibles) {
     expect(lireMusique({ question: illisible }), JSON.stringify(illisible)).toBeUndefined();

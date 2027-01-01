@@ -9,16 +9,25 @@ import type { Carte, MusiqueDeCarte } from './modele.js';
 export function resoudreMusique(
   analyse: Analyse,
   fichier: string,
-  lieu: string,
+  lieuDeLaCarte: string,
   carte: Pick<Carte, 'definition'>,
   musique: MusiqueDeCarte,
 ): MusiqueDeCarte {
+  const lieu = `${lieuDeLaCarte}.musique`;
   const refuser = (message: string, ou = '') => signaler(analyse, fichier, `${lieu}${ou}`, message);
   const { question, reponse, distracteurs = [] } = musique;
   if (question === undefined && reponse === undefined) {
     refuser('musique demande question ou reponse.');
   }
-  if (carte.definition !== undefined) refuser('Une carte à extrait ne porte pas definition.');
+  if (carte.definition !== undefined) {
+    // Au lieu de la clé en trop : une correction faite dans l'application y trouve son champ.
+    signaler(
+      analyse,
+      fichier,
+      `${lieuDeLaCarte}.definition`,
+      'Une carte à extrait n’a pas de points.',
+    );
+  }
   const extraits = [
     ['.question', question],
     ['.reponse', reponse],

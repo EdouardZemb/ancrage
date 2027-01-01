@@ -993,7 +993,8 @@ Les notes s'écrivent dans un sous-ensemble de la notation ABC, dont l'unité es
 
 Ce que le contrôle refuse, en disant la clé, la place et la raison :
 
-- un caractère hors de cette liste, une durée inconnue, une mesure vide ;
+- un caractère hors de cette liste, une durée écrite autrement (`1`, `2/2`, `4/1`), une mesure vide, un extrait
+  qui n'a que des silences ;
 - avec `mesure`, une mesure incomplète, et plus de deux mesures ; sans `mesure`, une barre, et plus de huit noires ;
 - plus de seize notes dans une voix, et des voix qui n'ont pas toutes la même durée, d'une portée à l'autre aussi ;
 - `distracteurs` sans `reponse`, deux mauvais extraits égaux, ou l'un d'eux égal à celui de la réponse ;
@@ -1004,7 +1005,9 @@ Ce que la clé change :
 - La note écrite n'est pas la note entendue : l'armure s'applique à sa lettre à toutes les octaves, une altération
   écrite vaut jusqu'à la barre pour sa note à son octave, dans sa voix, et `sol-8` sonne une octave plus bas.
 - Deux cartes d'un module peuvent avoir le même recto si leurs extraits de question diffèrent, ou leur mode : la
-  même question se pose sur cent portées, à lire ou à reconnaître à l'oreille.
+  même question se pose sur cent portées, à lire ou à reconnaître à l'oreille. Une carte sans extrait de question
+  peut partager ce recto aussi. Deux extraits sont égaux quand ils se dessinent pareil : ni les espaces de bord,
+  ni l'ordre des notes d'un accord ne les distinguent.
 - La carte ne se demande que du recto vers le verso. Dans un choix, ses mauvaises réponses viennent des cartes
   voisines, même de celles qui ont le même recto.
 - Un extrait n'est pas un texte du cours : `contenus:client` ne le cherche pas. Il est dans la liste à relire, en
@@ -1159,7 +1162,7 @@ Règles des cartes :
 - `type` est une clé de `types_de_carte`.
 - `recto` et `verso` ne sont pas vides, ne commencent ni ne finissent par un espace, et ne
   contiennent ni tabulation ni saut de ligne.
-- `recto` est unique dans le module.
+- `recto` est unique dans le module, sauf pour une carte à extrait de question (voir « Un extrait de musique »).
 - `reponses`, si elle est présente, est une liste non vide de textes non vides. Elle remplace les
   alternatives que l'on tire du recto :
   - on accepte alors `canonique(recto)` et le `canonique` de chaque réponse (la forme canonique est

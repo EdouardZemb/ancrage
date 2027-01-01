@@ -42,7 +42,9 @@ class Refus extends Error {
 }
 
 function inattendu(texte: string, position: number): Refus {
-  return new Refus(position, `caractère inattendu « ${texte[position]} »`);
+  // Le caractère entier : un signe hors du plan de base tient en deux unités.
+  const caractere = String.fromCodePoint(texte.codePointAt(position) as number);
+  return new Refus(position, `caractère inattendu « ${caractere} »`);
 }
 
 function estUneLettre(x: string | undefined): boolean {
@@ -96,13 +98,20 @@ function lireUnAccord(texte: string, depart: number): [NoteEcrite[], number] {
 function lireUneDuree(texte: string, depart: number, debut: number): [number, number] {
   // Le motif accepte le vide : il se lit toujours, et dès le premier caractère.
   const ecrite = (/\d*(?:\/\d*)?/.exec(texte.slice(depart)) as RegExpExecArray)[0];
-  const [haut, bas] = ecrite.split('/');
-  const diviseur = bas === undefined ? 1 : bas === '' ? 2 : Number(bas);
-  const duree = (4 * (haut === '' ? 1 : Number(haut))) / diviseur;
-  if (![1, 2, 3, 4, 6, 8, 12, 16].includes(duree)) {
-    throw new Refus(debut, `durée inconnue « ${ecrite} »`);
-  }
-  return [duree, depart + ecrite.length];
+  // Une seule écriture par durée, sauf la croche : deux extraits égaux s'écrivent pareil.
+  const durees: Record<string, number> = {
+    '/4': 1,
+    '/2': 2,
+    '/': 2,
+    '3/4': 3,
+    '': 4,
+    '3/2': 6,
+    '2': 8,
+    '3': 12,
+    '4': 16,
+  };
+  if (!Object.hasOwn(durees, ecrite)) throw new Refus(debut, `durée inconnue « ${ecrite} »`);
+  return [durees[ecrite], depart + ecrite.length];
 }
 
 function lire(texte: string): Evenement[][][] {

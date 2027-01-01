@@ -12,9 +12,14 @@ export interface MusiqueLue {
   distracteurs?: Extrait[];
 }
 
+/** Un objet dont chaque valeur connue est un texte : `lireExtrait` ne lit alors rien d'autre. */
 function estLisible(ecrit: unknown): ecrit is Extrait {
-  // Un texte ou un nombre n'a pas de portée : `lireExtrait` le refuse sans panne.
-  return (ecrit ?? null) !== null && lireExtrait(ecrit as Extrait).ok;
+  if (typeof ecrit !== 'object' || ecrit === null) return false;
+  const valeurs = ecrit as Record<string, unknown>;
+  const textes = ['portee', 'armure', 'mesure', 'mode', 'notes', 'haut', 'bas'].every(
+    (cle) => valeurs[cle] === undefined || typeof valeurs[cle] === 'string',
+  );
+  return textes && lireExtrait(ecrit as Extrait).ok;
 }
 
 export function lireMusique(ecrite: unknown): MusiqueLue | undefined {

@@ -148,6 +148,9 @@ export function lireExtrait(
   }
   // Les durées ne se comptent que dans un extrait bien écrit.
   if (fautes.length === 0) {
+    if (lues.every(([, voix]) => voix.flat(2).every((x) => x.notes.length === 0))) {
+      fautes.push('aucune note, que des silences');
+    }
     fautes.push(...lues.flatMap(([cle, voix]) => fautesDeDuree(cle, voix, mesure)));
     const durees = lues.flatMap(([, voix]) => voix.map((mesures) => dureeDe(mesures.flat())));
     if (fautes.length === 0 && durees.some((x) => x !== durees[0])) {
@@ -204,8 +207,8 @@ export function sonsDe(extrait: ExtraitLu): Son[] {
     .sort((a, b) => a.debut - b.debut || a.hauteur - b.hauteur);
 }
 
-function serre(texte: string | undefined): string {
-  return (texte ?? '').trim().replace(/\s+/g, ' ');
+function serre(texte: string): string {
+  return texte.trim().replace(/\s+/g, ' ');
 }
 
 /** L'extrait en une ligne, pour qui relit le cours sur papier. */
@@ -213,21 +216,42 @@ export function enTexte(extrait: Extrait): string {
   const tete = [extrait.portee, extrait.armure, extrait.mesure, extrait.mode].filter(
     (x) => x !== undefined,
   );
-  const notes =
-    extrait.portee === 'piano'
-      ? `${serre(extrait.haut)} / ${serre(extrait.bas)}`
-      : serre(extrait.notes);
+  const notes = (['notes', 'haut', 'bas'] as const)
+    .flatMap((cle) => (extrait[cle] === undefined ? [] : [serre(extrait[cle])]))
+    .join(' / ');
   return `${tete.join(', ')} : ${notes}`;
 }
 
-/** Ce qui distingue deux extraits : tout ce qui s'écrit, aux espaces près, sauf le mode. */
+/** Les voix d'une clé sous une seule écriture : les notes d'un accord dans un ordre fixe. */
+function voixServees(texte: string | undefined): string {
+  if (texte === undefined) return '';
+  const lu = lireLesVoix(texte);
+  if (!lu.ok) return serre(texte);
+  return JSON.stringify(
+    lu.voix.map((mesures) =>
+      mesures.map((evenements) =>
+        evenements.map(({ notes, duree, liee }) => [
+          notes.map((x) => JSON.stringify([x.octave, x.lettre, x.alteration])).toSorted(),
+          duree,
+          liee,
+        ]),
+      ),
+    ),
+  );
+}
+
+/**
+ * Ce qui distingue deux extraits : ce qui se dessine, et non la façon de l'écrire. Ni les espaces de
+ * bord, ni l'ordre des notes d'un accord, ni les deux écritures de la croche ne comptent ; le mode non
+ * plus. Un extrait mal écrit garde son texte.
+ */
 export function empreinte(extrait: Extrait): string {
   return [
     extrait.portee,
     extrait.armure ?? '',
     extrait.mesure ?? '',
-    serre(extrait.notes),
-    serre(extrait.haut),
-    serre(extrait.bas),
+    voixServees(extrait.notes),
+    voixServees(extrait.haut),
+    voixServees(extrait.bas),
   ].join('|');
 }

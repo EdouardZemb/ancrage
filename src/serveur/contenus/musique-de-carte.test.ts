@@ -137,11 +137,29 @@ it('les_mauvais_extraits_sont_un_a_trois_tous_differents_et_faux', () => {
   expect(avec()).toEqual(['M.distracteurs Attendu de 1 à 3 extraits.']);
   expect(avec(RE, MI, FA, PIANO)).toEqual(['M.distracteurs Attendu de 1 à 3 extraits.']);
   expect(avec(RE, { portee: 'sol', notes: ' D ' })).toEqual(['M.distracteurs Extraits en double.']);
+  // La même portée écrite autrement est la même portée.
+  expect(avec({ portee: 'sol', notes: '[CE]/' }, { portee: 'sol', notes: '[EC]/2' })).toEqual([
+    'M.distracteurs Extraits en double.',
+  ]);
   expect(avec(RE, { portee: 'sol', notes: '  C' })).toEqual([
     'M.distracteurs Un mauvais extrait est celui de la réponse.',
   ]);
   // La question peut être un des mauvais extraits : elle ne se montre pas dans ce sens.
   expect(avec(PIANO)).toEqual([]);
+});
+
+it('une_carte_a_extrait_garde_son_explication_et_ses_questions', () => {
+  const explication = { idee: [{ texte: 'Eine Linie höher als vorher.' }] };
+  const questions = [
+    { id: 'aa1111aa', niveau: 'expliquer', question: 'Warum?', points: ['eins', 'zwei'] },
+  ];
+  const fichiers = modifier(
+    modifier(avecMusique({ question: DO }), 'ids.lock', 'j5by5stz\n', 'j5by5stz\naa1111aa\n'),
+    CARTES,
+    '    musique: ',
+    `    explication: ${JSON.stringify(explication)}\n    questions: ${JSON.stringify(questions)}\n    musique: `,
+  );
+  expect(refusDe(fichiers)).toEqual([]);
 });
 
 it('une_carte_a_extrait_n_a_pas_de_points_a_cocher', () => {
@@ -152,7 +170,9 @@ it('une_carte_a_extrait_n_a_pas_de_points_a_cocher', () => {
     '    musique: ',
     `    definition: ${JSON.stringify(definition)}\n    musique: `,
   );
-  expect(refusDe(fichiers)).toEqual(['M Une carte à extrait ne porte pas definition.']);
+  expect(refusDe(fichiers)).toEqual([
+    'cartes[0].definition Une carte à extrait n’a pas de points.',
+  ]);
 });
 
 it('deux_cartes_partagent_leur_recto_si_leurs_extraits_de_question_different', () => {

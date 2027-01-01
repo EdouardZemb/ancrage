@@ -6,7 +6,8 @@
  * et renvoie au responsable pour le reste.
  *
  * Il y a le profil, les passkeys (clé publique comprise, en base64url), les sessions et les noms des
- * groupes ; puis, pour chaque cours **que la personne voit**, son titre et tous ses événements.
+ * groupes ; puis, pour chaque cours **que la personne voit**, son titre, tous ses événements et les
+ * corrections qu'elle y a faites.
  *
  * Invariants 1 et 2 : ce module ne décide d'aucun droit. L'appelant lui donne les cours visibles
  * (`coursVisiblesPour`, dans `acces/`), et rien d'un autre cours n'est lu ni écrit : ni son
@@ -19,6 +20,7 @@
  */
 import type { Base } from '../base/base.js';
 import type * as schema from '../base/schema.js';
+import { creerDepotCorrections } from '../corrections/depot-corrections.js';
 import { lignesDuJournal } from '../journal/depot-journal.js';
 import type { Depot, Langue } from './depot.js';
 
@@ -35,6 +37,14 @@ export interface EvenementExporte {
   v: number;
   /** ISO 8601 UTC, l'heure du serveur. */
   recuA: string;
+}
+
+export interface CorrectionExportee {
+  /** L'identifiant de la carte. */
+  carte: string;
+  champs: { champ: string; avant: unknown; apres: unknown }[];
+  creeLe: string;
+  annuleeLe: string | null;
 }
 
 export interface ExportPersonne {
@@ -71,7 +81,13 @@ export interface ExportPersonne {
   }[];
   /** Les noms des groupes dont la personne est membre. */
   groupes: string[];
-  cours: { id: string; titre: string; evenements: EvenementExporte[] }[];
+  /** `corrections` : celles qu'elle a faites dans ce cours, si elle en a fait (ADR-0024). */
+  cours: {
+    id: string;
+    titre: string;
+    evenements: EvenementExporte[];
+    corrections?: CorrectionExportee[];
+  }[];
 }
 
 function versEvenement(ligne: typeof schema.evenement.$inferSelect): EvenementExporte {
@@ -115,6 +131,19 @@ function* pagesDuJournal(
   }
 }
 
+/** Les corrections que la personne a faites dans ce cours, de la plus ancienne à la dernière. */
+function correctionsDe(base: Base, personne: string, cours: string): CorrectionExportee[] {
+  return creerDepotCorrections(base)
+    .lire(cours)
+    .filter(({ auteur }) => auteur === personne)
+    .map(({ element, champs, creeLe, annuleeLe }) => ({
+      carte: element,
+      champs: champs.map(({ champ, avant, apres }) => ({ champ, avant, apres })),
+      creeLe,
+      annuleeLe,
+    }));
+}
+
 /** Le texte de l'export, morceau par morceau : `entete`, puis chaque cours et ses événements. */
 function* ecrire(
   base: Base,
@@ -130,7 +159,10 @@ function* ecrire(
       yield `${avantLEvenement}${page.map((e) => json(e, 8)).join(',\n        ')}`;
       avantLEvenement = ',\n        ';
     }
-    yield avantLEvenement.startsWith(',') ? '\n      ]\n    }' : ']\n    }';
+    yield avantLEvenement.startsWith(',') ? '\n      ]' : ']';
+    const corrections = correctionsDe(base, entete.personne.id, id);
+    if (corrections.length > 0) yield `,\n      "corrections": ${json(corrections, 6)}`;
+    yield '\n    }';
     avantLeCours = ',\n    ';
   }
   yield avantLeCours.startsWith(',') ? '\n  ]\n}' : ']\n}';

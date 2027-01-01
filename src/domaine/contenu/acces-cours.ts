@@ -78,5 +78,6 @@ export function versCoursAcces(cours: Cours): CoursAcces {
     id: cours.id,
     aVerifier: coursAVerifier(cours),
     derogation: cours.derogationDiffusion !== undefined,
+    ...(cours.langueApprise === undefined ? {} : { deLangue: true as const }),
   };
 }

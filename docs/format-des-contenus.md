@@ -1718,6 +1718,20 @@ des données, on y met ce worktree.
   `corepack pnpm contenus:a-verifier`. Puis passer l'élément en `statut: "vérifié"`, avec
   `verifie_le` dans le même objet (« Statuts »).
 
+## Reporter les corrections faites dans l'application
+
+Une carte corrigée dans l'application (ADR-0024) se montre aussitôt, par-dessus le texte de git. Pour que
+git la porte :
+
+1. dans l'administration, « Corrections », télécharger le fichier `corrections-AAAA-MM-JJ.json`. Il cite
+   les textes du cours : il reste hors des dépôts ;
+2. `corepack pnpm contenus:reporter <fichier> --contenu ../ancrage-donnees/contenu`, sur une branche du dépôt
+   de données à jour de `origin/main` ;
+3. regarder ce qu'il n'a pas écrit : un champ que git a changé entre-temps se tranche à la main ;
+4. finir comme toute PR de contenu, avec `contenus:reference` et, si le cours a des sons, `contenus:sons`.
+
+Une fois l'étiquette de données en service, le serveur voit que git porte ces textes, et les dit reportés.
+
 ## Commandes
 
 La CLI de contenu (`src/serveur/contenus/cli.ts`) est un outil du poste et de la CI. Toute commande
@@ -1747,6 +1761,9 @@ lance la commande depuis le clone de ce dépôt, avec le dépôt de données à 
   dépôt de données).
 - `corepack pnpm contenus:sons [fichier]` compte, par cours, les sons à fabriquer et ceux en trop ; avec
   `fichier`, il y écrit le travail de `scripts/fabriquer-sons.py` (« Les sons »).
+- `corepack pnpm contenus:reporter <fichier>` écrit dans le contenu les corrections faites dans
+  l'application, champ par champ, là où git porte encore le texte qu'elles ont corrigé. Il dit ce qu'il
+  n'écrit pas, et n'écrit rien si le contrôle refuse le résultat.
 - `corepack pnpm contenus:a-verifier [dossier]` écrit la liste imprimable des éléments « à
   vérifier » de chaque cours, en HTML et en PDF (Chromium de Playwright), dans `dossier`
   (`dist/a-verifier` par défaut). Elle est en allemand, pour la relecture sur papier : les cartes et

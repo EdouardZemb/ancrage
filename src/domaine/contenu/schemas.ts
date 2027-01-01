@@ -72,7 +72,7 @@ function controlerStatut(objet: { statut?: Statut; verifie_le?: string }, ctx: z
 /** La longueur au plus d'une aide, comptée comme JavaScript compte une chaîne (T2-D6). */
 export const LONGUEUR_MAXIMALE_D_UNE_AIDE = 300;
 
-const texteDeCarte = z
+export const texteDeCarte = z
   .string()
   .min(1, { error: 'Le texte est vide.' })
   .refine((texte) => !/^\s|\s$/.test(texte), {
@@ -99,7 +99,7 @@ const distracteursDeCarte = z
     error: 'Attendu recto, verso ou les deux.',
   });
 
-const aideDeCarte = texteDeCarte.max(LONGUEUR_MAXIMALE_D_UNE_AIDE, {
+export const aideDeCarte = texteDeCarte.max(LONGUEUR_MAXIMALE_D_UNE_AIDE, {
   error: `L'aide dépasse ${LONGUEUR_MAXIMALE_D_UNE_AIDE} caractères.`,
 });
 
@@ -200,7 +200,7 @@ const explicationDeCarte = z.strictObject({
 });
 
 /** Une liste de `min` à `max` points : au-delà, la carte ne se lit plus sur un téléphone (N6-D1). */
-const listeDePoints = <T extends z.ZodType>(point: T, min: number, max: number) => {
+export const listeDePoints = <T extends z.ZodType>(point: T, min: number, max: number) => {
   const nombre = { error: `Attendu de ${min} à ${max} points.` };
   return z.array(point).min(min, nombre).max(max, nombre);
 };

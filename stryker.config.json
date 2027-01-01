@@ -6,6 +6,8 @@
   "mutate": [
     "src/domaine/acces.ts",
     "src/domaine/contenu/acces-cours.ts",
+    "src/domaine/corrections/*.ts",
+    "!src/domaine/corrections/*.test.ts",
     "src/serveur/acces/index.ts",
     "src/domaine/journal/*.ts",
     "!src/domaine/journal/*.test.ts",

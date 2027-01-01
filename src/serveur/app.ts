@@ -15,9 +15,12 @@ import { creerDepot } from './comptes/depot.js';
 import { routesAuth } from './comptes/routes-auth.js';
 import { enregistrerSessions } from './comptes/session.js';
 import type { Config } from './config.js';
+import { analyserIci } from './corrections/analyse-corrigee.js';
+import { type Corrections, creerCorrections } from './corrections/corrections.js';
 import { creerDepotJournal } from './journal/depot-journal.js';
 import { routesAdmin } from './routes-admin.js';
 import { routesCompte } from './routes-compte.js';
+import { routesCorrections } from './routes-corrections.js';
 import { routesCours } from './routes-cours.js';
 import { routesJournal } from './routes-journal.js';
 import { routesSignalements } from './routes-signalements.js';
@@ -39,6 +42,11 @@ export interface DependancesApp {
   notice: ValeursDeNotice;
   /** Le dossier du contenu, où les sons des cours sont lus à la demande (ADR-0017). */
   dossierContenu: string;
+  /**
+   * Les corrections faites dans l'application, déjà posées sur `cours` par le démarrage (ADR-0024).
+   * Absentes, l'application en crée sans rien poser, et contrôle dans son propre fil : pour les tests.
+   */
+  corrections?: Corrections;
   etatBase: () => EtatBase;
   /** L'heure des sessions et du dépôt ; par défaut, l'heure réelle. */
   horloge?: () => Date;
@@ -194,10 +202,19 @@ export function creerApp(deps: DependancesApp): FastifyInstance {
 
   const horloge = deps.horloge ?? (() => new Date());
   const depot = creerDepot(deps.base, horloge);
+  const corrections =
+    deps.corrections ??
+    creerCorrections({
+      base: deps.base,
+      cours: deps.cours,
+      analyser: analyserIci(deps.dossierContenu),
+      horloge,
+    });
+  const { catalogue } = corrections;
 
   // En premier : son crochet `onRoute` doit voir passer chaque route, pour refuser celles de l'API
   // qui n'ont pas de classement d'accès.
-  enregistrerAcces(app, { depot, cours: deps.cours });
+  enregistrerAcces(app, { depot, catalogue });
   const enHttps = deps.config.urlPublique.startsWith('https://');
   // Sur toute réponse : page, fichier, route d'API, refus.
   app.addHook('onSend', async (_requete, reponse, corps) => {
@@ -238,7 +255,7 @@ export function creerApp(deps: DependancesApp): FastifyInstance {
   app.register(routesAdmin, {
     base: deps.base,
     depot,
-    cours: deps.cours,
+    catalogue,
     urlPublique: deps.config.urlPublique,
     horloge,
   });
@@ -250,14 +267,15 @@ export function creerApp(deps: DependancesApp): FastifyInstance {
   app.register(routesJournal, { depot: creerDepotJournal(deps.base), horloge });
   app.register(routesSignalements, {
     depot: creerDepotSignalements(deps.base),
-    cours: deps.cours,
+    catalogue,
     horloge,
   });
+  app.register(routesCorrections, { depot, corrections, horloge });
 
   app.register(routesUtilisation, {
     base: deps.base,
     depot,
-    cours: deps.cours,
+    catalogue,
     revision: deps.config.revision,
     horloge,
   });

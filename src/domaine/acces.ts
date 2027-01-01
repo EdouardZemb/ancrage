@@ -4,10 +4,13 @@
  * Le contrôle côté serveur passe par `src/serveur/acces/`, qui l'appelle à chaque requête.
  */
 
-/** `relire` et `modifier` viendront avec les fonctions qui en ont besoin. */
-export type Permission = 'apprendre';
+/**
+ * `modifier` et `verifier` (ADR-0024) s'ajoutent à `apprendre` et ne l'ouvrent pas. Seule une
+ * personne nommée les reçoit, jamais un groupe.
+ */
+export type Permission = 'apprendre' | 'modifier' | 'verifier';
 
-export type Action = 'lister' | 'lire' | 'administrer';
+export type Action = 'lister' | 'lire' | 'modifier' | 'verifier' | 'administrer';
 
 export interface Personne {
   id: string;
@@ -30,6 +33,8 @@ export interface CoursAcces {
   aVerifier: boolean;
   /** Le manifeste du cours autorise par écrit sa diffusion à un groupe malgré `aVerifier`. */
   derogation: boolean;
+  /** Un cours de langue : il ne se modifie pas encore dans l'application (ED1). */
+  deLangue?: true;
 }
 
 /**
@@ -54,12 +59,53 @@ function peutApprendre(
   );
 }
 
+/** Cette permission, donnée à cette personne nommément. */
+function aNommement(
+  personne: Personne,
+  permission: Permission,
+  cours: CoursAcces,
+  autorisations: readonly Autorisation[],
+): boolean {
+  return autorisations.some(
+    (a) =>
+      a.cours === cours.id &&
+      a.permission === permission &&
+      a.sujet.type === 'personne' &&
+      a.sujet.id === personne.id,
+  );
+}
+
+/**
+ * Vrai si les cartes de ce cours se corrigent dans l'application : il porte une dérogation de
+ * diffusion, car une correction repasse « à vérifier », et ce n'est pas un cours de langue.
+ */
+export function coursModifiable(cours: CoursAcces): boolean {
+  return cours.derogation && cours.deLangue !== true;
+}
+
+/** Le droit de modifier s'ajoute à celui d'apprendre ; le propriétaire les a tous les deux. */
+function peutModifier(
+  personne: Personne,
+  cours: CoursAcces,
+  autorisations: readonly Autorisation[],
+): boolean {
+  return (
+    coursModifiable(cours) &&
+    (personne.proprietaire ||
+      (aNommement(personne, 'modifier', cours, autorisations) &&
+        peutApprendre(personne, cours, autorisations)))
+  );
+}
+
 /**
  * Sans personne ou sans cours, tout est refusé, même au propriétaire : un cours inconnu ne donne
- * lieu à aucune réponse. Le propriétaire peut tout. Les autres ont besoin d'une autorisation
+ * lieu à aucune réponse. Le propriétaire peut lister, lire et administrer. Les autres ont besoin d'une autorisation
  * `apprendre` sur ce cours pour `lister` et `lire`, nominative, ou par un groupe si le cours
  * peut être ouvert à un groupe (voir `peutApprendre`), et n'ont jamais `administrer`. Les droits se
  * cumulent, il n'y a pas de droit négatif. Une action inconnue est refusée.
+ *
+ * `modifier` demande un cours qui se modifie (`coursModifiable`). `verifier` dit qu'une correction de
+ * cette personne vaut relecture : il demande le droit de ce nom, même au propriétaire (ED1-D8).
  */
 export function peut(
   personne: Personne | undefined,
@@ -68,6 +114,13 @@ export function peut(
   autorisations: readonly Autorisation[],
 ): boolean {
   if (personne === undefined || cours === undefined) return false;
+  if (action === 'modifier') return peutModifier(personne, cours, autorisations);
+  if (action === 'verifier') {
+    return (
+      aNommement(personne, 'verifier', cours, autorisations) &&
+      peutModifier(personne, cours, autorisations)
+    );
+  }
   if (personne.proprietaire) return true;
   if (action === 'lister' || action === 'lire') {
     return peutApprendre(personne, cours, autorisations);

@@ -7,6 +7,7 @@ import {
 } from '../../domaine/evenements.fixture.js';
 import type { Evenement } from '../../domaine/journal/evenement.js';
 import type { Base } from '../base/base.js';
+import { creerDepotCorrections } from '../corrections/depot-corrections.js';
 import { installerEnvironnement } from '../environnement.fixture.js';
 import { creerDepotJournal } from '../journal/depot-journal.js';
 import {
@@ -479,4 +480,49 @@ it('export_d_une_personne_inconnue_est_vide', () => {
   expect(
     exporterPersonne(base, depot, 'personne-inconnue', [{ id: COURS_A, titre: TITRE_A }], T0),
   ).toBeUndefined();
+});
+
+it('export_rend_les_corrections_de_la_personne_dans_les_cours_qu_elle_voit', () => {
+  const lernende = creerLernende();
+  const autre = depot.creerPersonne({ nomAffiche: 'Zweite Test', langue: 'de' });
+  const corrections = creerDepotCorrections(base);
+  const corriger = (auteur: string, cours: string, apres: string) =>
+    corrections.ajouter(
+      {
+        cours,
+        element: UNITE_DE_TEST,
+        champs: [{ champ: 'recto', base: 'Text von git', avant: 'alt', apres }],
+        verifieLe: null,
+        auteur,
+      },
+      T0,
+    );
+  corriger(lernende.id, COURS_A, 'eins');
+  const annulee = corriger(lernende.id, COURS_A, 'zwei');
+  corrections.annuler([annulee], lernende.id, T1);
+  corriger(lernende.id, COURS_B, 'unsichtbar');
+  corriger(autre.id, COURS_A, 'fremd');
+
+  const visible = exporter(lernende.id, [{ id: COURS_A, titre: TITRE_A }]);
+  const sienne = (apres: string, annuleeLe: string | null) => ({
+    carte: UNITE_DE_TEST,
+    champs: [{ champ: 'recto', avant: 'alt', apres }],
+    creeLe: T0.toISOString(),
+    annuleeLe,
+  });
+  expect(visible.cours).toStrictEqual([
+    {
+      id: COURS_A,
+      titre: TITRE_A,
+      evenements: [],
+      corrections: [sienne('eins', null), sienne('zwei', T1.toISOString())],
+    },
+  ]);
+
+  // Avec des réponses, le texte reste celui de `JSON.stringify` (voir `exporter`).
+  creerDepotJournal(base).ajouter(lernende.id, [reponseDeTest(COURS_A, 1)], RECU_A);
+  expect(exporter(lernende.id, [{ id: COURS_A, titre: TITRE_A }]).cours[0]).toMatchObject({
+    evenements: [{ numero: 1 }],
+    corrections: [{}, {}],
+  });
 });

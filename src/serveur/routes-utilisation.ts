@@ -7,7 +7,6 @@
  * n'en sort : une relance ne dit qu'un identifiant et une raison.
  */
 import type { FastifyPluginAsync } from 'fastify';
-import type { Cours } from '../domaine/contenu/modele.js';
 import { ajouterJours } from '../domaine/journal/temps.js';
 import {
   activiteParSemaine,
@@ -24,13 +23,13 @@ import { personnesDuCours } from './acces/index.js';
 import type { Base } from './base/base.js';
 import type { Depot } from './comptes/depot.js';
 import { sessionValide } from './comptes/session.js';
+import type { Catalogue } from './contenus/catalogue.js';
 import { lireUsage, personnesQuiOntRepondu } from './journal/lire-usage.js';
 
 export interface OptionsRoutesUtilisation {
   base: Base;
   depot: Depot;
-  /** Les cours chargés au démarrage. */
-  cours: readonly Cours[];
+  catalogue: Pick<Catalogue, 'cours'>;
   /** La révision que le serveur fait tourner : celle d'un appareil à jour. */
   revision: string;
   horloge: () => Date;
@@ -41,7 +40,7 @@ const CLASSEE_PROPRIETAIRE = { config: { acces: 'proprietaire' } } as const;
 
 export const routesUtilisation: FastifyPluginAsync<OptionsRoutesUtilisation> = async (
   routes,
-  { base, depot, cours, revision, horloge },
+  { base, depot, catalogue, revision, horloge },
 ) => {
   // Après le crochet de contrôle des droits (`acces/`) : un refus reste identique à la réponse d'une
   // route qui n'existe pas.
@@ -64,7 +63,7 @@ export const routesUtilisation: FastifyPluginAsync<OptionsRoutesUtilisation> = a
           sessions: depot.sessionsDe(personne.id),
         }));
 
-      const parCours = cours.map((unCours) => ({
+      const parCours = catalogue.cours().map((unCours) => ({
         unCours,
         inscrites: new Set(personnesDuCours(requete, unCours.id, comptes).map(({ id }) => id)),
       }));

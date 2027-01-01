@@ -10,10 +10,13 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { valeursDeNoticeDExemple } from '../domaine/contenu/exemple.fixture.js';
+import { cartesSituees } from '../domaine/corrections/cours-corrige.js';
 import type { DependancesApp } from './app.js';
 import { appliquerMigrations, type Base, fermerBase, ouvrirBase } from './base/base.js';
 import { creerDepot } from './comptes/depot.js';
 import { lireConfig } from './config.js';
+import { coursDExemple, DOSSIER_EXEMPLE } from './contenus/exemple.disque.fixture.js';
+import { creerDepotCorrections } from './corrections/depot-corrections.js';
 import { type ContenusCharges, demarrerServeur, type Serveur } from './serveur.js';
 
 // Chaque application créée compte ses fermetures, et peut échouer à se fermer : de quoi voir ce que
@@ -231,5 +234,44 @@ describe('demarrerServeur', () => {
     expect(fs.existsSync(`${conflit}-wal`)).toBe(false);
     // L'application n'a pas été créée : il n'y a rien à fermer.
     expect(fermetures.nombre).toBe(0);
+  });
+});
+
+describe('les corrections au démarrage (ED1-D6)', () => {
+  const COURS = coursDExemple();
+  const CARTE = 'pg1458ga';
+  const contenus = { ...contenusDeTest(), cours: [COURS], dossier: DOSSIER_EXEMPLE };
+
+  function corriger(): void {
+    const depot = creerDepot(connexion, () => new Date());
+    const auteur = depot.creerPersonne({ nomAffiche: 'Bearbeitung Test', langue: 'de' }).id;
+    const { recto } = cartesSituees(COURS).get(CARTE)?.carte ?? { recto: '' };
+    creerDepotCorrections(connexion).ajouter(
+      {
+        cours: COURS.id,
+        element: CARTE,
+        champs: [{ champ: 'recto', base: recto, avant: recto, apres: 'überbrühen' }],
+        verifieLe: null,
+        auteur,
+      },
+      new Date(),
+    );
+  }
+
+  it('elles_se_posent_dans_un_fil_a_part_sans_rien_dire', async () => {
+    corriger();
+    serveur = await demarrerServeur(configDeTest(), contenus, { journal });
+
+    expect(entrees().filter(({ level }) => level >= 50)).toEqual([]);
+  }, 30_000);
+
+  it('un_controle_en_panne_se_dit_et_le_serveur_demarre', async () => {
+    corriger();
+    const analyser = () => Promise.reject(new Error('fil mort'));
+    serveur = await demarrerServeur(configDeTest(), contenus, { journal, analyser });
+
+    expect(entrees().filter(({ level }) => level >= 50)).toMatchObject([
+      { msg: 'corrections : le cours de git est servi', err: { message: 'fil mort' } },
+    ]);
   });
 });

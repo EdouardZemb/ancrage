@@ -37,12 +37,13 @@ import { creerEmetteurDeLiens } from './comptes/liens.js';
 import { nomAffichable } from './comptes/routes-auth.js';
 import { fermerSession, sessionValide } from './comptes/session.js';
 import { supprimerPersonne } from './comptes/suppression.js';
+import { type Catalogue, tireDe } from './contenus/catalogue.js';
 
 export interface OptionsRoutesAdmin {
   base: Base;
   depot: Depot;
-  /** Les cours chargés au démarrage : les droits et les invitations ne portent que sur eux. */
-  cours: readonly Cours[];
+  /** Les cours chargés : les droits et les invitations ne portent que sur eux. */
+  catalogue: Pick<Catalogue, 'cours'>;
   urlPublique: string;
   horloge: () => Date;
 }
@@ -73,8 +74,9 @@ const corpsAutorisation = z.strictObject({
 export const routesAdmin: FastifyPluginAsync<OptionsRoutesAdmin> = async (routes, options) => {
   const { base, depot, horloge } = options;
   const liens = creerEmetteurDeLiens(depot, options.urlPublique, horloge);
-  const coursParId: ReadonlyMap<string, Cours> = new Map(
-    options.cours.map((cours) => [cours.id, cours]),
+  const coursParId = tireDe(
+    options.catalogue,
+    (charges): ReadonlyMap<string, Cours> => new Map(charges.map((cours) => [cours.id, cours])),
   );
 
   // Après le crochet de contrôle des droits (`acces/`), qui répond avant lui à une requête
@@ -106,7 +108,7 @@ export const routesAdmin: FastifyPluginAsync<OptionsRoutesAdmin> = async (routes
       id: autorisation.id,
       cours: autorisation.cours,
       // Nul si le cours n'est plus chargé : le droit reste visible, et on peut le retirer.
-      coursTitre: coursParId.get(autorisation.cours)?.titre ?? null,
+      coursTitre: coursParId().get(autorisation.cours)?.titre ?? null,
       sujet: { type: autorisation.sujet.type, id: autorisation.sujet.id },
     };
   }
@@ -129,7 +131,7 @@ export const routesAdmin: FastifyPluginAsync<OptionsRoutesAdmin> = async (routes
   }
 
   routes.get('/api/admin/personnes', CLASSEE_PROPRIETAIRE, async (requete) => {
-    const autorisations = depot.autorisationsAvecIdentifiant();
+    const autorisations = depot.autorisationsAvecIdentifiant('apprendre');
     const instant = horloge();
     return depot.personnes().map((personne) => {
       const sessions = depot.sessionsDe(personne.id);
@@ -234,7 +236,10 @@ export const routesAdmin: FastifyPluginAsync<OptionsRoutesAdmin> = async (routes
     const groupes = [...new Set(corps.data.groupes)];
     const cours = [...new Set(corps.data.cours)];
     const groupesConnus = new Set(depot.groupes().map((groupe) => groupe.id));
-    if (!groupes.every((id) => groupesConnus.has(id)) || !cours.every((id) => coursParId.has(id))) {
+    if (
+      !groupes.every((id) => groupesConnus.has(id)) ||
+      !cours.every((id) => coursParId().has(id))
+    ) {
       return reponse.code(400).send(REQUETE);
     }
     return { lien: liens.invitation(personneConnectee(requete).id, { groupes, cours }) };
@@ -332,8 +337,11 @@ export const routesAdmin: FastifyPluginAsync<OptionsRoutesAdmin> = async (routes
 
   // --- Autorisations ---
 
+  // Le droit d'apprendre seulement : les droits de modifier ont leurs routes (`routes-corrections.ts`),
+  // et une application précachée d'avant les prendrait pour lui (ED1-D9).
+
   routes.get('/api/admin/autorisations', CLASSEE_PROPRIETAIRE, async () =>
-    depot.autorisationsAvecIdentifiant().map(versAutorisation),
+    depot.autorisationsAvecIdentifiant('apprendre').map(versAutorisation),
   );
 
   routes.post('/api/admin/autorisations', CLASSEE_PROPRIETAIRE, async (requete, reponse) => {
@@ -342,7 +350,7 @@ export const routesAdmin: FastifyPluginAsync<OptionsRoutesAdmin> = async (routes
       return reponse.code(400).send(REQUETE);
     }
     const { sujet } = corps.data;
-    const cours = coursParId.get(corps.data.cours);
+    const cours = coursParId().get(corps.data.cours);
     if (cours === undefined || !sujetExiste(sujet)) {
       return reponse.code(400).send(REQUETE);
     }

@@ -198,7 +198,8 @@ describe('GET /api/cours', () => {
     expect(await liste(app, profils.proprietaire)).toStrictEqual([
       RESUME_A_VERIFIER,
       RESUME_SOURCE,
-      RESUME_DEROGE,
+      // Seul un cours ouvert avec dérogation se corrige dans l'application (ED1-D7).
+      { ...RESUME_DEROGE, modifiable: true },
     ]);
   });
 

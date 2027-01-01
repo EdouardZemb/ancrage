@@ -3,6 +3,7 @@ import {
   type Action,
   type Autorisation,
   type CoursAcces,
+  coursModifiable,
   coursVisibles,
   ouvertureAutorisee,
   type Permission,
@@ -437,4 +438,73 @@ it('ouverture_personne_toujours_acceptee', () => {
       );
     }
   }
+});
+
+// --- Modifier et vérifier (ADR-0024) ---
+
+const MODIFIABLE: CoursAcces = { id: ID_COURS, aVerifier: true, derogation: true };
+
+const droit = (permission: Permission, id = 'personne-nommee', cours = ID_COURS): Autorisation => ({
+  cours,
+  permission,
+  sujet: { type: 'personne', id },
+});
+
+const APPREND = droit('apprendre');
+const nommee = lecteur('personne-nommee', ['groupe-autorise']);
+
+it('un_cours_se_modifie_s_il_porte_une_derogation_et_n_est_pas_un_cours_de_langue', () => {
+  expect(coursModifiable(MODIFIABLE)).toBe(true);
+  expect(coursModifiable({ ...MODIFIABLE, derogation: false })).toBe(false);
+  expect(coursModifiable({ ...MODIFIABLE, deLangue: true })).toBe(false);
+});
+
+it('modifier_demande_le_droit_de_modifier_et_celui_d_apprendre', () => {
+  expect(peut(nommee, 'modifier', MODIFIABLE, [APPREND, droit('modifier')])).toBe(true);
+  expect(peut(nommee, 'modifier', MODIFIABLE, [APPREND])).toBe(false);
+  expect(peut(nommee, 'modifier', MODIFIABLE, [droit('modifier')])).toBe(false);
+  // Le droit d'apprendre vient aussi d'un groupe.
+  const parLeGroupe = [droitGroupe(ID_COURS, 'groupe-autorise'), droit('modifier')];
+  expect(peut(nommee, 'modifier', MODIFIABLE, parLeGroupe)).toBe(true);
+});
+
+it('modifier_n_ouvre_rien_d_autre', () => {
+  for (const action of ACTIONS) {
+    expect(peut(nommee, action, MODIFIABLE, [droit('modifier'), droit('verifier')])).toBe(false);
+  }
+  const autorisations = [APPREND, droit('modifier'), droit('verifier')];
+  expect(peut(nommee, 'administrer', MODIFIABLE, autorisations)).toBe(false);
+});
+
+it('modifier_ne_vient_ni_d_un_groupe_ni_d_une_autre_personne_ni_d_un_autre_cours', () => {
+  const duGroupe: Autorisation = {
+    cours: ID_COURS,
+    permission: 'modifier',
+    sujet: { type: 'groupe', id: 'groupe-autorise' },
+  };
+  // Le même identifiant, mais pour un groupe.
+  const homonyme: Autorisation = { ...duGroupe, sujet: { type: 'groupe', id: 'personne-nommee' } };
+  for (const faux of [
+    duGroupe,
+    homonyme,
+    droit('modifier', 'quelqu-un-d-autre'),
+    droit('modifier', 'personne-nommee', ID_AUTRE_COURS),
+  ]) {
+    expect(peut(nommee, 'modifier', MODIFIABLE, [APPREND, faux])).toBe(false);
+  }
+});
+
+it('le_proprietaire_modifie_sans_droit_mais_pas_un_cours_qui_ne_se_modifie_pas', () => {
+  expect(peut(PERSONNES.proprietaire, 'modifier', MODIFIABLE, [])).toBe(true);
+  expect(peut(PERSONNES.proprietaire, 'modifier', COURS.a_verifier, [])).toBe(false);
+  const avecDroits = [APPREND, droit('modifier')];
+  expect(peut(nommee, 'modifier', COURS.a_verifier, avecDroits)).toBe(false);
+});
+
+it('verifier_demande_son_droit_meme_au_proprietaire_et_le_droit_de_modifier', () => {
+  const tous = [APPREND, droit('modifier'), droit('verifier')];
+  expect(peut(nommee, 'verifier', MODIFIABLE, tous)).toBe(true);
+  expect(peut(nommee, 'verifier', MODIFIABLE, [APPREND, droit('modifier')])).toBe(false);
+  expect(peut(nommee, 'verifier', MODIFIABLE, [APPREND, droit('verifier')])).toBe(false);
+  expect(peut(PERSONNES.proprietaire, 'verifier', MODIFIABLE, tous)).toBe(false);
 });

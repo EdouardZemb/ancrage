@@ -30,7 +30,12 @@ import { versCoursServi } from '../domaine/cours/servi.js';
 import { COTE_D_UN_TEXTE, COTES, type Cote } from '../domaine/ecoute/cotes.js';
 import { sonDuTexte } from '../domaine/ecoute/repliques.js';
 import { cheminDuSon, sonsParTexte, sonsParUnite } from '../domaine/ecoute/sons.js';
-import { coursAutorise, coursVisiblesPour, INTROUVABLE } from './acces/index.js';
+import {
+  coursAutorise,
+  coursModifiablesPour,
+  coursVisiblesPour,
+  INTROUVABLE,
+} from './acces/index.js';
 import { AUTRE_PERSONNE, autrePersonneNommee } from './entete-personne.js';
 
 // Ce qui est servi dépend des droits, relus à chaque requête : aucun cache ne doit le garder.
@@ -69,7 +74,7 @@ export const routesCours: FastifyPluginAsync<OptionsDesCours> = async (
   routes,
   { dossierContenu },
 ) => {
-  // Le contenu ne change pas tant que le serveur tourne : chaque cours se prépare une seule fois.
+  // Un cours corrigé dans l'application est un autre objet (ADR-0024) : chacun se prépare une fois.
   const servis = new WeakMap<Cours, Servi>();
   const serviDe = (cours: Cours): Servi => {
     const servi = servis.get(cours) ?? servir(cours);
@@ -97,7 +102,10 @@ export const routesCours: FastifyPluginAsync<OptionsDesCours> = async (
   routes.get('/api/cours', { config: { acces: 'connecte' } }, async (requete, reponse) => {
     reponse.header('cache-control', SANS_CACHE);
     if (autrePersonneNommee(requete)) return reponse.code(409).send(AUTRE_PERSONNE);
-    return coursVisiblesPour(requete).map(resume);
+    const modifiables = coursModifiablesPour(requete);
+    return coursVisiblesPour(requete).map((cours) =>
+      modifiables.has(cours.id) ? { ...resume(cours), modifiable: true } : resume(cours),
+    );
   });
 
   routes.get('/api/cours/:id', { config: { acces: 'cours' } }, async (requete, reponse) => {

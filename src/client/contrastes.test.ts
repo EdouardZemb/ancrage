@@ -101,6 +101,10 @@ const TEXTES_PORTES: Record<string, string[]> = {
   '.etapes .faite': ['--ink'],
   '.seg.cur': ['--ink', '--muted'],
   '.confirm': ['--ink'],
+  // Corriger une carte (ADR-0024) : ses deux textes en conflit, son en-tête, ses corrections.
+  '.conflit': ['--ink'],
+  '.corriger > header': ['--ink'],
+  '.siennes > li': ['--ink', '--muted'],
   '.report': ['--ink', '--muted'],
   '.report .tk.cur': ['--ink'],
   '.tache': [...TOUS_LES_TEXTES, '--good', '--bad'],

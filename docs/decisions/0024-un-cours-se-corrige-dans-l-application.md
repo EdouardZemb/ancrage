@@ -34,9 +34,9 @@
   dans un processus à part, à la mémoire bornée ; rien ne s'écrit avant son accord. Au démarrage, une carte qu'il
   refuse se montre comme git l'écrit : une correction n'empêche jamais le serveur de démarrer.
 - **Deux droits de plus**, `modifier` et `verifier`, que seul le propriétaire donne, à une personne nommée et jamais à
-  un groupe. `modifier` demande aussi le droit d'apprendre, et un cours qui a une dérogation de diffusion : une
-  carte corrigée redevient « à vérifier », et fermerait sinon le cours à ses groupes (invariant 9). Une
-  correction de qui a `verifier` laisse la carte « vérifiée » à sa date.
+  un groupe. Le propriétaire corrige toujours, et se donne lui-même `verifier`. `modifier` demande
+  aussi le droit d'apprendre, et un cours qui a une dérogation de diffusion : une carte corrigée redevient
+  « à vérifier », et fermerait sinon le cours à ses groupes (invariant 9). Une correction de qui a `verifier` laisse la carte « vérifiée » à sa date.
 - **Qui a corrigé** ne se dit qu'au propriétaire. Chacun retrouve les siennes, et les emporte dans son export.
   Un compte supprimé laisse le texte et détache le nom : le cours est à la classe.
 - **Le report** : l'administration rend un fichier sans nom, et `contenus:reporter` l'écrit dans les fichiers du

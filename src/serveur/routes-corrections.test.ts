@@ -238,6 +238,23 @@ describe('les éditeurs', () => {
     expect(droits.reponse.body).not.toContain('modifier');
   });
 
+  it('le_proprietaire_se_donne_le_droit_de_verifier_et_le_retire', async () => {
+    const mettre = async (verifie: boolean) => {
+      const mis = await demander(proprietaire, 'PUT', url(proprietaire.id), { verifie });
+      expect(mis.code).toBe(204);
+      const { corps } = await demander(proprietaire, 'GET', '/api/admin/editeurs');
+      return corps.editeurs.filter(
+        ({ personne }: { personne: string }) => personne === proprietaire.id,
+      );
+    };
+
+    expect(await mettre(true)).toStrictEqual([
+      { cours: COURS.id, personne: proprietaire.id, verifie: true, apprend: true },
+    ]);
+    expect(await mettre(false)).toStrictEqual([]);
+    expect((await corriger(proprietaire, RECTO, 'eins')).code).toBe(200);
+  });
+
   it('un_editeur_qui_n_apprend_plus_est_dit_sans_effet', async () => {
     const fremde = creerCompte('Fremde Test', ['modifier'], { apprend: false });
 
@@ -263,7 +280,6 @@ describe('les éditeurs', () => {
     expect(await refus(url('personne-inconnue'))).toBe(404);
     expect(await refus(url(editeur.id, ID_INEXISTANT))).toBe(404);
     expect(await refus(url(editeur.id), {})).toBe(400);
-    expect(await refus(url(proprietaire.id))).toBe(400);
     expect(await refus(url(editeur.id, ID_SOURCE))).toBe(409);
   });
 });

@@ -46,6 +46,28 @@ async function signaler(bouton: Element, motif: string = t.signaler_faute_de_fra
   await act(async () => cliquer(motif));
 }
 
+describe('le bouton de correction', () => {
+  it('sur_une_carte_modifiable_seulement_et_dit_laquelle', () => {
+    const ouvrir = vi.fn();
+    const contexte = {
+      ...contexteDeTest(),
+      corriger: { cartes: new Set(['c1000001']), ouvrir },
+    };
+    rendreDansLeCours(
+      <>
+        <Signaler element="c1000001" quoi="rüsten" />
+        <Signaler element="c1000002" />
+      </>,
+      contexte,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /^Bearbeiten/ }));
+
+    expect(ouvrir).toHaveBeenCalledExactlyOnceWith('c1000001');
+    expect(screen.getByRole('button', { name: 'Bearbeiten: rüsten' }).textContent).toBe(t.corriger);
+  });
+});
+
 describe('le bouton', () => {
   function poser(options: Parameters<typeof contexteDeTest>[0] = {}) {
     const contexte = contexteDeTest(options);

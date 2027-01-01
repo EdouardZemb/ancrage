@@ -2009,6 +2009,154 @@ fieldset.signaler {
   align-items: center;
 }
 
+/*
+ * Corriger une carte (ADR-0024) : une fenêtre qui prend tout l'écran d'un téléphone, et défile en
+ * elle-même. La page reste immobile derrière.
+ */
+html:has(dialog.corriger[open]) {
+  overflow: hidden;
+}
+
+dialog.corriger {
+  width: min(44rem, 100%);
+  max-width: 100%;
+  height: 100%;
+  max-height: 100%;
+  margin: 0 auto;
+  padding: 0 16px 32px;
+  border: 0;
+  background: var(--bg);
+  color: var(--ink);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.corriger > header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 -16px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg);
+}
+
+.corriger h2 {
+  margin: 0;
+}
+
+.corriger textarea {
+  display: block;
+  width: 100%;
+  margin: 4px 0 16px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  font: 1rem / 1.5 var(--f-body);
+  resize: vertical;
+}
+
+.corriger textarea[aria-invalid="true"] {
+  border-color: var(--bad);
+}
+
+.corriger label + .muted,
+.corriger .titre-de-case + .muted {
+  margin: 0 0 0.25rem;
+}
+
+.corriger form .primary {
+  margin-top: 16px;
+}
+
+.corriger .titre-de-case {
+  margin: 0.75rem 0 0.25rem;
+  font-weight: 600;
+}
+
+.corriger details {
+  margin: 1rem 0;
+}
+
+.corriger summary {
+  display: list-item;
+  padding: 12px 0;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.corriger .card {
+  min-height: 0;
+}
+
+/* Les deux textes d'une carte que quelqu'un d'autre a changée. */
+.conflit {
+  margin: 8px 0;
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--warn-soft);
+}
+
+.conflit p {
+  margin: 0 0 8px;
+}
+
+/* Un texte d'une ligne par élément, lu et non tapé. */
+.lignes {
+  display: block;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.faux-point {
+  margin: 0 0 12px;
+}
+
+.corriger .bon {
+  margin: 0.75rem 0;
+  padding: 0.75rem;
+  border-radius: 8px;
+  background: var(--good-soft);
+  color: var(--good);
+}
+
+.corriger .bon > p,
+.corriger .erreur > p {
+  margin: 0;
+}
+
+.siennes {
+  padding: 0;
+  list-style: none;
+}
+
+.siennes > li {
+  margin: 0 0 16px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.siennes p {
+  margin: 0 0 4px;
+}
+
+:is(.siennes, .liste) del {
+  color: var(--muted);
+}
+
+:is(.siennes, .liste) ins {
+  margin: 0 0 8px;
+  text-decoration: none;
+}
+
 /* Le lien de pose de « Heute » : toute la ligne se touche. */
 p.muted > .linkbtn,
 .done > .controls > .linkbtn {

@@ -193,7 +193,7 @@ describe('notice', () => {
     // l'invitation à installer, qui reste sur l'appareil (lot U2), le genre d'une question au-dessus de
     // la définition (ADR-0020), les réglages du programme (ADR-0022), puis la réponse annulée (lot U4,
     // ADR-0021) : la version est celle de ce dernier changement.
-    expect(NOTICE_VERSION).toBe('2027-01-01');
+    expect(NOTICE_VERSION).toBe('2027-01-02');
   });
 
   it('notice_dit_la_reponse_annulee', () => {

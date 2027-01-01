@@ -6,7 +6,8 @@
  * données sont relues, comme au retour sur la page. La section des personnes est dans `AdminPersonnes.tsx`, celle des
  * invitations dans `AdminInvitations.tsx` ; ce que les
  * sections partagent est dans `admin-commun.ts` et `composants-admin.tsx`. Les groupes et les droits
- * sont dans `AdminGroupes.tsx` et `AdminDroits.tsx`, les erreurs signalées dans
+ * sont dans `AdminGroupes.tsx` et `AdminDroits.tsx`, qui corrige les cartes et les corrections faites
+ * (ADR-0024) dans `AdminCorrections.tsx`, les erreurs signalées dans
  * `AdminSignalements.tsx`.
  */
 import { type ComponentChildren, Fragment } from 'preact';
@@ -16,6 +17,7 @@ import { appeler, type CoursResume } from '../api.js';
 import { LienInterne, MessageErreur } from '../composants.js';
 import { useChargement } from '../contexte.js';
 import { textes } from '../textes.js';
+import { SectionCorrections, SectionEditeurs } from './AdminCorrections.js';
 import { SectionDroits } from './AdminDroits.js';
 import { SectionGroupes } from './AdminGroupes.js';
 import { SectionInvitation } from './AdminInvitations.js';
@@ -26,6 +28,7 @@ import {
   type Donnees,
   type Droit,
   distinguer,
+  type Editeurs,
   type Groupe,
   type InvitationEnAttente,
   LIBELLES,
@@ -33,21 +36,33 @@ import {
   lireSignalements,
   type Personne,
   type PropsSection,
+  type Suivi,
   T,
 } from './admin-commun.js';
 
 async function charger(): Promise<Donnees> {
-  const [personnes, groupes, droits, cours, signalements, invitations, utilisation] =
-    await Promise.all([
-      appeler<Personne[]>('GET', '/api/admin/personnes'),
-      appeler<Groupe[]>('GET', '/api/admin/groupes'),
-      appeler<Droit[]>('GET', '/api/admin/autorisations'),
-      // Pour le propriétaire, la liste des cours est celle de tous les cours chargés.
-      appeler<CoursResume[]>('GET', '/api/cours'),
-      lireSignalements(),
-      lireSiConnue<InvitationEnAttente[]>('/api/admin/invitations'),
-      lireSiConnue<Utilisation>('/api/admin/utilisation'),
-    ]);
+  const [
+    personnes,
+    groupes,
+    droits,
+    cours,
+    signalements,
+    invitations,
+    utilisation,
+    editeurs,
+    suivi,
+  ] = await Promise.all([
+    appeler<Personne[]>('GET', '/api/admin/personnes'),
+    appeler<Groupe[]>('GET', '/api/admin/groupes'),
+    appeler<Droit[]>('GET', '/api/admin/autorisations'),
+    // Pour le propriétaire, la liste des cours est celle de tous les cours chargés.
+    appeler<CoursResume[]>('GET', '/api/cours'),
+    lireSignalements(),
+    lireSiConnue<InvitationEnAttente[]>('/api/admin/invitations'),
+    lireSiConnue<Utilisation>('/api/admin/utilisation'),
+    lireSiConnue<Editeurs>('/api/admin/editeurs'),
+    lireSiConnue<Suivi>('/api/admin/corrections'),
+  ]);
   return {
     personnes: distinguer(personnes),
     groupes,
@@ -56,6 +71,8 @@ async function charger(): Promise<Donnees> {
     signalements,
     invitations,
     utilisation,
+    editeurs,
+    suivi,
   };
 }
 
@@ -122,6 +139,21 @@ function sectionsDe(props: PropsSection, signalementsEnTete: boolean): SectionAd
     },
     { id: 'titre-droits', titre: T.droits_titre, contenu: <SectionDroits {...props} /> },
   ];
+  if (donnees.editeurs !== undefined) {
+    autres.push({
+      id: 'titre-editeurs',
+      titre: T.editeurs_titre,
+      contenu: <SectionEditeurs {...props} editeurs={donnees.editeurs} />,
+    });
+  }
+  if (donnees.suivi !== undefined) {
+    autres.push({
+      id: 'titre-corrections',
+      titre: T.corrections_titre,
+      nombre: donnees.suivi.enAttente,
+      contenu: <SectionCorrections {...props} suivi={donnees.suivi} />,
+    });
+  }
   if (donnees.utilisation !== undefined) {
     autres.push({
       id: 'titre-utilisation',

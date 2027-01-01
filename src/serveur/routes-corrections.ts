@@ -157,8 +157,10 @@ export const routesCorrections: FastifyPluginAsync<OptionsRoutesCorrections> = a
         cours,
         personne: sujet.id,
         verifie: verifient.has(`${cours}/${sujet.id}`),
-        // Sans le droit d'apprendre, celui de modifier n'ouvre rien.
-        apprend: personnesDuCours(requete, cours, personnes).some(({ id }) => id === sujet.id),
+        // Sans le droit d'apprendre, celui de modifier n'ouvre rien, sauf au propriétaire.
+        apprend:
+          depot.personne(sujet.id)?.proprietaire === true ||
+          personnesDuCours(requete, cours, personnes).some(({ id }) => id === sujet.id),
       })),
     };
   });
@@ -172,12 +174,14 @@ export const routesCorrections: FastifyPluginAsync<OptionsRoutesCorrections> = a
       const sujet = depot.personne(personne);
       if (cours === undefined || sujet === undefined) return reponse.code(404).send(INTROUVABLE);
       const corps = corpsEditeur.safeParse(requete.body);
-      // Le propriétaire modifie déjà : lui donner le droit ne servirait à rien.
-      if (!corps.success || sujet.proprietaire) return reponse.code(400).send(REQUETE);
+      if (!corps.success) return reponse.code(400).send(REQUETE);
       if (!coursSeModifie(cours)) return reponse.code(409).send(COURS_NON_MODIFIABLE);
-      const permissions = corps.data.verifie
-        ? (['modifier', 'verifier'] as const)
-        : (['modifier'] as const);
+      // Le propriétaire modifie déjà : il ne reçoit que de quoi vérifier, ou plus rien.
+      const permissions: ('modifier' | 'verifier')[] = corps.data.verifie
+        ? ['modifier', 'verifier']
+        : sujet.proprietaire
+          ? []
+          : ['modifier'];
       depot.fixerDroitsDeModifier(id, personne, permissions);
       return reponse.code(204).send();
     },

@@ -111,6 +111,8 @@ export interface ContexteCours {
   saisies: SaisiesDuCours;
   /** Les erreurs de contenu que la personne signale (ADR-0016). */
   signalements: SignalementsDuCours;
+  /** Corriger une carte (ADR-0024) ; absent pour qui n'en a pas le droit. */
+  corriger?: { cartes: ReadonlySet<string>; ouvrir(carte: string): void };
   /** Un son du cours, lu du serveur : `undefined` s'il n'existe pas ; rejette sans réseau (E1). */
   lireSon: LireSon;
   /**

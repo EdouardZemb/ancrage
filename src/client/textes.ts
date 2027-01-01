@@ -580,6 +580,50 @@ export const textesAdmin = {
   versions_ancienne: 'Version d’avant',
   versions_inconnue: 'Version inconnue, trop ancienne pour la dire',
 
+  editeurs_titre: 'Qui corrige les cartes',
+  editeurs_aide:
+    'Ces personnes corrigent le texte d’une carte depuis l’application, et toute la classe le voit sans que tu le relises. Ce droit s’ajoute à celui d’apprendre le cours ; il n’ouvre ni l’administration, ni la progression de quelqu’un. Toi, tu l’as toujours ; celui de vérifier, tu peux te le donner ici.',
+  editeurs_aucun: 'Personne d’autre que toi, et personne ne vérifie.',
+  editeurs_fermes:
+    'Ne se corrigent pas encore dans l’application : {cours}. Il faut une dérogation de diffusion écrite dans le cours.yaml, et pas un cours de langue.',
+  editeur_personne: 'Personne',
+  editeur_case: 'Ses corrections restent « vérifiées »',
+  editeur_donner: 'Donner le droit de corriger',
+  editeur_badge: 'vérifie',
+  editeur_verifie: 'Donner le droit de vérifier',
+  editeur_ne_verifie_plus: 'Retirer le droit de vérifier',
+  editeur_sans_le_cours:
+    'N’a plus le droit d’apprendre ce cours : rien ne se corrige tant qu’il n’est pas rouvert.',
+  retirer_editeur_question: 'Retirer à « {nom} » le droit de corriger « {cours} » ?',
+  retirer_editeur_reste: 'Ses corrections restent ; elles s’annulent dans « Corrections ».',
+  fait_editeur: '« {nom} » peut corriger les cartes de « {cours} ».',
+  fait_editeur_verifie: '« {nom} » peut corriger et vérifier les cartes de « {cours} ».',
+  fait_editeur_retire: '« {nom} » ne corrige plus les cartes de « {cours} ».',
+  erreur_cours_non_modifiable: 'Les cartes de ce cours ne se corrigent pas dans l’application.',
+
+  corrections_titre: 'Corrections',
+  corrections_aide:
+    'Ce qui a été corrigé dans l’application, par-dessus le texte du dépôt. Une correction annulée reste dans cette liste.',
+  corrections_aucune: 'Aucune correction.',
+  corrections_une_attente: '1 correction attend d’être reportée dans le dépôt, depuis le {date}.',
+  corrections_attente:
+    '{n} corrections attendent d’être reportées dans le dépôt, la plus ancienne depuis le {date}.',
+  corrections_telecharger: 'Télécharger les corrections à reporter',
+  correction_sans_auteur: 'compte supprimé',
+  correction_annuler: 'Annuler',
+  corrections_tout_annuler: 'Annuler les {n} corrections de {nom}',
+  corrections_tout_annuler_confirmer: 'Annuler ces corrections',
+  corrections_tout_annuler_question: 'Annuler les {n} corrections de « {nom} » ?',
+  corrections_tout_annuler_reste:
+    'Chaque carte reprend le texte d’avant. Ce qui est déjà dans le dépôt n’en bouge pas.',
+  fait_correction_annulee: 'La correction de « {nom} » est annulée.',
+  fait_corrections_annulees: 'Les {n} corrections de « {nom} » sont annulées.',
+  ecarts_titre: 'Le dépôt dit autre chose',
+  ecarts_aide:
+    'Le dépôt a changé un texte que l’application avait corrigé. La correction se montre toujours : annule-la pour prendre le texte du dépôt.',
+  ecart_git: 'Dépôt : {texte}',
+  ecart_montre: 'Application : {texte}',
+
   signalements_titre: 'Erreurs signalées',
   signalements_aide:
     'Le nombre de signalements par élément, sans dire de qui ils viennent. « Traité » les efface.',

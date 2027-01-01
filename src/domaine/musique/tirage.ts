@@ -34,18 +34,25 @@ export type LectureDeTirage = { ok: true; tirage: TirageLu } | { ok: false; faut
 /** La plus grande vitesse qu'une réponse porte au journal. */
 export const VITESSE_MAXIMUM = 240;
 
-const LETTRES: readonly Lettre[] = ['c', 'd', 'e', 'f', 'g', 'a', 'b'];
 const DEGRES_MINIMUM = 5;
 /** Quatre lignes supplémentaires, en degrés. */
 const AU_DELA_DE_LA_PORTEE = 8;
 
+/**
+ * Les sept lettres, de do à si. Écrites dans une fonction : une table bâtie au chargement du module
+ * ferait des mutants statiques, dont chacun relance toute la suite.
+ */
+function lettres(): readonly Lettre[] {
+  return ['c', 'd', 'e', 'f', 'g', 'a', 'b'];
+}
+
 /** Le rang d'une note dans la suite des degrés : do, ré, mi… d'octave en octave. */
 function rang({ lettre, octave }: NoteEcrite): number {
-  return octave * 7 + LETTRES.indexOf(lettre);
+  return octave * 7 + lettres().indexOf(lettre);
 }
 
 function noteDeRang(x: number): NoteEcrite {
-  return { lettre: LETTRES[x % 7], octave: Math.floor(x / 7) };
+  return { lettre: lettres()[x % 7], octave: Math.floor(x / 7) };
 }
 
 /** La ligne du bas et la ligne du haut de chaque portée. La clé à l'octave inférieure s'écrit comme la clé de sol. */
@@ -112,11 +119,10 @@ export function cleDeNote({ lettre, octave }: NoteEcrite): string {
   return `${lettre}${octave}`;
 }
 
-const ORDRE_DES_DIESES: readonly Lettre[] = ['f', 'c', 'g', 'd', 'a', 'e', 'b'];
-
 /** Ce que l'armure fait d'un nom de note : dièse (1), bémol (−1) ou rien (MU2-D3). */
 export function alterationDite(lettre: Lettre, armure: number): -1 | 0 | 1 {
-  const place = ORDRE_DES_DIESES.indexOf(lettre);
+  // L'ordre des dièses.
+  const place = (['f', 'c', 'g', 'd', 'a', 'e', 'b'] as const).indexOf(lettre);
   if (place < armure) return 1;
   // Les bémols arrivent dans l'ordre des dièses, lu à l'envers.
   if (6 - place < -armure) return -1;

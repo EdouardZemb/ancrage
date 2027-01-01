@@ -170,6 +170,8 @@ it('la_vitesse_d_une_serie_est_facultative_entiere_et_bornee', () => {
     expect(estUneSerie(schemaEvenement.parse(evenement) as Evenement)).toBe(true);
   }
   expect(estUneSerie(schemaEvenement.parse(REPONSE) as Evenement)).toBe(false);
+  // Un examen n'est pas une série.
+  expect(estUneSerie(schemaEvenement.parse(examen()) as Evenement)).toBe(false);
   toutRefuse([
     [
       'une vitesse au-dessus de la borne',

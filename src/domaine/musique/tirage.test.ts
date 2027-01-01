@@ -187,7 +187,11 @@ test('l’armure dit l’altération d’un nom, dans l’ordre des dièses et d
   ]);
 });
 
-const DEGRES: NoteEcrite[] = lu({ ...ECRIT, de: 'C', a: 'G' }).degres;
+// Écrits ici, pas lus au chargement : un appel hors d'un test rendrait statiques les mutants du tirage.
+const DEGRES: NoteEcrite[] = (['c', 'd', 'e', 'f', 'g'] as const).map((lettre) => ({
+  lettre,
+  octave: 4,
+}));
 
 test('sans note d’avant, le hasard parcourt toute l’étendue, à parts égales', () => {
   const tirees = [0, 0.19, 0.2, 0.39, 0.4, 0.6, 0.8, 0.999].map((x) =>

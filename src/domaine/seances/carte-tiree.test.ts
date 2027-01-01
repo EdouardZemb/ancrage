@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { estTiree, unitesHorsSerie } from '../cartes/unites.js';
+import { estTiree, type UniteDeCarte, unitesHorsSerie } from '../cartes/unites.js';
 import { analyserContenus } from '../contenu/analyse.js';
 import { exempleDeCours, modifier } from '../contenu/exemple.fixture.js';
 import type { Planning } from '../contenu/modele.js';
@@ -46,21 +46,34 @@ function coursAvecTirees(...ids: string[]): CoursPrepare {
   });
 }
 
-const cours = coursAvecTirees(TIREE);
-const tiree = cours.unites.find(({ id }) => id === TIREE);
-if (tiree === undefined) throw new Error('fixture');
+/*
+ * Préparés dans chaque test, jamais au chargement : la mutation compterait sinon comme statiques
+ * les mutants de tout ce que la préparation d'un cours à tirage traverse.
+ */
+const leCours = (): CoursPrepare => coursAvecTirees(TIREE);
+function laTiree(): UniteDeCarte {
+  const tiree = leCours().unites.find(({ id }) => id === TIREE);
+  if (tiree === undefined) throw new Error('fixture');
+  return tiree;
+}
 
 it('une_unite_est_tiree_si_sa_cle_musique_porte_un_tirage', () => {
-  expect(cours.unites.filter(estTiree).map(({ id }) => id)).toEqual([TIREE]);
+  expect(
+    leCours()
+      .unites.filter(estTiree)
+      .map(({ id }) => id),
+  ).toEqual([TIREE]);
   expect(preparerCours(coursServiDeTest()).unites.filter(estTiree)).toEqual([]);
-  expect(unitesHorsSerie(cours.unites)).toEqual(cours.unites.filter(({ id }) => id !== TIREE));
+  expect(unitesHorsSerie(leCours().unites)).toEqual(
+    leCours().unites.filter(({ id }) => id !== TIREE),
+  );
 });
 
 it('les_comptes_la_gardent_les_cartes_a_feuilleter_non', () => {
-  expect(unitesDuChoix(cours, CHAPITRE_1, 'direct').map(({ id }) => id)).toContain(TIREE);
-  const aFeuilleter = unitesAFeuilleter(cours, CHAPITRE_1, 'mix');
+  expect(unitesDuChoix(leCours(), CHAPITRE_1, 'direct').map(({ id }) => id)).toContain(TIREE);
+  const aFeuilleter = unitesAFeuilleter(leCours(), CHAPITRE_1, 'mix');
   expect(aFeuilleter.map(({ id }) => id)).not.toContain(TIREE);
-  expect(aFeuilleter).toHaveLength(unitesDuChoix(cours, CHAPITRE_1, 'mix').length - 1);
+  expect(aFeuilleter).toHaveLength(unitesDuChoix(leCours(), CHAPITRE_1, 'mix').length - 1);
   // Sans carte tirée, rien ne change.
   const sans = preparerCours(coursServiDeTest());
   expect(unitesAFeuilleter(sans, CHAPITRE_1, 'mix')).toEqual(
@@ -69,13 +82,13 @@ it('les_comptes_la_gardent_les_cartes_a_feuilleter_non', () => {
 });
 
 it('elle_n_est_la_mauvaise_reponse_d_aucune_autre', () => {
-  const chapitre = unitesDuChoix(cours, CHAPITRE_1, 'mix');
+  const chapitre = unitesDuChoix(leCours(), CHAPITRE_1, 'mix');
   const autres = chapitre.filter((unite) => unite.sens === 'direct' && unite.id !== TIREE);
   expect(autres.length).toBeGreaterThan(3);
   for (let graine = 1; graine <= 40; graine++) {
     for (const unite of autres) {
-      const options = optionsQcm(unite, chapitre, cours.index, hasardDeterministe(graine));
-      expect(options).not.toContain(tiree.reponse);
+      const options = optionsQcm(unite, chapitre, leCours().index, hasardDeterministe(graine));
+      expect(options).not.toContain(laTiree().reponse);
     }
   }
   // Le même tirage, sans la clé : son verso sort bien parmi les options.
@@ -88,16 +101,16 @@ it('elle_n_est_la_mauvaise_reponse_d_aucune_autre', () => {
         sorties.add(x);
     }
   }
-  expect(sorties).toContain(tiree.reponse);
+  expect(sorties).toContain(laTiree().reponse);
 });
 
 it('le_quiz_ne_la_pose_pas', () => {
-  const pool = unitesDuChoix(cours, CHAPITRE_1, 'direct');
+  const pool = unitesDuChoix(leCours(), CHAPITRE_1, 'direct');
   for (let graine = 1; graine <= 200; graine++) {
     const { unite } = questionDeQuiz(
       pool,
       new Map(),
-      cours.index,
+      leCours().index,
       pool,
       hasardDeterministe(graine),
     );
@@ -105,7 +118,7 @@ it('le_quiz_ne_la_pose_pas', () => {
   }
   // Un chapitre de seules cartes tirées n'a pas de question.
   expect(() =>
-    questionDeQuiz([tiree], new Map(), cours.index, pool, hasardDeterministe(1)),
+    questionDeQuiz([laTiree()], new Map(), leCours().index, pool, hasardDeterministe(1)),
   ).toThrow(RangeError);
 });
 
@@ -122,8 +135,8 @@ it('l_examen_blanc_ne_la_tire_pas', () => {
     return ids;
   };
   expect(poses(preparerCours(coursServiDeTest()))).toContain(TIREE);
-  expect(poses(cours)).not.toContain(TIREE);
-  expect(poses(cours).size).toBeGreaterThan(5);
+  expect(poses(leCours())).not.toContain(TIREE);
+  expect(poses(leCours()).size).toBeGreaterThan(5);
 });
 
 const PLANNING: Planning = {
@@ -133,7 +146,7 @@ const PLANNING: Planning = {
 it('le_pre_test_ne_la_pose_pas_et_ne_s_ouvre_pas_pour_elle_seule', () => {
   const propose = (c: CoursPrepare) =>
     pretestDuJour(PLANNING, AUJOURDHUI, AUJOURDHUI, c.unites, new Map(), []);
-  const avec = propose(cours);
+  const avec = propose(leCours());
   expect(avec?.neuves.map(({ id }) => id)).not.toContain(TIREE);
   expect(avec?.pool.map(({ id }) => id)).not.toContain(TIREE);
   expect(propose(preparerCours(coursServiDeTest()))?.neuves.map(({ id }) => id)).toContain(TIREE);
@@ -163,18 +176,18 @@ it('le_controle_des_choix_pauvres_ne_la_juge_pas', () => {
 });
 
 it('la_descente_apres_une_faute_ne_la_pose_pas', () => {
-  const autre = cours.unites.find(({ id }) => id === 'c1000002');
+  const autre = leCours().unites.find(({ id }) => id === 'c1000002');
   if (autre === undefined) throw new Error('fixture');
   const citant = { ...autre, emploie: [TIREE, 'c1000003'] };
-  expect(notionsEmployees(citant, cours.unites).map(({ id }) => id)).toEqual(['c1000003']);
+  expect(notionsEmployees(citant, leCours().unites).map(({ id }) => id)).toEqual(['c1000003']);
   const sans = preparerCours(coursServiDeTest());
   expect(notionsEmployees(citant, sans.unites).map(({ id }) => id)).toEqual([TIREE, 'c1000003']);
 });
 
 it('une_serie_manquee_n_est_plus_due_le_jour_meme_mais_le_lendemain', () => {
-  const posables = posablesDuCours(cours);
+  const posables = posablesDuCours(leCours());
   const a = `${AUJOURDHUI}T12:00:00.000+02:00`;
-  const apres = (evenement: Evenement) => etatsDesUnites([evenement], cours.cours.leitner);
+  const apres = (evenement: Evenement) => etatsDesUnites([evenement], leCours().cours.leitner);
   const dues = (evenement: Evenement, jour: string) =>
     duesDuJour(posables, apres(evenement), jour).map(({ id }) => id);
   expect(dues(serieDeTest(1, TIREE, false, 12, a), AUJOURDHUI)).toEqual([]);
@@ -225,8 +238,8 @@ it('l_examen_de_palier_ne_la_tire_pas_et_ne_la_propose_pas', () => {
   };
   const sans = lus(preparerCours(coursServiDeTest()));
   expect(sans.ids).toContain(TIREE);
-  const avec = lus(cours);
+  const avec = lus(leCours());
   expect(avec.ids).not.toContain(TIREE);
-  expect(avec.options).not.toContain(tiree.reponse);
+  expect(avec.options).not.toContain(laTiree().reponse);
   expect(avec.ids.size).toBeGreaterThan(5);
 });

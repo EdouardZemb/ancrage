@@ -4,7 +4,7 @@
  * liste de Fortschritt, les posent de la même façon : un seul composant (T2-D10). Le texte vient du
  * cours : Preact l'échappe.
  */
-import type { AideDeCarte } from '../../../domaine/cartes/unites.js';
+import type { AideDeCarte, UniteDeCarte } from '../../../domaine/cartes/unites.js';
 import { useCours } from '../contexte-cours.js';
 
 /** L'étiquette de la classe `meta` ; `bloc` la pose sur sa propre ligne, au-dessus d'une question. */
@@ -14,10 +14,16 @@ export function MarqueDeRebelle(props: { bloc?: boolean }) {
   return props.bloc ? <p class="rebelle">{marque}</p> : marque;
 }
 
-/** L'aide d'un élément : son texte sous « Merkhilfe », puis la carte qu'on confond avec lui. */
-export function AideDeLElement(props: { aide: AideDeCarte | undefined }) {
+/**
+ * L'aide d'un élément : son texte sous « Merkhilfe », puis la carte qu'on confond avec lui. Avec
+ * `aCoteDe`, la carte posée et sa jumelle se lisent côte à côte, au lieu d'une ligne (M30-D1).
+ */
+export function AideDeLElement(props: {
+  aide: AideDeCarte | undefined;
+  aCoteDe?: UniteDeCarte | undefined;
+}) {
   const { t } = useCours();
-  const { aide } = props;
+  const { aide, aCoteDe } = props;
   // Un texte vide ou fait d'espaces (une `note` ou une `correction` que le schéma admet) n'est pas
   // une aide.
   const texte = aide?.texte?.trim() ? aide.texte : undefined;
@@ -26,11 +32,39 @@ export function AideDeLElement(props: { aide: AideDeCarte | undefined }) {
     <div class="aide" role="status">
       <b class="kind">{t.aide_titre}</b>
       {texte !== undefined && <p>{texte}</p>}
-      {aide.confusion !== undefined && (
-        <p class="muted">
-          {t.aide_confusion} <b>{aide.confusion.recto}</b> – {aide.confusion.verso}
-        </p>
-      )}
+      {aide.confusion !== undefined &&
+        (aCoteDe === undefined ? (
+          <p class="muted">
+            {t.aide_confusion} <b>{aide.confusion.recto}</b> – {aide.confusion.verso}
+          </p>
+        ) : (
+          <Jumelles cartes={[coteDeCarte(aCoteDe), aide.confusion]} />
+        ))}
     </div>
+  );
+}
+
+/** Une carte par ses deux côtés, quel que soit le sens où elle est posée. */
+function coteDeCarte({ sens, question, reponse }: UniteDeCarte) {
+  return sens === 'direct'
+    ? { recto: question, verso: reponse }
+    : { recto: reponse, verso: question };
+}
+
+/** Deux cartes qui se confondent, chacune dans sa colonne. */
+function Jumelles(props: { cartes: readonly { recto: string; verso: string }[] }) {
+  const { t } = useCours();
+  return (
+    <>
+      <p class="muted">{t.aide_jumelles}</p>
+      <dl class="jumelles">
+        {props.cartes.map(({ recto, verso }, rang) => (
+          <div key={rang}>
+            <dt>{recto}</dt>
+            <dd>{verso}</dd>
+          </div>
+        ))}
+      </dl>
+    </>
   );
 }

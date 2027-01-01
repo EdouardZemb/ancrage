@@ -374,7 +374,10 @@ describe('Heute, l_aide d_un element', () => {
 
     cliquer(t.cartes_retourner);
 
-    attendreLAideEtLaConfusion();
+    expect(screen.getByText('Herz pumpt, Leber filtert.')).toBeTruthy();
+    // Difficile, elle se lit à côté de sa jumelle (M30-D1).
+    const termes = [...document.querySelectorAll('.jumelles dt')].map((dt) => dt.textContent);
+    expect(termes).toEqual(['Herz', 'Leber']);
   });
 
   it('une_carte_saisie_montre_l_aide_avec_le_verdict_juste_ou_faux', () => {

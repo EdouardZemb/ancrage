@@ -368,6 +368,63 @@ describe('QuestionCarte', () => {
     expect(screen.getByText(HERZ.question)).toBeTruthy();
   });
 
+  describe('une carte difficile qui a une jumelle (M30)', () => {
+    const colonnes = () =>
+      [...document.querySelectorAll('.jumelles > div')].map((carte) =>
+        [...carte.children].map((cote) => cote.textContent),
+      );
+    const JUMELLE = { confonduAvec: HERZ.id };
+    const AU_RECTO = [
+      [LONG.reponse, LONG.question],
+      [HERZ.question, HERZ.reponse],
+    ];
+    const poser = (rebelle: boolean, unite: UniteDeCarte, saisie = true) => {
+      rendreDansLeCours(
+        <Posee unite={unite} saisie={saisie} rebelle={rebelle} onReponse={vi.fn()} />,
+        contexteDeTest(),
+      );
+    };
+
+    it('apres_une_faute_les_deux_se_lisent_cote_a_cote_avec_ce_qui_les_distingue', () => {
+      poser(true, { ...LONG, ...JUMELLE, aide: 'Nur eine davon schlägt.' });
+      expect(colonnes()).toEqual([]);
+      saisir('Zimbolwesp');
+      expect(colonnes()).toEqual(AU_RECTO);
+      expect(bloc()?.textContent).toContain('Nur eine davon schlägt.');
+      expect(screen.queryByText(/Nicht verwechseln mit:/)).toBeNull();
+    });
+
+    it('retournee_aussi_dans_l_un_et_l_autre_sens', () => {
+      poser(true, { ...LONG, ...JUMELLE }, false);
+      fireEvent.click(screen.getByRole('button', { name: t.cartes_retourner }));
+      expect(colonnes()).toEqual(AU_RECTO);
+      cleanup();
+      poser(true, { ...HERZ, confonduAvec: 'c1000002' });
+      fireEvent.click(screen.getByRole('button', { name: t.cartes_retourner }));
+      expect(colonnes()[0]).toEqual([HERZ.question, HERZ.reponse]);
+      expect(colonnes()[1][0]).toBe('Leber');
+    });
+
+    it('juste_ou_sans_etre_difficile_la_jumelle_reste_sur_une_ligne', () => {
+      poser(true, { ...LONG, ...JUMELLE });
+      saisir(LONG.reponse);
+      expect(colonnes()).toEqual([]);
+      expect(screen.getByText(/Nicht verwechseln mit:/)).toBeTruthy();
+      cleanup();
+      poser(false, { ...LONG, ...JUMELLE });
+      saisir('Zimbolwesp');
+      expect(colonnes()).toEqual([]);
+      expect(screen.getByText(/Nicht verwechseln mit:/)).toBeTruthy();
+    });
+
+    it('sans_jumelle_la_correction_ne_change_pas', () => {
+      poser(true, AVEC_AIDE);
+      saisir('Zimbolwesp');
+      expect(bloc()).not.toBeNull();
+      expect(colonnes()).toEqual([]);
+    });
+  });
+
   it('la_paire_d_une_carte_retournee_est_dans_la_barre_de_reponse_et_elle_seule', () => {
     rendreDansLeCours(<Posee unite={HERZ} onReponse={vi.fn()} />, contexteDeTest());
     // La carte se touche pour se retourner : elle n'a pas de barre.

@@ -173,6 +173,16 @@ it('un_texte_lu_prend_la_place_de_cartes_neuves_sans_planning', () => {
   expect(quota([lu(3, T1, ilYA(1))], 1000).quota).toBe(15);
 });
 
+it('un_texte_lu_remplace_des_cartes_meme_s_il_en_reste_peu', () => {
+  // Cinq cartes jamais vues, moins que le plafond : le texte en retire trois, et la journée baisse.
+  const vues = posablesDuCours(leCours())
+    .slice(5)
+    .map(({ id }, i) => vue(100 + i, id));
+  // Sans texte lu, le quota reste celui du plafond : les cinq passent.
+  expect(quota(vues, 1000)).toMatchObject({ quota: 15, candidates: 5 });
+  expect(quota([...vues, lu(3, T1, JOUR)], 1000)).toMatchObject({ quota: 2, candidates: 5 });
+});
+
 it('un_texte_lu_prend_la_place_de_cartes_neuves_du_planning', () => {
   const avant = quota([], 1000, true);
   const apres = quota([lu(3, T1, JOUR)], 1000, true);

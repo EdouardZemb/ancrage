@@ -294,7 +294,10 @@ export function neuvesDuJour(
       enPosables(unitesDuChoix(cours, choix.chapitre, choix.sens)),
       etats,
     );
-    const quota = libre(aujourdhui) ? 0 : Math.max(0, Math.min(plafond, place) - enEchange);
+    // Un texte lu remplace des cartes qui restent : sans cette borne, moins de cartes que le
+    // plafond passeraient toutes. Sans texte lu, le quota peut dépasser les candidates.
+    const possibles = Math.min(plafond, place, enEchange > 0 ? candidates.length : plafond);
+    const quota = libre(aujourdhui) ? 0 : Math.max(0, possibles - enEchange);
     return { candidates, quota, melees: new Set(), aCote: 0 };
   }
 

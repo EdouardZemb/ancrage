@@ -200,6 +200,7 @@ function Contenu(props: Props) {
       });
     }
     if (aRelire && !relu) return setMessage({ texte: t.corriger_dis_si_relu });
+    const envoye = brouillons.get(carte.carte);
     await parler(async () => {
       let neuve: CarteLue;
       try {
@@ -215,7 +216,8 @@ function Contenu(props: Props) {
         if (echec.code !== 'correction_refusee') throw echec;
         return refuser((echec.corps as { refus: Refus[] }).refus);
       }
-      brouillons.delete(carte.carte);
+      // Fermée puis rouverte pendant l'envoi, la fenêtre a pu poser un autre brouillon : il reste.
+      if (brouillons.get(carte.carte) === envoye) brouillons.delete(carte.carte);
       props.onChange();
       if (!monte.current) return;
       adopter(neuve, undefined);
@@ -250,6 +252,7 @@ function Contenu(props: Props) {
         saisie={saisie}
         conflits={conflits}
         refuses={new Set(refus.map(({ champ }) => champ))}
+        occupe={occupe}
         ouvert={ouvert}
         onOuvrir={setOuvert}
         onChange={changer}

@@ -2016,6 +2016,17 @@ describe('corriger une carte', () => {
     expect(screen.queryByRole('button', { name: t.corriger })).toBeNull();
   });
 
+  it('sans_stockage_le_droit_vient_du_serveur', async () => {
+    page.base = undefined;
+    vi.mocked(lireCours).mockResolvedValue(lu(coursServiDeTest()));
+    vi.mocked(listerCours).mockResolvedValue(liste(true));
+    cartesDirectes();
+    afficher('cartes');
+    fireEvent.click(await screen.findByRole('button', { name: t.cartes_retourner }));
+
+    expect(await screen.findByRole('button', { name: t.corriger })).toBeTruthy();
+  });
+
   it('corrige_sans_quitter_la_serie_et_relit_le_cours', async () => {
     const neuves = { ...valeurs, aide: 'Hilfe' };
     const serveur = vi

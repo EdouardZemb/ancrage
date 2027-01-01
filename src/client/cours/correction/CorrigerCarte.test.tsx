@@ -122,6 +122,41 @@ describe('corriger une carte', () => {
     expect(screen.getByText('Gemüse schneiden', { selector: 'ins' })).toBeTruthy();
   });
 
+  /** La réponse du serveur à l'envoi, que le test donne quand il veut. */
+  function envoiEnRoute() {
+    const { promise, resolve } = Promise.withResolvers<Response>();
+    serveur.mockReturnValueOnce(promise);
+    taper(t.corriger_aide, 'Hilfe');
+    enregistrer();
+    return () => resolve(json(lue({ aide: 'Hilfe' })));
+  }
+
+  it('rien_ne_se_tape_pendant_un_envoi', async () => {
+    await ouvrir();
+    const repondre = envoiEnRoute();
+    const aide = screen.getByLabelText(t.corriger_aide) as HTMLTextAreaElement;
+    await waitFor(() => expect(aide.readOnly).toBe(true));
+
+    repondre();
+
+    await screen.findByRole('status');
+    expect(aide.readOnly).toBe(false);
+  });
+
+  it('un_brouillon_repris_pendant_l_envoi_reste', async () => {
+    const { brouillons, unmount, onChange } = await ouvrir();
+    const repondre = envoiEnRoute();
+    unmount();
+    // La fenêtre rouverte a repris la saisie, et la personne a continué.
+    const repris = { ...(brouillons.get('c1000001') as Brouillon) };
+    brouillons.set('c1000001', repris);
+
+    repondre();
+
+    await waitFor(() => expect(onChange).toHaveBeenCalledOnce());
+    expect(brouillons.get('c1000001')).toBe(repris);
+  });
+
   it('une_autre_question_ne_s_enregistre_pas_et_dit_pourquoi', async () => {
     await ouvrir();
     taper(t.corriger_recto, 'kochen');

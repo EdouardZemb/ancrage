@@ -22,6 +22,8 @@ interface Props {
   conflits: readonly Champ[];
   /** Les champs refusés. */
   refuses: ReadonlySet<Champ | null>;
+  /** Un envoi est en route : ce qui se taperait là se perdrait à sa réponse. */
+  occupe: boolean;
   /** Le bloc replié est ouvert. */
   ouvert: boolean;
   onOuvrir(ouvert: boolean): void;
@@ -41,6 +43,7 @@ export function FormulaireDeCarte(props: Props) {
       aide={aide}
       valeur={saisie[nom]}
       refusee={refuses.has(champ)}
+      occupe={props.occupe}
       onChange={(texte) => onChange({ ...saisie, [nom]: texte })}
     />
   );
@@ -52,6 +55,7 @@ export function FormulaireDeCarte(props: Props) {
         <button
           type="button"
           class="ghost"
+          disabled={props.occupe}
           onClick={() => props.onTrancher(champ, avecLeChamp(saisie, champ, lues))}
         >
           {t.corriger_prendre_l_autre}
@@ -93,12 +97,14 @@ export function FormulaireDeCarte(props: Props) {
                   libelle={formater(t.corriger_faux, { n })}
                   valeur={faux.texte}
                   refusee={refuses.has('definition')}
+                  occupe={props.occupe}
                   onChange={(texte) => changer({ texte })}
                 />
                 <CaseATexte
                   libelle={formater(t.corriger_pourquoi, { n })}
                   valeur={faux.pourquoi}
                   refusee={refuses.has('definition')}
+                  occupe={props.occupe}
                   onChange={(pourquoi) => changer({ pourquoi })}
                 />
               </div>
@@ -146,6 +152,7 @@ function CaseATexte(props: {
   aide?: string;
   valeur: string;
   refusee: boolean;
+  occupe: boolean;
   onChange(texte: string): void;
 }) {
   const id = useId();
@@ -163,6 +170,7 @@ function CaseATexte(props: {
         id={id}
         rows={Math.min(8, Math.max(2, valeur.split('\n').length))}
         value={valeur}
+        readOnly={props.occupe}
         aria-describedby={aide === undefined ? undefined : idAide}
         aria-invalid={props.refusee ? 'true' : undefined}
         onInput={({ currentTarget }) => props.onChange(currentTarget.value)}

@@ -731,22 +731,22 @@ function useListeDesCours(personne: string | undefined): readonly CoursResume[] 
   useLayoutEffect(() => {
     if (personne === undefined) return;
     let actif = true;
-    void baseDeLaPage()
-      .then(async (base) => {
-        const gardee = (await listeLocale(base, personne)) ?? [];
-        if (!actif) return;
-        setListe(gardee);
-        if (gardee.length > 1) return;
-        await sessionVerifiee();
-        if (!actif) return;
-        const lue = await listerCours(personne);
-        if (!actif) return;
-        setListe(lue);
-        await enregistrerListe(base, personne, lue);
-      })
-      // Sans réseau, celle de l'appareil suffit. Sans stockage, pas de liste : l'en-tête mène au
-      // compte, qui les liste aussi.
-      .catch(() => {});
+    const lire = async () => {
+      // Sans stockage, la liste du serveur sert seule.
+      const base = await baseDeLaPage().catch(() => undefined);
+      const gardee = (base && (await listeLocale(base, personne).catch(() => undefined))) ?? [];
+      if (!actif) return;
+      setListe(gardee);
+      if (gardee.length > 1) return;
+      await sessionVerifiee();
+      if (!actif) return;
+      const lue = await listerCours(personne);
+      if (!actif) return;
+      setListe(lue);
+      if (base) await enregistrerListe(base, personne, lue);
+    };
+    // Sans réseau, celle de l'appareil suffit.
+    lire().catch(() => {});
     return () => {
       actif = false;
     };

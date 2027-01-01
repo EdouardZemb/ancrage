@@ -7,15 +7,21 @@
  * vivent dans l'écran du cours (`useEtatDOnglet`) : un détour par un autre onglet les retrouve. Elle
  * recommence au changement de schéma ou d'exercice. Un schéma sans point n'a rien à demander :
  * l'onglet le dit, et ne plante pas.
+ *
+ * Dix points neufs au plus entrent chaque jour dans les révisions (lot M31) : l'écran dit combien sont
+ * entrés, et combien attendent leur tour.
  */
 
+import { useMemo } from 'preact/hooks';
 import type { ModuleServiDe } from '../../../domaine/cours/prepare.js';
 import type { ModeDeReponse } from '../../../domaine/journal/evenement.js';
 import { reussis } from '../../../domaine/progression/statistiques.js';
+import { POINTS_NEUFS_PAR_JOUR, pointsDuJour } from '../../../domaine/seances/points-etales.js';
 import { tacheDeSchema } from '../../../domaine/seances/schemas.js';
 import { Morceaux, OptionsParEtape } from '../composants-cours.js';
 import { useCours } from '../contexte-cours.js';
 import { DessinSchema } from '../DessinSchema.js';
+import { entreesDuCours } from '../points-du-cours.js';
 import type { Preferences } from '../preferences.js';
 import { QuestionDeSchema, type TacheDeSchema } from '../questions/QuestionDeSchema.js';
 import { serieCommencee } from '../seances-en-cours.js';
@@ -45,6 +51,8 @@ function SchemaChoisi(props: { schema: ModuleServiDe<'schema'> }) {
     cours,
     t,
     etats,
+    evenements,
+    aujourdhui,
     enregistrer,
     preferences,
     changerPreferences,
@@ -84,6 +92,10 @@ function SchemaChoisi(props: { schema: ModuleServiDe<'schema'> }) {
     void enregistrer(points[tache.cible].id, juste, mode);
   };
 
+  const neufs = useMemo(
+    () => pointsDuJour(entreesDuCours(cours, evenements), aujourdhui),
+    [cours, evenements, aujourdhui],
+  );
   const acquis = formater(t.schemas_gekonnt, {
     n: reussis(
       points.map(({ id }) => id),
@@ -135,6 +147,13 @@ function SchemaChoisi(props: { schema: ModuleServiDe<'schema'> }) {
       <p class="muted" style={{ fontSize: '.88rem' }}>
         {schema.note}
       </p>
+      {mode !== 'lernen' && neufs.entres > 0 && (
+        <p class="muted" role="status">
+          {formater(t.schemas_heute_neu, { n: neufs.entres, max: POINTS_NEUFS_PAR_JOUR })}
+          {neufs.enAttente > 0 &&
+            ` ${neufs.enAttente === 1 ? t.schemas_spaeter_1 : formater(t.schemas_spaeter, { n: neufs.enAttente })}`}
+        </p>
+      )}
 
       {mode === 'lernen' ? (
         <div class="study">

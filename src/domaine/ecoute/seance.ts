@@ -20,8 +20,9 @@ export function estAEcouter(
 }
 
 /**
- * Les cartes à écouter, dans l'ordre où la séance les prend : les dues, l'échéance la plus ancienne
- * d'abord, puis les autres déjà vues, la prochaine échéance d'abord ; à échéance égale, le hasard.
+ * Les cartes à écouter, dans l'ordre où la séance les prend : celles de `duJour`, ce que la journée pose,
+ * dans son ordre (M31-D4) ; puis les autres dues, l'échéance la plus ancienne d'abord, puis les autres
+ * déjà vues, la prochaine échéance d'abord ; à échéance égale, le hasard.
  * Une carte n'y est qu'une fois, dans un seul sens : l'un donnerait la réponse de l'autre. Dans un
  * cours de langue, c'est celui qui fait dire la langue apprise, s'il est déjà vu (LG1-D9). L'appelant
  * s'arrête quand la durée est atteinte, et saute une carte qui n'a pas ses sons.
@@ -30,6 +31,8 @@ export function cartesAEcouter(
   posables: readonly Posable[],
   etats: ReadonlyMap<string, EtatUnite>,
   hasard: Hasard,
+  // Stryker disable next-line ArrayDeclaration: une liste sans identifiant connu range toutes les cartes au même rang
+  duJour: readonly { id: string }[] = [],
 ): CarteAEcouter[] {
   const vues = posables.filter((p) => estAEcouter(p, etats));
   const versLaLangueApprise = new Set(
@@ -41,7 +44,12 @@ export function cartesAEcouter(
       unite.sens === 'inverse' ||
       !versLaLangueApprise.has(unite.carte),
   );
-  // Triées par échéance, les dues viennent d'elles-mêmes en tête.
-  const rangees = melanger(retenues, hasard).sort(parEcheance(etats));
+  const rangs = new Map(duJour.map(({ id }, rang) => [id, rang]));
+  const rangDe = ({ id }: Posable): number => rangs.get(id) ?? duJour.length;
+  // Triées par échéance, les autres dues viennent d'elles-mêmes avant le reste.
+  const echeance = parEcheance(etats);
+  const rangees = melanger(retenues, hasard).sort(
+    (a, b) => rangDe(a) - rangDe(b) || echeance(a, b),
+  );
   return uniquesPar(rangees, ({ unite }) => unite.carte);
 }

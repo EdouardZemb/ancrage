@@ -81,6 +81,7 @@ import {
 import { type EtatSynchro, synchroniserCours } from '../synchro.js';
 import type { ContexteCours } from './contexte-cours.js';
 import { rejeuDuCours } from './ordonnanceur-du-cours.js';
+import { etatsEtales } from './points-du-cours.js';
 import { rebellesDuCours } from './rebelles-du-cours.js';
 
 export type Progression = Pick<
@@ -704,9 +705,11 @@ export function useProgression(
     [cours, posables, courant, aujourdhui],
   );
 
+  const etats = useMemo(() => etatsEtales(cours, courant.etats, courant.journal), [cours, courant]);
+
   return {
     evenements: courant.journal,
-    etats: courant.etats,
+    etats,
     aujourdhui,
     fautes,
     rebelles,

@@ -10,6 +10,15 @@ Les entrées d'avant le lot S3 racontent des lots passés dans le dépôt d'orig
 données : leurs renvois `ancrage-donnees#NNN` désignent ses issues, qui y restent, et leurs chemins
 `instance/…` sont ceux d'alors.
 
+## Lot M31 — 2027-01-01
+
+Le lot M31 fait compter les schémas et l'écoute dans la journée (ancrage#457). Ses décisions sont dans
+`docs/conception/lot-m31.md` :
+- dix points de schéma neufs au plus entrent chaque jour dans les révisions, les suivants les jours d'après, et
+  l'écran des schémas le dit (M31-D1 à D3) ;
+- l'écoute prend d'abord les cartes de la journée, et une carte qu'on y a jugée ne revient pas à l'écran le
+  même jour (M31-D4, D5).
+
 ## Lot M29 — 2027-01-01
 
 Le lot M29 ne compte plus un examen rendu sans une seule réponse (ancrage#455). Ses décisions sont dans

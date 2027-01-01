@@ -108,7 +108,7 @@ import type { UniteDeCarte } from '../../../domaine/cartes/unites.js';
 import type { QuestionDeCarte } from '../../../domaine/contenu/modele.js';
 import type { CoursPrepare } from '../../../domaine/cours/prepare.js';
 import { estAEcouter } from '../../../domaine/ecoute/seance.js';
-import type { Hasard } from '../../../domaine/hasard.js';
+import { type Hasard, uniquesPar } from '../../../domaine/hasard.js';
 import type { ModeDeReponse } from '../../../domaine/journal/evenement.js';
 import type { NiveauHaut } from '../../../domaine/niveaux.js';
 import {
@@ -126,6 +126,7 @@ import {
 import { reponduesLe } from '../../../domaine/progression/rebelles.js';
 import {
   avecLaManquee,
+  estEcoutee,
   faitesAilleurs,
   reponsesDuJour,
 } from '../../../domaine/seances/ailleurs.js';
@@ -137,6 +138,7 @@ import {
   composerSeance,
   duesDuJour,
   type Posable,
+  parEcheance,
   posablesDuCours,
   type SeanceDuJour,
   sansLaNotionSue,
@@ -246,6 +248,8 @@ export interface EtatDeHeute {
   ailleurs?: readonly string[];
   /** Les réponses du jour d'un autre appareil quand la séance s'est composée (H3-D4) ; absent si aucune. */
   dAilleurs?: number;
+  /** Les réponses du jour jugées ici à l'écoute quand la séance s'est composée (M31-D5) ; absent si aucune. */
+  aLEcoute?: number;
   /** Le cran où la séance a trouvé chaque notion qui a des questions (N3-D13). */
   crans?: Readonly<Record<string, Cran>>;
   /** Les questions d'un niveau haut manquées, telles qu'elles ont été posées (N3-D13). */
@@ -516,6 +520,7 @@ export function Heute() {
     [evenements, aujourdhui],
   );
   const dAilleurs = duJourMeme.filter((e) => e.appareil !== appareil).length;
+  const aLEcoute = duJourMeme.filter((e) => e.appareil === appareil && estEcoutee(e)).length;
   const faitesLaBas = useMemo(
     () => faitesAilleurs(duJourMeme, appareil, etats, aujourdhui),
     [duJourMeme, appareil, etats, aujourdhui],
@@ -553,6 +558,7 @@ export function Heute() {
       ...(Object.keys(crans).length === 0 ? {} : { crans }),
       ...(faitesLaBas.length === 0 ? {} : { ailleurs: faitesLaBas }),
       ...(dAilleurs === 0 ? {} : { dAilleurs }),
+      ...(aLEcoute === 0 ? {} : { aLEcoute }),
       neuves: cartesNeuves(seance.file, etats).map(({ id }) => id),
       ...(retenues.length === 0 ? {} : { revisions: retenues }),
     };
@@ -596,6 +602,9 @@ export function Heute() {
       setPretest(null);
     }
   }
+  // La séance à écouter (E1), à la place de la séance du jour, qui reste gardée. Quitter l'onglet
+  // l'arrête : son état n'est qu'ici.
+  const [ecoute, setEcoute] = useState(false);
   // Les dues ou les cartes neuves ont changé avant le premier geste, ou la séance est d'un autre jour
   // (une application restée ouverte la nuit), finie ou non, sans verdict affiché (M12-D5) : on
   // recompose. Un verdict affiché reste sous les yeux jusqu'à sa suite.
@@ -619,6 +628,14 @@ export function Heute() {
   else if (courante.cle !== cle && avantLePremierGeste) {
     etat = avecLaMemeTete(composer(), courante);
   }
+  // Des cartes jugées à l'écoute en pleine série : la série repart sans elles, et la ligne du jour les compte
+  // (M31-D5). Un écran de fin reste ce qu'il est.
+  const revientDeLEcoute =
+    !ecoute &&
+    etat.seance.file.length > 0 &&
+    (etat.descente?.ouverte ?? null) === null &&
+    (etat.aLEcoute ?? 0) !== aLEcoute;
+  if (revientDeLEcoute) etat = composer();
   // Tant qu'aucun geste n'y est fait, la question de tête suit le cran : une définition manquée en
   // descendant, ou dans un autre onglet, remplace la question d'un niveau haut (N3-D10).
   if (
@@ -653,9 +670,6 @@ export function Heute() {
   /** La question d'un niveau haut que pose la tête ; absente pour une définition. */
   const haute = question?.genre === 'carte' ? question.haute : undefined;
 
-  // La séance à écouter (E1), à la place de la séance du jour, qui reste gardée. Quitter l'onglet
-  // l'arrête : son état n'est qu'ici.
-  const [ecoute, setEcoute] = useState(false);
   const versLEcoute = cours.cours.sons === true && posables.some((p) => estAEcouter(p, etats)) && (
     <button
       type="button"
@@ -942,7 +956,18 @@ export function Heute() {
     );
   }
   if (ecoute) {
-    return <EcouteDeHeute posables={posables} fermer={() => setEcoute(false)} />;
+    // Ce que la série pose d'abord, puis le reste de la journée, comme la série suivante le prendrait.
+    const duJour = [
+      ...seance.file.filter(({ id }) => duesDuMoment.has(id)),
+      ...[...dues].sort(parEcheance(etats)),
+    ];
+    return (
+      <EcouteDeHeute
+        posables={posables}
+        duJour={uniquesPar(duJour, ({ id }) => id)}
+        fermer={() => setEcoute(false)}
+      />
+    );
   }
   if (pretestCourant !== null) {
     return <PretestDeHeute etat={pretestCourant} changer={setPretest} />;

@@ -2,7 +2,7 @@
  * Ce qu'une personne a fait aujourd'hui sur un autre appareil (H3-D2) : une série commencée ici ne le lui
  * fait pas refaire, et la ligne du jour le compte.
  */
-import type { Evenement } from '../journal/evenement.js';
+import { type Evenement, MODE_ECOUTEE } from '../journal/evenement.js';
 import { jourDe } from '../journal/temps.js';
 import { type EtatUnite, estDue, etatDe, journalDesRevisions } from '../progression/etat.js';
 
@@ -54,4 +54,17 @@ export function avecLaManquee(
   id: string,
 ): readonly string[] {
   return faites.includes(id) ? [...avant, id] : avant;
+}
+
+/** Une réponse jugée à l'écoute (ADR-0019). */
+export const estEcoutee = (evenement: Evenement): boolean =>
+  evenement.type === 'reponse' && evenement.resultat.mode === MODE_ECOUTEE;
+
+/**
+ * Les unités dont la dernière de ces réponses vient d'une écoute : jugée là, une carte n'est plus posée à
+ * l'écran le même jour (M31-D5) ; manquée, elle y revient le lendemain.
+ */
+export function ecoutees(duJour: readonly Evenement[]): string[] {
+  const dernier = new Map(duJour.map((e) => [e.unite, estEcoutee(e)]));
+  return [...dernier].filter(([, ecoutee]) => ecoutee).map(([id]) => id);
 }

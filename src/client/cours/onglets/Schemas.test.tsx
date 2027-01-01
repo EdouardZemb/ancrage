@@ -475,3 +475,60 @@ describe('Schemas', () => {
     expect(Array.from(choix.options).map((o) => o.value)).toEqual([SCHEMA, AUTRE_SCHEMA]);
   });
 });
+
+describe('Schemas, dix points neufs par jour (M31)', () => {
+  /** Le cours de test, son schéma allongé à `n` points. */
+  function coursDe(n: number): CoursServi {
+    const servi = coursServiDeTest();
+    const points = Array.from({ length: n }, (_, rang) => ({
+      ...POINTS[0],
+      id: `q2${String(rang).padStart(6, '0')}`,
+      terme: `Punkt ${rang}`,
+    }));
+    return {
+      ...servi,
+      modules: servi.modules.map((m) => (m.type === 'schema' ? { ...m, points } : m)),
+    };
+  }
+  const afficher = (repondus: number, mode: 'benennen' | 'lernen' = 'benennen') => {
+    const cours = coursDe(14);
+    const evenements = schemaDeTest(cours)
+      .points.slice(0, repondus)
+      .map(({ id }, n) => reponseDeTest(n, id, true, '2026-10-17'));
+    const contexte = contexteDeTest({ cours, evenements });
+    contexte.preferences = { ...contexte.preferences, schemas: { schema: SCHEMA, mode } };
+    rendreDansUnCoursVivant(<Schemas />, contexte);
+    return contexte;
+  };
+  const dit = () => screen.queryByRole('status')?.textContent ?? null;
+
+  it('l_ecran_dit_combien_sont_entres_et_combien_attendent', () => {
+    afficher(0);
+    expect(dit()).toBeNull();
+    cleanup();
+    afficher(4);
+    expect(dit()).toBe('Heute neu in deinen Wiederholungen: 4 von höchstens 10 Strukturen.');
+    cleanup();
+    afficher(11);
+    expect(dit()).toBe(
+      'Heute neu in deinen Wiederholungen: 10 von höchstens 10 Strukturen. ' +
+        'Eine weitere kommt in den nächsten Tagen dazu.',
+    );
+    cleanup();
+    afficher(13);
+    expect(dit()).toContain('3 weitere kommen in den nächsten Tagen dazu.');
+  });
+
+  it('la_lernansicht_montre_tout_le_schema_et_n_en_dit_rien', () => {
+    afficher(13, 'lernen');
+    expect(dit()).toBeNull();
+    expect(document.querySelectorAll('.study ol li')).toHaveLength(14);
+  });
+
+  it('les_points_en_attente_reviennent_plus_tard', () => {
+    const { etats, cours } = afficher(13);
+    const echeances = cours.schemas[0].points.slice(0, 13).map(({ id }) => etats.get(id)?.echeance);
+    expect(new Set(echeances.slice(0, 10)).size).toBe(1);
+    expect(echeances[10]).not.toBe(echeances[9]);
+  });
+});

@@ -30,6 +30,9 @@
  * Les questions de feuille (F1) portent le titre de leur feuille, dans la question en cours ; un
  * vrai/faux y montre « Richtig » et « Falsch », jusque dans la liste des fautes (F1-D7).
  *
+ * Rendu sans une seule réponse, par la personne ou par son chrono, l'examen ne compte pas (lot M29) :
+ * rien ne va au journal, et l'onglet le dit au-dessus des réglages.
+ *
  * « Fehler als Karteikarten üben » (H:2041-2045) range une séance de cartes dans la mémoire des
  * onglets, sous une sous-clé de celle des cartes (`CLE_SEANCE_IMPOSEE`), puis ouvre l'onglet des
  * cartes : l'écran du cours la lui passe, et c'est son objet, jamais une copie, qu'il reconnaît.
@@ -45,6 +48,7 @@ import {
   groupeDeQuestion,
   type ReponseExamen,
   reponseAttendue,
+  sansAucuneReponse,
 } from '../../../domaine/seances/examen.js';
 import {
   modulesARevoir,
@@ -77,7 +81,7 @@ export function Examen() {
 
 function ExamenDuModule(props: { module: ModuleServiDe<'examen'> }) {
   const { module } = props;
-  const { cours, enregistrerExamen, finDeSeance, useEtatDOnglet } = useCours();
+  const { cours, t, enregistrerExamen, finDeSeance, useEtatDOnglet } = useCours();
   const [passage, setPassage] = useEtatDOnglet<Passage | null>(
     CLE_EXAMEN,
     () => null,
@@ -101,13 +105,15 @@ function ExamenDuModule(props: { module: ModuleServiDe<'examen'> }) {
   const [ouvert, setOuvert] = useState(false);
   // On vient de le quitter : le bouton de la reprise prend le focus.
   const [quitte, setQuitte] = useState(false);
+  // Le dernier examen a été rendu sans réponse : l'onglet le dit, jusqu'au suivant (M29-D2).
+  const [laisseVide, setLaisseVide] = useState(false);
   const saisieEnCours = useRef<(() => ReponseExamen[]) | null>(null);
   const affiche = ouvert && passage !== null && passage.resultat === null;
   useSansRienAutour(affiche);
   const quitter = useEtapeDHistorique(affiche, () => {
     // La remise repasse par ici pour défaire l'étape : l'examen rendu n'est plus affiché, et il
     // n'y a alors plus rien à quitter.
-    if (affiche) {
+    if (affiche && remis.current !== passage.examen) {
       // Une saisie tapée et pas encore validée est gardée comme la réponse de sa question.
       const reponses = saisieEnCours.current?.();
       if (reponses !== undefined) setPassage({ ...passage, reponses });
@@ -127,6 +133,15 @@ function ExamenDuModule(props: { module: ModuleServiDe<'examen'> }) {
     const minutes = Math.max(1, Math.round((fin - passage.debut) / MS_PAR_MINUTE));
     // Le temps finit pendant que l'on tape : la saisie compte comme la réponse de sa question.
     const reponses = saisieEnCours.current?.() ?? passage.reponses;
+    if (sansAucuneReponse(reponses)) {
+      // Le même palier se propose encore, sauf si l'on venait en passer un autre (M29-D2).
+      viser(vise ?? passage.examen.palier ?? null);
+      setPassage(null);
+      setLaisseVide(true);
+      window.scrollTo(0, 0);
+      if (avaitSonEtape) quitter();
+      return;
+    }
     const correction = corrigerExamen(cours, passage.examen, reponses);
     setPassage({ ...passage, reponses, confirmer: false, resultat: { correction, minutes } });
     // Rendu par son chrono depuis la reprise, il s'efface devant le palier que l'on venait passer.
@@ -154,6 +169,7 @@ function ExamenDuModule(props: { module: ModuleServiDe<'examen'> }) {
 
   const commencer = (neuf: Passage) => {
     viser(null);
+    setLaisseVide(false);
     setPassage(neuf);
     ouvrir();
   };
@@ -161,10 +177,23 @@ function ExamenDuModule(props: { module: ModuleServiDe<'examen'> }) {
     viser(null);
     setPassage(null);
   };
+  const avis = laisseVide && passage === null && <p role="status">{t.examen_leer}</p>;
   if (palierVise !== undefined && (passage === null || passage.resultat !== null)) {
-    return <ReglagesDePalier palier={palierVise} commencer={commencer} libre={libre} />;
+    return (
+      <>
+        {avis}
+        <ReglagesDePalier palier={palierVise} commencer={commencer} libre={libre} />
+      </>
+    );
   }
-  if (passage === null) return <Reglages module={module} commencer={commencer} />;
+  if (passage === null) {
+    return (
+      <>
+        {avis}
+        <Reglages module={module} commencer={commencer} />
+      </>
+    );
+  }
   if (passage.resultat !== null) {
     const palier = palierDe(passage.examen.palier);
     return (

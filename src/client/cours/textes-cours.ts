@@ -592,6 +592,11 @@ const de = {
     'Jetzt abgeben? {n} Fragen sind ohne Antwort und zählen als falsch. Was falsch ist, kommt in «Heute» wieder.',
   examen_ohne_antwort_1:
     'Jetzt abgeben? 1 Frage ist ohne Antwort und zählt als falsch. Was falsch ist, kommt in «Heute» wieder.',
+  // Rendre sans une seule réponse, avant puis après (M29-D2).
+  examen_ohne_jede_antwort:
+    'Jetzt abgeben? Du hast noch keine Frage beantwortet: So zählt die Prüfung nicht.',
+  examen_leer:
+    'Die letzte Prüfung war ohne eine einzige Antwort. Sie zählt nicht, und nichts davon kommt in «Heute».',
   // Le bouton de la proposition de reprise d'un examen quitté (U3-D3).
   examen_weiter_beantworten: 'Prüfung fortsetzen',
   examen_laeuft: 'Eine Prüfung läuft',
@@ -1236,6 +1241,10 @@ const fr: Record<CleTexteCours, string> = {
     'Rendre maintenant ? {n} questions sont sans réponse et comptent comme fausses. Ce qui est faux revient dans « Aujourd’hui ».',
   examen_ohne_antwort_1:
     'Rendre maintenant ? 1 question est sans réponse et compte comme fausse. Ce qui est faux revient dans « Aujourd’hui ».',
+  examen_ohne_jede_antwort:
+    'Rendre maintenant ? Tu n’as encore répondu à aucune question : l’examen ne comptera pas.',
+  examen_leer:
+    'Le dernier examen n’avait pas une seule réponse. Il ne compte pas, et rien n’en revient dans « Aujourd’hui ».',
   examen_weiter_beantworten: 'Continuer l’examen',
   examen_laeuft: 'Un examen est en cours',
   examen_verlassen: 'Quitter l’examen',

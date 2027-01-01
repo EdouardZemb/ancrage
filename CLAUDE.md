@@ -32,13 +32,11 @@ décisions numérotées, dans `docs/conception/lot-<n>.md`.
 l'enseignante est donné, et le cours est ouvert à la classe sans relecture préalable, par la
 dérogation écrite dans son manifeste (invariant 9). L'application sert sur Android et sur iPhone.
 
-**Les derniers lots faits**, sur le staging : M29 (ancrage#455), un
-examen laissé vide ne compte pas, M31 (ancrage#457), les schémas et l'écoute dans la journée, M30 (ancrage#456), une
-carte difficile à côté de sa jumelle, ED1 (ancrage#460), une carte se corrige à l'écran, et MU1 (ancrage#466),
-des notes sur une carte. En prod : la `v0.39.0`, avec M27.
+**Le dernier lot fait** est AD5 (ancrage#474), sur le staging : l'administration compare l'usage de la classe d'un
+mois à l'autre. En prod : la `v0.40.0`, avec M28 à M31, ED1 et MU1.
 Un changement visible complète la dernière entrée de `src/client/nouveautes.ts`, ou en ajoute une si
 elle est déjà en prod : la CI y veille. Restent à voir au téléphone : la fin d'une
-séance dans l'application installée (`docs/conception/lot-u2.md`, « L'essai »), les lots MU1, ED1, M31, M30, M29, M28, M27, U4, N5, N4,
+séance dans l'application installée (`docs/conception/lot-u2.md`, « L'essai »), les lots AD5, MU1, ED1, M31, M30, M29, M28, M27, U4, N5, N4,
 U3, M25 et P1 (ancrage#35, l'accueil à plusieurs cours), et LG1, LG2, M26, N6 et V2 quand un cours aura leurs clés.
 
 **En cours ou à suivre**, dans la milestone « Les fiches de la semaine » : le contenu du

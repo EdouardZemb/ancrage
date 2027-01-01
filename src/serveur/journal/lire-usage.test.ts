@@ -71,6 +71,25 @@ it('une_annulation_ne_touche_ni_une_autre_personne_ni_un_autre_cours_ni_un_exame
   expect(personnesQuiOntRepondu(base).has(b)).toBe(false);
 });
 
+it('la_premiere_reponse_du_jour_dit_si_elle_est_juste', () => {
+  const a = (n: number, juste: boolean, heure: string) => ({
+    ...reponseDeTest(COURS, n, juste),
+    unite: 'abcd1234',
+    repondu_a: `2026-10-17T${heure}:00.000+02:00`,
+  });
+  // Arrivées dans le désordre : c'est l'heure de la réponse qui compte, pas son rang.
+  personneAvec(a(1, true, '09:00'), a(2, false, '08:00'), a(3, true, '10:00'));
+  expect(lireUsage(base, COURS)).toMatchObject([
+    { nombre: 3, justes: 2, premiere: '2026-10-17T08:00:00.000+02:00', premiereJuste: 0 },
+  ]);
+  personneAvec(a(4, true, '07:00'), a(5, false, '08:00'));
+  expect(
+    lireUsage(base, COURS)
+      .map(({ premiereJuste }) => premiereJuste)
+      .sort(),
+  ).toEqual([0, 1]);
+});
+
 it('chaque_reponse_annulee_se_trouve_par_son_index', () => {
   // Chercher l'`id` de chaque réponse parmi les annulations relirait toute la table pour chacune.
   const preparer = base.sqlite.prepare.bind(base.sqlite);

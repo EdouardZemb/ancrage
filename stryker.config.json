@@ -80,6 +80,7 @@
     "src/domaine/nouveautes.ts",
     "src/domaine/signalements.ts",
     "src/domaine/utilisation.ts",
+    "src/domaine/utilisation-comparee.ts",
     "src/serveur/comptes/export.ts",
     "src/serveur/journal/plafond.ts",
     "src/serveur/comptes/purge.ts",

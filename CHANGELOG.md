@@ -10,6 +10,15 @@ Les entrées d'avant le lot S3 racontent des lots passés dans le dépôt d'orig
 données : leurs renvois `ancrage-donnees#NNN` désignent ses issues, qui y restent, et leurs chemins
 `instance/…` sont ceux d'alors.
 
+## Lot AD5 — 2027-01-01
+
+Le lot AD5 compare l'usage de la classe d'un mois à l'autre (ancrage#474). Ses décisions, ses mesures et ses limites
+sont dans `docs/conception/lot-ad5.md` :
+- dans « Utilisation », chaque cours montre deux périodes de quatre semaines : jours de révision, réponses, réussite,
+  questions difficiles, part vue du programme, et personnes par fonction ;
+- une moyenne demande cinq personnes, les mêmes dans les deux périodes : rien ne se dit d'une personne seule ;
+- la notice dit que ces chiffres d'ensemble se comparent d'un mois à l'autre.
+
 ## Lot MU1 — 2027-01-01
 
 Le lot MU1 fait porter de la musique à une carte (ancrage#466, ADR-0025). Ses décisions et ses limites sont dans

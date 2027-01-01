@@ -1993,6 +1993,15 @@ p.rebelle {
   hyphens: auto;
 }
 
+/* Deux colonnes de nombres, et le libellé qui prend le reste (AD5). */
+.avant-apres :is(th, td):not(:first-child) {
+  width: 4.5rem;
+}
+
+.avant-apres tbody th {
+  font-weight: 400;
+}
+
 .a-retenir summary {
   display: list-item;
   padding: 12px 0;

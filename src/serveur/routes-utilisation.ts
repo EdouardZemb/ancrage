@@ -7,7 +7,10 @@
  * n'en sort : une relance ne dit qu'un identifiant et une raison.
  */
 import type { FastifyPluginAsync } from 'fastify';
+import { preparerCours } from '../domaine/cours/prepare.js';
+import { versCoursServi } from '../domaine/cours/servi.js';
 import { ajouterJours } from '../domaine/journal/temps.js';
+import { modulesDesPosables } from '../domaine/seances/semestre.js';
 import {
   activiteParSemaine,
   aRelancer,
@@ -19,6 +22,7 @@ import {
   type Utilisation,
   versionsVues,
 } from '../domaine/utilisation.js';
+import { comparerLUsage } from '../domaine/utilisation-comparee.js';
 import { personnesDuCours } from './acces/index.js';
 import type { Base } from './base/base.js';
 import type { Depot } from './comptes/depot.js';
@@ -102,6 +106,15 @@ export const routesUtilisation: FastifyPluginAsync<OptionsRoutesUtilisation> = a
                 ? []
                 : avancementDesEtapes(lignes, modules, planning, memoire?.examen, aujourdhui),
             fonctions: fonctionsUtilisees(lignes, modules, aujourdhui),
+            comparaison: comparerLUsage(
+              lignes,
+              {
+                modules,
+                planning,
+                posables: modulesDesPosables(preparerCours(versCoursServi(unCours))),
+              },
+              aujourdhui,
+            ),
           };
         }),
         versions: versionsVues(

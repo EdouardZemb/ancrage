@@ -5,6 +5,7 @@
  * personnes. Rien ne se modifie ici.
  */
 import type { NombreMasque, Utilisation, UtilisationDUnCours } from '../../domaine/utilisation.js';
+import type { Mesure, Periode, UsageCompare } from '../../domaine/utilisation-comparee.js';
 import { formaterDate } from '../composants.js';
 import { formater } from '../cours/textes-cours.js';
 import { type Donnees, T } from './admin-commun.js';
@@ -132,11 +133,94 @@ function Etapes({ etapes }: Pick<UtilisationDUnCours, 'etapes'>) {
   );
 }
 
+/** Un jour `AAAA-MM-JJ`, comme « 30 nov. 2026 » : en UTC, le fuseau de l'appareil ne le décale pas. */
+const DATE = new Intl.DateTimeFormat('fr', { dateStyle: 'medium', timeZone: 'UTC' });
+const periode = ({ debut, fin }: Periode): string =>
+  formater(T.compare_periode, {
+    debut: DATE.format(new Date(debut)),
+    fin: DATE.format(new Date(fin)),
+  });
+
+/** Les mesures qui sont des parts ; les autres sont des nombres. */
+const PARTS: ReadonlySet<Mesure> = new Set(['reussite', 'difficiles', 'programme']);
+
+function valeur(mesure: Mesure, n: number | null): string {
+  if (n === null) return T.compare_sans;
+  return PARTS.has(mesure) ? formater(T.compare_pourcent, { n }) : n.toLocaleString('fr');
+}
+
+function AvantApres(props: {
+  titre: string;
+  colonne: string;
+  lignes: readonly { libelle: string; avant: string; maintenant: string }[];
+}) {
+  return (
+    <table class="tableau avant-apres" aria-label={props.titre}>
+      <thead>
+        <tr>
+          <th scope="col">{props.colonne}</th>
+          <th scope="col">{T.compare_avant}</th>
+          <th scope="col">{T.compare_maintenant}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {props.lignes.map(({ libelle, avant, maintenant }) => (
+          <tr key={libelle}>
+            <th scope="row">{libelle}</th>
+            <td>{avant}</td>
+            <td>{maintenant}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+/** Les mêmes chiffres sur deux périodes de quatre semaines (lot AD5). */
+function Comparaison({ avant, maintenant, personnes, mesures, fonctions }: UsageCompare) {
+  return (
+    <>
+      <h5>{T.compare_titre}</h5>
+      <p class="detail">
+        {formater(T.compare_periodes, { avant: periode(avant), maintenant: periode(maintenant) })}
+      </p>
+      {personnes === null || personnes === 0 ? (
+        <p class="detail">{T.compare_trop_peu}</p>
+      ) : (
+        <>
+          <p class="detail">{formater(T.compare_moyenne, { n: personnes })}</p>
+          <AvantApres
+            titre={T.compare_titre}
+            colonne={T.compare_mesure}
+            lignes={mesures.map(({ mesure, avant: a, maintenant: m }) => ({
+              libelle: T[`compare_${mesure}`],
+              avant: valeur(mesure, a),
+              maintenant: valeur(mesure, m),
+            }))}
+          />
+        </>
+      )}
+      <details>
+        <summary>{T.compare_fonctions}</summary>
+        <AvantApres
+          titre={T.compare_fonctions}
+          colonne={T.compare_fonction}
+          lignes={fonctions.map(({ fonction, avant: a, maintenant: m }) => ({
+            libelle: T[`fonction_${fonction}`],
+            avant: nombre(a),
+            maintenant: nombre(m),
+          }))}
+        />
+      </details>
+    </>
+  );
+}
+
 /** Les libellés des quatre périodes, la plus récente en tête. */
 const PERIODES = [T.activite_0, T.activite_1, T.activite_2, T.activite_3];
 
 function UnCours({ cours }: { cours: UtilisationDUnCours }) {
-  const { titre, personnes, activite, ratees, etapes, fonctions } = cours;
+  const { titre, personnes, activite, ratees, etapes, fonctions, comparaison } = cours;
   return (
     <>
       <h4>{titre}</h4>
@@ -150,6 +234,7 @@ function UnCours({ cours }: { cours: UtilisationDUnCours }) {
             titre={T.activite_titre}
             lignes={activite.map((n, rang) => [PERIODES[rang], n] as const)}
           />
+          {comparaison !== undefined && <Comparaison {...comparaison} />}
           <Etapes etapes={etapes} />
           <Ratees ratees={ratees} />
           <details>

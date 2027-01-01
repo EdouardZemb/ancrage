@@ -1306,6 +1306,30 @@ progress.avance {
   user-select: none;
 }
 
+/* Un extrait de musique (lot MU1) : le dessin prend la largeur de la carte, et la couleur du texte. */
+.portee {
+  display: block;
+  width: 100%;
+  max-width: 560px;
+}
+
+.portee-dessin,
+.portee-dessin svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* La place de la portée est tenue pendant que la gravure se charge : la carte ne saute pas. */
+.portee[data-etat="attente"] .portee-dessin {
+  min-height: 96px;
+}
+
+.ecoute-extrait {
+  display: block;
+  margin: 10px auto 0;
+}
+
 .kind {
   font: 700 0.75rem var(--f-mono);
   letter-spacing: 0.08em;

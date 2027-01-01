@@ -20,6 +20,7 @@ import type { Cran } from '../../domaine/progression/niveaux.js';
 import { reussis } from '../../domaine/progression/statistiques.js';
 import type { SensChoisi } from '../../domaine/seances/cartes.js';
 import { useCours } from './contexte-cours.js';
+import { PorteeDeLaQuestion } from './musique/Portee.js';
 import { useParEtape } from './planning-du-cours.js';
 import { SANS_CORRECTION } from './sans-correction.js';
 import { type CleTexteCours, formater } from './textes-cours.js';
@@ -179,7 +180,13 @@ export function ChoixDeMode(props: {
  * Le haut d'une carte : son étiquette (le type du cours, le sens ou le niveau de la question et, si
  * demandé, le chapitre) puis la question. Le libellé du type vient du contenu du cours, pas du code.
  */
-export function Enonce(props: { unite: UniteDeCarte; avecChapitre: boolean; niveau?: Cran }) {
+/** `devoilee` : la réponse est montrée, et avec elle la portée d'une carte à l'oreille (MU1). */
+export function Enonce(props: {
+  unite: UniteDeCarte;
+  avecChapitre: boolean;
+  niveau?: Cran;
+  devoilee?: boolean;
+}) {
   const { cours, t } = useCours();
   const { unite, niveau } = props;
   const sens = unite.sens === 'direct' ? t.sens_direct : t.sens_inverse;
@@ -194,6 +201,7 @@ export function Enonce(props: { unite: UniteDeCarte; avecChapitre: boolean; nive
     <>
       <span class="kind">{etiquette}</span>
       <span class={classeDeLaQuestion(unite.question)}>{unite.question}</span>
+      <PorteeDeLaQuestion unite={unite} devoilee={props.devoilee === true} />
     </>
   );
 }

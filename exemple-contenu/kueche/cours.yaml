@@ -6,6 +6,7 @@ types_de_carte:
   k: "Küchengerät"
   z: "Zutat"
   t: "Zubereitung"
+  g: "Glockenzeichen"
 leitner:
   intervalles: [0, 1, 2, 4, 8, 16]
   nouvelles_par_seance: 15
@@ -24,7 +25,7 @@ planning:
       modules: ["7dty0tg7"]
     - titre: "Woche 3 – Zubereitung"
       semaine: 3
-      modules: ["cntctqb2"]
+      modules: ["cntctqb2", "0mw435vf"]
     - titre: "Woche 4 – Wiederholung"
       semaine: 4
       genre: "revision"
@@ -44,6 +45,7 @@ modules:
   - "cartes/01-geraete.yaml"
   - "cartes/02-zutaten.yaml"
   - "cartes/03-zubereitung.yaml"
+  - "cartes/04-glocke.yaml"
   - "morphologie.yaml"
   - "schemas/herd.yaml"
   - "schemas/messer.yaml"

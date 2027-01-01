@@ -17,6 +17,7 @@ import {
 } from '../composants-cours.js';
 import { useCours } from '../contexte-cours.js';
 import { DessinSchema } from '../DessinSchema.js';
+import { EcouteDeLExtrait, PorteeDeLaQuestion } from '../musique/Portee.js';
 import { SANS_CORRECTION } from '../sans-correction.js';
 import { formater } from '../textes-cours.js';
 import { Contexte } from './ExamenContexte.js';
@@ -131,6 +132,10 @@ export function Epreuve(props: {
         <span class="kind">{etiquetteDe(question, cours, t)}</span>
         <Contexte question={question} />
         <span class={classeDeLaQuestion(enonce)}>{enonce}</span>
+        {/* L'extrait d'une carte de musique fait partie de sa question (MU1-D15) ; rien ne le dévoile ici. */}
+        {question.genre === 'carte' && (
+          <PorteeDeLaQuestion unite={question.unite} devoilee={false} />
+        )}
         {question.genre === 'schema' && (
           <DessinSchema schema={question.schema} cible={question.point} />
         )}
@@ -167,6 +172,9 @@ export function Epreuve(props: {
           </form>
         )}
       </div>
+      {question.genre === 'carte' && (
+        <EcouteDeLExtrait key={indice} unite={question.unite} devoilee={false} />
+      )}
       {options !== undefined && (
         <div class="options">
           {options.map((option, i) => (

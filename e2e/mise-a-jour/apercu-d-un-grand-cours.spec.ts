@@ -8,7 +8,7 @@
  * Il tourne avec les tests des deux versions (`pnpm e2e:mise-a-jour`), sur son compte et sa base :
  * le lien du propriétaire ne sert qu'une fois.
  */
-import { appendFileSync, cpSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, cpSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect } from '@playwright/test';
 import { ALPHABET_IDENTIFIANT } from '../../src/domaine/contenu/identifiants.js';
@@ -130,10 +130,26 @@ function exempleEnGrand(dossier: string): string {
     /^ {2}- "cartes\/03-zubereitung\.yaml"\n/m,
     (ligne) => ligne + ajoutes.map(({ fichier }) => `  - "${fichier}"\n`).join(''),
   );
-  if (avecPlan === texte || enGrand === avecPlan) {
+  // Le chapitre à extraits de musique de l'exemple (lot MU1) sort de la copie : le plan neuf ne le
+  // nomme pas, et le cours reste à cinquante chapitres.
+  const sansCloche = enGrand.replace(/^ {2}- "cartes\/04-glocke\.yaml"\n/m, '');
+  if (avecPlan === texte || enGrand === avecPlan || sansCloche === enGrand) {
     throw new Error('le plan ou les modules du cours d’exemple n’ont pas été trouvés');
   }
-  writeFileSync(manifeste, enGrand);
+  const cloche = path.join(dossier, 'kueche', 'cartes', '04-glocke.yaml');
+  const retires = [...readFileSync(cloche, 'utf8').matchAll(/\bid: "([^"]+)"/g)].map(
+    ([, id]) => id,
+  );
+  rmSync(cloche);
+  const verrou = path.join(dossier, 'ids.lock');
+  writeFileSync(
+    verrou,
+    readFileSync(verrou, 'utf8')
+      .split('\n')
+      .map((ligne) => (retires.includes(ligne) ? `${ligne} retiré` : ligne))
+      .join('\n'),
+  );
+  writeFileSync(manifeste, sansCloche);
   return dossier;
 }
 

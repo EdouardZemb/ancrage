@@ -43,23 +43,27 @@ export function rangerDesReponsesPassees(
      VALUES (?, ?, ?, ?, ?, 'reponse', ?, ?, 'e2e', 1, ?)`,
   );
   const depart = Date.now() - depuis * JOUR_MS;
-  [...passees]
-    .sort((a, b) => a.jour - b.jour)
-    .forEach(({ unite, jour, niveau }, rang) => {
-      const instant = depart + jour * JOUR_MS + rang * 1000;
-      const date = new Date(instant).toISOString();
-      const resultat = { juste: true, ...(niveau === undefined ? {} : { niveau }) };
-      ranger.run(
-        creerIdEvenement(instant, new Uint8Array(randomBytes(10))),
-        personne,
-        cours,
-        rang + 1,
-        unite,
-        JSON.stringify(resultat),
-        date.replace('Z', '+00:00'),
-        date,
-      );
-    });
+  // En une seule transaction : la page synchronise à ce moment-là, et une lecture entre deux réponses
+  // lui donnerait une notion à moitié sue, dont la séance garderait le cran jusqu'au soir.
+  ouverte.transaction(() => {
+    [...passees]
+      .sort((a, b) => a.jour - b.jour)
+      .forEach(({ unite, jour, niveau }, rang) => {
+        const instant = depart + jour * JOUR_MS + rang * 1000;
+        const date = new Date(instant).toISOString();
+        const resultat = { juste: true, ...(niveau === undefined ? {} : { niveau }) };
+        ranger.run(
+          creerIdEvenement(instant, new Uint8Array(randomBytes(10))),
+          personne,
+          cours,
+          rang + 1,
+          unite,
+          JSON.stringify(resultat),
+          date.replace('Z', '+00:00'),
+          date,
+        );
+      });
+  })();
   ouverte.close();
 }
 

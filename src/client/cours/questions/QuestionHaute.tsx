@@ -15,7 +15,10 @@ import { QuestionOuMecanisme } from './Mecanisme.js';
 import { PointsACocher } from './Points.js';
 import { type EtatDeCarte, QuestionCarte } from './QuestionCarte.js';
 
-/** L'unité telle que cette question la pose : son texte, sa réponse et son aide, à elle seule. */
+/**
+ * L'unité telle que cette question la pose : son texte, sa réponse et son aide, à elle seule. Elle garde
+ * les extraits de musique de sa carte : la question porte sur les mêmes notes (lot MU1).
+ */
 export function uniteDeLaQuestion(unite: UniteDeCarte, question: QuestionDeCarte): UniteDeCarte {
   const { aide: _aide, confonduAvec: _confondu, definition: _definition, ...reste } = unite;
   return {

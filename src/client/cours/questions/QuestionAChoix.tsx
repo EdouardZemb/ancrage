@@ -27,6 +27,7 @@ import {
   useQuestionPosee,
 } from '../composants-cours.js';
 import { useCours } from '../contexte-cours.js';
+import { EcouteDeLExtrait, PorteeDeLaReponse } from '../musique/Portee.js';
 import { AideDeLElement, MarqueDeRebelle } from './AideEtMarque.js';
 import { Explication } from './Explication.js';
 import { montrerLAide } from './montrer-l-aide.js';
@@ -127,7 +128,18 @@ export function QuestionAChoix(props: {
         {rebelle === true && <MarqueDeRebelle bloc />}
         <div class="card" style={{ minHeight: '160px' }}>
           {question.enonce.type === 'carte' ? (
-            <Enonce unite={question.enonce.unite} avecChapitre={false} />
+            <>
+              <Enonce
+                unite={question.enonce.unite}
+                avecChapitre={false}
+                devoilee={question.choisie !== null}
+              />
+              {question.choisie !== null && <PorteeDeLaReponse unite={question.enonce.unite} />}
+              <EcouteDeLExtrait
+                unite={question.enonce.unite}
+                devoilee={question.choisie !== null}
+              />
+            </>
           ) : (
             <span class={classeDeLaQuestion(question.enonce.texte)}>{question.enonce.texte}</span>
           )}

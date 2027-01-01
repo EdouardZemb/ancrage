@@ -989,7 +989,8 @@ Les notes s'écrivent dans un sous-ensemble de la notation ABC, dont l'unité es
 - La durée suit la note, l'accord ou le silence : `2` une blanche, `3` une blanche pointée, `4` une ronde, `/2` ou
   `/` une croche, `/4` une double croche, `3/2` une noire pointée, `3/4` une croche pointée. Rien d'autre.
 - Deux notes collées sont liées par leur barre ; une espace les sépare.
-- `|` ferme une mesure. `&` ouvre une seconde voix sur la même portée, deux au plus.
+- `|` ferme une mesure. `&` ouvre une seconde voix sur la même portée, deux au plus. La première est celle du
+  haut, hampes en haut ; la seconde, celle du bas.
 
 Ce que le contrôle refuse, en disant la clé, la place et la raison :
 
@@ -1014,10 +1015,23 @@ Ce que la clé change :
   une ligne, et dans l'instantané, sous `musiques`, seulement si le cours en a.
 - L'écoute mains libres passe ces cartes : aucun son de voix n'est fabriqué pour elles.
 
+Ce que l'écran en fait (ADR-0025) :
+
+- La portée se dessine avec le recto si l'extrait de question est à `vue` ou à `les-deux`. À `oreille`, elle ne
+  se montre qu'avec la réponse, et l'extrait se joue à l'arrivée de la carte. L'extrait de réponse se dessine
+  avec le verso.
+- « Noten anhören » joue l'extrait de question, ou à défaut celui de la réponse : dès le recto à `oreille` et à
+  `les-deux`, une fois la réponse montrée sinon. Le son est calculé sur le téléphone, à 72 noires par minute.
+- La carte se retourne ; elle se tape si la saisie des termes est cochée ; au quiz et à l'examen blanc, elle se
+  pose par choix de textes, sa portée avec la question. L'examen blanc ne montre aucun extrait de réponse.
+- Une question de niveau de la carte (`questions`) garde ses extraits : elle porte sur les mêmes notes.
+- Un lecteur d'écran lit « Notenbeispiel », sans les notes : les dire donnerait la réponse.
+
 **Un cours monté ne reçoit `musique` en production qu'à partir de la version qui suit la première étiquette posée
 après le lot MU1** : les schémas sont stricts, et l'image précédente, où ramènerait un retour arrière, la refuserait
-(invariant 8). Tant que le lot n'a pas livré l'écran qui dessine et joue l'extrait, la carte se pose en texte seul :
-aucun cours ne l'emploie avant.
+(invariant 8). Le staging l'accepte dès la fusion du lot. Un appareil resté à la version d'avant, le temps de
+prendre la nouvelle, pose la carte en texte seul, sans portée ni son. Le cours d'exemple, qui est dans l'image,
+l'écrit : `exemple-contenu/kueche/cartes/04-glocke.yaml`.
 
 ### Dérogation de diffusion
 

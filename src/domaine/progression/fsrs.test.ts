@@ -10,6 +10,7 @@ import {
   pretestDeTest,
   reponseDeTest,
   reponseHauteDeTest,
+  serieDeTest,
 } from '../evenements.fixture.js';
 import { hasardDeterministe } from '../hasard.js';
 import type { Evenement } from '../journal/evenement.js';
@@ -622,6 +623,7 @@ it('revues_du_journal_saute_une_reponse_de_pretest', () => {
       jours: [J0, ajouterJours(J0, 2)],
       justes: [true, false],
       niveaux: [undefined, undefined],
+      series: [false, false],
     },
   ]);
 });
@@ -841,4 +843,23 @@ it('memoires_fsrs_les_crans_d_une_notion_ne_changent_pas_ce_que_la_memoire_recoi
   expect(boiteDeStabilite(memoiresFsrs(suite, { retention: 0.9 }).get('u1')?.stabilite ?? 0)).toBe(
     etatDe(etats, 'u1').boite,
   );
+});
+
+it('fsrs_une_serie_manquee_est_due_le_lendemain_et_sa_memoire_recule_comme_une_faute', () => {
+  const a = '2026-04-10T12:00:00.000+01:00';
+  const reglages = { retention: 0.9 };
+  const serie = etatDe(etatsFsrs([serieDeTest(1, 'u1', false, 12, a)], reglages), 'u1');
+  const faute = etatDe(etatsFsrs([reponseDeTest(1, 'u1', false, a)], reglages), 'u1');
+  expect(faute.echeance).toBe('2026-04-10');
+  expect(serie).toStrictEqual({ ...faute, echeance: '2026-04-11' });
+  expect(memoiresFsrs([serieDeTest(1, 'u1', false, 12, a)], reglages)).toEqual(
+    memoiresFsrs([reponseDeTest(1, 'u1', false, a)], reglages),
+  );
+  expect(etatsFsrs([serieDeTest(1, 'u1', true, 40, a)], reglages)).toEqual(
+    etatsFsrs([reponseDeTest(1, 'u1', true, a)], reglages),
+  );
+  expect(
+    revuesDuJournal([serieDeTest(1, 'u1', false, 12, a), reponseDeTest(2, 'u1', true, a)])[0]
+      .series,
+  ).toEqual([true, false]);
 });

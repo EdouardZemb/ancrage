@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import type { ReglagesLeitner } from '../contenu/modele.js';
-import { reponseDeTest, reponseHauteDeTest } from '../evenements.fixture.js';
+import { reponseDeTest, reponseHauteDeTest, serieDeTest } from '../evenements.fixture.js';
 import { type Evenement, type ResultatExamen, rangerLeJournal } from '../journal/evenement.js';
 import { ajouterJours } from '../journal/temps.js';
 import {
@@ -628,4 +628,20 @@ it('leitner_un_jour_local_qui_recule_n_est_pas_un_autre_jour', () => {
   expect(etat(...trois, recul)).toBe('retenir');
   expect(etat(...trois, recul, ['2026-10-05T14:00:00.000+02:00', true])).toBe('retenir');
   expect(etat(...trois, recul, ['2026-10-06T14:00:00.000+02:00', true])).toBe('discerner');
+});
+
+it('leitner_une_serie_manquee_est_due_le_lendemain_une_faute_ordinaire_le_jour_meme', () => {
+  const a = '2026-10-01T12:00:00.000+02:00';
+  const etat = (journal: Evenement[]) => etatDe(etatsDesUnites(journal, LEITNER), U1);
+  expect(etat([serieDeTest(1, U1, false, 12, a)])).toMatchObject({
+    boite: 1,
+    echeance: '2026-10-02',
+    fausses: 1,
+  });
+  expect(etat([reponseDeTest(1, U1, false, a)])).toMatchObject({
+    boite: 1,
+    echeance: '2026-10-01',
+    fausses: 1,
+  });
+  expect(etat([serieDeTest(1, U1, true, 40, a)])).toEqual(etat([reponseDeTest(1, U1, true, a)]));
 });

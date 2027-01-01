@@ -2,6 +2,7 @@ import type { ReglagesLeitner } from '../contenu/modele.js';
 import { AUCUN_JOUR_LIBRE, type JoursLibres } from '../journal/absences.js';
 import {
   type Evenement,
+  estUneSerie,
   estUnJournalRange,
   fusionnerEvenements,
   horsDesRevisions,
@@ -85,6 +86,7 @@ export function etatsDesUnites(
     if (evenement.type !== 'reponse') continue;
     const { unite } = evenement;
     const { juste, niveau } = evenement.resultat;
+    const serie = estUneSerie(evenement);
     const jour = jourDe(evenement.repondu_a);
     const avant = etatDe(etats, unite);
     const dernier = derniers.get(unite) ?? jour;
@@ -96,7 +98,7 @@ export function etatsDesUnites(
     };
     etats.set(
       unite,
-      apresReponse(avant, { jour, juste, niveau, autreJour }, cransDe(unite), memoire),
+      apresReponse(avant, { jour, juste, niveau, autreJour, serie }, cransDe(unite), memoire),
     );
   }
   return etats;

@@ -39,7 +39,8 @@ export function echantillons(sons: readonly Son[]): Int16Array {
       const force = attaque * Math.exp((-1.6 * t) / Math.max(tenue, 0.6)) * extinction;
       let onde = 0;
       HARMONIQUES.forEach((poids, rang) => {
-        onde += poids * Math.sin(pulsation * (rang + 1) * i);
+        // Au-delà de la moitié de la cadence, un harmonique se replierait en un son faux.
+        if (pulsation * (rang + 1) < Math.PI) onde += poids * Math.sin(pulsation * (rang + 1) * i);
       });
       melange[depart + i] += force * onde;
     }

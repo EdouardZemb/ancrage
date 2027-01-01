@@ -102,7 +102,13 @@ function voixGravee(mesures: readonly Evenement[][], cle: 'treble' | 'bass', ham
     const notes = evenements.map((evenement) => noteGravee(evenement, cle, hampe));
     voix.addTickables(notes);
     for (const groupe of groupesLies(evenements)) {
-      barres.push(new Beam(groupe.map((rang) => notes[rang] as StemmableNote)));
+      // Sans sens imposé, la barre en choisit un pour tout le groupe : des hampes opposées ne se lient pas.
+      barres.push(
+        new Beam(
+          groupe.map((rang) => notes[rang] as StemmableNote),
+          hampe === undefined,
+        ),
+      );
     }
   });
   return { voix, barres };

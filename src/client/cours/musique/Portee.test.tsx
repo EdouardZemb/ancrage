@@ -12,11 +12,13 @@ import type { SeanceCartes } from '../../../domaine/seances/cartes.js';
 import { boutonsDeLaBarre } from '../barre-de-reponse.fixture.js';
 import {
   contexteDeTest,
+  ficheOuverteDeTest,
   rendreDansLeCours,
   rendreDansUnCoursVivant,
 } from '../contexte-cours.fixture.js';
 import type { ContexteCours } from '../contexte-cours.js';
 import { Cartes } from '../onglets/Cartes.js';
+import { Examen } from '../onglets/Examen.js';
 import { boutons, cliquer, texteDe } from '../onglets/onglets.fixture.js';
 import { Quiz } from '../onglets/Quiz.js';
 import { TEXTES_COURS } from '../textes-cours.js';
@@ -24,7 +26,6 @@ import { extraitAEntendre, Portee } from './Portee.js';
 
 const t = TEXTES_COURS.de;
 const HERZ = 'c1000001';
-const CINQ = [HERZ, 'c1000002', 'c1000003', 'c1000004', 'c1000005'];
 const DO = { portee: 'sol', notes: 'C' } as const;
 const ACCORD = { portee: 'fa', armure: '2b', notes: '[B,,D,F,]2' } as const;
 
@@ -209,6 +210,19 @@ it('sans_extrait_une_carte_directe_ne_se_tape_toujours_pas', () => {
 });
 
 it('au_quiz_la_portee_est_avec_la_question_et_le_bouton_sous_elle', async () => {
+  quizSur({ question: { ...DO, mode: 'les-deux' }, reponse: ACCORD });
+  expect(document.querySelector('.card .front')?.textContent).toBe('Herz');
+  expect(portees()).toHaveLength(1);
+  expect(portees()[0].closest('.card')).not.toBeNull();
+  expect(ecouter()).not.toBeNull();
+  const bonne = boutons().find((x) => texteDe(x) === 'Organ im Brustkorb') as HTMLElement;
+  fireEvent.click(bonne);
+  // Une fois répondu, la portée de la réponse paraît avec celle de la question.
+  expect(portees()).toHaveLength(2);
+});
+
+/** Le quiz d'un chapitre réduit à la carte à extrait. */
+function quizSur(musique: unknown) {
   const servi = coursServiDeTest();
   const cours = coursAvecChampsDeCarte(
     {
@@ -220,7 +234,7 @@ it('au_quiz_la_portee_est_avec_la_question_et_le_bouton_sous_elle', async () => 
       ),
     },
     HERZ,
-    { musique: { question: { ...DO, mode: 'les-deux' }, reponse: ACCORD } },
+    { musique },
   );
   const contexte = contexteDeTest({ cours });
   contexte.preferences = {
@@ -228,13 +242,58 @@ it('au_quiz_la_portee_est_avec_la_question_et_le_bouton_sous_elle', async () => 
     quiz: { chapitre: contexte.cours.unites[0].module, sens: 'direct' },
   };
   rendreDansLeCours(<Quiz />, contexte);
-  expect(document.querySelector('.card .front')?.textContent).toBe('Herz');
-  expect(portees()).toHaveLength(1);
-  expect(portees()[0].closest('.card')).not.toBeNull();
+}
+
+it('au_quiz_une_carte_a_l_oreille_se_joue_et_cache_sa_portee_jusqu_au_choix', async () => {
+  quizSur({ question: { ...DO, mode: 'oreille' } });
+  await waitFor(() => expect(play).toHaveBeenCalledTimes(1));
+  expect(portees()).toHaveLength(0);
   expect(ecouter()).not.toBeNull();
-  const bonne = boutons().find((x) => texteDe(x) === 'Organ im Brustkorb') as HTMLElement;
-  fireEvent.click(bonne);
-  // Une fois répondu, la portée de la réponse paraît avec celle de la question.
-  expect(portees()).toHaveLength(2);
-  expect(CINQ).toContain(HERZ);
+  fireEvent.click(boutons().find((x) => texteDe(x) === 'Organ im Brustkorb') as HTMLElement);
+  expect(portees()).toHaveLength(1);
+});
+
+it('en_saisie_une_carte_a_l_oreille_cache_sa_portee_jusqu_au_verdict', async () => {
+  poser(contexteAvec({ question: { ...DO, mode: 'oreille' } }), true);
+  const champ = screen.getByRole('textbox', { name: t.cartes_saisie_etiquette });
+  await waitFor(() => expect(play).toHaveBeenCalledTimes(1));
+  expect(portees()).toHaveLength(0);
+  fireEvent.submit(champ.closest('form') as HTMLFormElement);
+  expect(portees()).toHaveLength(1);
+});
+
+const enonce = () => document.querySelector('.card .front')?.textContent;
+
+/** Ouvre un examen blanc sur le cours dont « Herz » porte `musique`. */
+function examenSur(musique: unknown) {
+  rendreDansUnCoursVivant(
+    <Examen />,
+    contexteAvec(musique, { evenements: [ficheOuverteDeTest()] }),
+  );
+  cliquer(t.examen_starten);
+}
+
+it('a_l_examen_blanc_la_question_garde_sa_portee_et_son_bouton', async () => {
+  examenSur({ question: { ...DO, mode: 'les-deux' }, reponse: ACCORD });
+  for (let rang = 0; rang < 60 && enonce() !== 'Herz'; rang++) {
+    // Une autre question n'a ni portée ni bouton.
+    expect(portees()).toHaveLength(0);
+    expect(ecouter()).toBeNull();
+    cliquer(t.examen_ueberspringen);
+  }
+  expect(enonce()).toBe('Herz');
+  // La portée de la question, jamais celle de la réponse : l'examen ne montre rien avant d'être rendu.
+  expect(portees()).toHaveLength(1);
+  await dessinees();
+  expect(portees()[0].querySelectorAll('.vf-notehead')).toHaveLength(1);
+  fireEvent.click(ecouter() as HTMLElement);
+  await waitFor(() => expect(play).toHaveBeenCalledTimes(1));
+});
+
+it('a_l_examen_blanc_une_carte_a_l_oreille_se_joue_sans_montrer_sa_portee', async () => {
+  examenSur({ question: { ...DO, mode: 'oreille' } });
+  while (enonce() !== 'Herz') cliquer(t.examen_ueberspringen);
+  await waitFor(() => expect(play).toHaveBeenCalledTimes(1));
+  expect(portees()).toHaveLength(0);
+  expect(ecouter()).not.toBeNull();
 });

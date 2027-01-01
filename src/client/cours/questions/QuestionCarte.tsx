@@ -81,7 +81,7 @@ interface PropsDeQuestionCarte {
 }
 
 /**
- * `saisie` ne joue que pour une unité inverse. `onEtat` (retourner, juger une saisie) et
+ * `saisie` ne joue que pour une unité inverse, ou pour une carte à extrait de musique (MU1-D14). `onEtat` (retourner, juger une saisie) et
  * `onReponse` ne sont jamais appelés dans le même geste (M2-P7) : `onReponse` clôt la carte, et
  * c'est l'appelant qui remet l'état à neuf.
  */

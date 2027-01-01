@@ -2,7 +2,12 @@
 import { createHash } from 'node:crypto';
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/preact';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { CHAPITRE_1, CHAPITRE_2, coursServiDeTest } from '../../../domaine/cours/cours.fixture.js';
+import {
+  CHAPITRE_1,
+  CHAPITRE_2,
+  coursAvecChampsDeCarte,
+  coursServiDeTest,
+} from '../../../domaine/cours/cours.fixture.js';
 import { type CoursServi, memoireDuCours } from '../../../domaine/cours/servi.js';
 import type { Evenement } from '../../../domaine/journal/evenement.js';
 import { type SensChoisi, unitesDuChoix } from '../../../domaine/seances/cartes.js';
@@ -2125,6 +2130,20 @@ describe('la_pose_des_cartes_de_la_seance', () => {
     rendreDansLeCours(<Heute />, contexteDirect);
     expect(lien(t.heute_retourner)).toBeNull();
     expect(lien(t.heute_saisir)).toBeNull();
+    cleanup();
+
+    // Une carte à extrait de musique se tape aussi dans le sens direct (MU1-D14) : elle a le lien.
+    const extrait = new Map<string, unknown>();
+    const contexteExtrait = contexteDe({
+      memoire: extrait,
+      cours: coursAvecChampsDeCarte(coursServiDeTest(), HERZ, {
+        musique: { question: { portee: 'sol', notes: 'C' } },
+      }),
+    });
+    amorcer(contexteExtrait, extrait, [HERZ]);
+    rendreDansLeCours(<Heute />, contexteExtrait);
+    expect(screen.getByLabelText(t.cartes_saisie_etiquette)).toBeTruthy();
+    expect(lien(t.heute_retourner)).toBeTruthy();
     cleanup();
 
     // Sans la préférence « Begriffe eintippen » : la carte est retournée, aucun lien.

@@ -39,7 +39,7 @@ const de = {
   // Un extrait de musique sur une carte (MU1). Le libellé de la portée ne dit aucune note.
   musique_portee: 'Notenbeispiel',
   musique_echec: 'Die Noten lassen sich nicht anzeigen.',
-  musique_ecouter: 'Anhören',
+  musique_ecouter: 'Noten anhören',
 
   // La séance à écouter (E1).
   ecoute_ouvrir: 'Anhören',
@@ -833,7 +833,7 @@ const fr: Record<CleTexteCours, string> = {
 
   musique_portee: 'Extrait de musique',
   musique_echec: 'Les notes ne s’affichent pas.',
-  musique_ecouter: 'Écouter',
+  musique_ecouter: 'Écouter les notes',
 
   ecoute_ouvrir: 'Écouter',
   ecoute_titre: 'Écouter des cartes',

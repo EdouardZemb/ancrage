@@ -1325,7 +1325,7 @@ progress.avance {
   min-height: 96px;
 }
 
-.bloc-question > .ecoute-extrait {
+.ecoute-extrait {
   display: block;
   margin: 10px auto 0;
 }

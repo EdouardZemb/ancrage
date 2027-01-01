@@ -21,6 +21,7 @@ export function Portee({ extrait }: { extrait: Extrait }) {
     let parti = false;
     const lu = lireExtrait(extrait);
     if (!lu.ok) {
+      dessin.current?.replaceChildren();
       setEtat('echec');
       return;
     }
@@ -32,7 +33,9 @@ export function Portee({ extrait }: { extrait: Extrait }) {
         setEtat('dessinee');
       })
       .catch(() => {
-        if (!parti) setEtat('echec');
+        if (parti) return;
+        dessin.current?.replaceChildren();
+        setEtat('echec');
       });
     return () => {
       parti = true;

@@ -1253,14 +1253,14 @@ export function Heute() {
   // Le verdict « rebelle » de la tête : lu au geste qui juge une fois jugée, d'après le journal avant.
   const rebelleDeTete = repondue === null ? rebelles.has(tete.id) : etat.rebelle === true;
 
-  // Le lien de pose, sous une carte inverse : de la saisie aux cartes retournées tant qu'aucun
+  // Le lien de pose, sous une carte qui se tape (une inverse, ou une carte à extrait, MU1-D14) : de la saisie aux cartes retournées tant qu'aucun
   // verdict n'est affiché, et en retour tant que la carte n'est pas retournée. Chaque lien a sa
   // `key` : Preact ne réutilise pas le bouton d'un geste à l'autre, qui garderait le focus, et
   // Espace n'irait plus à la carte.
   const lienDePose =
     tete.genre === 'carte' &&
     question.genre === 'carte' &&
-    tete.unite.sens === 'inverse' &&
+    (tete.unite.sens === 'inverse' || tete.unite.musique !== undefined) &&
     preferences.cartes.saisie ? (
       !retournees && question.etat.verdict === null ? (
         <button key="retourner" type="button" class="linkbtn" onClick={() => setRetournees(true)}>

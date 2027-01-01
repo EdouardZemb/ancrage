@@ -13,7 +13,7 @@
 - Un son fabriqué d'avance, comme la voix d'une carte (ADR-0017), demande un fichier par extrait, une
   chaîne pour le produire, et une place dans le dépôt de données.
 - L'application marche sans réseau (ADR-0008), sous une politique de contenu qui refuse le code venu
-  d'ailleurs et les styles écrits dans la page.
+  d'ailleurs.
 
 ## Options
 

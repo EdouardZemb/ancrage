@@ -442,6 +442,13 @@ it('la_question_d_un_niveau_ne_porte_pas_les_points_de_la_definition', () => {
   expect(uniteDeLaQuestion(unite, CAS)).not.toHaveProperty('definition');
 });
 
+it('la_question_d_un_niveau_garde_les_extraits_de_musique_de_sa_carte', () => {
+  const [herz] = contexteDeTest({ cours: coursAQuestions() }).cours.unites;
+  const musique = { question: { portee: 'sol', notes: 'C' } } as const;
+  // Elle porte sur les mêmes notes (lot MU1).
+  expect(uniteDeLaQuestion({ ...herz, musique }, CAS).musique).toBe(musique);
+});
+
 it('le_signalement_vise_la_question_posee', () => {
   const { contexte } = poser(auCas());
   cliquer(t.cartes_retourner);

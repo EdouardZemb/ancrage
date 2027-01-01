@@ -3,11 +3,16 @@
  * La gravure, avec la vraie bibliothèque : happy-dom ne mesure pas un dessin, on regarde donc ce qui est
  * dessiné (les marques que VexFlow pose), pas où. Le rendu se vérifie dans le parcours de bout en bout.
  */
-import { afterEach, expect, it } from 'vitest';
+
+import { Accidental, Dot, Stave, StaveNote } from 'vexflow/bravura';
+import { afterEach, expect, it, vi } from 'vitest';
 import { type Extrait, lireExtrait } from '../../../domaine/musique/extrait.js';
 import { graver, groupesLies, tonDeLArmure } from './gravure.js';
 
-afterEach(() => document.body.replaceChildren());
+afterEach(() => {
+  document.body.replaceChildren();
+  vi.restoreAllMocks();
+});
 
 function gravee(extrait: Extrait, largeur?: number): HTMLElement {
   const lu = lireExtrait(extrait);
@@ -61,11 +66,94 @@ it('les_notes_collees_sont_liees_et_une_note_seule_ne_l_est_pas', () => {
   expect(nombre(gravee({ portee: 'sol', notes: 'C/4D/4E/4F/4' }), 'vf-beam')).toBe(1);
 });
 
+/** Ce que la gravure demande à VexFlow pour chaque note : ses hauteurs, ses altérations par rang, ses points. */
+function demandes(extrait: Extrait) {
+  const alterations: [number, string][] = [];
+  vi.spyOn(StaveNote.prototype, 'addModifier').mockImplementation(function (
+    this: StaveNote,
+    modificateur,
+    rang,
+  ) {
+    if (modificateur instanceof Accidental) {
+      alterations.push([rang ?? 0, (modificateur as unknown as { type: string }).type]);
+    }
+    return this;
+  });
+  const points = vi.spyOn(Dot, 'buildAndAttach');
+  const hampes: number[] = [];
+  const dessiner = StaveNote.prototype.draw;
+  const notes: string[][] = [];
+  vi.spyOn(StaveNote.prototype, 'draw').mockImplementation(function (this: StaveNote) {
+    notes.push(this.getKeys());
+    if (!this.isRest()) hampes.push(this.getStemDirection());
+    dessiner.call(this);
+  });
+  const cles = vi.spyOn(Stave.prototype, 'addClef');
+  const armures = vi.spyOn(Stave.prototype, 'addKeySignature');
+  gravee(extrait);
+  return {
+    alterations,
+    points: points.mock.calls.length,
+    hampes,
+    notes,
+    cles: cles.mock.calls.map((appel) => appel.slice(0, 3)),
+    armures: armures.mock.calls.map(([ton]) => ton),
+  };
+}
+
 it('un_silence_un_accord_une_alteration_et_un_point_se_dessinent', () => {
   const cible = gravee({ portee: 'sol', mesure: '4/4', notes: '[^Ce_B]3/2 z/ =F2' });
   expect(nombre(cible, 'vf-stavenote')).toBe(3);
   // Les trois notes de l'accord, le silence et la blanche.
   expect(nombre(cible, 'vf-notehead')).toBe(5);
+});
+
+it('chaque_alteration_va_a_sa_note_de_l_accord_une_fois_range_du_grave_a_l_aigu', () => {
+  // Écrit dans le désordre : mi aigu, do dièse, si bémol ; rangé, le do est au rang 0, le si au rang 1.
+  const vu = demandes({ portee: 'sol', mesure: '4/4', notes: '[e^C_B]3/2 z/ =F2' });
+  expect(vu.notes).toEqual([['c/4', 'b/4', 'e/5'], ['b/4'], ['f/4']]);
+  expect(vu.alterations).toEqual([
+    [0, '#'],
+    [1, 'b'],
+    [0, 'n'],
+  ]);
+  // Un point pour la noire pointée, aucun pour la croche ni la blanche.
+  expect(vu.points).toBe(1);
+});
+
+it('sans_alteration_ni_point_rien_n_est_ajoute_a_la_note', () => {
+  const vu = demandes({ portee: 'sol', notes: 'C D2' });
+  expect(vu.alterations).toEqual([]);
+  expect(vu.points).toBe(0);
+});
+
+it('la_cle_et_l_armure_demandees_sont_celles_de_l_extrait', () => {
+  expect(demandes({ portee: 'fa', armure: '3b', notes: 'C,' })).toMatchObject({
+    cles: [['bass']],
+    armures: ['Eb'],
+  });
+  vi.restoreAllMocks();
+  expect(demandes({ portee: 'sol-8', armure: '7#', notes: 'C' })).toMatchObject({
+    cles: [['treble', 'default', '8vb']],
+    armures: ['C#'],
+  });
+  vi.restoreAllMocks();
+  expect(demandes({ portee: 'piano', haut: 'c', bas: 'C,' }).cles).toEqual([['treble'], ['bass']]);
+});
+
+it('les_notes_d_une_barre_ont_toutes_leur_hampe_du_meme_cote', () => {
+  // Seules, la première aurait sa hampe en haut et la seconde en bas.
+  for (const notes of ['A/c/ z', 'G/B/ z', 'E/4F/4G/4d/4']) {
+    const { hampes } = demandes({ portee: 'sol', notes });
+    expect(new Set(hampes).size, notes).toBe(1);
+    vi.restoreAllMocks();
+  }
+});
+
+it('a_deux_voix_la_premiere_a_ses_hampes_en_haut_et_la_seconde_en_bas', () => {
+  expect(demandes({ portee: 'sol', notes: 'e/f/ g & C/D/ E' }).hampes).toEqual([
+    1, 1, 1, -1, -1, -1,
+  ]);
 });
 
 it('deux_mesures_sont_separees_par_une_barre', () => {

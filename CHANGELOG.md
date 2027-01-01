@@ -10,6 +10,13 @@ Les entrées d'avant le lot S3 racontent des lots passés dans le dépôt d'orig
 données : leurs renvois `ancrage-donnees#NNN` désignent ses issues, qui y restent, et leurs chemins
 `instance/…` sont ceux d'alors.
 
+## Lot M29 — 2027-01-01
+
+Le lot M29 ne compte plus un examen rendu sans une seule réponse (ancrage#455). Ses décisions sont dans
+`docs/conception/lot-m29.md` :
+- ni note, ni faute, ni examen au journal, que la personne le rende ou que son temps finisse (M29-D1) ;
+- l'onglet le dit, et propose aussitôt d'en commencer un autre, le même palier compris (M29-D2).
+
 ## Lot M28 — 2027-01-01
 
 Le lot M28 laisse choisir jusqu'à deux heures par jour (ancrage#454). Ses décisions sont dans

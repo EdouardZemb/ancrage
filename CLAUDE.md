@@ -33,11 +33,12 @@ l'enseignante est donné, et le cours est ouvert à la classe sans relecture pr�
 dérogation écrite dans son manifeste (invariant 9). L'application sert sur Android et sur iPhone.
 
 **Les derniers lots faits** sont M27 (ancrage#449), « Fortschritt » estime la part sue à l'examen et la charge des
-semaines, et une fin de série invite à un examen blanc, et M28 (ancrage#454), jusqu'à deux heures par jour. Ils
-sont sur le staging ; la prod est à la `v0.38.0`, sans eux. Suivent M29 à M31 (ancrage#455, ancrage#456, ancrage#457).
+semaines, et une fin de série invite à un examen blanc, en prod depuis la `v0.39.0` ; M28 (ancrage#454), jusqu'à
+deux heures par jour, et M29 (ancrage#455), un examen laissé vide ne compte pas, sur le staging. Suivent M30 et
+M31 (ancrage#456, ancrage#457).
 Un lot au changement visible complète la dernière entrée de `src/client/nouveautes.ts`, ou en ajoute une si
 elle est déjà en prod, ce que la CI refuse d'oublier. Restent à voir au téléphone : la fin d'une
-séance dans l'application installée (`docs/conception/lot-u2.md`, « L'essai »), les lots M28, M27, U4, N5, N4,
+séance dans l'application installée (`docs/conception/lot-u2.md`, « L'essai »), les lots M29, M28, M27, U4, N5, N4,
 U3, M25 et P1 (ancrage#35, l'accueil à plusieurs cours), et LG1, LG2, M26, N6 et V2 quand un cours aura leurs clés.
 
 **En cours ou à suivre**, dans la milestone « Les fiches de la semaine » : le contenu du

@@ -613,6 +613,14 @@ function donneeDe(question: QuestionExamen, reponse: ReponseExamen): string | un
 }
 
 /**
+ * Vrai quand rien n'a été répondu (M29-D1) : ni option, ni saisie autre que vide ou faite d'espaces. Un
+ * tel examen ne se corrige pas.
+ */
+export function sansAucuneReponse(reponses: readonly ReponseExamen[]): boolean {
+  return !reponses.some((reponse) => typeof reponse === 'number' || (reponse ?? '').trim() !== '');
+}
+
+/**
  * `finishExam` (H:1973-1991) : corrige l'examen. `reponses[i]` est la réponse à la question `i` ;
  * une réponse absente est une question sans réponse, fausse. Une unité n'a qu'une réponse à
  * journaliser, la première, même si l'examen la posait deux fois.

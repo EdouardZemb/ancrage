@@ -28,15 +28,36 @@ function sansQuestions(module: Module): Module {
   return { ...module, cartes: module.cartes.map(({ questions: _questions, ...carte }) => carte) };
 }
 
+/** Le module a des cartes à extrait de musique (lot MU1). */
+const aDesExtraits = (module: Module) =>
+  module.type === 'cartes' && module.cartes.some((carte) => carte.musique !== undefined);
+
 /**
- * Le cours d'exemple, sans réglage de mémoire (Leitner), ou avec `memoire`. Ses questions de niveau
+ * Le cours d'exemple, sans réglage de mémoire (Leitner), ou avec `memoire`, et sans son module de
+ * cartes à extrait : les tests de ces outils comptent ses unités à la main. Ses questions de niveau
  * (ADR-0020) n'y sont que si `aQuestions` : la plupart des cours n'en ont pas.
  */
 export function coursDExemple(memoire?: ReglagesMemoire, aQuestions = false): CoursPrepare {
   const [cours] = chargerContenus(DOSSIER_EXEMPLE).cours;
   if (cours === undefined) throw new Error("le cours d'exemple est introuvable");
-  const { memoire: _ignore, modules, ...reste } = cours;
-  const sansMemoire = { ...reste, modules: aQuestions ? modules : modules.map(sansQuestions) };
+  const { memoire: _ignore, modules: tous, planning, ...reste } = cours;
+  const extraits = new Set(tous.filter(aDesExtraits).map((module) => module.id));
+  const modules = tous.filter((module) => !extraits.has(module.id));
+  const sansMemoire = {
+    ...reste,
+    modules: aQuestions ? modules : modules.map(sansQuestions),
+    ...(planning === undefined
+      ? {}
+      : {
+          planning: {
+            ...planning,
+            etapes: planning.etapes.map((etape) => ({
+              ...etape,
+              modules: etape.modules.filter((id) => !extraits.has(id)),
+            })),
+          },
+        }),
+  };
   return preparerCours(
     versCoursServi(memoire === undefined ? sansMemoire : { ...sansMemoire, memoire }),
   );

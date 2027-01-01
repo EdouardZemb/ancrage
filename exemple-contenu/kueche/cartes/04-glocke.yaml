@@ -1,0 +1,54 @@
+type: "cartes"
+id: "0mw435vf"
+numero: 4
+titre: "Küchenglocke"
+manuel: "dfyhpe2p"
+chapitre: 3
+unit: 4
+statut: "source"
+cartes:
+  - id: "a6g1mx5r"
+    type: "g"
+    recto: "Was sagt dieses Glockenzeichen?"
+    verso: "Das Essen ist fertig"
+    musique:
+      question:
+        portee: "sol"
+        notes: "c2 c2"
+  - id: "j4ayvfqw"
+    type: "g"
+    recto: "Was sagt dieses Glockenzeichen?"
+    verso: "Die Küche schliesst"
+    musique:
+      question:
+        portee: "sol"
+        notes: "G E G E"
+        mode: "les-deux"
+  - id: "h899zyv0"
+    type: "g"
+    recto: "Was sagt dieses Glockenzeichen?"
+    verso: "Die Suppe ist heiss"
+    musique:
+      question:
+        portee: "sol"
+        notes: "c e g c'2"
+        mode: "oreille"
+  - id: "5t9tk951"
+    type: "g"
+    recto: "Was sagt dieses Glockenzeichen?"
+    verso: "Der Teig ist aufgegangen"
+    musique:
+      question:
+        portee: "fa"
+        armure: "1b"
+        mesure: "3/4"
+        notes: "F, A, C | F3"
+  - id: "98f55vq0"
+    type: "g"
+    recto: "Tusch zum Dessert"
+    verso: "ein kurzer, festlicher Akkord der ganzen Küche"
+    musique:
+      reponse:
+        portee: "piano"
+        haut: "[egc']4"
+        bas: "[C,G,]4"

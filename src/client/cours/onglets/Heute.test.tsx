@@ -2116,6 +2116,48 @@ describe('la_pose_des_cartes_de_la_seance', () => {
 
   const lien = (libelle: string) => screen.queryByRole('button', { name: libelle });
 
+  it('une_inverse_a_portees_se_pose_par_choix_parmi_ses_portees', async () => {
+    const DO = { portee: 'sol', notes: 'C' };
+    const memoire = new Map<string, unknown>();
+    const contexte = contexteDe({
+      memoire,
+      cours: coursAvecChampsDeCarte(coursServiDeTest(), HERZ, {
+        musique: { reponse: DO, distracteurs: [{ portee: 'sol', notes: 'D' }] },
+      }),
+    });
+    amorcer(contexte, memoire, [INVERSE, LEBER]);
+    rendreDansLeCours(<Heute />, contexte);
+
+    // Le verso se demande ; ni champ à taper, ni carte à retourner, ni lien de pose (MU1-D15).
+    expect(document.querySelector('.card .front')?.textContent).toBe('Organ im Brustkorb');
+    expect(screen.queryByLabelText(t.cartes_saisie_etiquette)).toBeNull();
+    expect(lien(t.heute_retourner)).toBeNull();
+    expect(screen.queryByRole('button', { name: t.cartes_retourner })).toBeNull();
+    const options = [...document.querySelectorAll<HTMLButtonElement>('.options.en-portees button')];
+    expect(options.map((x) => x.getAttribute('aria-label'))).toEqual([
+      'Notenbeispiel 1',
+      'Notenbeispiel 2',
+    ]);
+    // Aucune notation n'est écrite : chaque option est une portée.
+    expect(options.every((x) => x.querySelector('.portee') !== null)).toBe(true);
+    expect(document.querySelector('.options')?.textContent).not.toContain('sol');
+    await waitFor(() =>
+      expect(document.querySelectorAll('.options .portee[data-etat="dessinee"]')).toHaveLength(2),
+    );
+    // Les options tirées sont gardées avec la question : un rechargement ne les rebat pas.
+    const tete = etatGarde(memoire).question;
+    if (tete?.genre !== 'carte' || tete.choix === undefined) throw new Error('choix attendu');
+    expect(tete.choix.options.toSorted()).toEqual(['sol : C', 'sol : D']);
+    const bonne = tete.choix.options.indexOf('sol : C');
+    fireEvent.click(options[bonne]);
+    expect(contexte.enregistrer).toHaveBeenCalledWith(INVERSE, true, 'choix');
+    expect(options[bonne].className).toBe('right');
+    // Le verdict dit est sans note non plus.
+    expect(document.querySelector('.hors-ecran')?.textContent).not.toContain('sol');
+    cliquer(t.suivante);
+    expect(document.querySelector('.card .front')?.textContent).toBe('Leber');
+  });
+
   it('le_lien_parait_sous_une_carte_a_saisir_et_pas_ailleurs', () => {
     poserUneInverse();
     expect(screen.getByLabelText(t.cartes_saisie_etiquette)).toBeTruthy();

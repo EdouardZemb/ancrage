@@ -2,6 +2,7 @@
  * Les libellés et les énoncés de « Prüfung » : des fonctions pures, de la question ou du groupe au
  * texte que l'écran montre (elles quittent `Examen.tsx`, 2b-D6).
  */
+import type { UniteDeCarte } from '../../../domaine/cartes/unites.js';
 import { nomDuChapitre, numeroDeLUnite } from '../../../domaine/cours/manuels.js';
 import type { CoursPrepare } from '../../../domaine/cours/prepare.js';
 import type { QuestionExamen } from '../../../domaine/seances/examen.js';
@@ -87,6 +88,11 @@ export function etiquetteDe(question: QuestionExamen, cours: CoursPrepare, t: Te
     case 'feuille':
       return question.feuille.titre;
   }
+}
+
+/** L'unité d'une question de carte : une inverse à portées dessine ses options (MU1-D15). */
+export function uniteDe(question: QuestionExamen): UniteDeCarte | undefined {
+  return question.genre === 'carte' ? question.unite : undefined;
 }
 
 /** Ce qui est demandé (`q` du prototype). */

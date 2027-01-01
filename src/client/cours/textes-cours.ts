@@ -40,6 +40,7 @@ const de = {
   musique_portee: 'Notenbeispiel',
   musique_echec: 'Die Noten lassen sich nicht anzeigen.',
   musique_ecouter: 'Noten anhören',
+  musique_option: 'Notenbeispiel {n}',
 
   // La séance à écouter (E1).
   ecoute_ouvrir: 'Anhören',
@@ -834,6 +835,7 @@ const fr: Record<CleTexteCours, string> = {
   musique_portee: 'Extrait de musique',
   musique_echec: 'Les notes ne s’affichent pas.',
   musique_ecouter: 'Écouter les notes',
+  musique_option: 'Extrait {n}',
 
   ecoute_ouvrir: 'Écouter',
   ecoute_titre: 'Écouter des cartes',

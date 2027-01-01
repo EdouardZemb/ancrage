@@ -17,12 +17,17 @@ import {
 } from '../composants-cours.js';
 import { useCours } from '../contexte-cours.js';
 import { DessinSchema } from '../DessinSchema.js';
-import { EcouteDeLExtrait, PorteeDeLaQuestion } from '../musique/Portee.js';
+import {
+  EcouteDeLExtrait,
+  PorteeDeLaQuestion,
+  PorteeOuTexte,
+  useNomDeLOption,
+} from '../musique/Portee.js';
 import { SANS_CORRECTION } from '../sans-correction.js';
 import { formater } from '../textes-cours.js';
 import { Contexte } from './ExamenContexte.js';
 import { HautDExamen } from './ExamenHaut.js';
-import { enonceDe, etiquetteDe, libelleDe } from './examen-libelles.js';
+import { enonceDe, etiquetteDe, libelleDe, uniteDe } from './examen-libelles.js';
 
 /** Les touches 1 à 4 choisissent la première à la quatrième option (H:2257). */
 const NUMEROS_D_OPTIONS = ['1', '2', '3', '4'];
@@ -110,6 +115,7 @@ export function Epreuve(props: {
     };
   });
 
+  const nomDeLOption = useNomDeLOption(uniteDe(question));
   const touches = Object.fromEntries(
     NUMEROS_D_OPTIONS.map((numero, i) => [numero, () => choisir(i)]),
   );
@@ -176,17 +182,18 @@ export function Epreuve(props: {
         <EcouteDeLExtrait key={indice} unite={question.unite} devoilee={false} />
       )}
       {options !== undefined && (
-        <div class="options">
+        <div class={uniteDe(question)?.portees === undefined ? 'options' : 'options en-portees'}>
           {options.map((option, i) => (
             <button
               key={`${i}|${option}`}
               type="button"
               class={reponse === i ? 'sel' : ''}
               aria-pressed={reponse === i}
+              aria-label={nomDeLOption(option, i)}
               onClick={() => choisir(i)}
             >
               <Touche rang={i + 1} />
-              {libelleDe(question, option, t)}
+              <PorteeOuTexte unite={uniteDe(question)} texte={libelleDe(question, option, t)} />
             </button>
           ))}
         </div>

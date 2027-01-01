@@ -1011,6 +1011,10 @@ Ce que la clé change :
   ni l'ordre des notes d'un accord ne les distinguent.
 - La carte ne se demande que du recto vers le verso. Dans un choix, ses mauvaises réponses viennent des cartes
   voisines, même de celles qui ont le même recto.
+- Avec `distracteurs`, elle se demande aussi du verso vers les portées : le verso s'affiche en entier, et l'on
+  choisit entre l'extrait de réponse et les mauvais, deux à quatre portées. Ce sens naît même si le recto est une
+  question ou porte un tiret. Il ne se tape ni ne se retourne : il se pose par choix au quiz, à l'examen blanc et
+  dans « Heute », et les cartes à feuilleter ne le montrent pas. Au journal, c'est l'unité `<id>:inverse`.
 - Un extrait n'est pas un texte du cours : `contenus:client` ne le cherche pas. Il est dans la liste à relire, en
   une ligne, et dans l'instantané, sous `musiques`, seulement si le cours en a.
 - L'écoute mains libres passe ces cartes : aucun son de voix n'est fabriqué pour elles.
@@ -1025,7 +1029,8 @@ Ce que l'écran en fait (ADR-0025) :
 - La carte se retourne ; elle se tape si la saisie des termes est cochée ; au quiz et à l'examen blanc, elle se
   pose par choix de textes, sa portée avec la question. L'examen blanc ne montre aucun extrait de réponse.
 - Une question de niveau de la carte (`questions`) garde ses extraits : elle porte sur les mêmes notes.
-- Un lecteur d'écran lit « Notenbeispiel », sans les notes : les dire donnerait la réponse.
+- Un lecteur d'écran lit « Notenbeispiel », sans les notes : les dire donnerait la réponse. Une portée à choisir
+  se nomme par son rang, « Notenbeispiel 2 ».
 
 **Un cours monté ne reçoit `musique` en production qu'à partir de la version qui suit la première étiquette posée
 après le lot MU1** : les schémas sont stricts, et l'image précédente, où ramènerait un retour arrière, la refuserait

@@ -20,7 +20,7 @@ import type { Cran } from '../../domaine/progression/niveaux.js';
 import { reussis } from '../../domaine/progression/statistiques.js';
 import type { SensChoisi } from '../../domaine/seances/cartes.js';
 import { useCours } from './contexte-cours.js';
-import { PorteeDeLaQuestion } from './musique/Portee.js';
+import { PorteeDeLaQuestion, PorteeOuTexte, useNomDeLOption } from './musique/Portee.js';
 import { useParEtape } from './planning-du-cours.js';
 import { SANS_CORRECTION } from './sans-correction.js';
 import { type CleTexteCours, formater } from './textes-cours.js';
@@ -488,9 +488,14 @@ export function Options(props: {
   sansFaute?: boolean;
   /** L'`id` donné à la bonne option, une fois répondu : le pré-test décrit sa suite par elle. */
   idDeLaBonne?: string;
+  /** L'inverse à portées dont ce sont les options : chacune se dessine (MU1-D15). */
+  portees?: UniteDeCarte;
 }) {
   const { repondu } = props;
   const { t } = useCours();
+  const nomDeLOption = useNomDeLOption(props.portees);
+  // Ce qu'un lecteur d'écran lit d'une option : son rang pour une portée, son texte sinon.
+  const dite = (option: string, i: number) => nomDeLOption(option, i) ?? `${i + 1} ${option}`;
   const classe = (option: string, i: number): string | undefined => {
     if (repondu === undefined) return undefined;
     if (option === repondu.reponse) return 'right';
@@ -498,7 +503,9 @@ export function Options(props: {
     return props.sansFaute === true ? 'sel' : 'wrong';
   };
   return (
-    <div class={props.sansFaute === true ? 'options sansfaute' : 'options'}>
+    <div
+      class={`options${props.sansFaute === true ? ' sansfaute' : ''}${props.portees === undefined ? '' : ' en-portees'}`}
+    >
       {props.options.map((option, i) => (
         <button
           key={`${i}|${option}`}
@@ -509,13 +516,13 @@ export function Options(props: {
           // Sans faute, la bonne option n'est dite que par sa couleur : le lecteur d'écran la nomme.
           aria-label={
             props.sansFaute === true && classe(option, i) === 'right'
-              ? `${i + 1} ${option} (${t.heute_pretest_richtig})`
-              : undefined
+              ? `${dite(option, i)} (${t.heute_pretest_richtig})`
+              : nomDeLOption(option, i)
           }
           onClick={() => props.choisir(i)}
         >
           <Touche rang={i + 1} />
-          {option}
+          <PorteeOuTexte unite={props.portees} texte={option} />
         </button>
       ))}
     </div>

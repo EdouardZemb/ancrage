@@ -27,7 +27,7 @@ import {
   useQuestionPosee,
 } from '../composants-cours.js';
 import { useCours } from '../contexte-cours.js';
-import { EcouteDeLExtrait, PorteeDeLaReponse } from '../musique/Portee.js';
+import { EcouteDeLExtrait, PorteeDeLaReponse, useNomDeLOption } from '../musique/Portee.js';
 import { AideDeLElement, MarqueDeRebelle } from './AideEtMarque.js';
 import { Explication } from './Explication.js';
 import { montrerLAide } from './montrer-l-aide.js';
@@ -111,6 +111,16 @@ export function QuestionAChoix(props: {
   const libelle = (option: string): string =>
     question.vraiFaux === true ? libelleDOption(option, t) : option;
 
+  // Une inverse à portées : ses options se dessinent, et le verdict dit le rang de la bonne (MU1-D15).
+  const portees =
+    question.enonce.type === 'carte' && question.enonce.unite.portees !== undefined
+      ? question.enonce.unite
+      : undefined;
+  const nomDeLOption = useNomDeLOption(portees);
+  const bonneDite =
+    nomDeLOption(question.reponse, question.options.indexOf(question.reponse)) ??
+    libelle(question.reponse);
+
   const touches = Object.fromEntries(
     NUMEROS_D_OPTIONS.map((numero, i) => [numero, () => repondre(i)]),
   );
@@ -146,6 +156,7 @@ export function QuestionAChoix(props: {
         </div>
         <Options
           options={question.options.map(libelle)}
+          portees={portees}
           choisir={repondre}
           sansFaute={sansFaute}
           idDeLaBonne={sansFaute === true ? idVerdict : undefined}
@@ -157,11 +168,7 @@ export function QuestionAChoix(props: {
         />
         {question.choisie !== null && sansFaute !== true && (
           <HorsEcran id={idVerdict}>
-            {phraseDuVerdict(
-              t,
-              question.options[question.choisie] === question.reponse,
-              libelle(question.reponse),
-            )}
+            {phraseDuVerdict(t, question.options[question.choisie] === question.reponse, bonneDite)}
           </HorsEcran>
         )}
         {question.choisie !== null && aide !== undefined && montrer && (

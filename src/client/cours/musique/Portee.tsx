@@ -4,9 +4,10 @@
  * hors-ligne (MU1-D17). Le libellé de la portée ne nomme aucune note (MU1-D12).
  */
 import { useEffect, useRef, useState } from 'preact/hooks';
-import type { UniteDeCarte } from '../../../domaine/cartes/unites.js';
+import { extraitDeLOption, type UniteDeCarte } from '../../../domaine/cartes/unites.js';
 import { type Extrait, empreinte, lireExtrait, sonsDe } from '../../../domaine/musique/extrait.js';
 import { useCours } from '../contexte-cours.js';
+import { formater } from '../textes-cours.js';
 import { fichierDuSon, jouer, taire } from './son.js';
 
 type Etat = 'attente' | 'dessinee' | 'echec';
@@ -47,6 +48,30 @@ export function Portee({ extrait }: { extrait: Extrait }) {
       {etat === 'echec' && <span class="muted">{t.musique_echec}</span>}
     </span>
   );
+}
+
+/**
+ * Une option ou une réponse d'une inverse à portées (MU1-D15) : sa portée, là où une autre unité écrit
+ * son texte. La notation ne se montre jamais.
+ */
+export function PorteeOuTexte({
+  unite,
+  texte,
+}: {
+  unite: UniteDeCarte | undefined;
+  texte: string;
+}) {
+  const extrait = unite === undefined ? undefined : extraitDeLOption(unite, texte);
+  return extrait === undefined ? <>{texte}</> : <Portee extrait={extrait} />;
+}
+
+/** Le nom d'une option à portée pour un lecteur d'écran : son rang, jamais ses notes (MU1-D12). */
+export function useNomDeLOption(unite: UniteDeCarte | undefined) {
+  const { t } = useCours();
+  return (option: string, rang: number): string | undefined =>
+    unite !== undefined && extraitDeLOption(unite, option) !== undefined
+      ? formater(t.musique_option, { n: rang + 1 })
+      : undefined;
 }
 
 /** L'extrait de la question se montre, sauf à l'oreille, où il attend la réponse. */

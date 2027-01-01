@@ -150,6 +150,7 @@ import {
 import { pointsDeDepart } from '../../../domaine/seances/horizon.js';
 import { joursAvantExamen } from '../../../domaine/seances/planning.js';
 import { pretestDuJour } from '../../../domaine/seances/pretest.js';
+import { optionsQcm } from '../../../domaine/seances/quiz.js';
 import { avecRevisions, revisionsDuJour } from '../../../domaine/seances/revisions.js';
 import { optionsDuPoint } from '../../../domaine/seances/schemas.js';
 import { etapeEnCours, modulesDesPosables } from '../../../domaine/seances/semestre.js';
@@ -211,7 +212,13 @@ import { FinDePortion, SuiteDeSeance } from './SuiteDeSeance.js';
  * notion montée (N3-D10) ; sans elle, la carte demande sa définition.
  */
 export type QuestionDeTete =
-  | { genre: 'carte'; etat: EtatDeCarte; haute?: QuestionDeCarte }
+  | {
+      genre: 'carte';
+      etat: EtatDeCarte;
+      haute?: QuestionDeCarte;
+      /** Une inverse à portées se pose par choix, ses options tirées une fois (MU1-D15). */
+      choix?: QuestionDeChoix;
+    }
   | { genre: 'mot'; tache: TacheDeMot }
   | { genre: 'point'; tache: TacheDeSchema }
   | { genre: 'exercice'; reponse: ReponseDExercice | null }
@@ -384,6 +391,19 @@ export function questionDe(
   if (tete === undefined) return null;
   switch (tete.genre) {
     case 'carte': {
+      if (tete.unite.portees !== undefined) {
+        return {
+          genre: 'carte',
+          etat: ETAT_DE_CARTE_NEUF,
+          choix: {
+            id: tete.unite.id,
+            reponse: tete.unite.reponse,
+            enonce: { type: 'carte', unite: tete.unite },
+            options: optionsQcm(tete.unite, [], cours.index, hasard),
+            choisie: null,
+          },
+        };
+      }
       const haute = hauteDe(tete.unite, etats, crans);
       return {
         genre: 'carte',
@@ -1260,6 +1280,7 @@ export function Heute() {
   const lienDePose =
     tete.genre === 'carte' &&
     question.genre === 'carte' &&
+    question.choix === undefined &&
     (tete.unite.sens === 'inverse' || tete.unite.musique !== undefined) &&
     preferences.cartes.saisie ? (
       !retournees && question.etat.verdict === null ? (
@@ -1334,22 +1355,41 @@ export function Heute() {
           }}
         />
       )}
-      {tete.genre === 'carte' && question.genre === 'carte' && haute === undefined && (
-        <QuestionCarte
-          unite={tete.unite}
-          niveau={tete.unite.questions === undefined ? undefined : 'retenir'}
-          saisie={preferences.cartes.saisie && !retournees}
-          etat={question.etat}
-          onEtat={(suite) => poser({ genre: 'carte', etat: suite })}
+      {tete.genre === 'carte' && question.genre === 'carte' && question.choix !== undefined && (
+        <QuestionAChoix
+          question={question.choix}
+          libelleSuivante={t.suivante}
+          onChoix={(i, juste, mode) =>
+            juger(
+              { ...question, choix: { ...(question.choix as QuestionDeChoix), choisie: i } },
+              juste,
+              mode,
+            )
+          }
+          onSuivante={suivante}
           rebelle={rebelleDeTete}
-          onReponse={(juste, mode) => {
-            // Réponse et suite ne font qu'un geste : la file avance dans la même écriture.
-            const annulable = ranger(tete.id, juste, mode);
-            if (rebelleDeTete) setRepondus(avecRepondu(repondus, tete.id, aujourdhui));
-            setCourante({ ...avancer(juste, rebelleDeTete), annulable });
-          }}
+          aide={tete.unite.aide}
         />
       )}
+      {tete.genre === 'carte' &&
+        question.genre === 'carte' &&
+        question.choix === undefined &&
+        haute === undefined && (
+          <QuestionCarte
+            unite={tete.unite}
+            niveau={tete.unite.questions === undefined ? undefined : 'retenir'}
+            saisie={preferences.cartes.saisie && !retournees}
+            etat={question.etat}
+            onEtat={(suite) => poser({ genre: 'carte', etat: suite })}
+            rebelle={rebelleDeTete}
+            onReponse={(juste, mode) => {
+              // Réponse et suite ne font qu'un geste : la file avance dans la même écriture.
+              const annulable = ranger(tete.id, juste, mode);
+              if (rebelleDeTete) setRepondus(avecRepondu(repondus, tete.id, aujourdhui));
+              setCourante({ ...avancer(juste, rebelleDeTete), annulable });
+            }}
+          />
+        )}
       {tete.genre === 'carte' && question.genre === 'carte' && lienDePose !== null && (
         <p class="muted">{lienDePose}</p>
       )}

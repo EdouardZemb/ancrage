@@ -515,7 +515,8 @@ export function tirerDesQuestions(
     const unite = cartes[entier(cartes.length, hasard)];
     const cle = `carte:${unite.carte}`;
     if (vues.has(cle)) continue;
-    const aTaper = unite.sens === 'inverse' && r >= tirage.aTaper;
+    // Une inverse à portées ne se tape jamais (MU1-D9).
+    const aTaper = unite.sens === 'inverse' && unite.portees === undefined && r >= tirage.aTaper;
     poser({
       cle,
       question: {

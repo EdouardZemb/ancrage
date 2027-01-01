@@ -70,12 +70,18 @@ export function optionsQcm(
   index: IndexDesReponses,
   hasard: Hasard,
 ): string[] {
+  // Une inverse à portées n'a pour options que ses propres extraits (MU1-D15).
+  if (unite.portees !== undefined) {
+    return melanger([unite.reponse, ...(unite.distracteurs ?? [])], hasard);
+  }
   // Seule une inverse écarte les réponses que sa question accepte (`acc` du prototype).
   const acceptees: ReadonlySet<string> =
     unite.sens === 'inverse' ? reponsesAcceptees(unite, index) : new Set();
   const possibles = pool.filter(
     (x) =>
       x.sens === unite.sens &&
+      // La notation d'un extrait n'est la mauvaise réponse d'aucune autre carte.
+      x.portees === undefined &&
       x.reponse !== unite.reponse &&
       !formesDeLaReponse(x).some((forme) => acceptees.has(forme)),
   );

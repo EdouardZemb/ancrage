@@ -2261,6 +2261,16 @@ p.muted > .linkbtn,
   overflow-wrap: anywhere;
 }
 
+/* Des portées à choisir (MU1-D15) : deux par ligne, chacune dans son bouton. */
+.options.en-portees {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.options.en-portees button {
+  padding: 8px;
+  text-align: center;
+}
+
 .options button:hover:not(:disabled) {
   border-color: var(--accent);
 }

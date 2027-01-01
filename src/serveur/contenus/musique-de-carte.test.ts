@@ -1,9 +1,16 @@
 import { expect, it } from 'vitest';
-import { unitesDeCartes } from '../../domaine/cartes/unites.js';
+import {
+  extraitDeLOption,
+  indexerReponses,
+  type UniteDeCarte,
+  unitesDeCartes,
+} from '../../domaine/cartes/unites.js';
 import { analyserContenus } from '../../domaine/contenu/analyse.js';
 import { exempleDeCours, modifier } from '../../domaine/contenu/exemple.fixture.js';
 import { coursServiUtilisable, versCoursServi } from '../../domaine/cours/servi.js';
 import { sonsDuCours, sonsParUnite } from '../../domaine/ecoute/sons.js';
+import { hasardDeterministe } from '../../domaine/hasard.js';
+import { optionsQcm } from '../../domaine/seances/quiz.js';
 import { listeAVerifier } from './a-verifier.js';
 import { textesDuCours } from './client.js';
 import { calculerReference } from './reference.js';
@@ -230,15 +237,75 @@ function unitesDe(fichiers: Map<string, string>) {
 }
 
 it('la_carte_a_extrait_se_demande_dans_le_sens_direct_avec_ses_extraits', () => {
-  const unites = unitesDe(avecMusique(COMPLETE));
+  const unites = unitesDe(avecMusique({ question: DO, reponse: RE }));
   expect(unites.map((x) => x.id)).toEqual([PROTO, KONTRA, `${KONTRA}:inverse`]);
-  expect(unites[0].musique).toStrictEqual(COMPLETE);
+  expect(unites[0].musique).toStrictEqual({ question: DO, reponse: RE });
   expect(unites[1]).not.toHaveProperty('musique');
   expect(unites[2]).not.toHaveProperty('musique');
+  for (const unite of unites) expect(unite).not.toHaveProperty('portees');
   // Sans la clé, la même carte a ses deux sens.
   expect(unitesDe(exempleDeCours()).map((x) => x.id)).toContain(`${PROTO}:inverse`);
   // Un extrait pour la seule réponse ne donne pas d'inverse non plus.
   expect(unitesDe(avecMusique({ reponse: DO })).map((x) => x.id)).not.toContain(`${PROTO}:inverse`);
+});
+
+it('avec_de_mauvais_extraits_la_carte_se_demande_aussi_du_texte_vers_les_portees', () => {
+  const unites = unitesDe(avecMusique(COMPLETE));
+  expect(unites.map((x) => x.id)).toEqual([PROTO, `${PROTO}:inverse`, KONTRA, `${KONTRA}:inverse`]);
+  const [directe, inverse] = unites;
+  expect(directe.musique).toStrictEqual(COMPLETE);
+  expect(directe).not.toHaveProperty('portees');
+  // Le verso entier se demande, et la réponse est la notation de l'extrait (MU1-D15).
+  expect(inverse).toMatchObject({
+    carte: PROTO,
+    sens: 'inverse',
+    question: 'erfunden, nur zur Übung',
+    reponse: 'sol : C',
+    distracteurs: ['sol : D', 'sol : E'],
+    portees: [DO, RE, MI],
+  });
+  expect(inverse).not.toHaveProperty('musique');
+  expect(inverse).not.toHaveProperty('reponses');
+  // Chaque option retrouve sa portée par sa notation ; un autre texte n'en a pas.
+  expect(extraitDeLOption(inverse, 'sol : D')).toStrictEqual(RE);
+  expect(extraitDeLOption(inverse, 'sol : C')).toStrictEqual(DO);
+  expect(extraitDeLOption(inverse, 'sol : F')).toBeUndefined();
+  expect(extraitDeLOption(directe, 'sol : C')).toBeUndefined();
+});
+
+it('l_inverse_a_portees_nait_meme_quand_le_recto_est_une_question', () => {
+  // Les règles qui retirent une inverse (un recto en question, un recto à tiret) ne la touchent pas (MU1-D9).
+  const question = modifier(
+    avecMusique(COMPLETE),
+    CARTES,
+    'recto: "proto-"',
+    'recto: "Welcher Ton – welcher Name?"',
+  );
+  expect(unitesDe(question).map((x) => x.id)).toContain(`${PROTO}:inverse`);
+});
+
+it('l_inverse_a_portees_ne_prete_pas_sa_notation_aux_reponses_tapees', () => {
+  const unites = unitesDe(avecMusique(COMPLETE));
+  const index = indexerReponses(unites);
+  // Sa question n'est la clé d'aucune réponse acceptée : l'index n'a que l'autre carte.
+  expect(index.size).toBe(indexerReponses(unites.filter((x) => x.portees === undefined)).size);
+  expect(index.size).toBe(1);
+});
+
+it('au_quiz_l_inverse_a_portees_n_a_pour_options_que_ses_extraits', () => {
+  const unites = unitesDe(avecMusique({ ...COMPLETE, distracteurs: [RE] }));
+  const inverse = unites.find((x) => x.id === `${PROTO}:inverse`) as UniteDeCarte;
+  const index = indexerReponses(unites);
+  for (let graine = 1; graine <= 5; graine++) {
+    const options = optionsQcm(inverse, unites, index, hasardDeterministe(graine));
+    // Deux options seulement : aucune carte voisine ne complète des portées par un texte.
+    expect(options.toSorted()).toEqual(['sol : C', 'sol : D']);
+  }
+  // Et sa notation ne sert de mauvaise réponse à aucune autre carte.
+  const autre = unites.find((x) => x.id === `${KONTRA}:inverse`) as UniteDeCarte;
+  for (let graine = 1; graine <= 5; graine++) {
+    expect(optionsQcm(autre, unites, index, hasardDeterministe(graine))).not.toContain('sol : C');
+  }
 });
 
 it('une_cle_que_le_client_ne_sait_pas_lire_laisse_la_carte_en_texte', () => {
@@ -262,6 +329,11 @@ it('l_ecoute_mains_libres_ne_demande_aucun_son_de_voix_pour_elle', () => {
   const textes = (cours: typeof sans) =>
     [...sonsDuCours(cours).attendus.values()].map((x) => x.texte);
   expect(textes(sans).length - textes(avec).length).toBe(2);
+  // L'inverse à portées ne se dit pas non plus : sa réponse est une notation.
+  const portees = lu(avecMusique(COMPLETE));
+  expect([...sonsParUnite(portees).keys()].filter((id) => id.startsWith(PROTO))).toEqual([]);
+  expect(textes(portees)).toHaveLength(textes(avec).length);
+  expect(textes(portees)).not.toContain('sol : C');
 });
 
 it('la_notation_n_est_pas_un_texte_du_cours_mais_le_recto_le_reste', () => {

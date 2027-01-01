@@ -1825,6 +1825,29 @@ p.rebelle {
   margin: 2px 0 0;
 }
 
+/* Deux cartes qui se confondent, côte à côte (M30) : deux colonnes égales, même à 320 px. */
+.jumelles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 6px 0 0;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+
+.jumelles > div + div {
+  padding-left: 12px;
+  border-left: 1px solid var(--line);
+}
+
+.jumelles dt {
+  font-weight: 700;
+}
+
+.jumelles dd {
+  margin: 2px 0 0;
+}
+
 /* Dans une carte (grille centrée), l'aide prend toute la largeur, alignée à gauche. */
 .card .aide,
 .card .explication {

@@ -245,6 +245,18 @@ it('l_aide_la_confusion_et_le_signalement_de_la_carte_restent', () => {
   expect(contexte.signalements.signaler).toHaveBeenCalledWith(HERZ, 'faute_de_frappe');
 });
 
+it('difficile_la_carte_se_lit_a_cote_de_sa_jumelle', () => {
+  const evenements = Array.from({ length: 9 }, (_, n) =>
+    reponseDeTest(n, HERZ, n === 0, `2026-09-0${n + 1}`),
+  );
+  poser(contexteEnPoints({ confonduAvec: LEBER }, { evenements }), HERZ);
+  cliquer(t.cartes_retourner);
+  expect([...document.querySelectorAll('.jumelles dt')].map((dt) => dt.textContent)).toEqual([
+    'Herz',
+    'Leber',
+  ]);
+});
+
 it('le_mecanisme_s_ouvre_et_la_carte_revient_avec_ses_points_coches', () => {
   poser(contexteEnPoints({ explication: { idee: [{ texte: 'Es drückt.' }] } }), HERZ);
   cliquer(t.cartes_retourner);

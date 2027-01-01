@@ -5,7 +5,7 @@
  */
 import { type ComponentChildren, Fragment } from 'preact';
 import { useId, useLayoutEffect, useState } from 'preact/hooks';
-import type { AideDeCarte } from '../../../domaine/cartes/unites.js';
+import type { AideDeCarte, UniteDeCarte } from '../../../domaine/cartes/unites.js';
 import { useBlocDeQuestion } from '../bloc-de-question.js';
 import { taireLaToucheTenue } from '../clavier.js';
 import {
@@ -48,6 +48,8 @@ export function PointsACocher(props: {
   verdict: string;
   onContinuer(): void;
   aide: AideDeCarte | undefined;
+  /** La carte à montrer à côté de celle qu'on confond avec elle (M30-D1). */
+  aCoteDe?: UniteDeCarte | undefined;
   rebelle: boolean | undefined;
   mecanisme: GesteDuMecanisme | undefined;
 }) {
@@ -109,7 +111,7 @@ export function PointsACocher(props: {
               );
             })}
           </fieldset>
-          <AideDeLElement aide={props.aide} />
+          <AideDeLElement aide={props.aide} aCoteDe={props.aCoteDe} />
           {mecanisme !== undefined && (
             <OuvrirLeMecanisme
               ouvrir={mecanisme.ouvrir}

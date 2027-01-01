@@ -36,7 +36,7 @@ const PAR_DEFAUT: Preferences = {
     invitationRefusee: null,
   },
   schemas: { schema: 'sc000001', mode: 'benennen' },
-  textes: { indice: 0 },
+  textes: { indice: 0, propositionRefusee: null },
   exercices: { famille: 'mix' },
   rythme: { but: 'cours', temps: null },
 };
@@ -63,7 +63,7 @@ describe('preferences', () => {
         invitationRefusee: null,
       },
       schemas: { schema: 'sc000001', mode: 'zeigen' },
-      textes: { indice: 1 },
+      textes: { indice: 1, propositionRefusee: null },
       exercices: { famille: 'plural' },
       rythme: { but: 'rattrapage', temps: 45 },
     };
@@ -89,6 +89,18 @@ describe('preferences', () => {
     expect(garder(3)).toBe(0);
   });
 
+  it('un_jour_de_refus_se_retient_s_il_se_lit', () => {
+    const garder = (jour: unknown) => {
+      const champs = { examen: { invitationRefusee: jour }, textes: { propositionRefusee: jour } };
+      localStorage.setItem(cle(ALICE, cours.cours.id), JSON.stringify(champs));
+      const { examen, textes } = lirePreferences(ALICE, cours);
+      return [examen.invitationRefusee, textes.propositionRefusee];
+    };
+    expect(garder('2026-10-17')).toEqual(['2026-10-17', '2026-10-17']);
+    expect(garder('hier')).toEqual([null, null]);
+    expect(garder(20261017)).toEqual([null, null]);
+  });
+
   it('preferences_inconnues_du_cours_remplacees_par_defaut', () => {
     // Le contenu a changé depuis : un chapitre, un schéma, une taille ou une famille ont disparu.
     localStorage.setItem(
@@ -104,7 +116,7 @@ describe('preferences', () => {
           chrono: false,
         },
         schemas: { schema: 'sc000099', mode: 'lernen' },
-        textes: { indice: 2 },
+        textes: { indice: 2, propositionRefusee: null },
         exercices: { famille: 'endung' },
         rythme: { but: 'pause', temps: 20 },
       }),
@@ -124,7 +136,7 @@ describe('preferences', () => {
         invitationRefusee: null,
       },
       schemas: { schema: 'sc000001', mode: 'lernen' },
-      textes: { indice: 0 },
+      textes: { indice: 0, propositionRefusee: null },
       exercices: { famille: 'mix' },
       rythme: { but: 'cours', temps: null },
     });

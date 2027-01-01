@@ -1124,6 +1124,8 @@ export function Heute() {
         }
       />
     );
+    // Ce qu'un texte à lire peut remplacer : rien un jour libre, ni une petite journée (M32-D2).
+    const enEchange = { neuves: jourLibre || courte ? 0 : neuvesRestantes, jours };
     const titre = { tabIndex: -1, ref: accueillir };
     // Une suite possible parmi les autres, dans la carte de fin et après son bouton plein.
     const versLEcouteEnFin = versLEcoute && <div class="controls">{versLEcoute}</div>;
@@ -1158,7 +1160,7 @@ export function Heute() {
               </button>
             </div>
             {voisines}
-            <SuiteDeSeance plein={false} />
+            <SuiteDeSeance plein={false} enEchange={enEchange} />
             {versLEcouteEnFin}
             {lienDesRebelles}
           </div>
@@ -1184,7 +1186,7 @@ export function Heute() {
                   </button>
                 </div>
                 {voisines}
-                <SuiteDeSeance plein={false} />
+                <SuiteDeSeance plein={false} enEchange={enEchange} />
               </>
             ) : (
               finDePortion || (

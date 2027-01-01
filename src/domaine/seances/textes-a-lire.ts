@@ -1,0 +1,109 @@
+/*
+ * Le texte que propose la fin d'une série (lot M32) : un texte annoté dont les mots sont connus, à la
+ * place de cartes neuves du jour. Il ne s'y ajoute pas : la journée rend autant de cartes neuves qu'il
+ * demande de réponses, et ne touche pas aux révisions. Le domaine ne lit ni l'horloge ni le hasard.
+ */
+import { alternatives, canonique } from '../cartes/reponses.js';
+import type { TexteAnnote } from '../contenu/modele.js';
+import type { CoursPrepare } from '../cours/prepare.js';
+import type { Evenement } from '../journal/evenement.js';
+import { ajouterJours, jourDe } from '../journal/temps.js';
+import { type EtatUnite, etatDe } from '../progression/etat.js';
+import { jetonsDuTexte, textesAnnotes } from './textes.js';
+
+/** Après un texte lu, ou refusé, aucun autre pendant ce nombre de jours (M32-D3). */
+const JOURS_ENTRE_TEXTES = 7;
+
+/** Un texte à proposer, avec son rang parmi ceux du cours et le nombre de réponses qu'il demande. */
+export interface TexteALire {
+  rang: number;
+  texte: TexteAnnote;
+  reponses: number;
+}
+
+const reponsesDuTexte = (texte: TexteAnnote): number =>
+  jetonsDuTexte(texte).length + texte.questions.length;
+
+/**
+ * Les places que les textes lus au `jour` prennent aux cartes neuves (M32-D1), par texte : autant que
+ * de réponses, à chaque lecture finie. Vide sans lecture.
+ */
+export function placesDesTextesLus(
+  cours: CoursPrepare,
+  evenements: readonly Evenement[],
+  jour: string,
+): ReadonlyMap<string, number> {
+  const places = new Map<string, number>();
+  const textes = new Map(textesAnnotes(cours).map(({ texte }) => [texte.id, texte]));
+  for (const { unite, repondu_a } of evenements) {
+    const texte = textes.get(unite);
+    if (texte === undefined || jourDe(repondu_a) !== jour) continue;
+    places.set(unite, (places.get(unite) ?? 0) + reponsesDuTexte(texte));
+  }
+  return places;
+}
+
+/**
+ * Dit si les mots d'un texte sont connus (M32-D4) : la moitié de ses termes au moins s'écrivent comme
+ * une carte, et toutes ces cartes, sauf une au plus, ont déjà eu une réponse, dans un sens ou l'autre.
+ * Un texte sans terme ne dit rien de ses mots : il ne se propose pas.
+ */
+function motsConnus(
+  cours: CoursPrepare,
+  etats: ReadonlyMap<string, EtatUnite>,
+): (texte: TexteAnnote) => boolean {
+  const vues = new Set(
+    cours.unites.filter(({ id }) => etatDe(etats, id).boite > 0).map(({ carte }) => carte),
+  );
+  /** Chaque écriture d'un recto, et si une carte qui la porte a été vue. */
+  const ecritures = new Map<string, boolean>();
+  for (const { carte, sens, question } of cours.unites) {
+    if (sens !== 'direct') continue;
+    for (const ecriture of alternatives(question)) {
+      ecritures.set(ecriture, ecritures.get(ecriture) === true || vues.has(carte));
+    }
+  }
+  return (texte) => {
+    const termes = jetonsDuTexte(texte).map(({ forme }) => ecritures.get(canonique(forme)));
+    const enCartes = termes.filter((vue) => vue !== undefined);
+    return (
+      enCartes.length > 0 &&
+      enCartes.length * 2 >= termes.length &&
+      enCartes.filter((vue) => !vue).length <= 1
+    );
+  };
+}
+
+/**
+ * Le premier texte du cours jamais lu et dont les mots sont connus. Rien dans les sept jours qui
+ * suivent une lecture ou `refuse`, le jour du dernier « Pas maintenant » (M32-D3) ; rien non plus s'il
+ * ne reste pas aujourd'hui autant de cartes `neuves` qu'il demande de réponses (M32-D2).
+ */
+export function texteALire(
+  cours: CoursPrepare,
+  {
+    etats,
+    evenements,
+    aujourdhui,
+  }: {
+    etats: ReadonlyMap<string, EtatUnite>;
+    evenements: readonly Evenement[];
+    aujourdhui: string;
+  },
+  { refuse, neuves }: { refuse: string | null; neuves: number },
+): TexteALire | undefined {
+  const textes = textesAnnotes(cours);
+  // Des dates `AAAA-MM-JJ` se classent comme des chaînes.
+  const recent = (jour: string): boolean => aujourdhui < ajouterJours(jour, JOURS_ENTRE_TEXTES);
+  if (refuse !== null && recent(refuse)) return undefined;
+  const ids = new Set(textes.map(({ texte }) => texte.id));
+  const lectures = evenements.filter(({ unite }) => ids.has(unite));
+  if (lectures.some(({ repondu_a }) => recent(jourDe(repondu_a)))) return undefined;
+  const lus = new Set(lectures.map(({ unite }) => unite));
+  const connus = motsConnus(cours, etats);
+  const rang = textes.findIndex(({ texte }) => !lus.has(texte.id) && connus(texte));
+  const choisi = textes[rang];
+  if (choisi === undefined) return undefined;
+  const reponses = reponsesDuTexte(choisi.texte);
+  return reponses <= neuves ? { rang, texte: choisi.texte, reponses } : undefined;
+}

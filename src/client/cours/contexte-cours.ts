@@ -258,6 +258,9 @@ export function useSansRienAutour(actif: boolean): void {
 /** La clé de la Prüfung : l'en-tête du cours la lit aussi, pour ne pas y proposer « Suchen » (M14-D5). */
 export const CLE_EXAMEN = 'examen';
 
+/** La clé de mémoire du texte en cours (`Textes.tsx`), que la fin d'une série regarde (M32-D2). */
+export const CLE_TEXTES = 'textes';
+
 /**
  * La clé de la séance de cartes imposée par un examen (« Fehler als Karteikarten üben »). C'est une
  * sous-clé de `'cartes'` : oublier la série des cartes oublie aussi cette séance, si bien que

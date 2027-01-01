@@ -5,7 +5,13 @@ import { memoireDuCours } from '../../../domaine/cours/servi.js';
 import { dernieresReponses } from '../../../domaine/feuilles/deroulement.js';
 import { invitationAExamen } from '../../../domaine/seances/invitation-examen.js';
 import { planningDuCours } from '../../../domaine/seances/planning.js';
-import { CLE_EXAMEN, useCours } from '../contexte-cours.js';
+import {
+  type JourActif,
+  SECONDES_SUPPOSEES,
+  secondesParElement,
+} from '../../../domaine/seances/portion.js';
+import { texteALire } from '../../../domaine/seances/textes-a-lire.js';
+import { CLE_EXAMEN, CLE_TEXTES, useCours } from '../contexte-cours.js';
 import { ficheDeLaSuite, fichesRangees } from '../feuilles/fiche-suivante.js';
 import { usePhraseDuReste, usePlanningLu } from '../planning-du-cours.js';
 import { examenEnCours } from '../seances-en-cours.js';
@@ -62,19 +68,62 @@ function useInvitationAExamen(): Suite | undefined {
   };
 }
 
+/** Ce que la journée donnera encore, contre quoi un texte s'échange (M32-D2). */
+export interface EnEchange {
+  /** Le nombre de cartes neuves ; 0 un jour libre, et une petite journée. */
+  neuves: number;
+  /** Les jours actifs de la personne, d'où vient son rythme. */
+  jours: readonly JourActif[];
+}
+
+const RIEN_A_ECHANGER: EnEchange = { neuves: 0, jours: [] };
+
+/**
+ * Un texte à lire, à la place de cartes neuves du jour (lot M32). Un texte commencé se reprend dans son
+ * onglet : en ouvrir un autre l'effacerait, et rien ne se propose.
+ */
+function useTexteALire({ neuves, jours }: EnEchange): Suite | undefined {
+  const contexte = useCours();
+  const { cours, etats, evenements, aujourdhui, preferences, changerPreferences, t } = contexte;
+  const { propositionRefusee: refuse } = preferences.textes;
+  const choisi = useMemo(
+    () => texteALire(cours, { etats, evenements, aujourdhui }, { refuse, neuves }),
+    [cours, etats, evenements, aujourdhui, refuse, neuves],
+  );
+  if (choisi === undefined || contexte.seanceSousCle(CLE_TEXTES)) return undefined;
+  const { rang, texte, reponses } = choisi;
+  const secondes = secondesParElement(jours) ?? SECONDES_SUPPOSEES;
+  const changer = (textes: Partial<typeof preferences.textes>) =>
+    changerPreferences({ ...preferences, textes: { ...preferences.textes, ...textes } });
+  return {
+    phrase: formater(t.texte_propose, {
+      n: reponses,
+      titre: texte.titre,
+      min: Math.max(1, Math.round((reponses * secondes) / 60)),
+    }),
+    mot: t.texte_lire,
+    onglet: 'textes',
+    avant: () => changer({ indice: rang }),
+    refuser: () => changer({ propositionRefusee: aujourdhui }),
+  };
+}
+
 /**
  * La suite que propose la fin d'une séance (U2-D31) : de temps en temps, un examen blanc (M27-D9) ;
+ * sinon, une fois par semaine au plus, un texte à lire (M32-D5) ;
  * sinon la fiche de la semaine, la plus récente du cours, si elle est à remplir ; sinon le plan. Une fiche plus ancienne restée à remplir
  * garde le bouton plein de la liste des fiches (U2-D5), mais la fin d'une séance ne la propose pas.
  * Aucune suite sans fiche de la semaine à remplir ni plan, ni tant que les saisies ne sont pas
  * lues : la lecture peut dire la fiche rendue. Seuls les écrans de fin l'appellent : le journal ne
  * se relit pas pendant une série (`HeuteSuiteCout.test.tsx`).
  */
-function useSuiteDeSeance(): Suite | undefined {
+function useSuiteDeSeance(enEchange: EnEchange): Suite | undefined {
   const { cours, evenements, saisies, t } = useCours();
   const invitation = useInvitationAExamen();
+  const texte = useTexteALire(enEchange);
   const dernieres = useMemo(() => dernieresReponses(evenements), [evenements]);
   if (invitation !== undefined) return invitation;
+  if (texte !== undefined) return texte;
   if (!saisies.lues) return undefined;
   const fiche = ficheDeLaSuite(fichesRangees(cours).slice(0, 1), dernieres, saisies);
   if (fiche !== undefined) {
@@ -124,10 +173,14 @@ function Proposee(props: { suite: Suite; plein: boolean }) {
 /**
  * La suite sur un écran de fin, ou `sinon` quand il n'y en a pas. `plein` fait de son bouton le
  * bouton plein de l'écran : il ne l'est ni à côté de la série suivante, ni quand l'écran offre un
- * pré-test.
+ * pré-test. Sans `enEchange`, la journée n'a plus de cartes neuves, et aucun texte ne se propose.
  */
-export function SuiteDeSeance(props: { plein: boolean; sinon?: ComponentChild }) {
-  const suite = useSuiteDeSeance();
+export function SuiteDeSeance(props: {
+  plein: boolean;
+  sinon?: ComponentChild;
+  enEchange?: EnEchange;
+}) {
+  const suite = useSuiteDeSeance(props.enEchange ?? RIEN_A_ECHANGER);
   if (suite === undefined) return <>{props.sinon}</>;
   return <Proposee suite={suite} plein={props.plein} />;
 }
@@ -140,7 +193,7 @@ export function SuiteDeSeance(props: { plein: boolean; sinon?: ComponentChild })
 export function FinDePortion(props: { reste: number; plein: boolean; continuer(): void }) {
   const { reste, plein, continuer } = props;
   const { t } = useCours();
-  const suite = useSuiteDeSeance();
+  const suite = useSuiteDeSeance(RIEN_A_ECHANGER);
   const leReste = usePhraseDuReste(reste);
   return (
     <>

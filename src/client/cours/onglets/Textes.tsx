@@ -46,7 +46,7 @@ import {
   Options,
   useQuestionPosee,
 } from '../composants-cours.js';
-import { useCours } from '../contexte-cours.js';
+import { CLE_TEXTES, useCours } from '../contexte-cours.js';
 import { CreditDeLaVoix, EcouteDuTexte } from '../ecoute/EcouteDuTexte.js';
 import { Signaler } from '../questions/Signaler.js';
 import { Annonce, verdictAvecSens } from '../questions/Verdict.js';
@@ -129,7 +129,7 @@ function TextesDuCours(props: { modules: ModuleServiDe<'texte-annote'>[] }) {
     };
   };
   const [courante, setCourante] = useEtatDOnglet<Lecture | null>(
-    'textes',
+    CLE_TEXTES,
     () => commencer(indice),
     texteEnCours,
     'retenue',
@@ -190,7 +190,7 @@ function TextesDuCours(props: { modules: ModuleServiDe<'texte-annote'>[] }) {
 
   const suivant = () => {
     const rang = (indice + 1) % total;
-    changerPreferences({ ...preferences, textes: { indice: rang } });
+    changerPreferences({ ...preferences, textes: { ...preferences.textes, indice: rang } });
     // Avec un seul texte, c'est le même : il recommence tout de même.
     setCourante(commencer(rang));
   };
@@ -211,7 +211,7 @@ function TextesDuCours(props: { modules: ModuleServiDe<'texte-annote'>[] }) {
           onChange={(e) =>
             changerPreferences({
               ...preferences,
-              textes: { indice: Number(e.currentTarget.value) },
+              textes: { ...preferences.textes, indice: Number(e.currentTarget.value) },
             })
           }
         >

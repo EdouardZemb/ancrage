@@ -10,6 +10,18 @@ Les entrées d'avant le lot S3 racontent des lots passés dans le dépôt d'orig
 données : leurs renvois `ancrage-donnees#NNN` désignent ses issues, qui y restent, et leurs chemins
 `instance/…` sont ceux d'alors.
 
+## Lot M32 — 2027-01-01
+
+Le lot M32 mène aux textes d'un cours sans allonger la journée (ancrage#478). Ses décisions et ses limites sont dans
+`docs/conception/lot-m32.md` :
+- entre deux séries de « Heute », une fois par semaine au plus, un texte dont les mots sont connus se propose, et
+  « Pas maintenant » le retire pour sept jours ;
+- un texte lu prend la place d'autant de cartes neuves du jour qu'il demande de réponses ; les révisions ne
+  bougent pas.
+
+De l'« État » sort : « Le dernier lot fait est AD5 (ancrage#474), sur le staging : l'administration compare l'usage
+de la classe d'un mois à l'autre ».
+
 ## Lot AD5 — 2027-01-01
 
 Le lot AD5 compare l'usage de la classe d'un mois à l'autre (ancrage#474). Ses décisions, ses mesures et ses limites

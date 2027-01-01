@@ -589,6 +589,48 @@ async function feuillesDansLaMarge(page: Page): Promise<void> {
   await page.getByRole('button', { name: de.feuilles_zurueck, exact: true }).first().tap();
 }
 
+/** Les examens tirés au plus pour en avoir un qui pose une question à taper. */
+const EXAMENS_AU_PLUS = 8;
+
+/**
+ * Passe un examen de vingt questions, chacune mesurée, et le rend. Rend le nombre de ses questions, ou 0
+ * si le tirage n'en avait aucune à taper : rien n'y a été répondu.
+ */
+async function unExamenDansLaMarge(page: Page): Promise<number> {
+  const de = TEXTES_COURS.de;
+  await page.getByRole('combobox', { name: de.examen_fragen }).selectOption('20');
+  await page.getByRole('button', { name: de.examen_starten }).click();
+
+  const progression = page.locator('.cours .avancement');
+  await expect(progression).toContainText('Frage 1 / ');
+  const total = Number(/ \/ (\d+)/.exec((await progression.textContent()) ?? '')?.[1]);
+  expect(total, 'questions de l’examen').toBeGreaterThan(1);
+  const saisie = page.locator('.cours form.typed input');
+  let tapee = false;
+  for (let rang = 1; rang <= total; rang++) {
+    await expect(progression).toContainText(`Frage ${rang} / ${total}`);
+    await ongletDansLaMarge(page, `Prüfung (question ${rang})`);
+    // Une question à taper reçoit une réponse fausse et longue, que le résultat montre ; les autres
+    // sont sautées.
+    if (await saisie.isVisible()) {
+      // Le navigateur lit la touche de validation que nomme le champ (U2-D16) ; Entrée envoie le
+      // formulaire.
+      await expect(saisie).toHaveJSProperty('enterKeyHint', 'next');
+      await saisie.fill(REPONSE_FAUSSE_ET_LONGUE);
+      await saisie.press('Enter');
+      tapee = true;
+      continue;
+    }
+    const suite = rang < total ? de.examen_ueberspringen : de.examen_zur_abgabe;
+    await page.getByRole('button', { name: suite }).click();
+  }
+  const confirmation = page.locator('.cours .confirm');
+  await expect(confirmation).toBeVisible();
+  await ongletDansLaMarge(page, 'Prüfung (liste des questions, avant la remise)');
+  await confirmation.getByRole('button', { name: de.examen_abgeben }).click();
+  return tapee ? total : 0;
+}
+
 /**
  * Les onglets Prüfung et Fortschritt tiennent dans la marge de l'écran (412 px) : les réglages (une
  * case par chapitre), chacune des questions d'un examen (dont les schémas et les champs à taper),
@@ -608,34 +650,14 @@ async function examenEtProgressionDansLaMarge(page: Page): Promise<void> {
     ),
   ).toContain('interactive-widget=resizes-content');
   await ongletDansLaMarge(page, 'Prüfung (réglages)');
-  await page.getByRole('combobox', { name: de.examen_fragen }).selectOption('20');
-  await page.getByRole('button', { name: de.examen_starten }).click();
-
-  const progression = page.locator('.cours .avancement');
-  await expect(progression).toContainText('Frage 1 / ');
-  const total = Number(/ \/ (\d+)/.exec((await progression.textContent()) ?? '')?.[1]);
-  expect(total, 'questions de l’examen').toBeGreaterThan(1);
-  const saisie = page.locator('.cours form.typed input');
-  for (let rang = 1; rang <= total; rang++) {
-    await expect(progression).toContainText(`Frage ${rang} / ${total}`);
-    await ongletDansLaMarge(page, `Prüfung (question ${rang})`);
-    // Une question à taper reçoit une réponse fausse et longue, que le résultat montre ; les autres
-    // sont sautées.
-    if (await saisie.isVisible()) {
-      // Le navigateur lit la touche de validation que nomme le champ (U2-D16) ; Entrée envoie le
-      // formulaire.
-      await expect(saisie).toHaveJSProperty('enterKeyHint', 'next');
-      await saisie.fill(REPONSE_FAUSSE_ET_LONGUE);
-      await saisie.press('Enter');
-      continue;
-    }
-    const suite = rang < total ? de.examen_ueberspringen : de.examen_zur_abgabe;
-    await page.getByRole('button', { name: suite }).click();
+  // Un tirage sans question à taper se rend sans une seule réponse : il ne compte pas (lot M29), les
+  // réglages reviennent, et un autre se tire.
+  let total = await unExamenDansLaMarge(page);
+  for (let essai = 2; essai <= EXAMENS_AU_PLUS && total === 0; essai++) {
+    await expect(page.getByText(de.examen_leer)).toBeVisible();
+    total = await unExamenDansLaMarge(page);
   }
-  const confirmation = page.locator('.cours .confirm');
-  await expect(confirmation).toBeVisible();
-  await ongletDansLaMarge(page, 'Prüfung (liste des questions, avant la remise)');
-  await confirmation.getByRole('button', { name: de.examen_abgeben }).click();
+  expect(total, `une question à taper, en ${EXAMENS_AU_PLUS} examens au plus`).toBeGreaterThan(0);
 
   // Aucune réponse juste : tous les groupes et toutes les fautes sont affichés.
   await expect(page.locator('.cours .grade')).toHaveText('1.0');

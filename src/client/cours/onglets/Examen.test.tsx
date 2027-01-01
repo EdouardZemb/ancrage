@@ -198,6 +198,16 @@ function demarrer(): void {
   cliquer(t.examen_starten);
 }
 
+/**
+ * Commence un examen et répond faux à sa première question : sans une seule réponse, il ne compterait
+ * pas (lot M29).
+ */
+function demarrerParUneFaute(contexte: ContexteCours): void {
+  const [premiere] = composee(contexte).questions;
+  demarrer();
+  repondre(premiere, 'fausse');
+}
+
 /** Commence un examen et le mène à sa première question à taper, dont il rend le rang. */
 function versUneQuestionATaper(): number {
   const contexte = contexteDe();
@@ -441,7 +451,8 @@ describe('Examen', () => {
       expect(screen.getByRole('button', { name: t.examen_zur_abgabe })).toBeTruthy();
       expect(confirmation()).toBeNull();
       sauter();
-      expect(confirmation()).toBe(sansReponse(20));
+      // Pas une réponse : la liste dit que l'examen ne comptera pas, au lieu de vingt fautes (M29-D2).
+      expect(confirmation()).toBe(t.examen_ohne_jede_antwort);
     });
 
     it('chapitres_chrono_et_modules_sont_gardes_dans_les_preferences', () => {
@@ -942,7 +953,8 @@ describe('Examen', () => {
         const renvoie = enonceAttendu(question) === 'Dort geht er ___.';
         if (renvoie) vues++;
         expect(contextes()).toEqual(renvoie ? [CONTEXTE] : []);
-        sauter();
+        // Une réponse au moins, sans quoi l'examen ne compte pas (lot M29).
+        repondre(question, renvoie ? 'sauter' : 'fausse');
       }
       expect(vues).toBe(1);
       cliquer(t.examen_abgeben);
@@ -1418,7 +1430,7 @@ describe('Examen', () => {
       vi.useFakeTimers(DEPART);
       const contexte = contexteDe();
       rendreDansUnCoursVivant(<Examen />, contexte);
-      demarrer();
+      demarrerParUneFaute(contexte);
       quitter();
 
       avancer(15 * 60_000);
@@ -1433,7 +1445,7 @@ describe('Examen', () => {
       const reculer = vi.spyOn(history, 'back').mockImplementation(() => {});
       const contexte = contexteDe();
       rendreDansUnCoursVivant(<Examen />, contexte);
-      demarrer();
+      demarrerParUneFaute(contexte);
       quitter();
       // Quitter a défait l'étape. Le recul, neutralisé ici, laisse `history.state` sur elle : une
       // remise qui la déferait encore reculerait une seconde fois, hors de l'onglet.
@@ -1483,7 +1495,7 @@ describe('Examen', () => {
         () => new Promise<boolean>((resoudre) => (recevoir = resoudre)),
       );
       rendreDansUnCoursVivant(<Examen />, contexte);
-      demarrer();
+      demarrerParUneFaute(contexte);
       versLaListe();
       cliquer(t.examen_abgeben);
 
@@ -1502,12 +1514,79 @@ describe('Examen', () => {
       expect(note()).toBe('1.0');
     });
 
+    it('rendu_sans_une_reponse_l_examen_ne_compte_pas_et_l_onglet_le_dit', async () => {
+      const reculer = vi.spyOn(history, 'back').mockImplementation(() => {});
+      const contexte = contexteDe();
+      rendreDansUnCoursVivant(<Examen />, contexte);
+      expect(screen.queryByRole('status')).toBeNull();
+      demarrer();
+      toutSauter();
+
+      // Deux touchers avant que l'écran ait changé : un seul recul.
+      const rendre = screen.getByRole('button', { name: t.examen_abgeben });
+      await act(async () => {
+        rendre.click();
+        rendre.click();
+      });
+
+      expect(screen.getByRole('status').textContent).toBe(t.examen_leer);
+      expect(note()).toBe('');
+      expect(reprise()).toBeNull();
+      expect(contexte.enregistrerExamen).not.toHaveBeenCalled();
+      // L'étape de l'examen ouvert est défaite, une fois.
+      expect(reculer).toHaveBeenCalledTimes(1);
+
+      // Les réglages sont là ; le suivant commence, et la phrase ne revient pas avec lui.
+      demarrerParUneFaute(contexteDe());
+      expect(screen.queryByRole('status')).toBeNull();
+      versLaListe();
+      await act(async () => cliquer(t.examen_abgeben));
+      expect(contexte.enregistrerExamen).toHaveBeenCalledTimes(1);
+      cliquer(t.examen_neue);
+      expect(screen.queryByRole('status')).toBeNull();
+    });
+
+    it('son_temps_fini_sans_une_reponse_un_examen_quitte_ne_compte_pas', async () => {
+      vi.useFakeTimers(DEPART);
+      const reculer = vi.spyOn(history, 'back').mockImplementation(() => {});
+      const contexte = contexteDe();
+      rendreDansUnCoursVivant(<Examen />, contexte);
+      demarrer();
+      quitter();
+      expect(reculer).toHaveBeenCalledTimes(1);
+
+      await act(async () => avancer(15 * 60_000));
+
+      expect(contexte.enregistrerExamen).not.toHaveBeenCalled();
+      expect(reprise()).toBeNull();
+      expect(screen.getByRole('status').textContent).toBe(t.examen_leer);
+      expect(screen.getByRole('button', { name: t.examen_starten })).toBeTruthy();
+      // Quitter avait déjà défait l'étape : un second recul sortirait de l'onglet.
+      expect(reculer).toHaveBeenCalledTimes(1);
+    });
+
+    it('une_saisie_en_cours_est_une_reponse_des_espaces_non', () => {
+      vi.useFakeTimers(DEPART);
+      const taper = (texte: string) =>
+        fireEvent.input(champ() as HTMLInputElement, { target: { value: texte } });
+      versUneQuestionATaper();
+      taper('   ');
+      avancer(15 * 60_000);
+      expect(screen.getByRole('status').textContent).toBe(t.examen_leer);
+      cleanup();
+
+      versUneQuestionATaper();
+      taper('xyz');
+      avancer(15 * 60_000);
+      expect(note()).toBe('1.0');
+    });
+
     it('une_remise_que_le_journal_refuse_garde_l_etape', async () => {
       const reculer = vi.spyOn(history, 'back').mockImplementation(() => {});
       const contexte = contexteDe();
       vi.mocked(contexte.enregistrerExamen).mockResolvedValue(false);
       rendreDansUnCoursVivant(<Examen />, contexte);
-      demarrer();
+      demarrerParUneFaute(contexte);
       versLaListe();
 
       await act(async () => cliquer(t.examen_abgeben));
@@ -1584,7 +1663,7 @@ describe('Examen', () => {
     it('abgeben_est_le_dernier_bouton_de_la_liste_et_rend', () => {
       const contexte = contexteDe();
       rendreDansUnCoursVivant(<Examen />, contexte);
-      demarrer();
+      demarrerParUneFaute(contexte);
       sauter();
       versLaListe();
 
@@ -1744,8 +1823,9 @@ describe('Examen', () => {
     it('rendre_montre_la_correction_par_son_haut', () => {
       const defiler = vi.fn();
       vi.stubGlobal('scrollTo', defiler);
-      rendreDansUnCoursVivant(<Examen />, contexteDe());
-      demarrer();
+      const contexte = contexteDe();
+      rendreDansUnCoursVivant(<Examen />, contexte);
+      demarrerParUneFaute(contexte);
       versLaListe();
       defiler.mockClear();
 
@@ -1827,7 +1907,7 @@ describe('Examen', () => {
       vi.useFakeTimers(DEPART);
       const contexte = contexteDe();
       rendreDansUnCoursVivant(<Examen />, contexte);
-      demarrer();
+      demarrerParUneFaute(contexte);
       sauter();
       versLaListe();
       expect(minuteur()?.textContent).toBe('15:00');
@@ -2085,7 +2165,7 @@ describe('Examen', () => {
       const contexte = contexteDe();
       contexte.enregistrerExamen = vi.fn(async () => false);
       rendreDansUnCoursVivant(<Examen />, contexte);
-      demarrer();
+      demarrerParUneFaute(contexte);
       toutSauter();
 
       cliquer(t.examen_abgeben);
@@ -2097,7 +2177,7 @@ describe('Examen', () => {
     it('une_seule_remise_par_examen', () => {
       const contexte = contexteDe();
       rendreDansUnCoursVivant(<Examen />, contexte);
-      demarrer();
+      demarrerParUneFaute(contexte);
       toutSauter();
 
       // Deux clics avant que l'écran ait changé : le second arrive sur le même bouton, qui ne
@@ -2114,7 +2194,7 @@ describe('Examen', () => {
       const reculer = vi.spyOn(history, 'back').mockImplementation(() => {});
       const contexte = contexteDe();
       rendreDansUnCoursVivant(<Examen />, contexte);
-      demarrer();
+      demarrerParUneFaute(contexte);
       toutSauter();
       avancer(14 * 60_000 + 59_000);
 
@@ -2135,7 +2215,7 @@ describe('Examen', () => {
       const rangement = enAttente<boolean>();
       contexte.enregistrerExamen = vi.fn(() => rangement.promesse);
       rendreDansUnCoursVivant(<Examen />, contexte);
-      demarrer();
+      demarrerParUneFaute(contexte);
       toutSauter();
       avancer(14 * 60_000 + 59_000);
 
@@ -2152,7 +2232,7 @@ describe('Examen', () => {
       vi.useFakeTimers(DEPART);
       const contexte = contexteDe({ examen: { chrono: false } });
       rendreDansUnCoursVivant(<Examen />, contexte);
-      demarrer();
+      demarrerParUneFaute(contexte);
       toutSauter();
       // 3 min 40 s : quatre minutes.
       avancer(220_000);
@@ -2166,7 +2246,7 @@ describe('Examen', () => {
     it('la_pruefung_ne_montre_aucune_aide', () => {
       const contexte = contexteDe({ cours: coursAvecUneAideParCarte(coursServiDeTest()) });
       rendreDansUnCoursVivant(<Examen />, contexte);
-      demarrer();
+      demarrerParUneFaute(contexte);
       expect(document.querySelector('.aide')).toBeNull();
       toutSauter();
       cliquer(t.examen_abgeben);
@@ -2200,7 +2280,7 @@ describe('Examen', () => {
       );
       const contexte = contexteDe({ cours, examen: { avecModules: true, chrono: false } });
       rendreDansUnCoursVivant(<Examen />, contexte);
-      demarrer();
+      demarrerParUneFaute(contexte);
       toutSauter();
       cliquer(t.examen_abgeben);
 
@@ -2217,7 +2297,7 @@ describe('Examen', () => {
     it('remise_immediate_compte_une_minute', () => {
       const contexte = contexteDe();
       rendreDansUnCoursVivant(<Examen />, contexte);
-      demarrer();
+      demarrerParUneFaute(contexte);
       toutSauter();
 
       cliquer(t.examen_abgeben);
@@ -2270,7 +2350,7 @@ describe('Examen', () => {
       vi.useFakeTimers(DEPART);
       const contexte = contexteDe();
       rendreDansUnCoursVivant(<Examen />, contexte);
-      demarrer();
+      demarrerParUneFaute(contexte);
       sauter();
 
       avancer(15 * 60_000);
@@ -2374,7 +2454,7 @@ describe('Examen', () => {
         </AllerRetour>,
         contexte,
       );
-      demarrer();
+      demarrerParUneFaute(contexte);
       fireEvent.click(screen.getByTestId('ailleurs'));
 
       // Une heure plus tard : rien n'a été remis pendant l'absence.
@@ -2731,7 +2811,7 @@ describe('Examen', () => {
     it('neue_pruefung_revient_aux_reglages', () => {
       const contexte = contexteDe();
       rendreDansUnCoursVivant(<Examen />, contexte);
-      demarrer();
+      demarrerParUneFaute(contexte);
       toutSauter();
       cliquer(t.examen_abgeben);
       expect(note()).toBe('1.0');
@@ -2754,7 +2834,7 @@ describe('Examen', () => {
         </AllerRetour>,
         contexte,
       );
-      demarrer();
+      demarrerParUneFaute(contexte);
       toutSauter();
       cliquer(t.examen_abgeben);
 
@@ -2861,7 +2941,8 @@ describe('Examen par manuel', () => {
 
     // `CHAPITRE_2` est le chapitre 1 de son manuel, et son `numero` est 2.
     expect(etiquette()).toMatch(/ · Kap\. 1$/);
-    for (let i = rang; i < attendue.questions.length; i++) sauter();
+    repondre(attendue.questions[rang], 'fausse');
+    for (let i = rang + 1; i < attendue.questions.length; i++) sauter();
     cliquer(t.examen_abgeben);
 
     const groupes = lignes(t.examen_nach_kapitel).map(

@@ -180,3 +180,17 @@ export function finirLaSerie(enChemin: () => void = () => {}): void {
     repondreJuste();
   }
 }
+
+/**
+ * Une réponse à la question d'examen affichée, n'importe laquelle : sans une seule, l'examen ne compte
+ * pas (lot M29). Une question à taper en reçoit une fausse.
+ */
+export function repondreALaQuestion(): void {
+  const champ = document.querySelector<HTMLInputElement>('form.typed input');
+  if (champ === null) {
+    fireEvent.click(document.querySelector('.options button') as HTMLElement);
+    return;
+  }
+  fireEvent.input(champ, { target: { value: 'xyz' } });
+  fireEvent.submit(champ.closest('form') as HTMLFormElement);
+}

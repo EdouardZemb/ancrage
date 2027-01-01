@@ -37,6 +37,8 @@ export function SectionEditeurs({
 
   const nomDe = (id: string) =>
     donnees.personnes.find((candidate) => candidate.id === id)?.nomAffiche ?? T.sujet_inconnu;
+  const estProprietaire = (id: string) =>
+    donnees.personnes.some((candidate) => candidate.id === id && candidate.proprietaire);
   const titreDe = (id: string) => cours.find((candidat) => candidat.id === id)?.titre ?? id;
   const donner = (editeur: Pick<Editeur, 'cours' | 'personne' | 'verifie'>) =>
     faire(
@@ -75,21 +77,24 @@ export function SectionEditeurs({
                 >
                   {verifier}
                 </button>
-                <ActionProtegee
-                  libelle={T.retirer}
-                  description={`${T.retirer} : ${noms.nom}, ${noms.cours}`}
-                  question={formater(T.retirer_editeur_question, noms)}
-                  consequences={[T.retirer_editeur_reste]}
-                  confirmer={T.retirer_droit_confirmer}
-                  annuler={LIBELLES.annuler}
-                  disabled={occupe}
-                  onConfirme={() =>
-                    faire(
-                      () => appeler('DELETE', cheminDEditeur(editeur)),
-                      formater(T.fait_editeur_retire, noms),
-                    )
-                  }
-                />
+                {/* Le propriétaire corrige toujours : il ne se retire que le droit de vérifier. */}
+                {!estProprietaire(editeur.personne) && (
+                  <ActionProtegee
+                    libelle={T.retirer}
+                    description={`${T.retirer} : ${noms.nom}, ${noms.cours}`}
+                    question={formater(T.retirer_editeur_question, noms)}
+                    consequences={[T.retirer_editeur_reste]}
+                    confirmer={T.retirer_droit_confirmer}
+                    annuler={LIBELLES.annuler}
+                    disabled={occupe}
+                    onConfirme={() =>
+                      faire(
+                        () => appeler('DELETE', cheminDEditeur(editeur)),
+                        formater(T.fait_editeur_retire, noms),
+                      )
+                    }
+                  />
+                )}
               </li>
             );
           })}
@@ -114,9 +119,7 @@ export function SectionEditeurs({
           libelle={T.editeur_personne}
           id="editeur-personne"
           valeur={personne}
-          options={donnees.personnes
-            .filter(({ proprietaire }) => !proprietaire)
-            .map(({ id, nomAffiche }) => ({ id, nom: nomAffiche }))}
+          options={donnees.personnes.map(({ id, nomAffiche }) => ({ id, nom: nomAffiche }))}
           onChange={setPersonne}
         />
         <Case

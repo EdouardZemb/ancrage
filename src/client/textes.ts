@@ -582,8 +582,8 @@ export const textesAdmin = {
 
   editeurs_titre: 'Qui corrige les cartes',
   editeurs_aide:
-    'Ces personnes corrigent le texte d’une carte depuis l’application, et toute la classe le voit sans que tu le relises. Ce droit s’ajoute à celui d’apprendre le cours ; il n’ouvre ni l’administration, ni la progression de quelqu’un. Toi, tu l’as toujours.',
-  editeurs_aucun: 'Personne d’autre que toi.',
+    'Ces personnes corrigent le texte d’une carte depuis l’application, et toute la classe le voit sans que tu le relises. Ce droit s’ajoute à celui d’apprendre le cours ; il n’ouvre ni l’administration, ni la progression de quelqu’un. Toi, tu l’as toujours ; celui de vérifier, tu peux te le donner ici.',
+  editeurs_aucun: 'Personne d’autre que toi, et personne ne vérifie.',
   editeurs_fermes:
     'Ne se corrigent pas encore dans l’application : {cours}. Il faut une dérogation de diffusion écrite dans le cours.yaml, et pas un cours de langue.',
   editeur_personne: 'Personne',

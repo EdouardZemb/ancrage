@@ -1209,8 +1209,14 @@ describe('corriger dans l’application (ADR-0024)', () => {
     afficher();
     const section = await screen.findByRole('region', { name: T.editeurs_titre });
     const options = [...section.querySelectorAll('option')].map((o) => o.textContent);
-    // Ni le cours fermé, ni un groupe, ni le propriétaire.
-    expect(options).toEqual([T.droit_choisir, 'Cours Test', T.droit_choisir, 'Lernende Test']);
+    // Ni le cours fermé, ni un groupe. Le propriétaire y est, pour se donner le droit de vérifier.
+    expect(options).toEqual([
+      T.droit_choisir,
+      'Cours Test',
+      T.droit_choisir,
+      'Propriétaire Test',
+      'Lernende Test',
+    ]);
     expect(section.textContent).toContain('dans l’application : Cours fermé.');
 
     choisir(T.droit_cours, COURS);
@@ -1246,6 +1252,17 @@ describe('corriger dans l’application (ADR-0024)', () => {
       `DELETE editeur ${COURS} ${LERNENDE} undefined`,
       `PUT editeur ${COURS} ${LERNENDE} false`,
     ]);
+  });
+
+  it('le_proprietaire_ne_se_retire_que_le_droit_de_verifier', async () => {
+    serveur.editeurs = {
+      ...EDITEURS,
+      editeurs: [{ cours: COURS, personne: PROPRIETAIRE, verifie: true, apprend: true }],
+    };
+    afficher();
+    const liste = await screen.findByTestId('liste-editeurs');
+    const boutons = within(liste).getAllByRole('button');
+    expect(boutons.map((bouton) => bouton.textContent)).toEqual([T.editeur_ne_verifie_plus]);
   });
 
   it('montre_chaque_correction_et_ce_qui_attend_d_etre_reporte', async () => {

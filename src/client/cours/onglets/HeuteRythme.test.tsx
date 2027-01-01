@@ -78,6 +78,32 @@ it('sans_planning_le_temps_seul_se_regle', () => {
   expect(choix('15 Min.')).toBeTruthy();
 });
 
+it('les_durees_vont_jusqu_a_120_minutes_dans_l_ordre', () => {
+  const contexte = contexteVu(5);
+  contexte.changerPreferences = vi.fn();
+  rendreDansLeCours(<Heute />, contexte);
+  const temps = [...document.querySelectorAll('input[name="rythme-temps"]')];
+  expect(temps.map((entree) => entree.closest('label')?.textContent)).toEqual([
+    t.rythme_habitude,
+    ...['15', '30', '45', '60', '75', '90', '120'].map((n) => `${n} Min.`),
+  ]);
+  choix('120 Min.').click();
+  expect(contexte.changerPreferences).toHaveBeenLastCalledWith({
+    ...contexte.preferences,
+    rythme: { but: 'cours', temps: 120 },
+  });
+});
+
+it('une_longue_duree_est_un_maximum_et_n_ajoute_rien_a_la_journee', () => {
+  // Deux heures choisies pour une journée de deux minutes : le même compte, sans plafond annoncé.
+  const contexte = contexteVu(5, { planning: PLANNING });
+  contexte.preferences = { ...contexte.preferences, rythme: { but: 'cours', temps: 120 } };
+  rendreDansLeCours(<Heute />, contexte);
+  expect(page()).toContain(compte(5, 3));
+  expect(page()).toContain('Mit dieser Wahl heute: 3 neu, 5 zum Wiederholen, etwa 2 Min.');
+  expect(page()).not.toContain('haben etwa');
+});
+
 it('les_reglages_disent_ce_que_la_journee_donne_avec_ce_choix', () => {
   // Cinq dues et trois neuves (les dix du chapitre 2 sur les jours qui restent), à 8 secondes
   // supposées : deux minutes (U1-D3).

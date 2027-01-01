@@ -20,12 +20,12 @@ dans `src/domaine/seances/neuves.ts`, `rythme.ts` et `portion.ts`.
   rattraper, sans ce plafond.
 - **M22-D3. `nouvelles_par_seance` ne plafonne plus l'étape en cours ni le rattrapage** : c'est le temps
   choisi qui borne.
-- **M22-D4. Le temps au plus**, 15, 30 ou 45 minutes, 30 au départ, devient un nombre d'éléments par jour,
-  au rythme de la personne (M20-D7), sinon à 8 secondes par élément, et l'écran le dit. Les éléments
+- **M22-D4. Le temps au plus**, 15, 30 ou 45 minutes 30 au départ, devient un nombre d'éléments par jour, au rythme de la personne (M20-D7), sinon à 8 secondes par élément, et l'écran le dit. Les éléments
   répondus aujourd'hui et ceux qui restent dus prennent leur place d'abord ; les cartes neuves ont le
   reste. Aucune révision n'est retirée.
   Revue par M25-D4 et M25-D5 (lot M25) : dans un cours qui a un planning et une date d'examen, le temps
   choisi borne aussi les révisions, et l'étape en cours garde une part du jour.
+  Revue par M28-D1 (lot M28) : 60, 75, 90 et 120 minutes s'y ajoutent.
 - **M22-D5. Ce qui manquera** se calcule jour après jour jusqu'à l'étape suivante, avec la même fonction
   que « Heute » et les sept jours : ce que l'écran annonce est ce que l'application fera.
   Revue par M25-D3 (lot M25) : à une étape sans carte qui sert à rattraper, il compte tous les modules

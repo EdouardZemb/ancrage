@@ -1,8 +1,7 @@
 /*
  * Le but et le temps par jour (M22-D8), dans « Heute » hors d'une séance entamée : être à jour à
- * chaque cours ou rattraper aussi, si le cours a un planning, et 15, 30 ou 45 minutes au plus, ou, au
- * départ, autant que d'habitude (M22-D9). Le
- * choix se garde avec les autres préférences du cours, sur l'appareil. Rien ici ne retire une
+ * chaque cours ou rattraper aussi, si le cours a un planning, et de 15 à 120 minutes au plus
+ * (`MINUTES_PAR_JOUR`), ou, au départ, autant que d'habitude (M22-D9). Le choix se garde avec les autres préférences du cours, sur l'appareil. Rien ici ne retire une
  * révision : le temps ne borne que les cartes neuves ; dans un cours qui a un planning et une date
  * d'examen, il borne toute la journée, et une révision qui n'y tient pas reste due (M25-D5, M25-D8).
  *
@@ -75,7 +74,7 @@ export function RythmeReglages({
             ))}
           </fieldset>
         )}
-        <fieldset>
+        <fieldset class="durees">
           <legend>{t.rythme_temps}</legend>
           {[null, ...MINUTES_PAR_JOUR].map((n) => (
             <label key={n ?? 0} class="choix">

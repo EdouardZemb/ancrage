@@ -145,6 +145,15 @@ it('un_jour_libre_heute_le_dit_garde_les_revisions_et_ne_donne_rien_de_neuf', ()
   expect(screen.getByRole('button', { name: t.cartes_retourner })).toBeTruthy();
   cleanup();
 
+  // Deux heures au choix n'y changent rien : un jour libre ne se remplit pas.
+  const long = {
+    ...contexte,
+    preferences: { ...contexte.preferences, rythme: { but: 'cours' as const, temps: 120 } },
+  };
+  rendreDansLeCours(<Heute />, long);
+  expect(page()).toContain(formater(t.heute_compte, { dues: 5, neues: 0 }));
+  cleanup();
+
   // Le même jour, sans absence.
   rendreDansLeCours(<Heute />, vu(5, {}, PLANNING));
   expect(page()).not.toContain(t.heute_libre);

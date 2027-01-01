@@ -10,6 +10,13 @@ Les entrées d'avant le lot S3 racontent des lots passés dans le dépôt d'orig
 données : leurs renvois `ancrage-donnees#NNN` désignent ses issues, qui y restent, et leurs chemins
 `instance/…` sont ceux d'alors.
 
+## Lot M28 — 2027-01-01
+
+Le lot M28 laisse choisir jusqu'à deux heures par jour (ancrage#454). Ses décisions sont dans
+`docs/conception/lot-m28.md` :
+- 60, 75, 90 et 120 minutes s'ajoutent à 15, 30 et 45, dans tous les cours (M28-D1) ;
+- c'est un maximum : rien ne s'ajoute pour remplir la journée, et un jour libre reste libre (M28-D2).
+
 ## Lot M27 — 2026-12-31
 
 Le lot M27 fait voir venir l'examen (ancrage#449). Ses décisions et son essai à rebours sont dans

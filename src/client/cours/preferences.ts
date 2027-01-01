@@ -61,8 +61,8 @@ const PREFIXE = 'ancrage.preferences.';
 
 const SENS: readonly SensChoisi[] = ['mix', 'direct', 'inverse'];
 const BUTS: readonly But[] = ['cours', 'rattrapage'];
-/** Les temps au plus, en minutes par jour (M22-D4). */
-export const MINUTES_PAR_JOUR: readonly number[] = [15, 30, 45];
+/** Les temps au plus, en minutes par jour (M22-D4) : un maximum, jamais un objectif. */
+export const MINUTES_PAR_JOUR: readonly number[] = [15, 30, 45, 60, 75, 90, 120];
 const MODES_MOTS: readonly Preferences['mots']['mode'][] = ['mix', 'zerlegen', 'bilden'];
 const MODES_SCHEMAS: readonly Preferences['schemas']['mode'][] = ['benennen', 'zeigen', 'lernen'];
 

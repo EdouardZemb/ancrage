@@ -17,6 +17,7 @@ const GROUPES = [
   'examen',
   'journee',
   'manuels',
+  'musique',
   'progression',
   'seances',
   'serveur',

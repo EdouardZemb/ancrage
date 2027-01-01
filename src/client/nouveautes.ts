@@ -320,14 +320,17 @@ export const NOUVEAUTES: readonly Nouveaute[] = [
   {
     numero: 15,
     comptesAvant: '2027-03-24',
+    notice: '2027-01-02',
     lignes: {
       de: [
         'Für «Zeit pro Tag» kannst du jetzt auch 60, 75, 90 oder 120 Minuten wählen. Das ist ein Höchstwert: Ist weniger fällig, bist du früher fertig.',
         'Eine Prüfung ohne eine einzige Antwort zählt nicht mehr.',
+        'Wer dafür das Recht hat, ändert den Text einer Karte jetzt direkt in der App, für alle im Kurs. Mehr dazu unter «Datenschutz».',
       ],
       fr: [
         'Pour « Temps par jour », tu peux maintenant choisir aussi 60, 75, 90 ou 120 minutes. C’est un maximum : s’il y a moins à faire, tu finis plus tôt.',
         'Un examen rendu sans une seule réponse ne compte plus.',
+        'Les personnes qui en ont le droit modifient maintenant le texte d’une carte dans l’application, pour tout le cours. Le détail est dans « Confidentialité ».',
       ],
     },
   },

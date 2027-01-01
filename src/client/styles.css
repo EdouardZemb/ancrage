@@ -2008,10 +2008,6 @@ dialog.corriger {
   overscroll-behavior: contain;
 }
 
-dialog.corriger::backdrop {
-  background: rgb(0 0 0 / 50%);
-}
-
 .corriger > header {
   position: sticky;
   top: 0;

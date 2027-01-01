@@ -62,9 +62,12 @@ export const estEcoutee = (evenement: Evenement): boolean =>
 
 /**
  * Les unités dont la dernière de ces réponses vient d'une écoute : jugée là, une carte n'est plus posée à
- * l'écran le même jour (M31-D5) ; manquée, elle y revient le lendemain.
+ * l'écran le même jour (M31-D5) ; manquée, elle y revient le lendemain. Avec `appareil`, seulement
+ * celles dont cette dernière réponse vient d'un autre.
  */
-export function ecoutees(duJour: readonly Evenement[]): string[] {
-  const dernier = new Map(duJour.map((e) => [e.unite, estEcoutee(e)]));
-  return [...dernier].filter(([, ecoutee]) => ecoutee).map(([id]) => id);
+export function ecoutees(duJour: readonly Evenement[], appareil?: string): string[] {
+  const dernier = new Map(duJour.map((e) => [e.unite, e]));
+  return [...dernier.values()]
+    .filter((e) => estEcoutee(e) && e.appareil !== appareil)
+    .map(({ unite }) => unite);
 }

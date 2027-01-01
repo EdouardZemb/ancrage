@@ -38,27 +38,27 @@ export function AideDeLElement(props: {
             {t.aide_confusion} <b>{aide.confusion.recto}</b> – {aide.confusion.verso}
           </p>
         ) : (
-          <Jumelles cartes={[coteDeCarte(aCoteDe), aide.confusion]} />
+          <Jumelles carte={aCoteDe} confondue={aide.confusion} />
         ))}
     </div>
   );
 }
 
-/** Une carte par ses deux côtés, quel que soit le sens où elle est posée. */
-function coteDeCarte({ sens, question, reponse }: UniteDeCarte) {
-  return sens === 'direct'
-    ? { recto: question, verso: reponse }
-    : { recto: reponse, verso: question };
-}
-
 /** Deux cartes qui se confondent, chacune dans sa colonne. */
-function Jumelles(props: { cartes: readonly { recto: string; verso: string }[] }) {
-  const { t } = useCours();
+function Jumelles(props: {
+  carte: UniteDeCarte;
+  confondue: NonNullable<AideDeCarte['confusion']>;
+}) {
+  const { cours, t } = useCours();
+  const { carte, confondue } = props;
+  // Posée dans l'autre sens, une carte a sa définition raccourcie : l'unité directe la dit entière.
+  const entiere = cours.unites.find((u) => u.sens === 'direct' && u.carte === carte.carte);
+  const posee = entiere === undefined ? [] : [{ recto: entiere.question, verso: entiere.reponse }];
   return (
     <>
       <p class="muted">{t.aide_jumelles}</p>
       <dl class="jumelles">
-        {props.cartes.map(({ recto, verso }, rang) => (
+        {[...posee, confondue].map(({ recto, verso }, rang) => (
           <div key={rang}>
             <dt>{recto}</dt>
             <dd>{verso}</dd>

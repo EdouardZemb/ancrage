@@ -527,7 +527,7 @@ export function Heute() {
     () => [
       ...new Set([
         ...faitesAilleurs(duJourMeme, appareil, etats, aujourdhui),
-        ...ecoutees(duJourMeme.filter((e) => e.appareil !== appareil)),
+        ...ecoutees(duJourMeme, appareil),
       ]),
     ],
     [duJourMeme, appareil, etats, aujourdhui],

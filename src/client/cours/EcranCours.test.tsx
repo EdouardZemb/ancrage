@@ -21,6 +21,7 @@ import { enAttente } from '../attente.fixture.js';
 import { contexteAppDeTest, dansLApp } from '../contexte.fixture.js';
 import { annulerSynchrosProgrammees } from '../declencheurs.js';
 import { differerApresLeRendu } from '../mise-a-jour.js';
+import { json } from '../reponse.fixture.js';
 import { naviguer, surNavigation, useChemin } from '../routeur.js';
 import { type Seance, seanceEnCours } from '../seance.js';
 import { fermerLesBasesDeTest, ouvrirBaseDeTest } from '../stockage/base-locale.fixture.js';
@@ -1966,5 +1967,83 @@ describe('onglet en erreur', () => {
     ouvrir('quiz');
     expect(await screen.findByText(t.quiz_touches)).toBeTruthy();
     expect(screen.queryByRole('alert')).toBeNull();
+  });
+});
+
+describe('corriger une carte', () => {
+  const liste = (modifiable: boolean) => [
+    {
+      id: ID,
+      titre: 'Übungskurs',
+      langue: 'de',
+      ...(modifiable ? { modifiable: true as const } : {}),
+    },
+    { id: 'cs000002', titre: 'Zweiter', langue: 'de' },
+  ];
+  const valeurs = {
+    recto: 'alt',
+    verso: 'Antwort',
+    aide: null,
+    reponses: null,
+    definition: null,
+    distracteurs: null,
+  };
+
+  /** Une carte retournée, dans un cours que la personne corrige, ou non. */
+  async function surUneCarte(modifiable: boolean) {
+    await enregistrerListe(page.base as BaseLocale, ALICE, liste(modifiable));
+    cartesDirectes();
+    afficher('cartes');
+    fireEvent.click(await screen.findByRole('button', { name: t.cartes_retourner }));
+    await screen.findByRole('button', { name: t.signaler });
+  }
+
+  it('sans_le_droit_aucun_bouton', async () => {
+    await surUneCarte(false);
+    expect(screen.queryByRole('button', { name: t.corriger })).toBeNull();
+  });
+
+  it('corrige_sans_quitter_la_serie_et_relit_le_cours', async () => {
+    const neuves = { ...valeurs, aide: 'Hilfe' };
+    const serveur = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(json({ valeurs, siennes: [] }))
+      .mockResolvedValueOnce(json({ valeurs: neuves, siennes: [] }))
+      .mockResolvedValue(json({ valeurs: neuves, siennes: [] }));
+    vi.stubGlobal('fetch', serveur);
+    await surUneCarte(true);
+    const avant = document.querySelector('.card.flip')?.textContent;
+    vi.mocked(lireCours).mockResolvedValue(lu({ ...coursServiDeTest(), titre: 'Neu' }));
+
+    fireEvent.click(await screen.findByRole('button', { name: t.corriger }));
+    fireEvent.input(await screen.findByLabelText(t.corriger_aide), { target: { value: 'Hilfe' } });
+    fireEvent.click(screen.getByRole('button', { name: t.corriger_enregistrer }));
+    await screen.findByText(t.corriger_enregistree);
+    await titreRange('Neu');
+
+    // La série en cours garde son contenu, et sa carte retournée.
+    expect(document.querySelector('.card.flip')?.textContent).toBe(avant);
+    expect(screen.getByRole('heading', { name: 'Übungskurs' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: t.corriger_fermer }));
+    await waitFor(() => expect(document.querySelector('dialog')).toBeNull());
+    vi.unstubAllGlobals();
+  });
+
+  it('ce_qui_est_tape_revient_a_la_reouverture', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => json({ valeurs, siennes: [] })),
+    );
+    await surUneCarte(true);
+    fireEvent.click(await screen.findByRole('button', { name: t.corriger }));
+    fireEvent.input(await screen.findByLabelText(t.corriger_aide), { target: { value: 'halb' } });
+    fireEvent.click(screen.getByRole('button', { name: t.corriger_fermer }));
+    await waitFor(() => expect(document.querySelector('dialog')).toBeNull());
+
+    fireEvent.click(screen.getByRole('button', { name: t.corriger }));
+
+    const aide = (await screen.findByLabelText(t.corriger_aide)) as HTMLTextAreaElement;
+    expect(aide.value).toBe('halb');
+    vi.unstubAllGlobals();
   });
 });

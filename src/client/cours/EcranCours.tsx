@@ -33,7 +33,14 @@ import { type CoursServi, coursServiUtilisable } from '../../domaine/cours/servi
 import type { SeanceCartes } from '../../domaine/seances/cartes.js';
 import type { Passage } from '../../domaine/seances/examen-garde.js';
 import { departDuPlanning } from '../../domaine/seances/planning.js';
-import { ErreurApi, type LectureDuCours, lireCours, lireSon, listerCours } from '../api.js';
+import {
+  type CoursResume,
+  ErreurApi,
+  type LectureDuCours,
+  lireCours,
+  lireSon,
+  listerCours,
+} from '../api.js';
 import { identifiantAppareil } from '../appareil.js';
 import { LienInterne, MessageErreur, Rattrapage } from '../composants.js';
 import { useApp } from '../contexte.js';
@@ -67,6 +74,7 @@ import {
   seanceSousCleSur,
   useCours,
 } from './contexte-cours.js';
+import { type Brouillon, CorrigerCarte } from './correction/CorrigerCarte.js';
 import type { LireSon } from './ecoute/charger.js';
 import { Apercu } from './onglets/Apercu.js';
 import { Cartes } from './onglets/Cartes.js';
@@ -264,8 +272,12 @@ function CoursOuvert(props: {
   duReseau: boolean;
   onglet: Onglet;
   neuf: ContenuNeuf;
+  /** La personne corrige les cartes de ce cours (ADR-0024). */
+  modifiable: boolean;
+  /** Redemande le cours au serveur : une correction l'a changé. */
+  relire(): void;
 }) {
-  const { personne, servi, neuf } = props;
+  const { personne, servi, neuf, modifiable, relire } = props;
   const app = useApp();
   const cours = useMemo(() => preparerCours(servi), [servi]);
   const id = cours.cours.id;
@@ -472,6 +484,24 @@ function CoursOuvert(props: {
   const encart = useEncartNouveautes();
   const calculsGardes = useRef<CalculsGardes>(new Map());
   const encartOuvert = encart.aMontrer !== undefined && !sansRienAutour;
+  // La carte ouverte à la correction, et ce qui y est tapé, gardé tant que le cours est ouvert.
+  const [aCorriger, setACorriger] = useState<string>();
+  const brouillons = useRef(new Map<string, Brouillon>());
+  const cartesModifiables = useMemo(
+    () =>
+      new Map(
+        cours.unites
+          .filter(({ sens, explication }) => sens === 'direct' && explication === undefined)
+          .map((unite) => [unite.carte, unite]),
+      ),
+    [cours],
+  );
+  const corriger = useMemo(
+    () =>
+      modifiable ? { cartes: new Set(cartesModifiables.keys()), ouvrir: setACorriger } : undefined,
+    [modifiable, cartesModifiables],
+  );
+  const carteOuverte = aCorriger === undefined ? undefined : cartesModifiables.get(aCorriger);
   const contexte = useMemo<ContexteCours>(
     () => ({
       cours,
@@ -503,6 +533,7 @@ function CoursOuvert(props: {
       aller,
       saisies,
       signalements,
+      corriger,
       lireSon: lireSonDuCours,
       useEtatDOnglet,
       oublierEtatDOnglet,
@@ -540,6 +571,7 @@ function CoursOuvert(props: {
       aller,
       saisies,
       signalements,
+      corriger,
       lireSonDuCours,
       useEtatDOnglet,
       oublierEtatDOnglet,
@@ -671,6 +703,16 @@ function CoursOuvert(props: {
             <Rattrapage key={onglet} message={t.onglet_en_erreur} libelleRecharger={t.recharger}>
               <OngletCourant onglet={onglet} />
             </Rattrapage>
+            {carteOuverte !== undefined && (
+              <CorrigerCarte
+                key={carteOuverte.carte}
+                personne={personne}
+                carte={carteOuverte}
+                brouillons={brouillons.current}
+                onFermer={() => setACorriger(undefined)}
+                onChange={relire}
+              />
+            )}
           </ContexteDuCours.Provider>
         )}
       </div>
@@ -679,30 +721,27 @@ function CoursOuvert(props: {
 }
 
 /**
- * Le retour à la liste des cours (P1-D4), si celle que garde l'appareil en a plusieurs. Il est hors
- * du cours : dans la langue de la personne, et là aussi quand le cours ne s'ouvre pas.
- *
- * L'accueil, qui n'a trouvé qu'un cours sur l'appareil, y mène sans lire la liste du serveur (H1-D4) :
- * elle se relit alors ici, et se range.
+ * La liste des cours que garde l'appareil : y en a-t-il plusieurs (P1-D4), et celui-ci se corrige-t-il
+ * (ADR-0024). L'accueil, qui n'a trouvé qu'un cours sur l'appareil, y mène sans lire la liste du serveur
+ * (H1-D4) : elle se relit alors ici, et se range.
  */
-function RetourAuxCours(props: { personne: string }) {
-  const { personne } = props;
-  const { t } = useApp();
-  const [plusieurs, setPlusieurs] = useState(false);
+function useListeDesCours(personne: string | undefined): readonly CoursResume[] {
+  const [liste, setListe] = useState<readonly CoursResume[]>([]);
   // Sa fin passe au démontage même : l'écran d'une autre personne venu, rien ne se range (R36).
   useLayoutEffect(() => {
+    if (personne === undefined) return;
     let actif = true;
     void baseDeLaPage()
       .then(async (base) => {
         const gardee = (await listeLocale(base, personne)) ?? [];
         if (!actif) return;
-        setPlusieurs(gardee.length > 1);
+        setListe(gardee);
         if (gardee.length > 1) return;
         await sessionVerifiee();
         if (!actif) return;
         const lue = await listerCours(personne);
         if (!actif) return;
-        setPlusieurs(lue.length > 1);
+        setListe(lue);
         await enregistrerListe(base, personne, lue);
       })
       // Sans réseau, celle de l'appareil suffit. Sans stockage, pas de liste : l'en-tête mène au
@@ -712,7 +751,15 @@ function RetourAuxCours(props: { personne: string }) {
       actif = false;
     };
   }, [personne]);
-  if (!plusieurs) return null;
+  return liste;
+}
+
+/**
+ * Le retour à la liste des cours (P1-D4). Il est hors du cours : dans la langue de la personne, et là
+ * aussi quand le cours ne s'ouvre pas.
+ */
+function RetourAuxCours() {
+  const { t } = useApp();
   return (
     <LienInterne vers="/" class="retour-cours">
       ← {t.cours_titre}
@@ -722,16 +769,26 @@ function RetourAuxCours(props: { personne: string }) {
 
 export function EcranCours(props: { cours: string; onglet: Onglet }) {
   const personne = useApp().moi?.id;
+  const liste = useListeDesCours(personne);
   if (personne === undefined) return null;
   return (
     <>
-      <RetourAuxCours personne={personne} />
-      <ContenuDuCours {...props} personne={personne} />
+      {liste.length > 1 && <RetourAuxCours />}
+      <ContenuDuCours
+        {...props}
+        personne={personne}
+        modifiable={liste.some(({ id, modifiable }) => id === props.cours && modifiable === true)}
+      />
     </>
   );
 }
 
-function ContenuDuCours(props: { personne: string; cours: string; onglet: Onglet }) {
+function ContenuDuCours(props: {
+  personne: string;
+  cours: string;
+  onglet: Onglet;
+  modifiable: boolean;
+}) {
   const app = useApp();
   // Les libellés et `definirMoi` du moment, sans relancer la lecture quand ils changent.
   const appCourante = useRef(app);
@@ -740,6 +797,10 @@ function ContenuDuCours(props: { personne: string; cours: string; onglet: Onglet
   const { personne, cours: id } = props;
   const [contenu, setContenu] = useState<Contenu>({ etat: 'chargement' });
   const [essai, setEssai] = useState(0);
+  // Une relecture garde ce qui est affiché, et suit la règle d'un contenu neuf (H1-D5).
+  const [relectures, setRelectures] = useState(0);
+  const relecturesVues = useRef(0);
+  const relire = useCallback(() => setRelectures((n) => n + 1), []);
   const affiche = useRef(contenu);
   affiche.current = contenu;
   // Le contenu neuf qui attend la fin de ce qui est commencé (H1-D5) ; il est déjà rangé.
@@ -770,9 +831,12 @@ function ContenuDuCours(props: { personne: string; cours: string; onglet: Onglet
 
   useEffect(() => {
     let actif = true;
-    // Rien de ce qui a été lu pour une autre personne, ou un autre cours, ne reste affiché.
-    setContenu({ etat: 'chargement' });
-    enAttente.current = undefined;
+    if (relecturesVues.current === relectures) {
+      // Rien de ce qui a été lu pour une autre personne, ou un autre cours, ne reste affiché.
+      setContenu({ etat: 'chargement' });
+      enAttente.current = undefined;
+    }
+    relecturesVues.current = relectures;
     void (async () => {
       let base: BaseLocale | undefined;
       let copie: CopieDuCours | undefined;
@@ -849,7 +913,7 @@ function ContenuDuCours(props: { personne: string; cours: string; onglet: Onglet
     return () => {
       actif = false;
     };
-  }, [personne, id, essai]);
+  }, [personne, id, essai, relectures]);
 
   switch (contenu.etat) {
     case 'chargement':
@@ -873,6 +937,8 @@ function ContenuDuCours(props: { personne: string; cours: string; onglet: Onglet
           duReseau={contenu.duReseau}
           onglet={props.onglet}
           neuf={neuf}
+          modifiable={props.modifiable}
+          relire={relire}
         />
       );
   }

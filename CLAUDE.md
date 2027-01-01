@@ -34,8 +34,8 @@ dérogation écrite dans son manifeste (invariant 9). L'application sert sur And
 
 **Les derniers lots faits**, sur le staging : M29 (ancrage#455), un
 examen laissé vide ne compte pas, M31 (ancrage#457), les schémas et l'écoute dans la journée, M30 (ancrage#456), une
-carte difficile à côté de sa jumelle, ED1 (ancrage#460), une carte se corrige à l'écran, et MU1 (ancrage#466), des notes sur une carte. En prod : la
-`v0.39.0`, avec M27.
+carte difficile à côté de sa jumelle, ED1 (ancrage#460), une carte se corrige à l'écran, et MU1 (ancrage#466),
+des notes sur une carte. En prod : la `v0.39.0`, avec M27.
 Un changement visible complète la dernière entrée de `src/client/nouveautes.ts`, ou en ajoute une si
 elle est déjà en prod : la CI y veille. Restent à voir au téléphone : la fin d'une
 séance dans l'application installée (`docs/conception/lot-u2.md`, « L'essai »), les lots MU1, ED1, M31, M30, M29, M28, M27, U4, N5, N4,

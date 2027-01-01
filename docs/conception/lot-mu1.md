@@ -5,7 +5,7 @@ sans fichier son. Les questions, les choix, l'aide et le verdict restent ceux de
 EdouardZemb/ancrage-donnees#412 et EdouardZemb/ancrage-donnees#413.
 
 **Le comportement est fixé par le code et les tests** ; le format est dans `docs/format-des-contenus.md`
-(« musique »), et la décision de fond est l'ADR-0025.
+(« Un extrait de musique »), et la décision de fond est l'ADR-0025.
 
 ## Les décisions
 
@@ -25,7 +25,7 @@ EdouardZemb/ancrage-donnees#412 et EdouardZemb/ancrage-donnees#413.
   portée. Un cours sans extrait ne le charge jamais : un test l'observe (`Portee.cout.test.tsx`).
 - **MU1-D7. Le son est un fichier WAV calculé** sur le téléphone, joué comme les bips de l'écoute. Le tempo est
   fixe.
-- **MU1-D8. Deux cartes peuvent partager leur recto si leurs extraits de question diffèrent** : la même question se
+- **MU1-D8. Deux cartes peuvent partager leur recto si leurs extraits de question diffèrent, ou leur mode** : la même question se
   pose sur cent portées.
 - **MU1-D9. Une carte à extrait se demande dans le sens direct.** Elle n'a de sens inverse que si
   `musique.distracteurs` existe : le texte de la réponse s'affiche, et l'on choisit parmi des portées. Cette unité
@@ -42,7 +42,7 @@ EdouardZemb/ancrage-donnees#412 et EdouardZemb/ancrage-donnees#413.
   jour. Les cartes à feuilleter ne la montrent pas, même dans une série imposée. Sa réponse, pour le verdict et le
   journal, est la notation de l'extrait, qui ne s'écrit nulle part à l'écran : une liste, une halte ou un résultat
   d'examen la dessinent.
-- **MU1-D16. Deux unités à extrait se comparent par leur extrait**, pas par leur recto.
+- **MU1-D16. Deux unités à extrait se comparent par leur extrait**, pas par leur recto, sauf si leurs réponses sont les mêmes.
 - **MU1-D17. Le morceau de gravure est dans le précache**, pour que la carte marche hors ligne. Le code chargé à
   l'ouverture ne grossit pas de plus de 5 Ko compressés.
 - **MU1-D18. `explication` et `questions` restent permises sur une carte à extrait ; `definition` y est refusée.**
@@ -59,7 +59,7 @@ EdouardZemb/ancrage-donnees#412 et EdouardZemb/ancrage-donnees#413.
   clair comme en sombre.
 - Le code chargé à l'ouverture pèse 219,7 Ko compressés, contre 214,9 avant le lot ; le morceau de gravure,
   153,5 Ko ; le précache passe de 1 124 à 1 681 Kio.
-- Le contrôle de mutation de la notation a pris 31 min à lui seul : trois mutants sur quatre y sont statiques, car
+- Le groupe de mutation `musique` a pris 31 min à lui seul : trois mutants sur quatre y sont statiques, car
   plusieurs tests lisent le cours d'exemple à leur chargement, et chacun rejoue alors toute la suite. Il est coupé
   en deux groupes, `notation` et `musique`.
 
@@ -72,7 +72,7 @@ EdouardZemb/ancrage-donnees#412 et EdouardZemb/ancrage-donnees#413.
 - La marge de 5 Ko à l'ouverture n'est gardée par aucun test : elle se mesure à la main, et il en reste 0,2.
 - Dans une liste (fautes, cartes rebelles, recherche, confusion), une carte à extrait se nomme par son recto seul :
   des cartes sœurs y sont des lignes identiques. La halte d'une directe manquée montre le recto sans sa portée.
-- Un client resté deux versions en arrière lit la carte en texte seul, et peut poser une inverse de texte sous
+- Un client resté à la version d'avant celle qui connaît la clé lit la carte en texte seul, et peut poser une inverse de texte sous
   l'identifiant que la version à jour pose en portées.
 - `reponses` et `distracteurs.recto` passent le contrôle sur une carte à extrait sans y servir. Corriger un extrait
   dans l'application est hors du lot.

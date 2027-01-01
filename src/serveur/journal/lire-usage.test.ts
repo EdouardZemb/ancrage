@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 import { annulationDeTest } from '../../domaine/evenements.fixture.js';
 import type { Evenement, EvenementDuJournal } from '../../domaine/journal/evenement.js';
+import { estUneRevision } from '../../domaine/utilisation.js';
 import type { Base } from '../base/base.js';
 import type { Depot } from '../comptes/depot.js';
 import { installerEnvironnement } from '../environnement.fixture.js';
@@ -112,4 +113,23 @@ it('chaque_reponse_annulee_se_trouve_par_son_index', () => {
       ),
     );
   }
+});
+
+it('une_serie_de_notes_tirees_se_range_et_compte_comme_une_revision_de_sa_carte', () => {
+  // Le serveur accepte la vitesse (ADR-0026) ; l'usage ne compte pas les choix à part.
+  const serie = {
+    ...reponseDeTest(COURS, 1, false),
+    resultat: { juste: false, mode: 'choix', vitesse: 12 },
+  } as Evenement;
+  const personne = personneAvec(serie, reponseDeTest(COURS, 2));
+  const lignes = lireUsage(base, COURS);
+  expect(lignes).toHaveLength(2);
+  expect(lignes.every(estUneRevision)).toBe(true);
+  expect(lignes.find(({ mode }) => mode === 'choix')).toMatchObject({
+    personne,
+    type: 'reponse',
+    nombre: 1,
+    justes: 0,
+    niveau: null,
+  });
 });

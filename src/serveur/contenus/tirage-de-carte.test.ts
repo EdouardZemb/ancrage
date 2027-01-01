@@ -1,45 +1,27 @@
 import { expect, it } from 'vitest';
 import { unitesDeCartes } from '../../domaine/cartes/unites.js';
-import { analyserContenus } from '../../domaine/contenu/analyse.js';
 import { exempleDeCours, modifier } from '../../domaine/contenu/exemple.fixture.js';
 import { coursServiUtilisable, versCoursServi } from '../../domaine/cours/servi.js';
 import { sonsDuCours, sonsParUnite } from '../../domaine/ecoute/sons.js';
 import { listeAVerifier } from './a-verifier.js';
 import { textesDuCours } from './client.js';
+import {
+  avecMusique,
+  CARTES,
+  cartesDe,
+  KONTRA,
+  lu,
+  PROTO,
+  refusDe,
+} from './musique-de-carte.fixture.js';
 import { calculerReference } from './reference.js';
 
 /* La clé `musique.tirage` d'une carte (lot MU2), posée sur les cartes du cours d'essai. Tirages inventés. */
 
-const CARTES = 'essai/cartes/02-vorsilben.yaml';
-const PROTO = '4g84caqa';
-const KONTRA = 'rzbyrqna';
-
 const TIRAGE = { portee: 'sol', de: 'C', a: 'g', secondes: 60, seuil: 30 };
 const DO = { portee: 'sol', notes: 'C' };
 
-function avecMusique(musique: unknown, fichiers = exempleDeCours()): Map<string, string> {
-  return modifier(
-    fichiers,
-    CARTES,
-    'verso: "erfunden, nur zur Übung"',
-    `verso: "erfunden, nur zur Übung"\n    musique: ${JSON.stringify(musique)}`,
-  );
-}
-
-const refusDe = (fichiers: Map<string, string>): string[] =>
-  analyserContenus(fichiers).erreurs.map(({ lieu, message }) =>
-    `${lieu} ${message}`.replace('cartes[0].musique', 'M'),
-  );
 const refus = (tirage: unknown, autres = {}) => refusDe(avecMusique({ tirage, ...autres }));
-
-function lu(fichiers: Map<string, string>) {
-  const { cours, erreurs } = analyserContenus(fichiers);
-  expect(erreurs).toEqual([]);
-  return cours[0];
-}
-
-const cartesDe = (cours: ReturnType<typeof lu>) =>
-  cours.modules.flatMap((module) => (module.type === 'cartes' ? module.cartes : []));
 
 it('une_carte_porte_son_tirage_tel_qu_il_est_ecrit', () => {
   const musiqueDe = (tirage: unknown) =>

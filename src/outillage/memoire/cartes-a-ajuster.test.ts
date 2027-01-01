@@ -146,3 +146,19 @@ test('la_suite_d_une_notion_s_arrete_a_sa_premiere_reponse_haute', () => {
   );
   expect(resultat).toEqual({ journaux: [[un, deux, autre], [quatre]], ecartees: 2 });
 });
+
+test('la_suite_d_une_carte_s_arrete_a_sa_premiere_serie', () => {
+  // « Juste » y veut dire « vitesse atteinte » : ce n'est pas un rappel (ADR-0026).
+  const a = (rang: number, unite: string) =>
+    reponseInventee(Date.UTC(2026, 0, rang, 10), rang, unite, true, sansChapitres.cours.id);
+  const serie: Evenement = {
+    ...a(2, 'c1000001'),
+    type: 'reponse',
+    resultat: { juste: true, mode: 'choix', vitesse: 0 },
+  };
+  const [un, trois, autre] = [a(1, 'c1000001'), a(3, 'c1000001'), a(4, 'c1000002')];
+  expect(garderLesCartes([[trois, serie, autre, un]], sansChapitres, null)).toEqual({
+    journaux: [[un, autre]],
+    ecartees: 2,
+  });
+});

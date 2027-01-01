@@ -71,7 +71,9 @@ export function ListeDesQuestions(props: {
           ? t.examen_jetzt_abgeben
           : sansReponse === 1
             ? t.examen_ohne_antwort_1
-            : formater(t.examen_ohne_antwort_n, { n: sansReponse })}{' '}
+            : compte.n === 0
+              ? t.examen_ohne_jede_antwort
+              : formater(t.examen_ohne_antwort_n, { n: sansReponse })}{' '}
         <button type="button" class="primary" onClick={remettre}>
           {t.examen_abgeben}
         </button>

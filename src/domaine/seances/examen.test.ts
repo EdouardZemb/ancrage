@@ -28,6 +28,7 @@ import {
   type QuestionExamen,
   type ReponseExamen,
   reponseAttendue,
+  sansAucuneReponse,
 } from './examen.js';
 import { type ElementTirable, idDeLElement } from './feuilles.js';
 
@@ -1788,4 +1789,13 @@ it('sans_chapitre_choisi_l_examen_libre_s_arrete_au_premier_tirage_de_carte', ()
     hasardScripte([0.5, 0.9]),
   );
   expect(examen.questions).toEqual([]);
+});
+
+it('sans_aucune_reponse_ni_choix_ni_saisie', () => {
+  expect(sansAucuneReponse([])).toBe(true);
+  expect(sansAucuneReponse([undefined, undefined])).toBe(true);
+  // Un champ vide ou fait d'espaces n'est pas une réponse ; la première option en est une.
+  expect(sansAucuneReponse([undefined, '', '   '])).toBe(true);
+  expect(sansAucuneReponse([undefined, 0])).toBe(false);
+  expect(sansAucuneReponse([undefined, ' a '])).toBe(false);
 });

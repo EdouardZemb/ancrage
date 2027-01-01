@@ -2158,7 +2158,7 @@ describe('la_pose_des_cartes_de_la_seance', () => {
     expect(document.querySelector('.card .front')?.textContent).toBe('Leber');
   });
 
-  it('une_inverse_a_portees_manquee_ne_montre_sa_notation_ni_a_la_halte_ni_apres', () => {
+  it('une_inverse_a_portees_manquee_ne_montre_sa_notation_ni_a_la_halte_ni_apres', async () => {
     const memoire = new Map<string, unknown>();
     const contexte = contexteDe({
       memoire,
@@ -2175,6 +2175,9 @@ describe('la_pose_des_cartes_de_la_seance', () => {
     const tete = etatGarde(memoire).question;
     if (tete?.genre !== 'carte' || tete.choix === undefined) throw new Error('choix attendu');
     const options = [...document.querySelectorAll<HTMLButtonElement>('.options.en-portees button')];
+    await waitFor(() =>
+      expect(document.querySelectorAll('.options .portee[data-etat="dessinee"]')).toHaveLength(2),
+    );
     fireEvent.click(options[tete.choix.options.indexOf('sol : D')]);
     expect(contexte.enregistrer).toHaveBeenCalledWith(INVERSE, false, 'choix');
     cliquer(t.suivante);

@@ -1,5 +1,5 @@
 // Les globs d'un groupe de mutation, lus dans `stryker.config.json` (la seule liste, ancrage-donnees#156) :
-// `node scripts/mutation-groupe.mjs <domaine|journee|choix|examen|seances|ecoute|voix|cartes|manuels|textes|progression|corrections|musique|serveur> [--config <fichier>]`.
+// `node scripts/mutation-groupe.mjs <domaine|journee|choix|examen|seances|ecoute|voix|cartes|manuels|textes|progression|corrections|notation|musique|serveur> [--config <fichier>]`.
 // Le workflow `mutation.yml` lance un job par groupe ; au poste, le script sert à voir ce qu'un
 // groupe mute (`jq` n'y est pas).
 //
@@ -45,6 +45,7 @@ const DOSSIERS = {
   textes: ['src/domaine/contenu/', 'src/domaine/cours/'],
   progression: ['src/domaine/progression/'],
   corrections: ['src/domaine/corrections/'],
+  notation: ['src/domaine/musique/notation.ts'],
   musique: ['src/domaine/musique/'],
   domaine: ['src/domaine/'],
   serveur: ['src/serveur/'],
@@ -62,6 +63,7 @@ const GROUPES = [
   'textes',
   'progression',
   'corrections',
+  'notation',
   'musique',
   'serveur',
 ];

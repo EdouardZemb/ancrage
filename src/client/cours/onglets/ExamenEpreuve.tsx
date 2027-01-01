@@ -21,6 +21,7 @@ import {
   EcouteDeLExtrait,
   PorteeDeLaQuestion,
   PorteeOuTexte,
+  porteesAChoisirPretes,
   useNomDeLOption,
 } from '../musique/Portee.js';
 import { SANS_CORRECTION } from '../sans-correction.js';
@@ -73,7 +74,9 @@ export function Epreuve(props: {
     avancer(suivantes);
   };
   const choisir = (i: number) => {
-    if (options?.[i] !== undefined) repondre(i);
+    if (options?.[i] === undefined) return;
+    if (uniteDe(question)?.portees !== undefined && !porteesAChoisirPretes()) return;
+    repondre(i);
   };
   /**
    * Les réponses, avec la saisie tapée et pas encore validée comme la réponse de sa question : la

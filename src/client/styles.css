@@ -3578,3 +3578,8 @@ input.trou {
 .resultats .loesung {
   margin: 0 0 6px;
 }
+
+/* Tant qu'une portée à choisir n'est pas dessinée, un choix ne compte pas : les options le montrent. */
+.options.en-portees:has(.portee:not([data-etat="dessinee"])) button {
+  opacity: 0.6;
+}

@@ -19,6 +19,8 @@ import { Quiz } from '../onglets/Quiz.js';
 import { LigneDElement } from '../questions/LigneDElement.js';
 import { ETAT_DE_CARTE_NEUF, QuestionCarte } from '../questions/QuestionCarte.js';
 import { TEXTES_COURS } from '../textes-cours.js';
+import { PorteeOuTexte } from './Portee.js';
+import { reduireLeQuizALInverse } from './quiz-d-une-carte.fixture.js';
 
 const t = TEXTES_COURS.de;
 const HERZ = 'c1000001';
@@ -56,16 +58,8 @@ it('l_unite_existe_et_pose_le_verso', () => {
 
 it('au_quiz_les_options_sont_des_portees_nommees_par_leur_rang', async () => {
   const contexte = contexteAvec();
-  const unite = contexte.cours.unites.find((x) => x.id === INVERSE);
   // Un chapitre réduit à cette carte : dans ce sens, sa seule question.
-  contexte.cours = {
-    ...contexte.cours,
-    unites: contexte.cours.unites.filter((x) => x.carte === HERZ),
-  };
-  contexte.preferences = {
-    ...contexte.preferences,
-    quiz: { chapitre: unite?.module as string, sens: 'inverse' },
-  };
+  reduireLeQuizALInverse(contexte, HERZ);
   rendreDansLeCours(<Quiz />, contexte);
 
   expect(enonce()).toBe('Organ im Brustkorb');
@@ -175,6 +169,15 @@ it('a_l_examen_blanc_elle_se_choisit_parmi_ses_portees_et_le_resultat_les_dessin
     // Jamais de champ à taper pour elle : son énoncé est le verso, ses options des portées.
     expect(document.querySelector('form.typed')).toBeNull();
     expect(options().every((x) => x.querySelector('.portee') !== null)).toBe(true);
+    // Avant le dessin, un toucher ne choisit rien : la question reste, sans option choisie.
+    const posee = enonce();
+    if (vues === 1) fireEvent.click(options()[0]);
+    // Un choix ne compte qu'une fois les portées dessinées.
+    await vi.waitFor(() =>
+      expect(document.querySelector('.options .portee:not([data-etat="dessinee"])')).toBeNull(),
+    );
+    expect(options().some((x) => x.getAttribute('aria-pressed') === 'true')).toBe(false);
+    expect(enonce()).toBe(posee);
     // La première fois, la première portée, fausse avec ce tirage : le résultat plus bas montre la faute.
     if (vues === 1) fireEvent.click(options()[0]);
     else fireEvent.click(bouton(t.examen_ueberspringen) as HTMLElement);
@@ -207,4 +210,17 @@ it('une_liste_d_elements_dessine_sa_reponse_sans_ecrire_la_notation', () => {
   expect(ligne?.querySelector('b')?.textContent).toBe('Organ im Brustkorb');
   expect(ligne?.querySelector('span .portee')).not.toBeNull();
   expect(ligne?.textContent).not.toContain('sol');
+});
+
+it('un_extrait_qui_n_est_plus_celui_de_la_carte_ne_s_ecrit_pas_et_ne_se_choisit_pas', () => {
+  const contexte = contexteAvec();
+  const unite = contexte.cours.unites.find((x) => x.id === INVERSE);
+  rendreDansLeCours(
+    <div class="options en-portees">
+      <PorteeOuTexte unite={unite} texte="sol : G" />
+    </div>,
+    contexte,
+  );
+  expect(document.body.textContent).toBe(t.musique_echec);
+  expect(document.querySelector('.portee[data-etat="echec"]')).not.toBeNull();
 });

@@ -61,8 +61,24 @@ export function PorteeOuTexte({
   unite: UniteDeCarte | undefined;
   texte: string;
 }) {
+  const { t } = useCours();
   const extrait = unite === undefined ? undefined : extraitDeLOption(unite, texte);
-  return extrait === undefined ? <>{texte}</> : <Portee extrait={extrait} />;
+  if (extrait !== undefined) return <Portee extrait={extrait} />;
+  // Le texte d'une inverse à portées est une notation : un extrait qui n'est plus le sien ne s'écrit pas.
+  if (unite?.portees === undefined) return <>{texte}</>;
+  return (
+    <span class="portee" data-etat="echec">
+      <span class="muted">{t.musique_echec}</span>
+    </span>
+  );
+}
+
+/**
+ * Les portées à choisir de l'écran sont toutes dessinées : avant, ou si le dessin échoue, un choix se
+ * ferait à l'aveugle, et ne compte pas.
+ */
+export function porteesAChoisirPretes(): boolean {
+  return document.querySelector('.options.en-portees .portee:not([data-etat="dessinee"])') === null;
 }
 
 /** Le nom d'une option à portée pour un lecteur d'écran : son rang, jamais ses notes (MU1-D12). */
@@ -105,7 +121,16 @@ export function extraitAEntendre(unite: UniteDeCarte, devoilee: boolean): Extrai
  * un autre. Une carte à l'oreille se joue d'elle-même à son arrivée quand le navigateur le permet ;
  * sinon le bouton suffit. La carte qui part se tait.
  */
-export function EcouteDeLExtrait({ unite, devoilee }: { unite: UniteDeCarte; devoilee: boolean }) {
+export function EcouteDeLExtrait({
+  unite,
+  devoilee,
+  dejaEntendue,
+}: {
+  unite: UniteDeCarte;
+  devoilee: boolean;
+  /** La carte s'est déjà jouée à son arrivée, sous un autre bouton : celui-ci ne la rejoue pas seul. */
+  dejaEntendue?: boolean;
+}) {
   const { t } = useCours();
   const extrait = extraitAEntendre(unite, devoilee);
   const ecouter = () => {
@@ -116,7 +141,7 @@ export function EcouteDeLExtrait({ unite, devoilee }: { unite: UniteDeCarte; dev
   const seule = unite.musique?.question?.mode === 'oreille';
   // Une fois par carte posée, pas à chaque rendu.
   useEffect(() => {
-    if (seule) ecouter();
+    if (seule && dejaEntendue !== true) ecouter();
     return taire;
   }, [unite.id]);
   if (extrait === undefined) return null;

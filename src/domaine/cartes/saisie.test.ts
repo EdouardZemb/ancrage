@@ -217,3 +217,18 @@ it('un_digramme_d_une_autre_réponse_admise_de_la_carte_ferme_la_tolérance_du_t
   const { index } = avecIndex(u);
   expect(jugerLaCarte('Kubo', u, index)).toEqual(PRESQUE);
 });
+
+it('une_directe_à_extrait_ne_tolère_pas_une_lettre_changée', () => {
+  // Deux cartes sœurs d'un cours de musique : une lettre de l'une donne la réponse de l'autre, et
+  // l'index, qui ne porte que des inverses, ne les distingue pas (MU1-D14).
+  const directe: UniteDeCarte = {
+    ...inverse('m1', 'Welche Tonart?', 'Zupfton'),
+    sens: 'direct',
+    musique: { question: { portee: 'sol', notes: 'C' } },
+  };
+  expect(jugerLaCarte('Zupfton', directe, new Map())).toEqual(JUSTE);
+  expect(jugerLaCarte('Rupfton', directe, new Map())).toEqual(PRESQUE);
+  // Sans extrait, la même unité garde sa tolérance.
+  const { musique: _musique, ...sansExtrait } = directe;
+  expect(jugerLaCarte('Rupfton', sansExtrait, new Map())).toEqual(FRAPPE);
+});

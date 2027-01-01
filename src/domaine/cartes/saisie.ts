@@ -71,6 +71,9 @@ export function jugerLaCarte(
   const avecDigramme = ecritsBruts.some((e) => DIGRAMME.test(e.normalize('NFC')));
   const nu = sansTrema(g);
   if (!avecDigramme && [...pliees].some((x) => sansTrema(x) === nu)) return frappe;
+  // Une carte à extrait ne tolère pas une lettre changée : entre deux cartes sœurs, cette lettre fait
+  // la réponse de l'autre, et l'index, qui ne porte que des inverses, ne les distingue pas (MU1-D14).
+  if (unite.musique !== undefined) return { ...jugement, frappe: false };
   const voisine = [...pliees].some((x) => x.length >= LONGUEUR_TOLEREE && distance(g, x) === 1);
   if (voisine) return frappe;
   return { ...jugement, frappe: false };

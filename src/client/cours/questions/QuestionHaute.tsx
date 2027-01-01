@@ -10,6 +10,7 @@ import type { ModeDeReponse } from '../../../domaine/journal/evenement.js';
 import { assezDePoints } from '../../../domaine/progression/niveaux.js';
 import { classeDeLaQuestion } from '../composants-cours.js';
 import { useCours } from '../contexte-cours.js';
+import { EcouteDeLExtrait, PorteeDeLaQuestion, PorteeDeLaReponse } from '../musique/Portee.js';
 import { formater } from '../textes-cours.js';
 import { QuestionOuMecanisme } from './Mecanisme.js';
 import { PointsACocher } from './Points.js';
@@ -53,6 +54,10 @@ export function QuestionHaute(props: {
               <>
                 <span class="meta">{t[`niveau_${question.niveau}`]}</span>
                 <span class={classeDeLaQuestion(question.question)}>{question.question}</span>
+                {/* La question garde les extraits de sa carte, la réponse montrée (lot MU1). */}
+                <PorteeDeLaQuestion unite={props.unite} devoilee />
+                <PorteeDeLaReponse unite={props.unite} />
+                <EcouteDeLExtrait unite={props.unite} devoilee dejaEntendue />
               </>
             }
             groupes={[

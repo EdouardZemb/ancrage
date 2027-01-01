@@ -1030,7 +1030,12 @@ Ce que l'écran en fait (ADR-0025) :
   l'examen blanc, elle se pose par choix de textes, sa portée avec la question, et l'examen blanc ne montre pas
   son extrait de réponse. Du verso vers les portées, les options sont des portées, et le résultat de l'examen
   dessine la bonne et celle qu'on a choisie ; une liste de fautes ou une halte dessine la réponse de même.
+- Tapée, la réponse se juge comme celle d'une carte de texte : chaque partie du verso séparée par une virgule ou
+  une barre oblique, et le plus souvent le contenu d'une parenthèse, sont acceptés seuls ; `reponses` n'y joue pas, il reste lié
+  au recto. Une lettre changée n'est pas tolérée : entre deux cartes sœurs, elle ferait la réponse de l'autre.
 - Une question de niveau de la carte (`questions`) garde ses extraits : elle porte sur les mêmes notes.
+- Une portée à choisir ne compte qu'une fois toutes dessinées : avant, ou si le dessin échoue, toucher ne fait
+  rien. Dans une liste, une carte à extrait se nomme par son recto seul.
 - Un lecteur d'écran lit « Notenbeispiel », sans les notes : les dire donnerait la réponse. Une portée à choisir
   se nomme par son rang, « Notenbeispiel 2 ».
 

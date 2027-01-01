@@ -21,6 +21,8 @@ import { Cartes } from '../onglets/Cartes.js';
 import { Examen } from '../onglets/Examen.js';
 import { boutons, cliquer, texteDe } from '../onglets/onglets.fixture.js';
 import { Quiz } from '../onglets/Quiz.js';
+import { ETAT_DE_CARTE_NEUF } from '../questions/QuestionCarte.js';
+import { QuestionHaute } from '../questions/QuestionHaute.js';
 import { TEXTES_COURS } from '../textes-cours.js';
 import { extraitAEntendre, Portee } from './Portee.js';
 
@@ -296,4 +298,25 @@ it('a_l_examen_blanc_une_carte_a_l_oreille_se_joue_sans_montrer_sa_portee', asyn
   await waitFor(() => expect(play).toHaveBeenCalledTimes(1));
   expect(portees()).toHaveLength(0);
   expect(ecouter()).not.toBeNull();
+});
+
+it('une_question_de_niveau_en_points_garde_la_portee_et_l_ecoute_une_fois_retournee', async () => {
+  const contexte = contexteAvec({ question: { ...DO, mode: 'oreille' }, reponse: ACCORD });
+  const unite = contexte.cours.unites.find((x) => x.id === HERZ);
+  if (unite === undefined) throw new Error('carte attendue');
+  rendreDansLeCours(
+    <QuestionHaute
+      unite={unite}
+      question={{ id: 'q1000001', niveau: 'expliquer', question: 'Warum?', points: ['a', 'b'] }}
+      etat={{ ...ETAT_DE_CARTE_NEUF, retournee: true }}
+      onEtat={() => {}}
+      onReponse={() => {}}
+    />,
+    contexte,
+  );
+  // À l'oreille, la portée ne se montre qu'avec la réponse : la voici, avec celle de la réponse et le bouton.
+  expect(portees()).toHaveLength(2);
+  expect(ecouter()).not.toBeNull();
+  // Déjà entendue à son arrivée, la carte ne se rejoue pas seule en se retournant.
+  expect(play).not.toHaveBeenCalled();
 });

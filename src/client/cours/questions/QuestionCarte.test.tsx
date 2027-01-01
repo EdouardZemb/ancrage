@@ -7,7 +7,7 @@ import {
   type UniteDeCarte,
   unitesDeCartes,
 } from '../../../domaine/cartes/unites.js';
-import { coursServiDeTest } from '../../../domaine/cours/cours.fixture.js';
+import { coursAvecChampsDeCarte, coursServiDeTest } from '../../../domaine/cours/cours.fixture.js';
 import {
   barres,
   boutonsDeLaBarre,
@@ -366,6 +366,65 @@ describe('QuestionCarte', () => {
     expect(screen.getByText(t.cartes_fausse)).toBeTruthy();
     expect(screen.getByText(/Nicht verwechseln mit:/)).toBeTruthy();
     expect(screen.getByText(HERZ.question)).toBeTruthy();
+  });
+
+  describe('une carte difficile qui a une jumelle (M30)', () => {
+    const colonnes = () =>
+      [...document.querySelectorAll('.jumelles > div')].map((carte) =>
+        [...carte.children].map((cote) => cote.textContent),
+      );
+    const JUMELLE = { confonduAvec: 'c1000002' };
+    // Posée du verso vers le recto, une définition à tiret se pose raccourcie.
+    const ENTIERE = 'Hohlmuskel – pumpt Blut durch den Körper';
+    const cours = coursAvecChampsDeCarte(coursServiDeTest(), HERZ.id, { verso: ENTIERE });
+    const poser = (rebelle: boolean, unite: UniteDeCarte, saisie = true) => {
+      rendreDansLeCours(
+        <Posee unite={unite} saisie={saisie} rebelle={rebelle} onReponse={vi.fn()} />,
+        contexteDeTest({ cours }),
+      );
+    };
+    const INVERSE = { ...HERZ_INVERSE, ...JUMELLE, question: 'Hohlmuskel' };
+    const LES_DEUX = [
+      ['Herz', ENTIERE],
+      ['Leber', expect.any(String)],
+    ];
+
+    it('apres_une_faute_les_deux_se_lisent_cote_a_cote_avec_ce_qui_les_distingue', () => {
+      poser(true, { ...INVERSE, aide: 'Nur eines davon schlägt.' });
+      expect(colonnes()).toEqual([]);
+      saisir('Zimbolwesp');
+      expect(colonnes()).toEqual(LES_DEUX);
+      expect(bloc()?.textContent).toContain('Nur eines davon schlägt.');
+      expect(screen.queryByText(/Nicht verwechseln mit:/)).toBeNull();
+    });
+
+    it('retournee_aussi_dans_l_un_et_l_autre_sens', () => {
+      for (const unite of [INVERSE, { ...HERZ, ...JUMELLE }]) {
+        cleanup();
+        poser(true, unite, false);
+        fireEvent.click(screen.getByRole('button', { name: t.cartes_retourner }));
+        expect(colonnes()).toEqual(LES_DEUX);
+      }
+    });
+
+    it('juste_ou_sans_etre_difficile_la_jumelle_reste_sur_une_ligne', () => {
+      poser(true, { ...LONG, ...JUMELLE });
+      saisir(LONG.reponse);
+      expect(colonnes()).toEqual([]);
+      expect(screen.getByText(/Nicht verwechseln mit:/)).toBeTruthy();
+      cleanup();
+      poser(false, { ...LONG, ...JUMELLE });
+      saisir('Zimbolwesp');
+      expect(colonnes()).toEqual([]);
+      expect(screen.getByText(/Nicht verwechseln mit:/)).toBeTruthy();
+    });
+
+    it('sans_jumelle_la_correction_ne_change_pas', () => {
+      poser(true, AVEC_AIDE);
+      saisir('Zimbolwesp');
+      expect(bloc()).not.toBeNull();
+      expect(colonnes()).toEqual([]);
+    });
   });
 
   it('la_paire_d_une_carte_retournee_est_dans_la_barre_de_reponse_et_elle_seule', () => {

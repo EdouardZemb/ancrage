@@ -327,6 +327,7 @@ export const NOUVEAUTES: readonly Nouveaute[] = [
         'Eine Prüfung ohne eine einzige Antwort zählt nicht mehr.',
         'Aus den Schemata kommen höchstens zehn neue Strukturen pro Tag in deine Wiederholungen.',
         '«Anhören» beginnt mit den Karten von heute; was du dort beurteilst, ist für heute erledigt.',
+        'Eine schwierige Karte zeigt dir bei der Lösung die Karte daneben, mit der man sie leicht verwechselt.',
         'Wer dafür das Recht hat, ändert den Text einer Karte jetzt direkt in der App, für alle im Kurs. Mehr dazu unter «Datenschutz».',
       ],
       fr: [
@@ -334,6 +335,7 @@ export const NOUVEAUTES: readonly Nouveaute[] = [
         'Un examen rendu sans une seule réponse ne compte plus.',
         'Dix structures neuves au plus passent chaque jour des schémas à tes révisions.',
         '« Écouter » commence par les cartes du jour ; ce que tu y juges est fait pour aujourd’hui.',
+        'Une carte difficile te montre, avec la réponse, celle qu’on confond avec elle, côte à côte.',
         'Les personnes qui en ont le droit modifient maintenant le texte d’une carte dans l’application, pour tout le cours. Le détail est dans « Confidentialité ».',
       ],
     },

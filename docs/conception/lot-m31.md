@@ -22,7 +22,8 @@ Le lot tient en une PR, sans plan à part. **Le comportement est fixé par le co
 - **M31-D4. L'écoute prend d'abord ce que pose la journée**, dans son ordre : la suite de la série ouverte,
   puis les dues du jour, puis les autres échéances, les plus anciennes d'abord.
 - **M31-D5. Une carte jugée à l'écoute ne revient pas à l'écran le même jour**, même manquée : elle revient le
-  lendemain, et la ligne du jour la compte. Au retour de l'écoute, la série commencée se recompose sans elle.
+  lendemain, et la ligne du jour la compte. Au retour de l'écoute, la série commencée se recompose sans elle ;
+  jugée sur un autre appareil, elle la quitte dès que la réponse arrive.
   Écoutée sans verdict, une carte ne compte pas, et la série reste telle quelle.
 
 ## Les limites

@@ -149,6 +149,8 @@ function CartePosee(props: PropsDeQuestionCarte & { mecanisme: GesteDuMecanisme 
   // Celle d'une saisie est dans la carte, entre le verdict et « Weiter » : sous la carte, elle
   // passait sous le bas d'un téléphone (ancrage#11).
   const aide = aideDeLUnite(unite, cours.unites);
+  // Une carte difficile se lit à côté de celle avec qui elle se confond (M30-D1).
+  const difficile = rebelle === true ? unite : undefined;
 
   // Sous la carte, après l'aide (N5-D9) ; au retour de l'explication, il a le focus, et lui seul.
   const comment = mecanisme !== undefined && (
@@ -220,7 +222,10 @@ function CartePosee(props: PropsDeQuestionCarte & { mecanisme: GesteDuMecanisme 
                   )}
                 </div>
                 {montrerLAide(rebelle === true, etat.verdict.juste) && (
-                  <AideDeLElement aide={aide} />
+                  <AideDeLElement
+                    aide={aide}
+                    aCoteDe={etat.verdict.juste ? undefined : difficile}
+                  />
                 )}
                 <BarreDeReponse contenu="suite">
                   <button
@@ -273,7 +278,7 @@ function CartePosee(props: PropsDeQuestionCarte & { mecanisme: GesteDuMecanisme 
         <Annonce
           texte={etat.retournee ? `${t.verdict_richtige_antwort} ${unite.reponse}` : undefined}
         />
-        {etat.retournee && <AideDeLElement aide={aide} />}
+        {etat.retournee && <AideDeLElement aide={aide} aCoteDe={difficile} />}
         {comment}
       </div>
       {etat.retournee && (

@@ -15,6 +15,7 @@ import { ajouterJours, joursEntre } from './journal/temps.js';
 import { ouvertureDe } from './seances/planning.js';
 import { etapeEnCours } from './seances/semestre.js';
 import { type ElementSignalable, elementsSignalables } from './signalements.js';
+import type { UsageCompare } from './utilisation-comparee.js';
 
 /** Le plus petit nombre de personnes qui se montre. */
 export const PERSONNES_MIN = 5;
@@ -46,6 +47,9 @@ export interface LigneDUsage {
   jour: string;
   nombre: number;
   justes: number;
+  /** L'heure locale de la première de ces réponses, et si elle est juste (AD5-D3). */
+  premiere: string;
+  premiereJuste: number;
 }
 
 /** Un nombre de personnes, ou nul s'il est masqué : de une à quatre. */
@@ -56,7 +60,7 @@ export function masquer(personnes: number): NombreMasque {
 }
 
 /** Les éléments rangés sous leur clé, dans l'ordre où chaque clé paraît. */
-function grouper<T, C>(elements: readonly T[], cleDe: (element: T) => C): Map<C, T[]> {
+export function grouper<T, C>(elements: readonly T[], cleDe: (element: T) => C): Map<C, T[]> {
   const groupes = new Map<C, T[]>();
   for (const element of elements) {
     const cle = cleDe(element);
@@ -74,7 +78,7 @@ const personnesDe = (lignes: readonly LigneDUsage[]): number =>
  * Une réponse qui compte comme une révision : ni un pré-test, ni une réponse anticipée, ni une réponse à
  * un niveau haut, dont la question n'est pas celle que l'élément montre (N3-D14).
  */
-function estUneRevision({ type, mode, niveau }: LigneDUsage): boolean {
+export function estUneRevision({ type, mode, niveau }: LigneDUsage): boolean {
   return type === 'reponse' && mode !== MODE_PRETEST && mode !== MODE_ANTICIPEE && niveau === null;
 }
 
@@ -92,7 +96,7 @@ function reussiteMoyenne(lignes: readonly LigneDUsage[]): number {
   return taux.reduce((somme, t) => somme + t, 0) / taux.length;
 }
 
-const pourcent = (part: number): number => Math.round(part * 100);
+export const pourcent = (part: number): number => Math.round(part * 100);
 
 /**
  * Combien de personnes ont répondu ou passé un examen, par période de sept jours, la plus récente en
@@ -234,6 +238,21 @@ export function fonctionsUtilisees(
   aujourdhui: string,
 ): { fonction: Fonction; personnes: NombreMasque }[] {
   const depuis = ajouterJours(aujourdhui, -JOURS_D_USAGE);
+  const personnes = personnesParFonction(
+    lignes.filter(({ jour }) => jour > depuis),
+    modules,
+  );
+  return fonctionsDuCours(modules, personnes).map((fonction) => ({
+    fonction,
+    personnes: masquer(personnes.get(fonction) ?? 0),
+  }));
+}
+
+/** Combien de personnes ont répondu à chaque sorte de question, sans masque. */
+export function personnesParFonction(
+  lignes: readonly LigneDUsage[],
+  modules: readonly Module[],
+): ReadonlyMap<string | undefined, number> {
   const typeDe = new Map<string, string>(
     modules.flatMap((module) =>
       [...elementsSignalables([module]).keys()].map((element) => [element, module.type] as const),
@@ -243,18 +262,20 @@ export function fonctionsUtilisees(
     if (type === 'examen') return 'examen';
     return mode === MODE_ECOUTEE ? 'ecoute' : typeDe.get(elementDe(unite));
   };
-  const recentes = grouper(
-    lignes.filter(({ jour }) => jour > depuis),
-    fonctionDe,
+  return new Map(
+    [...grouper(lignes, fonctionDe)].map(([fonction, siennes]) => [fonction, personnesDe(siennes)]),
   );
+}
+
+/** Les fonctions que le cours a, et celles qu'un des comptes connaît : l'écoute n'a pas de module. */
+export function fonctionsDuCours(
+  modules: readonly Module[],
+  ...comptes: readonly ReadonlyMap<string | undefined, number>[]
+): Fonction[] {
   const duCours = new Set<string>(modules.map(({ type }) => type));
   return FONCTIONS.filter(
-    // L'écoute n'a pas de module : elle ne se montre qu'une fois mesurée.
-    (fonction) => duCours.has(fonction) || recentes.has(fonction),
-  ).map((fonction) => ({
-    fonction,
-    personnes: masquer(personnesDe(recentes.get(fonction) ?? [])),
-  }));
+    (fonction) => duCours.has(fonction) || comptes.some((personnes) => personnes.has(fonction)),
+  );
 }
 
 /** Ce que l'administration sait d'un compte pour dire s'il est à relancer. */
@@ -334,6 +355,8 @@ export interface UtilisationDUnCours {
   /** Vide pour un cours sans programme. */
   etapes: AvancementDEtape[];
   fonctions: { fonction: Fonction; personnes: NombreMasque }[];
+  /** Absente d'un serveur d'avant le lot AD5. */
+  comparaison?: UsageCompare;
 }
 
 export interface Utilisation {

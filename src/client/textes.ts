@@ -552,6 +552,26 @@ export const textesAdmin = {
   activite_1: 'il y a 1 semaine',
   activite_2: 'il y a 2 semaines',
   activite_3: 'il y a 3 semaines',
+  compare_titre: 'D’un mois à l’autre',
+  compare_periodes:
+    'Avant : du {avant}. Après : du {maintenant}. Des semaines entières, sans celle en cours.',
+  compare_periode: '{debut} au {fin}',
+  compare_moyenne:
+    'La moyenne des personnes qui ont révisé dans les deux périodes ({n}). Chacune compte autant.',
+  compare_trop_peu:
+    'Moins de 5 personnes ont révisé dans les deux périodes : leurs moyennes restent masquées.',
+  compare_mesure: 'Mesure',
+  compare_fonction: 'Fonction',
+  compare_avant: 'Avant',
+  compare_maintenant: 'Après',
+  compare_sans: '–',
+  compare_pourcent: '{n} %',
+  compare_jours: 'Jours de révision par semaine',
+  compare_reponses: 'Réponses par jour de révision',
+  compare_reussite: 'Réussite des questions déjà vues',
+  compare_difficiles: 'Réponses prises par les questions manquées 3 fois ou plus',
+  compare_programme: 'Part vue du programme ouvert',
+  compare_fonctions: 'Personnes par fonction',
   ratees_titre: 'Questions les plus ratées ({n})',
   ratees_aide:
     'Celles qu’au moins 5 personnes ont vues. Chacune compte autant, quel que soit son nombre de réponses.',

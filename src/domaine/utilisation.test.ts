@@ -49,6 +49,8 @@ const ligne = (personne: number, reste: Partial<LigneDUsage> = {}): LigneDUsage 
   jour: JOUR,
   nombre: 1,
   justes: 1,
+  premiere: `${JOUR}T08:00:00.000+01:00`,
+  premiereJuste: 1,
   ...reste,
 });
 /** Une même ligne pour `n` personnes. */

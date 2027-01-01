@@ -24,7 +24,7 @@ import { composerNotice, dateAffichee, type Notice, type ValeursDeNotice } from 
  * La version du gabarit, `AAAA-MM-JJ` : la date de fusion de la PR qui l'a changé, ou le jour
  * d'après si la version d'avant la porte déjà.
  */
-export const NOTICE_VERSION = '2027-01-02';
+export const NOTICE_VERSION = '2027-01-03';
 
 /** Les langues de la notice, celles de l'interface. */
 export type LangueDeNotice = keyof ValeursDeNotice['valeurs'];
@@ -48,7 +48,7 @@ const fr: Notice = {
       titre: 'Pourquoi ?',
       paragraphes: [
         'Pour te faire réviser tes cours : te reconnaître quand tu te connectes, n’ouvrir que les cours auxquels tu as droit, garder ta progression sur tous tes appareils, et corriger les erreurs que tu signales dans un cours. Rien d’autre : ni publicité, ni outil de mesure d’audience, ni revente. La base légale est l’exécution du service que tu demandes en créant ton compte (art. 6, par. 1, let. b du RGPD).',
-        'Tes réponses servent aussi à des statistiques d’ensemble, pour régler l’application (par exemple le moment où une carte revient) et pour améliorer les cours. Le responsable voit ainsi combien de personnes révisent, quelles questions sont le plus souvent ratées, où en est la classe et ce qui sert dans l’application ; un nombre de une à quatre personnes lui est masqué.',
+        'Tes réponses servent aussi à des statistiques d’ensemble, pour régler l’application (par exemple le moment où une carte revient) et pour améliorer les cours. Le responsable voit ainsi combien de personnes révisent, quelles questions sont le plus souvent ratées, où en est la classe, ce qui sert dans l’application, et comment ces chiffres changent d’un mois à l’autre ; un nombre de une à quatre personnes lui est masqué.',
         'Pour proposer son aide, il voit aussi, pour chaque compte, sa dernière activité et s’il n’a encore donné aucune réponse. L’application ne lui montre ni tes notes, ni tes fautes, ni ton temps. Il ne suit ta progression que si tu es d’accord.',
       ],
     },
@@ -131,7 +131,7 @@ const de: Notice = {
       titre: 'Wozu?',
       paragraphes: [
         'Damit du deine Kurse wiederholen kannst: um dich bei der Anmeldung zu erkennen, dir nur die Kurse zu öffnen, für die du berechtigt bist, deinen Lernfortschritt auf allen deinen Geräten zu behalten und die Fehler zu korrigieren, die du in einem Kurs meldest. Für nichts anderes: keine Werbung, kein Werkzeug zur Reichweitenmessung, kein Weiterverkauf. Die Rechtsgrundlage ist die Erbringung des Dienstes, den du mit der Erstellung deines Kontos verlangst (Art. 6 Abs. 1 lit. b DSGVO).',
-        'Deine Antworten dienen auch Gesamtstatistiken, um die App einzustellen (zum Beispiel, wann eine Karte wiederkommt) und um die Kurse zu verbessern. Der Verantwortliche sieht so, wie viele Personen lernen, welche Fragen am häufigsten falsch beantwortet werden, wo die Klasse steht und was in der App genutzt wird; eine Zahl von einer bis vier Personen bleibt ihm verborgen.',
+        'Deine Antworten dienen auch Gesamtstatistiken, um die App einzustellen (zum Beispiel, wann eine Karte wiederkommt) und um die Kurse zu verbessern. Der Verantwortliche sieht so, wie viele Personen lernen, welche Fragen am häufigsten falsch beantwortet werden, wo die Klasse steht, was in der App genutzt wird und wie sich diese Zahlen von einem Monat zum nächsten ändern; eine Zahl von einer bis vier Personen bleibt ihm verborgen.',
         'Um Hilfe anzubieten, sieht er für jedes Konto auch die letzte Aktivität und ob es noch keine Antwort gegeben hat. Die App zeigt ihm weder deine Noten noch deine Fehler noch deine Lernzeit. Deinen Lernfortschritt verfolgt er nur, wenn du einverstanden bist.',
       ],
     },

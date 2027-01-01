@@ -1,7 +1,8 @@
 /*
  * Ce que l'administration lit du journal pour ses chiffres de classe (AD4-D2) : les réponses et les
  * examens d'un cours, groupés par personne, unité, manière, niveau et jour. La base additionne : une année de
- * réponses ne se relit pas ligne à ligne. Les points et la note d'un examen ne sont pas lus. Une
+ * réponses ne se relit pas ligne à ligne. Avec un seul `min`, SQLite prend les autres colonnes de la ligne qui
+ * le porte : `premiereJuste` est celle de la première réponse. Les points et la note d'un examen ne sont pas lus. Une
  * réponse annulée (ADR-0021) ne compte nulle part, pas plus que son annulation.
  */
 import type { LigneDUsage } from '../../domaine/utilisation.js';
@@ -28,7 +29,9 @@ export function lireUsage({ sqlite }: Base, cours: string): LigneDUsage[] {
       `select personne, unite, type, json_extract(resultat, '$.mode') as mode,
               json_extract(resultat, '$.niveau') as niveau,
               substr(repondu_a, 1, 10) as jour, count(*) as nombre,
-              coalesce(sum(json_extract(resultat, '$.juste')), 0) as justes
+              coalesce(sum(json_extract(resultat, '$.juste')), 0) as justes,
+              min(repondu_a) as premiere,
+              coalesce(json_extract(resultat, '$.juste'), 0) as premiereJuste
          from evenement
         where cours = ? and type in ('reponse', 'examen') and rang not in (${RANGS_ANNULES})
         group by personne, unite, type, mode, niveau, jour`,

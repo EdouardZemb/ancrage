@@ -152,6 +152,53 @@ describe('GET /api/admin/utilisation', () => {
     expect(lu.etapes).toEqual([]);
   });
 
+  it('compare_les_deux_dernieres_periodes_de_quatre_semaines', async () => {
+    horloge.maintenant = LE_JOUR;
+    const chef = proprietaire();
+    const module = COURS_SOURCE.modules.find(({ type }) => type === 'cartes');
+    const etapes = [
+      {
+        titre: 'Tag 1',
+        seance: '2026-08-20',
+        genre: 'cours' as const,
+        modules: [module?.id ?? ''],
+      },
+    ];
+    const catalogue = [{ ...COURS_SOURCE, planning: { etapes } }];
+    const faire = (eleves: ReturnType<typeof classe>) => {
+      for (const { id } of eleves) {
+        const le = (n: number, jour: string, juste: boolean) => ({
+          ...reponseDeTest(ID_SOURCE, n, juste),
+          unite: CARTE.id,
+          repondu_a: `${jour}T08:00:00.000+02:00`,
+        });
+        creerDepotJournal(base).ajouter(
+          id,
+          [le(1, '2026-08-20', true), le(2, '2026-09-01', true), le(3, '2026-10-01', false)],
+          RECU_A,
+        );
+      }
+    };
+    const comparaison = async () => duCours(await lire(chef.jeton, catalogue)).comparaison;
+    faire(classe(4));
+    expect(await comparaison()).toMatchObject({
+      personnes: null,
+      mesures: Array.from({ length: 5 }, () => ({ avant: null, maintenant: null })),
+      fonctions: expect.arrayContaining([{ fonction: 'cartes', avant: null, maintenant: null }]),
+    });
+    faire(classe(1));
+    const lu = await comparaison();
+    expect(lu).toMatchObject({
+      avant: { debut: '2026-08-17', fin: '2026-09-13' },
+      maintenant: { debut: '2026-09-14', fin: '2026-10-11' },
+      personnes: 5,
+      fonctions: expect.arrayContaining([{ fonction: 'cartes', avant: 5, maintenant: 5 }]),
+    });
+    expect(lu?.mesures).toContainEqual({ mesure: 'reussite', avant: 100, maintenant: 0 });
+    // Le programme se compte sur ce qui se pose : la part vue n'est ni nulle ni vide.
+    expect(lu?.mesures.find(({ mesure }) => mesure === 'programme')?.maintenant).toBeGreaterThan(0);
+  });
+
   it('masque_une_petite_classe', async () => {
     horloge.maintenant = LE_JOUR;
     const chef = proprietaire();

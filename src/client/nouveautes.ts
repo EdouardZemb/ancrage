@@ -340,6 +340,19 @@ export const NOUVEAUTES: readonly Nouveaute[] = [
       ],
     },
   },
+  {
+    numero: 16,
+    comptesAvant: '2027-03-25',
+    notice: '2027-01-03',
+    lignes: {
+      de: [
+        'Um die App zu verbessern, vergleichen wir von Monat zu Monat die Zahlen der ganzen Klasse, nie die einer einzelnen Person.',
+      ],
+      fr: [
+        'Pour améliorer l’application, nous comparons d’un mois à l’autre les chiffres de toute la classe, jamais ceux d’une seule personne.',
+      ],
+    },
+  },
 ];
 
 /**
@@ -364,6 +377,7 @@ export const ECRITE_LE: Readonly<Record<number, string>> = {
   13: '2026-12-30',
   14: '2026-12-31',
   15: '2027-01-01',
+  16: '2027-01-01',
 };
 
 const PREFIXE = 'ancrage.nouveautes.';

@@ -1085,6 +1085,19 @@ describe('Utilisation (AD4)', () => {
           { fonction: 'cartes', personnes: 8 },
           { fonction: 'examen', personnes: null },
         ],
+        comparaison: {
+          avant: { debut: '2026-11-02', fin: '2026-11-29' },
+          maintenant: { debut: '2026-11-30', fin: '2026-12-27' },
+          personnes: 6,
+          mesures: [
+            { mesure: 'jours', avant: 3.5, maintenant: 4 },
+            { mesure: 'reponses', avant: 120, maintenant: 90 },
+            { mesure: 'reussite', avant: 78, maintenant: 81 },
+            { mesure: 'difficiles', avant: 22, maintenant: 15 },
+            { mesure: 'programme', avant: null, maintenant: null },
+          ],
+          fonctions: [{ fonction: 'ecoute', avant: 0, maintenant: null }],
+        },
       },
     ],
     versions: { aJour: 5, ancienne: null, inconnue: 0 },
@@ -1150,6 +1163,54 @@ describe('Utilisation (AD4)', () => {
       `Lernende Test${T.relance_sans_appareil}`,
       `Muette Test${T.relance_sans_reponse.replace('{date}', date)}`,
     ]);
+  });
+
+  /** Les cases de chaque ligne d'un tableau nommé, sans son en-tête. */
+  const cases = (nom: string) =>
+    within(screen.getByRole('table', { name: nom, hidden: true }))
+      .getAllByRole('row', { hidden: true })
+      .slice(1)
+      .map((ligne) => [...ligne.children].map((c) => c.textContent));
+
+  it('la_comparaison_met_les_deux_periodes_cote_a_cote', async () => {
+    serveur.utilisation = UTILISATION;
+    afficher();
+    await screen.findByRole('heading', { name: T.compare_titre });
+
+    expect(screen.getByText(/^Avant : du 2 nov\. 2026 au 29 nov\. 2026\./)).toBeTruthy();
+    expect(screen.getByText(/Après : du 30 nov\. 2026 au 27 déc\. 2026\./)).toBeTruthy();
+    expect(screen.getByText(/dans les deux périodes \(6\)/)).toBeTruthy();
+    expect(cases(T.compare_titre)).toEqual([
+      [T.compare_jours, '3,5', '4'],
+      [T.compare_reponses, '120', '90'],
+      [T.compare_reussite, '78 %', '81 %'],
+      [T.compare_difficiles, '22 %', '15 %'],
+      [T.compare_programme, T.compare_sans, T.compare_sans],
+    ]);
+    expect(cases(T.compare_fonctions)).toEqual([[T.fonction_ecoute, '0', T.moins_de_cinq]]);
+  });
+
+  it('trop_peu_de_personnes_dans_les_deux_periodes_n_ont_pas_de_moyenne', async () => {
+    const [cours] = UTILISATION.cours;
+    const avec = (personnes: number | null) => ({
+      ...UTILISATION,
+      cours: [{ ...cours, comparaison: cours.comparaison && { ...cours.comparaison, personnes } }],
+    });
+    for (const personnes of [null, 0]) {
+      serveur.utilisation = avec(personnes);
+      afficher();
+      await screen.findByText(T.compare_trop_peu);
+      expect(screen.queryByRole('table', { name: T.compare_titre })).toBeNull();
+      cleanup();
+    }
+  });
+
+  it('un_serveur_d_avant_la_comparaison_garde_le_reste', async () => {
+    const [{ comparaison: _, ...cours }] = UTILISATION.cours;
+    serveur.utilisation = { ...UTILISATION, cours: [cours] };
+    afficher();
+    await screen.findByRole('list', { name: T.activite_titre });
+    expect(screen.queryByRole('heading', { name: T.compare_titre })).toBeNull();
   });
 
   it('une_classe_de_moins_de_cinq_personnes_n_a_pas_de_chiffres', async () => {

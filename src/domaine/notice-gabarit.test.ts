@@ -192,8 +192,16 @@ describe('notice', () => {
     // (ADR-0018), ce que voit le responsable, la carte écoutée (lot AD4, ADR-0019), la marque de
     // l'invitation à installer, qui reste sur l'appareil (lot U2), le genre d'une question au-dessus de
     // la définition (ADR-0020), les réglages du programme (ADR-0022), puis la réponse annulée (lot U4,
-    // ADR-0021) : la version est celle de ce dernier changement.
-    expect(NOTICE_VERSION).toBe('2027-01-02');
+    // ADR-0021), la carte corrigée dans l'application (lot ED1), et les chiffres d'ensemble comparés
+    // d'un mois à l'autre (lot AD5) : la version est celle de ce dernier changement.
+    expect(NOTICE_VERSION).toBe('2027-01-03');
+  });
+
+  it('notice_dit_la_comparaison_d_un_mois_a_l_autre', () => {
+    attendreDansLaNotice({
+      fr: ['comment ces chiffres changent d’un mois à l’autre'],
+      de: ['wie sich diese Zahlen von einem Monat zum nächsten ändern'],
+    });
   });
 
   it('notice_dit_la_reponse_annulee', () => {

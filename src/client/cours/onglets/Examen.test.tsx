@@ -1514,6 +1514,19 @@ describe('Examen', () => {
       expect(note()).toBe('1.0');
     });
 
+    it('une_seule_question_laissee_vide_annonce_un_examen_qui_ne_comptera_pas', () => {
+      const contexte = contexteDe();
+      contexte.preferences = {
+        ...contexte.preferences,
+        examen: { ...contexte.preferences.examen, taille: 1 },
+      };
+      rendreDansUnCoursVivant(<Examen />, contexte);
+      demarrer();
+      expect(progression()).toBe('Frage 1 / 1');
+      sauter();
+      expect(confirmation()).toBe(t.examen_ohne_jede_antwort);
+    });
+
     it('rendu_sans_une_reponse_l_examen_ne_compte_pas_et_l_onglet_le_dit', async () => {
       const reculer = vi.spyOn(history, 'back').mockImplementation(() => {});
       const contexte = contexteDe();

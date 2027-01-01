@@ -15,7 +15,7 @@ import {
   StaveNote,
   type StemmableNote,
   Voice,
-} from 'vexflow';
+} from 'vexflow/bravura';
 import type { ExtraitLu, PorteeLue } from '../../../domaine/musique/extrait.js';
 import type { Evenement } from '../../../domaine/musique/notation.js';
 

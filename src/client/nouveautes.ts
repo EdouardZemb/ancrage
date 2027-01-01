@@ -324,10 +324,14 @@ export const NOUVEAUTES: readonly Nouveaute[] = [
       de: [
         'Für «Zeit pro Tag» kannst du jetzt auch 60, 75, 90 oder 120 Minuten wählen. Das ist ein Höchstwert: Ist weniger fällig, bist du früher fertig.',
         'Eine Prüfung ohne eine einzige Antwort zählt nicht mehr.',
+        'Aus den Schemata kommen höchstens zehn neue Strukturen pro Tag in deine Wiederholungen.',
+        '«Anhören» beginnt mit den Karten von heute; was du dort beurteilst, ist für heute erledigt.',
       ],
       fr: [
         'Pour « Temps par jour », tu peux maintenant choisir aussi 60, 75, 90 ou 120 minutes. C’est un maximum : s’il y a moins à faire, tu finis plus tôt.',
         'Un examen rendu sans une seule réponse ne compte plus.',
+        'Dix structures neuves au plus passent chaque jour des schémas à tes révisions.',
+        '« Écouter » commence par les cartes du jour ; ce que tu y juges est fait pour aujourd’hui.',
       ],
     },
   },

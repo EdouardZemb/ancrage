@@ -34,6 +34,7 @@ import {
   seanceSousCleSur,
 } from './contexte-cours.js';
 import { rejeuDuCours } from './ordonnanceur-du-cours.js';
+import { etatsEtales } from './points-du-cours.js';
 import { preferencesParDefaut } from './preferences.js';
 import { rebellesDuCours } from './rebelles-du-cours.js';
 import { textesDuCours } from './textes-cours.js';
@@ -78,7 +79,7 @@ export function contexteDeTest(
     // langue la donne.
     langueDeLaPersonne: 'de',
     evenements,
-    etats: tenu.etats,
+    etats: etatsEtales(cours, tenu.etats, tenu.journal),
     aujourdhui,
     appareil: APPAREIL_DE_TEST,
     historiqueAttendu: false,
@@ -163,7 +164,7 @@ export function rendreDansUnCoursVivant(onglet: ComponentChild, contexte: Contex
       () => ({
         ...contexte,
         evenements,
-        etats: tenu.etats,
+        etats: etatsEtales(contexte.cours, tenu.etats, tenu.journal),
         ...rebellesDuCours(
           contexte.cours,
           posables,

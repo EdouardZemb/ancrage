@@ -1,7 +1,14 @@
 import { expect, it } from 'vitest';
 import type { Evenement } from '../journal/evenement.js';
 import type { EtatUnite } from '../progression/etat.js';
-import { avecLaManquee, faitesAilleurs, fileSansLesFaites, reponsesDuJour } from './ailleurs.js';
+import {
+  avecLaManquee,
+  ecoutees,
+  estEcoutee,
+  faitesAilleurs,
+  fileSansLesFaites,
+  reponsesDuJour,
+} from './ailleurs.js';
 import { bilanDuJour, type Posable, type SeanceDuJour, sansLesFaitesAilleurs } from './heute.js';
 
 /* Données factices, écrites à la main (invariant 7). */
@@ -89,4 +96,16 @@ it('le_bilan_reste_celui_de_la_serie', () => {
   expect(sansLesFaitesAilleurs(seance, ['revenue'], ['revenue'])).toBe(seance);
   // Une carte revenue qui reste dans la file garde son second passage.
   expect(sansLesFaitesAilleurs(seance, ['suivante'], []).revenus).toEqual(seance.revenus);
+});
+
+it('une_carte_est_ecoutee_si_sa_derniere_reponse_du_jour_vient_de_l_ecoute', () => {
+  const a = (unite: string, mode?: string) => rep(unite, ICI, `${JOUR}T08:00:00.000Z`, mode);
+  const duJour = [a('u1', 'ecoutee'), a('u2'), a('u2', 'ecoutee'), a('u3', 'ecoutee'), a('u3')];
+  expect(ecoutees(duJour)).toEqual(['u1', 'u2']);
+  const examen = { ...a('u4', 'ecoutee'), type: 'examen' } as Evenement;
+  expect([a('u1', 'ecoutee'), a('u1', 'saisie'), examen].map(estEcoutee)).toEqual([
+    true,
+    false,
+    false,
+  ]);
 });

@@ -42,6 +42,7 @@
     "src/domaine/seances/decalage.ts",
     "src/domaine/seances/planning.ts",
     "src/domaine/seances/poids.ts",
+    "src/domaine/seances/points-etales.ts",
     "src/domaine/seances/portion.ts",
     "src/domaine/seances/rythme.ts",
     "src/domaine/seances/pretest.ts",

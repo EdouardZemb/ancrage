@@ -11,6 +11,7 @@ import type { BaseLocale } from '../stockage/base-locale.js';
 import { coursLocal } from '../stockage/cours-local.js';
 import { evenementsDuCours, journalLuAuServeur } from '../stockage/journal-local.js';
 import { rejeuDuCours } from './ordonnanceur-du-cours.js';
+import { etatsEtales } from './points-du-cours.js';
 import { rebellesDuCours } from './rebelles-du-cours.js';
 
 /**
@@ -26,7 +27,7 @@ export type EtatDuCours =
 
 /**
  * Le nombre d'éléments dus que « Heute » affiche : les posables dus, tous genres confondus, sans les
- * rebelles déjà répondus aujourd'hui. Les cartes neuves n'y sont pas.
+ * écartés d'aujourd'hui (rebelles déjà répondus, cartes déjà écoutées). Les cartes neuves n'y sont pas.
  */
 export function duesDuCours(
   cours: CoursPrepare,
@@ -36,7 +37,8 @@ export function duesDuCours(
   const tenu = etatTenu(evenements, rejeuDuCours(cours));
   const posables = posablesDuCours(cours);
   const { ecartes } = rebellesDuCours(cours, posables, tenu.fautes, tenu.journal, aujourdhui);
-  return duesDuJour(sansLesEcartes(posables, ecartes), tenu.etats, aujourdhui).length;
+  const etats = etatsEtales(cours, tenu.etats, tenu.journal);
+  return duesDuJour(sansLesEcartes(posables, ecartes), etats, aujourdhui).length;
 }
 
 /** L'état du cours `id` de `personne` sur l'appareil, le jour `aujourdhui`. */

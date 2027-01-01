@@ -89,3 +89,17 @@ it('dans_un_cours_de_langue_on_dit_la_langue_apprise', () => {
   // Tant que l'inverse n'a pas été vu, le sens direct s'écoute.
   expect(ecoutees([direct10, autre15])).toEqual([direct.id, autre.id]);
 });
+
+it('ce_que_pose_la_journee_passe_d_abord_dans_son_ordre', () => {
+  const uneParCarte = [...new Map(cartes().map((p) => [p.unite.carte, p])).values()].slice(0, 4);
+  const [a, b, c, d] = uneParCarte;
+  const etats = new Map([
+    [a.id, vue('2026-10-02')],
+    [b.id, vue('2026-10-10')],
+    [c.id, vue('2026-10-17')],
+    [d.id, vue('2026-10-01')],
+  ]);
+  const jamaisVue = cartes().filter((p) => !uneParCarte.includes(p))[0];
+  const rangees = cartesAEcouter(posables(), etats, hasardDeterministe(1), [c, jamaisVue, b]);
+  expect(ids(rangees)).toEqual([c.id, b.id, d.id, a.id]);
+});

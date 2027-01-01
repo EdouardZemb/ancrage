@@ -126,6 +126,7 @@ import {
 import { reponduesLe } from '../../../domaine/progression/rebelles.js';
 import {
   avecLaManquee,
+  ecoutees,
   estEcoutee,
   faitesAilleurs,
   reponsesDuJour,
@@ -521,8 +522,14 @@ export function Heute() {
   );
   const dAilleurs = duJourMeme.filter((e) => e.appareil !== appareil).length;
   const aLEcoute = duJourMeme.filter((e) => e.appareil === appareil && estEcoutee(e)).length;
+  // Une carte jugée à l'écoute là-bas compte aussi, même manquée : elle revient demain (M31-D5).
   const faitesLaBas = useMemo(
-    () => faitesAilleurs(duJourMeme, appareil, etats, aujourdhui),
+    () => [
+      ...new Set([
+        ...faitesAilleurs(duJourMeme, appareil, etats, aujourdhui),
+        ...ecoutees(duJourMeme.filter((e) => e.appareil !== appareil)),
+      ]),
+    ],
     [duJourMeme, appareil, etats, aujourdhui],
   );
 

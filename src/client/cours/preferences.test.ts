@@ -135,6 +135,19 @@ describe('preferences', () => {
     expect(lirePreferences(ALICE, cours)).toEqual(PAR_DEFAUT);
   });
 
+  it('le_temps_par_jour_va_de_15_a_120_minutes', () => {
+    const lu = (temps: unknown) => {
+      localStorage.setItem(
+        cle(ALICE, cours.cours.id),
+        JSON.stringify({ rythme: { but: 'cours', temps } }),
+      );
+      return lirePreferences(ALICE, cours).rythme.temps;
+    };
+    for (const temps of [15, 30, 45, 60, 75, 90, 120]) expect(lu(temps)).toBe(temps);
+    // Une durée que l'écran ne propose pas rend la journée à l'habitude.
+    for (const temps of [0, 20, 105, 150, '60']) expect(lu(temps)).toBeNull();
+  });
+
   it('le_temps_de_la_v0_30_0_30_n_etait_pas_un_choix', () => {
     const lu = (rythme: unknown) => {
       localStorage.setItem(cle(ALICE, cours.cours.id), JSON.stringify({ rythme }));

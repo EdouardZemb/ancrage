@@ -747,6 +747,8 @@ it('taille_du_jour_le_temps_choisi_ou_la_journee_habituelle', () => {
   });
   // Quinze minutes, à huit secondes : la même taille, que le jour soit chargé ou non.
   expect(tailleDuJour(jours, 15, AVEC_EXAMEN)).toEqual(choisie(112));
+  // Deux heures, bien plus que l'habitude : la place est là dès le jour même.
+  expect(tailleDuJour(jours, 120, AVEC_EXAMEN)).toEqual(choisie(900));
   // Au rythme de la personne : un élément toutes les vingt secondes.
   const lent = { reponses: journee('2026-10-01', 50, 20), decouverts: 0 };
   expect(tailleDuJour([lent], 15, AVEC_EXAMEN)).toEqual(choisie(45));

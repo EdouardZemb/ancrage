@@ -100,6 +100,9 @@ test('ce qui n’est pas un texte est refusé sans lever', () => {
   expect(fautes({ ...ECRIT, a: undefined })).toEqual([
     '« a » : une seule note, sans altération ni durée',
   ]);
+  expect(fautes({ ...ECRIT, armure: ['1#'] })).toEqual([
+    '« armure » : attendu de « 1# » à « 7# » ou de « 1b » à « 7b »',
+  ]);
   expect(fautes({ ...ECRIT, armure: 2 })).toEqual([
     '« armure » : attendu de « 1# » à « 7# » ou de « 1b » à « 7b »',
   ]);

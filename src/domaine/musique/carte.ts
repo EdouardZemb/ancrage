@@ -29,7 +29,8 @@ export function lireMusique(ecrite: unknown): MusiqueLue | undefined {
   const { question, reponse, distracteurs, tirage } = ecrite as Record<string, unknown>;
   if (tirage !== undefined) {
     const seul = question === undefined && reponse === undefined && distracteurs === undefined;
-    if (!seul || typeof tirage !== 'object' || tirage === null) return undefined;
+    // `lireTirage` refuse sans lever ce qui n'est pas un objet ; seul `null` s'écarte avant lui.
+    if (!seul || tirage === null) return undefined;
     return lireTirage(tirage as Tirage).ok ? { tirage: tirage as Tirage } : undefined;
   }
   if (question === undefined && reponse === undefined) return undefined;

@@ -5,10 +5,16 @@ import { exempleDeCours, modifier } from '../contenu/exemple.fixture.js';
 import type { Planning } from '../contenu/modele.js';
 import { CHAPITRE_1, coursServiDeTest } from '../cours/cours.fixture.js';
 import { type CoursPrepare, preparerCours } from '../cours/prepare.js';
+import { reponseDeTest, serieDeTest } from '../evenements.fixture.js';
 import { hasardDeterministe } from '../hasard.js';
+import type { Evenement } from '../journal/evenement.js';
+import { etatsDesUnites } from '../progression/etat.js';
 import { unitesAFeuilleter, unitesDuChoix } from './cartes.js';
 import { avertissementsDeChoix } from './choix-pauvres.js';
+import { notionsEmployees } from './descente.js';
 import { composerExamen } from './examen.js';
+import { composerExamenDePalier, paliersAExamen } from './examen-de-palier.js';
+import { duesDuJour, posablesDuCours } from './heute.js';
 import { pretestDuJour } from './pretest.js';
 import { optionsQcm, questionDeQuiz } from './quiz.js';
 
@@ -154,4 +160,73 @@ it('le_controle_des_choix_pauvres_ne_la_juge_pas', () => {
   expect(lieux(exempleDeCours())).toContain('cartes[0]');
   expect(lieux(fichiers)).not.toContain('cartes[0]');
   expect(lieux(fichiers)).toContain('cartes[1]');
+});
+
+it('la_descente_apres_une_faute_ne_la_pose_pas', () => {
+  const autre = cours.unites.find(({ id }) => id === 'c1000002');
+  if (autre === undefined) throw new Error('fixture');
+  const citant = { ...autre, emploie: [TIREE, 'c1000003'] };
+  expect(notionsEmployees(citant, cours.unites).map(({ id }) => id)).toEqual(['c1000003']);
+  const sans = preparerCours(coursServiDeTest());
+  expect(notionsEmployees(citant, sans.unites).map(({ id }) => id)).toEqual([TIREE, 'c1000003']);
+});
+
+it('une_serie_manquee_n_est_plus_due_le_jour_meme_mais_le_lendemain', () => {
+  const posables = posablesDuCours(cours);
+  const a = `${AUJOURDHUI}T12:00:00.000+02:00`;
+  const apres = (evenement: Evenement) => etatsDesUnites([evenement], cours.cours.leitner);
+  const dues = (evenement: Evenement, jour: string) =>
+    duesDuJour(posables, apres(evenement), jour).map(({ id }) => id);
+  expect(dues(serieDeTest(1, TIREE, false, 12, a), AUJOURDHUI)).toEqual([]);
+  expect(dues(serieDeTest(1, TIREE, false, 12, a), '2026-10-18')).toEqual([TIREE]);
+  // Une faute ordinaire, elle, revient le jour même.
+  expect(dues(reponseDeTest(1, TIREE, false, a), AUJOURDHUI)).toEqual([TIREE]);
+});
+
+it('l_examen_de_palier_ne_la_tire_pas_et_ne_la_propose_pas', () => {
+  const planning = {
+    etapes: [
+      {
+        titre: 'Woche 1',
+        semaine: 1,
+        genre: 'cours' as const,
+        modules: [CHAPITRE_1],
+        palier: 'palier01',
+      },
+    ],
+    paliers: [
+      {
+        id: 'palier01',
+        titre: 'Stufe 1',
+        but: 'x',
+        examen: { semaine: 2, taille: 12, barre: 0.6 },
+      },
+    ],
+  };
+  const [vise] = paliersAExamen(planning);
+  const lus = (c: CoursPrepare) => {
+    const ids = new Set<string>();
+    const options = new Set<string>();
+    for (let graine = 1; graine <= 30; graine++) {
+      const examen = composerExamenDePalier(
+        c,
+        new Map(),
+        planning,
+        vise,
+        hasardDeterministe(graine),
+      );
+      for (const question of examen.questions) {
+        if (question.genre !== 'carte') continue;
+        ids.add(question.unite.id);
+        for (const option of question.options ?? []) options.add(option);
+      }
+    }
+    return { ids, options };
+  };
+  const sans = lus(preparerCours(coursServiDeTest()));
+  expect(sans.ids).toContain(TIREE);
+  const avec = lus(cours);
+  expect(avec.ids).not.toContain(TIREE);
+  expect(avec.options).not.toContain(tiree.reponse);
+  expect(avec.ids.size).toBeGreaterThan(5);
 });

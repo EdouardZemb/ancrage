@@ -10,7 +10,7 @@ import {
   LETTRES_MINIMALES,
   rechercher,
 } from '../../../domaine/cartes/recherche.js';
-import { aideDeLUnite, type UniteDeCarte } from '../../../domaine/cartes/unites.js';
+import { aideDeLUnite, estTiree, type UniteDeCarte } from '../../../domaine/cartes/unites.js';
 import { nomDuChapitre } from '../../../domaine/cours/manuels.js';
 import type { CoursPrepare } from '../../../domaine/cours/prepare.js';
 import { planningDuCours } from '../../../domaine/seances/planning.js';
@@ -197,7 +197,10 @@ export function Recherche() {
                   <OuvrirLeMecanisme terme={unite.question} ouvrir={() => lire(unite.id)} />
                 )}
               </div>
-              <Ouvrir nom={t.apercu_lernen} ouvrir={() => ouvrirLaCarte(unite)} />
+              {/* Une carte tirée ne se feuillette pas (MU2-D8). */}
+              {!estTiree(unite) && (
+                <Ouvrir nom={t.apercu_lernen} ouvrir={() => ouvrirLaCarte(unite)} />
+              )}
             </li>
           ))}
         </ul>

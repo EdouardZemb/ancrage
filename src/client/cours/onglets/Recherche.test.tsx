@@ -309,3 +309,16 @@ it('entree_ferme_le_clavier_et_rien_ne_s_enregistre', () => {
   expect(resultats()).toHaveLength(1);
   expect(contexte.enregistrer).not.toHaveBeenCalled();
 });
+
+it('une_carte_tiree_se_trouve_mais_ne_s_ouvre_pas_a_feuilleter', () => {
+  const tirage = { portee: 'sol', de: 'C', a: 'g', secondes: 60, seuil: 30 };
+  rendre(
+    coursDe([
+      carte('aaaaaaa1', 'Kelle', 'zum Schöpfen', { musique: { tirage } } as Partial<CarteDeTest>),
+      carte('aaaaaaa2', 'Kellner', 'bringt das Essen'),
+    ]),
+  );
+  taper('kell');
+  expect(resultats()).toHaveLength(2);
+  expect(screen.getAllByRole('button', { name: t.apercu_lernen })).toHaveLength(1);
+});

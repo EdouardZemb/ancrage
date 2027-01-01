@@ -1,4 +1,4 @@
-import type { UniteDeCarte } from '../cartes/unites.js';
+import { estTiree, type UniteDeCarte } from '../cartes/unites.js';
 import type { QuestionDeCarte } from '../contenu/modele.js';
 import { type EtatUnite, etatDe } from '../progression/etat.js';
 
@@ -42,9 +42,12 @@ export function notionsEmployees(
   const { emploie } = unite as { emploie?: unknown };
   // Stryker disable next-line ArrayDeclaration: un texte de plus ne désigne aucune carte (équivalent).
   const liens: unknown[] = Array.isArray(emploie) ? [...new Set(emploie)] : [];
-  return liens
-    .filter((id) => id !== unite.carte)
-    .flatMap((id) => unites.filter((u) => u.sens === 'direct' && u.id === id));
+  return (
+    liens
+      .filter((id) => id !== unite.carte)
+      // Une carte tirée ne se pose qu'en série (MU2-D8) : la descente ne la pose pas en texte.
+      .flatMap((id) => unites.filter((u) => u.sens === 'direct' && u.id === id && !estTiree(u)))
+  );
 }
 
 /**

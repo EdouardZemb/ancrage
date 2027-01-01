@@ -171,10 +171,22 @@ it('la_vitesse_d_une_serie_est_facultative_entiere_et_bornee', () => {
   }
   expect(estUneSerie(schemaEvenement.parse(REPONSE) as Evenement)).toBe(false);
   toutRefuse([
-    ['une vitesse au-dessus de la borne', reponse({ resultat: { juste: true, vitesse: 241 } })],
-    ['une vitesse négative', reponse({ resultat: { juste: false, vitesse: -1 } })],
-    ['une vitesse à virgule', reponse({ resultat: { juste: true, vitesse: 30.5 } })],
-    ['une vitesse en texte', reponse({ resultat: { juste: true, vitesse: '30' } })],
+    [
+      'une vitesse au-dessus de la borne',
+      reponse({ resultat: { juste: true, mode: 'choix', vitesse: 241 } }),
+    ],
+    ['une vitesse négative', reponse({ resultat: { juste: false, mode: 'choix', vitesse: -1 } })],
+    ['une vitesse à virgule', reponse({ resultat: { juste: true, mode: 'choix', vitesse: 30.5 } })],
+    ['une vitesse en texte', reponse({ resultat: { juste: true, mode: 'choix', vitesse: '30' } })],
+    ['une vitesse sans mode', reponse({ resultat: { juste: true, vitesse: 30 } })],
+    [
+      'une vitesse dans un autre mode',
+      reponse({ resultat: { juste: true, mode: 'saisie', vitesse: 30 } }),
+    ],
+    [
+      'une vitesse à un niveau haut',
+      reponse({ resultat: { juste: true, mode: 'choix', niveau: 'discerner', vitesse: 30 } }),
+    ],
     ["une vitesse dans le résultat d'un examen", examen({ vitesse: 30 })],
   ]);
 });

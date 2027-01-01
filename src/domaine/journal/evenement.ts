@@ -237,13 +237,17 @@ export function estUneFauteHaute(evenement: Evenement): boolean {
   );
 }
 
+/** Le mode d'une série de notes tirées (ADR-0026). */
+export const MODE_DE_SERIE = 'choix';
+
 /**
  * Une série de notes tirées (ADR-0026) : sa réponse porte une vitesse. Elle compte dans la mémoire de
  * sa carte, pas parmi les choix d'un quiz.
  */
 export function estUneSerie(evenement: Evenement): boolean {
   // Stryker disable next-line ConditionalExpression: équivalent, le résultat d'un examen n'a pas de vitesse : la condition ne sert que le typage
-  return evenement.type === 'reponse' && evenement.resultat.vitesse !== undefined;
+  if (evenement.type !== 'reponse') return false;
+  return evenement.resultat.vitesse !== undefined;
 }
 
 const SUFFIXE_INVERSE = ':inverse';
@@ -290,12 +294,18 @@ const commun = {
   v: z.literal(VERSION_EVENEMENT),
 };
 
-const resultatReponse = z.strictObject({
-  juste: z.boolean(),
-  mode: z.enum(MODES_DE_REPONSE).optional(),
-  niveau: z.enum(NIVEAUX_HAUTS).optional(),
-  vitesse: z.int().min(0).max(VITESSE_MAXIMUM).optional(),
-});
+const resultatReponse = z
+  .strictObject({
+    juste: z.boolean(),
+    mode: z.enum(MODES_DE_REPONSE).optional(),
+    niveau: z.enum(NIVEAUX_HAUTS).optional(),
+    vitesse: z.int().min(0).max(VITESSE_MAXIMUM).optional(),
+  })
+  // Une série est une réponse de mode `choix`, sans niveau (ADR-0026) : rien d'autre ne porte de vitesse.
+  .refine(
+    ({ mode, niveau, vitesse }) =>
+      vitesse === undefined || (mode === MODE_DE_SERIE && niveau === undefined),
+  );
 
 const resultatExamen = z
   .strictObject({

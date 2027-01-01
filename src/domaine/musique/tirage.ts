@@ -73,8 +73,10 @@ export function lireTirage(tirage: Tirage): LectureDeTirage {
   const fautes: string[] = [];
   const cle = (['sol', 'sol-8', 'fa'] as const).find((x) => x === tirage.portee);
   if (cle === undefined) fautes.push('« portee » : attendu « sol », « sol-8 » ou « fa »');
-  // Ce qui n'est pas un texte n'est pas une armure non plus : le motif ne le reconnaît pas.
-  const armure = lireArmure(tirage.armure);
+  // Une liste d'un texte se lirait comme lui : seul un texte, ou rien, est une armure.
+  const ecrite: unknown = tirage.armure;
+  const armure =
+    ecrite === undefined || typeof ecrite === 'string' ? lireArmure(ecrite) : undefined;
   if (armure === undefined) {
     fautes.push('« armure » : attendu de « 1# » à « 7# » ou de « 1b » à « 7b »');
   }

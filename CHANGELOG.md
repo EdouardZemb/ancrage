@@ -10,6 +10,18 @@ Les entrées d'avant le lot S3 racontent des lots passés dans le dépôt d'orig
 données : leurs renvois `ancrage-donnees#NNN` désignent ses issues, qui y restent, et leurs chemins
 `instance/…` sont ceux d'alors.
 
+## Lot MU1 — 2027-01-01
+
+Le lot MU1 fait porter de la musique à une carte (ancrage#466, ADR-0025). Ses décisions et ses limites sont dans
+`docs/conception/lot-mu1.md` :
+- une carte écrit quelques notes dans une notation courte (`musique`), pour une portée en clé de sol, de fa, de
+  guitare ou de piano ; le contrôle refuse une notation fausse en disant l'endroit ;
+- l'application dessine la portée et joue les notes, sans fichier son et hors ligne ; une carte peut se lire, se
+  reconnaître à l'oreille, ou les deux ;
+- avec de mauvais extraits écrits, la carte se demande aussi du texte vers les portées : on choisit parmi deux à
+  quatre portées, au quiz, à l'examen blanc et dans la séance du jour ;
+- le cours d'exemple a un chapitre de cinq cartes à extrait ; aucun cours monté n'emploie encore la clé.
+
 ## Lot ED1 — 2027-01-01
 
 Le lot ED1 permet de corriger une carte dans l'application (ancrage#460, ADR-0024). Ses décisions et ses limites

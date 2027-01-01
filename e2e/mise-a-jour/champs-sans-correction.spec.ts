@@ -210,7 +210,8 @@ test('le_clavier_ne_corrige_pas_une_reponse_et_un_champ_fait_16_px', async ({ pa
       if (!lue) {
         // Aucune question à taper dans ce tirage : il se rend, et un autre se tire.
         await cours.locator('.confirm').getByRole('button', { name: t.examen_abgeben }).click();
-        await page.getByRole('button', { name: t.examen_neue }).click();
+        // Rendu sans une seule réponse, il ne compte pas : les réglages reviennent aussitôt (M29-D2).
+        await expect(cours.getByRole('status').filter({ hasText: t.examen_leer })).toBeVisible();
       }
     }
     expect(lue, `une question à taper, en ${EXAMENS_AU_PLUS} examens au plus`).toBe(true);

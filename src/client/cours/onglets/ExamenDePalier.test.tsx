@@ -17,7 +17,7 @@ import { CLE_EXAMEN } from '../contexte-cours.js';
 import { TEXTES_COURS } from '../textes-cours.js';
 import { Examen } from './Examen.js';
 import { Heute } from './Heute.js';
-import { cliquer, repondreJuste } from './onglets.fixture.js';
+import { cliquer, repondreALaQuestion, repondreJuste } from './onglets.fixture.js';
 import { Planning } from './Planning.js';
 
 /*
@@ -159,7 +159,7 @@ it('un_passage_moins_bon_ne_retire_pas_la_validation', () => {
   const { passage } = ouvrir('planning', { evenements: [remis(4)] });
   expect(page()).toContain('Prüfung geschafft');
   cliquer(VERS);
-  repondre(passage, 0);
+  repondre(passage, 1);
   expect(document.querySelector('.pill.ok')?.textContent).toBe(t.palier_deja_valide);
   expect(page()).not.toContain('Nochmal ansehen');
 });
@@ -181,6 +181,7 @@ it('un_examen_commence_passe_d_abord_et_un_examen_remis_s_efface', () => {
   expect(screen.getByRole('heading', { name: t.examen_titre })).toBeDefined();
   cliquer(t.examen_starten);
   const libre = passage().examen;
+  repondreALaQuestion();
   aller('planning');
   cliquer(VERS);
   expect(screen.getByRole('heading', { name: t.examen_laeuft })).toBeDefined();
@@ -204,11 +205,38 @@ it('un_examen_expire_se_rend_et_laisse_la_place_au_palier_vise', () => {
   const { aller, passage } = ouvrir('examen');
   cliquer(t.examen_starten);
   const { echeance } = passage();
+  repondreALaQuestion();
   aller('planning');
   vi.useFakeTimers({ now: (echeance ?? 0) + 1000, toFake: ['Date'] });
   try {
     cliquer(VERS);
     expect(passage().resultat).not.toBeNull();
+    expect(screen.getByRole('heading', { name: 'Backstube' })).toBeDefined();
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it('un_palier_laisse_vide_n_est_pas_juge_et_se_propose_encore', () => {
+  const { contexte, passage } = ouvrir('planning');
+  cliquer(VERS);
+  repondre(passage, 0);
+  expect(contexte.enregistrerExamen).not.toHaveBeenCalled();
+  expect(screen.getByRole('status').textContent).toBe(t.examen_leer);
+  expect(screen.getByRole('heading', { name: 'Backstube' })).toBeDefined();
+  expect(bouton(t.examen_starten)).not.toBeNull();
+});
+
+it('un_examen_expire_et_vide_laisse_la_place_au_palier_vise', () => {
+  const { aller, passage } = ouvrir('examen');
+  cliquer(t.examen_starten);
+  const { echeance } = passage();
+  aller('planning');
+  vi.useFakeTimers({ now: (echeance ?? 0) + 1000, toFake: ['Date'] });
+  try {
+    cliquer(VERS);
+    expect(passage()).toBeNull();
+    expect(screen.getByRole('status').textContent).toBe(t.examen_leer);
     expect(screen.getByRole('heading', { name: 'Backstube' })).toBeDefined();
   } finally {
     vi.useRealTimers();

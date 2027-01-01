@@ -241,7 +241,8 @@ pourChaqueEcran((compteNeuf, { langue }) => {
       formater(t.palier_reglages, { n: 5, minutes: 5, pourcent: 60 }),
     );
     await page.screenshot({ path: test.info().outputPath('reglages.png'), fullPage: true });
-    await passer(page, t, 0);
+    // Une réponse juste sur cinq : un examen laissé vide ne compterait pas (M29-D1).
+    await passer(page, t, 1);
     await expect(cours.locator('.pill.ko')).toHaveText(t.palier_pas_valide);
     await sansDefilementHorizontal(page);
     await page.screenshot({ path: test.info().outputPath('manque.png'), fullPage: true });
@@ -259,7 +260,8 @@ pourChaqueEcran((compteNeuf, { langue }) => {
 
     // Un passage moins bon ne retire rien, et « Heute » n'offre plus cet examen.
     await bouton(t.palier_nochmal).click();
-    await passer(page, t, 0);
+    // Une réponse juste sur cinq : un examen laissé vide ne compterait pas (M29-D1).
+    await passer(page, t, 1);
     await expect(cours.locator('.pill.ok')).toHaveText(t.palier_deja_valide);
     await ouvrirOnglet(page, 'heute');
     await expect(cours.locator('.progressline').first()).toBeVisible();

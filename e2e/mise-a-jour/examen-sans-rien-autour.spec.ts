@@ -187,7 +187,16 @@ pourChaqueEcran((compteNeuf, ecran) => {
     });
 
     await test.step('après la remise, « retour » quitte l’onglet', async () => {
-      // Ce toucher-ci attend de lui-même que l'examen écoute.
+      // Une réponse, sans quoi l'examen ne compterait pas (lot M29). Ce toucher-ci attend de lui-même
+      // que l'examen écoute.
+      const saisie = cours.locator('form.typed input');
+      if (await saisie.isVisible()) {
+        await saisie.fill('Murmelkrat');
+        await saisie.press('Enter');
+      } else {
+        await cours.locator('.options button').first().click();
+      }
+      await expect(avancement).toHaveText(formater(t.examen_frage, { n: 12, total }));
       await avancement.click();
       await cours.locator('.confirm').getByRole('button', { name: t.examen_abgeben }).click();
       await expect(cours.locator('.grade')).toBeVisible();

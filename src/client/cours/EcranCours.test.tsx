@@ -45,6 +45,7 @@ import { ficheOuverteDeTest, reponseDeTest } from './contexte-cours.fixture.js';
 import { useCours } from './contexte-cours.js';
 import { EcranCours, synchroCalme, texteDeSynchro } from './EcranCours.js';
 import { Epreuve } from './onglets/ExamenEpreuve.js';
+import { repondreALaQuestion } from './onglets/onglets.fixture.js';
 import { Quiz } from './onglets/Quiz.js';
 import { TEXTES_COURS } from './textes-cours.js';
 
@@ -787,6 +788,8 @@ describe('EcranCours', () => {
   });
 
   it('pruefung_remise_journalisee_fehler_en_cartes_puis_lernen_repart_a_neuf', async () => {
+    // Le tirage est fixé : il contient une question à taper, qui reçoit la seule réponse, fausse.
+    vi.spyOn(Math, 'random').mockImplementation(hasardDeterministe(2));
     // Un examen sur le chapitre 2 seul, sans modules : des cartes et les mots du Baukasten.
     localStorage.setItem(
       `ancrage.preferences.${ALICE}.${ID}`,
@@ -810,10 +813,19 @@ describe('EcranCours', () => {
     const { ouvrir } = afficher('examen');
     fireEvent.click(await screen.findByRole('button', { name: t.examen_starten }));
 
-    // Tout est sauté, puis remis : toute carte posée est fausse.
+    // Une saisie fausse, sans quoi l'examen ne compterait pas (lot M29), et tout le reste sauté :
+    // toute carte posée est fausse.
+    let repondues = 0;
     while (screen.queryByRole('button', { name: t.examen_ueberspringen }) !== null) {
+      const champ = document.querySelector<HTMLInputElement>('form.typed input');
+      if (champ !== null && repondues === 0) {
+        repondreALaQuestion();
+        repondues += 1;
+        continue;
+      }
       fireEvent.click(screen.getByRole('button', { name: t.examen_ueberspringen }));
     }
+    expect(repondues).toBe(1);
     fireEvent.click(screen.getByRole('button', { name: t.examen_zur_abgabe }));
     fireEvent.click(screen.getByRole('button', { name: t.examen_abgeben }));
     expect(document.querySelector('.grade')?.textContent).toBe('1.0');
@@ -1274,7 +1286,7 @@ describe('EcranCours', () => {
     history.replaceState(null, '', `/cours/${ID}/examen`);
     const { unmount } = afficher('examen');
     fireEvent.click(await screen.findByRole('button', { name: t.examen_starten }));
-    fireEvent.click(screen.getByRole('button', { name: t.examen_ueberspringen }));
+    repondreALaQuestion();
     const ligne = document.querySelector('.avancement')?.textContent;
     const enonce = document.querySelector('.card .front')?.textContent;
     expect(ligne).toContain('2');
@@ -1315,6 +1327,7 @@ describe('EcranCours', () => {
     history.replaceState(null, '', `/cours/${ID}/examen`);
     const { unmount } = afficher('examen');
     fireEvent.click(await screen.findByRole('button', { name: t.examen_starten }));
+    repondreALaQuestion();
     // Le stockage de l'appareil refuse : la remise n'entre pas au journal.
     const base = page.base;
     page.base = undefined;

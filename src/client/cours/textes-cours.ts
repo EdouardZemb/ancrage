@@ -36,6 +36,11 @@ const de = {
   recherche_reste: 'Noch {n} weitere. Tippe mehr Buchstaben, um die Suche einzugrenzen.',
   recherche_plus: '{n} weitere zeigen',
 
+  // Un extrait de musique sur une carte (MU1). Le libellé de la portée ne dit aucune note.
+  musique_portee: 'Notenbeispiel',
+  musique_echec: 'Die Noten lassen sich nicht anzeigen.',
+  musique_ecouter: 'Anhören',
+
   // La séance à écouter (E1).
   ecoute_ouvrir: 'Anhören',
   ecoute_titre: 'Karten anhören',
@@ -825,6 +830,10 @@ const fr: Record<CleTexteCours, string> = {
   recherche_n: '{n} cartes trouvées.',
   recherche_reste: 'Encore {n}. Tape plus de lettres pour préciser.',
   recherche_plus: 'En montrer {n} de plus',
+
+  musique_portee: 'Extrait de musique',
+  musique_echec: 'Les notes ne s’affichent pas.',
+  musique_ecouter: 'Écouter',
 
   ecoute_ouvrir: 'Écouter',
   ecoute_titre: 'Écouter des cartes',

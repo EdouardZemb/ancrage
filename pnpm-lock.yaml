@@ -60,6 +60,9 @@ importers:
       uqr:
         specifier: 0.1.3
         version: 0.1.3
+      vexflow:
+        specifier: 4.2.5
+        version: 4.2.5
       yaml:
         specifier: ^2.9.1
         version: 2.9.1
@@ -3842,6 +3845,9 @@ packages:
   verkit@0.5.0:
     resolution: {integrity: sha512-u4J1hr6Y+C/hit34GwL3eIcUf3wngT8TlYUjK7tk0jxydKLAq3sYvifjdTDA6U3KCKRcQCQDGf/srjxfZF3l7g==}
     engines: {node: '>=18.12.0'}
+
+  vexflow@4.2.5:
+    resolution: {integrity: sha512-+P+V2VWFyKcpW4Pwbs0p7nwICRQCzLWvkiPi4RpFlMXh/MRsiN1r7X6yvl1WauoJ4J6pVsnCzTAhC4m1ASlTng==}
 
   vite-plugin-pwa@2.0.0:
     resolution: {integrity: sha512-6G9dsPKT9QKYpeTuTLJM28zZL3HsXUTUM/QUZBEgQk2jbfrPJDq2i8gTewAKqi1c9Mt6MiidrL4SFI+HthiQMg==}
@@ -7752,6 +7758,8 @@ snapshots:
   uqr@0.1.3: {}
 
   verkit@0.5.0: {}
+
+  vexflow@4.2.5: {}
 
   vite-plugin-pwa@2.0.0(vite@8.4.6(@types/node@24.19.5)(esbuild@0.28.2)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))(workbox-build@7.4.1)(workbox-window@7.4.1):
     dependencies:

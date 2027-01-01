@@ -23,6 +23,7 @@ import {
   useQuestionPosee,
 } from '../composants-cours.js';
 import { useCours } from '../contexte-cours.js';
+import { EcouteDeLExtrait, PorteeDeLaReponse } from '../musique/Portee.js';
 import { SANS_CORRECTION } from '../sans-correction.js';
 import { formater } from '../textes-cours.js';
 import { AideDeLElement, MarqueDeRebelle } from './AideEtMarque.js';
@@ -115,8 +116,9 @@ function CartePosee(props: PropsDeQuestionCarte & { mecanisme: GesteDuMecanisme 
   useQuestionPosee();
   const idQuestion = useId();
   const idVerdict = useId();
-  // La saisie ne vaut que pour une inverse (H:1767).
-  const saisieAttendue = unite.sens === 'inverse' && saisie;
+  // La saisie ne vaut que pour une inverse (H:1767), et pour une carte à extrait, dont la réponse
+  // est un nom court (MU1-D14).
+  const saisieAttendue = (unite.sens === 'inverse' || unite.musique !== undefined) && saisie;
   const bloc = useBlocDeQuestion(unite.id, `${etat.retournee}:${etat.verdict !== null}`);
 
   const enPoints = unite.definition !== undefined;
@@ -174,7 +176,8 @@ function CartePosee(props: PropsDeQuestionCarte & { mecanisme: GesteDuMecanisme 
         <div class="bloc-question" ref={bloc}>
           {marque}
           <div class="card">
-            <Enonce unite={unite} avecChapitre />
+            <Enonce unite={unite} avecChapitre devoilee={etat.verdict !== null} />
+            <EcouteDeLExtrait unite={unite} devoilee={etat.verdict !== null} />
             {etat.verdict === null ? (
               // Une autre carte en monte un neuf : ce qui fut tapé ne passe pas à la suivante (H1-D7).
               <SaisieDuTerme key={unite.id} onVerifier={verifier} />
@@ -201,6 +204,7 @@ function CartePosee(props: PropsDeQuestionCarte & { mecanisme: GesteDuMecanisme 
                     {autrement && <span>{etat.verdict.donnee}</span>}
                     {(!etat.verdict.juste || barree) && <Repere de="bonne" />}
                     <b>{unite.reponse}</b>
+                    <PorteeDeLaReponse unite={unite} />
                     {mot !== undefined && (
                       <small>
                         {formater(
@@ -265,10 +269,13 @@ function CartePosee(props: PropsDeQuestionCarte & { mecanisme: GesteDuMecanisme 
           onClick={retourner}
         >
           <div class="enveloppe" id={idQuestion}>
-            <Enonce unite={unite} avecChapitre niveau={niveau} />
+            <Enonce unite={unite} avecChapitre niveau={niveau} devoilee={etat.retournee} />
           </div>
           {etat.retournee ? (
-            <span class="back">{unite.reponse}</span>
+            <>
+              <span class="back">{unite.reponse}</span>
+              <PorteeDeLaReponse unite={unite} />
+            </>
           ) : (
             <span class="hint">{t.cartes_indice}</span>
           )}
@@ -278,6 +285,7 @@ function CartePosee(props: PropsDeQuestionCarte & { mecanisme: GesteDuMecanisme 
         <Annonce
           texte={etat.retournee ? `${t.verdict_richtige_antwort} ${unite.reponse}` : undefined}
         />
+        <EcouteDeLExtrait unite={unite} devoilee={etat.retournee} />
         {etat.retournee && <AideDeLElement aide={aide} aCoteDe={difficile} />}
         {comment}
       </div>

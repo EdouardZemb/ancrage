@@ -46,7 +46,8 @@ const DUREE_SANS_MESURE = 32;
 
 type Cle = 'notes' | 'haut' | 'bas';
 
-function lireArmure(ecrite: string | undefined): number | undefined {
+/** Le nombre de dièses d'une armure écrite (négatif, de bémols), ou rien si elle est mal écrite. */
+export function lireArmure(ecrite: string | undefined): number | undefined {
   if (ecrite === undefined) return 0;
   const lue = /^([1-7])([#b])$/.exec(ecrite);
   if (lue === null) return undefined;

@@ -71,6 +71,7 @@ export function DefinitionACocher(props: {
       verdict={phraseDuVerdict(t, verdict)}
       onContinuer={() => props.onReponse(verdict.su)}
       aide={aideDeLUnite(unite, cours.unites)}
+      aCoteDe={props.rebelle === true ? unite : undefined}
       rebelle={props.rebelle}
       mecanisme={props.mecanisme}
     />

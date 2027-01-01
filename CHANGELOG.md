@@ -10,6 +10,11 @@ Les entrées d'avant le lot S3 racontent des lots passés dans le dépôt d'orig
 données : leurs renvois `ancrage-donnees#NNN` désignent ses issues, qui y restent, et leurs chemins
 `instance/…` sont ceux d'alors.
 
+## Lot M30 — 2027-01-01
+
+Le lot M30 montre côte à côte une carte difficile et celle qu'on confond avec elle (ancrage#456). Ses décisions,
+et pourquoi le nombre de cartes difficiles par jour n'est pas limité, sont dans `docs/conception/lot-m30.md`.
+
 ## Lot M31 — 2027-01-01
 
 Le lot M31 fait compter les schémas et l'écoute dans la journée (ancrage#457). Ses décisions sont dans

@@ -24,7 +24,7 @@ import { composerNotice, dateAffichee, type Notice, type ValeursDeNotice } from 
  * La version du gabarit, `AAAA-MM-JJ` : la date de fusion de la PR qui l'a changé, ou le jour
  * d'après si la version d'avant la porte déjà.
  */
-export const NOTICE_VERSION = '2027-01-01';
+export const NOTICE_VERSION = '2027-01-02';
 
 /** Les langues de la notice, celles de l'interface. */
 export type LangueDeNotice = keyof ValeursDeNotice['valeurs'];
@@ -59,14 +59,16 @@ const fr: Notice = {
         'pour chaque passkey : sa clé publique, son compteur, ses modes de connexion, le type d’appareil et ses dates ;',
         'pour chaque session : une empreinte de son jeton, le type d’appareil, la version de l’application et ses dates ;',
         'tes groupes et tes droits sur les cours ;',
+        'si tu as le droit de modifier un cours, chaque correction que tu y fais : la carte, le texte d’avant et le nouveau, l’heure, et qu’elle est de toi ; si tu l’annules, elle est gardée avec l’heure de l’annulation ;',
         'si tu les indiques, le jour libre de ta semaine et les dates d’une pause, et quand tu les as choisis : ils servent à répartir tes révisions, et l’application n’en demande jamais la raison ;',
         'si tu les choisis dans le programme d’un cours, les objectifs que tu coches et le décalage de tes dates, et quand tu les as choisis : ils ne servent qu’à toi ;',
         'ton journal de réponses : pour chaque réponse, l’élément du cours, le résultat (juste ou faux ; pour un examen, les points, le nombre de questions, la note, la durée, le nombre de chapitres et, s’il porte sur un palier du programme, ce palier), la manière dont tu as répondu (carte retournée, carte écoutée, texte tapé, texte tapé puis compté juste par toi, choix parmi des propositions, tuiles assemblées, point touché, éléments associés ou classés, réponse montrée, bilan d’un texte, réponse à un pré-test, donnée avant d’avoir appris l’élément, qui ne compte pas dans ta progression, réponse donnée sur une fiche avant sa correction, jugée quand la correction arrive, qui n’y compte pas non plus : jamais ce que tu as répondu), le genre de la question quand elle va plus loin que la définition (un cas, une explication ou une situation neuve), l’heure, et un code tiré au hasard sur ton appareil, qui distingue tes appareils sans rien dire d’eux ; une réponse que tu annules y reste, suivie de son annulation et de l’heure, et ne compte plus.',
       ],
       paragraphes: [
-        'Jamais : ton adresse e-mail, ton numéro de téléphone, ton vrai nom, la signature de ton navigateur (User-Agent), dont seul le type d’appareil est tiré, ni le texte que tu tapes. Ton adresse IP n’est jamais enregistrée : le serveur la garde seulement en mémoire, pour limiter les tentatives de connexion, et l’oublie au plus tard une minute après ta dernière tentative.',
+        'Jamais : ton adresse e-mail, ton numéro de téléphone, ton vrai nom, la signature de ton navigateur (User-Agent), dont seul le type d’appareil est tiré, ni le texte que tu tapes en révisant. Ton adresse IP n’est jamais enregistrée : le serveur la garde seulement en mémoire, pour limiter les tentatives de connexion, et l’oublie au plus tard une minute après ta dernière tentative.',
         'Les données de la liste ci-dessus sont nécessaires au service : sans nom affiché ni passkey, aucun compte ne peut être créé ; sans tes réponses, aucune progression ne peut être gardée. Le jour libre, la pause, les objectifs cochés et le décalage sont facultatifs.',
         'Tu peux aussi signaler une erreur dans un cours (« Fehler melden » ou « Signaler une erreur », selon la langue du cours) ; rien ne t’y oblige. Le serveur garde alors l’élément du cours, le motif que tu as choisi dans une liste, le jour, et un code tiré au hasard pour ce seul signalement : ni ton nom, ni ton identifiant, ni aucun texte. Seul le responsable lit les signalements ; dans une petite classe, il peut toutefois deviner de qui l’un d’eux vient.',
+        'Une correction que tu fais dans un cours se montre à tous ceux qui l’apprennent, sans dire de qui elle vient. Seul le responsable voit qui l’a faite ; il peut l’annuler, ou la reprendre dans le texte du cours, sans ton nom.',
       ],
     },
     {
@@ -85,6 +87,7 @@ const fr: Notice = {
         'ton compte, ta progression et tes passkeys : jusqu’à ce que tu supprimes ton compte, ou que le responsable le supprime ;',
         'une session : 180 jours après sa dernière utilisation, puis elle est effacée ;',
         'un lien d’invitation ou de connexion : effacé peu après avoir servi ou expiré (une invitation expire après 7 jours, un lien de connexion après 24 heures) ;',
+        'une correction que tu as faite dans un cours : aussi longtemps que le cours ; si ton compte est supprimé, le texte reste et ton nom s’en détache ;',
         'un signalement d’erreur : jusqu’à ce que le responsable l’ait traité, 180 jours au plus ;',
         'les sauvegardes : 30 jours sur le serveur, 90 jours {sauvegarde_distante}, tant que la sauvegarde de chaque nuit réussit (si elle échoue, les plus anciennes ne sont effacées qu’à la suivante qui réussit). Un compte supprimé y reste donc 90 jours environ. Si une sauvegarde devait être restaurée, les comptes supprimés depuis seraient effacés de nouveau : pour cela, l’identifiant aléatoire d’un compte supprimé et la date de sa suppression sont gardés 100 jours ; ils servent aussi à faire vider tes autres appareils (voir « Sur ton téléphone »). Seule exception : si la base du serveur elle-même était perdue ou illisible, cette liste le serait aussi, et le responsable effacerait de nouveau à la main les comptes qu’il sait supprimés ;',
         'les journaux techniques : celui de l’application ne contient aucune donnée personnelle ; celui de la liaison avec {tunnel} peut garder l’adresse d’une page demandée qui n’a pas atteint l’application (pendant un redémarrage, par exemple), mais, à notre connaissance, pas ton adresse IP. Les deux sont plafonnés en taille, pas en durée : les lignes les plus anciennes s’effacent quand le plafond est atteint. {tunnel} garde ses propres journaux, selon ses règles.',
@@ -103,9 +106,9 @@ const fr: Notice = {
     {
       titre: 'Tes droits',
       liste: [
-        'voir et emporter tes données : « Compte » (en haut de l’écran), puis « Télécharger mes données » (un fichier JSON). Trois choses n’y sont pas : l’empreinte du jeton de chaque session, qui ne sert qu’à la sécurité, les erreurs que tu as signalées, gardées sans ton nom ni ton identifiant, et la progression d’un cours qui ne t’est plus ouvert. Celle-ci reste gardée : écris au responsable pour l’obtenir ;',
+        'voir et emporter tes données : « Compte » (en haut de l’écran), puis « Télécharger mes données » (un fichier JSON). Trois choses n’y sont pas : l’empreinte du jeton de chaque session, qui ne sert qu’à la sécurité, les erreurs que tu as signalées, gardées sans ton nom ni ton identifiant, et la progression d’un cours qui ne t’est plus ouvert, avec les corrections que tu y as faites. Elles restent gardées : écris au responsable pour les obtenir ;',
         'corriger ton nom affiché : « Compte » ;',
-        'effacer ton compte : « Compte », puis « Supprimer mon compte ». L’effacement est immédiat et définitif ; les erreurs que tu as signalées restent jusqu’à leur terme, car elles sont gardées sans ton nom ni ton identifiant ; tes autres appareils se vident à leur prochain contact avec le serveur (voir « Sur ton téléphone ») ;',
+        'effacer ton compte : « Compte », puis « Supprimer mon compte ». L’effacement est immédiat et définitif ; les corrections que tu as faites dans un cours y restent, sans ton nom ; les erreurs que tu as signalées restent jusqu’à leur terme, car elles sont gardées sans ton nom ni ton identifiant ; tes autres appareils se vident à leur prochain contact avec le serveur (voir « Sur ton téléphone ») ;',
         'pour toute autre demande (une question, une limitation, une opposition), écris au responsable : il répond dans les {delai_reponse}.',
       ],
       paragraphes: [
@@ -139,14 +142,16 @@ const de: Notice = {
         'für jeden Passkey: sein öffentlicher Schlüssel, sein Zähler, seine Verbindungsarten, der Gerätetyp und wann er erstellt und zuletzt benutzt wurde;',
         'für jede Sitzung: ein Fingerabdruck ihres Tokens, der Gerätetyp, die Version der App und wann sie begonnen hat, zuletzt benutzt wurde und abläuft;',
         'deine Gruppen und deine Berechtigungen für die Kurse;',
+        'falls du einen Kurs bearbeiten darfst, jede Änderung, die du darin machst: die Karte, der Text davor und der neue, die Uhrzeit und dass sie von dir ist; nimmst du sie zurück, bleibt sie mit der Uhrzeit der Rücknahme gespeichert;',
         'falls du sie angibst, dein freier Wochentag und die Daten einer Pause und wann du sie gewählt hast: Sie dienen dazu, dein Lernen zu verteilen, und die App fragt nie nach dem Grund;',
         'falls du sie im Lernplan eines Kurses wählst, die Ziele, die du abhakst, und die Verschiebung deiner Daten und wann du sie gewählt hast: Sie dienen nur dir;',
         'das Protokoll deiner Antworten: für jede Antwort das Element des Kurses, das Ergebnis (richtig oder falsch; bei einer Probeprüfung die Punkte, die Zahl der Fragen, die Note, die Dauer, die Zahl der Kapitel und, wenn sie ein Niveau im Lernplan prüft, dieses Niveau), die Art, wie du geantwortet hast (Karte umgedreht, Karte angehört, Text getippt, Text getippt und von dir als richtig gewertet, Auswahl unter Vorschlägen, Kacheln zusammengesetzt, angetippter Punkt, Elemente zugeordnet oder eingeordnet, gezeigte Antwort, Auswertung eines Textes, Antwort in einem Vortest, die du gibst, bevor du das Element gelernt hast, und die nicht zu deinem Lernfortschritt zählt, Antwort auf einem Arbeitsblatt vor der Korrektur, die beim Eintreffen der Korrektur bewertet wird und ebenfalls nicht dazu zählt: nie, was du geantwortet hast), die Art der Frage, wenn sie über die Definition hinausgeht (ein Fall, eine Erklärung oder eine neue Situation), die Uhrzeit und ein auf deinem Gerät zufällig erzeugter Code, der deine Geräte unterscheidet, ohne etwas über sie zu verraten; eine Antwort, die du rückgängig machst, bleibt darin, gefolgt von ihrer Rücknahme und der Uhrzeit, und zählt nicht mehr.',
       ],
       paragraphes: [
-        'Niemals: deine E-Mail-Adresse, deine Telefonnummer, dein echter Name, die Signatur deines Browsers (User-Agent), aus der nur der Gerätetyp abgeleitet wird, oder der Text, den du eintippst. Deine IP-Adresse wird nirgends aufgezeichnet: Der Server hält sie nur im Arbeitsspeicher, um Anmeldeversuche zu begrenzen, und vergisst sie spätestens eine Minute nach deinem letzten Anmeldeversuch.',
+        'Niemals: deine E-Mail-Adresse, deine Telefonnummer, dein echter Name, die Signatur deines Browsers (User-Agent), aus der nur der Gerätetyp abgeleitet wird, oder der Text, den du beim Lernen eintippst. Deine IP-Adresse wird nirgends aufgezeichnet: Der Server hält sie nur im Arbeitsspeicher, um Anmeldeversuche zu begrenzen, und vergisst sie spätestens eine Minute nach deinem letzten Anmeldeversuch.',
         'Die Daten der Liste oben sind für den Dienst nötig: Ohne Anzeigenamen und Passkey kann kein Konto erstellt werden; ohne deine Antworten kann kein Lernfortschritt gespeichert werden. Der freie Tag, die Pause, die abgehakten Ziele und die Verschiebung sind freiwillig.',
         'Du kannst auch einen Fehler in einem Kurs melden («Fehler melden» oder «Signaler une erreur», je nach Sprache des Kurses); du musst es nicht. Der Server speichert dann das Element des Kurses, den Grund, den du aus einer Liste gewählt hast, den Tag und einen zufällig erzeugten Code nur für diese Meldung: weder deinen Namen noch deine Kennung noch irgendeinen Text. Nur der Verantwortliche liest die Meldungen; in einer kleinen Klasse kann er allerdings erraten, von wem eine stammt.',
+        'Eine Änderung, die du in einem Kurs machst, sehen alle, die ihn lernen, ohne dass dabei steht, von wem sie ist. Nur der Verantwortliche sieht, wer sie gemacht hat; er kann sie zurücknehmen oder in den Text des Kurses übernehmen, ohne deinen Namen.',
       ],
     },
     {
@@ -165,6 +170,7 @@ const de: Notice = {
         'dein Konto, dein Lernfortschritt und deine Passkeys: bis du dein Konto löschst oder der Verantwortliche es löscht;',
         'eine Sitzung: 180 Tage nach ihrer letzten Nutzung, dann wird sie gelöscht;',
         'ein Einladungs- oder Anmeldelink: kurz nach seiner Verwendung oder seinem Ablauf gelöscht (eine Einladung läuft nach 7 Tagen ab, ein Anmeldelink nach 24 Stunden);',
+        'eine Änderung, die du in einem Kurs gemacht hast: so lange wie der Kurs; wird dein Konto gelöscht, bleibt der Text, und dein Name wird davon getrennt;',
         'die Meldung eines Fehlers: bis der Verantwortliche sie erledigt hat, höchstens 180 Tage;',
         'die Sicherungskopien: 30 Tage auf dem Server, 90 Tage {sauvegarde_distante}, solange die nächtliche Sicherung gelingt (schlägt sie fehl, werden die ältesten erst bei der nächsten gelungenen gelöscht). Ein gelöschtes Konto bleibt darin also etwa 90 Tage. Müsste eine Sicherungskopie wiederhergestellt werden, würden die seither gelöschten Konten wieder gelöscht: Dafür werden die zufällige Kennung eines gelöschten Kontos und das Datum seiner Löschung 100 Tage aufbewahrt; sie dienen auch dazu, deine anderen Geräte leeren zu lassen (siehe «Auf deinem Handy»). Einzige Ausnahme: Wäre die Datenbank des Servers selbst verloren oder unlesbar, wäre auch diese Liste verloren, und der Verantwortliche würde die Konten, von denen er weiss, dass sie gelöscht wurden, von Hand wieder löschen;',
         'die technischen Protokolle: Das Protokoll der App enthält keine Personendaten; das Protokoll der Verbindung mit {tunnel} kann die Adresse einer aufgerufenen Seite speichern, die nicht bis zur App gelangt ist (zum Beispiel während eines Neustarts), aber unseres Wissens nicht deine IP-Adresse. Beide sind in der Grösse begrenzt, nicht in der Dauer: Die ältesten Einträge werden gelöscht, wenn die Grenze erreicht ist. {tunnel} bewahrt seine eigenen Protokolle nach seinen eigenen Regeln auf.',
@@ -183,9 +189,9 @@ const de: Notice = {
     {
       titre: 'Deine Rechte',
       liste: [
-        'deine Daten einsehen und mitnehmen: «Konto» (oben auf dem Bildschirm), dann «Meine Daten herunterladen» (eine JSON-Datei). Drei Dinge sind nicht darin: der Fingerabdruck des Tokens jeder Sitzung, der nur der Sicherheit dient, die Fehler, die du gemeldet hast und die ohne deinen Namen und deine Kennung gespeichert sind, und der Lernfortschritt eines Kurses, der für dich nicht mehr freigegeben ist. Dieser bleibt aber gespeichert: Schreib dem Verantwortlichen, um ihn zu erhalten;',
+        'deine Daten einsehen und mitnehmen: «Konto» (oben auf dem Bildschirm), dann «Meine Daten herunterladen» (eine JSON-Datei). Drei Dinge sind nicht darin: der Fingerabdruck des Tokens jeder Sitzung, der nur der Sicherheit dient, die Fehler, die du gemeldet hast und die ohne deinen Namen und deine Kennung gespeichert sind, und der Lernfortschritt eines Kurses, der für dich nicht mehr freigegeben ist, samt den Änderungen, die du darin gemacht hast. Sie bleiben aber gespeichert: Schreib dem Verantwortlichen, um sie zu erhalten;',
         'deinen Anzeigenamen berichtigen: «Konto»;',
-        'dein Konto löschen: «Konto», dann «Mein Konto löschen». Die Löschung erfolgt sofort und endgültig; die Fehler, die du gemeldet hast, bleiben bis zum Ablauf ihrer Frist, weil sie ohne deinen Namen und deine Kennung gespeichert sind; deine anderen Geräte leeren sich, sobald sie das nächste Mal den Server erreichen (siehe «Auf deinem Handy»);',
+        'dein Konto löschen: «Konto», dann «Mein Konto löschen». Die Löschung erfolgt sofort und endgültig; die Änderungen, die du in einem Kurs gemacht hast, bleiben darin, ohne deinen Namen; die Fehler, die du gemeldet hast, bleiben bis zum Ablauf ihrer Frist, weil sie ohne deinen Namen und deine Kennung gespeichert sind; deine anderen Geräte leeren sich, sobald sie das nächste Mal den Server erreichen (siehe «Auf deinem Handy»);',
         'für jedes andere Anliegen (eine Frage, eine Einschränkung, ein Widerspruch) schreib dem Verantwortlichen: Er antwortet innert {delai_reponse}.',
       ],
       paragraphes: [

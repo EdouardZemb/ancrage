@@ -146,3 +146,50 @@ function manqueDe(champ: Champ, valeurs: ValeursDeCarte): Manque | undefined {
     (champ === 'distracteurs' && (trop(distracteurs?.recto) || trop(distracteurs?.verso)));
   return tropDeLignes ? 'trop_de_lignes' : undefined;
 }
+
+/** Les cases qui font un champ. */
+const CASES: Record<Champ, readonly (keyof SaisieDeCarte)[]> = {
+  recto: ['recto'],
+  verso: ['verso'],
+  aide: ['aide'],
+  reponses: ['reponses'],
+  definition: ['indispensables', 'enPlus', 'aNePasDire'],
+  distracteurs: ['faussesReponses', 'faussesQuestions'],
+};
+
+/**
+ * La saisie portée sur une carte que quelqu'un a changée depuis sa lecture (ED1-D10) : ce que la
+ * personne n'avait pas touché prend le texte d'aujourd'hui, et ce qu'elle a tapé reste. `conflits`
+ * nomme les champs que les deux ont changés, chacun à sa façon.
+ */
+export function reprendre(
+  lues: ValeursDeCarte,
+  saisie: SaisieDeCarte,
+  nouvelles: ValeursDeCarte,
+): { saisie: SaisieDeCarte; conflits: Champ[] } {
+  const tapees = depuisSaisie(saisie);
+  const changes = CHAMPS.filter((champ) => !memeValeur(lues[champ], tapees[champ]));
+  const gardees = changes.flatMap((champ) => CASES[champ].map((nom) => [nom, saisie[nom]]));
+  return {
+    saisie: { ...versSaisie(nouvelles), ...Object.fromEntries(gardees) },
+    conflits: changes.filter(
+      (champ) =>
+        !memeValeur(lues[champ], nouvelles[champ]) && !memeValeur(tapees[champ], nouvelles[champ]),
+    ),
+  };
+}
+
+/** La saisie avec, pour ce champ, le texte d'une autre : « prendre l'autre texte ». */
+export function avecLeChamp(
+  saisie: SaisieDeCarte,
+  champ: Champ,
+  valeurs: ValeursDeCarte,
+): SaisieDeCarte {
+  const autre = versSaisie(valeurs);
+  return { ...saisie, ...Object.fromEntries(CASES[champ].map((nom) => [nom, autre[nom]])) };
+}
+
+/** Une valeur en lignes à lire : ce qu'un écran montre d'un texte d'avant ou d'un autre. */
+export function enTexte(valeur: Valeur): string {
+  return textesDe(valeur).join('\n');
+}

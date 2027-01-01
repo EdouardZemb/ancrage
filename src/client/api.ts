@@ -24,6 +24,10 @@ export const CODES_DU_SERVEUR = [
   'groupe_utilise',
   'signalements_changes',
   'cours_a_verifier_sans_derogation',
+  // Corriger une carte (ADR-0024) : changée depuis sa lecture, refusée par le contrôle, ou d'un cours fermé.
+  'carte_changee',
+  'correction_refusee',
+  'cours_non_modifiable',
   'introuvable',
   'non_connecte',
   // Une requête qui nomme une autre personne que celle de la session (R21, R32, R36).
@@ -54,17 +58,25 @@ export class ErreurApi extends Error {
    * de ce code garde son sens.
    */
   readonly compteSupprime: boolean;
+  /** Le reste du corps de la réponse : ce qu'un refus dit de plus que son code. Jamais montré tel quel. */
+  readonly corps: Readonly<Record<string, unknown>>;
 
-  constructor(statut: number, code: CodeErreur, compteSupprime = false) {
+  constructor(
+    statut: number,
+    code: CodeErreur,
+    compteSupprime = false,
+    corps: Readonly<Record<string, unknown>> = {},
+  ) {
     super(`erreur de l'API : ${statut} ${code}`);
     this.name = 'ErreurApi';
     this.statut = statut;
     this.code = code;
     this.compteSupprime = compteSupprime;
+    this.corps = corps;
   }
 }
 
-export type Methode = 'GET' | 'POST' | 'PATCH' | 'DELETE';
+export type Methode = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
 /**
  * L'erreur d'une réponse en échec : le code d'un corps `{"erreur":"…"}`, ou celui que dit le
@@ -72,12 +84,12 @@ export type Methode = 'GET' | 'POST' | 'PATCH' | 'DELETE';
  */
 function erreurDeLaReponse(statut: number, corps: string): ErreurApi {
   try {
-    const { erreur } = JSON.parse(corps) as { erreur?: unknown };
+    const { erreur, ...reste } = JSON.parse(corps) as { erreur?: unknown };
     if (statut === 401 && erreur === 'compte_supprime') {
       return new ErreurApi(statut, 'non_connecte', true);
     }
     if (typeof erreur === 'string' && CODES_CONNUS.has(erreur)) {
-      return new ErreurApi(statut, erreur as CodeErreur);
+      return new ErreurApi(statut, erreur as CodeErreur, false, reste);
     }
   } catch {
     // Pas du JSON : le statut seul parle.
@@ -183,6 +195,8 @@ export interface CoursResume {
   id: string;
   titre: string;
   langue: string;
+  /** La personne corrige les cartes de ce cours (ADR-0024) ; absent sinon. */
+  modifiable?: true;
 }
 
 /**
@@ -197,7 +211,7 @@ export interface CoursResume {
 const ENTETE_PERSONNE = 'x-ancrage-personne';
 
 /** L'en-tête qui nomme `personne` ; aucun sans personne connue : le serveur ne contrôle rien. */
-function entetePersonne(personne: string | undefined): Record<string, string> {
+export function entetePersonne(personne: string | undefined): Record<string, string> {
   return personne === undefined ? {} : { [ENTETE_PERSONNE]: personne };
 }
 

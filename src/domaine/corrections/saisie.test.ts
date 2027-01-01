@@ -1,7 +1,15 @@
 import { expect, it } from 'vitest';
 import { AIDE_MAXIMALE, type ValeursDeCarte } from './champs.js';
 import { schemaDeCorrection } from './proposition.js';
-import { changements, depuisSaisie, manquesDe, versSaisie } from './saisie.js';
+import {
+  avecLeChamp,
+  changements,
+  depuisSaisie,
+  enTexte,
+  manquesDe,
+  reprendre,
+  versSaisie,
+} from './saisie.js';
 
 /* Pas de `describe` ici : Stryker ne retrouverait pas ces tests (voir `../acces.test.ts`). */
 
@@ -185,4 +193,53 @@ it('chaque_manque_se_dit_dans_l_ordre_du_formulaire', () => {
     'verso',
     'definition',
   ]);
+});
+
+it('une_carte_changee_entre_temps_garde_la_saisie_et_prend_le_reste', () => {
+  const saisie = avec(PLEINE, { verso: 'mein Text', aide: 'gleich', enPlus: 'mehr' });
+  const nouvelles: ValeursDeCarte = {
+    ...PLEINE,
+    recto: 'neue Frage',
+    verso: 'anderer Text',
+    aide: 'gleich',
+  };
+
+  const repris = reprendre(PLEINE, saisie, nouvelles);
+
+  expect(repris.saisie).toStrictEqual({
+    ...versSaisie(nouvelles),
+    verso: 'mein Text',
+    enPlus: 'mehr',
+  });
+  // L'aide est la même des deux côtés, les points n'ont changé que chez la personne : aucun conflit.
+  expect(repris.conflits).toStrictEqual(['verso']);
+  expect(Object.keys(changements(nouvelles, repris.saisie))).toStrictEqual(['verso', 'definition']);
+});
+
+it.each([
+  ['recto', { recto: 'x' }],
+  ['verso', { verso: 'x' }],
+  ['aide', { aide: 'x' }],
+  ['reponses', { reponses: 'x' }],
+  ['definition', { indispensables: 'x', enPlus: 'y', aNePasDire: [] }],
+  ['distracteurs', { faussesReponses: 'x', faussesQuestions: 'y' }],
+] as const)('chaque_champ_se_garde_et_se_rend_entier_%s', (champ, tapee) => {
+  const saisie = avec(PLEINE, {
+    ...tapee,
+    aNePasDire: [...('aNePasDire' in tapee ? [] : versSaisie(PLEINE).aNePasDire)],
+  });
+
+  expect(reprendre(PLEINE, saisie, NUE).saisie).toStrictEqual({
+    ...versSaisie(NUE),
+    ...tapee,
+  });
+  expect(avecLeChamp(saisie, champ, PLEINE)).toStrictEqual(versSaisie(PLEINE));
+});
+
+it('une_valeur_se_lit_une_ligne_par_texte', () => {
+  expect(enTexte(null)).toBe('');
+  expect(enTexte('rüsten')).toBe('rüsten');
+  expect(enTexte(PLEINE.definition)).toBe(
+    'waschen\nschälen\nvor dem Kochen\ngaren\nDas kommt erst danach.\nwürzen',
+  );
 });

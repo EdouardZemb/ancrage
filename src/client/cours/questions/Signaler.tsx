@@ -2,6 +2,8 @@
  * Le bouton « Fehler melden » d'une question répondue (ADR-0016) : il s'ouvre sur les cinq motifs,
  * et un motif suffit. Jamais avant la réponse : il ne détourne pas de la recherche. Toujours hors
  * d'une carte à retourner, dont le bloc entier est un bouton.
+ *
+ * « Bearbeiten » le suit, pour qui corrige les cartes de ce cours (ADR-0024) : sur une carte seulement.
  */
 import { useRef, useState } from 'preact/hooks';
 import { MOTIFS, type Motif } from '../../../domaine/signalements.js';
@@ -18,7 +20,29 @@ interface Props {
 
 /** La clé remet le bouton à neuf à chaque élément : un menu ouvert ne passe pas au suivant. */
 export function Signaler(props: Props) {
-  return <BoutonDeSignalement key={props.element} {...props} />;
+  return (
+    <>
+      <BoutonDeSignalement key={props.element} {...props} />
+      <BoutonDeCorrection {...props} />
+    </>
+  );
+}
+
+function BoutonDeCorrection({ element, quoi }: Props) {
+  const { t, corriger } = useCours();
+  if (corriger?.cartes.has(element) !== true) return null;
+  return (
+    <p class="signaler">
+      <button
+        type="button"
+        class="linkbtn"
+        aria-label={quoi === undefined ? undefined : formater(t.corriger_quoi, { quoi })}
+        onClick={() => corriger.ouvrir(element)}
+      >
+        {t.corriger}
+      </button>
+    </p>
+  );
 }
 
 function BoutonDeSignalement({ element, quoi }: Props) {

@@ -13,7 +13,15 @@ import { contexteAppDeTest, rendreDansLApp } from '../contexte.fixture.js';
 import { json } from '../reponse.fixture.js';
 import { textes, textesAdmin } from '../textes.js';
 import { Admin } from './Admin.js';
-import type { Droit, ElementSignale, Groupe, InvitationEnAttente } from './admin-commun.js';
+import type {
+  Correction,
+  Droit,
+  Editeurs,
+  ElementSignale,
+  Groupe,
+  InvitationEnAttente,
+  Suivi,
+} from './admin-commun.js';
 
 const PROPRIETAIRE = 'p-proprietaire';
 const LERNENDE = 'p-lernende';
@@ -57,6 +65,9 @@ interface FauxServeur {
   signalements: ElementSignale[] | undefined;
   /** Les chiffres ; `undefined` pour un serveur d'avant, qui n'a pas la route. */
   utilisation: Utilisation | undefined;
+  /** Qui corrige et les corrections ; `undefined` pour un serveur d'avant, qui n'a pas ces routes. */
+  editeurs?: Editeurs;
+  suivi?: Suivi;
   /** Les écritures reçues, dans l'ordre. */
   appels: string[];
   /** La suppression d'un compte répond 409 `proprietaire`, quelle que soit la personne. */
@@ -130,6 +141,17 @@ function repondre(url: string, methode: string, corps: unknown): Response {
     }
     serveur.signalements = serveur.signalements.filter(({ element }) => element !== sous);
     return new Response(null, { status: 204 });
+  }
+  if (ressource === 'editeurs' && serveur.editeurs !== undefined) {
+    if (methode === 'GET') return json(serveur.editeurs);
+    const verifie = (corps as { verifie?: boolean } | undefined)?.verifie;
+    const echec = recevoir(`${methode} editeur ${id} ${sous} ${verifie}`);
+    return echec ?? new Response(null, { status: 204 });
+  }
+  if (ressource === 'corrections' && serveur.suivi !== undefined) {
+    if (methode === 'GET') return json(serveur.suivi);
+    const qui = (corps as { personne?: string } | undefined)?.personne;
+    return recevoir(`POST ${id} ${qui ?? sous}`) ?? new Response(null, { status: 204 });
   }
   if (ressource === 'utilisation' && serveur.utilisation !== undefined) {
     return json(serveur.utilisation);
@@ -1146,5 +1168,161 @@ describe('Utilisation (AD4)', () => {
     afficher();
     await screen.findByTestId('liste-personnes');
     expect(screen.queryByRole('heading', { name: T.utilisation_titre })).toBeNull();
+  });
+});
+
+describe('corriger dans l’application (ADR-0024)', () => {
+  const EDITEURS: Editeurs = {
+    cours: [
+      { id: COURS, titre: 'Cours Test', modifiable: true },
+      { id: 'cours/ferme', titre: 'Cours fermé', modifiable: false },
+    ],
+    editeurs: [],
+  };
+  const CORRECTION: Correction = {
+    id: 'co-1',
+    cours: COURS,
+    coursTitre: 'Cours Test',
+    carte: 'c1000001',
+    question: 'rüsten',
+    champs: [{ champ: 'aide', avant: null, apres: 'Mit dem Messer.' }],
+    creeLe: '2027-01-02T10:00:00.000Z',
+    etat: 'active',
+    auteur: { id: LERNENDE, nom: 'Lernende Test' },
+  };
+  const AUCUNE: Suivi = { corrections: [], enAttente: 0, depuis: null, ecarts: [] };
+  const choisir = (libelle: string, valeur: string) =>
+    fireEvent.change(
+      within(screen.getByRole('region', { name: T.editeurs_titre })).getByLabelText(libelle),
+      { target: { value: valeur } },
+    );
+
+  it('un_serveur_d_avant_ne_montre_pas_les_deux_sections', async () => {
+    afficher();
+    await screen.findByText(T.droits_titre, { selector: 'h3' });
+    expect(screen.queryByText(T.editeurs_titre)).toBeNull();
+    expect(screen.queryByText(T.corrections_titre)).toBeNull();
+  });
+
+  it('donne_le_droit_a_une_personne_nommee_sur_un_cours_qui_se_corrige', async () => {
+    serveur.editeurs = EDITEURS;
+    afficher();
+    const section = await screen.findByRole('region', { name: T.editeurs_titre });
+    const options = [...section.querySelectorAll('option')].map((o) => o.textContent);
+    // Ni le cours fermé, ni un groupe. Le propriétaire y est, pour se donner le droit de vérifier.
+    expect(options).toEqual([
+      T.droit_choisir,
+      'Cours Test',
+      T.droit_choisir,
+      'Propriétaire Test',
+      'Lernende Test',
+    ]);
+    expect(section.textContent).toContain('dans l’application : Cours fermé.');
+
+    choisir(T.droit_cours, COURS);
+    choisir(T.editeur_personne, LERNENDE);
+    fireEvent.click(screen.getByLabelText(T.editeur_case));
+    fireEvent.click(screen.getByRole('button', { name: T.editeur_donner }));
+
+    await attendreLeFait(
+      '« Lernende Test » peut corriger et vérifier les cartes de « Cours Test ».',
+    );
+    expect(serveur.appels).toEqual([`PUT editeur ${COURS} ${LERNENDE} true`]);
+  });
+
+  it('change_et_retire_un_droit_donne', async () => {
+    serveur.editeurs = {
+      ...EDITEURS,
+      editeurs: [{ cours: COURS, personne: LERNENDE, verifie: true, apprend: false }],
+    };
+    afficher();
+    const liste = await screen.findByTestId('liste-editeurs');
+    expect(liste.textContent).toContain(T.editeur_sans_le_cours);
+    const panneau = ouvrirLePanneau(`${T.retirer} : Lernende Test, Cours Test`);
+    fireEvent.click(within(panneau).getByRole('button', { name: T.retirer_droit_confirmer }));
+    await attendreLeFait('« Lernende Test » ne corrige plus les cartes de « Cours Test ».');
+
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: `${T.editeur_ne_verifie_plus} : Lernende Test, Cours Test`,
+      }),
+    );
+    await attendreLeFait('« Lernende Test » peut corriger les cartes de « Cours Test ».');
+    expect(serveur.appels).toEqual([
+      `DELETE editeur ${COURS} ${LERNENDE} undefined`,
+      `PUT editeur ${COURS} ${LERNENDE} false`,
+    ]);
+  });
+
+  it('le_proprietaire_ne_se_retire_que_le_droit_de_verifier', async () => {
+    serveur.editeurs = {
+      ...EDITEURS,
+      editeurs: [{ cours: COURS, personne: PROPRIETAIRE, verifie: true, apprend: true }],
+    };
+    afficher();
+    const liste = await screen.findByTestId('liste-editeurs');
+    const boutons = within(liste).getAllByRole('button');
+    expect(boutons.map((bouton) => bouton.textContent)).toEqual([T.editeur_ne_verifie_plus]);
+  });
+
+  it('montre_chaque_correction_et_ce_qui_attend_d_etre_reporte', async () => {
+    serveur.suivi = {
+      ...AUCUNE,
+      corrections: [CORRECTION, { ...CORRECTION, id: 'co-0', etat: 'annulee', auteur: null }],
+      enAttente: 1,
+      depuis: CORRECTION.creeLe,
+    };
+    afficher();
+    const [premiere, annulee] = Array.from(
+      (await screen.findByTestId('liste-corrections')).children,
+    );
+    expect(premiere.textContent).toContain('rüsten');
+    expect(premiere.textContent).toContain('Cours Test · c1000001 · Lernende Test');
+    expect(premiere.querySelector('ins')?.textContent).toBe('Mit dem Messer.');
+    expect(premiere.querySelector('del')?.textContent).toBe('(vide)');
+    expect(annulee.textContent).toContain(T.correction_sans_auteur);
+    expect(within(annulee as HTMLElement).queryByRole('button')).toBeNull();
+    expect(screen.getByText(/^1 correction attend/).textContent).toContain(
+      formaterDate(CORRECTION.creeLe, 'fr'),
+    );
+    const lien = screen.getByText(T.corrections_telecharger);
+    expect(lien.getAttribute('href')).toBe('/api/admin/corrections/report');
+    expect(lien.hasAttribute('download')).toBe(true);
+    // Une seule : son bouton suffit.
+    expect(screen.queryByText(/^Annuler les/)).toBeNull();
+
+    fireEvent.click(
+      screen.getByRole('button', { name: `${T.correction_annuler} : rüsten (c1000001)` }),
+    );
+    await attendreLeFait('La correction de « rüsten » est annulée.');
+    expect(serveur.appels).toEqual(['POST co-1 annulation']);
+  });
+
+  it('annule_toutes_celles_d_une_personne', async () => {
+    serveur.suivi = {
+      ...AUCUNE,
+      corrections: [CORRECTION, { ...CORRECTION, id: 'co-0', etat: 'ecartee' }],
+      enAttente: 2,
+      depuis: CORRECTION.creeLe,
+    };
+    afficher();
+    await screen.findByTestId('liste-corrections');
+    const panneau = ouvrirLePanneau('Annuler les 2 corrections de Lernende Test');
+    fireEvent.click(
+      within(panneau).getByRole('button', { name: T.corrections_tout_annuler_confirmer }),
+    );
+    await attendreLeFait('Les 2 corrections de « Lernende Test » sont annulées.');
+    expect(serveur.appels).toEqual([`POST annulations ${LERNENDE}`]);
+  });
+
+  it('signale_ce_que_le_depot_dit_autrement', async () => {
+    serveur.suivi = {
+      ...AUCUNE,
+      ecarts: [{ cours: COURS, carte: 'c1000001', champ: 'verso', git: 'A', montre: 'B' }],
+    };
+    afficher();
+    const [ecart] = Array.from((await screen.findByTestId('liste-ecarts')).children);
+    expect(ecart.textContent).toContain('Dépôt : A');
+    expect(ecart.textContent).toContain('Application : B');
   });
 });

@@ -3,11 +3,13 @@
  * l'écran lit d'un coup, et ce qu'il donne à chaque section.
  */
 
+import type { Champ, Valeur } from '../../domaine/corrections/champs.js';
 import { memeNom } from '../../domaine/nom-affiche.js';
 import type { Motif } from '../../domaine/signalements.js';
 import type { Utilisation } from '../../domaine/utilisation.js';
 import { appeler, type CoursResume, ErreurApi, type PasskeyEnregistree } from '../api.js';
 import { formaterDate } from '../composants.js';
+import type { SaCorrection } from '../cours/correction/api-correction.js';
 import { formater } from '../cours/textes-cours.js';
 import { textes, textesAdmin } from '../textes.js';
 
@@ -74,6 +76,43 @@ export interface ElementSignale {
   motifs: Partial<Record<Motif, number>>;
 }
 
+/** Qui corrige les cartes d'un cours (ADR-0024). */
+export interface Editeur {
+  cours: string;
+  personne: string;
+  /** Ses corrections laissent une carte « vérifiée ». */
+  verifie: boolean;
+  /** Elle a aussi le droit d'apprendre ce cours, sans lequel elle ne corrige rien. */
+  apprend: boolean;
+}
+
+export interface Editeurs {
+  cours: { id: string; titre: string; modifiable: boolean }[];
+  editeurs: Editeur[];
+}
+
+export interface Correction {
+  id: string;
+  cours: string;
+  coursTitre: string | null;
+  carte: string;
+  /** Le recto d'aujourd'hui ; nul si la carte n'est plus au cours. */
+  question: string | null;
+  champs: { champ: Champ; avant: Valeur; apres: Valeur }[];
+  creeLe: string;
+  etat: SaCorrection['etat'];
+  /** Nul si son compte est supprimé : le texte reste, le nom s'en va. */
+  auteur: { id: string; nom: string } | null;
+}
+
+/** Les corrections, la dernière d'abord, et ce qui reste à reporter dans git. */
+export interface Suivi {
+  corrections: Correction[];
+  enAttente: number;
+  depuis: string | null;
+  ecarts: { cours: string; carte: string; champ: Champ; git: Valeur; montre: Valeur }[];
+}
+
 /** La réponse, ou `undefined` devant un serveur d'avant, qui n'a pas la route (ADR-0008, §3). */
 export async function lireSiConnue<T>(chemin: string): Promise<T | undefined> {
   try {
@@ -133,6 +172,9 @@ export interface Donnees {
   invitations: InvitationEnAttente[] | undefined;
   /** Absente devant un serveur d'avant le lot AD4 : la section ne se montre pas. */
   utilisation: Utilisation | undefined;
+  /** Absents devant un serveur d'avant le lot ED1 : les deux sections ne se montrent pas. */
+  editeurs: Editeurs | undefined;
+  suivi: Suivi | undefined;
 }
 
 export interface PropsSection {

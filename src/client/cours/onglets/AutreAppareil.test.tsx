@@ -330,3 +330,25 @@ it('de_nouvelles_cartes_demandees_apres_coup_ne_sortent_pas_de_l_onglet_des_cart
   afficher(journal);
   expect(file()).toEqual(reposees);
 });
+
+it('une_carte_manquee_a_l_ecoute_la_bas_quitte_la_serie_de_heute', () => {
+  const { file, afficher } = serie('heute');
+  afficher();
+  const [premiere = '', deuxieme = '', troisieme = '', quatrieme = ''] = file();
+  savoir();
+  const manquee = (n: number, unite: string): Evenement =>
+    ({ ...laBas(n, unite, false), resultat: { juste: false, mode: 'ecoutee' } }) as Evenement;
+  // Celle qui est à l'écran reste ; manquée à l'écran là-bas, la dernière est encore à revoir.
+  afficher([
+    ici(10, premiere),
+    manquee(20, deuxieme),
+    manquee(21, troisieme),
+    laBas(22, quatrieme, false),
+  ]);
+  expect(file().slice(0, 2)).toEqual([deuxieme, quatrieme]);
+  expect(file()).not.toContain(troisieme);
+  // Manquée encore ici, celle de l'écran revient dans la série.
+  cliquer(t.cartes_retourner);
+  cliquer(t.cartes_pas_su);
+  expect(file()).toContain(deuxieme);
+});

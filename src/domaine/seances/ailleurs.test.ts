@@ -102,6 +102,9 @@ it('une_carte_est_ecoutee_si_sa_derniere_reponse_du_jour_vient_de_l_ecoute', () 
   const a = (unite: string, mode?: string) => rep(unite, ICI, `${JOUR}T08:00:00.000Z`, mode);
   const duJour = [a('u1', 'ecoutee'), a('u2'), a('u2', 'ecoutee'), a('u3', 'ecoutee'), a('u3')];
   expect(ecoutees(duJour)).toEqual(['u1', 'u2']);
+  // Ailleurs seulement : la dernière réponse décide, ici ou là-bas.
+  const laBas = (unite: string) => rep(unite, LA_BAS, `${JOUR}T07:00:00.000Z`, 'ecoutee');
+  expect(ecoutees([laBas('u4'), laBas('u1'), ...duJour, laBas('u2')], ICI)).toEqual(['u4', 'u2']);
   const examen = { ...a('u4', 'ecoutee'), type: 'examen' } as Evenement;
   expect([a('u1', 'ecoutee'), a('u1', 'saisie'), examen].map(estEcoutee)).toEqual([
     true,

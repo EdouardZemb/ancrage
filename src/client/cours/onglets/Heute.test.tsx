@@ -2158,6 +2158,35 @@ describe('la_pose_des_cartes_de_la_seance', () => {
     expect(document.querySelector('.card .front')?.textContent).toBe('Leber');
   });
 
+  it('une_inverse_a_portees_manquee_ne_montre_sa_notation_ni_a_la_halte_ni_apres', () => {
+    const memoire = new Map<string, unknown>();
+    const contexte = contexteDe({
+      memoire,
+      cours: coursAvecChampsDeCarte(coursServiDeTest(), HERZ, {
+        musique: {
+          reponse: { portee: 'sol', notes: 'C' },
+          distracteurs: [{ portee: 'sol', notes: 'D' }],
+        },
+        emploie: [LEBER],
+      }),
+    });
+    amorcer(contexte, memoire, [INVERSE, LEBER]);
+    rendreDansLeCours(<Heute />, contexte);
+    const tete = etatGarde(memoire).question;
+    if (tete?.genre !== 'carte' || tete.choix === undefined) throw new Error('choix attendu');
+    const options = [...document.querySelectorAll<HTMLButtonElement>('.options.en-portees button')];
+    fireEvent.click(options[tete.choix.options.indexOf('sol : D')]);
+    expect(contexte.enregistrer).toHaveBeenCalledWith(INVERSE, false, 'choix');
+    cliquer(t.suivante);
+
+    // La halte dessine la réponse ; ni elle ni le lien de retour n'écrivent les notes (MU1-D15).
+    const halte = document.querySelector('.card.halte');
+    expect(halte?.querySelector('.back .portee')).not.toBeNull();
+    expect(document.body.textContent).not.toContain('sol :');
+    cliquer(t.descente_weiter);
+    expect(document.body.textContent).not.toContain('sol :');
+  });
+
   it('le_lien_parait_sous_une_carte_a_saisir_et_pas_ailleurs', () => {
     poserUneInverse();
     expect(screen.getByLabelText(t.cartes_saisie_etiquette)).toBeTruthy();

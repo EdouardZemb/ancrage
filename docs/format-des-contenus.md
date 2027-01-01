@@ -1026,8 +1026,10 @@ Ce que l'écran en fait (ADR-0025) :
   avec le verso.
 - « Noten anhören » joue l'extrait de question, ou à défaut celui de la réponse : dès le recto à `oreille` et à
   `les-deux`, une fois la réponse montrée sinon. Le son est calculé sur le téléphone, à 72 noires par minute.
-- La carte se retourne ; elle se tape si la saisie des termes est cochée ; au quiz et à l'examen blanc, elle se
-  pose par choix de textes, sa portée avec la question. L'examen blanc ne montre aucun extrait de réponse.
+- Du recto vers le verso, la carte se retourne ; elle se tape si la saisie des termes est cochée ; au quiz et à
+  l'examen blanc, elle se pose par choix de textes, sa portée avec la question, et l'examen blanc ne montre pas
+  son extrait de réponse. Du verso vers les portées, les options sont des portées, et le résultat de l'examen
+  dessine la bonne et celle qu'on a choisie ; une liste de fautes ou une halte dessine la réponse de même.
 - Une question de niveau de la carte (`questions`) garde ses extraits : elle porte sur les mêmes notes.
 - Un lecteur d'écran lit « Notenbeispiel », sans les notes : les dire donnerait la réponse. Une portée à choisir
   se nomme par son rang, « Notenbeispiel 2 ».

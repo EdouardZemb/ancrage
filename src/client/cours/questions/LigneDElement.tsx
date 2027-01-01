@@ -4,6 +4,7 @@
  */
 import type { ComponentChildren } from 'preact';
 import { useCours } from '../contexte-cours.js';
+import { PorteeOuTexte } from '../musique/Portee.js';
 import { AideDeLElement } from './AideEtMarque.js';
 import { type Montrable, questionEtReponse } from './question-et-reponse.js';
 
@@ -14,7 +15,13 @@ export function LigneDElement(props: { posable: Montrable; children?: ComponentC
     <li>
       <div class="ligne">
         <b>{question}</b>
-        <span>{reponse}</span>
+        <span>
+          {/* La réponse d'une inverse à portées se dessine : sa notation ne s'écrit jamais (MU1-D15). */}
+          <PorteeOuTexte
+            unite={props.posable.genre === 'carte' ? props.posable.unite : undefined}
+            texte={reponse}
+          />
+        </span>
         {props.children}
       </div>
       {indication !== undefined && <span class="meta indication">{indication}</span>}

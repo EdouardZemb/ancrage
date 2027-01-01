@@ -288,7 +288,12 @@ function CartePosee(props: PropsDeQuestionCarte & { mecanisme: GesteDuMecanisme 
         </div>
         {/* Hors de la carte : un lecteur d'écran ne lit pas les enfants d'un bouton (L1-D7). */}
         <Annonce
-          texte={etat.retournee ? `${t.verdict_richtige_antwort} ${unite.reponse}` : undefined}
+          // La notation d'une portée ne se dit jamais : la dire donnerait ses notes (MU1-D12).
+          texte={
+            etat.retournee
+              ? `${t.verdict_richtige_antwort} ${unite.portees === undefined ? unite.reponse : t.musique_portee}`
+              : undefined
+          }
         />
         <EcouteDeLExtrait unite={unite} devoilee={etat.retournee} />
         {etat.retournee && <AideDeLElement aide={aide} aCoteDe={difficile} />}

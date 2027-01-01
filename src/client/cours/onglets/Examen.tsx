@@ -267,9 +267,10 @@ function Resultat(props: {
   const { correction, minutes } = remis;
   const bestanden = correction.note >= module.noteSuffisante;
 
-  // Les cartes fausses, dans l'ordre de l'examen : les autres questions n'ont pas de carte.
+  // Les cartes fausses, dans l'ordre de l'examen : les autres questions n'ont pas de carte, et une
+  // inverse à portées ne se feuillette pas (MU1-D15).
   const cartesFausses = correction.fautes.flatMap(({ question }) =>
-    question.genre === 'carte' ? [question.unite] : [],
+    question.genre === 'carte' && question.unite.portees === undefined ? [question.unite] : [],
   );
   // Les fautes de chaque groupe, dans l'ordre du tableau « par chapitre » et, dans un groupe, dans
   // celui de l'examen (U5-D1). Un groupe sans faute n'a pas de ligne.

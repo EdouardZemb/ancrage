@@ -44,7 +44,8 @@ export function useOuvrirLaCarte(): (unite: UniteDeCarte) => void {
     });
     oublierEtatDOnglet('cartes');
     const suite = construireSeance(
-      unitesDuChoix(cours, unite.module, sens),
+      // Une inverse à portées ne se feuillette pas (MU1-D15).
+      unitesDuChoix(cours, unite.module, sens).filter(({ portees }) => portees === undefined),
       etats,
       aujourdhui,
       cours.cours.leitner.nouvellesParSeance,

@@ -1,3 +1,4 @@
+import { unitesHorsSerie } from '../cartes/unites.js';
 import type { ErreurContenu } from '../contenu/erreurs.js';
 import type { Cours, Module } from '../contenu/modele.js';
 import { type CoursPrepare, preparerCours } from '../cours/prepare.js';
@@ -41,7 +42,8 @@ function questionsAuChoix(module: Module, cours: CoursPrepare): QuestionAuChoix[
   switch (module.type) {
     case 'cartes': {
       // Le Quiz et une Prüfung d'un seul chapitre tirent dans le chapitre : le cas le plus pauvre.
-      const chapitre = cours.unites.filter((unite) => unite.module === module.id);
+      // Une carte tirée ne se pose jamais par choix (MU2-D8).
+      const chapitre = unitesHorsSerie(cours.unites).filter((unite) => unite.module === module.id);
       const rangs = new Map(module.cartes.map((carte, rang) => [carte.id, rang]));
       return chapitre.map((unite) => ({
         lieu: `cartes[${rangs.get(unite.carte)}]`,

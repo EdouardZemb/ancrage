@@ -31,6 +31,7 @@ import {
   type SeanceCartes,
   sansLUnite,
   seanceDeNouvelles,
+  unitesAFeuilleter,
   unitesDuChoix,
 } from '../../../domaine/seances/cartes.js';
 import { LigneDesCompteurs, type OffreDAnnuler, sansOffre, useAnnulation } from '../annulation.js';
@@ -103,8 +104,7 @@ export function Cartes(props: {
   );
 
   // Une inverse à portées se choisit parmi des portées : elle ne se feuillette pas (MU1-D15).
-  const aFeuilleter = () =>
-    unitesDuChoix(cours, chapitre, sens).filter((unite) => unite.portees === undefined);
+  const aFeuilleter = () => unitesAFeuilleter(cours, chapitre, sens);
   const demarrer = (depart: SeanceCartes | undefined): Serie => ({
     cle,
     imposee: seanceImposee,

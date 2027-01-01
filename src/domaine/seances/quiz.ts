@@ -1,10 +1,12 @@
 import { ditLaMemeChose } from '../cartes/gloses.js';
 import { formesComparees } from '../cartes/phrases.js';
 import {
+  estTiree,
   estUneQuestion,
   type IndexDesReponses,
   reponsesAcceptees,
   type UniteDeCarte,
+  unitesHorsSerie,
 } from '../cartes/unites.js';
 import { type Hasard, melanger, tirerPondere, uniquesPar } from '../hasard.js';
 import { enTexte } from '../musique/extrait.js';
@@ -83,6 +85,8 @@ export function optionsQcm(
       x.sens === unite.sens &&
       // La notation d'un extrait n'est la mauvaise réponse d'aucune autre carte.
       x.portees === undefined &&
+      // Le verso d'une carte tirée dit un but, pas une réponse (MU2-D8).
+      !estTiree(x) &&
       x.reponse !== unite.reponse &&
       !formesDeLaReponse(x).some((forme) => acceptees.has(forme)),
   );
@@ -126,6 +130,8 @@ export function questionDeQuiz(
   poolOptions: readonly UniteDeCarte[],
   hasard: Hasard,
 ): { unite: UniteDeCarte; options: string[] } {
-  const unite = tirerPondere(pool, (x) => poidsDeQuiz(etatDe(etats, x.id)), hasard);
+  // Une carte tirée ne se pose qu'en série (MU2-D8).
+  const posables = unitesHorsSerie(pool);
+  const unite = tirerPondere(posables, (x) => poidsDeQuiz(etatDe(etats, x.id)), hasard);
   return { unite, options: optionsQcm(unite, poolOptions, index, hasard) };
 }

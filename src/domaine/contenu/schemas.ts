@@ -216,6 +216,34 @@ const definitionDeCarte = z.strictObject({
   ).optional(),
 });
 
+/** Un extrait de musique (lot MU1) ; ses notes se lisent dans l'analyse. */
+const extraitDeMusique = {
+  portee: z.enum(['sol', 'sol-8', 'fa', 'piano']),
+  armure: z.string().optional(),
+  mesure: z.string().optional(),
+  notes: z.string().optional(),
+  haut: z.string().optional(),
+  bas: z.string().optional(),
+};
+
+const EXTRAITS = { error: 'Attendu de 1 à 3 extraits.' };
+
+/** Ce qu'une carte montre ou fait entendre (MU1-D1) : seul l'extrait de la question dit son mode. */
+const musiqueDeCarte = z.strictObject({
+  question: z
+    .strictObject({
+      ...extraitDeMusique,
+      mode: z.enum(['vue', 'oreille', 'les-deux']).optional(),
+    })
+    .optional(),
+  reponse: z.strictObject(extraitDeMusique).optional(),
+  distracteurs: z
+    .array(z.strictObject(extraitDeMusique))
+    .min(1, EXTRAITS)
+    .max(3, EXTRAITS)
+    .optional(),
+});
+
 const carte = z
   .strictObject({
     id: identifiant,
@@ -233,6 +261,7 @@ const carte = z
     questions: z.array(questionDeCarte).min(1, { error: 'La liste est vide.' }).optional(),
     explication: explicationDeCarte.optional(),
     definition: definitionDeCarte.optional(),
+    musique: musiqueDeCarte.optional(),
     ...etatFacultatif,
   })
   .superRefine(controlerStatut);

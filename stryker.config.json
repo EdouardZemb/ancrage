@@ -11,6 +11,8 @@
     "src/serveur/acces/index.ts",
     "src/domaine/journal/*.ts",
     "!src/domaine/journal/*.test.ts",
+    "src/domaine/musique/*.ts",
+    "!src/domaine/musique/*.test.ts",
     "src/domaine/progression/etat.ts",
     "src/domaine/progression/fsrs.ts",
     "src/domaine/progression/niveaux.ts",

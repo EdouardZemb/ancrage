@@ -105,11 +105,12 @@ function cotesDits(
 /** Les clés des sons d'une carte ; un thème qui ne se dit pas n'empêche pas de l'écouter. */
 type ClesDUneCarte = Readonly<Record<Exclude<Cote, 'theme'>, string> & { theme?: string }>;
 
+/** Les unités qui se disent : une carte à extrait se lit ou s'entend, une voix n'en dit rien (MU1-D11). */
 const cartesDuCours = (cours: Cours): UniteDeCarte[] =>
   unitesDeCartes(
     cours.modules.filter((module) => module.type === 'cartes'),
     cours.langueApprise,
-  );
+  ).filter((unite) => unite.musique === undefined);
 
 /**
  * Le thème qui s'annonce avant une carte : le début du titre de son chapitre, sans ce qui suit un

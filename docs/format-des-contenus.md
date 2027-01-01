@@ -958,6 +958,67 @@ posée après le lot N6** : les schémas sont stricts, et l'image précédente, 
 refuserait (invariant 8). Le staging l'accepte dès la fusion du lot. Le cours d'exemple, qui est dans l'image,
 l'écrit.
 
+### Un extrait de musique
+
+La clé facultative `musique` d'une carte (lot MU1) lui fait porter quelques notes, à côté de son texte : un
+extrait pour la question, un pour la réponse, ou les deux.
+
+```yaml
+musique:
+  question:                  # montré ou joué avec le recto
+    portee: "sol"            # "sol", "sol-8" (une octave plus bas, comme pour la guitare), "fa" ou "piano"
+    armure: "2b"             # facultatif : de "1#" à "7#", de "1b" à "7b"
+    mesure: "3/4"            # facultatif : "2/4", "3/4", "4/4", "2/2", "3/8", "6/8", "9/8" ou "12/8"
+    notes: "D F A | d3"
+    mode: "vue"              # facultatif : "vue" (le défaut), "oreille" ou "les-deux"
+  reponse:                   # montré avec le verso ; sans `mode`
+    portee: "piano"          # les deux portées du piano s'écrivent dans `haut` et `bas`, sans `notes`
+    haut: "d2 & B2"
+    bas: "[B,,F,]2"
+  distracteurs:              # facultatif, de 1 à 3 : les mauvais extraits, si l'on choisit parmi des portées
+    - portee: "sol"
+      notes: "E G B"
+```
+
+Les notes s'écrivent dans un sous-ensemble de la notation ABC, dont l'unité est la noire :
+
+- `C` est le do du milieu, `c` celui d'au-dessus. Une virgule descend une majuscule d'une octave (`C,`), une
+  apostrophe monte une minuscule (`c'`).
+- `^`, `_` et `=` précèdent la note qu'ils altèrent : dièse, bémol, bécarre.
+- Un accord s'écrit entre crochets, cinq notes au plus : `[CEG]`. Un silence s'écrit `z`.
+- La durée suit la note, l'accord ou le silence : `2` une blanche, `3` une blanche pointée, `4` une ronde, `/2` ou
+  `/` une croche, `/4` une double croche, `3/2` une noire pointée, `3/4` une croche pointée. Rien d'autre.
+- Deux notes collées sont liées par leur barre ; une espace les sépare.
+- `|` ferme une mesure. `&` ouvre une seconde voix sur la même portée, deux au plus.
+
+Ce que le contrôle refuse, en disant la clé, la place et la raison :
+
+- un caractère hors de cette liste, une durée écrite autrement (`1`, `2/2`, `4/1`), une mesure vide, un extrait
+  qui n'a que des silences ;
+- avec `mesure`, une mesure incomplète, et plus de deux mesures ; sans `mesure`, une barre, et plus de huit noires ;
+- plus de seize notes dans une voix, et des voix qui n'ont pas toutes la même durée, d'une portée à l'autre aussi ;
+- `distracteurs` sans `reponse`, deux mauvais extraits égaux, ou l'un d'eux égal à celui de la réponse ;
+- `definition` sur la même carte : des points à cocher ne décrivent pas une portée.
+
+Ce que la clé change :
+
+- La note écrite n'est pas la note entendue : l'armure s'applique à sa lettre à toutes les octaves, une altération
+  écrite vaut jusqu'à la barre pour sa note à son octave, dans sa voix, et `sol-8` sonne une octave plus bas.
+- Deux cartes d'un module peuvent avoir le même recto si leurs extraits de question diffèrent, ou leur mode : la
+  même question se pose sur cent portées, à lire ou à reconnaître à l'oreille. Une carte sans extrait de question
+  peut partager ce recto aussi. Deux extraits sont égaux quand ils se dessinent pareil : ni les espaces de bord,
+  ni l'ordre des notes d'un accord ne les distinguent.
+- La carte ne se demande que du recto vers le verso. Dans un choix, ses mauvaises réponses viennent des cartes
+  voisines, même de celles qui ont le même recto.
+- Un extrait n'est pas un texte du cours : `contenus:client` ne le cherche pas. Il est dans la liste à relire, en
+  une ligne, et dans l'instantané, sous `musiques`, seulement si le cours en a.
+- L'écoute mains libres passe ces cartes : aucun son de voix n'est fabriqué pour elles.
+
+**Un cours monté ne reçoit `musique` en production qu'à partir de la version qui suit la première étiquette posée
+après le lot MU1** : les schémas sont stricts, et l'image précédente, où ramènerait un retour arrière, la refuserait
+(invariant 8). Tant que le lot n'a pas livré l'écran qui dessine et joue l'extrait, la carte se pose en texte seul :
+aucun cours ne l'emploie avant.
+
 ### Dérogation de diffusion
 
 Un cours qui contient au moins un élément `à vérifier` (voir « Statuts ») ne peut être ouvert à un
@@ -1089,6 +1150,10 @@ cartes:
     #   indispensables:      # de deux à quatre
     #     - "…"
     #     - "…"
+    # musique:               # voir « Un extrait de musique »
+    #   question:
+    #     portee: "sol"
+    #     notes: "C D E"
 ```
 
 Règles des cartes :
@@ -1097,7 +1162,7 @@ Règles des cartes :
 - `type` est une clé de `types_de_carte`.
 - `recto` et `verso` ne sont pas vides, ne commencent ni ne finissent par un espace, et ne
   contiennent ni tabulation ni saut de ligne.
-- `recto` est unique dans le module.
+- `recto` est unique dans le module, sauf pour une carte à extrait de question (voir « Un extrait de musique »).
 - `reponses`, si elle est présente, est une liste non vide de textes non vides. Elle remplace les
   alternatives que l'on tire du recto :
   - on accepte alors `canonique(recto)` et le `canonique` de chaque réponse (la forme canonique est

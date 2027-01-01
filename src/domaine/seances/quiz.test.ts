@@ -564,3 +564,23 @@ it('en_anglais_une_reponse_dont_une_lecture_est_acceptee_ne_complete_pas_un_quiz
   const options = optionsQcm(cartes[0], cartes, indexerReponses(cartes), hasardDeterministe(3));
   expect(options).toEqual(['She has painted it.']);
 });
+
+it('options_qcm_tire_les_cartes_au_meme_recto_quand_leurs_extraits_different', () => {
+  const portee = (id: string, notes: string, reponse: string): UniteDeCarte => ({
+    ...unite(id, 'direct', 'n', 'Welcher Ton?', reponse),
+    musique: { question: { portee: 'sol', notes } },
+  });
+  const soeurs = [
+    portee('n1', 'C', 'Anton'),
+    portee('n2', 'D', 'Berta'),
+    portee('n3', 'E', 'Cäsar'),
+    portee('n4', 'F', 'Dora'),
+    // La même portée qu'une autre, et la même réponse qu'une autre : ni l'une ni l'autre ne sert.
+    portee('n5', ' C ', 'Emil'),
+    portee('n6', 'G', 'Anton'),
+  ];
+  const textes = [direct('t1', 'k', 'Sieb'), direct('t2', 'k', 'Topf')];
+  const pool = [...soeurs, ...textes];
+  const options = optionsQcm(soeurs[0], pool, indexerReponses(pool), hasardDeterministe(7));
+  expect(options.toSorted()).toEqual(['Anton', 'Berta', 'Cäsar', 'Dora']);
+});

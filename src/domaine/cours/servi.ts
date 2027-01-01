@@ -11,6 +11,7 @@ import type {
   GenreDeTache,
   LangueApprise,
   Module,
+  MusiqueDeCarte,
   QuestionDeCarte,
   ReglagesLeitner,
   ReglagesMemoire,
@@ -135,6 +136,14 @@ function definitionServie(definition: DefinitionEnPoints): DefinitionEnPoints {
   };
 }
 
+function musiqueServie({ question, reponse, distracteurs }: MusiqueDeCarte): MusiqueDeCarte {
+  return {
+    ...(question === undefined ? {} : { question: { ...question } }),
+    ...(reponse === undefined ? {} : { reponse: { ...reponse } }),
+    ...(distracteurs === undefined ? {} : { distracteurs: distracteurs.map((x) => ({ ...x })) }),
+  };
+}
+
 function carteServie(carte: Carte): Carte {
   return {
     id: carte.id,
@@ -150,6 +159,7 @@ function carteServie(carte: Carte): Carte {
       ? {}
       : { explication: explicationDeCarteServie(carte.explication) }),
     ...(carte.definition === undefined ? {} : { definition: definitionServie(carte.definition) }),
+    ...(carte.musique === undefined ? {} : { musique: musiqueServie(carte.musique) }),
     ...(carte.distracteurs === undefined
       ? {}
       : { distracteurs: distracteursServis(carte.distracteurs) }),

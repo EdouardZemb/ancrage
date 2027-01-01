@@ -1,3 +1,4 @@
+import type { Extrait } from '../musique/extrait.js';
 import type { NiveauHaut } from '../niveaux.js';
 import type { ValeursDeNotice } from '../notice.js';
 import type { ErreurContenu } from './erreurs.js';
@@ -35,6 +36,16 @@ export interface Carte extends Etat {
   explication?: ExplicationDeCarte;
   /** Le verso découpé en points à cocher (lot N6) ; absent, la carte se juge en bloc. */
   definition?: DefinitionEnPoints;
+  /** Les extraits de musique que la carte montre ou fait entendre (lot MU1). */
+  musique?: MusiqueDeCarte;
+}
+
+/** Les extraits d'une carte (MU1-D1) : celui de la question, celui de la réponse, et les mauvais. */
+export interface MusiqueDeCarte {
+  question?: Extrait;
+  reponse?: Omit<Extrait, 'mode'>;
+  /** Les mauvais extraits du sens inverse, où l'on choisit parmi des portées (MU1-D9). */
+  distracteurs?: Omit<Extrait, 'mode'>[];
 }
 
 /** Une définition en points (N6-D1) : sans un indispensable, ou avec un point à ne pas dire, pas sue. */

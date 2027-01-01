@@ -34,6 +34,7 @@ import { lireDessinCite } from './analyse-dessin.js';
 import { resoudreExplication } from './analyse-explication.js';
 import { resoudreFeuille, resoudreFeuilleAVenir } from './analyse-feuilles.js';
 import { controlerManuels, noterManuels } from './analyse-manuels.js';
+import { questionDeLaCarte, resoudreMusique } from './analyse-musique.js';
 import { controlerNotions } from './analyse-notions.js';
 import { controlerLesPaliers, noterLesPaliers } from './analyse-paliers.js';
 import type { ErreurContenu } from './erreurs.js';
@@ -557,13 +558,24 @@ function resoudreCartes(
               langueApprise,
             ),
           }),
+      ...(carte.musique === undefined
+        ? {}
+        : {
+            musique: resoudreMusique(
+              analyse,
+              fichier,
+              `cartes[${rang}].musique`,
+              carte,
+              carte.musique,
+            ),
+          }),
       ...etatHerite(carte, parent),
     };
   });
   signalerDoublons(
     analyse,
     fichier,
-    cartes.map((carte) => carte.recto),
+    cartes.map(questionDeLaCarte),
     (rang) => `cartes[${rang}].recto`,
     'Recto',
   );

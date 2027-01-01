@@ -17,6 +17,7 @@ import type {
   ModuleMorphologie,
   ModuleSchema,
   ModuleTexteAnnote,
+  MusiqueDeCarte,
   QuestionDeCarte,
   Tache,
   TacheAVenir,
@@ -92,6 +93,8 @@ export interface Reference {
   explications?: ({ carte: string } & ExplicationDeCarte)[];
   /** Les définitions en points (N6-D3), seulement si une carte en a. */
   definitions?: ({ carte: string } & DefinitionEnPoints)[];
+  /** Les extraits de musique (MU1-D19), seulement si une carte en a. */
+  musiques?: ({ carte: string } & MusiqueDeCarte)[];
   /** `manuel`, `chapitre` et `unit` ne sont écrits que si le module les porte. */
   chapitres: {
     module: string;
@@ -288,6 +291,15 @@ function definitionsDeReference(modules: readonly ModuleCartes[]): Pick<Referenc
   return definitions.length === 0 ? {} : { definitions };
 }
 
+function musiquesDeReference(modules: readonly ModuleCartes[]): Pick<Reference, 'musiques'> {
+  const musiques = modules.flatMap((module) =>
+    module.cartes.flatMap(({ id, musique }) =>
+      musique === undefined ? [] : [{ carte: id, ...musique }],
+    ),
+  );
+  return musiques.length === 0 ? {} : { musiques };
+}
+
 /** Calcule la référence d'un cours dont l'analyse n'a donné aucune erreur. */
 export function calculerReference(cours: Cours): Reference {
   const modules = modulesParType(cours);
@@ -346,6 +358,7 @@ export function calculerReference(cours: Cours): Reference {
     ...questionsDeReference(cartes),
     ...explicationsDeReference(cartes),
     ...definitionsDeReference(cartes),
+    ...musiquesDeReference(cartes),
     chapitres: cartes.map((module) => ({
       module: module.id,
       numero: module.numero,

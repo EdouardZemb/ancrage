@@ -88,3 +88,26 @@ it('les_autres_reponses_d_une_carte_comptent_parmi_ses_termes', () => {
     ),
   ).toBe(true);
 });
+
+it('deux_unites_a_extrait_se_comparent_par_leur_extrait_et_non_par_leur_terme', () => {
+  const portee = (notes: string, reponse: string, mode?: 'oreille'): UniteDeCarte => ({
+    ...directe('Welcher Ton?', reponse),
+    musique: { question: { portee: 'sol', notes, ...(mode === undefined ? {} : { mode }) } },
+  });
+  // Le même recto sur deux portées : deux questions, dont chacune sert de mauvaise réponse à l'autre.
+  expect(seRecouvrent(portee('C', 'Anton'), portee('D', 'Berta'))).toBe(false);
+  expect(seRecouvrent(portee('C', 'Anton'), portee(' C ', 'Berta'))).toBe(true);
+  // Vue ou entendue, la même portée a la même réponse.
+  expect(seRecouvrent(portee('C', 'Anton'), portee('C', 'Berta', 'oreille'))).toBe(true);
+  // La même réponse sous deux portées serait juste.
+  expect(seRecouvrent(portee('C', 'Anton'), portee('c', 'Anton'))).toBe(true);
+  // Une seule des deux a un extrait : le terme compte.
+  expect(seRecouvrent(portee('C', 'Anton'), directe('Welcher Ton?', 'Berta'))).toBe(true);
+  expect(seRecouvrent(directe('Welcher Ton?', 'Berta'), portee('C', 'Anton'))).toBe(true);
+  const reponseSeule: UniteDeCarte = {
+    ...directe('Welcher Ton?', 'Berta'),
+    musique: { reponse: { portee: 'sol', notes: 'D' } },
+  };
+  expect(seRecouvrent(portee('C', 'Anton'), reponseSeule)).toBe(true);
+  expect(seRecouvrent(reponseSeule, portee('C', 'Anton'))).toBe(true);
+});

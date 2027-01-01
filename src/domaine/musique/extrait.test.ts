@@ -84,6 +84,26 @@ it('une_notation_refusee_dit_sa_cle_sa_place_et_sa_raison', () => {
   ]);
 });
 
+it('une_portee_inconnue_est_refusee', () => {
+  expect(fautes({ portee: 'ut' as 'sol', notes: 'C' })).toEqual(['portée inconnue « ut »']);
+  expect(fautes({ portee: 'ut' as 'sol', haut: 'C', bas: 'C' })).toEqual([
+    'portée inconnue « ut »',
+  ]);
+});
+
+it('une_valeur_qui_n_est_pas_un_texte_est_refusee_sans_panne', () => {
+  const ecrit = (extrait: object) => fautes(extrait as Extrait);
+  expect(ecrit({ portee: 'sol', notes: 12 })).toEqual([
+    'une portée « sol » s’écrit dans « notes », sans « haut » ni « bas »',
+  ]);
+  expect(ecrit({ portee: 'sol', notes: 'C', armure: 2 })).toEqual(['armure inconnue « 2 »']);
+  expect(ecrit({ portee: 'sol', notes: 'C', mesure: 4 })).toEqual(['mesure inconnue « 4 »']);
+  expect(ecrit({ portee: 'sol', notes: 'C', mode: 'muet' })).toEqual(['mode inconnu « muet »']);
+  for (const mode of ['vue', 'oreille', 'les-deux']) {
+    expect(ecrit({ portee: 'sol', notes: 'C', mode })).toEqual([]);
+  }
+});
+
 it('une_armure_ou_une_mesure_inconnue_est_refusee', () => {
   expect(fautes({ portee: 'sol', armure: '8#', notes: 'C' })).toEqual(['armure inconnue « 8# »']);
   expect(fautes({ portee: 'sol', armure: '0b', notes: 'C' })).toEqual(['armure inconnue « 0b »']);

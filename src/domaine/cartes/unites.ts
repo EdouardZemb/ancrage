@@ -5,6 +5,7 @@ import type {
   ModuleCartes,
   QuestionDeCarte,
 } from '../contenu/modele.js';
+import { lireMusique, type MusiqueLue } from '../musique/carte.js';
 import { lireDefinition } from './definition-servie.js';
 import { lireExplication } from './explication.js';
 import { formeDePhrase, formesComparees, formesDesPhrases, reponsesDeCarte } from './phrases.js';
@@ -54,6 +55,8 @@ export interface UniteDeCarte {
   explication?: ExplicationDeCarte;
   /** La réponse en points à cocher, sur la directe seulement (N6-D5). */
   definition?: DefinitionEnPoints;
+  /** Les extraits de musique de la carte (MU1-D14), sur la directe : elle n'a pas d'inverse. */
+  musique?: MusiqueLue;
 }
 
 /** Pour chaque question inverse canonisée, toutes les réponses acceptées, tous modules confondus. */
@@ -94,6 +97,7 @@ export function unitesDeCartes(
       const distracteurs = carte.distracteurs ?? undefined;
       const questions = lireQuestions(carte.questions);
       const definition = lireDefinition(carte.definition);
+      const musique = lireMusique(carte.musique);
       unites.push({
         id: carte.id,
         ...origine,
@@ -104,7 +108,10 @@ export function unitesDeCartes(
         ...(distracteurs?.verso === undefined ? {} : { distracteurs: distracteurs.verso }),
         ...(questions.length === 0 ? {} : { questions }),
         ...(definition === undefined ? {} : { definition }),
+        ...(musique === undefined ? {} : { musique }),
       });
+      // Une carte à extrait ne se demande que dans le sens direct (MU1-D9).
+      if (musique !== undefined) continue;
       if (
         estUneQuestion(carte.type) ||
         carte.recto.includes(SEPARATEUR) ||

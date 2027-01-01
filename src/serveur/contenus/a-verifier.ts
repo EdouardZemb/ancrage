@@ -12,12 +12,14 @@ import type {
   Etat,
   ExplicationDeCarte,
   Module,
+  MusiqueDeCarte,
   QuestionAChoix,
   QuestionDeCarte,
   Tache,
 } from '../../domaine/contenu/modele.js';
 import { lignesDeReponse } from '../../domaine/contenu/questions-de-carte.js';
 import { explicationDuDistracteur } from '../../domaine/feuilles/explications.js';
+import { enTexte } from '../../domaine/musique/extrait.js';
 
 /*
  * La liste imprimable des éléments « à vérifier » d'un cours, pour la relecture d'une enseignante
@@ -49,6 +51,17 @@ const A_VERIFIER = 'à vérifier';
 
 function champ(libelle: string, valeur: string | string[]): ChampAVerifier {
   return { libelle, valeur };
+}
+
+/** Les extraits d'une carte, chacun en une ligne de notation (MU1-D19). */
+function champsDeLaMusique(musique: MusiqueDeCarte | undefined): ChampAVerifier[] {
+  if (musique === undefined) return [];
+  const { question, reponse, distracteurs } = musique;
+  return [
+    ...(question === undefined ? [] : [champ('Noten zur Frage', enTexte(question))]),
+    ...(reponse === undefined ? [] : [champ('Noten zur Antwort', enTexte(reponse))]),
+    ...(distracteurs === undefined ? [] : [champ('Falsche Noten', distracteurs.map(enTexte))]),
+  ];
 }
 
 /** Les variantes d'une phrase à trous (V1-D2), sous le numéro de leur trou s'il y en a plusieurs. */
@@ -252,6 +265,7 @@ function elementsAVerifier(
           champ('Vorderseite', c.recto),
           champ('Rückseite', c.verso),
           ...champsDeLaDefinition(c.definition),
+          ...champsDeLaMusique(c.musique),
           ...(c.reponses === undefined ? [] : [champ('Antworten', c.reponses)]),
           ...(c.aide === undefined ? [] : [champ('Merkhilfe', c.aide)]),
           ...(c.confonduAvec === undefined

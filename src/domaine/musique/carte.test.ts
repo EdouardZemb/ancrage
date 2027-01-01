@@ -1,0 +1,58 @@
+import { expect, it } from 'vitest';
+import { lireMusique } from './carte.js';
+import { enTexte } from './extrait.js';
+
+/* Extraits inventés, écrits à la main. Ce fichier est muté : pas de `describe`. */
+
+const DO = { portee: 'sol', notes: 'C' };
+const RE = { portee: 'sol', notes: 'D' };
+
+it('une_cle_bien_ecrite_se_lit_telle_quelle', () => {
+  const complete = { question: { ...DO, mode: 'oreille' }, reponse: RE, distracteurs: [DO] };
+  expect(lireMusique(complete)).toStrictEqual(complete);
+  expect(lireMusique({ question: DO })).toStrictEqual({ question: DO });
+  expect(lireMusique({ reponse: DO })).toStrictEqual({ reponse: DO });
+});
+
+it('ce_qui_n_est_pas_une_cle_musique_ne_se_lit_pas', () => {
+  for (const ecrite of [undefined, null, 'C', 12, [], {}, { distracteurs: [DO] }]) {
+    expect(lireMusique(ecrite)).toBeUndefined();
+  }
+});
+
+it('un_extrait_que_ce_client_ne_sait_pas_lire_retire_toute_la_cle', () => {
+  const illisibles = [
+    null,
+    'C',
+    12,
+    {},
+    { portee: 'ut', notes: 'C' },
+    { portee: 'sol', notes: 12 },
+    { portee: 'sol', notes: 'H' },
+    { portee: 'sol', notes: 'C', armure: 2 },
+    { portee: 'sol', notes: 'C', mesure: 4 },
+    { portee: 'sol', notes: 'C', mode: 'muet' },
+  ];
+  for (const illisible of illisibles) {
+    expect(lireMusique({ question: illisible }), JSON.stringify(illisible)).toBeUndefined();
+    expect(lireMusique({ question: DO, reponse: illisible })).toBeUndefined();
+    expect(
+      lireMusique({ question: DO, reponse: RE, distracteurs: [DO, illisible] }),
+    ).toBeUndefined();
+  }
+  expect(lireMusique({ question: DO, reponse: RE, distracteurs: 'C' })).toBeUndefined();
+  expect(lireMusique({ question: DO, distracteurs: [RE] })).toBeUndefined();
+});
+
+it('un_extrait_s_ecrit_en_une_ligne_pour_qui_le_relit', () => {
+  expect(enTexte({ portee: 'sol', notes: ' C  D ' })).toBe('sol : C D');
+  expect(enTexte({ portee: 'fa', armure: '2b', mesure: '3/4', notes: 'C, D, E,' })).toBe(
+    'fa, 2b, 3/4 : C, D, E,',
+  );
+  expect(enTexte({ portee: 'sol-8', mesure: '2/4', notes: 'C2', mode: 'oreille' })).toBe(
+    'sol-8, 2/4, oreille : C2',
+  );
+  expect(enTexte({ portee: 'piano', armure: '1#', haut: 'c2 & E2', bas: 'C,2' })).toBe(
+    'piano, 1# : c2 & E2 / C,2',
+  );
+});

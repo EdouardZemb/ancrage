@@ -71,7 +71,10 @@ function enNoires(doublesCroches: number): string {
 
 /** Les clés où s'écrivent les notes d'une portée, ou rien si l'extrait en porte d'autres. */
 function clesDe(extrait: Extrait): Cle[] | undefined {
-  const ecrites = (['notes', 'haut', 'bas'] as const).filter((cle) => extrait[cle] !== undefined);
+  // Ce qui n'est pas un texte ne compte pas : le client lit un cours servi sans rigueur.
+  const ecrites = (['notes', 'haut', 'bas'] as const).filter(
+    (cle) => typeof extrait[cle] === 'string',
+  );
   const attendues: Cle[] = extrait.portee === 'piano' ? ['haut', 'bas'] : ['notes'];
   return ecrites.join() === attendues.join() ? attendues : undefined;
 }
@@ -116,7 +119,13 @@ function fautesDeDuree(
 export function lireExtrait(
   extrait: Extrait,
 ): { ok: true; extrait: ExtraitLu } | { ok: false; fautes: string[] } {
+  if (!['sol', 'sol-8', 'fa', 'piano'].includes(extrait.portee)) {
+    return { ok: false, fautes: [`portée inconnue « ${extrait.portee} »`] };
+  }
   const fautes: string[] = [];
+  if (extrait.mode !== undefined && !['vue', 'oreille', 'les-deux'].includes(extrait.mode)) {
+    fautes.push(`mode inconnu « ${extrait.mode} »`);
+  }
   const armure = lireArmure(extrait.armure);
   if (armure === undefined) fautes.push(`armure inconnue « ${extrait.armure} »`);
   const mesure = lireMesure(extrait.mesure);
@@ -195,9 +204,24 @@ export function sonsDe(extrait: ExtraitLu): Son[] {
     .sort((a, b) => a.debut - b.debut || a.hauteur - b.hauteur);
 }
 
+function serre(texte: string | undefined): string {
+  return (texte ?? '').trim().replace(/\s+/g, ' ');
+}
+
+/** L'extrait en une ligne, pour qui relit le cours sur papier. */
+export function enTexte(extrait: Extrait): string {
+  const tete = [extrait.portee, extrait.armure, extrait.mesure, extrait.mode].filter(
+    (x) => x !== undefined,
+  );
+  const notes =
+    extrait.portee === 'piano'
+      ? `${serre(extrait.haut)} / ${serre(extrait.bas)}`
+      : serre(extrait.notes);
+  return `${tete.join(', ')} : ${notes}`;
+}
+
 /** Ce qui distingue deux extraits : tout ce qui s'écrit, aux espaces près, sauf le mode. */
 export function empreinte(extrait: Extrait): string {
-  const serre = (texte: string | undefined) => (texte ?? '').trim().replace(/\s+/g, ' ');
   return [
     extrait.portee,
     extrait.armure ?? '',

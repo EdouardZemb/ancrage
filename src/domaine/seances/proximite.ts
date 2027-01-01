@@ -2,6 +2,7 @@ import { formesDuTerme, glosesDe, teteDe } from '../cartes/gloses.js';
 import { formesComparees } from '../cartes/phrases.js';
 import { canonique } from '../cartes/reponses.js';
 import type { UniteDeCarte } from '../cartes/unites.js';
+import { empreinte } from '../musique/extrait.js';
 
 /*
  * Ce qui rapproche deux unités de carte (lot F2) : la ressemblance de leurs textes, qui fait un bon
@@ -87,6 +88,11 @@ function ontUnElementCommun(a: ReadonlySet<string>, b: ReadonlySet<string>): boo
  */
 export function seRecouvrent(a: UniteDeCarte, b: UniteDeCarte): boolean {
   const [x, y] = [traitsDe(a), traitsDe(b)];
+  const [p, q] = [a.musique?.question, b.musique?.question];
+  // Deux portées sous le même recto sont deux questions (MU1-D16) : l'extrait y tient lieu de terme.
+  if (p !== undefined && q !== undefined) {
+    return empreinte(p) === empreinte(q) || ontUnElementCommun(x.definition, y.definition);
+  }
   return (
     ontUnElementCommun(x.terme, y.terme) ||
     ontUnElementCommun(x.terme, y.termeNu) ||

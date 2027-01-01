@@ -48,7 +48,11 @@ export interface Preferences {
     invitationRefusee: string | null;
   };
   schemas: { schema: string; mode: 'benennen' | 'zeigen' | 'lernen' };
-  textes: { indice: number };
+  textes: {
+    indice: number;
+    /** Le jour du dernier « Pas maintenant » à un texte proposé (M32-D3). */
+    propositionRefusee: string | null;
+  };
   exercices: { famille: string | 'mix' };
   /**
    * Le but de la personne et son temps au plus par jour, en minutes (M22-D1, M22-D4) ; `null` tant
@@ -111,7 +115,7 @@ export function preferencesParDefaut(
       invitationRefusee: null,
     },
     schemas: { schema: (enCours(cours.schemas) ?? cours.schemas[0])?.id ?? '', mode: 'benennen' },
-    textes: { indice: 0 },
+    textes: { indice: 0, propositionRefusee: null },
     exercices: { famille: 'mix' },
     rythme: { but: 'cours', temps: null },
   };
@@ -121,6 +125,10 @@ type Objet = Record<string, unknown>;
 
 const estObjet = (valeur: unknown): valeur is Objet =>
   typeof valeur === 'object' && valeur !== null && !Array.isArray(valeur);
+
+/** Un jour gardé, ou `null` s'il n'y en a pas de lisible. */
+const jourOuRien = (valeur: unknown): string | null =>
+  typeof valeur === 'string' && estDateIso(valeur) ? valeur : null;
 
 /** La valeur gardée si elle est permise, sinon la valeur par défaut. */
 function parmi<T, D = T>(valeur: unknown, permises: readonly T[], defaut: D): T | D {
@@ -203,10 +211,7 @@ export function lirePreferences(
       taille: parmi(examen.taille, cours.examen?.tailles ?? [], defaut.examen.taille),
       chrono: booleen(examen.chrono, defaut.examen.chrono),
       avecModules: booleen(examen.avecModules, defaut.examen.avecModules),
-      invitationRefusee:
-        typeof examen.invitationRefusee === 'string' && estDateIso(examen.invitationRefusee)
-          ? examen.invitationRefusee
-          : null,
+      invitationRefusee: jourOuRien(examen.invitationRefusee),
     },
     schemas: {
       schema: parmi(
@@ -221,6 +226,7 @@ export function lirePreferences(
         Number.isInteger(indice) && (indice as number) >= 0 && (indice as number) < nombreDeTextes
           ? (indice as number)
           : defaut.textes.indice,
+      propositionRefusee: jourOuRien(textes.propositionRefusee),
     },
     exercices: {
       famille: parmi(

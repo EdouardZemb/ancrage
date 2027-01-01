@@ -346,9 +346,11 @@ export const NOUVEAUTES: readonly Nouveaute[] = [
     notice: '2027-01-03',
     lignes: {
       de: [
+        'Einmal pro Woche schlägt dir «Heute» einen Text mit bekannten Wörtern vor, statt neuer Karten. Mit «Jetzt nicht» lässt du ihn weg.',
         'Um die App zu verbessern, vergleichen wir von Monat zu Monat die Zahlen der ganzen Klasse, nie die einer einzelnen Person.',
       ],
       fr: [
+        '« Aujourd’hui » propose chaque semaine un texte aux mots connus, à la place de cartes neuves. « Pas maintenant » le retire.',
         'Pour améliorer l’application, nous comparons d’un mois à l’autre les chiffres de toute la classe, jamais ceux d’une seule personne.',
       ],
     },

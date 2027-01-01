@@ -15,6 +15,7 @@ import {
 import { gardeUnePart } from './journee.js';
 import { horizonDuRythme, ouvertureSuivante, rythmeDuJour, unitesDuPlanning } from './rythme.js';
 import { etapeEnCours, finDeLEtape, type PlanningDuJour } from './semestre.js';
+import { placesDesTextesLus } from './textes-a-lire.js';
 
 /*
  * Les cartes neuves du jour (M22) : ce qu'il faut voir aujourd'hui pour atteindre le but que la
@@ -252,6 +253,9 @@ export function neuvesAVenir<U extends { id: string; module: string; sens: Sens 
  *
  * Un jour qui déborde, `gardees` est sa part gardée (M25-D5) : ce qu'il en reste, et rien d'autre ;
  * rien du tout sans planning (M20-D4).
+ *
+ * Un texte lu aujourd'hui retire au quota autant de cartes neuves qu'il a demandé de réponses
+ * (M32-D1) ; il ne prend pas en plus la place d'un élément répondu.
  */
 export function neuvesDuJour(
   cours: CoursPrepare,
@@ -267,7 +271,11 @@ export function neuvesDuJour(
   lu?: PlanningDuJour,
 ): NeuvesDuJour {
   const { etats, evenements, aujourdhui, libre = AUCUN_JOUR_LIBRE } = journal;
-  const prises = new Set(reponduesLe(evenements, aujourdhui));
+  const textesLus = placesDesTextesLus(cours, evenements, aujourdhui);
+  const enEchange = [...textesLus.values()].reduce((total, places) => total + places, 0);
+  const prises = new Set(
+    [...reponduesLe(evenements, aujourdhui)].filter((unite) => !textesLus.has(unite)),
+  );
   for (const { id } of duesDuJour(posables, etats, aujourdhui)) prises.add(id);
   const place = capacite - prises.size;
   const decouvertes = (groupe: readonly { id: string }[]): number =>
@@ -286,11 +294,15 @@ export function neuvesDuJour(
       enPosables(unitesDuChoix(cours, choix.chapitre, choix.sens)),
       etats,
     );
-    const quota = libre(aujourdhui) ? 0 : Math.max(0, Math.min(plafond, place));
+    const quota = libre(aujourdhui) ? 0 : Math.max(0, Math.min(plafond, place) - enEchange);
     return { candidates, quota, melees: new Set(), aCote: 0 };
   }
 
-  const { neuves, deLEtape, aCote } = neuvesDuBut(
+  const {
+    neuves: prevues,
+    deLEtape,
+    aCote,
+  } = neuvesDuBut(
     unitesDeLEtape(unitesDuChoix(cours, 'tous', choix.sens), lu, aujourdhui),
     ({ id }) => cartes.has(id) && etatDe(etats, id).boite === 0,
     decouvertes,
@@ -298,6 +310,7 @@ export function neuvesDuJour(
     lu,
     { but, place, plafond, libre, gardees },
   );
+  const neuves = prevues.slice(0, Math.max(0, prevues.length - enEchange));
   const melees = new Set(neuves.slice(0, gardeUnePart(lu) ? deLEtape : 0).map(({ id }) => id));
   return { candidates: enPosables(neuves), quota: neuves.length, melees, aCote };
 }

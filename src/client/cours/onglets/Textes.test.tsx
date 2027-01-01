@@ -90,7 +90,7 @@ function coursDeCinqReponses(reussite: number): CoursServi {
 
 function contexteDe(cours?: CoursServi, indice = 0): ContexteCours {
   const contexte = contexteDeTest({ cours });
-  contexte.preferences = { ...contexte.preferences, textes: { indice } };
+  contexte.preferences = { ...contexte.preferences, textes: { indice, propositionRefusee: null } };
   return contexte;
 }
 
@@ -328,7 +328,7 @@ describe('Textes', () => {
     fireEvent.click(screen.getByRole('button', { name: t.textes_naechster }));
     expect(contexte.changerPreferences).toHaveBeenLastCalledWith({
       ...contexte.preferences,
-      textes: { indice: 1 },
+      textes: { indice: 1, propositionRefusee: null },
     });
     expect(titre()).toBe('Bericht 2');
     expect((screen.getByLabelText('Berichte') as HTMLSelectElement).value).toBe('1');
@@ -341,7 +341,7 @@ describe('Textes', () => {
     fireEvent.click(screen.getByRole('button', { name: t.textes_naechster }));
     expect(contexte.changerPreferences).toHaveBeenLastCalledWith({
       ...contexte.preferences,
-      textes: { indice: 0 },
+      textes: { indice: 0, propositionRefusee: null },
     });
     expect(titre()).toBe('Bericht 1');
     expect(invite()).toBe('Begriff 1 von 2: Was bedeutet «EL»?');
@@ -487,7 +487,7 @@ describe('Textes', () => {
 
     expect(contexte.changerPreferences).toHaveBeenLastCalledWith({
       ...contexte.preferences,
-      textes: { indice: 1 },
+      textes: { indice: 1, propositionRefusee: null },
     });
     expect(titre()).toBe('Bericht 2');
     expect(invite()).toBe('Begriff 1 von 2: Was bedeutet «TL»?');

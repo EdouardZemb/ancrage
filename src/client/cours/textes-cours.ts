@@ -129,6 +129,8 @@ const de = {
   invitation_examen: 'Ein guter Moment für eine Probeprüfung über alles, was bisher dran war.',
   invitation_vers_examen: 'Zur Probeprüfung',
   invitation_pas_maintenant: 'Jetzt nicht',
+  texte_propose: 'Ein Text zum Lesen statt neuer Karten ({n}): «{titre}», etwa {min} Min.',
+  texte_lire: 'Text lesen',
   heute_arreter: 'Für heute aufhören',
   heute_arreter_suite: 'Der Rest kommt beim nächsten Mal wieder.',
   heute_arretee: 'Für heute beendet.',
@@ -917,6 +919,9 @@ const fr: Record<CleTexteCours, string> = {
   invitation_examen: 'Un bon moment pour un examen d’entraînement sur tout ce qui a été vu.',
   invitation_vers_examen: 'Vers l’examen d’entraînement',
   invitation_pas_maintenant: 'Pas maintenant',
+  texte_propose:
+    'Un texte à lire à la place de cartes neuves ({n}) : « {titre} », environ {min} min.',
+  texte_lire: 'Lire le texte',
   heute_arreter: 'Arrêter pour aujourd’hui',
   heute_arreter_suite: 'Le reste reviendra la prochaine fois.',
   heute_arretee: 'Séance arrêtée pour aujourd’hui.',

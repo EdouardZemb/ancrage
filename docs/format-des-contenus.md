@@ -1342,6 +1342,8 @@ textes:
 ```
 
 Règles des comptes rendus :
+- **Proposé dans « Heute »** : un texte s'y propose quand ses mots sont connus. Pour qu'il puisse l'être, la moitié
+  de ses termes au moins s'écrivent comme le recto d'une carte du cours (M32-D4, `docs/conception/lot-m32.md`).
 - **Plusieurs modules** : un cours peut ranger ses comptes rendus en plusieurs modules, un par étape du
   planning par exemple. Ils partagent un onglet, au titre du premier ; la liste des textes y fait un groupe par
   module, et une étape à venir garde les siens hors de l'examen. La `consigne`, `reussite` et les autres sens

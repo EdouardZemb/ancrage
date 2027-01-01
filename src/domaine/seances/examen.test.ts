@@ -635,6 +635,27 @@ it('tirage_des_modules_suit_les_seuils_du_module', () => {
   expect(genre(0.7)).toBe('carte');
 });
 
+it('une_inverse_a_portees_tiree_au_dela_du_seuil_se_pose_par_choix_jamais_tapee', () => {
+  // Toutes les cartes ont de mauvais extraits : toute inverse tirée est une inverse à portées.
+  const servi = coursServiDeTest();
+  const musique = {
+    reponse: { portee: 'sol', notes: 'C' },
+    distracteurs: [{ portee: 'sol', notes: 'D' }],
+  };
+  const modules = servi.modules.map((module) =>
+    module.type === 'cartes'
+      ? { ...module, cartes: module.cartes.map((x) => ({ ...x, musique })) }
+      : module,
+  );
+  const c = preparerCours({ ...servi, modules } as typeof servi);
+  for (const r of [0.72, 0.9, 0.999]) {
+    const q = premiere(c, {}, [r]);
+    if (q.genre !== 'carte') throw new Error(`genre inattendu : ${q.genre}`);
+    expect(q.unite.sens, String(r)).toBe('inverse');
+    expect(q.options?.toSorted(), String(r)).toEqual(['sol : C', 'sol : D']);
+  }
+});
+
 it('tirage_des_cartes_selon_les_seuils_du_cours', () => {
   const question = (r: number) => premiere(cours, {}, [r]);
 

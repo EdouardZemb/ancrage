@@ -102,12 +102,13 @@ export function Cartes(props: {
     [evenements, etats, aujourdhui, appareil],
   );
 
+  // Une inverse à portées se choisit parmi des portées : elle ne se feuillette pas (MU1-D15).
+  const aFeuilleter = () =>
+    unitesDuChoix(cours, chapitre, sens).filter((unite) => unite.portees === undefined);
   const demarrer = (depart: SeanceCartes | undefined): Serie => ({
     cle,
     imposee: seanceImposee,
-    seance:
-      depart ??
-      construireSeance(unitesDuChoix(cours, chapitre, sens), etats, aujourdhui, nouvelles, hasard),
+    seance: depart ?? construireSeance(aFeuilleter(), etats, aujourdhui, nouvelles, hasard),
     carte: ETAT_DE_CARTE_NEUF,
     descente: SANS_DESCENTE,
     ailleurs: faitesLaBas,
@@ -177,7 +178,7 @@ export function Cartes(props: {
     if (prendreLeContenuNeuf()) return;
     setCourante({
       ...sansOffre(serie),
-      seance: seanceDeNouvelles(unitesDuChoix(cours, chapitre, sens), etats, nouvelles, hasard),
+      seance: seanceDeNouvelles(aFeuilleter(), etats, nouvelles, hasard),
       carte: ETAT_DE_CARTE_NEUF,
       descente: SANS_DESCENTE,
       ailleurs: faitesLaBas,

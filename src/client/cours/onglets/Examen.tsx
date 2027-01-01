@@ -59,6 +59,7 @@ import type { Passage, Remis } from '../../../domaine/seances/examen-garde.js';
 import { atteintLaBarre, paliersValides } from '../../../domaine/seances/paliers.js';
 import { useEtapeDHistorique } from '../../etape-dhistorique.js';
 import { CLE_EXAMEN, CLE_SEANCE_IMPOSEE, useCours, useSansRienAutour } from '../contexte-cours.js';
+import { PorteeOuTexte } from '../musique/Portee.js';
 import { usePlanningDuCours } from '../planning-du-cours.js';
 import { Signaler } from '../questions/Signaler.js';
 import { examenEnCours } from '../seances-en-cours.js';
@@ -69,7 +70,7 @@ import { Epreuve } from './ExamenEpreuve.js';
 import { Reprise } from './ExamenHaut.js';
 import { ListeDesQuestions } from './ExamenQuestions.js';
 import { MS_PAR_MINUTE, Reglages } from './ExamenReglages.js';
-import { enonceDe, libelleDe, libelleDuGroupe } from './examen-libelles.js';
+import { enonceDe, libelleDe, libelleDuGroupe, uniteDe } from './examen-libelles.js';
 
 /** Ce que la liste des fautes montre d'une question sans réponse (H:1979). */
 const SANS_REPONSE = '—';
@@ -266,9 +267,10 @@ function Resultat(props: {
   const { correction, minutes } = remis;
   const bestanden = correction.note >= module.noteSuffisante;
 
-  // Les cartes fausses, dans l'ordre de l'examen : les autres questions n'ont pas de carte.
+  // Les cartes fausses, dans l'ordre de l'examen : les autres questions n'ont pas de carte, et une
+  // inverse à portées ne se feuillette pas (MU1-D15).
   const cartesFausses = correction.fautes.flatMap(({ question }) =>
-    question.genre === 'carte' ? [question.unite] : [],
+    question.genre === 'carte' && question.unite.portees === undefined ? [question.unite] : [],
   );
   // Les fautes de chaque groupe, dans l'ordre du tableau « par chapitre » et, dans un groupe, dans
   // celui de l'examen (U5-D1). Un groupe sans faute n'a pas de ligne.
@@ -357,9 +359,21 @@ function Resultat(props: {
                     <div key={`${i}|${enonceDe(question, t)}`}>
                       <Contexte question={question} />
                       <b>{enonceDe(question, t)}</b>
-                      <span>{libelleDe(question, reponseAttendue(question), t)}</span>
+                      <span>
+                        <PorteeOuTexte
+                          unite={uniteDe(question)}
+                          texte={libelleDe(question, reponseAttendue(question), t)}
+                        />
+                      </span>
                       <em>
-                        {donnee === undefined ? SANS_REPONSE : libelleDe(question, donnee, t)}
+                        {donnee === undefined ? (
+                          SANS_REPONSE
+                        ) : (
+                          <PorteeOuTexte
+                            unite={uniteDe(question)}
+                            texte={libelleDe(question, donnee, t)}
+                          />
+                        )}
                       </em>
                       <Signaler
                         element={elementDeQuestion(question)}

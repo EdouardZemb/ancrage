@@ -159,6 +159,7 @@ test('au_quiz_la_portee_accompagne_la_question', async ({ page }) => {
   const chapitre = page.getByLabel(t.choix_chapitre, { exact: true });
   const option = chapitre.getByRole('option').filter({ hasText: 'Küchenglocke' });
   await chapitre.selectOption((await option.getAttribute('value')) as string);
+  await page.getByLabel(t.choix_sens, { exact: true }).selectOption('direct');
 
   const reponses = [...Object.keys(SIGNAUX), 'ein kurzer, festlicher Akkord der ganzen Küche'];
   let avecPortee = 0;
@@ -181,6 +182,47 @@ test('au_quiz_la_portee_accompagne_la_question', async ({ page }) => {
     await page.getByRole('button', { name: t.quiz_suivante }).click();
   }
   expect(avecPortee, 'des questions avec une portée').toBeGreaterThan(0);
+});
+
+test('du_texte_vers_les_portees_on_choisit_parmi_quatre_portees', async ({ page }) => {
+  test.setTimeout(60_000);
+  serveur = await compteNeufSurHeute(page, test.info().outputPath('ancrage.sqlite'));
+  await page.setViewportSize({ width: 320, height: 640 });
+  await ouvrirOnglet(page, 'quiz');
+  const cours = page.locator('.cours');
+  const chapitre = page.getByLabel(t.choix_chapitre, { exact: true });
+  const option = chapitre.getByRole('option').filter({ hasText: 'Küchenglocke' });
+  await chapitre.selectOption((await option.getAttribute('value')) as string);
+  // Dans ce sens, le chapitre n'a qu'une unité : l'accord du dessert, du texte vers ses portées.
+  await page.getByLabel(t.choix_sens, { exact: true }).selectOption('inverse');
+
+  await expect(cours.locator('.card .front')).toHaveText(
+    'ein kurzer, festlicher Akkord der ganzen Küche',
+  );
+  await expect(cours.locator('.card .portee')).toHaveCount(0);
+  const choix = cours.locator('.options button');
+  await expect(choix).toHaveCount(4);
+  for (let rang = 0; rang < 4; rang++) {
+    // Chaque option est une portée double, nommée par son rang : aucune note n'est écrite ni dite.
+    await expect(choix.nth(rang)).toHaveAccessibleName(`Notenbeispiel ${rang + 1}`);
+    await expect(choix.nth(rang).locator('.portee')).toHaveAttribute('data-etat', 'dessinee');
+    await expect(choix.nth(rang).locator('svg .vf-stave')).toHaveCount(2);
+    await expect(choix.nth(rang)).not.toContainText('piano');
+    const boite = await choix.nth(rang).locator('svg').boundingBox();
+    expect(boite?.width, `la largeur de la portée ${rang + 1}`).toBeGreaterThan(90);
+  }
+  await sansDefilementHorizontal(page);
+  await page.screenshot({ path: test.info().outputPath('portees-320.png'), fullPage: true });
+
+  // La bonne est l'accord d'une ronde : trois notes en haut, deux en bas, sans autre note.
+  const notes = await choix.evaluateAll((boutons) =>
+    boutons.map((bouton) => bouton.querySelectorAll('.vf-stavenote').length),
+  );
+  expect(notes.toSorted()).toEqual([2, 2, 4, 4]);
+  await choix.first().click();
+  await expect(cours.locator('.options button.right')).toHaveCount(1);
+  await expect(cours.locator('.options button.right svg .vf-notehead')).toHaveCount(5);
+  await page.screenshot({ path: test.info().outputPath('portees-repondu.png'), fullPage: true });
 });
 
 test.describe('en sombre', () => {

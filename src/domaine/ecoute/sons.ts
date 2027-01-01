@@ -110,7 +110,7 @@ const cartesDuCours = (cours: Cours): UniteDeCarte[] =>
   unitesDeCartes(
     cours.modules.filter((module) => module.type === 'cartes'),
     cours.langueApprise,
-  ).filter((unite) => unite.musique === undefined);
+  ).filter((unite) => unite.musique === undefined && unite.portees === undefined);
 
 /**
  * Le thème qui s'annonce avant une carte : le début du titre de son chapitre, sans ce qui suit un

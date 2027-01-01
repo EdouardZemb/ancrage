@@ -6,6 +6,7 @@ import type {
   QuestionDeCarte,
 } from '../contenu/modele.js';
 import { lireMusique, type MusiqueLue } from '../musique/carte.js';
+import { type Extrait, enTexte } from '../musique/extrait.js';
 import { lireDefinition } from './definition-servie.js';
 import { lireExplication } from './explication.js';
 import { formeDePhrase, formesComparees, formesDesPhrases, reponsesDeCarte } from './phrases.js';
@@ -55,8 +56,19 @@ export interface UniteDeCarte {
   explication?: ExplicationDeCarte;
   /** La réponse en points à cocher, sur la directe seulement (N6-D5). */
   definition?: DefinitionEnPoints;
-  /** Les extraits de musique de la carte (MU1-D14), sur la directe : elle n'a pas d'inverse. */
+  /** Les extraits de musique de la carte (MU1-D14), sur la directe. */
   musique?: MusiqueLue;
+  /**
+   * Sur l'inverse d'une carte à mauvais extraits (MU1-D9, MU1-D15) : l'extrait de la réponse, puis les
+   * mauvais. Sa `question` est le verso, sa `reponse` et ses `distracteurs` sont leur notation, et elle
+   * ne se pose que par choix parmi ces portées, jamais tapée ni retournée.
+   */
+  portees?: Extrait[];
+}
+
+/** L'extrait qu'une option d'une inverse à portées désigne par sa notation. */
+export function extraitDeLOption(unite: UniteDeCarte, option: string): Extrait | undefined {
+  return unite.portees?.find((extrait) => enTexte(extrait) === option);
 }
 
 /** Pour chaque question inverse canonisée, toutes les réponses acceptées, tous modules confondus. */
@@ -110,8 +122,23 @@ export function unitesDeCartes(
         ...(definition === undefined ? {} : { definition }),
         ...(musique === undefined ? {} : { musique }),
       });
-      // Une carte à extrait ne se demande que dans le sens direct (MU1-D9).
-      if (musique !== undefined) continue;
+      // Une carte à extrait ne se demande que dans le sens direct, sauf du texte vers des portées quand
+      // elle écrit de mauvais extraits ; aucune règle d'inverse ne retire cette unité-là (MU1-D9).
+      if (musique !== undefined) {
+        const { reponse, distracteurs: mauvais } = musique;
+        if (reponse !== undefined && mauvais !== undefined) {
+          unites.push({
+            id: `${carte.id}:inverse`,
+            ...origine,
+            sens: 'inverse',
+            question: carte.verso,
+            reponse: enTexte(reponse),
+            distracteurs: mauvais.map(enTexte),
+            portees: [reponse, ...mauvais],
+          });
+        }
+        continue;
+      }
       if (
         estUneQuestion(carte.type) ||
         carte.recto.includes(SEPARATEUR) ||
@@ -161,7 +188,7 @@ function reponsesDeLInverse(unite: UniteDeCarte): Set<string> {
 export function indexerReponses(unites: readonly UniteDeCarte[]): IndexDesReponses {
   const index = new Map<string, Set<string>>();
   for (const unite of unites) {
-    if (unite.sens !== 'inverse') continue;
+    if (unite.sens !== 'inverse' || unite.portees !== undefined) continue;
     const cle = cleDeLaQuestion(unite);
     let acceptees = index.get(cle);
     if (acceptees === undefined) {

@@ -21,15 +21,19 @@ import {
 } from '../composants-cours.js';
 import { useCours } from '../contexte-cours.js';
 import type { DescenteOuverte } from '../descente-en-cours.js';
+import { PorteeOuTexte } from '../musique/Portee.js';
 import { type CleTexteCours, formater } from '../textes-cours.js';
 import { ETAT_DE_CARTE_NEUF, QuestionCarte } from './QuestionCarte.js';
 
 /** Où l'on est, du départ au cran le plus bas : le repère écrit avec la carte. */
 const REPERES: readonly CleTexteCours[] = ['descente_depart', 'descente_cran_1', 'descente_cran_2'];
 
-/** Le terme d'une carte, quel que soit le sens où elle est posée : c'est lui qui la nomme. */
+/**
+ * Le terme d'une carte, quel que soit le sens où elle est posée : c'est lui qui la nomme. Une inverse à
+ * portées se nomme par son texte, jamais par sa notation (MU1-D15).
+ */
 const terme = (unite: UniteDeCarte): string =>
-  unite.sens === 'direct' ? unite.question : unite.reponse;
+  unite.sens === 'direct' || unite.portees !== undefined ? unite.question : unite.reponse;
 
 export function EcranDeDescente(props: {
   ouverte: DescenteOuverte;
@@ -104,7 +108,7 @@ function Halte(props: { chemin: Descente; repere: string; aller(suite: Descente 
           <span class={classeDeLaQuestion(question)}>{question}</span>
           {haute === undefined || haute.niveau === 'discerner' ? (
             <span class="back" id={idReponse}>
-              {(haute ?? unite).reponse}
+              <PorteeOuTexte unite={unite} texte={(haute ?? unite).reponse} />
             </span>
           ) : (
             <ul class="back" id={idReponse}>

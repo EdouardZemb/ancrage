@@ -23,7 +23,7 @@ import {
   useQuestionPosee,
 } from '../composants-cours.js';
 import { useCours } from '../contexte-cours.js';
-import { EcouteDeLExtrait, PorteeDeLaReponse } from '../musique/Portee.js';
+import { EcouteDeLExtrait, PorteeDeLaReponse, PorteeOuTexte } from '../musique/Portee.js';
 import { SANS_CORRECTION } from '../sans-correction.js';
 import { formater } from '../textes-cours.js';
 import { AideDeLElement, MarqueDeRebelle } from './AideEtMarque.js';
@@ -118,7 +118,10 @@ function CartePosee(props: PropsDeQuestionCarte & { mecanisme: GesteDuMecanisme 
   const idVerdict = useId();
   // La saisie ne vaut que pour une inverse (H:1767), et pour une carte à extrait, dont la réponse
   // est un nom court (MU1-D14).
-  const saisieAttendue = (unite.sens === 'inverse' || unite.musique !== undefined) && saisie;
+  // Une inverse à portées ne se tape jamais (MU1-D9) : posée ici, elle se retourne sur sa portée.
+  const seTape =
+    (unite.sens === 'inverse' && unite.portees === undefined) || unite.musique !== undefined;
+  const saisieAttendue = seTape && saisie;
   const bloc = useBlocDeQuestion(unite.id, `${etat.retournee}:${etat.verdict !== null}`);
 
   const enPoints = unite.definition !== undefined;
@@ -273,7 +276,9 @@ function CartePosee(props: PropsDeQuestionCarte & { mecanisme: GesteDuMecanisme 
           </div>
           {etat.retournee ? (
             <>
-              <span class="back">{unite.reponse}</span>
+              <span class="back">
+                <PorteeOuTexte unite={unite} texte={unite.reponse} />
+              </span>
               <PorteeDeLaReponse unite={unite} />
             </>
           ) : (
@@ -283,7 +288,12 @@ function CartePosee(props: PropsDeQuestionCarte & { mecanisme: GesteDuMecanisme 
         </div>
         {/* Hors de la carte : un lecteur d'écran ne lit pas les enfants d'un bouton (L1-D7). */}
         <Annonce
-          texte={etat.retournee ? `${t.verdict_richtige_antwort} ${unite.reponse}` : undefined}
+          // La notation d'une portée ne se dit jamais : la dire donnerait ses notes (MU1-D12).
+          texte={
+            etat.retournee
+              ? `${t.verdict_richtige_antwort} ${unite.portees === undefined ? unite.reponse : t.musique_portee}`
+              : undefined
+          }
         />
         <EcouteDeLExtrait unite={unite} devoilee={etat.retournee} />
         {etat.retournee && <AideDeLElement aide={aide} aCoteDe={difficile} />}

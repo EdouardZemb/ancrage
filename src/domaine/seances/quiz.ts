@@ -7,6 +7,7 @@ import {
   type UniteDeCarte,
 } from '../cartes/unites.js';
 import { type Hasard, melanger, tirerPondere, uniquesPar } from '../hasard.js';
+import { enTexte } from '../musique/extrait.js';
 import { type EtatUnite, etatDe } from '../progression/etat.js';
 import { formesDeLaReponse, proximite, seRecouvrent } from './proximite.js';
 
@@ -70,12 +71,18 @@ export function optionsQcm(
   index: IndexDesReponses,
   hasard: Hasard,
 ): string[] {
+  // Une inverse à portées n'a pour options que ses propres extraits (MU1-D15).
+  if (unite.portees !== undefined) {
+    return melanger(unite.portees.map(enTexte), hasard);
+  }
   // Seule une inverse écarte les réponses que sa question accepte (`acc` du prototype).
   const acceptees: ReadonlySet<string> =
     unite.sens === 'inverse' ? reponsesAcceptees(unite, index) : new Set();
   const possibles = pool.filter(
     (x) =>
       x.sens === unite.sens &&
+      // La notation d'un extrait n'est la mauvaise réponse d'aucune autre carte.
+      x.portees === undefined &&
       x.reponse !== unite.reponse &&
       !formesDeLaReponse(x).some((forme) => acceptees.has(forme)),
   );

@@ -52,3 +52,13 @@ cartes:
         portee: "piano"
         haut: "[egc']4"
         bas: "[C,G,]4"
+      distracteurs:
+        - portee: "piano"
+          haut: "[dfa]4"
+          bas: "[D,A,]4"
+        - portee: "piano"
+          haut: "[egc']2 [egc']2"
+          bas: "[C,G,]2 [C,G,]2"
+        - portee: "piano"
+          haut: "e g c'2"
+          bas: "C,4"

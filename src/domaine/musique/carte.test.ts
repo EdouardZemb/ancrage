@@ -12,6 +12,10 @@ it('une_cle_bien_ecrite_se_lit_telle_quelle', () => {
   expect(lireMusique(complete)).toStrictEqual(complete);
   expect(lireMusique({ question: DO })).toStrictEqual({ question: DO });
   expect(lireMusique({ reponse: DO })).toStrictEqual({ reponse: DO });
+  expect(lireMusique({ reponse: RE, distracteurs: [DO] })).toStrictEqual({
+    reponse: RE,
+    distracteurs: [DO],
+  });
 });
 
 it('ce_qui_n_est_pas_une_cle_musique_ne_se_lit_pas', () => {
@@ -41,6 +45,7 @@ it('un_extrait_que_ce_client_ne_sait_pas_lire_retire_toute_la_cle', () => {
     ).toBeUndefined();
   }
   expect(lireMusique({ question: DO, reponse: RE, distracteurs: 'C' })).toBeUndefined();
+  expect(lireMusique({ question: DO, reponse: RE, distracteurs: [DO, undefined] })).toBeUndefined();
   expect(lireMusique({ question: DO, distracteurs: [RE] })).toBeUndefined();
 });
 

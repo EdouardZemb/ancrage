@@ -13,7 +13,8 @@ export interface MusiqueLue {
 }
 
 function estLisible(ecrit: unknown): ecrit is Extrait {
-  return typeof ecrit === 'object' && ecrit !== null && lireExtrait(ecrit as Extrait).ok;
+  // Un texte ou un nombre n'a pas de portée : `lireExtrait` le refuse sans panne.
+  return (ecrit ?? null) !== null && lireExtrait(ecrit as Extrait).ok;
 }
 
 export function lireMusique(ecrite: unknown): MusiqueLue | undefined {

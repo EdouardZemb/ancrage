@@ -301,7 +301,7 @@ it('a_l_examen_blanc_une_carte_a_l_oreille_se_joue_sans_montrer_sa_portee', asyn
 });
 
 it('une_question_de_niveau_en_points_garde_la_portee_et_l_ecoute_une_fois_retournee', async () => {
-  const contexte = contexteAvec({ question: { ...DO, mode: 'oreille' } });
+  const contexte = contexteAvec({ question: { ...DO, mode: 'oreille' }, reponse: ACCORD });
   const unite = contexte.cours.unites.find((x) => x.id === HERZ);
   if (unite === undefined) throw new Error('carte attendue');
   rendreDansLeCours(
@@ -314,7 +314,9 @@ it('une_question_de_niveau_en_points_garde_la_portee_et_l_ecoute_une_fois_retour
     />,
     contexte,
   );
-  // À l'oreille, la portée ne se montre qu'avec la réponse : la voici, avec le bouton.
-  expect(portees()).toHaveLength(1);
+  // À l'oreille, la portée ne se montre qu'avec la réponse : la voici, avec celle de la réponse et le bouton.
+  expect(portees()).toHaveLength(2);
   expect(ecouter()).not.toBeNull();
+  // Déjà entendue à son arrivée, la carte ne se rejoue pas seule en se retournant.
+  expect(play).not.toHaveBeenCalled();
 });

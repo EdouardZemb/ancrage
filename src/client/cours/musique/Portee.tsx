@@ -65,7 +65,12 @@ export function PorteeOuTexte({
   const extrait = unite === undefined ? undefined : extraitDeLOption(unite, texte);
   if (extrait !== undefined) return <Portee extrait={extrait} />;
   // Le texte d'une inverse à portées est une notation : un extrait qui n'est plus le sien ne s'écrit pas.
-  return <>{unite?.portees === undefined ? texte : t.musique_echec}</>;
+  if (unite?.portees === undefined) return <>{texte}</>;
+  return (
+    <span class="portee" data-etat="echec">
+      <span class="muted">{t.musique_echec}</span>
+    </span>
+  );
 }
 
 /**
@@ -116,7 +121,16 @@ export function extraitAEntendre(unite: UniteDeCarte, devoilee: boolean): Extrai
  * un autre. Une carte à l'oreille se joue d'elle-même à son arrivée quand le navigateur le permet ;
  * sinon le bouton suffit. La carte qui part se tait.
  */
-export function EcouteDeLExtrait({ unite, devoilee }: { unite: UniteDeCarte; devoilee: boolean }) {
+export function EcouteDeLExtrait({
+  unite,
+  devoilee,
+  dejaEntendue,
+}: {
+  unite: UniteDeCarte;
+  devoilee: boolean;
+  /** La carte s'est déjà jouée à son arrivée, sous un autre bouton : celui-ci ne la rejoue pas seul. */
+  dejaEntendue?: boolean;
+}) {
   const { t } = useCours();
   const extrait = extraitAEntendre(unite, devoilee);
   const ecouter = () => {
@@ -127,7 +141,7 @@ export function EcouteDeLExtrait({ unite, devoilee }: { unite: UniteDeCarte; dev
   const seule = unite.musique?.question?.mode === 'oreille';
   // Une fois par carte posée, pas à chaque rendu.
   useEffect(() => {
-    if (seule) ecouter();
+    if (seule && dejaEntendue !== true) ecouter();
     return taire;
   }, [unite.id]);
   if (extrait === undefined) return null;

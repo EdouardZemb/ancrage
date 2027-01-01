@@ -57,7 +57,7 @@ export function QuestionHaute(props: {
                 {/* La question garde les extraits de sa carte, la réponse montrée (lot MU1). */}
                 <PorteeDeLaQuestion unite={props.unite} devoilee />
                 <PorteeDeLaReponse unite={props.unite} />
-                <EcouteDeLExtrait unite={props.unite} devoilee />
+                <EcouteDeLExtrait unite={props.unite} devoilee dejaEntendue />
               </>
             }
             groupes={[

@@ -169,15 +169,15 @@ it('a_l_examen_blanc_elle_se_choisit_parmi_ses_portees_et_le_resultat_les_dessin
     // Jamais de champ à taper pour elle : son énoncé est le verso, ses options des portées.
     expect(document.querySelector('form.typed')).toBeNull();
     expect(options().every((x) => x.querySelector('.portee') !== null)).toBe(true);
-    // Avant le dessin, un toucher ne choisit rien.
-    if (vues === 1) {
-      fireEvent.click(options()[0]);
-      expect(options().some((x) => x.getAttribute('aria-pressed') === 'true')).toBe(false);
-    }
+    // Avant le dessin, un toucher ne choisit rien : la question reste, sans option choisie.
+    const posee = enonce();
+    if (vues === 1) fireEvent.click(options()[0]);
     // Un choix ne compte qu'une fois les portées dessinées.
     await vi.waitFor(() =>
       expect(document.querySelector('.options .portee:not([data-etat="dessinee"])')).toBeNull(),
     );
+    expect(options().some((x) => x.getAttribute('aria-pressed') === 'true')).toBe(false);
+    expect(enonce()).toBe(posee);
     // La première fois, la première portée, fausse avec ce tirage : le résultat plus bas montre la faute.
     if (vues === 1) fireEvent.click(options()[0]);
     else fireEvent.click(bouton(t.examen_ueberspringen) as HTMLElement);

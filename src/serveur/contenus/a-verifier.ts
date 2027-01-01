@@ -56,7 +56,13 @@ function champ(libelle: string, valeur: string | string[]): ChampAVerifier {
 /** Les extraits d'une carte, chacun en une ligne de notation (MU1-D19). */
 function champsDeLaMusique(musique: MusiqueDeCarte | undefined): ChampAVerifier[] {
   if (musique === undefined) return [];
-  const { question, reponse, distracteurs } = musique;
+  const { question, reponse, distracteurs, tirage } = musique;
+  if (tirage !== undefined) {
+    const portee =
+      tirage.armure === undefined ? tirage.portee : `${tirage.portee}, ${tirage.armure}`;
+    const valeur = `${portee} : ${tirage.de} – ${tirage.a}, ${tirage.secondes} s, ${tirage.seuil} pro Minute`;
+    return [champ('Gezogene Noten', valeur)];
+  }
   return [
     ...(question === undefined ? [] : [champ('Noten zur Frage', enTexte(question))]),
     ...(reponse === undefined ? [] : [champ('Noten zur Antwort', enTexte(reponse))]),

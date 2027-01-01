@@ -136,8 +136,10 @@ function definitionServie(definition: DefinitionEnPoints): DefinitionEnPoints {
   };
 }
 
-function musiqueServie({ question, reponse, distracteurs }: MusiqueDeCarte): MusiqueDeCarte {
+function musiqueServie(musique: MusiqueDeCarte): MusiqueDeCarte {
+  const { question, reponse, distracteurs, tirage } = musique;
   return {
+    ...(tirage === undefined ? {} : { tirage: { ...tirage } }),
     ...(question === undefined ? {} : { question: { ...question } }),
     ...(reponse === undefined ? {} : { reponse: { ...reponse } }),
     ...(distracteurs === undefined ? {} : { distracteurs: distracteurs.map((x) => ({ ...x })) }),

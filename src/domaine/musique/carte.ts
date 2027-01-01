@@ -4,9 +4,11 @@
  * pas. Un extrait illisible retire toute la clé, et la carte se pose alors en texte.
  */
 import { type Extrait, lireExtrait } from './extrait.js';
+import { lireTirage, type Tirage } from './tirage.js';
 
-/** Les extraits d'une carte, tous lisibles. */
+/** Les extraits d'une carte, tous lisibles, ou son tirage, seul (lot MU2). */
 export interface MusiqueLue {
+  tirage?: Tirage;
   question?: Extrait;
   reponse?: Extrait;
   distracteurs?: Extrait[];
@@ -24,7 +26,12 @@ function estLisible(ecrit: unknown): ecrit is Extrait {
 
 export function lireMusique(ecrite: unknown): MusiqueLue | undefined {
   if (typeof ecrite !== 'object' || ecrite === null) return undefined;
-  const { question, reponse, distracteurs } = ecrite as Record<string, unknown>;
+  const { question, reponse, distracteurs, tirage } = ecrite as Record<string, unknown>;
+  if (tirage !== undefined) {
+    const seul = question === undefined && reponse === undefined && distracteurs === undefined;
+    if (!seul || typeof tirage !== 'object' || tirage === null) return undefined;
+    return lireTirage(tirage as Tirage).ok ? { tirage: tirage as Tirage } : undefined;
+  }
   if (question === undefined && reponse === undefined) return undefined;
   if (question !== undefined && !estLisible(question)) return undefined;
   if (reponse !== undefined && !estLisible(reponse)) return undefined;

@@ -84,9 +84,9 @@ it('une_carte_porte_ses_extraits_tels_qu_ils_sont_ecrits', () => {
 });
 
 it('une_cle_musique_sans_extrait_est_refusee', () => {
-  expect(refus({})).toEqual(['M musique demande question ou reponse.']);
+  expect(refus({})).toEqual(['M musique demande question, reponse ou tirage.']);
   expect(refus({ distracteurs: [RE] }).toSorted()).toEqual([
-    'M musique demande question ou reponse.',
+    'M musique demande question, reponse ou tirage.',
     'M.distracteurs distracteurs demande reponse.',
   ]);
 });

@@ -1,4 +1,5 @@
 import { empreinte, lireExtrait } from '../musique/extrait.js';
+import { lireTirage } from '../musique/tirage.js';
 import { type Analyse, aDesDoublons, signaler } from './analyse-commun.js';
 import type { Carte, MusiqueDeCarte } from './modele.js';
 
@@ -10,14 +11,14 @@ export function resoudreMusique(
   analyse: Analyse,
   fichier: string,
   lieuDeLaCarte: string,
-  carte: Pick<Carte, 'definition'>,
+  carte: { definition?: unknown; questions?: unknown; explication?: unknown },
   musique: MusiqueDeCarte,
 ): MusiqueDeCarte {
   const lieu = `${lieuDeLaCarte}.musique`;
   const refuser = (message: string, ou = '') => signaler(analyse, fichier, `${lieu}${ou}`, message);
-  const { question, reponse, distracteurs = [] } = musique;
-  if (question === undefined && reponse === undefined) {
-    refuser('musique demande question ou reponse.');
+  const { question, reponse, distracteurs = [], tirage } = musique;
+  if (question === undefined && reponse === undefined && tirage === undefined) {
+    refuser('musique demande question, reponse ou tirage.');
   }
   if (carte.definition !== undefined) {
     // Au lieu de la clé en trop : une correction faite dans l'application y trouve son champ.
@@ -27,6 +28,23 @@ export function resoudreMusique(
       `${lieuDeLaCarte}.definition`,
       'Une carte à extrait n’a pas de points.',
     );
+  }
+  if (tirage !== undefined) {
+    // Ni verso à juger, ni notion à expliquer (MU2-D11).
+    const sans = [
+      ['questions', 'Une carte tirée n’a pas de questions de niveau.'],
+      ['explication', 'Une carte tirée n’a pas d’explication.'],
+    ] as const;
+    for (const [cle, message] of sans) {
+      if (carte[cle] !== undefined) signaler(analyse, fichier, `${lieuDeLaCarte}.${cle}`, message);
+    }
+    if (question !== undefined || reponse !== undefined || musique.distracteurs !== undefined) {
+      refuser('tirage ne va avec aucune autre clé de musique.', '.tirage');
+      return musique;
+    }
+    const lu = lireTirage(tirage);
+    if (!lu.ok) for (const faute of lu.fautes) refuser(faute, '.tirage');
+    return musique;
   }
   const extraits = [
     ['.question', question],

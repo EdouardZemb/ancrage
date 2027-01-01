@@ -1,4 +1,5 @@
 import type { Extrait } from '../musique/extrait.js';
+import type { Tirage } from '../musique/tirage.js';
 import type { NiveauHaut } from '../niveaux.js';
 import type { ValeursDeNotice } from '../notice.js';
 import type { ErreurContenu } from './erreurs.js';
@@ -46,6 +47,8 @@ export interface MusiqueDeCarte {
   reponse?: Omit<Extrait, 'mode'>;
   /** Les mauvais extraits du sens inverse, où l'on choisit parmi des portées (MU1-D9). */
   distracteurs?: Omit<Extrait, 'mode'>[];
+  /** Des notes tirées au hasard dans une étendue, seules dans la clé (MU2-D1). */
+  tirage?: Tirage;
 }
 
 /** Une définition en points (N6-D1) : sans un indispensable, ou avec un point à ne pas dire, pas sue. */

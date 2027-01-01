@@ -27,7 +27,12 @@ import {
   useQuestionPosee,
 } from '../composants-cours.js';
 import { useCours } from '../contexte-cours.js';
-import { EcouteDeLExtrait, PorteeDeLaReponse, useNomDeLOption } from '../musique/Portee.js';
+import {
+  EcouteDeLExtrait,
+  PorteeDeLaReponse,
+  porteesAChoisirPretes,
+  useNomDeLOption,
+} from '../musique/Portee.js';
 import { AideDeLElement, MarqueDeRebelle } from './AideEtMarque.js';
 import { Explication } from './Explication.js';
 import { montrerLAide } from './montrer-l-aide.js';
@@ -103,6 +108,7 @@ export function QuestionAChoix(props: {
 
   const repondre = (i: number) => {
     if (question.choisie !== null || question.options[i] === undefined) return;
+    if (portees !== undefined && !porteesAChoisirPretes()) return;
     onChoix(i, question.options[i] === question.reponse, 'choix');
   };
 

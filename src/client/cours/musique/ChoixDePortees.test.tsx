@@ -19,6 +19,7 @@ import { Quiz } from '../onglets/Quiz.js';
 import { LigneDElement } from '../questions/LigneDElement.js';
 import { ETAT_DE_CARTE_NEUF, QuestionCarte } from '../questions/QuestionCarte.js';
 import { TEXTES_COURS } from '../textes-cours.js';
+import { reduireLeQuizALInverse } from './quiz-d-une-carte.fixture.js';
 
 const t = TEXTES_COURS.de;
 const HERZ = 'c1000001';
@@ -56,16 +57,8 @@ it('l_unite_existe_et_pose_le_verso', () => {
 
 it('au_quiz_les_options_sont_des_portees_nommees_par_leur_rang', async () => {
   const contexte = contexteAvec();
-  const unite = contexte.cours.unites.find((x) => x.id === INVERSE);
   // Un chapitre réduit à cette carte : dans ce sens, sa seule question.
-  contexte.cours = {
-    ...contexte.cours,
-    unites: contexte.cours.unites.filter((x) => x.carte === HERZ),
-  };
-  contexte.preferences = {
-    ...contexte.preferences,
-    quiz: { chapitre: unite?.module as string, sens: 'inverse' },
-  };
+  reduireLeQuizALInverse(contexte, HERZ);
   rendreDansLeCours(<Quiz />, contexte);
 
   expect(enonce()).toBe('Organ im Brustkorb');
@@ -175,6 +168,10 @@ it('a_l_examen_blanc_elle_se_choisit_parmi_ses_portees_et_le_resultat_les_dessin
     // Jamais de champ à taper pour elle : son énoncé est le verso, ses options des portées.
     expect(document.querySelector('form.typed')).toBeNull();
     expect(options().every((x) => x.querySelector('.portee') !== null)).toBe(true);
+    // Un choix ne compte qu'une fois les portées dessinées.
+    await vi.waitFor(() =>
+      expect(document.querySelector('.options .portee:not([data-etat="dessinee"])')).toBeNull(),
+    );
     // La première fois, la première portée, fausse avec ce tirage : le résultat plus bas montre la faute.
     if (vues === 1) fireEvent.click(options()[0]);
     else fireEvent.click(bouton(t.examen_ueberspringen) as HTMLElement);

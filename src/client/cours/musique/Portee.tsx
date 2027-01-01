@@ -61,8 +61,19 @@ export function PorteeOuTexte({
   unite: UniteDeCarte | undefined;
   texte: string;
 }) {
+  const { t } = useCours();
   const extrait = unite === undefined ? undefined : extraitDeLOption(unite, texte);
-  return extrait === undefined ? <>{texte}</> : <Portee extrait={extrait} />;
+  if (extrait !== undefined) return <Portee extrait={extrait} />;
+  // Le texte d'une inverse à portées est une notation : un extrait qui n'est plus le sien ne s'écrit pas.
+  return <>{unite?.portees === undefined ? texte : t.musique_echec}</>;
+}
+
+/**
+ * Les portées à choisir de l'écran sont toutes dessinées : avant, ou si le dessin échoue, un choix se
+ * ferait à l'aveugle, et ne compte pas.
+ */
+export function porteesAChoisirPretes(): boolean {
+  return document.querySelector('.options.en-portees .portee:not([data-etat="dessinee"])') === null;
 }
 
 /** Le nom d'une option à portée pour un lecteur d'écran : son rang, jamais ses notes (MU1-D12). */

@@ -1158,3 +1158,92 @@ describe('executer', () => {
     expect((await lancer(racine)).code).toBe(64);
   });
 });
+
+describe('executer reporter', () => {
+  const MODULE = 'essai/cartes/01-grundbegriffe.yaml';
+  const [carte] = analyserContenus(exempleDeCours()).cours[0].modules.flatMap((module) =>
+    module.type === 'cartes' ? module.cartes : [],
+  );
+
+  /** Le fichier que rend l'administration, pour cette carte ; `cours` est le cours d'essai. */
+  function ecrireLeReport(racine: string, champs: object[], cours = 'j5by5stz', id = carte.id) {
+    const fichier = path.join(racine, 'corrections.json');
+    const cartes = [{ carte: id, champs, verifieLe: null }];
+    const report = { format: 'ancrage-corrections', version: 1, cours: [{ cours, cartes }] };
+    fs.writeFileSync(fichier, JSON.stringify(report));
+    return fichier;
+  }
+  const lireModule = (racine: string) =>
+    fs.readFileSync(path.join(dossierDuContenu(racine), MODULE), 'utf8');
+
+  it('reporter_reecrit_la_carte_et_elle_seule', async () => {
+    const racine = creerDepotTemporaire(exempleDeCours());
+    const avant = lireModule(racine);
+    const fichier = ecrireLeReport(racine, [{ champ: 'recto', git: carte.recto, neuf: 'Neu' }]);
+
+    expect(await lancer(racine, 'reporter', fichier)).toEqual({
+      code: 0,
+      out: ['1 carte(s) écrite(s), dans 1 fichier(s).'],
+      err: [],
+    });
+
+    const changees = lireModule(racine)
+      .split('\n')
+      .filter((ligne) => !avant.split('\n').includes(ligne));
+    expect(changees.map((ligne) => ligne.trim().replace(/^- /, ''))).toContain('recto: "Neu"');
+    expect(changees.length).toBeLessThanOrEqual(2);
+    expect((await lancer(racine, 'verifier')).code).toBe(0);
+  });
+
+  it('reporter_n_ecrase_pas_ce_qui_a_change_dans_git_et_le_dit', async () => {
+    const racine = creerDepotTemporaire(exempleDeCours());
+    const avant = lireModule(racine);
+    const fichier = ecrireLeReport(racine, [
+      { champ: 'recto', git: 'ein alter Text', neuf: 'Neu' },
+      { champ: 'verso', git: 'egal', neuf: carte.verso },
+    ]);
+
+    const { code, out } = await lancer(racine, 'reporter', fichier);
+
+    expect(code).toBe(0);
+    expect(out).toEqual([
+      `non écrit : ${carte.id}, recto : git a changé depuis, à trancher à la main`,
+      `non écrit : ${carte.id}, verso : git le porte déjà`,
+      '0 carte(s) écrite(s), dans 0 fichier(s).',
+    ]);
+    expect(lireModule(racine)).toBe(avant);
+  });
+
+  it('reporter_dit_un_cours_ou_une_carte_absents', async () => {
+    const racine = creerDepotTemporaire(exempleDeCours());
+    const champs = [{ champ: 'recto', git: 'a', neuf: 'b' }];
+
+    const sansCours = await lancer(racine, 'reporter', ecrireLeReport(racine, champs, 'zzzzzzzz'));
+    expect(sansCours.out[0]).toBe('non écrit : zzzzzzzz : cours absent du contenu');
+    const fichier = ecrireLeReport(racine, champs, 'j5by5stz', 'zzzzzzz1');
+    const sansCarte = await lancer(racine, 'reporter', fichier);
+    expect(sansCarte.out[0]).toBe('non écrit : zzzzzzz1 : carte absente du cours essai');
+  });
+
+  it('reporter_n_ecrit_rien_d_un_contenu_que_le_controle_refuse', async () => {
+    const racine = creerDepotTemporaire(exempleDeCours());
+    const avant = lireModule(racine);
+    const fichier = ecrireLeReport(racine, [{ champ: 'recto', git: carte.recto, neuf: 12 }]);
+
+    const { code, err } = await lancer(racine, 'reporter', fichier);
+
+    expect(code).toBe(1);
+    expect(err[0]).toContain(MODULE);
+    expect(lireModule(racine)).toBe(avant);
+  });
+
+  it('reporter_refuse_un_autre_fichier_et_un_mauvais_usage', async () => {
+    const racine = creerDepotTemporaire(exempleDeCours());
+    const fichier = path.join(racine, 'autre.json');
+    fs.writeFileSync(fichier, '{}');
+
+    expect((await lancer(racine, 'reporter', fichier)).code).toBe(1);
+    expect((await lancer(racine, 'reporter')).code).toBe(64);
+    expect((await lancer(racine, 'reporter', fichier, '--contenu', 'nulle-part')).code).toBe(1);
+  });
+});

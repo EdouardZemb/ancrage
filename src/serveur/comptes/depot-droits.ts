@@ -5,8 +5,8 @@
  * `maintenant` (ISO 8601 UTC).
  */
 import { randomUUID } from 'node:crypto';
-import { and, asc, eq } from 'drizzle-orm';
-import type { Autorisation } from '../../domaine/acces.js';
+import { and, asc, eq, ne } from 'drizzle-orm';
+import type { Autorisation, Permission } from '../../domaine/acces.js';
 import type { Base } from '../base/base.js';
 import * as schema from '../base/schema.js';
 
@@ -195,9 +195,39 @@ export function creerDepotDroits(base: Base, maintenant: () => string) {
       }));
     },
 
-    /** Les mêmes, avec l'identifiant qui sert à les retirer (`retirerAutorisation`). */
-    autorisationsAvecIdentifiant(): AutorisationEnregistree[] {
-      return lireAutorisations();
+    /** Avec l'identifiant qui sert à les retirer (`retirerAutorisation`) ; celles d'une permission, ou toutes. */
+    autorisationsAvecIdentifiant(permission?: Permission): AutorisationEnregistree[] {
+      const toutes = lireAutorisations();
+      return permission === undefined ? toutes : toutes.filter((a) => a.permission === permission);
+    },
+
+    /**
+     * Les droits de modifier ce cours, pour une personne nommée (ADR-0024) : ceux de `permissions`, et
+     * eux seuls. Sans effet sur son droit d'apprendre ; idempotent.
+     */
+    fixerDroitsDeModifier(
+      cours: string,
+      personne: string,
+      permissions: readonly Exclude<Permission, 'apprendre'>[],
+    ): void {
+      const { autorisation } = schema;
+      const fixer = base.sqlite.transaction(() => {
+        db.delete(autorisation)
+          .where(
+            and(
+              eq(autorisation.cours, cours),
+              eq(autorisation.personne, personne),
+              ne(autorisation.permission, 'apprendre'),
+            ),
+          )
+          .run();
+        for (const permission of permissions) {
+          db.insert(autorisation)
+            .values({ id: randomUUID(), cours, permission, personne, cree_le: maintenant() })
+            .run();
+        }
+      });
+      fixer.immediate();
     },
   };
 }

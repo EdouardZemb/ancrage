@@ -15,6 +15,8 @@ import {
 } from './base/base.js';
 import { planifierPurge } from './comptes/purge.js';
 import type { Config } from './config.js';
+import { type Analyser, analyserAPart } from './corrections/analyse-corrigee.js';
+import { creerCorrections } from './corrections/corrections.js';
 
 /** Ce que le démarrage a chargé et validé : les cours, et les valeurs de la notice (S1-D8). */
 export interface ContenusCharges {
@@ -36,6 +38,8 @@ export interface OptionsServeur {
   intervallePurge?: number;
   /** Où va le journal de l'application ; par défaut, la sortie standard. Les tests le capturent. */
   journal?: DependancesApp['journal'];
+  /** Le contrôle d'un cours corrigé ; par défaut, dans un processus à part (ED1-D5). */
+  analyser?: Analyser;
 }
 
 /**
@@ -71,16 +75,30 @@ export async function demarrerServeur(
     appliquerMigrations(base);
     const instance = initialiserInstance(base);
 
+    const corrections = creerCorrections({
+      base,
+      cours: contenus.cours,
+      analyser: options?.analyser ?? analyserAPart(contenus.dossier),
+      horloge: () => new Date(),
+    });
+    // L'application n'existe pas encore : ce que les corrections ont à dire attend son journal.
+    const avertissements: unknown[] = [];
+    await corrections.charger((erreur) => avertissements.push(erreur));
+
     const app = creerApp({
       config,
       base,
       cours: contenus.cours,
       notice: contenus.notice,
       dossierContenu: contenus.dossier,
+      corrections,
       etatBase: () => ({ schema: versionSchema(base), instance }),
       journal: options?.journal,
     });
     creee = app;
+    for (const err of avertissements) {
+      app.log.error({ err }, 'corrections : le cours de git est servi');
+    }
 
     // Sessions et liens périmés, entrées anciennes du registre : tout de suite, puis toutes les
     // 6 heures (1e-D9). Une purge en échec est journalisée et le serveur continue.

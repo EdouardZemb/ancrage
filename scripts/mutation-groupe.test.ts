@@ -11,6 +11,7 @@ const SCRIPT = join(RACINE, 'scripts', 'mutation-groupe.mjs');
 const GROUPES = [
   'cartes',
   'choix',
+  'corrections',
   'domaine',
   'ecoute',
   'examen',
@@ -69,6 +70,7 @@ it('chaque_glob_va_dans_un_seul_groupe_dans_l_ordre_de_la_configuration', () => 
     'src/domaine/ecoute/*.ts',
     '!src/domaine/ecoute/*.test.ts',
     'src/domaine/voix/neuf.ts',
+    'src/domaine/corrections/dix.ts',
     'src/domaine/cours-perdus.ts',
   ]);
   const globs = (groupe: string) => lancer(groupe, '--config', config).stdout.trim();
@@ -92,6 +94,7 @@ it('chaque_glob_va_dans_un_seul_groupe_dans_l_ordre_de_la_configuration', () => 
   expect(globs('textes')).toBe('src/domaine/contenu/six.ts,src/domaine/cours/sept.ts');
   expect(globs('ecoute')).toBe('src/domaine/ecoute/*.ts,!src/domaine/ecoute/*.test.ts');
   expect(globs('voix')).toBe('src/domaine/voix/neuf.ts');
+  expect(globs('corrections')).toBe('src/domaine/corrections/dix.ts');
   expect(globs('serveur')).toBe('src/serveur/purge.ts');
 });
 

@@ -1,9 +1,11 @@
 # Ajouts du projet au service `app` du modèle (compose.yml, qui reste géré par le modèle) :
 # volumes, variables d'environnement, mem_limit… Compose fusionne ce fichier avec le premier.
 #
-# Le `mem_limit` d'ancrage (384m) est celui du modèle : rien à ajouter à `app`.
+# Le `mem_limit` d'ancrage passe de 384m, celui du modèle, à 512m : contrôler un cours corrigé dans
+# l'application (ADR-0024) se fait dans un processus à part, dont la mémoire s'ajoute à celle du serveur.
 services:
-  app: {}
+  app:
+    mem_limit: 512m
 
   # L'ancien tunnel d'ancrage (service `cloudflared`) est sorti du compose à la version N+1 :
   # voir `docs/exploitation.md`, « Le tunnel commun ».

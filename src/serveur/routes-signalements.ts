@@ -13,7 +13,6 @@
  */
 import type { FastifyPluginAsync } from 'fastify';
 import * as z from 'zod';
-import type { Cours } from '../domaine/contenu/modele.js';
 import {
   type ElementSignalable,
   elementsSignalables,
@@ -22,13 +21,13 @@ import {
   schemaSignalement,
 } from '../domaine/signalements.js';
 import { coursAutorise, INTROUVABLE } from './acces/index.js';
+import { type Catalogue, tireDe } from './contenus/catalogue.js';
 import { refusDeLaPersonne } from './entete-personne.js';
 import type { DepotSignalements } from './signalements/depot-signalements.js';
 
 export interface OptionsRoutesSignalements {
   depot: DepotSignalements;
-  /** Les cours chargés au démarrage. */
-  cours: readonly Cours[];
+  catalogue: Pick<Catalogue, 'cours'>;
   horloge: () => Date;
 }
 
@@ -55,12 +54,18 @@ const schemaVus = z.object({ vus: z.coerce.number().int().positive() });
 
 export const routesSignalements: FastifyPluginAsync<OptionsRoutesSignalements> = async (
   routes,
-  { depot, cours, horloge },
+  { depot, catalogue, horloge },
 ) => {
-  const parCours = new Map<
-    string,
-    { titre: string; elements: ReadonlyMap<string, ElementSignalable> }
-  >(cours.map(({ id, titre, modules }) => [id, { titre, elements: elementsSignalables(modules) }]));
+  const coursSignalables = tireDe(
+    catalogue,
+    (cours) =>
+      new Map<string, { titre: string; elements: ReadonlyMap<string, ElementSignalable> }>(
+        cours.map(({ id, titre, modules }) => [
+          id,
+          { titre, elements: elementsSignalables(modules) },
+        ]),
+      ),
+  );
 
   // Après le crochet de contrôle des droits (`acces/`) : un refus reste identique à la réponse d'une
   // route ou d'un cours qui n'existe pas.
@@ -78,7 +83,7 @@ export const routesSignalements: FastifyPluginAsync<OptionsRoutesSignalements> =
     if (!corps.success) {
       return reponse.code(400).send(REQUETE);
     }
-    if (parCours.get(id)?.elements.has(corps.data.element)) {
+    if (coursSignalables().get(id)?.elements.has(corps.data.element)) {
       depot.ajouter(id, corps.data, horloge());
     }
     return reponse.code(204).send();
@@ -86,6 +91,7 @@ export const routesSignalements: FastifyPluginAsync<OptionsRoutesSignalements> =
 
   // Du plus signalé au moins signalé ; à égalité, par cours puis par élément, l'ordre du dépôt.
   routes.get('/api/admin/signalements', CLASSEE_PROPRIETAIRE, async () => {
+    const parCours = coursSignalables();
     const signales = new Map<string, ElementSignale>();
     for (const compte of depot.compter()) {
       const cle = `${compte.cours}/${compte.element}`;

@@ -10,6 +10,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect } from 'vitest';
 import { creerDepot } from '../comptes/depot.js';
+import { creerDepotCorrections } from '../corrections/depot-corrections.js';
 import { creerDepotJournal } from '../journal/depot-journal.js';
 import { reponseDeTest } from '../journal/evenements.fixture.js';
 import { creerDepotSignalements } from '../signalements/depot-signalements.js';
@@ -167,7 +168,7 @@ export function peuplerLesComptes(base: Base, cours: string): string {
 /**
  * Au moins une ligne dans chaque table qui existe, chaque étape seulement si ses tables existent
  * (la version 1 n'a que l'instance) : l'instance, les comptes, un événement par cours, une entrée
- * du registre des suppressions, un signalement.
+ * du registre des suppressions, un signalement, une correction.
  *
  * Une table que rien ne remplit fait échouer `verifierAdditivite` (« table vide avant de
  * migrer ») : l'auteur d'une migration qui ajoute une table étend cette fonction, sans toucher
@@ -196,6 +197,13 @@ export function peuplerLaBase(base: Base, cours: readonly string[]): void {
   }
   if (tableExiste(base.sqlite, 'signalement')) {
     creerDepotSignalements(base).ajouter(premier, signalementDeTest(1), INSTANT);
+  }
+  if (alice !== undefined && tableExiste(base.sqlite, 'correction')) {
+    const champs = [{ champ: 'recto' as const, base: 'a', avant: 'a', apres: 'b' }];
+    creerDepotCorrections(base).ajouter(
+      { cours: premier, element: 'zzzzzzz1', champs, verifieLe: null, auteur: alice },
+      INSTANT,
+    );
   }
 }
 

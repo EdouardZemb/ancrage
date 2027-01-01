@@ -6,11 +6,11 @@ name: Mutation
 # directement, la configuration de Stryker ou ce workflow est contrôlée, et une passe complète a
 # lieu chaque lundi. Le seuil bloquant est dans `stryker.config.json` (`thresholds.break`).
 #
-# La passe se fait en douze groupes parallèles (ancrage-donnees#156, puis ancrage#11) : `journee` (ce que
+# La passe se fait en treize groupes parallèles (ancrage-donnees#156, puis ancrage#11) : `journee` (ce que
 # « Heute » compose), `choix` (les propositions d'une question), `examen`
 # (l'examen blanc et l'estimation de l'examen), `seances` (les autres séances et les
 # fiches), `ecoute`, `voix`, `cartes` (les cartes et les
-# notions), `manuels`, `textes` (le reste du contenu), `progression`, `domaine` (le reste du domaine)
+# notions), `manuels`, `textes` (le reste du contenu), `progression`, `corrections`, `domaine` (le reste)
 # et `serveur`. Chaque groupe prend dans
 # `stryker.config.json` les globs de ses dossiers (`scripts/mutation-groupe.mjs`), de sorte que la
 # liste reste unique ; chacun est tenu au seuil de 90 %, puis à la porte des survivants
@@ -76,7 +76,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        groupe: [domaine, progression, journee, choix, examen, seances, ecoute, voix, cartes, manuels, textes, serveur]
+        groupe: [domaine, progression, journee, choix, examen, seances, ecoute, voix, cartes, manuels, textes, corrections, serveur]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

@@ -29,6 +29,7 @@ import type { FastifyInstance, FastifyRequest } from 'fastify';
 import {
   type Autorisation,
   type CoursAcces,
+  coursModifiable,
   coursVisibles,
   ouvertureAutorisee,
   type Personne,
@@ -39,21 +40,25 @@ import { versCoursAcces } from '../../domaine/contenu/acces-cours.js';
 import type { Cours } from '../../domaine/contenu/modele.js';
 import type { Depot } from '../comptes/depot.js';
 import type { PersonneConnectee } from '../comptes/session.js';
+import { type Catalogue, tireDe } from '../contenus/catalogue.js';
 
 /**
  * - `public` : aucun contrôle. La santé, et les routes de connexion, qui authentifient elles-mêmes ;
  * - `connecte` : une session valide, sinon 401 ;
  * - `cours` : une session valide, sinon 401, puis le droit de lire le cours du paramètre `:id`,
  *   sinon la réponse d'un cours inexistant. La route le prend avec `coursAutorise` ;
+ * - `editeur` : une session valide, sinon 401, puis le droit de modifier le cours du paramètre `:id`
+ *   (ADR-0024), sinon la réponse d'un cours inexistant ;
  * - `proprietaire` : une session valide, sinon 401, puis celle du propriétaire, sinon la réponse
  *   d'une route inexistante : l'administration n'existe pas pour les autres.
  */
-export type Classement = 'public' | 'connecte' | 'cours' | 'proprietaire';
+export type Classement = 'public' | 'connecte' | 'cours' | 'editeur' | 'proprietaire';
 
 const CLASSEMENTS: ReadonlySet<unknown> = new Set<Classement>([
   'public',
   'connecte',
   'cours',
+  'editeur',
   'proprietaire',
 ]);
 
@@ -87,9 +92,9 @@ type CoursCatalogue = CoursAcces & { cours: Cours };
 
 interface ContexteAcces {
   depot: Depot;
-  /** Dans l'ordre des cours chargés. */
-  catalogue: readonly CoursCatalogue[];
-  parId: ReadonlyMap<string, CoursCatalogue>;
+  /** Dans l'ordre des cours chargés ; relu à chaque requête, un cours pouvant être corrigé (ADR-0024). */
+  catalogue: () => readonly CoursCatalogue[];
+  parId: () => ReadonlyMap<string, CoursCatalogue>;
   inventaire: RouteClassee[];
 }
 
@@ -100,7 +105,7 @@ function estUnClassement(acces: unknown): acces is Classement {
 
 const CONTEXTE = Symbol('ancrage.acces');
 
-/** Le cours d'une route `cours`, posé par le crochet une fois le droit de le lire vérifié. */
+/** Le cours d'une route `cours` ou `editeur`, posé par le crochet une fois le droit de le lire vérifié. */
 const coursControles = new WeakMap<FastifyRequest, Cours>();
 
 function contexte(instance: FastifyInstance): ContexteAcces {
@@ -153,13 +158,18 @@ function compteSupprimeNomme(requete: FastifyRequest, depot: Depot): boolean {
  */
 export function enregistrerAcces(
   app: FastifyInstance,
-  options: { depot: Depot; cours: readonly Cours[] },
+  options: { depot: Depot; catalogue: Pick<Catalogue, 'cours'> },
 ): void {
-  const catalogue = options.cours.map((cours) => ({ ...versCoursAcces(cours), cours }));
+  const catalogue = tireDe(options.catalogue, (charges) =>
+    charges.map((cours) => ({ ...versCoursAcces(cours), cours })),
+  );
   const contexteAcces: ContexteAcces = {
     depot: options.depot,
     catalogue,
-    parId: new Map(catalogue.map((entree) => [entree.id, entree])),
+    parId: tireDe(
+      options.catalogue,
+      () => new Map(catalogue().map((entree) => [entree.id, entree])),
+    ),
     inventaire: [],
   };
   app.decorate(CONTEXTE, contexteAcces);
@@ -202,16 +212,17 @@ export function enregistrerAcces(
           return reponse.code(404).send(INTROUVABLE);
         }
         return;
-      case 'cours': {
+      case 'cours':
+      case 'editeur': {
         // Lues avant de chercher le cours, quel qu'il soit : ni le temps de réponse ni une panne de
         // la base ne distinguent un cours existant d'un cours inexistant.
         const autorisations = autorisationsCourantes(requete);
         // Une route sans paramètre `:id` cherche `undefined`, qu'aucun cours ne porte.
         const { id } = requete.params as { id: string };
-        const cours = contexteAcces.parId.get(id);
+        const cours = contexteAcces.parId().get(id);
         // Un cours inexistant et un cours sans droit passent par le même refus.
         if (
-          !peut(personne, 'lire', cours, autorisations) ||
+          !peut(personne, acces === 'cours' ? 'lire' : 'modifier', cours, autorisations) ||
           // Stryker disable next-line ConditionalExpression: équivalent, `peut` refuse déjà un cours absent : la condition ne sert que le typage
           cours === undefined
         ) {
@@ -242,9 +253,25 @@ export function autorisationsCourantes(requete: FastifyRequest): Autorisation[] 
 /** Les cours que la personne de la requête peut lister, dans l'ordre des cours chargés. */
 export function coursVisiblesPour(requete: FastifyRequest): Cours[] {
   const { catalogue } = contexte(requete.server);
-  return coursVisibles(personneDe(requete), catalogue, autorisationsCourantes(requete)).map(
+  return coursVisibles(personneDe(requete), catalogue(), autorisationsCourantes(requete)).map(
     (entree) => entree.cours,
   );
+}
+
+/** Les cours que la personne de la requête peut modifier, par identifiant. */
+export function coursModifiablesPour(requete: FastifyRequest): ReadonlySet<string> {
+  const autorisations = autorisationsCourantes(requete);
+  const personne = personneDe(requete);
+  const cours = contexte(requete.server).catalogue();
+  return new Set(
+    cours.filter((c) => peut(personne, 'modifier', c, autorisations)).map(({ id }) => id),
+  );
+}
+
+/** Vrai si une correction de la personne de la requête vaut relecture de ce cours (ED1-D8). */
+export function peutVerifier(requete: FastifyRequest, cours: string): boolean {
+  const connu = contexte(requete.server).parId().get(cours);
+  return peut(personneDe(requete), 'verifier', connu, autorisationsCourantes(requete));
 }
 
 /**
@@ -263,7 +290,8 @@ export function droitsDeGroupe(
   );
   const membre: Personne = { id, groupes, proprietaire: false };
   return contexte(requete.server)
-    .catalogue.filter((cours) => deSesGroupes.some((droit) => droit.cours === cours.id))
+    .catalogue()
+    .filter((cours) => deSesGroupes.some((droit) => droit.cours === cours.id))
     .map((cours) => ({
       cours: cours.id,
       suspendu: !peut(membre, 'lire', cours, deSesGroupes),
@@ -280,7 +308,7 @@ export function personnesDuCours(
   id: string,
   personnes: readonly Personne[],
 ): Personne[] {
-  const cours = contexte(requete.server).parId.get(id);
+  const cours = contexte(requete.server).parId().get(id);
   const autorisations = autorisationsCourantes(requete);
   return personnes.filter(
     (personne) => !personne.proprietaire && peut(personne, 'lire', cours, autorisations),
@@ -288,7 +316,7 @@ export function personnesDuCours(
 }
 
 /**
- * Le cours d'une route classée `cours`, dont le droit de lecture a été vérifié avant elle. Ailleurs,
+ * Le cours d'une route classée `cours` ou `editeur`, dont le droit a été vérifié avant elle. Ailleurs,
  * c'est une erreur de programmation.
  */
 export function coursAutorise(requete: FastifyRequest): Cours {
@@ -324,4 +352,9 @@ export function ouvertureAutoriseePour(
   sujet: Autorisation['sujet'],
 ): RefusOuverture | undefined {
   return ouvertureAutorisee(sujet, versCoursAcces(cours));
+}
+
+/** Vrai si les cartes de ce cours se corrigent dans l'application, par qui en a le droit (ED1-D7). */
+export function coursSeModifie(cours: Cours): boolean {
+  return coursModifiable(versCoursAcces(cours));
 }

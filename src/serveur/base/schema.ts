@@ -121,7 +121,7 @@ export const autorisation = sqliteTable(
   {
     id: text('id').primaryKey(),
     cours: text('cours').notNull(),
-    permission: text('permission', { enum: ['apprendre'] }).notNull(),
+    permission: text('permission', { enum: ['apprendre', 'modifier', 'verifier'] }).notNull(),
     personne: text('personne').references(() => personne.id, { onDelete: 'cascade' }),
     groupe: text('groupe').references(() => groupe.id, { onDelete: 'cascade' }),
     cree_le: text('cree_le').notNull(),
@@ -205,3 +205,33 @@ export const signalement = sqliteTable('signalement', {
   motif: text('motif', { enum: MOTIFS }).notNull(),
   recu_le: text('recu_le').notNull(),
 });
+
+// Une correction d'une carte, faite dans l'application (ADR-0024) : un geste, qui se pose par-dessus le
+// texte de git. Rien ne s'y efface : annulée ou reportée dans git, la ligne prend une date, une seule
+// fois. `rang` donne l'ordre des corrections d'une même carte ; il ne sort jamais du serveur. Un compte
+// supprimé se détache de ses corrections, dont le texte reste au cours.
+export const correction = sqliteTable(
+  'correction',
+  {
+    rang: integer('rang').primaryKey({ autoIncrement: true }),
+    id: text('id').notNull().unique(),
+    cours: text('cours').notNull(),
+    // L'identifiant de la carte.
+    element: text('element').notNull(),
+    // JSON `{ champ, base, avant, apres }[]` : chaque champ changé (`src/domaine/corrections/`).
+    champs: text('champs').notNull(),
+    // `AAAA-MM-JJ` si l'auteur avait le droit de vérifier ce cours ; sinon, la carte est à relire.
+    verifie_le: text('verifie_le'),
+    auteur: text('auteur').references(() => personne.id, { onDelete: 'set null' }),
+    cree_le: text('cree_le').notNull(),
+    annulee_le: text('annulee_le'),
+    annulee_par: text('annulee_par').references(() => personne.id, { onDelete: 'set null' }),
+    // Le premier chargement où git portait ce texte.
+    reportee_le: text('reportee_le'),
+  },
+  (t) => [
+    index('correction_cours_element').on(t.cours, t.element),
+    index('correction_auteur').on(t.auteur),
+    index('correction_annulee_par').on(t.annulee_par),
+  ],
+);

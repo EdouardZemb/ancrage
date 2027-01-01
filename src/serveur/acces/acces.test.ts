@@ -1,9 +1,12 @@
+import fastifyCookie from '@fastify/cookie';
 import Fastify, { type FastifyInstance, type FastifyRequest } from 'fastify';
 import { expect, it, vi } from 'vitest';
 import type { Base } from '../base/base.js';
 import type { Depot } from '../comptes/depot.js';
 import { nouveauJeton } from '../comptes/jetons.js';
+import { enregistrerSessions } from '../comptes/session.js';
 import { supprimerPersonne } from '../comptes/suppression.js';
+import { ORIGINE_DE_TEST } from '../comptes/webauthn.fixture.js';
 import {
   CATALOGUE,
   COURS_A_VERIFIER,
@@ -19,12 +22,15 @@ import { demander, empreinteReponse, issueDuDemarrage } from '../reponses.fixtur
 import {
   type Classement,
   coursAutorise,
+  coursModifiablesPour,
+  coursSeModifie,
   coursVisiblesPour,
   ENTETE_PERSONNE,
   enregistrerAcces,
   inventaireDesRoutes,
   ouvertureAutoriseePour,
   personneConnectee,
+  peutVerifier,
 } from './index.js';
 
 const UN_JOUR = 24 * 60 * 60 * 1000;
@@ -100,6 +106,20 @@ const INVENTAIRE_ATTENDU = [
   'GET /api/admin/signalements proprietaire',
   'HEAD /api/admin/signalements proprietaire',
   'DELETE /api/admin/signalements/:cours/:element proprietaire',
+  'GET /api/cours/:id/cartes/:carte editeur',
+  'HEAD /api/cours/:id/cartes/:carte editeur',
+  'POST /api/cours/:id/cartes/:carte/corrections editeur',
+  'POST /api/cours/:id/corrections/:correction/annulation editeur',
+  'GET /api/admin/editeurs proprietaire',
+  'HEAD /api/admin/editeurs proprietaire',
+  'PUT /api/admin/editeurs/:cours/:personne proprietaire',
+  'DELETE /api/admin/editeurs/:cours/:personne proprietaire',
+  'GET /api/admin/corrections proprietaire',
+  'HEAD /api/admin/corrections proprietaire',
+  'GET /api/admin/corrections/report proprietaire',
+  'HEAD /api/admin/corrections/report proprietaire',
+  'POST /api/admin/corrections/:correction/annulation proprietaire',
+  'POST /api/admin/corrections/annulations proprietaire',
   'GET /api/admin/utilisation proprietaire',
   'HEAD /api/admin/utilisation proprietaire',
 ];
@@ -125,6 +145,13 @@ function creerAppAvecRoutesDeTest(): FastifyInstance {
       cours: coursAutorise(requete).id,
     }));
     routes.get('/api/essai/cours-sans-id', { config: { acces: 'cours' } }, async () => ({}));
+    routes.get('/api/essai/editeur/:id', { config: { acces: 'editeur' } }, async (requete) => {
+      const cours = coursAutorise(requete);
+      return { cours: cours.id, verifie: peutVerifier(requete, cours.id) };
+    });
+    routes.get('/api/essai/modifiables', { config: { acces: 'connecte' } }, async (requete) => ({
+      cours: [...coursModifiablesPour(requete)],
+    }));
     // Les cours que la requête peut lister, même sans session.
     routes.get('/api/essai/visibles', { config: { acces: 'public' } }, async (requete) => ({
       cours: coursVisiblesPour(requete).map((cours) => cours.id),
@@ -690,7 +717,10 @@ it('sans_entete_le_registre_des_suppressions_n_est_pas_interroge', async () => {
   // Le contrôle seul, sur un dépôt espionné : `creerApp` construit le sien.
   const compteSupprime = vi.fn(() => false);
   const app = Fastify();
-  enregistrerAcces(app, { depot: { compteSupprime } as unknown as Depot, cours: [] });
+  enregistrerAcces(app, {
+    depot: { compteSupprime } as unknown as Depot,
+    catalogue: { cours: () => [] },
+  });
   app.get('/api/essai', { config: { acces: 'connecte' } }, async () => ({}));
 
   expect((await demander(app, '/api/essai')).body).toBe(NON_CONNECTE);
@@ -714,4 +744,74 @@ it('route_publique_ignore_l_entete_d_un_compte_supprime', async () => {
 
   const reponse = await demanderNomme(app, '/api/essai/public', partie);
   expect(reponse.statusCode).toBe(200);
+});
+
+it('editeur_sans_session_401', async () => {
+  const reponse = await demander(creerAppAvecRoutesDeTest(), `/api/essai/editeur/${ID_DEROGE}`);
+
+  expect([reponse.statusCode, reponse.body]).toEqual([401, NON_CONNECTE]);
+});
+
+it('editeur_le_droit_de_modifier_s_ajoute_a_celui_d_apprendre', async () => {
+  const app = creerAppAvecRoutesDeTest();
+  const url = `/api/essai/editeur/${ID_DEROGE}`;
+  const personne = depot.creerPersonne({ nomAffiche: 'Bearbeitung Test', langue: 'de' });
+  const { jeton } = ouvrirSessionDeTest(depot, personne.id, new Date(T0.getTime() + UN_JOUR));
+  const sujet = { type: 'personne', id: personne.id } as const;
+  const modifiables = async () => (await demander(app, '/api/essai/modifiables', jeton)).json();
+  const inexistant = empreinteReponse(
+    await demander(app, `/api/essai/editeur/${ID_INEXISTANT}`, jeton),
+  );
+
+  // Modifier sans apprendre, puis apprendre sans modifier : le refus d'un cours inexistant.
+  depot.fixerDroitsDeModifier(ID_DEROGE, personne.id, ['modifier']);
+  expect(empreinteReponse(await demander(app, url, jeton))).toEqual(inexistant);
+  depot.fixerDroitsDeModifier(ID_DEROGE, personne.id, []);
+  depot.autoriser({ cours: ID_DEROGE, sujet });
+  depot.autoriser({ cours: ID_SOURCE, sujet });
+  expect(empreinteReponse(await demander(app, url, jeton))).toEqual(inexistant);
+  expect(await modifiables()).toEqual({ cours: [] });
+
+  depot.fixerDroitsDeModifier(ID_DEROGE, personne.id, ['modifier']);
+  expect((await demander(app, url, jeton)).json()).toEqual({ cours: ID_DEROGE, verifie: false });
+  expect(await modifiables()).toEqual({ cours: [ID_DEROGE] });
+  depot.fixerDroitsDeModifier(ID_DEROGE, personne.id, ['modifier', 'verifier']);
+  expect((await demander(app, url, jeton)).json()).toEqual({ cours: ID_DEROGE, verifie: true });
+});
+
+it('editeur_le_proprietaire_modifie_les_cours_modifiables_sans_les_verifier_d_office', async () => {
+  const app = creerAppAvecRoutesDeTest();
+  const jeton = connecter(true);
+
+  const deroge = await demander(app, `/api/essai/editeur/${ID_DEROGE}`, jeton);
+  const sansDerogation = await demander(app, `/api/essai/editeur/${ID_SOURCE}`, jeton);
+
+  expect(deroge.json()).toEqual({ cours: ID_DEROGE, verifie: false });
+  expect([sansDerogation.statusCode, sansDerogation.body]).toEqual([404, INTROUVABLE]);
+});
+
+it('cours_modifiable_seulement_avec_derogation', () => {
+  expect(CATALOGUE.filter(coursSeModifie).map(({ id }) => id)).toEqual([ID_DEROGE]);
+});
+
+it('cours_corrige_les_droits_suivent_le_catalogue', async () => {
+  const courants = { cours: [COURS_A_VERIFIER] };
+  const app = Fastify();
+  await app.register(fastifyCookie);
+  enregistrerSessions(app, {
+    depot,
+    horloge: () => T0,
+    urlPublique: ORIGINE_DE_TEST,
+  });
+  enregistrerAcces(app, { depot, catalogue: { cours: () => courants.cours } });
+  app.get('/api/essai/:id', { config: { acces: 'cours' } }, async (requete) => ({
+    titre: coursAutorise(requete).titre,
+  }));
+  const jeton = connecter(true);
+  const titre = async () => (await demander(app, `/api/essai/${ID_A_VERIFIER}`, jeton)).json();
+
+  expect(await titre()).toEqual({ titre: 'Übungskurs' });
+  courants.cours = [{ ...COURS_A_VERIFIER, titre: 'Neu' }];
+  expect(await titre()).toEqual({ titre: 'Neu' });
+  await app.close();
 });

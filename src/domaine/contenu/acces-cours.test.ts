@@ -160,3 +160,8 @@ test('un_type_de_module_inconnu_est_refuse', () => {
     new Error('type de module non géré'),
   );
 });
+
+test('versCoursAcces_dit_un_cours_de_langue', () => {
+  const cours = coursDe(exempleDeCours());
+  expect(versCoursAcces({ ...cours, langueApprise: 'en' })).toMatchObject({ deLangue: true });
+});

@@ -28,6 +28,7 @@ import { DOSSIER_DE_CONTENU_PAR_DEFAUT } from './dossiers.js';
 import { formaterErreur, surUneLigne } from './erreurs.js';
 import { type GenerateurDePdf, pdfParChromium } from './pdf.js';
 import { calculerReference, FICHIER_REFERENCE_NOTICE, referenceDeNotice } from './reference.js';
+import { reporter } from './reporter.js';
 
 // Codes de sortie : 0 conforme, 1 contenu ou environnement en défaut, 64 mauvais usage.
 const SORTIE_OK = 0;
@@ -45,6 +46,7 @@ const USAGE = [
   `  reference --references <dossier> [--verifier]   écrit <cours>.reference.json pour chaque cours, et ${FICHIER_REFERENCE_NOTICE}, dans dossier (obligatoire, sans défaut) ; avec --verifier, compare sans écrire`,
   '  client [dossier] [--exclure <nom>]... [--toleres <fichier>]   cherche les textes des cours et les valeurs de la notice dans dossier (dist/client par défaut), hors des dossiers nommés à sa racine ; --toleres : un texte par ligne, égal à un texte du cours, non cherché',
   '  sons [fichier]            compte les sons à fabriquer et ceux en trop ; avec fichier, y écrit le travail de scripts/fabriquer-sons.py',
+  '  reporter <fichier>        écrit dans le contenu les corrections faites dans l’application (le fichier que rend l’administration)',
   '  a-verifier [dossier]      écrit la liste imprimable des éléments à vérifier (dist/a-verifier par défaut)',
 ];
 
@@ -233,6 +235,21 @@ function commandeSons(fichier: string | undefined, contenu: string, sortie: Sort
     sortie.out(bilanDesSons(cours, manquants, enTrop));
   }
   if (fichier !== undefined) fs.writeFileSync(path.resolve(fichier), enJson(travail));
+  return SORTIE_OK;
+}
+
+/** Écrit dans le contenu les corrections faites dans l'application (ADR-0024). */
+function commandeReporter(fichier: string, contenu: string, sortie: Sortie): number {
+  const absent = erreurDossierAbsent(contenu);
+  if (absent) return afficherErreurs(sortie, [absent]);
+  const report = reporter(
+    lireFichiersContenus(contenu),
+    fs.readFileSync(path.resolve(fichier), 'utf8'),
+  );
+  for (const passe of report.passes) sortie.out(`non écrit : ${passe}`);
+  if (report.erreurs.length > 0) return afficherErreurs(sortie, report.erreurs);
+  for (const [nom, texte] of report.reecrits) fs.writeFileSync(path.join(contenu, nom), texte);
+  sortie.out(`${report.cartes} carte(s) écrite(s), dans ${report.reecrits.size} fichier(s).`);
   return SORTIE_OK;
 }
 
@@ -500,6 +517,7 @@ const OPTIONS_ADMISES: Record<string, readonly string[]> = {
   reference: ['--contenu', '--references', '--verifier'],
   client: ['--contenu', '--exclure', '--toleres'],
   sons: ['--contenu'],
+  reporter: ['--contenu'],
   'a-verifier': ['--contenu'],
 };
 
@@ -554,6 +572,10 @@ export async function executer(
       case 'sons':
         return positionnels.length <= 1
           ? commandeSons(positionnels[0], contenu, sortie)
+          : afficherUsage(sortie);
+      case 'reporter':
+        return positionnels.length === 1
+          ? commandeReporter(positionnels[0], contenu, sortie)
           : afficherUsage(sortie);
       case 'a-verifier':
         return positionnels.length <= 1

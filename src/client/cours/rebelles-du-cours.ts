@@ -13,6 +13,7 @@ import {
   reponduesLe,
   unitesRebelles,
 } from '../../domaine/progression/rebelles.js';
+import { ecoutees, reponsesDuJour } from '../../domaine/seances/ailleurs.js';
 import type { Posable } from '../../domaine/seances/heute.js';
 
 export interface RebellesDuCours {
@@ -20,7 +21,10 @@ export interface RebellesDuCours {
   fautes: ReadonlyMap<string, EtatDeRebelle>;
   /** Les posables du cours qui ont atteint le seuil du cours. */
   rebelles: ReadonlySet<string>;
-  /** Les rebelles qui ont déjà une réponse aujourd'hui (hors pré-test) : « Heute » ne les pose plus. */
+  /**
+   * Ce que « Heute » ne pose plus aujourd'hui : les rebelles qui ont déjà une réponse du jour (hors
+   * pré-test), et les cartes jugées à l'écoute (M31-D5).
+   */
   ecartes: ReadonlySet<string>;
 }
 
@@ -37,5 +41,9 @@ export function rebellesDuCours(
 ): RebellesDuCours {
   const rebelles = unitesRebelles(posables, fautes, seuilDesRebelles(cours.cours));
   const repondues = reponduesLe(evenements, aujourdhui);
-  return { fautes, rebelles, ecartes: new Set([...rebelles].filter((id) => repondues.has(id))) };
+  const ecartes = new Set([
+    ...[...rebelles].filter((id) => repondues.has(id)),
+    ...ecoutees(reponsesDuJour(evenements, aujourdhui)),
+  ]);
+  return { fautes, rebelles, ecartes };
 }

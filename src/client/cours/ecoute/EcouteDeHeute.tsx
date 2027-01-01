@@ -72,6 +72,8 @@ type Souci = 'ecoute_fehler' | 'ecoute_keine' | 'voix_mikrofon' | 'voix_start' |
 export function EcouteDeHeute(props: {
   /** Les éléments que « Heute » peut poser aujourd'hui. */
   posables: readonly Posable[];
+  /** Ce que la journée pose de dû, dans son ordre : l'écoute commence par là (M31-D4). */
+  duJour: readonly Posable[];
   fermer(): void;
 }) {
   const { cours, t, etats, hasard, lireSon, enregistrer, finDeSeance } = useCours();
@@ -108,7 +110,7 @@ export function EcouteDeHeute(props: {
       : props.posables;
     try {
       const seance = await chargerLaSeance(
-        cartesAEcouter(posables, etats, hasard),
+        cartesAEcouter(posables, etats, hasard, props.duJour),
         minutes,
         lireSon,
         (part) => monte.current && setEtat({ etape: 'chargement', part }),

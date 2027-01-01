@@ -1,4 +1,5 @@
 import { useMemo } from 'preact/hooks';
+import { jourDe } from '../../domaine/journal/temps.js';
 import { etatDe } from '../../domaine/progression/etat.js';
 import { unitesDuChoix } from '../../domaine/seances/cartes.js';
 import {
@@ -25,6 +26,7 @@ import { useCalculGarde } from './calcul-garde.js';
 import { useCours } from './contexte-cours.js';
 import { memoiresDuCours, ordonnanceurDuCours } from './ordonnanceur-du-cours.js';
 import { usePlanningLu } from './planning-du-cours.js';
+import { etatsEtales } from './points-du-cours.js';
 
 export interface PortionDuCours {
   jours: readonly JourActif[];
@@ -75,8 +77,16 @@ export function usePortionDuCours(): PortionDuCours {
   // Les posables entiers : un rebelle écarté pour aujourd'hui était dû ce matin comme les autres.
   const matin = useCalculGarde(
     'matin',
-    () => matinDuJour(posables, { etats, evenements, aujourdhui }, ordonnanceur),
-    [posables, etats, evenements, aujourdhui, ordonnanceur],
+    () =>
+      matinDuJour(posables, { etats, evenements, aujourdhui }, (avant) =>
+        // Les points de schéma répondus aujourd'hui retrouvent aussi leur rang d'attente (M31-D2).
+        etatsEtales(
+          cours,
+          ordonnanceur(avant),
+          evenements.filter(({ repondu_a }) => jourDe(repondu_a) < aujourdhui),
+        ),
+      ),
+    [cours, posables, etats, evenements, aujourdhui, ordonnanceur],
   );
   const taille = useCalculGarde(
     'taille',

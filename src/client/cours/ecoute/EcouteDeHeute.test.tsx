@@ -10,7 +10,12 @@ import {
   garderUnePlace,
   placeGardee,
 } from '../barre-de-reponse.fixture.js';
-import { contexteDeTest, rendreDansLeCours, reponseDeTest } from '../contexte-cours.fixture.js';
+import {
+  contexteDeTest,
+  rendreDansLeCours,
+  rendreDansUnCoursVivant,
+  reponseDeTest,
+} from '../contexte-cours.fixture.js';
 import type { ContexteCours } from '../contexte-cours.js';
 import { Heute } from '../onglets/Heute.js';
 import { TEXTES_COURS } from '../textes-cours.js';
@@ -74,14 +79,18 @@ function contexte(sons = true): ContexteCours {
       ],
     }),
     lireSon: vi.fn(async () => new Uint8Array(4000)),
+    // Un mélange qui ne bouge rien : la série, donc l'écoute, pose `A` avant `B`.
+    hasard: () => 0.999,
   };
 }
 
 const presser = (nom: string) => fireEvent.click(screen.getByRole('button', { name: nom }));
 
 /** L'écoute de cinq minutes commencée, et une lecture que le test place où il veut. */
-async function ecouter(ctx: ContexteCours) {
-  const rendu = rendreDansLeCours(<Heute />, ctx);
+async function ecouter(
+  ctx: ContexteCours,
+  rendu: ReturnType<typeof rendreDansLeCours> = rendreDansLeCours(<Heute />, ctx),
+) {
   presser(t.ecoute_ouvrir);
   presser('5 Minuten');
   await screen.findByText(t.ecoute_offline);
@@ -436,4 +445,61 @@ it('un_chargement_qui_echoue_le_dit', async () => {
   presser(t.ecoute_ouvrir);
   presser('20 Minuten');
   expect((await screen.findByRole('alert')).textContent).toBe(t.ecoute_keine);
+});
+
+/** Un cours vivant où quatre cartes sont dues, dans l'ordre de la série. */
+function quatreDues(): ContexteCours {
+  const [C, D] = ['c1000003', 'c1000004'];
+  const evenements = [A, B, C, D].map((unite, n) =>
+    reponseDeTest(n, unite, false, `2026-10-0${n + 1}`),
+  );
+  return {
+    ...contexte(),
+    ...contexteDeTest({ cours: { ...coursServiDeTest(), sons: true }, evenements }),
+    lireSon: vi.fn(async () => new Uint8Array(4000)),
+    hasard: () => 0.999,
+  };
+}
+const ligne = () => document.querySelector('.progressline')?.textContent ?? '';
+
+it('jugee_a_l_ecoute_une_carte_quitte_la_serie_commencee_et_la_ligne_du_jour_la_compte', async () => {
+  const ctx = quatreDues();
+  const rendu = rendreDansUnCoursVivant(<Heute />, ctx);
+  // Une réponse à l'écran : la série est commencée.
+  presser(t.cartes_retourner);
+  presser(t.cartes_su);
+  expect(ligne()).toContain('3 fällig');
+
+  const { aller, position } = await ecouter(ctx, rendu);
+  // La série d'abord, dans son ordre : la tête, sue, puis la suivante, manquée.
+  aller(REPONSE);
+  commandes.get('nexttrack')?.();
+  expect(ctx.enregistrer).toHaveBeenLastCalledWith(B, true, 'ecoutee');
+  aller(position() + REPONSE);
+  commandes.get('previoustrack')?.();
+  expect(ctx.enregistrer).toHaveBeenLastCalledWith('c1000003', false, 'ecoutee');
+  presser(t.ecoute_beenden);
+  await screen.findByText('1 gewusst · 1 nicht gewusst');
+  presser(t.ecoute_zurueck);
+
+  // Ni l'une ni l'autre ne revient à l'écran : il en reste une, et trois sont faites.
+  expect(ligne()).toContain('1 fällig');
+  expect(ligne()).toContain('3 ');
+  presser(t.cartes_retourner);
+  presser(t.cartes_su);
+  expect(ctx.enregistrer).toHaveBeenLastCalledWith('c1000004', true, 'retournee');
+});
+
+it('une_ecoute_sans_verdict_laisse_la_serie_telle_quelle', async () => {
+  const ctx = quatreDues();
+  const rendu = rendreDansUnCoursVivant(<Heute />, ctx);
+  presser(t.cartes_retourner);
+  presser(t.cartes_su);
+  presser(t.cartes_retourner);
+  const { audio } = await ecouter(ctx, rendu);
+  fireEvent(audio, new Event('ended'));
+  await screen.findByText(t.ecoute_nichts);
+  presser(t.ecoute_zurueck);
+  // La carte retournée l'est encore.
+  expect(screen.getByRole('button', { name: t.cartes_su })).toBeTruthy();
 });

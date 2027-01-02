@@ -178,7 +178,7 @@ it('une_fiche_a_remplir_passe_avant_le_plan', () => {
 });
 
 /** Une séance finie dans le cours aux deux fiches, rangées par `etapes` : elle nomme la Unit 1. */
-function attendreLaUnit1(etapes: NonNullable<CoursServi['planning']>['etapes']): void {
+function attendreLaUnit1(etapes: readonly object[]): void {
   const modules = [...coursServiDeTest().modules, UNIT_2];
   rendreDansUnCoursVivant(<Heute />, contexteVu(3, { modules, planning: { etapes } }));
 

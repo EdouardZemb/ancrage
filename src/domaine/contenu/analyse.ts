@@ -57,18 +57,21 @@ import type {
   Mot,
   Planning,
   PointDeSchema,
+  Pont,
   Question,
   ResultatContenus,
   TexteAnnote,
 } from './modele.js';
 import { FICHIER_NOTICE, schemaDeNotice, valeursDeNotice } from './notice.js';
 import { copieDuPlanning } from './planning.js';
+import { FICHIER_PONTS, resoudrePonts } from './ponts.js';
 import {
   type CoursEcrit,
   lieuDe,
   type ModuleEcrit,
   schemaDeCours,
   schemaDeModule,
+  schemaDesPonts,
   valider,
 } from './schemas.js';
 import { analyserTexte } from './texte-annote.js';
@@ -110,11 +113,13 @@ export function analyserContenus(fichiers: ReadonlyMap<string, string>): Resulta
     const lu = analyserCours(analyse, dossier, chemins);
     if (lu) cours.push(lu);
   }
+  const ponts = lirePonts(analyse, cours);
   const notice = lireNotice(analyse);
   controlerVerrou(analyse);
 
   return {
     cours,
+    ...(ponts === undefined ? {} : { ponts }),
     erreurs: analyse.erreurs,
     identifiants: analyse.identifiants,
     ...(notice === undefined ? {} : { notice }),
@@ -125,12 +130,13 @@ export function analyserContenus(fichiers: ReadonlyMap<string, string>): Resulta
 const FICHIERS_DE_LA_RACINE: ReadonlySet<string> = new Set([
   FICHIER_VERROU,
   FICHIER_NOTICE,
+  FICHIER_PONTS,
   FICHIER_LISEZMOI,
 ]);
 
 /**
- * Range les fichiers par dossier de premier niveau. À la racine, `ids.lock` et `notice.yaml` sont
- * admis, et un `README.md`, ignoré : le gabarit du dépôt de données en sème un.
+ * Range les fichiers par dossier de premier niveau. À la racine, `ids.lock`, `notice.yaml` et
+ * `ponts.yaml` sont admis, et un `README.md`, ignoré : le gabarit du dépôt de données en sème un.
  */
 function repartirParDossier(analyse: Analyse): Map<string, string[]> {
   const parDossier = new Map<string, string[]>();
@@ -142,7 +148,7 @@ function repartirParDossier(analyse: Analyse): Map<string, string[]> {
           analyse,
           chemin,
           '',
-          'Fichier non admis à la racine du contenu : seuls ids.lock, notice.yaml et README.md y ont leur place.',
+          'Fichier non admis à la racine du contenu : seuls ids.lock, notice.yaml, ponts.yaml et README.md y ont leur place.',
         );
       }
       continue;
@@ -1102,6 +1108,13 @@ function lireNotice(analyse: Analyse): ValeursDeNotice | undefined {
   const ecrite = lire(analyse, FICHIER_NOTICE, schemaDeNotice);
   analyse.complet = complet;
   return ecrite && valeursDeNotice(ecrite);
+}
+
+/** `ponts.yaml` est facultatif (ADR-0028). */
+function lirePonts(analyse: Analyse, cours: readonly Cours[]): Pont[] | undefined {
+  if (!analyse.fichiers.has(FICHIER_PONTS)) return undefined;
+  const ecrits = lire(analyse, FICHIER_PONTS, schemaDesPonts);
+  return ecrits && resoudrePonts(analyse, ecrits, cours);
 }
 
 /** `ids.lock` est obligatoire. Il n'est confronté au contenu que si tout a pu être lu. */

@@ -3,7 +3,7 @@
  * garde que la lecture de la configuration et des contenus, et les signaux.
  */
 import type { FastifyInstance } from 'fastify';
-import type { Cours } from '../domaine/contenu/modele.js';
+import type { Cours, Pont } from '../domaine/contenu/modele.js';
 import type { ValeursDeNotice } from '../domaine/notice.js';
 import { creerApp, type DependancesApp } from './app.js';
 import {
@@ -21,6 +21,7 @@ import { creerCorrections } from './corrections/corrections.js';
 /** Ce que le démarrage a chargé et validé : les cours, et les valeurs de la notice (S1-D8). */
 export interface ContenusCharges {
   cours: Cours[];
+  ponts?: readonly Pont[];
   notice: ValeursDeNotice;
   /** Le dossier d'où ils viennent : les sons y sont lus à la demande (ADR-0017). */
   dossier: string;
@@ -89,6 +90,7 @@ export async function demarrerServeur(
       config,
       base,
       cours: contenus.cours,
+      ponts: contenus.ponts,
       notice: contenus.notice,
       dossierContenu: contenus.dossier,
       corrections,

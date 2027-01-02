@@ -558,6 +558,9 @@ function reglagesDe(modules: ReturnType<typeof modulesParType>): Reference['regl
   };
 }
 
+/** L'instantané des ponts, tels que l'analyse les rend (ADR-0028) ; absent sans `ponts.yaml`. */
+export const FICHIER_REFERENCE_PONTS = 'ponts.json';
+
 /** L'instantané de la notice, à côté de ceux des cours (S1-D10). */
 export const FICHIER_REFERENCE_NOTICE = 'notice.json';
 

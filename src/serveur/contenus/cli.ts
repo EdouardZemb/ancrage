@@ -5,8 +5,9 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { analyserContenus } from '../../domaine/contenu/analyse.js';
 import type { ErreurContenu } from '../../domaine/contenu/erreurs.js';
 import { nouvelIdentifiant } from '../../domaine/contenu/identifiants.js';
-import type { Cours, ResultatContenus } from '../../domaine/contenu/modele.js';
+import type { Cours, Pont, ResultatContenus } from '../../domaine/contenu/modele.js';
 import { avertissementsDeNotions, rapportDeNotions } from '../../domaine/contenu/notions.js';
+import { attachesEcrites, comparerAttaches, FICHIER_PONTS } from '../../domaine/contenu/ponts.js';
 import {
   ajouterAuVerrou,
   comparerVerrous,
@@ -23,12 +24,22 @@ import {
   estUnDossier,
   lireFichiersContenus,
 } from './chargeur.js';
-import { chercherTextesDansClient, textesDeLaNotice, textesDuCours } from './client.js';
+import {
+  chercherTextesDansClient,
+  textesDeLaNotice,
+  textesDesPonts,
+  textesDuCours,
+} from './client.js';
 import { DOSSIER_DE_CONTENU_PAR_DEFAUT } from './dossiers.js';
 import { formaterErreur, surUneLigne } from './erreurs.js';
 import { type GenerateurDePdf, pdfParChromium } from './pdf.js';
 import { listeDesPhrases } from './phrases.js';
-import { calculerReference, FICHIER_REFERENCE_NOTICE, referenceDeNotice } from './reference.js';
+import {
+  calculerReference,
+  FICHIER_REFERENCE_NOTICE,
+  FICHIER_REFERENCE_PONTS,
+  referenceDeNotice,
+} from './reference.js';
 import { reporter } from './reporter.js';
 
 // Codes de sortie : 0 conforme, 1 contenu ou environnement en défaut, 64 mauvais usage.
@@ -40,12 +51,12 @@ const USAGE = [
   'usage : pnpm contenus:<commande>   (ou tsx src/serveur/contenus/cli.ts <commande>)',
   `  toute commande accepte --contenu <dossier> (${DOSSIER_DE_CONTENU_PAR_DEFAUT} par défaut)`,
   '  un chemin donné se lit depuis le dossier courant ; un chemin par défaut, depuis la racine du dépôt',
-  '  verifier [--base <réf>]   contrôle le contenu ; avec --base, compare ids.lock à celui de <réf>',
+  '  verifier [--base <réf>]   contrôle le contenu ; avec --base, compare ids.lock et les cours d’attache des ponts à ceux de <réf>',
   '  notions                   écrit le graphe des liens « emploie » de chaque cours',
   '  phrases                   écrit les phrases que composent les règles de grammaire, leurs réponses et leurs fautes prévues',
   '  id [n]                    tire n identifiants neufs (1 par défaut)',
   "  verrouiller               ajoute à ids.lock les identifiants du contenu qui n'y sont pas",
-  `  reference --references <dossier> [--verifier]   écrit <cours>.reference.json pour chaque cours, et ${FICHIER_REFERENCE_NOTICE}, dans dossier (obligatoire, sans défaut) ; avec --verifier, compare sans écrire`,
+  `  reference --references <dossier> [--verifier]   écrit <cours>.reference.json pour chaque cours, ${FICHIER_REFERENCE_PONTS} s’il y a des ponts, et ${FICHIER_REFERENCE_NOTICE}, dans dossier (obligatoire, sans défaut) ; avec --verifier, compare sans écrire`,
   '  client [dossier] [--exclure <nom>]... [--toleres <fichier>]   cherche les textes des cours et les valeurs de la notice dans dossier (dist/client par défaut), hors des dossiers nommés à sa racine ; --toleres : un texte par ligne, égal à un texte du cours, non cherché',
   '  sons [fichier] [--verifier] compte les sons à fabriquer et ceux en trop ; avec fichier, y écrit le travail de scripts/fabriquer-sons.py',
   '  reporter <fichier>        écrit dans le contenu les corrections faites dans l’application (le fichier que rend l’administration)',
@@ -148,12 +159,12 @@ function lireTexteDuVerrou(dossier: string): string | undefined {
 }
 
 /**
- * Le texte d'`ids.lock` à la référence `ref`. Un fichier absent à cette référence donne un verrou
- * vide ; git ou la référence introuvables lèvent une erreur, jamais un succès silencieux.
+ * Le texte de `fichier`, à la racine du contenu, à la référence `ref`. Un fichier absent à cette
+ * référence donne un texte vide ; git ou la référence introuvables lèvent une erreur, jamais un succès silencieux.
  */
-function lireVerrouDeLaBase(dossier: string, ref: string): string {
+function lireDansLaBase(dossier: string, ref: string, fichier: string): string {
   // Relatif au dossier du contenu, où qu'il soit dans le dépôt.
-  const chemin = `./${FICHIER_VERROU}`;
+  const chemin = `./${fichier}`;
   const git = (...args: string[]): string => {
     try {
       return execFileSync('git', ['-C', dossier, ...args], {
@@ -178,11 +189,15 @@ function commandeVerifier(base: string | undefined, dossier: string, sortie: Sor
   const resultat = chargerContenus(dossier);
   const erreurs = [...resultat.erreurs];
   if (base !== undefined) {
-    const deLaBase = lireVerrouDeLaBase(dossier, base);
+    const deLaBase = lireDansLaBase(dossier, base, FICHIER_VERROU);
     const courant = lireTexteDuVerrou(dossier);
     // Sans verrou courant, l'analyse l'a déjà signalé ; les erreurs de la base ne sont pas les nôtres.
     if (courant !== undefined) {
       erreurs.push(...comparerVerrous(lireVerrou(deLaBase).entrees, lireVerrou(courant).entrees));
+    }
+    if (resultat.ponts !== undefined) {
+      const ponts = attachesEcrites(lireDansLaBase(dossier, base, FICHIER_PONTS));
+      erreurs.push(...comparerAttaches(ponts, resultat.ponts));
     }
   }
   if (erreurs.length > 0) return afficherErreurs(sortie, erreurs);
@@ -367,17 +382,19 @@ function enJson(valeur: unknown): string {
 }
 
 /**
- * Les instantanés attendus, par nom de fichier : un par cours, puis celui de la notice, composée
+ * Les instantanés attendus, par nom de fichier : un par cours, celui des ponts s'il y en a, puis celui de la notice, composée
  * du gabarit et des valeurs (S1-D10).
  */
 function referencesAttendues(
   cours: readonly Cours[],
+  ponts: readonly Pont[] | undefined,
   notice: ValeursDeNotice,
 ): Map<string, string> {
   const attendues = new Map<string, string>();
   for (const unCours of cours) {
     attendues.set(`${unCours.dossier}${SUFFIXE_DE_REFERENCE}`, enJson(calculerReference(unCours)));
   }
+  if (ponts !== undefined) attendues.set(FICHIER_REFERENCE_PONTS, enJson(ponts));
   attendues.set(FICHIER_REFERENCE_NOTICE, enJson(referenceDeNotice(notice)));
   return attendues;
 }
@@ -409,7 +426,10 @@ function verifierLesReferences(
   }
   const presents = estUnDossier(dossier) ? fs.readdirSync(dossier).sort() : [];
   for (const nom of presents) {
-    if (nom.endsWith(SUFFIXE_DE_REFERENCE) && !attendues.has(nom)) {
+    if (attendues.has(nom)) continue;
+    if (nom === FICHIER_REFERENCE_PONTS) {
+      erreurs.push({ fichier: nom, lieu: '', message: 'référence orpheline : aucun pont' });
+    } else if (nom.endsWith(SUFFIXE_DE_REFERENCE)) {
       erreurs.push({ fichier: nom, lieu: '', message: 'référence orpheline : aucun cours' });
     }
   }
@@ -426,7 +446,7 @@ function commandeReference(
 ): number {
   const resultat = chargerContenus(contenu);
   if (resultat.erreurs.length > 0) return afficherErreurs(sortie, resultat.erreurs);
-  const attendues = referencesAttendues(resultat.cours, noticeDe(resultat));
+  const attendues = referencesAttendues(resultat.cours, resultat.ponts, noticeDe(resultat));
   if (verifier) return verifierLesReferences(resultat.cours, attendues, references, sortie);
 
   fs.mkdirSync(references, { recursive: true });
@@ -470,6 +490,7 @@ function commandeClient(
   const cible = dossier ?? CLIENT_PAR_DEFAUT;
   const textes = [
     ...resultat.cours.flatMap(textesDuCours),
+    ...textesDesPonts(resultat.ponts ?? []),
     ...textesDeLaNotice(noticeDe(resultat)),
   ];
   // Une ligne qui ne vise aucun texte est une erreur : la liste ne vieillit pas en silence.

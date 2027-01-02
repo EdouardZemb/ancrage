@@ -116,6 +116,10 @@ const communDeQuestion = {
 
 const POINTS_MINIMUM = 2;
 
+const pointsACocher = z
+  .array(texteDeCarte)
+  .min(POINTS_MINIMUM, { error: `Attendu au moins ${POINTS_MINIMUM} points.` });
+
 /** Une question d'un niveau haut (ADR-0020) : une réponse à juger, ou des points à cocher. */
 const questionDeCarte = z.discriminatedUnion(
   'niveau',
@@ -128,9 +132,7 @@ const questionDeCarte = z.discriminatedUnion(
     z.strictObject({
       ...communDeQuestion,
       niveau: z.enum(['expliquer', 'transferer']),
-      points: z
-        .array(texteDeCarte)
-        .min(POINTS_MINIMUM, { error: `Attendu au moins ${POINTS_MINIMUM} points.` }),
+      points: pointsACocher,
     }),
   ],
   {
@@ -1075,6 +1077,32 @@ function nature(valeur: unknown): string {
 }
 
 /** Les messages de zod en français, sans jamais citer le texte du cours. */
+const deuxIdentifiants = z.tuple([identifiant, identifiant], {
+  error: 'Attendu deux identifiants, entre crochets.',
+});
+
+/** `ponts.yaml`, à la racine du contenu (ADR-0028). */
+export const schemaDesPonts = z.strictObject({
+  format: z.literal(1),
+  ponts: z
+    .array(
+      z
+        .strictObject({
+          id: identifiant,
+          cours: deuxIdentifiants,
+          notions: deuxIdentifiants,
+          question: texteDeCarte,
+          points: pointsACocher,
+          aide: aideDeCarte.optional(),
+          ...etatDuModule,
+        })
+        .superRefine(controlerStatut),
+    )
+    .min(1, { error: 'La liste est vide.' }),
+});
+
+export type PontsEcrits = z.infer<typeof schemaDesPonts>;
+
 const enFrancais: z.core.$ZodErrorMap = (issue) => {
   switch (issue.code) {
     case 'invalid_type':

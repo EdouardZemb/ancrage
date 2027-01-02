@@ -33,11 +33,13 @@ import {
   coursVisibles,
   ouvertureAutorisee,
   type Personne,
+  type PontAcces,
   peut,
+  pontsLisibles,
   type RefusOuverture,
 } from '../../domaine/acces.js';
 import { versCoursAcces } from '../../domaine/contenu/acces-cours.js';
-import type { Cours } from '../../domaine/contenu/modele.js';
+import type { Cours, Pont } from '../../domaine/contenu/modele.js';
 import type { Depot } from '../comptes/depot.js';
 import type { PersonneConnectee } from '../comptes/session.js';
 import { type Catalogue, tireDe } from '../contenus/catalogue.js';
@@ -90,8 +92,13 @@ export interface RouteClassee {
 /** Un cours chargé, avec ce qu'en savent les règles d'accès. */
 type CoursCatalogue = CoursAcces & { cours: Cours };
 
+/** Un pont chargé, avec ce qu'en savent les règles d'accès. */
+type PontCatalogue = PontAcces & { pont: Pont };
+
 interface ContexteAcces {
   depot: Depot;
+  /** Dans l'ordre de `ponts.yaml` (ADR-0028). */
+  ponts: readonly PontCatalogue[];
   /** Dans l'ordre des cours chargés ; relu à chaque requête, un cours pouvant être corrigé (ADR-0024). */
   catalogue: () => readonly CoursCatalogue[];
   parId: () => ReadonlyMap<string, CoursCatalogue>;
@@ -158,13 +165,18 @@ function compteSupprimeNomme(requete: FastifyRequest, depot: Depot): boolean {
  */
 export function enregistrerAcces(
   app: FastifyInstance,
-  options: { depot: Depot; catalogue: Pick<Catalogue, 'cours'> },
+  options: { depot: Depot; catalogue: Pick<Catalogue, 'cours'>; ponts: readonly Pont[] },
 ): void {
   const catalogue = tireDe(options.catalogue, (charges) =>
     charges.map((cours) => ({ ...versCoursAcces(cours), cours })),
   );
   const contexteAcces: ContexteAcces = {
     depot: options.depot,
+    ponts: options.ponts.map((pont) => ({
+      cours: pont.cours,
+      aVerifier: pont.statut === 'à vérifier',
+      pont,
+    })),
     catalogue,
     parId: tireDe(
       options.catalogue,
@@ -256,6 +268,32 @@ export function coursVisiblesPour(requete: FastifyRequest): Cours[] {
   return coursVisibles(personneDe(requete), catalogue(), autorisationsCourantes(requete)).map(
     (entree) => entree.cours,
   );
+}
+
+/** Un pont, et ses deux cours tels que le serveur les sert à cet instant, dans l'ordre du pont. */
+export interface PontAvecSesCours {
+  pont: Pont;
+  cours: readonly Cours[];
+}
+
+/**
+ * Les ponts dont la personne de la requête peut lire les deux cours (ADR-0028), dans l'ordre de
+ * `ponts.yaml`. Les autres ne laissent aucune trace : ni leur nombre, ni leur existence (invariant 1).
+ */
+export function pontsPour(requete: FastifyRequest): PontAvecSesCours[] {
+  const { ponts, parId } = contexte(requete.server);
+  const cours = parId();
+  const lisibles = pontsLisibles(
+    personneDe(requete),
+    ponts,
+    cours,
+    autorisationsCourantes(requete),
+  );
+  return lisibles.map(({ pont }) => ({
+    pont,
+    // Stryker disable next-line OptionalChaining,ArrayDeclaration: équivalent, `pontsLisibles` refuse déjà un cours absent : le repli ne sert que le typage
+    cours: pont.cours.flatMap((id) => cours.get(id)?.cours ?? []),
+  }));
 }
 
 /** Les cours que la personne de la requête peut modifier, par identifiant. */

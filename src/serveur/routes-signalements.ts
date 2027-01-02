@@ -13,10 +13,12 @@
  */
 import type { FastifyPluginAsync } from 'fastify';
 import * as z from 'zod';
+import type { Pont } from '../domaine/contenu/modele.js';
 import {
   type ElementSignalable,
   elementsSignalables,
   type Motif,
+  pontsSignalables,
   reponseSignalee,
   schemaSignalement,
 } from '../domaine/signalements.js';
@@ -28,6 +30,7 @@ import type { DepotSignalements } from './signalements/depot-signalements.js';
 export interface OptionsRoutesSignalements {
   depot: DepotSignalements;
   catalogue: Pick<Catalogue, 'cours'>;
+  ponts: readonly Pont[];
   horloge: () => Date;
 }
 
@@ -54,7 +57,7 @@ const schemaVus = z.object({ vus: z.coerce.number().int().positive() });
 
 export const routesSignalements: FastifyPluginAsync<OptionsRoutesSignalements> = async (
   routes,
-  { depot, catalogue, horloge },
+  { depot, catalogue, ponts, horloge },
 ) => {
   const coursSignalables = tireDe(
     catalogue,
@@ -62,7 +65,10 @@ export const routesSignalements: FastifyPluginAsync<OptionsRoutesSignalements> =
       new Map<string, { titre: string; elements: ReadonlyMap<string, ElementSignalable> }>(
         cours.map(({ id, titre, modules }) => [
           id,
-          { titre, elements: elementsSignalables(modules) },
+          {
+            titre,
+            elements: new Map([...elementsSignalables(modules), ...pontsSignalables(id, ponts)]),
+          },
         ]),
       ),
   );

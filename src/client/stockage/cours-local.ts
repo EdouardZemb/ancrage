@@ -9,7 +9,13 @@
  */
 import { type CoursServi, coursServiUtilisable } from '../../domaine/cours/servi.js';
 import type { CoursResume } from '../api.js';
-import { type BaseLocale, cleDeLaCopie, cleDesSignalements } from './base-locale.js';
+import {
+  type BaseLocale,
+  cleDeLaCopie,
+  cleDesSignalements,
+  cleDUnSon,
+  clesDebutantPar,
+} from './base-locale.js';
 
 /** Range un cours, avec l'empreinte que le serveur a donnée à ce contenu, s'il en a donné une. */
 export async function enregistrerCours(
@@ -98,6 +104,7 @@ export async function oublierCours(base: BaseLocale, personne: string, id: strin
     tx.objectStore('curseurs').delete([personne, id]),
     tx.objectStore('etat').delete(cleDesSignalements(personne, id)),
     tx.objectStore('etat').delete(cleDeLaCopie(personne, id)),
+    tx.objectStore('etat').delete(clesDebutantPar(cleDUnSon(personne, id, ''))),
     effacerLesEvenements(),
     retirerDeLaListe(),
     tx.done,

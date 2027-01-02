@@ -104,6 +104,7 @@ const TEXTES_PORTES: Record<string, string[]> = {
   // Corriger une carte (ADR-0024) : ses deux textes en conflit, son en-tête, ses corrections.
   '.conflit': ['--ink'],
   '.corriger > header': ['--ink'],
+  '.mots > header': ['--ink'],
   '.siennes > li': ['--ink', '--muted'],
   '.report': ['--ink', '--muted'],
   '.report .tk.cur': ['--ink'],

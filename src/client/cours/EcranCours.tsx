@@ -76,6 +76,8 @@ import {
 } from './contexte-cours.js';
 import { type Brouillon, CorrigerCarte } from './correction/CorrigerCarte.js';
 import type { LireSon } from './ecoute/charger.js';
+import { ListeDesMots, useToucherDesMots } from './ecoute/EcouteDesMots.js';
+import { ContexteDeLOreille, useOreilleDuCours } from './ecoute/oreille-du-cours.js';
 import { Apercu } from './onglets/Apercu.js';
 import { Cartes } from './onglets/Cartes.js';
 import { Examen } from './onglets/Examen.js';
@@ -352,9 +354,13 @@ function CoursOuvert(props: {
   );
   const onglets = useMemo(() => ongletsDuCours(cours), [cours]);
   // Chercher un terme (M14) : dans les cartes, et pas pendant une Prüfung.
-  const peutChercher =
-    cours.chapitres.length > 0 &&
-    !examenEnCours((memoireDesOnglets.get(CLE_EXAMEN) ?? null) as Passage | null);
+  const enExamen = examenEnCours((memoireDesOnglets.get(CLE_EXAMEN) ?? null) as Passage | null);
+  const peutChercher = cours.chapitres.length > 0 && !enExamen;
+  // Entendre un mot, une réponse (LG3) : dans un cours de langue, et jamais pendant une Prüfung.
+  const oreilleDuCours = useOreilleDuCours(personne, cours, lireSonDuCours);
+  const oreille = enExamen ? undefined : oreilleDuCours;
+  const ecran = useRef<HTMLDivElement>(null);
+  useToucherDesMots(ecran, oreille);
   // Un onglet que ce cours n'a pas (un module retiré, une adresse ancienne) : l'aperçu.
   const ouvrable = props.onglet === 'recherche' ? peutChercher : onglets.includes(props.onglet);
   const onglet = ouvrable ? props.onglet : 'apercu';
@@ -615,7 +621,7 @@ function CoursOuvert(props: {
   }
 
   return (
-    <div class="cours" lang={cours.cours.langue}>
+    <div class="cours" lang={cours.cours.langue} ref={ecran}>
       {sansRienAutour ? (
         // Ce qui reste de l'en-tête (U3-D1) : le titre de la page, hors de l'écran, où il ne prend
         // pas de rang dans la colonne, et l'état de l'enregistrement quand il n'est pas calme, sur
@@ -702,21 +708,24 @@ function CoursOuvert(props: {
         {/* Un onglet se construit d'après le journal : il attend de l'avoir lu sur l'appareil. */}
         {progression.charge && (
           <ContexteDuCours.Provider value={contexte}>
-            {/* Un onglet dont le rendu échoue ne prend pas l'écran avec lui : la barre reste, et un
+            <ContexteDeLOreille.Provider value={oreille}>
+              {/* Un onglet dont le rendu échoue ne prend pas l'écran avec lui : la barre reste, et un
                 autre onglet remet le filet à neuf (1e-D13). */}
-            <Rattrapage key={onglet} message={t.onglet_en_erreur} libelleRecharger={t.recharger}>
-              <OngletCourant onglet={onglet} />
-            </Rattrapage>
-            {carteOuverte !== undefined && (
-              <CorrigerCarte
-                key={carteOuverte.carte}
-                personne={personne}
-                carte={carteOuverte}
-                brouillons={brouillons.current}
-                onFermer={() => setACorriger(undefined)}
-                onChange={relire}
-              />
-            )}
+              <Rattrapage key={onglet} message={t.onglet_en_erreur} libelleRecharger={t.recharger}>
+                <OngletCourant onglet={onglet} />
+              </Rattrapage>
+              <ListeDesMots panneau={panneau} />
+              {carteOuverte !== undefined && (
+                <CorrigerCarte
+                  key={carteOuverte.carte}
+                  personne={personne}
+                  carte={carteOuverte}
+                  brouillons={brouillons.current}
+                  onFermer={() => setACorriger(undefined)}
+                  onChange={relire}
+                />
+              )}
+            </ContexteDeLOreille.Provider>
           </ContexteDuCours.Provider>
         )}
       </div>

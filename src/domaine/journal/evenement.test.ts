@@ -905,6 +905,20 @@ it('placer_garde_la_queue_du_journal_dans_l_ordre', () => {
   expect(placerDansLeJournal(journal, [neuve])).toEqual([neuve, ...journal]);
 });
 
+it('la_faute_prevue_est_facultative_bornee_et_celle_d_une_reponse_fausse', () => {
+  const avec = (resultat: Record<string, unknown>) =>
+    schemaEvenement.safeParse(reponse({ resultat: { juste: false, mode: 'saisie', ...resultat } }))
+      .success;
+  expect(avec({})).toBe(true);
+  for (const faute of ['cas', 'mauvais-cas', 'a', 'abcdefghijklmnopqrst']) {
+    expect(avec({ faute }), faute).toBe(true);
+  }
+  for (const faute of ['', 'Cas', 'mauvais cas', '-cas', 'été', 'abcdefghijklmnopqrstu', 3]) {
+    expect(avec({ faute }), `${faute}`).toBe(false);
+  }
+  expect(avec({ faute: 'cas', juste: true })).toBe(false);
+});
+
 it('les_vitesses_d_une_carte_se_lisent_dans_l_ordre_sans_les_autres_reponses', () => {
   const a = '2026-10-17T12:00:00.000+02:00';
   const journal = [

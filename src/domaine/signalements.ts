@@ -109,9 +109,11 @@ function lignesDuModule(module: Module): Ligne[] {
         ...questions.map(({ id, question, reponse }): Ligne => [id, question, reponse]),
       ]);
     case 'exercices':
-      return module.familles.flatMap(({ exercices }) =>
-        exercices.map(({ id, invite, reponse }): Ligne => [id, invite, reponse]),
-      );
+      return module.familles.flatMap(({ exercices, libelle, compose }): Ligne[] => [
+        ...exercices.map(({ id, invite, reponse }): Ligne => [id, invite, reponse]),
+        // Une phrase composée n'a pas d'identifiant : c'est sa règle qui se signale (LG6-D6).
+        ...(compose === undefined ? [] : [[compose.id, libelle] as Ligne]),
+      ]);
     case 'feuille':
       return module.parties.flatMap(({ taches }) => taches.flatMap(lignesDeLaTache));
     case 'feuille-a-venir':

@@ -56,6 +56,7 @@ Les instantanés de référence du contenu de l'instance sont dans `references/`
 exemple-contenu/
   ids.lock
   notice.yaml                    # les valeurs de la notice de confidentialité (voir « notice.yaml »)
+  ponts.yaml                     # facultatif : les ponts entre les cours (voir « ponts.yaml »)
   kueche/
     cours.yaml
     cartes/01-geraete.yaml, 02-zutaten.yaml, 03-zubereitung.yaml
@@ -73,7 +74,7 @@ fichiers sont strictes :
 - un dossier de premier niveau sans `cours.yaml` est une erreur. Aucun autre document ne vit donc
   dans le dossier de contenu : ni notes, ni brouillons ;
 - à sa racine, aucun fichier n'est admis en dehors de `ids.lock` et de `notice.yaml`, tous deux
-  obligatoires, et d'un `README.md`, qui est ignoré. Un dossier qui ne porte que ce `README.md`
+  obligatoires, de `ponts.yaml`, facultatif, et d'un `README.md`, qui est ignoré. Un dossier qui ne porte que ce `README.md`
   compte comme vide : le serveur le traite comme un contenu absent (S1-D3) ;
 - dans un cours, tout fichier doit être référencé, par `cours.yaml` ou par un module (un SVG l'est
   par le `dessin` de son schéma ou d'une étape d'explication), hors des sons de `sons/`, que rien ne cite (« Les sons »). Un module
@@ -1913,6 +1914,41 @@ liens:
 - Une valeur s'affiche telle quelle : un `{…}` ou une balise qu'elle porte n'est ni remplacé ni
   interprété.
 
+## `ponts.yaml`
+
+Les ponts entre les cours (ADR-0028) : une question qui demande ensemble deux notions de deux cours.
+Le fichier est facultatif, à la racine, car un pont n'appartient pas à un cours : il ne sort que par
+`GET /api/ponts`, pour qui peut lire les deux.
+
+```yaml
+format: 1
+ponts:
+  - id: "pnt00001"
+    cours: ["<cours A>", "<cours B>"]      # l'identifiant des deux cours ; le premier est l'attache
+    notions: ["<carte A>", "<carte B>"]    # une carte de chaque cours, dans le même ordre
+    question: "Qu'ont en commun les deux ?"
+    points:                                # au moins deux, à cocher en se corrigeant
+      - "Le premier point de la réponse"
+      - "Le second"
+    aide: "Un indice."                     # facultatif
+    statut: "à vérifier"                   # « Statuts » ; avec `verifie_le` une fois relu
+```
+
+- Refusés : deux fois le même cours, un cours absent, une notion qui n'est pas une carte du cours nommé
+  au même rang, deux ponts pour les deux mêmes notions, deux points identiques, une liste de ponts vide.
+- **Le premier cours ne change plus** : les réponses au pont sont rangées à son journal.
+  `contenus:verifier --base` refuse un changement. Pour changer, retirer le pont et en écrire un autre,
+  avec un identifiant neuf.
+- L'identifiant d'un pont est dans `ids.lock`, comme les autres, et se retire de même. Retirer une
+  carte qu'un pont emploie demande de retirer le pont aussi.
+- Un pont « à vérifier » compte ses deux cours comme tels : sans la dérogation des deux, un groupe ne
+  le reçoit pas (invariant 9). `contenus:a-verifier` n'imprime pas les ponts.
+- La question et les points restent courts et se répondent sans ouvrir les cartes : ce sont elles que
+  l'application montre après une faute.
+
+**Un contenu monté ne reçoit `ponts.yaml` qu'à partir de la version qui suit la première étiquette posée
+après la `v0.41.0`** : l'image d'avant refuse ce fichier à la racine.
+
 ## Une PR de contenu
 
 Les PR de contenu se font au dépôt de données, et leurs commandes partent du clone du code, voisin
@@ -1967,7 +2003,7 @@ lance la commande depuis le clone de ce dépôt, avec le dépôt de données à 
 - `corepack pnpm contenus:verrouiller` ajoute à `ids.lock` les identifiants du contenu qui n'y sont
   pas.
 - `corepack pnpm contenus:verifier [--base <réf>]` contrôle tout le dossier de contenu ; avec
-  `--base`, il compare aussi son `ids.lock` à celui de `<réf>`, lu au même chemin, par `git -C <dossier du contenu>` : la base se lit donc dans le
+  `--base`, il compare aussi son `ids.lock` et les cours d'attache de `ponts.yaml` à ceux de `<réf>`, lus au même chemin, par `git -C <dossier du contenu>` : la base se lit donc dans le
   dépôt du contenu, même si on lance la commande depuis un autre dépôt. Il écrit aussi des
   avertissements, sans changer son code de sortie, et seulement sur un contenu valide : ceux des
   notions (« Les notions »), et chaque question à choix qui montre moins de trois options (deux dans
@@ -1980,7 +2016,7 @@ lance la commande depuis le clone de ce dépôt, avec le dépôt de données à 
   elles se posent, leur réponse et ce que dit chaque faute prévue : c'est la liste à relire. Au-delà de deux
   cents, il écrit les deux cents premières.
 - `corepack pnpm contenus:reference --references <dossier>` régénère l'instantané
-  `<cours>.reference.json`, et celui de la notice composée, `notice.json`, dans `<dossier>` ; leur
+  `<cours>.reference.json`, celui des ponts, `ponts.json`, s'il y en a, et celui de la notice composée, `notice.json`, dans `<dossier>` ; leur
   différence se relit dans la PR. `--references` est obligatoire, sans défaut (code 64 sans lui) : au
   dépôt de données, c'est `references/`. `--verifier` compare sans écrire (c'est ce que fait la CI du
   dépôt de données).

@@ -7,7 +7,8 @@
 import * as z from 'zod';
 import { pointsDeLaDefinition } from './cartes/definition.js';
 import { FORMAT_IDENTIFIANT } from './contenu/identifiants.js';
-import type { DefinitionEnPoints, Module, Tache } from './contenu/modele.js';
+import type { DefinitionEnPoints, Module, Pont, Tache } from './contenu/modele.js';
+import { FICHIER_PONTS } from './contenu/ponts.js';
 import { lignesDeReponse } from './contenu/questions-de-carte.js';
 
 /** Les motifs, dans l'ordre où l'écran les propose. On en ajoute, on n'en renomme pas. Un motif
@@ -138,5 +139,20 @@ export function elementsSignalables(
         },
       ]),
     ),
+  );
+}
+
+/** Les ponts attachés au cours `cours` (ADR-0028) : leurs signalements s'y rangent, comme leurs réponses. */
+export function pontsSignalables(
+  cours: string,
+  ponts: readonly Pont[],
+): ReadonlyMap<string, ElementSignalable> {
+  return new Map(
+    ponts
+      .filter((pont) => pont.cours[0] === cours)
+      .map(({ id, question, points }) => [
+        id,
+        { fichier: FICHIER_PONTS, texte: question, reponse: points.join(' · ') },
+      ]),
   );
 }

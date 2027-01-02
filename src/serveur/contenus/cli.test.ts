@@ -11,6 +11,16 @@ import {
   valeursDeNoticeDExemple,
 } from '../../domaine/contenu/exemple.fixture.js';
 import { ALPHABET_IDENTIFIANT, FORMAT_IDENTIFIANT } from '../../domaine/contenu/identifiants.js';
+import {
+  exempleAvecPonts,
+  ID_ESSAI,
+  ID_POTAGER,
+  ORGAN,
+  PONT,
+  PONTS_D_ESSAI,
+  SEMIS,
+} from '../../domaine/contenu/ponts.fixture.js';
+import { FICHIER_PONTS } from '../../domaine/contenu/ponts.js';
 import { compose, contenuQuiCompose } from '../../domaine/contenu/regle-composee.fixture.js';
 import { noticeComposee } from '../../domaine/notice-gabarit.js';
 import { type Environnement, executer } from './cli.js';
@@ -437,13 +447,41 @@ describe('executer verifier', () => {
     expect(code).toBe(0);
   });
 
+  it('verifier_base_refuse_un_pont_qui_change_de_cours_d_attache', async () => {
+    const racine = depotGit(exempleAvecPonts());
+    const ponts = chemin(dossierDuContenu(racine), FICHIER_PONTS);
+    const inchange = await lancer(racine, 'verifier', '--base', 'HEAD');
+    fs.writeFileSync(
+      ponts,
+      PONTS_D_ESSAI.replace(
+        `cours: ["${ID_ESSAI}", "${ID_POTAGER}"]\n    notions: ["${ORGAN}", "${SEMIS}"]`,
+        `cours: ["${ID_POTAGER}", "${ID_ESSAI}"]\n    notions: ["${SEMIS}", "${ORGAN}"]`,
+      ),
+    );
+
+    const sansBase = await lancer(racine, 'verifier');
+    const { code, err } = await lancer(racine, 'verifier', '--base', 'HEAD');
+
+    expect(inchange.err).toEqual([]);
+    expect(sansBase.code).toBe(0);
+    expect(code).toBe(1);
+    expect(err).toHaveLength(1);
+    expect(err[0]).toContain(`Le cours d'attache du pont ${PONT} a changé`);
+  });
+
+  it('verifier_base_sans_ponts_a_la_base_accepte_les_premiers', async () => {
+    const racine = depotGit(exempleDeCours());
+    ecrireFichiers(dossierDuContenu(racine), exempleAvecPonts());
+
+    const { code, err } = await lancer(racine, 'verifier', '--base', 'HEAD');
+
+    expect(err).toEqual([]);
+    expect(code).toBe(0);
+  });
+
   it('verifier_base_sans_verrou_a_la_base_compte_comme_un_verrou_vide', async () => {
     const racine = depotGit(new Map());
-    for (const [fichier, texte] of exempleDeCours()) {
-      const cible = chemin(dossierDuContenu(racine), ...fichier.split('/'));
-      fs.mkdirSync(path.dirname(cible), { recursive: true });
-      fs.writeFileSync(cible, texte);
-    }
+    ecrireFichiers(dossierDuContenu(racine), exempleDeCours());
 
     const { code, err } = await lancer(racine, 'verifier', '--base', 'HEAD');
 
@@ -882,6 +920,27 @@ describe('executer reference', () => {
     expect(code).toBe(1);
     expect(err.join('\n')).toContain('essai.reference.json');
     expect(fs.readFileSync(fichier, 'utf8')).toBe(ecart);
+  });
+
+  it('reference_ecrit_les_ponts_et_signale_un_instantane_sans_pont', async () => {
+    const racine = creerDepotTemporaire(exempleAvecPonts());
+    const { ponts } = analyserContenus(exempleAvecPonts());
+
+    await lancerReference(racine);
+    const instantane = chemin(racine, DOSSIER_DES_REFERENCES_DE_L_ESSAI, 'ponts.json');
+    const ecrit = fs.readFileSync(instantane, 'utf8');
+    const egal = await lancerReference(racine, '--verifier');
+    fs.rmSync(chemin(dossierDuContenu(racine), FICHIER_PONTS));
+    fs.writeFileSync(
+      chemin(dossierDuContenu(racine), 'ids.lock'),
+      lireVerrouDuDepot(racine).replace(/^(pnt\d+)$/gm, '$1 retiré'),
+    );
+    const { code, err } = await lancerReference(racine, '--verifier');
+
+    expect(ecrit).toBe(`${JSON.stringify(ponts, null, 2)}\n`);
+    expect(egal.err).toEqual([]);
+    expect(code).toBe(1);
+    expect(err.join('\n')).toContain('référence orpheline : aucun pont');
   });
 
   it('reference_verifier_signale_une_reference_absente_ou_orpheline', async () => {

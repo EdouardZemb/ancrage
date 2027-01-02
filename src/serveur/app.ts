@@ -5,7 +5,7 @@ import fastifyCookie from '@fastify/cookie';
 import fastifyRateLimit from '@fastify/rate-limit';
 import fastifyStatic from '@fastify/static';
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify';
-import type { Cours } from '../domaine/contenu/modele.js';
+import type { Cours, Pont } from '../domaine/contenu/modele.js';
 import type { ValeursDeNotice } from '../domaine/notice.js';
 import type { ReponseSante } from '../domaine/sante.js';
 import { enregistrerAcces, INTROUVABLE } from './acces/index.js';
@@ -23,6 +23,7 @@ import { routesCompte } from './routes-compte.js';
 import { routesCorrections } from './routes-corrections.js';
 import { routesCours } from './routes-cours.js';
 import { routesJournal } from './routes-journal.js';
+import { routesPonts } from './routes-ponts.js';
 import { routesSignalements } from './routes-signalements.js';
 import { routesUtilisation } from './routes-utilisation.js';
 import { routesVoix } from './routes-voix.js';
@@ -38,6 +39,8 @@ export interface DependancesApp {
   base: Base;
   /** Les cours chargés et validés au démarrage. */
   cours: Cours[];
+  /** Les ponts entre les cours, chargés et validés avec eux (ADR-0028) ; aucun par défaut. */
+  ponts?: readonly Pont[];
   /** Les valeurs de la notice de confidentialité, chargées et validées avec les cours (S1-D8). */
   notice: ValeursDeNotice;
   /** Le dossier du contenu, où les sons des cours sont lus à la demande (ADR-0017). */
@@ -214,7 +217,8 @@ export function creerApp(deps: DependancesApp): FastifyInstance {
 
   // En premier : son crochet `onRoute` doit voir passer chaque route, pour refuser celles de l'API
   // qui n'ont pas de classement d'accès.
-  enregistrerAcces(app, { depot, catalogue });
+  const { ponts = [] } = deps;
+  enregistrerAcces(app, { depot, catalogue, ponts });
   const enHttps = deps.config.urlPublique.startsWith('https://');
   // Sur toute réponse : page, fichier, route d'API, refus.
   app.addHook('onSend', async (_requete, reponse, corps) => {
@@ -260,6 +264,7 @@ export function creerApp(deps: DependancesApp): FastifyInstance {
     horloge,
   });
   app.register(routesCours, { dossierContenu: deps.dossierContenu });
+  app.register(routesPonts);
   // Pas encore ouvert à tous : en prod, la route dit « introuvable » (E2-D8).
   app.register(routesVoix, {
     dossier: deps.config.environnement === 'prod' ? undefined : deps.config.dossierVoix,
@@ -268,6 +273,7 @@ export function creerApp(deps: DependancesApp): FastifyInstance {
   app.register(routesSignalements, {
     depot: creerDepotSignalements(deps.base),
     catalogue,
+    ponts,
     horloge,
   });
   app.register(routesCorrections, { depot, corrections, horloge });

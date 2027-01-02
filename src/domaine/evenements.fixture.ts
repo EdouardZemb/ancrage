@@ -193,7 +193,7 @@ export function decalageDeTest(
   };
 }
 
-/** L'étape ou l'examen de palier `unite` ouvert (ADR-0028) depuis ce jour, écrit à `reponduA`. */
+/** L'étape ou l'examen de palier `unite` ouvert (ADR-0029) depuis ce jour, écrit à `reponduA`. */
 export function ouvertureDeTest(
   cours: string,
   n: number,
@@ -213,7 +213,7 @@ export function ouvertureDeTest(
   };
 }
 
-/** Le temps prévu par jour (ADR-0028), choisi à `reponduA`. */
+/** Le temps prévu par jour (ADR-0029), choisi à `reponduA`. */
 export function tempsPrevuDeTest(
   cours: string,
   n: number,

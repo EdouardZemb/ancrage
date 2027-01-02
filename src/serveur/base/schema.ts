@@ -179,7 +179,7 @@ export const evenement = sqliteTable(
     // Objet JSON, relu tel quel : `{ juste }` ou `{ points, questions, note, minutes, chapitres }`,
     // ou `{ libre, pause }` pour une absence, ou `{ reponse }`, l'`id` d'une réponse annulée,
     // ou `{ atteint }` pour un objectif, ou `{ decalages }` pour le programme (ADR-0022),
-    // ou `{ depuis }` pour une étape ouverte, `{ minutes }` pour le temps prévu (ADR-0028).
+    // ou `{ depuis }` pour une étape ouverte, `{ minutes }` pour le temps prévu (ADR-0029).
     resultat: text('resultat').notNull(),
     // L'heure locale de l'appareil, avec son décalage.
     repondu_a: text('repondu_a').notNull(),

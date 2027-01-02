@@ -1,4 +1,4 @@
-# ADR-0028 — L'étape ouverte et le temps prévu par jour au journal
+# ADR-0029 — L'étape ouverte et le temps prévu par jour au journal
 
 - **Statut** : accepté le 2027-01-02
 - **Contexte amont** : issue 504 du dépôt (`ancrage#504`, lot LG7) ; ADR-0004 (le journal, auquel on ne fait

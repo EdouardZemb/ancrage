@@ -63,7 +63,7 @@ export function contenusAuDemarrage(
   ecrire: (ligne: string) => void,
   charger: typeof chargerContenus = chargerContenus,
 ): ContenusCharges | undefined {
-  const { cours, erreurs, notice } = charger(dossier);
+  const { cours, ponts, erreurs, notice } = charger(dossier);
   if (erreurs.length > 0) {
     for (const erreur of erreurs) ecrire(formaterErreur(erreur));
     return undefined;
@@ -74,7 +74,7 @@ export function contenusAuDemarrage(
     return undefined;
   }
   ecrire(`contenus chargés : ${cours.length} cours`);
-  return { cours, notice, dossier };
+  return { cours, ...(ponts === undefined ? {} : { ponts }), notice, dossier };
 }
 
 /**

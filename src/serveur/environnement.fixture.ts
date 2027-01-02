@@ -10,7 +10,7 @@ import path from 'node:path';
 import type { FastifyInstance } from 'fastify';
 import { afterEach, beforeEach } from 'vitest';
 import { valeursDeNoticeDExemple } from '../domaine/contenu/exemple.fixture.js';
-import type { Cours } from '../domaine/contenu/modele.js';
+import type { Cours, Pont } from '../domaine/contenu/modele.js';
 import { creerApp } from './app.js';
 import { installerBasesDeTest } from './base/base.fixture.js';
 import { appliquerMigrations, type Base } from './base/base.js';
@@ -55,6 +55,8 @@ export interface OptionsDInstallation {
   nomDeLaBase?: string;
   /** Les cours que l'application charge ; aucun par défaut. */
   cours?: Cours[];
+  /** Les ponts entre ces cours ; aucun par défaut. */
+  ponts?: Pont[];
   /** Le dossier du contenu, d'où viennent les sons ; un dossier absent par défaut. */
   dossierContenu?: string;
 }
@@ -68,7 +70,7 @@ export interface Installation {
    * échoue. `cours` remplace le catalogue de l'installation : un redémarrage sur un autre contenu ; `env`
    * complète la configuration.
    */
-  creerApp: (cours?: Cours[], env?: Record<string, string>) => FastifyInstance;
+  creerApp: (cours?: Cours[], env?: Record<string, string>, ponts?: Pont[]) => FastifyInstance;
 }
 
 /**
@@ -83,6 +85,7 @@ export function installerEnvironnement(
     debut = T0,
     nomDeLaBase = 'x.sqlite',
     cours = [],
+    ponts = [],
     dossierContenu = CONTENU_ABSENT,
   }: OptionsDInstallation = {},
 ): Installation {
@@ -112,7 +115,7 @@ export function installerEnvironnement(
   return {
     horloge,
     journalServeur,
-    creerApp: (catalogue = cours, env = {}) => {
+    creerApp: (catalogue = cours, env = {}, pontsServis = ponts) => {
       if (courante === undefined) {
         throw new Error("l'application ne se crée que pendant un test");
       }
@@ -125,6 +128,7 @@ export function installerEnvironnement(
         }),
         base: courante,
         cours: catalogue,
+        ponts: pontsServis,
         notice: valeursDeNoticeDExemple(),
         dossierContenu,
         etatBase: () => ({ schema: 0, instance: 'i-1' }),

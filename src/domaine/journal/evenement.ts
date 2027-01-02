@@ -9,7 +9,7 @@ import { estDateIso, horodatage, joursEntre } from './temps.js';
  * L'événement du journal de progression (ADR-0004, invariant 5) : une réponse, un examen remis, une
  * absence annoncée (ADR-0018), qui n'entre dans aucune dérivation, l'annulation d'une réponse
  * (ADR-0021), que rien ne compte alors plus, ou un réglage du programme (ADR-0022) : un objectif coché,
- * des étapes décalées, une étape ouverte ou le temps prévu par jour (ADR-0028).
+ * des étapes décalées, une étape ouverte ou le temps prévu par jour (ADR-0029).
  * Le journal ne fait que grandir, et tout état (boîtes, échéances, séries) en est dérivé par des
  * fonctions pures (`progression/etat.ts`).
  *
@@ -170,12 +170,12 @@ export type DecalageDuProgramme = Commun & {
 };
 
 /**
- * Une étape du programme ouverte, ou l'examen d'un palier (ADR-0028) : `unite` est la sienne, et `depuis`
+ * Une étape du programme ouverte, ou l'examen d'un palier (ADR-0029) : `unite` est la sienne, et `depuis`
  * le jour de l'ouverture. Le premier de ces jours vaut : rien ne la referme.
  */
 export type Ouverture = Commun & { type: 'etape'; resultat: { depuis: string } };
 
-/** Le temps prévu par jour (ADR-0028), en minutes ; `null` : autant que d'habitude. Le dernier vaut. */
+/** Le temps prévu par jour (ADR-0029), en minutes ; `null` : autant que d'habitude. Le dernier vaut. */
 export type TempsPrevu = Commun & { type: 'rythme'; resultat: { minutes: number | null } };
 
 /**

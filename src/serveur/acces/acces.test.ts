@@ -56,6 +56,8 @@ const INVENTAIRE_ATTENDU = [
   'POST /api/auth/lien/options public',
   'POST /api/auth/lien public',
   'POST /api/auth/deconnexion public',
+  'GET /api/ponts connecte',
+  'HEAD /api/ponts connecte',
   'GET /api/cours connecte',
   'HEAD /api/cours connecte',
   'GET /api/cours/:id cours',
@@ -722,6 +724,7 @@ it('sans_entete_le_registre_des_suppressions_n_est_pas_interroge', async () => {
   const compteSupprime = vi.fn(() => false);
   const app = Fastify();
   enregistrerAcces(app, {
+    ponts: [],
     depot: { compteSupprime } as unknown as Depot,
     catalogue: { cours: () => [] },
   });
@@ -807,7 +810,7 @@ it('cours_corrige_les_droits_suivent_le_catalogue', async () => {
     horloge: () => T0,
     urlPublique: ORIGINE_DE_TEST,
   });
-  enregistrerAcces(app, { depot, catalogue: { cours: () => courants.cours } });
+  enregistrerAcces(app, { depot, catalogue: { cours: () => courants.cours }, ponts: [] });
   app.get('/api/essai/:id', { config: { acces: 'cours' } }, async (requete) => ({
     titre: coursAutorise(requete).titre,
   }));

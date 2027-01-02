@@ -13,11 +13,13 @@ import {
   modifier,
   valeursDeNoticeDExemple,
 } from '../../domaine/contenu/exemple.fixture.js';
+import { contenuAvecPonts } from '../../domaine/contenu/ponts.fixture.js';
 import {
   chercherTextesDansClient,
   desechapperJs,
   LONGUEUR_MINIMALE_TEXTE,
   textesDeLaNotice,
+  textesDesPonts,
   textesDuCours,
   trouverTextes,
 } from './client.js';
@@ -178,6 +180,19 @@ describe('textesDuCours', () => {
     );
     expect(sansListe.erreurs).toEqual([]);
     expect(textesDuCours(sansListe.cours[0])).toContain('unteres Ende');
+  });
+});
+
+describe('textesDesPonts', () => {
+  it('prend_la_question_les_points_et_l_aide_mais_pas_un_texte_court', () => {
+    const [pont] = contenuAvecPonts().ponts;
+    const points = ['Un point inventé', 'Kurz', 'Un point inventé'];
+
+    expect(textesDesPonts([{ ...pont, points }])).toEqual([
+      pont.question,
+      'Un point inventé',
+      pont.aide,
+    ]);
   });
 });
 

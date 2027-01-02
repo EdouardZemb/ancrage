@@ -644,9 +644,26 @@ export interface Cours {
   modules: Module[];
 }
 
+/**
+ * Une question qui demande deux notions de deux cours (ADR-0028). Le premier cours est son cours
+ * d'attache : ses réponses entrent au journal de celui-là, et il ne change plus.
+ */
+export interface Pont extends Etat {
+  id: string;
+  cours: [attache: string, autre: string];
+  /** La carte du premier cours, puis celle du second. */
+  notions: [string, string];
+  question: string;
+  /** Ce qu'une réponse juste dit, à cocher. */
+  points: string[];
+  aide?: string;
+}
+
 export interface ResultatContenus {
   /** Utilisables seulement si `erreurs` est vide. */
   cours: Cours[];
+  /** Ceux de `ponts.yaml`, dans son ordre ; absents si le contenu n'a pas ce fichier (ADR-0028). */
+  ponts?: Pont[];
   erreurs: ErreurContenu[];
   /** Chaque identifiant du contenu et son lieu, au format `fichier:lieu`. */
   identifiants: Map<string, string>;

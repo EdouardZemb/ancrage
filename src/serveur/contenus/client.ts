@@ -4,7 +4,7 @@ import { pointsDeLaDefinition } from '../../domaine/cartes/definition.js';
 import { textesDuDessin } from '../../domaine/contenu/dessin.js';
 import type { ErreurContenu } from '../../domaine/contenu/erreurs.js';
 import { etagesDe, textesDeLEtape } from '../../domaine/contenu/explication-de-carte.js';
-import type { Cours, Tache, TacheAVenir } from '../../domaine/contenu/modele.js';
+import type { Cours, Pont, Tache, TacheAVenir } from '../../domaine/contenu/modele.js';
 import { lignesDeReponse } from '../../domaine/contenu/questions-de-carte.js';
 import type { ValeursDeNotice } from '../../domaine/notice.js';
 import { estUnDossier, LienSymboliqueRefuse, listerFichiers } from './chargeur.js';
@@ -170,6 +170,12 @@ export function textesDuCours(cours: Cours): string[] {
   }
 
   return [...textes];
+}
+
+/** Les textes des ponts (ADR-0028), d'au moins `LONGUEUR_MINIMALE_TEXTE` caractères, sans doublon. */
+export function textesDesPonts(ponts: readonly Pont[]): string[] {
+  const textes = ponts.flatMap(({ question, points, aide = '' }) => [question, ...points, aide]);
+  return [...new Set(textes)].filter((texte) => texte.length >= LONGUEUR_MINIMALE_TEXTE);
 }
 
 const MAILTO = 'mailto:';

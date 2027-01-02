@@ -9,6 +9,7 @@ import {
   type Permission,
   type Personne,
   peut,
+  pontsLisibles,
 } from './acces.js';
 
 /*
@@ -404,6 +405,73 @@ it('coursVisibles_ne_modifie_pas_la_liste_d_entree', () => {
   coursVisibles(lecteur('personne-lectrice'), LISTE_DE_COURS, AUTORISATIONS_DE_LA_LISTE);
 
   expect(LISTE_DE_COURS).toEqual(copie);
+});
+
+const PONT_ENTRE_DEUX_COURS = {
+  id: 'pont',
+  cours: [ID_COURS, ID_AUTRE_COURS],
+  aVerifier: false,
+} as const;
+const DROITS_DU_GROUPE: readonly Autorisation[] = [ID_COURS, ID_AUTRE_COURS].map((cours) => ({
+  cours,
+  permission: 'apprendre',
+  sujet: { type: 'groupe', id: 'groupe-classe' },
+}));
+const MEMBRE: Personne = { id: 'personne-membre', proprietaire: false, groupes: ['groupe-classe'] };
+
+/** Les identifiants des ponts lisibles, les deux cours étant ordinaires sauf ce que dit `cours`. */
+function pontsDe(
+  personne: Personne | undefined,
+  autorisations: readonly Autorisation[],
+  { aVerifier = false, cours = [{}, {}] as Partial<CoursAcces>[] } = {},
+): string[] {
+  const catalogue = [ID_COURS, ID_AUTRE_COURS].map((id, rang): [string, CoursAcces] => [
+    id,
+    { id, aVerifier: false, derogation: false, ...cours[rang] },
+  ]);
+  return pontsLisibles(
+    personne,
+    [{ ...PONT_ENTRE_DEUX_COURS, aVerifier }],
+    new Map(catalogue),
+    autorisations,
+  ).map(({ id }) => id);
+}
+
+it('pontsLisibles_demande_les_deux_cours', () => {
+  expect(pontsDe(MEMBRE, DROITS_DU_GROUPE)).toEqual(['pont']);
+  expect(pontsDe(MEMBRE, DROITS_DU_GROUPE.slice(0, 1))).toEqual([]);
+  expect(pontsDe(MEMBRE, DROITS_DU_GROUPE.slice(1))).toEqual([]);
+  expect(pontsDe(MEMBRE, [])).toEqual([]);
+  expect(pontsDe(undefined, DROITS_DU_GROUPE)).toEqual([]);
+  expect(pontsDe(PERSONNES.proprietaire, [])).toEqual(['pont']);
+});
+
+it('pontsLisibles_un_pont_a_verifier_demande_la_derogation_des_deux_cours', () => {
+  const aVerifier = true;
+  const deroge = { derogation: true };
+  expect(pontsDe(MEMBRE, DROITS_DU_GROUPE, { aVerifier })).toEqual([]);
+  expect(pontsDe(MEMBRE, DROITS_DU_GROUPE, { aVerifier, cours: [deroge, {}] })).toEqual([]);
+  expect(pontsDe(MEMBRE, DROITS_DU_GROUPE, { aVerifier, cours: [{}, deroge] })).toEqual([]);
+  expect(pontsDe(MEMBRE, DROITS_DU_GROUPE, { aVerifier, cours: [deroge, deroge] })).toEqual([
+    'pont',
+  ]);
+  expect(pontsDe(PERSONNES.proprietaire, [], { aVerifier })).toEqual(['pont']);
+});
+
+it('pontsLisibles_un_cours_a_verifier_sans_derogation_ferme_le_pont_au_groupe', () => {
+  const cours = [{}, { aVerifier: true }];
+  expect(pontsDe(MEMBRE, DROITS_DU_GROUPE, { cours })).toEqual([]);
+});
+
+it('pontsLisibles_un_cours_absent_ferme_le_pont_meme_au_proprietaire', () => {
+  expect(
+    pontsLisibles(
+      PERSONNES.proprietaire,
+      [PONT_ENTRE_DEUX_COURS],
+      new Map([[ID_COURS, COURS.ordinaire]]),
+      [],
+    ),
+  ).toEqual([]);
 });
 
 const SUJET_GROUPE = { type: 'groupe', id: 'groupe-classe' } as const;

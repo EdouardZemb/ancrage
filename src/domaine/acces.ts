@@ -137,6 +137,39 @@ export function coursVisibles<C extends CoursAcces>(
   return cours.filter((c) => peut(personne, 'lister', c, autorisations));
 }
 
+/** Ce que les règles savent d'un pont (ADR-0028) : ses deux cours, et s'il attend une relecture. */
+export interface PontAcces {
+  cours: readonly [string, string];
+  aVerifier: boolean;
+}
+
+/**
+ * Les ponts que la personne peut lire, dans l'ordre reçu : ceux dont elle peut lire les deux cours. Un
+ * pont « à vérifier » compte ses deux cours comme tels : sans leur dérogation, un groupe ne le reçoit pas
+ * (invariant 9). Un cours absent de `cours` ferme ses ponts.
+ */
+export function pontsLisibles<P extends PontAcces>(
+  personne: Personne | undefined,
+  ponts: readonly P[],
+  cours: ReadonlyMap<string, CoursAcces>,
+  autorisations: readonly Autorisation[],
+): P[] {
+  return ponts.filter((pont) =>
+    pont.cours.every((id) => {
+      const unCours = cours.get(id);
+      return (
+        unCours !== undefined &&
+        peut(
+          personne,
+          'lire',
+          { ...unCours, aVerifier: unCours.aVerifier || pont.aVerifier },
+          autorisations,
+        )
+      );
+    }),
+  );
+}
+
 export type RefusOuverture = 'cours_a_verifier_sans_derogation';
 
 /**

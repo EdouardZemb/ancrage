@@ -10,6 +10,20 @@ Les entrées d'avant le lot S3 racontent des lots passés dans le dépôt d'orig
 données : leurs renvois `ancrage-donnees#NNN` désignent ses issues, qui y restent, et leurs chemins
 `instance/…` sont ceux d'alors.
 
+## Lot LG3 — 2027-01-02
+
+Le lot LG3 fait entendre tout mot affiché d'un cours de langue, et redire la réponse (ancrage#485). Ses décisions, son
+essai et ses limites sont dans `docs/conception/lot-lg3.md`, et l'ADR-0017 est amendé :
+- toucher un mot le dit ; un haut-parleur ou « Écouter les mots » sert là où toucher a déjà un sens ; rien ne
+  s'entend pendant un examen ;
+- la réponse se dit dès qu'elle paraît, un réglage la coupe ; « Dire » rend à la personne sa voix, puis le modèle,
+  sans rien garder ni envoyer ;
+- les sons se gardent sur le téléphone ; un dialogue anglais se dit à deux voix, et `contenus:sons --verifier` refuse
+  un mot sans son dans la CI des données.
+
+De l'« État » sort : « Les derniers lots faits sont AD5, M32 et MU2 (ancrage#476), sur le staging : « Heute » pose une
+lecture de notes chronométrée ».
+
 ## Lot MU2 — 2027-01-02
 
 Le lot MU2 fait lire des notes contre la montre (ancrage#476). Ses décisions, son essai et ses limites sont dans

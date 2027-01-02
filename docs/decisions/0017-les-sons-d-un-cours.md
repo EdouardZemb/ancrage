@@ -62,9 +62,9 @@
 - **La sortie** : `GET /api/cours/:id/sons/:unite/:cote`, après le même contrôle que le cours, sans cache.
   Un son se demande par sa carte et son côté : les règles du texte dit restent au serveur, et le client
   construit n'en porte aucun mot. Un son que le cours n'a pas répond comme un cours inexistant.
-- **Sur le téléphone** : la séance reste en mémoire, et n'est pas à effacer. Les mots d'un cours de langue, eux,
-  se gardent dans la base locale, par personne, avec le contenu du cours : ils partent comme lui, à la
-  déconnexion et au changement de personne.
+- **Sur le téléphone** : la séance reste en mémoire, et n'est pas à effacer. Les mots d'un cours de langue et
+  les sons des cartes du jour, eux, se gardent dans la base locale, par personne, avec le contenu du cours : ils
+  partent comme lui, à la déconnexion et au changement de personne.
 
 ## Conséquences
 

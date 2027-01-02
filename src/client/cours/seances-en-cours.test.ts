@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   cartesEnCours,
+  etapeDuJourEnCours,
   examenEnCours,
   feuilleEnCours,
   heuteEnCours,
@@ -76,6 +77,14 @@ describe('seances-en-cours', () => {
     expect(pretestEnCours({ faites: 3, rang: 2, questions })).toBe(true);
     // À la fin.
     expect(pretestEnCours({ faites: 3, rang: 3, questions })).toBe(false);
+  });
+
+  it('etape_du_jour_en_cours_apres_une_reponse_ou_le_modele_montre', () => {
+    expect(etapeDuJourEnCours(null)).toBe(false);
+    expect(etapeDuJourEnCours({ genre: 'regle', faites: 0 })).toBe(false);
+    expect(etapeDuJourEnCours({ genre: 'regle', faites: 1 })).toBe(true);
+    expect(etapeDuJourEnCours({ genre: 'parler', montree: false })).toBe(false);
+    expect(etapeDuJourEnCours({ genre: 'parler', montree: true })).toBe(true);
   });
 
   it('examen_remis_n_est_plus_une_seance', () => {

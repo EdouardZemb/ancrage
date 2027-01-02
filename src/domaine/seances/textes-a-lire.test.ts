@@ -215,3 +215,13 @@ it('un_texte_lu_prend_la_place_de_cartes_neuves_du_planning', () => {
   });
   expect(quota(lus(avant.quota + 1), 1000, true).quota).toBe(0);
 });
+
+it('dans_un_cours_de_langue_un_texte_ne_se_propose_pas_et_ne_retire_rien', () => {
+  const cours = coursAux(['Herz', 'Leber']);
+  const deLangue = { ...cours, cours: { ...cours.cours, langueApprise: 'en' } } as CoursPrepare;
+  expect(propose(cours, [HERZ, LEBER])).toBe(`0 ${T1} 3`);
+  expect(propose(deLangue, [HERZ, LEBER])).toBeUndefined();
+  const lectures = [lu(3, T1, JOUR)];
+  expect(placesDesTextesLus(cours, lectures, JOUR).size).toBe(1);
+  expect(placesDesTextesLus(deLangue, lectures, JOUR).size).toBe(0);
+});

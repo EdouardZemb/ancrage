@@ -10,6 +10,7 @@
  * l'effort de l'étape qui fixe les cartes neuves, et le nombre ferait attendre une autre journée.
  */
 
+import { lireLangueApprise } from '../../../domaine/cartes/phrases.js';
 import { gardeUnePart } from '../../../domaine/seances/journee.js';
 import type { JourActif } from '../../../domaine/seances/portion.js';
 import { SECONDES_SUPPOSEES, secondesParElement } from '../../../domaine/seances/portion.js';
@@ -33,7 +34,7 @@ export function RythmeReglages({
   /** Ce qui reste à revoir aujourd'hui. */
   dues: number;
 }) {
-  const { t, preferences, changerPreferences, useEtatDOnglet } = useCours();
+  const { cours, t, preferences, changerPreferences, useEtatDOnglet } = useCours();
   // Ouvert, le panneau le reste quand un choix change l'écran qui le porte (U1-D4).
   const [ouvert, setOuvert] = useEtatDOnglet<boolean>('heute/rythme-ouvert', () => false);
   const lu = usePlanningLu();
@@ -75,7 +76,12 @@ export function RythmeReglages({
           </fieldset>
         )}
         <fieldset class="durees">
-          <legend>{t.rythme_temps}</legend>
+          {/* Dans un cours de langue, des étapes remplissent ce temps : il n'est plus un maximum (LG5). */}
+          <legend>
+            {lu !== undefined && lireLangueApprise(cours.cours.langueApprise) !== undefined
+              ? t.rythme_temps_a_remplir
+              : t.rythme_temps}
+          </legend>
           {[null, ...MINUTES_PAR_JOUR].map((n) => (
             <label key={n ?? 0} class="choix">
               <input

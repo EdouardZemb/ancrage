@@ -3,6 +3,7 @@
  * place de cartes neuves. Il en remplace autant qu'il demande de réponses, réparties sur les sept jours
  * qui commencent à sa lecture, et ne touche pas aux révisions. Le domaine ne lit ni l'horloge ni le hasard.
  */
+import { lireLangueApprise } from '../cartes/phrases.js';
 import { alternatives, canonique } from '../cartes/reponses.js';
 import type { TexteAnnote } from '../contenu/modele.js';
 import type { CoursPrepare } from '../cours/prepare.js';
@@ -25,6 +26,9 @@ export interface TexteALire {
   reponses: number;
 }
 
+const estDeLangue = (cours: CoursPrepare): boolean =>
+  lireLangueApprise(cours.cours.langueApprise) !== undefined;
+
 const reponsesDuTexte = (texte: TexteAnnote): number =>
   jetonsDuTexte(texte).length + texte.questions.length;
 
@@ -39,6 +43,7 @@ const partDuJour = (reponses: number, rang: number): number =>
 /**
  * Les places que les textes lus au `jour`, ou dans les six jours d'avant, y prennent aux cartes neuves
  * (M32-D1, M32-D6), par texte : à chaque lecture finie, la part de ce jour. Vide sans lecture.
+ * Vide aussi dans un cours de langue, où le dialogue a son étape et ne remplace aucune carte (LG5-D11).
  */
 export function placesDesTextesLus(
   cours: CoursPrepare,
@@ -46,6 +51,7 @@ export function placesDesTextesLus(
   jour: string,
 ): ReadonlyMap<string, number> {
   const places = new Map<string, number>();
+  if (estDeLangue(cours)) return places;
   const textes = new Map(textesAnnotes(cours).map(({ texte }) => [texte.id, texte]));
   for (const { unite, repondu_a } of evenements) {
     const texte = textes.get(unite);
@@ -93,6 +99,7 @@ function motsConnus(
  * suivent une lecture ou `refuse`, le jour du dernier « Pas maintenant » (M32-D3) ; rien non plus si la
  * journée, avec les cartes découvertes et les `neuves` qui restent, n'en a pas autant que la première
  * part de l'échange (M32-D2).
+ * Rien dans un cours de langue (LG5-D11).
  */
 export function texteALire(
   cours: CoursPrepare,
@@ -107,6 +114,7 @@ export function texteALire(
   },
   { refuse, neuves }: { refuse: string | null; neuves: number },
 ): TexteALire | undefined {
+  if (estDeLangue(cours)) return undefined;
   const textes = textesAnnotes(cours);
   // Des dates `AAAA-MM-JJ` se classent comme des chaînes.
   const recent = (jour: string): boolean => aujourdhui < ajouterJours(jour, JOURS_ENTRE_TEXTES);

@@ -271,6 +271,9 @@ export const CLE_EXAMEN = 'examen';
 /** La clé de mémoire du texte en cours (`Textes.tsx`), que la fin d'une série regarde (M32-D2). */
 export const CLE_TEXTES = 'textes';
 
+/** Le rang du texte ouvert depuis la journée (LG5-D6) : son bilan y ramène. */
+export const CLE_DIALOGUE_DU_JOUR = 'textes/du-jour';
+
 /**
  * La clé de la séance de cartes imposée par un examen (« Fehler als Karteikarten üben »). C'est une
  * sous-clé de `'cartes'` : oublier la série des cartes oublie aussi cette séance, si bien que

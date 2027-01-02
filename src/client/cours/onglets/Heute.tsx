@@ -195,11 +195,25 @@ import { QuestionDExercice, type ReponseDExercice } from '../questions/QuestionD
 import { QuestionDeSchema, type TacheDeSchema } from '../questions/QuestionDeSchema.js';
 import { QuestionHaute, uniteDeLaQuestion } from '../questions/QuestionHaute.js';
 import { QuestionMot, type TacheDeMot, tacheDeMot } from '../questions/QuestionMot.js';
-import { heuteEnCours, pointsMontres, pretestEnCours } from '../seances-en-cours.js';
+import {
+  etapeDuJourEnCours,
+  heuteEnCours,
+  pointsMontres,
+  pretestEnCours,
+} from '../seances-en-cours.js';
 import { formater, formatsDuCours } from '../textes-cours.js';
 import { AbsenceReglages } from './AbsenceReglages.js';
 import { CeQuiVient, EffortDuCours, useEtapeARattraper } from './CeQuiVient.js';
 import { ChapitreFini, chapitreSuivant } from './ChapitreSuivant.js';
+import {
+  AnnonceDesEtapes,
+  EtapeDeLaJournee,
+  EtapeProposee,
+  type EtatDeLEtape,
+  etapePerimee,
+  SemaineFinie,
+  useSuiteDuJour,
+} from './EtapesDuJour.js';
 import { ExamenDePalierDuJour } from './ExamenDePalier.js';
 import { CarteDeLHorizon, Horizon, type SuiviDeLHorizon } from './Horizon.js';
 import { JourneePleine } from './JourneePleine.js';
@@ -604,6 +618,12 @@ export function Heute() {
     () => null,
     pretestEnCours,
   );
+  // L'étape ouverte d'un cours de langue (LG5), une autre sous-clé de la séance.
+  const [etapeOuverte, setEtapeOuverte] = useEtatDOnglet<EtatDeLEtape | null>(
+    'heute/etape',
+    () => null,
+    etapeDuJourEnCours,
+  );
   // Les réponses du jour données avant cette séance, dans cet onglet ou ailleurs : le compte de la
   // ligne ne repart pas de zéro après un rechargement (U1, partie D). Il suit le journal tant que
   // la séance n'a jugé aucune réponse, puis c'est elle qui compte.
@@ -961,6 +981,20 @@ export function Heute() {
     };
   }, [candidates, quota, deLaSeance, arretee]);
 
+  // Les étapes de la journée (LG5-D9, LG5-D10) : sur un écran de fin sans carte à faire, hormis celles
+  // déjà répondues aujourd'hui, ou pour les annoncer avant la première réponse. Jamais pendant une série,
+  // un jour qui déborde, un jour libre ou une petite journée.
+  const finie = tete === undefined || question === null;
+  const aAnnoncer = !finie && avantLePremierGeste && duJourMeme.length === 0;
+  const resteDesCartes = () => {
+    if (deborde || jourLibre || courte || arretee) return undefined;
+    if (aAnnoncer) return dues.length + duJour.length;
+    if (!finie || neuvesRestantes > 0) return undefined;
+    const vues = new Set(duJourMeme.map(({ unite }) => unite));
+    return dues.some(({ id }) => !reussis.current.has(id) && !vues.has(id)) ? undefined : 0;
+  };
+  const suiteDuJour = useSuiteDuJour(resteDesCartes(), jours);
+
   // Les notions voisines ne se proposent que là où une carte neuve peut venir, et où aucun planning ne
   // règle l'ordre (N4-D4) ; une petite journée n'en propose pas. Le journal ne se relit pour elles que
   // sur un écran de fin, une fois par état, la carte de l'une d'elles comprise (N4-D5).
@@ -1014,6 +1048,10 @@ export function Heute() {
   }
   if (pretestCourant !== null) {
     return <PretestDeHeute etat={pretestCourant} changer={setPretest} />;
+  }
+
+  if (etapeOuverte !== null && !etapePerimee(etapeOuverte, aujourdhui)) {
+    return <EtapeDeLaJournee etat={etapeOuverte} changer={setEtapeOuverte} />;
   }
 
   // Les morceaux de la ligne du jour, après la progression : chacun est insécable. Après la
@@ -1142,6 +1180,34 @@ export function Heute() {
     );
     // Un texte à lire peut remplacer des cartes neuves, sauf un jour libre et une petite journée (M32-D2).
     const enEchange = jourLibre || courte ? undefined : { neuves: neuvesRestantes, jours };
+    // L'étape suivante d'un cours de langue prend la place de la suite, et son bouton plein.
+    const etapeSuivante = suiteDuJour?.etapes[0];
+    const proposee = etapeSuivante !== undefined && (
+      <EtapeProposee
+        etape={etapeSuivante}
+        plein={suitePleine}
+        commencer={(suivant) => {
+          setCourante(sansOffre(etat));
+          setEtapeOuverte(suivant);
+        }}
+      />
+    );
+    // Après une règle ou un dialogue, l'écran vide est une fin de journée : la fiche y a son tour (LG5-D10).
+    const etapesFaites = suiteDuJour !== undefined && duJourMeme.length > 0;
+    const versLApercu = (
+      <>
+        {chapitreFini || <p class="muted">{t.heute_rien_suite}</p>}
+        <div class="controls">
+          <button
+            type="button"
+            class={chapitreFini ? 'ghost' : 'primary'}
+            onClick={() => aller('apercu')}
+          >
+            {t.heute_vers_apercu}
+          </button>
+        </div>
+      </>
+    );
     const titre = { tabIndex: -1, ref: accueillir };
     // Une suite possible parmi les autres, dans la carte de fin et après son bouton plein.
     const versLEcouteEnFin = versLEcoute && <div class="controls">{versLEcoute}</div>;
@@ -1194,29 +1260,31 @@ export function Heute() {
             {niveauxMontes}
             <BilanDeDescente revues={descente.revues} />
             {annuler}
-            {restantes + neuvesRestantes > 0 ? (
-              <>
-                <div class="controls">
-                  <button type="button" class="primary" onClick={encore}>
-                    {t.heute_encore}
-                  </button>
-                </div>
-                {voisines}
-                <SuiteDeSeance plein={false} enEchange={enEchange} />
-              </>
-            ) : (
-              finDePortion || (
+            {proposee ||
+              (restantes + neuvesRestantes > 0 ? (
                 <>
-                  {chapitreFini || <p class="muted">{t.heute_fertig}</p>}
+                  <div class="controls">
+                    <button type="button" class="primary" onClick={encore}>
+                      {t.heute_encore}
+                    </button>
+                  </div>
                   {voisines}
-                  <SuiteDeSeance
-                    plein={suitePleine && !chapitreFini}
-                    sinon={<p class="muted">{t.heute_rien_suite}</p>}
-                    enEchange={enEchange}
-                  />
+                  <SuiteDeSeance plein={false} enEchange={enEchange} />
                 </>
-              )
-            )}
+              ) : (
+                finDePortion || (
+                  <>
+                    {chapitreFini || <p class="muted">{t.heute_fertig}</p>}
+                    <SemaineFinie suite={suiteDuJour} />
+                    {voisines}
+                    <SuiteDeSeance
+                      plein={suitePleine && !chapitreFini}
+                      sinon={<p class="muted">{t.heute_rien_suite}</p>}
+                      enEchange={enEchange}
+                    />
+                  </>
+                )
+              ))}
             {versLEcouteEnFin}
             {lienDesRebelles}
           </div>
@@ -1241,16 +1309,19 @@ export function Heute() {
                 })}
               </p>
             )}
-            {chapitreFini || <p class="muted">{t.heute_rien_suite}</p>}
-            <div class="controls">
-              <button
-                type="button"
-                class={chapitreFini ? 'ghost' : 'primary'}
-                onClick={() => aller('apercu')}
-              >
-                {t.heute_vers_apercu}
-              </button>
-            </div>
+            {proposee || (
+              <>
+                <SemaineFinie suite={suiteDuJour} />
+                {etapesFaites ? (
+                  <>
+                    <p class="muted">{t.heute_fertig}</p>
+                    <SuiteDeSeance plein={suitePleine} sinon={versLApercu} enEchange={enEchange} />
+                  </>
+                ) : (
+                  versLApercu
+                )}
+              </>
+            )}
             {versLEcouteEnFin}
             {lienDesRebelles}
           </div>
@@ -1349,6 +1420,7 @@ export function Heute() {
           gardees={gardees}
         />
       )}
+      {suiteDuJour !== undefined && <AnnonceDesEtapes suite={suiteDuJour} />}
       {rattrapageEnTete && <EffortDuCours jours={jours} reste={reste} prevues={duJour} />}
       <div class="controls">
         <LigneDesCompteurs bouton={!lit && annuler}>{ligneDuJour}</LigneDesCompteurs>

@@ -139,6 +139,9 @@ parties:
       - id: "xa4mj9vt"
         genre: "ouverte"
         consigne: "Antworte in einem ganzen Satz."
+        lien:
+          texte: "Anleitung zum Rüsten ansehen"
+          adresse: "https://example.org/gemuese-ruesten"
         questions:
           - id: "18r2txwr"
             question: "Warum wäschst du das Gemüse vor dem Rüsten?"

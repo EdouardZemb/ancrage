@@ -179,11 +179,16 @@ function champsDeLExplication(
 }
 
 function elementsDeFeuille(tache: Tache): ElementAVerifier[] {
-  const consigne = champ('Aufgabe', tache.consigne);
+  const entete = [
+    champ('Aufgabe', tache.consigne),
+    ...(tache.lien === undefined
+      ? []
+      : [champ('Link', `${tache.lien.texte} (${tache.lien.adresse})`)]),
+  ];
   const faire = (id: string, nature: string, champs: ChampAVerifier[]): ElementAVerifier => ({
     id,
     nature,
-    champs: [consigne, ...champs],
+    champs: [...entete, ...champs],
   });
   switch (tache.genre) {
     case 'appariement':

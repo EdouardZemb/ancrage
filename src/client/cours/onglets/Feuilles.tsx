@@ -73,6 +73,7 @@ import {
   useConsigneALire,
 } from '../feuilles/Etapes.js';
 import { ficheDeLaSuite, useFichesDuCours } from '../feuilles/fiche-suivante.js';
+import { LienDeTache } from '../feuilles/LienDeTache.js';
 import { RemplirFiche, rangDeReprise } from '../feuilles/RemplirFiche.js';
 import { TacheAChoix, TacheVraiFaux } from '../feuilles/TacheAChoix.js';
 import { TacheAGlisser } from '../feuilles/TacheAGlisser.js';
@@ -641,6 +642,7 @@ function DerouleDeFeuille(props: {
         <p class="consigne" ref={consigne} tabIndex={-1}>
           {tache.consigne}
         </p>
+        <LienDeTache lien={tache.lien} />
         <TacheFaite.Provider value={faite}>{vueDeTache(tache)?.(repondu)}</TacheFaite.Provider>
       </div>
       {faite && (

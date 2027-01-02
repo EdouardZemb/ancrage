@@ -1539,6 +1539,23 @@ Règles des feuilles :
   version qui suit la première étiquette posée après le lot V2** : l'image précédente les refuserait
   (invariant 8). Le cours d'exemple, qui est dans l'image, les écrit.
 - **Orthographe** : `fautif` diffère de `reponse`.
+- **Lien** (ancrage#495) : `lien`, sur une tâche de n'importe quel genre, ouvre une page extérieure, hors de
+  l'application : une vidéo, une émission, un article. Il s'affiche sous la consigne, avec le nom de son site.
+
+  ```yaml
+  consigne: "Antworte in einem ganzen Satz."
+  lien:
+    texte: "Anleitung zum Rüsten ansehen"
+    adresse: "https://example.org/gemuese-ruesten"
+  ```
+
+  `texte` suit la règle d'un texte de carte : non vide, d'une ligne, sans espace de bord. `adresse` est une
+  adresse complète en `https://`, sans espace ni identifiant de connexion ; toute autre est refusée. Rien ne
+  vérifie que la page existe. Ce sont des textes du cours : la liste à relire et l'instantané de référence les
+  portent, et `contenus:client` les cherche. Le client n'affiche pas un lien mal formé. Une fiche à venir
+  n'admet pas la clé. **Un cours monté ne la reçoit qu'à partir de la version qui suit la première étiquette
+  posée après la `v0.40.0`** : l'image précédente la refuserait (invariant 8). Le cours d'exemple, qui est dans
+  l'image, l'écrit.
 - **Explications** (M10) : `explication` d'une paire d'appariement, d'une question `qcm` ou d'une
   phrase à trous dit pourquoi la bonne réponse est la bonne. Elle suit la règle de l'`aide` d'une
   carte : un texte non vide, d'une ligne, sans espace de bord, de 300 caractères au plus.

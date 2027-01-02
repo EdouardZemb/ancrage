@@ -132,6 +132,10 @@ export function textesDuCours(cours: Cours): string[] {
           ajouter(partie.titre);
           for (const tache of partie.taches) {
             ajouter(tache.consigne);
+            if (tache.lien !== undefined) {
+              ajouter(tache.lien.texte);
+              ajouter(tache.lien.adresse);
+            }
             textesDeTache(tache).forEach(ajouter);
           }
         }

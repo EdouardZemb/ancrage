@@ -48,6 +48,16 @@ it('la_fiche_a_remplir_garde_ses_titres_ses_consignes_et_ses_identifiants', () =
   expect(aRemplir().map(idsDeTacheAVenir)).toEqual(taches().map(idsDeTache));
 });
 
+it('la_fiche_a_remplir_garde_le_lien_d_une_tache_et_n_en_ajoute_pas', () => {
+  const lien = { texte: 'Rezept ansehen', adresse: 'https://example.org/rezept' };
+  const corrigee = fiche();
+  const [partie] = corrigee.parties;
+  partie.taches = partie.taches.map((tache, rang) => (rang === 0 ? { ...tache, lien } : tache));
+  const [avec, sans] = ficheARemplir(corrigee).parties[0].taches;
+  expect(avec.lien).toEqual(lien);
+  expect(Object.hasOwn(sans, 'lien')).toBe(false);
+});
+
 it('la_fiche_a_remplir_ne_porte_aucune_cle_de_reponse', () => {
   const cles = new Set<string>();
   JSON.stringify(ficheARemplir(fiche()), (cle, valeur) => {

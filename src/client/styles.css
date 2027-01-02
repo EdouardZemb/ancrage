@@ -3417,6 +3417,21 @@ details.rythme > label {
   font-weight: 700;
 }
 
+/* Le lien d'une tâche, assez haut pour le pouce ; le site où il mène, à côté de son texte. */
+.lien-de-tache a {
+  display: inline-block;
+  padding: 11px 0;
+  min-height: 44px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.lien-de-tache .site {
+  display: inline-block;
+  color: var(--muted);
+  font-weight: 400;
+}
+
 /* Un élément de la tâche (une question…) : un `fieldset`, que sa `legend` nomme. */
 .element {
   margin: 0;

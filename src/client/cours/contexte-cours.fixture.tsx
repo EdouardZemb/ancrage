@@ -62,6 +62,8 @@ export function contexteDeTest(
     saisiesLues?: boolean;
     /** Les éléments déjà signalés. */
     signales?: readonly string[];
+    /** Les notes manquées que l'appareil garde, pour toute carte tirée (MU2-D4). */
+    notesManquees?: readonly string[];
   } = {},
 ): ContexteCours {
   const cours = preparerCours(options.cours ?? coursServiDeTest());
@@ -110,6 +112,10 @@ export function contexteDeTest(
     signalements: {
       faits: new Set(options.signales),
       signaler: vi.fn(async () => true),
+    },
+    notesManquees: {
+      lire: vi.fn(async () => options.notesManquees ?? []),
+      garder: vi.fn(async () => {}),
     },
     lireSon: vi.fn(async () => undefined),
     useEtatDOnglet: etatDOngletSur(memoire, predicats),
@@ -173,7 +179,7 @@ export function rendreDansUnCoursVivant(onglet: ComponentChild, contexte: Contex
           contexte.aujourdhui,
         ),
         preferences,
-        enregistrer: (unite, juste, mode, niveau) => {
+        enregistrer: (unite, juste, mode, niveau, vitesse) => {
           rang.current += 1;
           const donnee = reponseDeTest(
             1000 + rang.current,
@@ -183,15 +189,26 @@ export function rendreDansUnCoursVivant(onglet: ComponentChild, contexte: Contex
             mode,
           );
           const reponse: Evenement =
-            niveau === undefined
+            niveau === undefined && vitesse === undefined
               ? donnee
-              : { ...donnee, type: 'reponse', resultat: { juste, mode, niveau } };
+              : {
+                  ...donnee,
+                  type: 'reponse',
+                  resultat: {
+                    juste,
+                    mode,
+                    ...(niveau === undefined ? {} : { niveau }),
+                    ...(vitesse === undefined ? {} : { vitesse }),
+                  },
+                };
           setEvenements((courants) => [...courants, reponse]);
           setTenu((avant) => apresNouveaux(avant, [reponse]).tenu);
           const rangee =
-            niveau === undefined
-              ? contexte.enregistrer(unite, juste, mode)
-              : contexte.enregistrer(unite, juste, mode, niveau);
+            vitesse !== undefined
+              ? contexte.enregistrer(unite, juste, mode, niveau, vitesse)
+              : niveau === undefined
+                ? contexte.enregistrer(unite, juste, mode)
+                : contexte.enregistrer(unite, juste, mode, niveau);
           donnees.current.set(rangee, reponse);
           return rangee;
         },

@@ -32,7 +32,6 @@ import {
   sansLUnite,
   seanceDeNouvelles,
   unitesAFeuilleter,
-  unitesDuChoix,
 } from '../../../domaine/seances/cartes.js';
 import { LigneDesCompteurs, type OffreDAnnuler, sansOffre, useAnnulation } from '../annulation.js';
 import { assourdirLeCours, ChoixDeCartes } from '../composants-cours.js';

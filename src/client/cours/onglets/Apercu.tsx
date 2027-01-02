@@ -45,6 +45,7 @@ import {
   ecartesDuMoment,
   type RebellesRepondus,
 } from '../ecartes-du-jour.js';
+import { VitessesDesSeries } from '../musique/VitessesDesSeries.js';
 import { useOuvrirLesCartes } from '../ouvrir-les-cartes.js';
 import { usePlanningDuCours } from '../planning-du-cours.js';
 import { formater, formatsDuCours } from '../textes-cours.js';
@@ -514,6 +515,8 @@ export function Apercu() {
           />
         )}
       </div>
+
+      <VitessesDesSeries />
 
       <p class="muted">
         {cours.chapitres.length > 0 && (

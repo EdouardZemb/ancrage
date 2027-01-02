@@ -12,7 +12,16 @@ import { fichierDuSon, jouer, taire } from './son.js';
 
 type Etat = 'attente' | 'dessinee' | 'echec';
 
-export function Portee({ extrait }: { extrait: Extrait }) {
+export function Portee({
+  extrait,
+  nom,
+  onEtat,
+}: {
+  extrait: Extrait;
+  nom?: string;
+  /** Prévenu quand la portée est dessinée, ou ne peut pas l'être (MU2 : la série attend sa note). */
+  onEtat?: (etat: 'dessinee' | 'echec') => void;
+}) {
   const { t } = useCours();
   const dessin = useRef<HTMLDivElement>(null);
   const [etat, setEtat] = useState<Etat>('attente');
@@ -24,6 +33,7 @@ export function Portee({ extrait }: { extrait: Extrait }) {
     if (!lu.ok) {
       dessin.current?.replaceChildren();
       setEtat('echec');
+      onEtat?.('echec');
       return;
     }
     setEtat('attente');
@@ -32,18 +42,20 @@ export function Portee({ extrait }: { extrait: Extrait }) {
         if (parti || dessin.current === null) return;
         graver(dessin.current, lu.extrait);
         setEtat('dessinee');
+        onEtat?.('dessinee');
       })
       .catch(() => {
         if (parti) return;
         dessin.current?.replaceChildren();
         setEtat('echec');
+        onEtat?.('echec');
       });
     return () => {
       parti = true;
     };
   }, [cle]);
   return (
-    <span class="portee" role="img" aria-label={t.musique_portee} data-etat={etat}>
+    <span class="portee" role="img" aria-label={nom ?? t.musique_portee} data-etat={etat}>
       <span class="portee-dessin" ref={dessin} />
       {etat === 'echec' && <span class="muted">{t.musique_echec}</span>}
     </span>

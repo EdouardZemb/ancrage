@@ -321,6 +321,26 @@ describe('useProgression', () => {
     expect(synchroniserCours).toHaveBeenCalledTimes(1);
   });
 
+  it('enregistrer_borne_la_vitesse_d_une_serie_avant_de_l_ecrire', async () => {
+    const base = await afficher();
+
+    await act(async () => {
+      await progression().enregistrer('c1000001', true, 'choix', undefined, 999.4);
+      await progression().enregistrer('c2000001', false, 'choix', undefined, 23.6);
+    });
+
+    const evenements = await evenementsDuCours(base, ALICE, ID);
+    expect(evenements.every((e) => schemaEvenement.safeParse(e).success)).toBe(true);
+    expect(
+      evenements
+        .map(({ unite, resultat }) => [unite, resultat])
+        .sort(([a], [b]) => String(a).localeCompare(String(b))),
+    ).toEqual([
+      ['c1000001', { juste: true, mode: 'choix', vitesse: 240 }],
+      ['c2000001', { juste: false, mode: 'choix', vitesse: 24 }],
+    ]);
+  });
+
   it('enregistrer_range_le_mode_dans_le_resultat_et_l_examen_celui_de_chaque_reponse', async () => {
     const base = await afficher();
 

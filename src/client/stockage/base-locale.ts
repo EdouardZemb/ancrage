@@ -89,7 +89,8 @@ export interface SchemaBaseLocale extends DBSchema {
       | { cle: 'notice'; valeur: ValeursDeNotice }
       | { cle: CleDesSaisies; valeur: unknown }
       | { cle: CleDesSignalements; valeur: unknown }
-      | { cle: CleDeLaCopie; valeur: CopieRangee };
+      | { cle: CleDeLaCopie; valeur: CopieRangee }
+      | { cle: CleDesNotesManquees; valeur: unknown };
   };
 }
 
@@ -111,6 +112,19 @@ type CleDeLaCopie = `${typeof PREFIXE_DES_COPIES}${string}`;
  * La clé, dans `etat`, des saisies de `personne` sur la fiche à venir `feuille` du cours `cours`
  * (ADR-0015, F4-S5). La personne vient d'abord : `reserverA` efface celles d'une autre.
  */
+/** Les notes manquées à la dernière série d'une carte tirée (MU2-D4, `notes-manquees-locales.ts`). */
+const PREFIXE_DES_NOTES = 'notes/';
+
+type CleDesNotesManquees = `${typeof PREFIXE_DES_NOTES}${string}`;
+
+export function cleDesNotesManquees(
+  personne: string,
+  cours: string,
+  carte: string,
+): CleDesNotesManquees {
+  return `${PREFIXE_DES_NOTES}${personne}/${cours}/${carte}`;
+}
+
 export function cleDesSaisies(personne: string, cours: string, feuille: string): CleDesSaisies {
   return `${PREFIXE_DES_SAISIES}${personne}/${cours}/${feuille}`;
 }
@@ -208,16 +222,19 @@ export async function reserverA(base: BaseLocale, personne: string): Promise<voi
     if (moi?.cle === 'moi' && moi.valeur.id !== personne) await magasin.delete('moi');
   };
   // Les saisies d'une fiche à venir (ADR-0015), les signalements (ADR-0016) et les copies du journal
-  // (H2-D4) : ceux d'une autre personne s'effacent.
+  // (H2-D4) et les notes manquées d'une carte tirée (MU2-D4) : ceux d'une autre personne s'effacent.
   const effacerLesSaisiesDesAutres = async () => {
     const magasin = tx.objectStore('etat');
     const cles = await magasin.getAllKeys();
     await Promise.all(
       cles
         .filter((cle) =>
-          [PREFIXE_DES_SAISIES, PREFIXE_DES_SIGNALEMENTS, PREFIXE_DES_COPIES].some(
-            (prefixe) => cle.startsWith(prefixe) && !cle.startsWith(`${prefixe}${personne}/`),
-          ),
+          [
+            PREFIXE_DES_SAISIES,
+            PREFIXE_DES_SIGNALEMENTS,
+            PREFIXE_DES_COPIES,
+            PREFIXE_DES_NOTES,
+          ].some((prefixe) => cle.startsWith(prefixe) && !cle.startsWith(`${prefixe}${personne}/`)),
         )
         .map((cle) => magasin.delete(cle)),
     );

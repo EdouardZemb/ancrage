@@ -104,12 +104,12 @@
 
 import { Fragment } from 'preact';
 import { useCallback, useMemo, useRef, useState } from 'preact/hooks';
-import type { UniteDeCarte } from '../../../domaine/cartes/unites.js';
+import { estTiree, type UniteDeCarte } from '../../../domaine/cartes/unites.js';
 import type { QuestionDeCarte } from '../../../domaine/contenu/modele.js';
 import type { CoursPrepare } from '../../../domaine/cours/prepare.js';
 import { estAEcouter } from '../../../domaine/ecoute/seance.js';
 import { type Hasard, uniquesPar } from '../../../domaine/hasard.js';
-import type { ModeDeReponse } from '../../../domaine/journal/evenement.js';
+import { MODE_DE_SERIE, type ModeDeReponse } from '../../../domaine/journal/evenement.js';
 import type { NiveauHaut } from '../../../domaine/niveaux.js';
 import {
   type EtatUnite,
@@ -176,6 +176,8 @@ import {
   type RebellesRepondus,
 } from '../ecartes-du-jour.js';
 import { EcouteDeHeute } from '../ecoute/EcouteDeHeute.js';
+import type { BilanGarde } from '../musique/SerieDeNotes.js';
+import { SerieDifferee } from '../musique/SerieDifferee.js';
 import { debutAVenir, useLeRestePeutAttendre, usePlanningDuCours } from '../planning-du-cours.js';
 import { useNeuvesDuCours, usePortionDuCours } from '../portion-du-cours.js';
 import { BilanDeDescente, EcranDeDescente } from '../questions/EcranDeDescente.js';
@@ -218,6 +220,8 @@ export type QuestionDeTete =
       haute?: QuestionDeCarte;
       /** Une inverse à portées se pose par choix, ses options tirées une fois (MU1-D15). */
       choix?: QuestionDeChoix;
+      /** Le bilan d'une série de notes finie et rangée ; la série en cours n'est pas ici (MU2-D10). */
+      serie?: BilanGarde;
     }
   | { genre: 'mot'; tache: TacheDeMot }
   | { genre: 'point'; tache: TacheDeSchema }
@@ -696,6 +700,8 @@ export function Heute() {
   const tete = seance.file[0];
   /** La question d'un niveau haut que pose la tête ; absente pour une définition. */
   const haute = question?.genre === 'carte' ? question.haute : undefined;
+  /** La tête est une carte tirée : elle se pose en série de notes (lot MU2). */
+  const tiree = tete?.genre === 'carte' && estTiree(tete.unite);
 
   const versLEcoute = cours.cours.sons === true && posables.some((p) => estAEcouter(p, etats)) && (
     <button
@@ -718,15 +724,20 @@ export function Heute() {
     juste: boolean,
     mode: ModeDeReponse,
     niveau?: NiveauHaut,
+    vitesse?: number,
   ): OffreDeHeute => {
     const rangee =
-      niveau === undefined ? enregistrer(id, juste, mode) : enregistrer(id, juste, mode, niveau);
+      vitesse !== undefined
+        ? enregistrer(id, juste, mode, undefined, vitesse)
+        : niveau === undefined
+          ? enregistrer(id, juste, mode)
+          : enregistrer(id, juste, mode, niveau);
     rangement.current = rangee;
     const reussi = reussis.current.has(id);
     // Le journal ne la montre qu'une fois rangée : l'écran de fin ne compte plus cet élément dû.
     // Réussi dans la file, il peut être manqué ensuite en descendant : il est dû de nouveau (N2-D7).
-    // Manqué à un niveau haut, il attend demain (N3-D6).
-    if (juste || niveau !== undefined) reussis.current.add(id);
+    // Manqué à un niveau haut, il attend demain (N3-D6) ; une série manquée aussi (MU2-D7).
+    if (juste || niveau !== undefined || vitesse !== undefined) reussis.current.add(id);
     else reussis.current.delete(id);
     return { rangee, avant: sansOffre(etat), id, reussi, repondus, retournees };
   };
@@ -851,7 +862,8 @@ export function Heute() {
   const arreter = () => {
     if (tete === undefined) return;
     // Le verdict « rebelle » de la tête, lu comme au geste qui juge (T2-D3).
-    const rebelle = repondue === null ? rebelles.has(tete.id) : etat.rebelle === true;
+    // Une série rangée ne revient pas le jour même (MU2-D7) : elle sort de la file comme à « Weiter ».
+    const rebelle = tiree || (repondue === null ? rebelles.has(tete.id) : etat.rebelle === true);
     let juste = repondue;
     if (juste === null && question?.genre === 'carte' && question.etat.verdict !== null) {
       juste = question.etat.verdict.juste;
@@ -1283,6 +1295,7 @@ export function Heute() {
     tete.genre === 'carte' &&
     question.genre === 'carte' &&
     question.choix === undefined &&
+    !tiree &&
     (tete.unite.sens === 'inverse' || tete.unite.musique !== undefined) &&
     preferences.cartes.saisie ? (
       !retournees && question.etat.verdict === null ? (
@@ -1341,7 +1354,29 @@ export function Heute() {
       {!lit && aRafraichir > 0 && etapeDeRevision !== undefined && (
         <p class="muted">{formater(t.heute_revision, { etape: etapeDeRevision })}</p>
       )}
-      {tete.genre === 'carte' && question.genre === 'carte' && haute !== undefined && (
+      {tete.genre === 'carte' && question.genre === 'carte' && tiree && (
+        <SerieDifferee
+          key={tete.id}
+          unite={tete.unite}
+          bilan={question.serie ?? null}
+          onFinie={(bilan) => {
+            if (repondue !== null) return;
+            // La série finie est rangée aussitôt : quitter l'écran du bilan ne la perd pas.
+            const annulable = ranger(tete.id, bilan.juste, MODE_DE_SERIE, undefined, bilan.vitesse);
+            setCourante({
+              ...apresLaReponse(etat),
+              question: { ...question, serie: bilan },
+              repondue: bilan.juste,
+              annulable,
+            });
+          }}
+          // Manquée, elle ne revient pas le jour même (MU2-D7).
+          onSuivante={() => {
+            if (repondue !== null) setCourante(avancer(repondue, true));
+          }}
+        />
+      )}
+      {tete.genre === 'carte' && question.genre === 'carte' && !tiree && haute !== undefined && (
         <QuestionHaute
           key={haute.id}
           unite={tete.unite}
@@ -1357,25 +1392,29 @@ export function Heute() {
           }}
         />
       )}
-      {tete.genre === 'carte' && question.genre === 'carte' && question.choix !== undefined && (
-        <QuestionAChoix
-          question={question.choix}
-          libelleSuivante={t.suivante}
-          onChoix={(i, juste, mode) =>
-            juger(
-              { ...question, choix: { ...(question.choix as QuestionDeChoix), choisie: i } },
-              juste,
-              mode,
-            )
-          }
-          onSuivante={suivante}
-          rebelle={rebelleDeTete}
-          aide={tete.unite.aide}
-        />
-      )}
+      {tete.genre === 'carte' &&
+        question.genre === 'carte' &&
+        !tiree &&
+        question.choix !== undefined && (
+          <QuestionAChoix
+            question={question.choix}
+            libelleSuivante={t.suivante}
+            onChoix={(i, juste, mode) =>
+              juger(
+                { ...question, choix: { ...(question.choix as QuestionDeChoix), choisie: i } },
+                juste,
+                mode,
+              )
+            }
+            onSuivante={suivante}
+            rebelle={rebelleDeTete}
+            aide={tete.unite.aide}
+          />
+        )}
       {tete.genre === 'carte' &&
         question.genre === 'carte' &&
         question.choix === undefined &&
+        !tiree &&
         haute === undefined && (
           <QuestionCarte
             unite={tete.unite}

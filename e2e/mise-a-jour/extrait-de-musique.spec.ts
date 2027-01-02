@@ -163,7 +163,9 @@ test('au_quiz_la_portee_accompagne_la_question', async ({ page }) => {
 
   const reponses = [...Object.keys(SIGNAUX), 'ein kurzer, festlicher Akkord der ganzen Küche'];
   let avecPortee = 0;
-  for (let rang = 0; rang < 5; rang++) {
+  // Le quiz tire au hasard, avec remise : trois cartes sur cinq montrent leur portée. Cinq questions
+  // n'en montraient aucune une fois sur cent ; on en pose jusqu'à quinze, le temps d'en voir une.
+  for (let rang = 0; rang < 15 && (rang < 5 || avecPortee === 0); rang++) {
     const choix = cours.locator('.options button');
     await expect(choix.first()).toBeVisible();
     for (const texte of await choix.allTextContents()) {

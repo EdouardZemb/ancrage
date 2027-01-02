@@ -12,7 +12,7 @@ import {
 } from '../../../domaine/seances/portion.js';
 import { texteALire } from '../../../domaine/seances/textes-a-lire.js';
 import { CLE_EXAMEN, CLE_TEXTES, useCours } from '../contexte-cours.js';
-import { ficheDeLaSuite, fichesRangees } from '../feuilles/fiche-suivante.js';
+import { ficheDeLaSuite, useFichesDuCours } from '../feuilles/fiche-suivante.js';
 import { usePhraseDuReste, usePlanningLu } from '../planning-du-cours.js';
 import { examenEnCours } from '../seances-en-cours.js';
 import { formater } from '../textes-cours.js';
@@ -113,7 +113,8 @@ function useTexteALire(enEchange: EnEchange | undefined): Suite | undefined {
 /**
  * La suite que propose la fin d'une séance (U2-D31) : de temps en temps, un examen blanc (M27-D9) ;
  * sinon, une fois par semaine au plus, un texte à lire (M32-D5) ;
- * sinon la fiche de la semaine, la plus récente du cours, si elle est à remplir ; sinon le plan. Une fiche plus ancienne restée à remplir
+ * sinon la fiche de la semaine, la plus récente des étapes ouvertes (ancrage#484), si elle est à
+ * remplir ; sinon le plan. Une fiche plus ancienne restée à remplir
  * garde le bouton plein de la liste des fiches (U2-D5), mais la fin d'une séance ne la propose pas.
  * Aucune suite sans fiche de la semaine à remplir ni plan, ni tant que les saisies ne sont pas
  * lues : la lecture peut dire la fiche rendue. Seuls les écrans de fin l'appellent : le journal ne
@@ -123,11 +124,12 @@ function useSuiteDeSeance(enEchange?: EnEchange): Suite | undefined {
   const { cours, evenements, saisies, t } = useCours();
   const invitation = useInvitationAExamen();
   const texte = useTexteALire(enEchange);
+  const { ouvertes } = useFichesDuCours();
   const dernieres = useMemo(() => dernieresReponses(evenements), [evenements]);
   if (invitation !== undefined) return invitation;
   if (texte !== undefined) return texte;
   if (!saisies.lues) return undefined;
-  const fiche = ficheDeLaSuite(fichesRangees(cours).slice(0, 1), dernieres, saisies);
+  const fiche = ficheDeLaSuite(ouvertes.slice(0, 1), dernieres, saisies);
   if (fiche !== undefined) {
     return {
       phrase: formater(t.heute_suite_fiche, { titre: fiche.titre }),

@@ -2270,6 +2270,117 @@ p.muted > .linkbtn,
   overflow-wrap: anywhere;
 }
 
+/* Entendre un mot, une option, une carte d'un cours de langue, et la redire (LG3). */
+::highlight(mot-dit) {
+  background: var(--accent);
+  color: var(--surface);
+}
+
+.ecouter-les-mots {
+  margin: 8px 0 0;
+}
+
+.ecouter-les-mots > .linkbtn {
+  min-height: 2.75rem;
+}
+
+.option-dite {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.option-dite > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+.options .option-dite > .haut-parleur {
+  flex: none;
+  padding: 0;
+  width: 44px;
+  text-align: center;
+}
+
+.haut-parleur > svg {
+  vertical-align: middle;
+}
+
+.entendre {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-top: 8px;
+}
+
+.entendre:empty,
+.etat-de-dire:empty {
+  display: none;
+}
+
+.entendre .parle {
+  background: var(--accent);
+  color: var(--surface);
+  border-color: var(--accent);
+}
+
+html:has(dialog.mots[open]) {
+  overflow: hidden;
+}
+
+dialog.mots {
+  width: min(34rem, calc(100% - 24px));
+  max-height: 80%;
+  padding: 0 16px 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--ink);
+  overscroll-behavior: contain;
+}
+
+.mots > header {
+  position: sticky;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  background: var(--bg);
+}
+
+.mots h2 {
+  margin: 0;
+}
+
+.mots > header > button {
+  flex: none;
+}
+
+.mots-a-dire {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.mots-a-dire button {
+  min-height: 44px;
+  padding: 8px 14px;
+  font: 400 1rem / 1.3 var(--f-body);
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.mots-a-dire button.dit {
+  background: var(--accent);
+  color: var(--surface);
+}
+
 /* Les vitesses des séries, dans la vue d'ensemble (MU2-D9). */
 .vitesses h3 {
   margin: 0 0 0.3rem;
@@ -3415,6 +3526,21 @@ details.rythme > label {
 
 .tache .consigne {
   font-weight: 700;
+}
+
+/* Le lien d'une tâche, assez haut pour le pouce ; le site où il mène, à côté de son texte. */
+.lien-de-tache a {
+  display: inline-block;
+  padding: 11px 0;
+  min-height: 44px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.lien-de-tache .site {
+  display: inline-block;
+  color: var(--muted);
+  font-weight: 400;
 }
 
 /* Un élément de la tâche (une question…) : un `fieldset`, que sa `legend` nomme. */

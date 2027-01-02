@@ -20,14 +20,19 @@
  * Un son du cours (ADR-0017) est du contenu : il ne sort que par `GET /api/cours/:id/sons/:unite/:cote`,
  * après les mêmes contrôles. Il se demande par sa carte, et non par sa clé : les règles du texte dit
  * restent au serveur. Un son que le cours n'a pas répond comme un cours inexistant.
+ *
+ * Les mots d'un cours de langue (LG3) ont leur table, `GET /api/cours/:id/mots`, et leurs sons par paquets,
+ * bout à bout : la table dit la taille de chacun. Un paquet ne se nomme que par ce qu'il contient.
  */
 import { createHash } from 'node:crypto';
+import { statSync } from 'node:fs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { FastifyPluginAsync } from 'fastify';
 import type { Cours } from '../domaine/contenu/modele.js';
 import { versCoursServi } from '../domaine/cours/servi.js';
 import { COTE_D_UN_TEXTE, COTES, type Cote } from '../domaine/ecoute/cotes.js';
+import { paquetsDuCours } from '../domaine/ecoute/paquets.js';
 import { sonDuTexte } from '../domaine/ecoute/repliques.js';
 import { cheminDuSon, sonsParTexte, sonsParUnite } from '../domaine/ecoute/sons.js';
 import {
@@ -66,6 +71,13 @@ function servir(cours: Cours): Servi {
   return { corps, empreinte: createHash('sha256').update(corps).digest('base64url') };
 }
 
+/** Ce que la table des mots dit d'un paquet : son nom, et ses mots dans l'ordre de leurs sons. */
+interface PaquetServi {
+  nom: string;
+  /** La forme, la taille de son son, et vrai s'il s'écrit pareil dans l'autre langue. */
+  mots: [forme: string, octets: number, ambigu: boolean][];
+}
+
 export interface OptionsDesCours {
   dossierContenu: string;
 }
@@ -99,6 +111,31 @@ export const routesCours: FastifyPluginAsync<OptionsDesCours> = async (
     return cle !== undefined && cours.sons.has(cle) ? cle : undefined;
   };
 
+  const paquetsGardes = new WeakMap<Cours, ReturnType<typeof paquetsDuCours>>();
+  const paquetsDe = (cours: Cours) => {
+    const paquets = paquetsGardes.get(cours) ?? paquetsDuCours(cours);
+    paquetsGardes.set(cours, paquets);
+    return paquets;
+  };
+  const fichierDe = (cours: Cours, cle: string) =>
+    path.join(dossierContenu, cheminDuSon(cours.dossier, cle));
+
+  const tables = new WeakMap<Cours, PaquetServi[]>();
+  const tableDe = (cours: Cours): PaquetServi[] => {
+    const table =
+      tables.get(cours) ??
+      [...paquetsDe(cours)].map(([nom, mots]) => ({
+        nom,
+        mots: mots.map(({ forme, cle, ambigu }): PaquetServi['mots'][0] => [
+          forme,
+          statSync(fichierDe(cours, cle)).size,
+          ambigu,
+        ]),
+      }));
+    tables.set(cours, table);
+    return table;
+  };
+
   routes.get('/api/cours', { config: { acces: 'connecte' } }, async (requete, reponse) => {
     reponse.header('cache-control', SANS_CACHE);
     if (autrePersonneNommee(requete)) return reponse.code(409).send(AUTRE_PERSONNE);
@@ -127,8 +164,7 @@ export const routesCours: FastifyPluginAsync<OptionsDesCours> = async (
       if (autrePersonneNommee(requete)) return reponse.code(409).send(AUTRE_PERSONNE);
       const { unite, cote } = requete.params as { unite: string; cote: string };
       // Le chemin d'un fichier vient des clés du cours, jamais de la requête.
-      const lire = (cle: string) =>
-        fs.readFile(path.join(dossierContenu, cheminDuSon(cours.dossier, cle)));
+      const lire = (cle: string) => fs.readFile(fichierDe(cours, cle));
       if (cote === COTE_D_UN_TEXTE) {
         const cles = clesDuTexte(cours, unite);
         if (cles === undefined) return reponse.code(404).send(INTROUVABLE);
@@ -138,6 +174,28 @@ export const routesCours: FastifyPluginAsync<OptionsDesCours> = async (
       const cle = cleDuSonServi(cours, unite, cote);
       if (cle === undefined) return reponse.code(404).send(INTROUVABLE);
       return reponse.type('audio/mpeg').send(await lire(cle));
+    },
+  );
+
+  routes.get('/api/cours/:id/mots', { config: { acces: 'cours' } }, async (requete, reponse) => {
+    reponse.header('cache-control', SANS_CACHE);
+    const cours = coursAutorise(requete);
+    if (autrePersonneNommee(requete)) return reponse.code(409).send(AUTRE_PERSONNE);
+    const paquets = tableDe(cours);
+    return paquets.length === 0 ? reponse.code(404).send(INTROUVABLE) : { paquets };
+  });
+
+  routes.get(
+    '/api/cours/:id/mots/:paquet',
+    { config: { acces: 'cours' } },
+    async (requete, reponse) => {
+      reponse.header('cache-control', SANS_CACHE);
+      const cours = coursAutorise(requete);
+      if (autrePersonneNommee(requete)) return reponse.code(409).send(AUTRE_PERSONNE);
+      const mots = paquetsDe(cours).get((requete.params as { paquet: string }).paquet);
+      if (mots === undefined) return reponse.code(404).send(INTROUVABLE);
+      const sons = await Promise.all(mots.map(({ cle }) => fs.readFile(fichierDe(cours, cle))));
+      return reponse.type('application/octet-stream').send(Buffer.concat(sons));
     },
   );
 };

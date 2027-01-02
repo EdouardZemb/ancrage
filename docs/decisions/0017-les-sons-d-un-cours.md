@@ -3,7 +3,8 @@
 - **Statut** : accepté le 2026-12-25
 - **Amendé** le 2026-12-28 : un cours de langue a deux voix, une par langue (`ancrage#354`) ; le 2026-12-29 : une
   troisième voix, pour l'anglais (`ancrage#397`) ; le 2026-12-30 : un texte annoté d'un cours de langue s'écoute,
-  avec une seconde voix allemande pour les dialogues
+  avec une seconde voix allemande pour les dialogues ; le 2027-01-02 : les mots affichés ont leur son, et une
+  seconde voix anglaise (`ancrage#485`)
 - **Contexte amont** : `ancrage#226` (le lot) ; `EdouardZemb/ancrage-donnees#301` (le retour) ;
   ADR-0001 (les droits), ADR-0003 (le contenu), ADR-0008 (hors ligne et compatibilité), ADR-0011 (le
   contenu de l'instance hors de l'image).
@@ -52,10 +53,18 @@
   `de_DE-kerstin-medium` de Piper ouvre et la voix des cartes répond : on n'entend qui parle que si les voix
   diffèrent. Ses données sont en CC0, et son `MODEL_CARD` la dit réglée depuis la voix de base du corpus
   Hi-Fi TTS (CC BY 4.0), que l'écran crédite.
+- **Un dialogue anglais** s'ouvre par `en_US-norman-medium` de Piper, une voix d'homme. Son `MODEL_CARD` la dit
+  entraînée sur des livres lus du domaine public : aucun crédit.
+- **Les mots affichés d'un cours de langue** ont chacun leur son, par la voix des cartes, sous la même règle de
+  clé. Le lexique se calcule des textes du cours, sans rien à écrire. Ils sortent par
+  `GET /api/cours/:id/mots` (la table : chaque mot, la taille de son son) et `GET /api/cours/:id/mots/:paquet`
+  (une soixantaine de paquets, nommés par ce qu'ils contiennent), sous les mêmes contrôles.
 - **La sortie** : `GET /api/cours/:id/sons/:unite/:cote`, après le même contrôle que le cours, sans cache.
   Un son se demande par sa carte et son côté : les règles du texte dit restent au serveur, et le client
   construit n'en porte aucun mot. Un son que le cours n'a pas répond comme un cours inexistant.
-- **Sur le téléphone** : la séance reste en mémoire. Rien ne se range, donc rien n'est à effacer.
+- **Sur le téléphone** : la séance reste en mémoire, et n'est pas à effacer. Les mots d'un cours de langue et
+  les sons des cartes du jour, eux, se gardent dans la base locale, par personne, avec le contenu du cours : ils
+  partent comme lui, à la déconnexion et au changement de personne.
 
 ## Conséquences
 

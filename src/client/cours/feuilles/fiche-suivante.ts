@@ -1,15 +1,32 @@
+import { useMemo } from 'preact/hooks';
 import type { CoursPrepare } from '../../../domaine/cours/prepare.js';
-import { rangerLesFiches } from '../../../domaine/feuilles/ordre.js';
+import { fichesOuvertes, rangerLesFiches } from '../../../domaine/feuilles/ordre.js';
 import { premiereARemplir } from '../../../domaine/feuilles/premier-passage.js';
 import { planningDuCours } from '../../../domaine/seances/planning.js';
+import { useCours } from '../contexte-cours.js';
+import { usePlanningDuCours } from '../planning-du-cours.js';
 import type { SaisiesDuCours } from '../useSaisies.js';
 
 /**
  * Les fiches corrigées et les fiches à venir du cours, de la plus récente à la plus ancienne
  * (F4-E9, M17-D6).
  */
-export function fichesRangees(cours: CoursPrepare) {
+function fichesRangees(cours: CoursPrepare) {
   return rangerLesFiches([...cours.feuilles, ...cours.fichesAVenir], planningDuCours(cours.cours));
+}
+
+/**
+ * Les fiches rangées du cours, et celles d'entre elles qui peuvent se proposer : une fiche d'une étape
+ * pas encore ouverte reste dans la liste, mais ni elle ni la fin d'une séance ne la met en avant
+ * (ancrage#484).
+ */
+export function useFichesDuCours() {
+  const { cours, aujourdhui } = useCours();
+  const { planning, depart } = usePlanningDuCours();
+  return useMemo(() => {
+    const fiches = fichesRangees(cours);
+    return { fiches, ouvertes: fichesOuvertes(fiches, planning, depart, aujourdhui) };
+  }, [cours, planning, depart, aujourdhui]);
 }
 
 /**

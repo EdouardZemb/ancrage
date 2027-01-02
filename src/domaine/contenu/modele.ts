@@ -220,6 +220,10 @@ export interface Exercice extends Etat {
 export interface FamilleExercices {
   code: string;
   libelle: string;
+  /** La règle d'une famille qui a son étape ; ses exercices la portent toujours. */
+  regle?: string;
+  /** Un module que cite l'étape du planning où la famille se travaille (LG5-D3). */
+  etape?: string;
   exercices: Exercice[];
 }
 
@@ -301,9 +305,18 @@ export interface QuestionOuverte extends Etat {
   reponse: string;
 }
 
+/** Une page extérieure, à ouvrir hors de l'application (ancrage#495). */
+export interface LienDeTache {
+  texte: string;
+  /** En `https://` : `siteDuLien` (`lien.ts`) en juge. */
+  adresse: string;
+}
+
 export interface TacheCommune {
   id: string;
   consigne: string;
+  /** Sur une feuille seulement : une fiche à venir écrite l'a refusé. */
+  lien?: LienDeTache;
 }
 
 export type Tache = TacheCommune &
@@ -332,6 +345,8 @@ export type ElementDeFeuille =
 
 export interface PartieDeFeuille {
   titre: string;
+  /** Ses tâches enseignent la règle de la semaine, et leur consigne l'explique (LG5-D3). */
+  regle?: true;
   taches: Tache[];
 }
 

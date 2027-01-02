@@ -1416,6 +1416,7 @@ familles:
       - "die"
       - "das"
     regle: "…"                                    # facultatif : règle de la famille
+    etape: "<id d'un module>"                     # facultatif : voir ci-dessous
     exercices:
       - id: "<id>"
         invite: "___ Pfanne"
@@ -1432,6 +1433,13 @@ Règles des exercices :
 - **Type** : un exercice est « à choix » s'il a des options, une fois celles de la famille
   appliquées. Sinon, il est « à taper ».
 - **Options** : elles sont distinctes et contiennent la réponse.
+- **Étape** : `etape` dit la semaine où la famille se travaille, par l'identifiant d'un module que cite l'étape
+  du planning (sa fiche, par exemple) : un titre se corrige, un identifiant jamais. Un module qu'aucune étape ne
+  cite est refusé. Elle sert dans un cours de langue, à la règle de la semaine (ancrage#490).
+
+**Un cours monté ne reçoit `etape`, ni `regle` sur une partie de fiche (voir « Module `feuille` »), qu'à partir
+de la version qui suit la première étiquette posée après la `v0.40.0`** : les schémas sont stricts, et l'image
+précédente, où ramènerait un retour arrière, les refuserait (invariant 8).
 
 ## Module `feuille`
 
@@ -1447,6 +1455,7 @@ titre: "Unit 1 – In der Küche"
 statut: "à vérifier"
 parties:
   - titre: "Teil A: Zuordnungsaufgaben"
+    # regle: true            # facultatif : voir « La partie qui enseigne la règle »
     taches:
       - id: "<id>"
         genre: "appariement"
@@ -1483,6 +1492,9 @@ Règles des feuilles :
   « Statuts »). Une tâche n'a pas de statut.
 - **Parties, tâches, éléments** : une feuille a au moins une partie, une partie au moins une tâche,
   et une tâche au moins un élément.
+- **La partie qui enseigne la règle** : `regle: true`, sur une partie, dit que ses tâches travaillent la règle de
+  la semaine et que leur consigne l'explique (ancrage#490). Une partie ne l'écrit que pour dire oui, et une fiche
+  à venir ne la connaît pas. La version qui l'admet dans un cours monté est celle d'`etape` (module `exercices`).
 - **Appariement** : `terme` est unique dans la tâche, et `cible` aussi.
 - **Classement** : `terme` est unique dans la tâche, chaque catégorie n'est écrite qu'une fois dans
   `categories`, et `categorie` est l'une des `categories` de la tâche.
@@ -1539,6 +1551,23 @@ Règles des feuilles :
   version qui suit la première étiquette posée après le lot V2** : l'image précédente les refuserait
   (invariant 8). Le cours d'exemple, qui est dans l'image, les écrit.
 - **Orthographe** : `fautif` diffère de `reponse`.
+- **Lien** (ancrage#495) : `lien`, sur une tâche de n'importe quel genre, ouvre une page extérieure, hors de
+  l'application : une vidéo, une émission, un article. Il s'affiche sous la consigne, avec le nom de son site.
+
+  ```yaml
+  consigne: "Antworte in einem ganzen Satz."
+  lien:
+    texte: "Anleitung zum Rüsten ansehen"
+    adresse: "https://example.org/gemuese-ruesten"
+  ```
+
+  `texte` suit la règle d'un texte de carte : non vide, d'une ligne, sans espace de bord. `adresse` est une
+  adresse complète en `https://`, sans espace ni identifiant de connexion ; toute autre est refusée. Rien ne
+  vérifie que la page existe. Ce sont des textes du cours : la liste à relire et l'instantané de référence les
+  portent, et `contenus:client` les cherche. Le client n'affiche pas un lien mal formé. Une fiche à venir
+  n'admet pas la clé. **Un cours monté ne la reçoit qu'à partir de la version qui suit la première étiquette
+  posée après la `v0.40.0`** : l'image précédente la refuserait (invariant 8). Le cours d'exemple, qui est dans
+  l'image, l'écrit.
 - **Explications** (M10) : `explication` d'une paire d'appariement, d'une question `qcm` ou d'une
   phrase à trous dit pourquoi la bonne réponse est la bonne. Elle suit la règle de l'`aide` d'une
   carte : un texte non vide, d'une ligne, sans espace de bord, de 300 caractères au plus.
@@ -1743,9 +1772,20 @@ son : un ordinal au cas incertain (« und der 3. »), une annotation comme « un
 dès qu'il a été vu.
 
 Dans un cours de langue, un texte annoté s'écoute aussi, en entier (`src/domaine/ecoute/repliques.ts`). Un
-texte qui commence par « — » est un dialogue : une voix de femme dit la première réplique, celle des cartes lui
-répond, et ainsi de suite. Le premier à parler est donc une femme, et les rôles alternent toujours. Une
+texte qui commence par « — » est un dialogue : une seconde voix dit la première réplique, celle des cartes lui
+répond, et ainsi de suite. Le premier à parler est une femme en allemand, un homme en anglais, et les rôles
+alternent toujours. Une
 réplique indicible laisse tout le texte sans son.
+
+**Les mots affichés** d'un cours de langue ont aussi leur son, pour s'entendre au toucher (lot LG3). Rien ne
+s'écrit au contenu : la commande tire les mots des textes du cours (`src/domaine/ecoute/mots-du-cours.ts`).
+Les rectos, leurs distracteurs et les textes annotés sont dans la langue apprise. Ailleurs (une aide, une fiche,
+un exercice), un mot prend la langue de la majorité des passages où il est, et un passage celle de la plupart de
+ses mots connus. Citer la langue apprise entre « » aide donc ce tri, et un mot qui n'est qu'au milieu du
+français reste muet. Un mot qui s'écrit pareil dans les deux langues ne s'entend que dans une phrase de la langue
+apprise ; un mot à deux prononciations reste muet. Un cours de langue corrigé demande donc presque toujours de
+nouveaux sons : `contenus:sons --verifier` refuse celui à qui il en manque un, et la CI d'un dépôt de données la
+lance.
 
 Fabriquer les sons, après une PR qui ajoute ou corrige des cartes ou des dialogues, avec `piper-tts` et `ffmpeg` :
 
@@ -1756,7 +1796,8 @@ python -I scripts/fabriquer-sons.py travail.json <dossier> de_DE-thorsten-high.o
 
 Le travail nomme la voix de chaque son. Pour un cours de langue, donner aussi `fr_FR-siwis-medium.onnx`,
 dans sa version de fin 2026 : son `MODEL_CARD`, à garder à côté, nomme `hifi_tts_92` (ADR-0017). Pour l'anglais,
-donner `en_US-ljspeech-high.onnx` ; pour un dialogue allemand, `de_DE-kerstin-medium.onnx`.
+donner `en_US-ljspeech-high.onnx` ; pour un dialogue, `de_DE-kerstin-medium.onnx` en allemand et
+`en_US-norman-medium.onnx` en anglais.
 
 `travail.json` cite les textes du cours : il reste hors des dépôts.
 
@@ -1893,7 +1934,8 @@ lance la commande depuis le clone de ce dépôt, avec le dépôt de données à 
   dépôt de données, c'est `references/`. `--verifier` compare sans écrire (c'est ce que fait la CI du
   dépôt de données).
 - `corepack pnpm contenus:sons [fichier]` compte, par cours, les sons à fabriquer et ceux en trop ; avec
-  `fichier`, il y écrit le travail de `scripts/fabriquer-sons.py` (« Les sons »).
+  `fichier`, il y écrit le travail de `scripts/fabriquer-sons.py` (« Les sons »). Avec `--verifier`, il refuse un
+  cours de langue à qui il en manque un.
 - `corepack pnpm contenus:reporter <fichier>` écrit dans le contenu les corrections faites dans
   l'application, champ par champ, là où git porte encore le texte qu'elles ont corrigé. Il dit ce qu'il
   n'écrit pas, et n'écrit rien si le contrôle refuse le résultat.

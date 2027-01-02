@@ -4,6 +4,7 @@ import {
   coursAVerifier,
   statutsDuModule,
 } from '../../domaine/contenu/acces-cours.js';
+import { avecLien } from '../../domaine/contenu/lien.js';
 import type {
   Cours,
   DefinitionEnPoints,
@@ -453,7 +454,7 @@ export function calculerReference(cours: Cours): Reference {
       titre: feuille.titre,
       parties: feuille.parties.map((partie) => ({
         titre: partie.titre,
-        taches: partie.taches.map(tacheDeReference),
+        taches: partie.taches.map((tache) => avecLien(tacheDeReference(tache), tache.lien)),
       })),
     })),
     ...(modules.fichesAVenir.length === 0

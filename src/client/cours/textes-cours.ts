@@ -65,6 +65,20 @@ const de = {
   apercu_vitesse: 'zuletzt {derniere} pro Minute · Bestwert {meilleure}',
 
   // La séance à écouter (E1).
+  // Entendre les mots et la réponse, et redire (LG3).
+  mots_ouvrir: 'Wörter anhören',
+  mots_titre: 'Wörter auf dieser Seite',
+  mots_fermer: 'Schliessen',
+  mots_indice: 'Tippe auf ein Wort, um es zu hören.',
+  mots_aucun: 'Auf dieser Seite steht kein Wort mit einer Aufnahme.',
+  entendre: 'Anhören',
+  entendre_reglage: 'Antwort automatisch vorlesen',
+  dire: 'Nachsprechen',
+  dire_fini: 'Fertig',
+  dire_parle: 'Jetzt sprechen …',
+  dire_reecouter: 'Mich nochmals hören',
+  dire_micro: 'Ohne Mikrofon geht es nicht. Erlaube es im Browser.',
+  dire_rien: 'Die Aufnahme hat nicht geklappt. Versuche es nochmals.',
   ecoute_ouvrir: 'Anhören',
   ecoute_titre: 'Karten anhören',
   ecoute_erklaerung:
@@ -535,6 +549,7 @@ const de = {
   // « Schritt », pas « Aufgabe » : le compteur des écrans ne doit pas passer pour le numéro d'une
   // tâche du papier, que la consigne porte (« Aufgabe 1: … »).
   feuilles_aufgabe: 'Schritt {n} von {total}',
+  feuilles_lien_hors_ligne: 'Offline: Dieser Link braucht eine Verbindung.',
   feuilles_bilan: '{justes} von {total} richtig',
   feuilles_zurueck: 'Zurück zu den Arbeitsblättern',
   feuilles_verlassen: 'Arbeitsblatt verlassen',
@@ -883,6 +898,20 @@ const fr: Record<CleTexteCours, string> = {
   apercu_vitesses: 'Lecture de notes',
   apercu_vitesse: 'dernière série : {derniere} par minute · meilleure : {meilleure}',
 
+  // Entendre les mots et la réponse, et redire (LG3).
+  mots_ouvrir: 'Écouter les mots',
+  mots_titre: 'Les mots de cette page',
+  mots_fermer: 'Fermer',
+  mots_indice: 'Touche un mot pour l’entendre.',
+  mots_aucun: 'Aucun mot de cette page n’a d’enregistrement.',
+  entendre: 'Écouter',
+  entendre_reglage: 'Entendre la réponse dès qu’elle paraît',
+  dire: 'Dire',
+  dire_fini: 'J’ai fini',
+  dire_parle: 'Parle…',
+  dire_reecouter: 'Me réécouter',
+  dire_micro: 'Il faut le micro pour cela. Autorise-le dans le navigateur.',
+  dire_rien: 'L’enregistrement n’a pas marché. Réessaie.',
   ecoute_ouvrir: 'Écouter',
   ecoute_titre: 'Écouter des cartes',
   ecoute_erklaerung:
@@ -1312,6 +1341,7 @@ const fr: Record<CleTexteCours, string> = {
   feuilles_weitermachen: 'Continuer',
   feuilles_neu_beginnen: 'Recommencer',
   feuilles_aufgabe: 'Étape {n} sur {total}',
+  feuilles_lien_hors_ligne: 'Hors ligne : ce lien demande une connexion.',
   feuilles_bilan: 'Justes : {justes} sur {total}',
   feuilles_zurueck: 'Retour aux fiches',
   feuilles_verlassen: 'Quitter la fiche',

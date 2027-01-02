@@ -45,7 +45,7 @@ const USAGE = [
   "  verrouiller               ajoute à ids.lock les identifiants du contenu qui n'y sont pas",
   `  reference --references <dossier> [--verifier]   écrit <cours>.reference.json pour chaque cours, et ${FICHIER_REFERENCE_NOTICE}, dans dossier (obligatoire, sans défaut) ; avec --verifier, compare sans écrire`,
   '  client [dossier] [--exclure <nom>]... [--toleres <fichier>]   cherche les textes des cours et les valeurs de la notice dans dossier (dist/client par défaut), hors des dossiers nommés à sa racine ; --toleres : un texte par ligne, égal à un texte du cours, non cherché',
-  '  sons [fichier]            compte les sons à fabriquer et ceux en trop ; avec fichier, y écrit le travail de scripts/fabriquer-sons.py',
+  '  sons [fichier] [--verifier] compte les sons à fabriquer et ceux en trop ; avec fichier, y écrit le travail de scripts/fabriquer-sons.py',
   '  reporter <fichier>        écrit dans le contenu les corrections faites dans l’application (le fichier que rend l’administration)',
   '  a-verifier [dossier]      écrit la liste imprimable des éléments à vérifier (dist/a-verifier par défaut)',
 ];
@@ -213,18 +213,28 @@ function bilanDesSons(
   return `${cours.dossier} : ${manquants.length} son(s) à fabriquer, ${enTrop.length} en trop (contenus:sons).`;
 }
 
+/** Combien de textes sans son la vérification cite : assez pour comprendre, sans noyer la sortie. */
+const SONS_NOMMES = 20;
+
 /**
  * Compare les sons de chaque cours à ce que ses cartes demandent (E1-D1). Avec `fichier`, y écrit
  * le travail de `scripts/fabriquer-sons.py` : il fabrique et retire, cette commande ne touche à rien.
- * Un outil du poste : ce fichier cite les textes du cours.
+ * Un outil du poste : ce fichier cite les textes du cours. Avec `--verifier`, un cours de langue à qui il
+ * manque un son est une erreur, et la sortie nomme les premiers (LG3-D14) : la CI des données.
  */
-function commandeSons(fichier: string | undefined, contenu: string, sortie: Sortie): number {
+function commandeSons(
+  fichier: string | undefined,
+  contenu: string,
+  verifier: boolean,
+  sortie: Sortie,
+): number {
   const resultat = chargerContenus(contenu);
   if (resultat.erreurs.length > 0) return afficherErreurs(sortie, resultat.erreurs);
   const travail: { fabriquer: ({ son: string } & SonAttendu)[]; retirer: string[] } = {
     fabriquer: [],
     retirer: [],
   };
+  let incomplet = false;
   for (const cours of resultat.cours) {
     const { attendus, manquants, enTrop } = sonsDuCours(cours);
     const chemin = (cle: string) => cheminDuSon(cours.dossier, cle);
@@ -233,9 +243,13 @@ function commandeSons(fichier: string | undefined, contenu: string, sortie: Sort
     }
     travail.retirer.push(...enTrop.map(chemin));
     sortie.out(bilanDesSons(cours, manquants, enTrop));
+    if (!verifier || cours.langueApprise === undefined || manquants.length === 0) continue;
+    incomplet = true;
+    const textes = manquants.slice(0, SONS_NOMMES).map((cle) => attendus.get(cle)?.texte);
+    sortie.err(`${cours.dossier} : sans son, entre autres : ${textes.join(' | ')}`);
   }
   if (fichier !== undefined) fs.writeFileSync(path.resolve(fichier), enJson(travail));
-  return SORTIE_OK;
+  return incomplet ? SORTIE_ERREUR : SORTIE_OK;
 }
 
 /** Écrit dans le contenu les corrections faites dans l'application (ADR-0024). */
@@ -516,7 +530,7 @@ const OPTIONS_ADMISES: Record<string, readonly string[]> = {
   verrouiller: ['--contenu'],
   reference: ['--contenu', '--references', '--verifier'],
   client: ['--contenu', '--exclure', '--toleres'],
-  sons: ['--contenu'],
+  sons: ['--contenu', '--verifier'],
   reporter: ['--contenu'],
   'a-verifier': ['--contenu'],
 };
@@ -571,7 +585,7 @@ export async function executer(
           : afficherUsage(sortie);
       case 'sons':
         return positionnels.length <= 1
-          ? commandeSons(positionnels[0], contenu, sortie)
+          ? commandeSons(positionnels[0], contenu, options.verifier, sortie)
           : afficherUsage(sortie);
       case 'reporter':
         return positionnels.length === 1

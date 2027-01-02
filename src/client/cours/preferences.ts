@@ -59,6 +59,8 @@ export interface Preferences {
    * qu'elle n'a rien choisi : sa journée garde sa taille habituelle (M22-D9).
    */
   rythme: { but: But; temps: number | null };
+  /** Dans un cours de langue, la réponse se dit toute seule quand elle paraît (LG3-D11). */
+  voix: { reponse: boolean };
 }
 
 const PREFIXE = 'ancrage.preferences.';
@@ -118,6 +120,7 @@ export function preferencesParDefaut(
     textes: { indice: 0, propositionRefusee: null },
     exercices: { famille: 'mix' },
     rythme: { but: 'cours', temps: null },
+    voix: { reponse: true },
   };
 }
 
@@ -169,8 +172,18 @@ export function lirePreferences(
     const valeur = gardees[nom];
     return estObjet(valeur) ? valeur : {};
   };
-  const [cartes, quiz, mots, examen, schemas, textes, exercices, rythme] = (
-    ['cartes', 'quiz', 'mots', 'examen', 'schemas', 'textes', 'exercices', 'rythme'] as const
+  const [cartes, quiz, mots, examen, schemas, textes, exercices, rythme, voix] = (
+    [
+      'cartes',
+      'quiz',
+      'mots',
+      'examen',
+      'schemas',
+      'textes',
+      'exercices',
+      'rythme',
+      'voix',
+    ] as const
   ).map(partie);
 
   const chapitres = cours.chapitres.map(({ id }) => id);
@@ -239,6 +252,7 @@ export function lirePreferences(
       but: parmi(rythme.but, BUTS, defaut.rythme.but),
       temps: parmi(rythme.temps ?? tempsDeLaV030(rythme), MINUTES_PAR_JOUR, null),
     },
+    voix: { reponse: booleen(voix.reponse, defaut.voix.reponse) },
   };
 }
 

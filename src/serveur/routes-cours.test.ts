@@ -1075,6 +1075,78 @@ describe('GET /api/cours/:id/sons/:unite/:cote (ADR-0017)', () => {
     expect(reponse.body).not.toContain(cles.reponse);
   });
 
+  /** Le dossier d'un cours qui porte ces sons, dit depuis celui du contenu. */
+  function dossierDe(sons: Record<string, string>): string {
+    const dossier = fs.mkdtempSync(path.join(os.tmpdir(), 'sons-de-texte-'));
+    onTestFinished(() => fs.rmSync(dossier, { recursive: true }));
+    fs.mkdirSync(path.join(dossier, 'sons'));
+    for (const [cle, son] of Object.entries(sons)) {
+      fs.writeFileSync(cheminDuSon(dossier, cle), son);
+    }
+    return path.relative(DOSSIER_EXEMPLE, dossier);
+  }
+
+  describe('les mots d’un cours de langue (LG3)', () => {
+    const MOTS = ['Der', 'Topf'];
+    const sons = Object.fromEntries(MOTS.map((mot) => [cleDuSon(`${mot}.`), mot]));
+    const carte = { id: 'c9000001', type: 'x', recto: 'Der Topf', verso: 'le pot' };
+    const module = { type: 'cartes', id: 'm9000001', fichier: 'x/c.yaml', titre: 'Un', numero: 1 };
+    const deLangue = (dossier: string): Cours => ({
+      ...exemple,
+      dossier,
+      langue: 'fr',
+      langueApprise: 'de',
+      sons: new Set(Object.keys(sons)),
+      modules: [{ ...module, cartes: [{ ...carte, statut: 'source' }] } as Cours['modules'][0]],
+    });
+    const adresse = `/api/cours/${exemple.id}/mots`;
+    const appDe = () => creerAppDeTest([deLangue(dossierDe(sons)), ...CATALOGUE]);
+
+    it('la_table_dit_la_place_de_chaque_mot_dans_son_paquet', async () => {
+      const app = appDe();
+      const { id, jeton } = lecteur();
+      const reponse = await demanderPour(app, adresse, jeton, id);
+      expect([reponse.statusCode, reponse.headers['cache-control']]).toEqual([200, 'no-store']);
+      const { paquets } = reponse.json() as {
+        paquets: { nom: string; mots: [string, number, boolean][] }[];
+      };
+      const dits: Record<string, string> = {};
+      for (const { nom, mots } of paquets) {
+        const paquet = await demanderPour(app, `${adresse}/${nom}`, jeton, id);
+        expect(paquet.headers).toMatchObject({
+          'cache-control': 'no-store',
+          'content-type': 'application/octet-stream',
+        });
+        let place = 0;
+        for (const [forme, octets] of mots) {
+          dits[forme] = paquet.rawPayload.subarray(place, place + octets).toString();
+          place += octets;
+        }
+        expect(place).toBe(paquet.rawPayload.length);
+      }
+      expect(dits).toEqual({ der: 'Der', topf: 'Topf' });
+    });
+
+    it('ni_sans_droit_ni_pour_une_autre_ni_hors_d_un_cours_de_langue', async () => {
+      const app = appDe();
+      const { id, jeton } = lecteur();
+      const [{ nom }] = (await demanderPour(app, adresse, jeton, id)).json().paquets;
+      const sansDroit = connecter(creerPersonne('Ohne Recht Test'));
+      for (const url of [adresse, `${adresse}/${nom}`]) {
+        const refuse = await demanderPour(app, url, sansDroit, undefined);
+        expect([refuse.statusCode, refuse.body]).toEqual([404, INTROUVABLE]);
+        const autre = await demanderPour(app, url, jeton, 'autre');
+        expect([autre.statusCode, autre.body]).toEqual([409, AUTRE_PERSONNE]);
+        const anonyme = await demanderPour(app, url, undefined, undefined);
+        expect(anonyme.statusCode).toBe(401);
+        const sansLangue = await demanderPour(creerApp(), url, jeton, id);
+        expect([sansLangue.statusCode, sansLangue.body]).toEqual([404, INTROUVABLE]);
+      }
+      const inconnu = await demanderPour(app, `${adresse}/..%2Fnotice`, jeton, id);
+      expect([inconnu.statusCode, inconnu.body]).toEqual([404, INTROUVABLE]);
+    });
+  });
+
   describe('le son d’un texte annoté', () => {
     const TEXTE = 't9000001';
     const cleOuvre = cleDuSon('Der Topf?', 'de', true);
@@ -1105,17 +1177,6 @@ describe('GET /api/cours/:id/sons/:unite/:cote (ADR-0017)', () => {
       ],
     });
     const adresse = `/api/cours/${exemple.id}/sons/${TEXTE}/texte`;
-
-    /** Le dossier d'un cours qui porte ces sons, dit depuis celui du contenu. */
-    function dossierDe(sons: Record<string, string>): string {
-      const dossier = fs.mkdtempSync(path.join(os.tmpdir(), 'sons-de-texte-'));
-      onTestFinished(() => fs.rmSync(dossier, { recursive: true }));
-      fs.mkdirSync(path.join(dossier, 'sons'));
-      for (const [cle, son] of Object.entries(sons)) {
-        fs.writeFileSync(cheminDuSon(dossier, cle), son);
-      }
-      return path.relative(DOSSIER_EXEMPLE, dossier);
-    }
 
     it('ses_repliques_sortent_en_un_seul_son_et_le_cours_le_dit', async () => {
       const dossier = dossierDe({ [cleOuvre]: 'AB', [cleDuSon('Hier.')]: 'C' });

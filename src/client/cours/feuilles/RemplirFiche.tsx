@@ -37,6 +37,7 @@ import {
   PiedDEtape,
   useConsigneALire,
 } from './Etapes.js';
+import { LienDeTache } from './LienDeTache.js';
 import { enOrdre } from './ordre.js';
 import { ignorerLaToucheTenue, validerLeChamp } from './touche-de-validation.js';
 
@@ -522,6 +523,7 @@ export function RemplirFiche(props: {
         <p class="consigne" ref={consigne} tabIndex={-1}>
           {tache.consigne}
         </p>
+        <LienDeTache lien={tache.lien} />
         {saisieDeTache(tache, {
           valeurs,
           ecrire,

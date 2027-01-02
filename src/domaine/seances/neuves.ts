@@ -254,8 +254,8 @@ export function neuvesAVenir<U extends { id: string; module: string; sens: Sens 
  * Un jour qui déborde, `gardees` est sa part gardée (M25-D5) : ce qu'il en reste, et rien d'autre ;
  * rien du tout sans planning (M20-D4).
  *
- * Un texte lu aujourd'hui retire au quota autant de cartes neuves qu'il a demandé de réponses
- * (M32-D1) ; il ne prend pas en plus la place d'un élément répondu.
+ * Un texte lu retire au quota, pendant sept jours, une part des cartes neuves qu'il remplace (M32-D1,
+ * M32-D6) ; il ne prend pas en plus la place d'un élément répondu.
  */
 export function neuvesDuJour(
   cours: CoursPrepare,

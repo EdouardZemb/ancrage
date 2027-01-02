@@ -86,11 +86,16 @@ it('pas_maintenant_retire_le_texte_et_la_fiche_reprend_sa_place', () => {
   });
 });
 
-it('la_journee_finie_ne_propose_pas_de_texte', () => {
-  // Trois dues et quinze neuves tiennent dans une série : il ne reste rien à échanger.
+it('la_journee_finie_propose_le_texte_de_son_bouton_plein', () => {
+  // Trois dues et quinze neuves tiennent dans une série : l'échange se fait avec les jours suivants.
   finir(contexteATexte(3));
+  expect(screen.getByText(TEXTE)).toBeTruthy();
+  expect(pleins()).toEqual([t.texte_lire]);
+});
+
+it('un_jour_sans_carte_neuve_ne_propose_pas_de_texte', () => {
+  finir(contexteATexte(1000));
   expect(bouton(t.texte_lire)).toBeNull();
-  expect(pleins()).toEqual([t.heute_vers_feuilles]);
 });
 
 it('ni_un_jour_libre_ni_une_petite_journee_ne_proposent_de_texte', () => {
@@ -121,8 +126,8 @@ it('un_texte_lu_ce_matin_raccourcit_les_cartes_neuves_de_la_journee', () => {
   const lu = reponseDeTest(950, 't1000002', true, '2026-10-17');
   contexte.evenements = [...contexte.evenements, lu];
   finir(contexte);
-  // Cinq cartes neuves de reste, moins les deux réponses du texte.
-  expect(screen.getByText(new RegExp(formater(t.heute_reste_neues, { n: 3 })))).toBeTruthy();
+  // Cinq cartes neuves de reste, moins la part du jour : une des deux réponses du texte.
+  expect(screen.getByText(new RegExp(formater(t.heute_reste_neues, { n: 4 })))).toBeTruthy();
 });
 
 it('le_choix_du_texte_ne_se_calcule_que_la_serie_finie', () => {
@@ -131,10 +136,10 @@ it('le_choix_du_texte_ne_se_calcule_que_la_serie_finie', () => {
   expect(texteALire).toHaveBeenCalled();
 });
 
-it('le_bouton_d_un_planning_ne_change_pas_la_regle', () => {
+it('un_planning_ne_change_pas_la_regle', () => {
   const planning = {
     etapes: [{ titre: 'Woche 1', seance: '2026-10-10', modules: [CHAPITRE_1], genre: 'cours' }],
   };
   finir(contexteATexte(3, { planning }));
-  expect(bouton(t.texte_lire)).toBeNull();
+  expect(bouton(t.texte_lire)).not.toBeNull();
 });

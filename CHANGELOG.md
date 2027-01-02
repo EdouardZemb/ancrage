@@ -25,12 +25,12 @@ texte à lire, à la place de cartes neuves ».
 
 ## Lot M32 — 2027-01-01
 
-Le lot M32 mène aux textes d'un cours sans allonger la journée (ancrage#478). Ses décisions et ses limites sont dans
+Le lot M32 mène aux textes d'un cours sans allonger la semaine (ancrage#478). Ses décisions et ses limites sont dans
 `docs/conception/lot-m32.md` :
 - entre deux séries de « Heute », une fois par semaine au plus, un texte dont les mots sont connus se propose, et
   « Pas maintenant » le retire pour sept jours ;
-- un texte lu prend la place d'autant de cartes neuves du jour qu'il demande de réponses ; les révisions ne
-  bougent pas.
+- un texte lu prend la place d'autant de cartes neuves qu'il demande de réponses, réparties sur sept jours
+  (M32-D6, le 02/01) ; les révisions ne bougent pas.
 
 De l'« État » sort : « Le dernier lot fait est AD5 (ancrage#474), sur le staging : l'administration compare l'usage
 de la classe d'un mois à l'autre ».

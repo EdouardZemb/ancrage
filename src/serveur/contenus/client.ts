@@ -123,7 +123,10 @@ export function textesDuCours(cours: Cours): string[] {
           for (const { mots } of famille.compose?.places ?? []) {
             for (const { champs } of mots) Object.values(champs).forEach(ajouter);
           }
-          for (const { explication } of famille.compose?.fautes ?? []) ajouter(explication);
+          for (const { nom, explication } of famille.compose?.fautes ?? []) {
+            ajouter(nom);
+            ajouter(explication);
+          }
           for (const exercice of famille.exercices) {
             ajouter(exercice.invite);
             ajouter(exercice.reponse);

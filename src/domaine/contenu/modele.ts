@@ -231,8 +231,10 @@ export interface RegleComposee {
   invite: string;
   reponse: string;
   places: { nom: string; mots: MotCompose[] }[];
-  /** Les fautes prévues, dans l'ordre où elles se cherchent (LG6-D5). */
-  fautes: { code: string; reponses: string[]; explication: string }[];
+  /** Les options de sa famille : la réponse se choisit alors, et se tape sinon (LG6-D10). */
+  options?: string[];
+  /** Les fautes prévues, dans l'ordre où elles se cherchent (LG6-D5) ; `nom` se lit au bilan (LG6-D9). */
+  fautes: { code: string; nom: string; reponses: string[]; explication: string }[];
 }
 
 export interface FamilleExercices {

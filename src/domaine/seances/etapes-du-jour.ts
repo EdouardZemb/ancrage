@@ -3,6 +3,11 @@ import type { EtapeDePlanning, QuestionOuverte, TexteAnnote } from '../contenu/m
 import type { CoursPrepare, ModuleServiDe } from '../cours/prepare.js';
 import type { Evenement } from '../journal/evenement.js';
 import { jourDe } from '../journal/temps.js';
+import {
+  famillesComposees,
+  type RevisionDeRegle,
+  reglesDuJour,
+} from '../phrases/regles-du-jour.js';
 import { journalDesRevisions } from '../progression/etat.js';
 import { elementsTirables } from './feuilles.js';
 import { type Posable, posableDeFiche } from './heute.js';
@@ -40,6 +45,8 @@ export type EtapeDuJour = { secondes: number } & (
   /** `rang` : celui du texte parmi tous ceux du cours. */
   | { genre: 'dialogue'; rang: number; texte: TexteAnnote }
   | { genre: 'parler'; question: QuestionOuverte }
+  /** Une règle composée à réviser, puis celle dont une faute revient (LG6-D8, D9). */
+  | ({ genre: 'revision' | 'bilan' } & RevisionDeRegle)
 );
 
 export type GenreDEtape = EtapeDuJour['genre'];
@@ -99,10 +106,17 @@ export function secondesDuJour(
   )) {
     couts.set(question.id, SECONDES_POUR_DIRE);
   }
-  const unites = new Set(
-    reponsesDuJournal(evenements).flatMap(({ unite, jour }) => (jour === aujourdhui ? unite : [])),
+  const duJour = reponsesDuJournal(evenements).flatMap(({ unite, jour }) =>
+    jour === aujourdhui ? unite : [],
   );
-  return [...unites].reduce((total, unite) => total + (couts.get(unite) ?? rythme), 0);
+  // Une règle composée pose une phrase neuve à chaque réponse : chacune compte.
+  const regles = new Set(famillesComposees(cours).map(({ compose }) => compose.id));
+  const phrases = duJour.filter((unite) => regles.has(unite)).length;
+  const unites = new Set(duJour.filter((unite) => !regles.has(unite)));
+  return [...unites].reduce(
+    (total, unite) => total + (couts.get(unite) ?? rythme),
+    phrases * rythme,
+  );
 }
 
 /**
@@ -238,10 +252,19 @@ export function etapesDuJour(
   for (const { unite, jour } of reponses) {
     if (!premieres.has(unite)) premieres.set(unite, jour);
   }
+  const regles = reglesDuJour(cours, evenements, aujourdhui).map(
+    (regle): EtapeDuJour => ({
+      genre: regle.faute === undefined ? 'revision' : 'bilan',
+      ...regle,
+      secondes: regle.phrases.length * rythme,
+    }),
+  );
   return [
     regleDuJour(cours, etape, premieres, aujourdhui, rythme),
+    ...regles.filter(({ genre }) => genre === 'revision'),
     dialogueDuJour(cours, etape, reponses, lu, aujourdhui, rythme),
     choseADire(cours, etape, reponses, aujourdhui),
+    ...regles.filter(({ genre }) => genre === 'bilan'),
   ].filter((etapeDuJour) => etapeDuJour !== undefined);
 }
 

@@ -28,6 +28,7 @@ it('une_regle_composee_est_lue_et_servie_ses_formes_rendues_a_ses_mots', () => {
       id: compose.id,
       invite: compose.invite,
       reponse: compose.reponse,
+      options: ['der', 'die', 'das'],
       fautes: compose.fautes,
       places: [
         {

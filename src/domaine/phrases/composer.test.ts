@@ -33,6 +33,7 @@ const regle = (champs: Partial<RegleComposee> = {}): RegleComposee => ({
   fautes: [
     {
       code: 'cas',
+      nom: 'der falsche Fall',
       reponses: ['{nom.base}', 'den'],
       explication: 'Nach {debut.prep}: {nom.datif}.',
     },

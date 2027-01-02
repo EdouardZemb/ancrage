@@ -110,6 +110,7 @@ export function resoudreRegleComposee(
     reponse: ecrite.reponse,
     places: resoudreMots(analyse, fichier, lieu, ecrite),
     fautes: ecrite.fautes,
+    ...(options === undefined ? {} : { options: [...options] }),
   };
   const tirages = regle.places.reduce((total, { mots }) => total * mots.length, 1);
   if (tirages > TIRAGES_AU_PLUS) {

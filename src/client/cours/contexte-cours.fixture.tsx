@@ -179,7 +179,7 @@ export function rendreDansUnCoursVivant(onglet: ComponentChild, contexte: Contex
           contexte.aujourdhui,
         ),
         preferences,
-        enregistrer: (unite, juste, mode, niveau, vitesse) => {
+        enregistrer: (unite, juste, mode, niveau, vitesse, faute) => {
           rang.current += 1;
           const donnee = reponseDeTest(
             1000 + rang.current,
@@ -189,7 +189,7 @@ export function rendreDansUnCoursVivant(onglet: ComponentChild, contexte: Contex
             mode,
           );
           const reponse: Evenement =
-            niveau === undefined && vitesse === undefined
+            niveau === undefined && vitesse === undefined && faute === undefined
               ? donnee
               : {
                   ...donnee,
@@ -199,16 +199,19 @@ export function rendreDansUnCoursVivant(onglet: ComponentChild, contexte: Contex
                     mode,
                     ...(niveau === undefined ? {} : { niveau }),
                     ...(vitesse === undefined ? {} : { vitesse }),
+                    ...(faute === undefined ? {} : { faute }),
                   },
                 };
           setEvenements((courants) => [...courants, reponse]);
           setTenu((avant) => apresNouveaux(avant, [reponse]).tenu);
           const rangee =
-            vitesse !== undefined
-              ? contexte.enregistrer(unite, juste, mode, niveau, vitesse)
-              : niveau === undefined
-                ? contexte.enregistrer(unite, juste, mode)
-                : contexte.enregistrer(unite, juste, mode, niveau);
+            faute !== undefined
+              ? contexte.enregistrer(unite, juste, mode, niveau, vitesse, faute)
+              : vitesse !== undefined
+                ? contexte.enregistrer(unite, juste, mode, niveau, vitesse)
+                : niveau === undefined
+                  ? contexte.enregistrer(unite, juste, mode)
+                  : contexte.enregistrer(unite, juste, mode, niveau);
           donnees.current.set(rangee, reponse);
           return rangee;
         },

@@ -584,7 +584,14 @@ export function useProgression(
     new WeakMap<Promise<boolean>, { reponse: Evenement; annulation?: Promise<boolean> }>(),
   );
   const enregistrer = useCallback(
-    (unite: string, juste: boolean, mode: ModeDeReponse, niveau?: NiveauHaut, vitesse?: number) => {
+    (
+      unite: string,
+      juste: boolean,
+      mode: ModeDeReponse,
+      niveau?: NiveauHaut,
+      vitesse?: number,
+      faute?: string,
+    ) => {
       // Une définition n'écrit pas la clé : son corps est celui d'avant les niveaux (N3-D3).
       // Seule une série écrit sa vitesse (ADR-0026), bornée : hors borne, l'écriture locale lèverait.
       const resultat = {
@@ -594,6 +601,7 @@ export function useProgression(
         ...(vitesse === undefined
           ? {}
           : { vitesse: Math.max(0, Math.min(VITESSE_MAXIMUM, Math.round(vitesse))) }),
+        ...(faute === undefined ? {} : { faute }),
       };
       const reponse = evenementA(id, Date.now(), { type: 'reponse', unite, resultat });
       const rangee = ranger([reponse]);

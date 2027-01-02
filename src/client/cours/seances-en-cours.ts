@@ -80,10 +80,10 @@ export function pretestEnCours(
 
 /** Une étape de la journée (LG5) : la règle après une réponse, la chose à dire une fois le modèle montré. */
 export function etapeDuJourEnCours(
-  e: { genre: 'regle'; faites: number } | { genre: 'parler'; montree: boolean } | null,
+  e: { genre: 'regle' | 'phrases'; faites: number } | { genre: 'parler'; montree: boolean } | null,
 ): boolean {
   if (e === null) return false;
-  return e.genre === 'regle' ? e.faites > 0 : e.montree;
+  return e.genre === 'parler' ? e.montree : e.faites > 0;
 }
 
 /** Prüfung : un passage commencé et pas remis. */

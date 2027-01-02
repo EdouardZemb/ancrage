@@ -18,7 +18,14 @@ export const compose = {
     debut: [{ texte: 'Hier ist' }, { texte: 'Dort ist' }],
     nom: outils.map((texte) => ({ texte, forme: 'f' })),
   } as Record<string, Record<string, unknown>[]>,
-  fautes: [{ code: 'genre', reponses: ['{nom.autre}'], explication: '{nom} ist weiblich.' }],
+  fautes: [
+    {
+      code: 'genre',
+      nom: 'das falsche Geschlecht',
+      reponses: ['{nom.autre}'],
+      explication: '{nom} ist weiblich.',
+    },
+  ],
 };
 
 export type Compose = typeof compose;

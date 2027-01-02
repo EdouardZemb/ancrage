@@ -1467,6 +1467,7 @@ neuves, pour réviser la règle une fois les exercices faits. Elle ne conjugue n
           - { texte: "Katze", forme: "f", sens: ["animal"] }
       fautes:
         - code: "cas"
+          nom: "der falsche Fall"
           reponses: ["{nom.base}"]
           explication: "Nach «mit» der Dativ: {nom.base} wird {nom.datif}."
 ```
@@ -1478,7 +1479,8 @@ neuves, pour réviser la règle une fois les exercices faits. Elle ne conjugue n
   C'est ce qui écarte les phrases absurdes : « Ich grabe mit ___ Katze » ne sort pas.
 - **Réponse** : avec des `options` dans la famille, elle se choisit, et chaque réponse est l'une d'elles ; sinon,
   elle se tape.
-- **Fautes prévues** : dans l'ordre, la première dont une réponse est celle de la personne la nomme. Le `code` va au
+- **Fautes prévues** : dans l'ordre, la première dont une réponse est celle de la personne la nomme. Son `nom` se lit au bilan, quand elle
+  revient. Le `code` va au
   journal (ADR-0027) : des minuscules sans accent et des tirets, 20 caractères au plus, et il ne change plus. Une
   autre faute montre la bonne réponse et la règle.
 - **Ce que la vérification refuse** : moins de trente phrases, plus de 5 000 combinaisons, une même phrase deux fois,

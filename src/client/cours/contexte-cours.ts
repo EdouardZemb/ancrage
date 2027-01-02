@@ -66,6 +66,8 @@ export interface ContexteCours {
     niveau?: NiveauHaut,
     /** La vitesse d'une série de notes tirées (ADR-0026), bornée à ce que le journal admet. */
     vitesse?: number,
+    /** Le code de la faute prévue, pour une phrase composée (ADR-0027). */
+    faute?: string,
   ): Promise<boolean>;
   /**
    * Annule la réponse que désigne `rangee`, la promesse que `enregistrer` a rendue pour elle

@@ -34,6 +34,7 @@
     "src/domaine/phrases/composer.ts",
     "src/domaine/phrases/corriger.ts",
     "src/domaine/phrases/faute.ts",
+    "src/domaine/phrases/regles-du-jour.ts",
     "src/domaine/phrases/seances.ts",
     "src/domaine/seances/ailleurs.ts",
     "src/domaine/seances/bareme.ts",

@@ -418,6 +418,7 @@ const regleComposee = z.strictObject({
   fautes: z.array(
     z.strictObject({
       code: codeDeFaute,
+      nom: z.string().trim().min(1),
       reponses: z.array(z.string()).min(1),
       explication: z.string(),
     }),

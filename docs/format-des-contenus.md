@@ -1417,6 +1417,7 @@ familles:
       - "das"
     regle: "…"                                    # facultatif : règle de la famille
     etape: "<id d'un module>"                     # facultatif : voir ci-dessous
+    # compose: …                                  # facultatif : voir « La famille qui compose ses phrases »
     exercices:
       - id: "<id>"
         invite: "___ Pfanne"
@@ -1440,6 +1441,51 @@ Règles des exercices :
 **Un cours monté ne reçoit `etape`, ni `regle` sur une partie de fiche (voir « Module `feuille` »), qu'à partir
 de la version qui suit la première étiquette posée après la `v0.40.0`** : les schémas sont stricts, et l'image
 précédente, où ramènerait un retour arrière, les refuserait (invariant 8).
+
+### La famille qui compose ses phrases
+
+Dans un cours de langue, une famille peut porter `compose` (ancrage#491) : l'application y compose des phrases
+neuves, pour réviser la règle une fois les exercices faits. Elle ne conjugue ni n'accorde rien : tout est écrit.
+
+```yaml
+    regle: "Nach «mit» steht der Dativ."          # obligatoires ici, comme `etape`
+    etape: "<id d'un module>"
+    compose:
+      id: "<id>"                                  # l'identifiant de la règle, au journal
+      invite: "{debut} ___ {nom}. ({nom.base} {nom})"
+      reponse: "{nom.datif}"
+      formes:                                     # facultatif : des champs que des mots partagent
+        m: { base: "der", datif: "dem" }
+        f: { base: "die", datif: "der" }
+      places:
+        debut:
+          - texte: "Ich grabe mit"
+            sens: ["outil"]
+          - texte: "Ich komme mit"
+        nom:
+          - { texte: "Spaten", forme: "m", sens: ["outil"] }
+          - { texte: "Katze", forme: "f", sens: ["animal"] }
+      fautes:
+        - code: "cas"
+          reponses: ["{nom.base}"]
+          explication: "Nach «mit» der Dativ: {nom.base} wird {nom.datif}."
+```
+
+- **Modèles** : `{place}` cite le texte du mot tiré, `{place.champ}` un de ses champs. Un champ est un texte, sous
+  le nom qu'on veut ; ceux de sa `forme` s'y ajoutent, et le sien l'emporte. Un champ cité manque-t-il à un seul
+  mot, la vérification refuse.
+- **Sens** : deux mots de deux places vont ensemble si l'un des deux n'a pas de `sens`, ou s'ils en partagent un.
+  C'est ce qui écarte les phrases absurdes : « Ich grabe mit ___ Katze » ne sort pas.
+- **Réponse** : avec des `options` dans la famille, elle se choisit, et chaque réponse est l'une d'elles ; sinon,
+  elle se tape.
+- **Fautes prévues** : dans l'ordre, la première dont une réponse est celle de la personne la nomme. Le `code` va au
+  journal (ADR-0027) : des minuscules sans accent et des tirets, 20 caractères au plus, et il ne change plus. Une
+  autre faute montre la bonne réponse et la règle.
+- **Ce que la vérification refuse** : moins de trente phrases, plus de 5 000 combinaisons, une même phrase deux fois,
+  une phrase à deux réponses, une faute égale à la réponse.
+- **Relire** : `contenus:phrases` écrit la liste.
+
+**Un cours monté ne reçoit `compose` qu'à partir de la version qui suit celle qui la connaît** (invariant 8).
 
 ## Module `feuille`
 
@@ -1928,6 +1974,9 @@ lance la commande depuis le clone de ce dépôt, avec le dépôt de données à 
   mise en ligne, n'en dit rien.
 - `corepack pnpm contenus:notions` écrit le graphe des liens `emploie` de chaque cours : les dix cartes
   les plus employées, la plus longue chaîne et les cartes sans lien. Il cite les rectos.
+- `corepack pnpm contenus:phrases` écrit, pour chaque règle qui compose ses phrases, les phrases dans l'ordre où
+  elles se posent, leur réponse et ce que dit chaque faute prévue : c'est la liste à relire. Au-delà de deux
+  cents, il écrit les deux cents premières.
 - `corepack pnpm contenus:reference --references <dossier>` régénère l'instantané
   `<cours>.reference.json`, et celui de la notice composée, `notice.json`, dans `<dossier>` ; leur
   différence se relit dans la PR. `--references` est obligatoire, sans défaut (code 64 sans lui) : au

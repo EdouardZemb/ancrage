@@ -201,7 +201,11 @@ export function mesures(
   /** Le premier jour local que comptent les moments, les modes, les niveaux et les reprises (M8). */
   depuis?: string,
 ): Mesures {
-  const reponses = reponsesDe(journal);
+  // Une phrase composée dit une règle appliquée, pas un rappel (ADR-0027).
+  const regles = new Set(
+    cours.exercices?.familles.flatMap(({ compose }) => (compose === undefined ? [] : [compose.id])),
+  );
+  const reponses = reponsesDe(journal).filter(({ unite }) => !regles.has(unite));
   const ordonnanceur = ordonnanceurDuCours(cours);
   const resultat = mesuresVides();
   resultat.reponses = reponses.length;

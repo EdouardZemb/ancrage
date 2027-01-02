@@ -3,50 +3,20 @@ import { versCoursServi } from '../cours/servi.js';
 import { phrasesDeLaRegle } from '../phrases/composer.js';
 import { analyserContenus } from './analyse.js';
 import { PHRASES_AU_MOINS, TIRAGES_AU_PLUS } from './analyse-composees.js';
-import { exempleDeCours, modifier } from './exemple.fixture.js';
+import {
+  CHAPITRE_1,
+  type Compose,
+  compose,
+  contenuQuiCompose as contenu,
+  EXERCICES,
+  outils,
+} from './regle-composee.fixture.js';
 
 /* La règle composée d'une famille d'exercices (lot LG6) : sa lecture et ce que la vérification refuse. */
 
-const CHAPITRE_1 = 'epas79zz';
-const EXERCICES = 'essai/exercices.yaml';
-const LA_FAMILLE = '    libelle: "Artikel"\n';
 const LIEU = 'familles[0].compose';
 
-const outils = Array.from({ length: 15 }, (_, n) => `Werkzeug ${n}`);
-
-/** Deux débuts, quinze outils : trente phrases. Chaque morceau se remplace dans un test. */
-const compose = {
-  id: 'gr0zzzz1',
-  invite: '{debut} ___ {nom}.',
-  reponse: '{nom.article}',
-  formes: { f: { article: 'die', autre: 'der' } } as Record<string, Record<string, string>>,
-  places: {
-    debut: [{ texte: 'Hier ist' }, { texte: 'Dort ist' }],
-    nom: outils.map((texte) => ({ texte, forme: 'f' })),
-  } as Record<string, Record<string, unknown>[]>,
-  fautes: [{ code: 'genre', reponses: ['{nom.autre}'], explication: '{nom} ist weiblich.' }],
-};
-
-/** Le contenu d'exemple, sa première famille composée ; le JSON est du YAML. */
-function contenu(champs: Partial<typeof compose> = {}, etape = `    etape: "${CHAPITRE_1}"\n`) {
-  const avecPlanning = modifier(
-    exempleDeCours(),
-    'essai/cours.yaml',
-    'modules:\n',
-    `planning:\n  etapes:\n    - titre: "Woche 1"\n      semaine: 1\n      modules: ["${CHAPITRE_1}"]\nmodules:\n`,
-  );
-  const regle = JSON.stringify({ ...compose, ...champs });
-  const verrou = avecPlanning.get('ids.lock') ?? '';
-  avecPlanning.set('ids.lock', `${verrou}${compose.id}\n`);
-  return modifier(
-    avecPlanning,
-    EXERCICES,
-    LA_FAMILLE,
-    `${LA_FAMILLE}${etape}    compose: ${regle}\n`,
-  );
-}
-
-const refus = (champs: Partial<typeof compose>) =>
+const refus = (champs: Partial<Compose>) =>
   analyserContenus(contenu(champs)).erreurs.map(({ lieu, message }) => `${lieu} : ${message}`);
 
 it('une_regle_composee_est_lue_et_servie_ses_formes_rendues_a_ses_mots', () => {

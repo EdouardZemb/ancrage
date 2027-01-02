@@ -356,3 +356,22 @@ test('une_serie_de_notes_tirees_ne_compte_ni_dans_les_modes_ni_dans_les_moments'
   const avec = mesures([...petitJournal(), serie(8, true), serie(9, false)], cours, '2026-01-09');
   expect(avec).toEqual(mesures(petitJournal(), cours, '2026-01-09'));
 });
+
+test('les_phrases_d_une_regle_composee_ne_comptent_dans_aucune_mesure', () => {
+  // Elles disent une règle appliquée, pas un rappel (ADR-0027).
+  const phrase: Evenement = {
+    ...reponse(8, 12, 0, 0, A, false),
+    unite: 'gr000001',
+    type: 'reponse',
+    resultat: { juste: false, mode: 'saisie', faute: 'cas' },
+  };
+  const familles = [
+    ...(cours.exercices?.familles ?? []),
+    { exercices: [], compose: { id: 'gr000001' } },
+  ];
+  const exercices = { ...cours.exercices, familles };
+  const avecRegle = { ...cours, exercices } as unknown as typeof cours;
+  expect(mesures([...petitJournal(), phrase], avecRegle, '2026-01-09')).toEqual(
+    mesures(petitJournal(), cours, '2026-01-09'),
+  );
+});

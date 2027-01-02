@@ -24,6 +24,7 @@
     "base:generer": "drizzle-kit generate",
     "contenus:verifier": "tsx src/serveur/contenus/cli.ts verifier",
     "contenus:notions": "tsx src/serveur/contenus/cli.ts notions",
+    "contenus:phrases": "tsx src/serveur/contenus/cli.ts phrases",
     "contenus:id": "tsx src/serveur/contenus/cli.ts id",
     "contenus:verrouiller": "tsx src/serveur/contenus/cli.ts verrouiller",
     "contenus:reference": "tsx src/serveur/contenus/cli.ts reference",

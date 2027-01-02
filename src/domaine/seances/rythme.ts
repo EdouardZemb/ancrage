@@ -78,7 +78,8 @@ export function horizonDuRythme(
   const ouvertures = ouverturesDe(planning, depart);
   const suivante = ouvertureSuivante(planning, depart, aujourdhui);
   const derniere = ouvertures[ouvertures.length - 1] ?? aujourdhui;
-  const horizon = suivante ?? ajouterJours(derniere, JOURS_APRES_LA_DERNIERE_ETAPE);
+  // Un programme qui suit l'effort dit quand sa dernière étape sera faite (LG7-D6).
+  const horizon = suivante ?? planning.fin ?? ajouterJours(derniere, JOURS_APRES_LA_DERNIERE_ETAPE);
   // Sans examen, l'horizon ne se borne qu'à lui-même.
   const borne = examen ?? horizon;
   const compte =

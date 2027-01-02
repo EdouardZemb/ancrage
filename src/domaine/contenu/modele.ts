@@ -541,6 +541,8 @@ export interface ReglagesMemoire {
 
 /** Une étape du planning : une séance (date) ou une semaine, et les modules qu'elle ouvre. */
 export interface EtapeDePlanning {
+  /** Ce qui la nomme au journal (LG7-D1) ; toujours là dans un programme qui suit l'effort. */
+  id?: string;
   titre: string;
   /** Le jour de l'étape, `AAAA-MM-JJ`. Exclusif avec `semaine`. */
   seance?: string;
@@ -586,6 +588,13 @@ export interface Planning {
   paliers?: Palier[];
   /** Vrai : la personne peut décaler le programme (M26-D5). Absent ou faux : ses dates sont fixes. */
   decalage?: boolean;
+  /** Vrai : une étape s'ouvre quand la précédente est faite (LG7-D1), et `decalage` ne joue plus. */
+  effort?: boolean;
+  /**
+   * Le jour estimé où la dernière étape sera faite, dans un programme qui suit l'effort. Jamais écrit dans
+   * un cours : `planningEnchaine` le calcule, et `copieDuPlanning` ne le recopie pas.
+   */
+  fin?: string;
 }
 
 /** Un manuel du cours : un identifiant du format, et son titre. */

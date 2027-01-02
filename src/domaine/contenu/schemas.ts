@@ -921,6 +921,8 @@ const palierDePlanning = z.strictObject({
 
 const etapeDePlanning = z
   .strictObject({
+    /** Ce qui la nomme au journal, dans un programme qui suit l'effort (LG7-D1). */
+    id: identifiant.optional(),
     titre: z.string().refine((texte) => texte.trim() !== '', { error: 'Le titre est vide.' }),
     seance: date.optional(),
     semaine: semaineDePlanning.optional(),
@@ -957,6 +959,7 @@ const reglagesPlanning = z
     etapes: z.array(etapeDePlanning).min(1, { error: 'Attendu au moins une étape.' }),
     paliers: z.array(palierDePlanning).min(1, { error: 'Attendu au moins un palier.' }).optional(),
     decalage: z.boolean().optional(),
+    effort: z.boolean().optional(),
   })
   .superRefine((planning, ctx) => {
     const signaler = (rang: number, cle: string, message: string) =>
@@ -975,6 +978,13 @@ const reglagesPlanning = z
     }
     // La dernière valeur valide d'avant, de la forme de référence.
     let avant: string | number | undefined;
+    if (planning.effort === true) {
+      planning.etapes.forEach(({ id }, rang) => {
+        if (id === undefined) {
+          signaler(rang, 'id', "Champ obligatoire absent : le programme suit l'effort.");
+        }
+      });
+    }
     planning.etapes.forEach((etape, rang) => {
       if (!aUneForme(etape)) return;
       const cle = etape.seance === undefined ? 'semaine' : 'seance';

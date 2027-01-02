@@ -607,6 +607,35 @@ planning:
 `v0.34.0`** : le manifeste est strict, et l'image précédente les refuserait (invariant 8). Un appareil resté
 à une version d'avant les ignore : il garde le programme, sans paliers ni objectifs.
 
+#### Un programme qui suit l'effort
+
+Dans un cours que l'on suit seul, les dates peuvent dépendre du travail (lot LG7, ADR-0028) :
+
+```yaml
+planning:
+  effort: true
+  etapes:
+    - id: "<id>"             # obligatoire sous `effort`, facultatif sinon
+      titre: "Woche 1"
+      semaine: 1
+      modules: ["<identifiant d'un module>"]
+```
+
+- **Une étape s'ouvre quand la précédente est faite**, et trois jours au moins après elle. Des étapes de même
+  date s'ouvrent et se finissent ensemble.
+- **Une étape est faite** quand ses cartes ont toutes été vues, au sens que la personne a choisi, et que la
+  moitié au moins des éléments de ses fiches ont une réponse, hors de leur règle et de leurs questions
+  ouvertes. Dans un cours de langue s'y ajoutent les questions de sa règle, un de ses dialogues réussi deux
+  jours, et une chose dite. Ce qu'une étape n'a pas ne compte pas.
+- **Les dates écrites restent obligatoires.** Elles donnent l'ordre, servent à un appareil qui ne connaît pas la
+  clé, et disent ce qui reste ouvert le jour où un cours entamé la reçoit.
+- **L'identifiant** d'une étape est celui du format, inscrit dans `ids.lock`. Une étape dont le titre, la date
+  ou les modules changent le garde, et reste ouverte.
+- **`effort` l'emporte sur `decalage`** : les deux peuvent s'écrire, et rien ne se décale plus.
+
+**Un cours monté ne reçoit `effort`, ni l'`id` d'une étape, qu'à partir de la version qui suit la première
+étiquette posée après la `v0.41.0`** : l'image précédente refuserait le manifeste (invariant 8).
+
 ### Les manuels
 
 La clé `manuels` nomme les livres dont viennent les chapitres d'un cours. Chaque module de cartes dit

@@ -15,6 +15,7 @@ import { SEMAINE_MAX } from '../progression/reglages.js';
  */
 
 const etape = z.object({
+  id: z.string().optional(),
   titre: z.string(),
   seance: z.string().refine(estDateIso).optional(),
   semaine: z.number().int().min(1).max(SEMAINE_MAX).optional(),
@@ -42,6 +43,7 @@ const lecture = z.object({
   etapes: z.array(etape).min(1),
   paliers: z.array(palier).optional(),
   decalage: z.boolean().optional(),
+  effort: z.boolean().optional(),
 });
 
 /**
@@ -53,6 +55,8 @@ export function lirePlanning(lu: unknown): Planning | undefined {
   const planning = lecture.safeParse(lu);
   if (!planning.success) return undefined;
   const { etapes } = planning.data;
+  // Sans identifiant, une étape ne se nomme pas au journal (LG7-D1).
+  if (planning.data.effort === true && etapes.some(({ id }) => id === undefined)) return undefined;
   if (etapes.some((e) => (e.seance === undefined) === (e.semaine === undefined))) return undefined;
   // Stryker disable next-line EqualityOperator: compter les relatives au lieu des datées donne
   // `longueur - datees`, et « ni toutes ni aucune » est symétrique.

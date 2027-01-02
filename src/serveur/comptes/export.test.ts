@@ -4,6 +4,8 @@ import {
   annulationDeTest,
   cocheDeTest,
   decalageDeTest,
+  ouvertureDeTest,
+  tempsPrevuDeTest,
 } from '../../domaine/evenements.fixture.js';
 import type { Evenement } from '../../domaine/journal/evenement.js';
 import type { Base } from '../base/base.js';
@@ -279,7 +281,9 @@ it('export_rend_les_objectifs_le_decalage_et_le_palier_d_un_examen', () => {
   ]);
   const remis = examenDeTest(COURS_A, 3);
   const examen = { ...remis, resultat: { ...remis.resultat, palier: 'yyyy9999' } } as Evenement;
-  creerDepotJournal(base).ajouter(lernende.id, [coche, decalage, examen], RECU_A);
+  const ouverture = ouvertureDeTest(COURS_A, 4, 'zzzz9998', '2026-10-17');
+  const prevu = tempsPrevuDeTest(COURS_A, 5, '2026-10-17T08:15:32.250+02:00', null);
+  creerDepotJournal(base).ajouter(lernende.id, [coche, decalage, examen, ouverture, prevu], RECU_A);
 
   const [cours] = exporter(lernende.id, [{ id: COURS_A, titre: TITRE_A }]).cours;
 
@@ -287,6 +291,8 @@ it('export_rend_les_objectifs_le_decalage_et_le_palier_d_un_examen', () => {
     { type: 'objectif', unite: 'zzzz9999', resultat: coche.resultat },
     { type: 'decalage', unite: COURS_A, resultat: decalage.resultat },
     { type: 'examen', resultat: { palier: 'yyyy9999' } },
+    { type: 'etape', unite: 'zzzz9998', resultat: ouverture.resultat },
+    { type: 'rythme', unite: COURS_A, resultat: prevu.resultat },
   ]);
 });
 

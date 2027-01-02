@@ -1,10 +1,8 @@
 import { expect, it } from 'vitest';
 import type { EtapeDePlanning } from '../contenu/modele.js';
-import { coursAvecChampsDElement, coursAvecDeuxGroupesDeTextes } from '../cours/cours.fixture.js';
-import { preparerCours } from '../cours/prepare.js';
-import type { CoursServi } from '../cours/servi.js';
 import { examenRemisDeTest, pretestDeTest, reponseDeTest } from '../evenements.fixture.js';
 import type { Evenement } from '../journal/evenement.js';
+import { type CoursDeLangue, coursDeLangueDeTest } from './cours-de-langue.fixture.js';
 import {
   type EtapeDuJour,
   etapesDuJour,
@@ -25,79 +23,10 @@ const JEUDI = '2027-01-14';
 /** Les secondes d'une réponse. */
 const RYTHME = 10;
 
-interface Essai {
-  langue?: string | null;
+interface Essai extends CoursDeLangue {
   /** Les modules de la semaine en cours. */
   modules?: string[];
-  /** L'étape de la famille « Artikel » ; `null` : aucune. */
-  famille?: string | null;
-  explication?: string;
-  /** Les parties de la fiche qui enseignent la règle, par leur rang. */
-  regles?: number[];
-  /** Les textes qui s'écoutent ; tous par défaut. */
-  sonores?: string[];
   autresEtapes?: EtapeDePlanning[];
-  questions?: string[];
-}
-
-/** Le cours : l'étape « Semaine 1 » s'ouvre le lundi, et cite les exercices, la fiche et les textes. */
-function leCours({
-  langue = 'en',
-  famille = 'ex000001',
-  explication,
-  regles = [],
-  sonores,
-  questions = ['fb000013'],
-}: Essai = {}) {
-  // Une phrase à un trou, pour qu'elle se pose seule.
-  const servi = coursAvecChampsDElement(coursAvecDeuxGroupesDeTextes(), 'fb000010', {
-    texte: 'Das ___ hat vier Kammern.',
-    reponses: ['Herz'],
-  });
-  const modules = servi.modules.map((module) => {
-    if (module.type === 'exercices') {
-      const [artikel, ...autres] = module.familles;
-      const champs = {
-        ...(famille === null ? {} : { etape: famille }),
-        ...(explication === undefined ? {} : { regle: explication }),
-      };
-      return { ...module, familles: [{ ...artikel, ...champs }, ...autres] };
-    }
-    if (module.type === 'feuille') {
-      return {
-        ...module,
-        parties: module.parties.map((partie, rang) => ({
-          ...partie,
-          ...(regles.includes(rang) ? { regle: true } : {}),
-          taches: partie.taches.map((tache) =>
-            tache.genre === 'ouverte'
-              ? {
-                  ...tache,
-                  questions: questions.map((id) => ({
-                    id,
-                    question: `Frage ${id}`,
-                    reponse: 'Antwort',
-                    statut: 'source',
-                  })),
-                }
-              : tache,
-          ),
-        })),
-      };
-    }
-    if (module.type !== 'texte-annote') return module;
-    return {
-      ...module,
-      textes: module.textes.map((texte) =>
-        sonores === undefined || sonores.includes(texte.id) ? { ...texte, aEcouter: true } : texte,
-      ),
-    };
-  });
-  return preparerCours({
-    ...servi,
-    modules,
-    ...(langue === null ? {} : { langueApprise: langue }),
-  } as CoursServi);
 }
 
 function lePlanning({
@@ -109,7 +38,7 @@ function lePlanning({
 }
 
 const etapes = (essai: Essai = {}, evenements: Evenement[] = [], aujourdhui = MARDI) =>
-  etapesDuJour(leCours(essai), lePlanning(essai), { evenements, aujourdhui }, RYTHME);
+  etapesDuJour(coursDeLangueDeTest(essai), lePlanning(essai), { evenements, aujourdhui }, RYTHME);
 
 function celle<G extends EtapeDuJour['genre']>(genre: G, ...essai: Parameters<typeof etapes>) {
   return etapes(...essai).find(
@@ -162,7 +91,7 @@ it('une_famille_sans_etape_ou_d_une_autre_semaine_n_est_pas_la_regle', () => {
 });
 
 it('un_cours_sans_exercices_garde_ses_autres_etapes', () => {
-  const { exercices: _exercices, ...cours } = leCours();
+  const { exercices: _exercices, ...cours } = coursDeLangueDeTest();
   const lu = { evenements: [], aujourdhui: MARDI };
   expect(etapesDuJour(cours, lePlanning(), lu, RYTHME).map(({ genre }) => genre)).toEqual([
     'dialogue',
@@ -209,7 +138,7 @@ it('une_question_deja_repondue_ne_revient_pas_et_la_regle_finie_disparait', () =
 });
 
 it('la_regle_pose_huit_questions_par_jour_au_plus', () => {
-  const cours = leCours();
+  const cours = coursDeLangueDeTest();
   const [famille] = cours.exercices?.familles ?? [];
   const [modele] = famille?.exercices ?? [];
   if (famille === undefined || modele === undefined) throw new Error('le cours de test a changé');
@@ -330,7 +259,7 @@ it('la_chose_a_dire_prend_les_questions_jamais_repondues_puis_les_manquees', () 
 it('la_chose_a_dire_vient_de_la_premiere_partie_ouverte_de_la_fiche_de_la_semaine', () => {
   expect(celle('parler', { modules: ['te000001'] })).toBeUndefined();
   expect(celle('parler', { questions: [] })).toBeUndefined();
-  const cours = leCours();
+  const cours = coursDeLangueDeTest();
   const [feuille] = cours.feuilles;
   const derniere = feuille.parties.at(-1);
   if (derniere === undefined) throw new Error('le cours de test a changé');
@@ -345,7 +274,7 @@ it('la_chose_a_dire_vient_de_la_premiere_partie_ouverte_de_la_fiche_de_la_semain
 });
 
 it('le_temps_du_jour_compte_chaque_element_une_fois_les_textes_et_l_oral_a_leur_duree', () => {
-  const cours = leCours();
+  const cours = coursDeLangueDeTest();
   const evenements = reponses(
     ['e1000001', false, MARDI],
     ['e1000001', true, MARDI],
@@ -361,12 +290,12 @@ it('le_temps_du_jour_compte_chaque_element_une_fois_les_textes_et_l_oral_a_leur_
 
 it('un_examen_remis_n_est_pas_une_reponse_de_la_journee', () => {
   const remis = [examenRemisDeTest('cm5r8t23', 1, `${MARDI}T12:00:00+01:00`)];
-  expect(secondesDuJour(leCours(), remis, MARDI, RYTHME)).toBe(0);
+  expect(secondesDuJour(coursDeLangueDeTest(), remis, MARDI, RYTHME)).toBe(0);
 });
 
 it('un_pretest_ne_compte_ni_dans_le_temps_ni_dans_la_regle', () => {
   const pretest = [pretestDeTest(1, 'e1000001', false, `${MARDI}T12:00:00+01:00`)];
-  expect(secondesDuJour(leCours(), pretest, MARDI, RYTHME)).toBe(0);
+  expect(secondesDuJour(coursDeLangueDeTest(), pretest, MARDI, RYTHME)).toBe(0);
   expect(questionsDeLaRegle({}, pretest)).toHaveLength(3);
 });
 
@@ -403,7 +332,7 @@ const DECOUVERTE = ['e1000001', 'e1000002', 'e1000003'].map((unite): [string, bo
 ]);
 
 function etapesComposees(evenements: Evenement[], aujourdhui: string) {
-  const cours = leCours();
+  const cours = coursDeLangueDeTest();
   const familles = (cours.exercices?.familles ?? []).map((famille, rang) =>
     rang === 0 ? { ...famille, compose: COMPOSE } : famille,
   );

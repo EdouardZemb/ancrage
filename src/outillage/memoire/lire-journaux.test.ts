@@ -6,6 +6,8 @@ import {
   annulationDeTest,
   cocheDeTest,
   decalageDeTest,
+  ouvertureDeTest,
+  tempsPrevuDeTest,
 } from '../../domaine/evenements.fixture.js';
 import { ouvrirBase } from '../../serveur/base/base.js';
 import { creerDepotJournal } from '../../serveur/journal/depot-journal.js';
@@ -77,6 +79,8 @@ test('un_examen_et_les_reglages_sont_ecartes_et_les_autres_cours_ne_sont_pas_lus
     absence,
     cocheDeTest(COURS_DE_TEST, 172, 'm0000001', '2026-02-02T09:00:01.000+00:00'),
     decalageDeTest(COURS_DE_TEST, 173, '2026-02-02T09:00:02.000+00:00', []),
+    ouvertureDeTest(COURS_DE_TEST, 174, 'm0000002', '2026-02-02'),
+    tempsPrevuDeTest(COURS_DE_TEST, 175, '2026-02-02T09:00:03.000+00:00', 30),
   ];
   creerDepotJournal(ouverte).ajouter('personne-inventee-1', reglages, 'x');
   ouverte.sqlite.pragma('journal_mode = DELETE');

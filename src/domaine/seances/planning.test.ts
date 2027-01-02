@@ -418,3 +418,16 @@ it('le_groupe_en_cours_est_celui_de_la_derniere_etape_ouverte', () => {
     expect(premierDeLEtapeEnCours(sans)).toBeUndefined();
   }
 });
+
+it('effort_lu_avec_les_identifiants_et_refuse_sans_eux', () => {
+  const etapes = [{ id: 'et000001', titre: 'A', semaine: 1, genre: 'cours', modules: ['m'] }];
+  expect(lirePlanning({ effort: true, etapes })).toStrictEqual({ effort: true, etapes });
+  const sans = etapes.map(({ id, ...etape }) => etape);
+  expect(lirePlanning({ effort: true, etapes: [...etapes, ...sans] })).toBeUndefined();
+  expect(lirePlanning({ effort: false, etapes: sans })).toStrictEqual({
+    effort: false,
+    etapes: sans,
+  });
+  // Une fin estimée ne s'écrit pas dans un cours.
+  expect(lirePlanning({ etapes: sans, fin: '2027-01-01' })).toStrictEqual({ etapes: sans });
+});

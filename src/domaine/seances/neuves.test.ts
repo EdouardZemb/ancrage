@@ -314,6 +314,17 @@ it('rythme_de_l_etape_compte_du_matin', () => {
   expect(rythme({ ...AVEC_EXAMEN, planning: datees(['2026-10-20', [CHAPITRE_1]]) })).toBe(0);
 });
 
+it('un_programme_qui_suit_l_effort_partage_selon_toutes_les_etapes_du_jour', () => {
+  const planning = datees(['2026-10-12', [CHAPITRE_1]], ['2026-10-12', [CHAPITRE_2]]);
+  const modules = (effort?: true) => {
+    const lu = { planning: { ...planning, effort }, depart: '2026-10-12', examen: undefined };
+    const { deLEtape } = unitesDeLEtape(leCours().unites, lu, AUJOURDHUI);
+    return new Set(deLEtape.map(({ module }) => module));
+  };
+  expect(modules(true)).toEqual(new Set([CHAPITRE_1, CHAPITRE_2]));
+  expect(modules()).toEqual(new Set([CHAPITRE_2]));
+});
+
 it('partage_par_etape_celui_de_chaque_jour_calcule_une_fois_par_etape', () => {
   // Deux ouvertures à venir, puis la dernière étape, finie le septième jour.
   const planning = datees(

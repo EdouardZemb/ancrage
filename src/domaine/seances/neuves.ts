@@ -14,7 +14,7 @@ import {
 } from './heute.js';
 import { gardeUnePart } from './journee.js';
 import { horizonDuRythme, ouvertureSuivante, rythmeDuJour, unitesDuPlanning } from './rythme.js';
-import { etapeEnCours, finDeLEtape, type PlanningDuJour } from './semestre.js';
+import { etapeDuPas, etapeEnCours, finDeLEtape, type PlanningDuJour } from './semestre.js';
 import { placesDesTextesLus } from './textes-a-lire.js';
 
 /*
@@ -83,7 +83,7 @@ export function unitesDeLEtape<U extends { module: string; sens: Sens }>(
   jour: string,
 ): UnitesDeLEtape<U> {
   const ouvertes = unitesDuPlanning(lu.planning, lu.depart, jour, unites);
-  const etape = etapeEnCours(lu, jour);
+  const etape = etapeDuPas(lu, jour);
   const cites = new Set(etape?.modules);
   const deLEtape = ouvertes.filter(({ module }) => cites.has(module));
   const autres = ouvertes.filter(({ module }) => !cites.has(module));

@@ -4,8 +4,10 @@ import {
   annulationDeTest,
   cocheDeTest,
   decalageDeTest,
+  ouvertureDeTest,
   reponseDeTest,
   serieDeTest,
+  tempsPrevuDeTest,
 } from '../evenements.fixture.js';
 import { NIVEAUX_HAUTS } from '../niveaux.js';
 import {
@@ -353,6 +355,42 @@ it('un_decalage_porte_la_liste_entiere_et_ses_bornes', () => {
   }
 });
 
+it('une_ouverture_porte_son_jour_et_rien_d_autre', () => {
+  const ouverture = ouvertureDeTest(COURS, 3, CARTE, '2026-10-17');
+  expect(schemaEvenement.parse(ouverture)).toStrictEqual(ouverture);
+  for (const resultat of [
+    {},
+    { depuis: '2026-02-30' },
+    { depuis: null },
+    { depuis: '2026-10-17', fin: 'x' },
+  ]) {
+    expect(
+      schemaEvenement.safeParse({ ...ouverture, resultat }).success,
+      JSON.stringify(resultat),
+    ).toBe(false);
+  }
+});
+
+it('le_temps_prevu_tient_dans_ses_bornes_ou_n_est_pas_choisi', () => {
+  const prevu = tempsPrevuDeTest(COURS, 3, REPONSE.repondu_a, 30);
+  for (const minutes of [null, 5, 22, 240]) {
+    const evenement = { ...prevu, resultat: { minutes } };
+    expect(schemaEvenement.parse(evenement)).toStrictEqual(evenement);
+  }
+  for (const resultat of [
+    {},
+    { minutes: 4 },
+    { minutes: 241 },
+    { minutes: 7.5 },
+    { minutes: 30, motif: 'x' },
+  ]) {
+    expect(
+      schemaEvenement.safeParse({ ...prevu, resultat }).success,
+      JSON.stringify(resultat),
+    ).toBe(false);
+  }
+});
+
 it('un_examen_peut_nommer_son_palier', () => {
   const nommer = (palier: unknown) => ({
     ...EXAMEN,
@@ -371,6 +409,8 @@ it('seuls_une_reponse_et_un_examen_sont_de_la_progression', () => {
   expect(estDeLaProgression(annulationDeTest(3, REPONSE, REPONSE.repondu_a))).toBe(false);
   expect(estDeLaProgression(cocheDeTest(COURS, 3, CARTE, REPONSE.repondu_a))).toBe(false);
   expect(estDeLaProgression(decalageDeTest(COURS, 3, REPONSE.repondu_a, []))).toBe(false);
+  expect(estDeLaProgression(ouvertureDeTest(COURS, 3, CARTE, '2026-10-17'))).toBe(false);
+  expect(estDeLaProgression(tempsPrevuDeTest(COURS, 3, REPONSE.repondu_a, 30))).toBe(false);
   // Le type d'une version à venir, qu'un appareil range sans le valider.
   const aVenir = { ...REPONSE, type: 'a-venir' } as unknown as Evenement;
   expect(estDeLaProgression(aVenir)).toBe(false);

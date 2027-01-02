@@ -10,7 +10,9 @@ import type {
   Decalage,
   DecalageDuProgramme,
   Evenement,
+  Ouverture,
   ReglageDAbsence,
+  TempsPrevu,
 } from './journal/evenement.js';
 import type { NiveauHaut } from './niveaux.js';
 
@@ -185,6 +187,45 @@ export function decalageDeTest(
     unite: cours,
     type: 'decalage',
     resultat: { decalages },
+    repondu_a: reponduA,
+    appareil: APPAREIL_DE_TEST,
+    v: 1,
+  };
+}
+
+/** L'étape ou l'examen de palier `unite` ouvert (ADR-0028) depuis ce jour, écrit à `reponduA`. */
+export function ouvertureDeTest(
+  cours: string,
+  n: number,
+  unite: string,
+  depuis: string,
+  reponduA = `${depuis}T08:00:00.000+00:00`,
+): Ouverture {
+  return {
+    id: idDeTest(n),
+    cours,
+    unite,
+    type: 'etape',
+    resultat: { depuis },
+    repondu_a: reponduA,
+    appareil: APPAREIL_DE_TEST,
+    v: 1,
+  };
+}
+
+/** Le temps prévu par jour (ADR-0028), choisi à `reponduA`. */
+export function tempsPrevuDeTest(
+  cours: string,
+  n: number,
+  reponduA: string,
+  minutes: number | null,
+): TempsPrevu {
+  return {
+    id: idDeTest(n),
+    cours,
+    unite: cours,
+    type: 'rythme',
+    resultat: { minutes },
     repondu_a: reponduA,
     appareil: APPAREIL_DE_TEST,
     v: 1,

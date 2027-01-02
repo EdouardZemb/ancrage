@@ -165,11 +165,21 @@ export const evenement = sqliteTable(
     numero: integer('numero').notNull(),
     unite: text('unite').notNull(),
     type: text('type', {
-      enum: ['reponse', 'examen', 'absence', 'annulation', 'objectif', 'decalage'],
+      enum: [
+        'reponse',
+        'examen',
+        'absence',
+        'annulation',
+        'objectif',
+        'decalage',
+        'etape',
+        'rythme',
+      ],
     }).notNull(),
     // Objet JSON, relu tel quel : `{ juste }` ou `{ points, questions, note, minutes, chapitres }`,
     // ou `{ libre, pause }` pour une absence, ou `{ reponse }`, l'`id` d'une réponse annulée,
-    // ou `{ atteint }` pour un objectif, ou `{ decalages }` pour le programme (ADR-0022).
+    // ou `{ atteint }` pour un objectif, ou `{ decalages }` pour le programme (ADR-0022),
+    // ou `{ depuis }` pour une étape ouverte, `{ minutes }` pour le temps prévu (ADR-0028).
     resultat: text('resultat').notNull(),
     // L'heure locale de l'appareil, avec son décalage.
     repondu_a: text('repondu_a').notNull(),

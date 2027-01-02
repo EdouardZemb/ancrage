@@ -1,4 +1,4 @@
-import { estAcceptee, type UniteDeCarte } from '../cartes/unites.js';
+import { estAcceptee, type UniteDeCarte, unitesHorsSerie } from '../cartes/unites.js';
 import type {
   Exercice,
   FamilleExercices,
@@ -466,7 +466,10 @@ export function tirerDesQuestions(
   hasard: Hasard,
 ): void {
   const { cours, mots } = source;
-  const pool = cours.unites.filter((unite) => source.chapitres.includes(unite.module));
+  // Une carte tirée ne se pose qu'en série (MU2-D8).
+  const pool = unitesHorsSerie(cours.unites).filter((unite) =>
+    source.chapitres.includes(unite.module),
+  );
   const propositions = source.propositions ?? pool;
   const directes = pool.filter((unite) => unite.sens === 'direct');
   const inverses = pool.filter((unite) => unite.sens === 'inverse');

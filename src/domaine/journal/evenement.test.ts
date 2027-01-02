@@ -13,6 +13,7 @@ import {
   type Evenement,
   estDeLaProgression,
   estPretest,
+  estUneSerie,
   estUnJournalRange,
   fusionnerEvenements,
   horsDesRevisions,
@@ -159,6 +160,36 @@ it('le_niveau_d_une_reponse_est_facultatif_et_ferme', () => {
     ['un niveau inconnu', reponse({ resultat: { juste: true, niveau: 'savoir' } })],
     ['un niveau en nombre', reponse({ resultat: { juste: true, niveau: 2 } })],
     ["un niveau dans le résultat d'un examen", examen({ niveau: 'expliquer' })],
+  ]);
+});
+
+it('la_vitesse_d_une_serie_est_facultative_entiere_et_bornee', () => {
+  for (const vitesse of [0, 1, 30, 239, 240]) {
+    const evenement = reponse({ resultat: { juste: vitesse >= 30, mode: 'choix', vitesse } });
+    expect(schemaEvenement.parse(evenement)).toEqual(evenement);
+    expect(estUneSerie(schemaEvenement.parse(evenement) as Evenement)).toBe(true);
+  }
+  expect(estUneSerie(schemaEvenement.parse(REPONSE) as Evenement)).toBe(false);
+  // Un examen n'est pas une série.
+  expect(estUneSerie(schemaEvenement.parse(examen()) as Evenement)).toBe(false);
+  toutRefuse([
+    [
+      'une vitesse au-dessus de la borne',
+      reponse({ resultat: { juste: true, mode: 'choix', vitesse: 241 } }),
+    ],
+    ['une vitesse négative', reponse({ resultat: { juste: false, mode: 'choix', vitesse: -1 } })],
+    ['une vitesse à virgule', reponse({ resultat: { juste: true, mode: 'choix', vitesse: 30.5 } })],
+    ['une vitesse en texte', reponse({ resultat: { juste: true, mode: 'choix', vitesse: '30' } })],
+    ['une vitesse sans mode', reponse({ resultat: { juste: true, vitesse: 30 } })],
+    [
+      'une vitesse dans un autre mode',
+      reponse({ resultat: { juste: true, mode: 'saisie', vitesse: 30 } }),
+    ],
+    [
+      'une vitesse à un niveau haut',
+      reponse({ resultat: { juste: true, mode: 'choix', niveau: 'discerner', vitesse: 30 } }),
+    ],
+    ["une vitesse dans le résultat d'un examen", examen({ vitesse: 30 })],
   ]);
 });
 

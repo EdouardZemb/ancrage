@@ -14,6 +14,7 @@
     "src/domaine/musique/carte.ts",
     "src/domaine/musique/extrait.ts",
     "src/domaine/musique/notation.ts",
+    "src/domaine/musique/tirage.ts",
     "src/domaine/progression/etat.ts",
     "src/domaine/progression/fsrs.ts",
     "src/domaine/progression/niveaux.ts",

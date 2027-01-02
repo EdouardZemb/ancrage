@@ -430,6 +430,39 @@ describe('synchroniserCours', () => {
     expect(await fileDuCours(base, ALICE, COURS_DE_TEST)).toEqual([]);
   });
 
+  it('un_serveur_qui_refuse_la_vitesse_garde_la_file_entiere_puis_la_recoit_quand_il_l_accepte', async () => {
+    // Un retour arrière sous la version qui connaît la vitesse d'une série (ADR-0026).
+    const base = await ouvrirBaseDeTest();
+    const serveur = new ServeurFactice();
+    await ajouterEvenement(base, ALICE, reponseDeTest(COURS_DE_TEST, 1));
+    await ajouterEvenement(base, ALICE, {
+      ...reponseDeTest(COURS_DE_TEST, 2),
+      resultat: { juste: false, mode: 'choix', vitesse: 12 },
+    } as Evenement);
+    const ancien = apiDe(serveur, {
+      envoyer: async (cours, evenements) => {
+        if (evenements.some((e) => e.type === 'reponse' && e.resultat.vitesse !== undefined)) {
+          throw new ErreurApi(400, 'requete');
+        }
+        await serveur.envoyer(cours, evenements);
+      },
+    });
+    expect(await synchroniserCours(base, ALICE, COURS_DE_TEST, ancien)).toEqual({
+      etat: 'en_attente',
+      enAttente: 2,
+    });
+    expect(ids(await fileDuCours(base, ALICE, COURS_DE_TEST))).toEqual(idsDe(1, 2));
+    expect(serveur.evenements(COURS_DE_TEST)).toEqual([]);
+    expect(await synchroniserCours(base, ALICE, COURS_DE_TEST, serveur)).toEqual({
+      etat: 'a_jour',
+      enAttente: 0,
+    });
+    expect(serveur.evenements(COURS_DE_TEST).map((e) => e.resultat)).toEqual([
+      { juste: true },
+      { juste: false, mode: 'choix', vitesse: 12 },
+    ]);
+  });
+
   it('un_400_a_la_lecture_est_aussi_une_erreur_de_requete', async () => {
     const base = await ouvrirBaseDeTest();
     const serveur = new ServeurFactice();

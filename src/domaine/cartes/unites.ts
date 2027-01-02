@@ -254,3 +254,15 @@ export function aideDeLUnite(
     ...(visee === undefined ? {} : { confusion: { recto: visee.question, verso: visee.reponse } }),
   };
 }
+
+/** Une carte tirée (lot MU2) : sa clé `musique` porte un tirage, et elle ne se pose qu'en série. */
+export function estTiree(unite: Pick<UniteDeCarte, 'musique'>): boolean {
+  return unite.musique?.tirage !== undefined;
+}
+
+/** Les unités qui se posent ailleurs que dans « Aujourd'hui » : toutes, sauf une carte tirée (MU2-D8). */
+export function unitesHorsSerie<T extends Pick<UniteDeCarte, 'musique'>>(
+  unites: readonly T[],
+): T[] {
+  return unites.filter((unite) => !estTiree(unite));
+}

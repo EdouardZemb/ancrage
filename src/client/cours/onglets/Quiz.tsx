@@ -13,6 +13,7 @@
  * sans carte n'a pas de question : l'onglet le dit, et ne plante pas.
  */
 import { useMemo } from 'preact/hooks';
+import { unitesHorsSerie } from '../../../domaine/cartes/unites.js';
 import { dernieresReponses } from '../../../domaine/feuilles/deroulement.js';
 import { correctionFermee } from '../../../domaine/feuilles/premier-passage.js';
 import type { ModeDeReponse } from '../../../domaine/journal/evenement.js';
@@ -75,7 +76,8 @@ export function Quiz() {
   };
   const tirer = (): QuestionDeChoix | null => {
     if (surFeuilles) return tirerFeuille();
-    const pool = unitesDuChoix(cours, chapitre, sens);
+    // Une carte tirée ne se pose qu'en série (MU2-D8).
+    const pool = unitesHorsSerie(unitesDuChoix(cours, chapitre, sens));
     if (pool.length === 0) return null;
     // Les mauvaises réponses viennent du chapitre, dans les deux sens (H:1833).
     const { unite, options } = questionDeQuiz(

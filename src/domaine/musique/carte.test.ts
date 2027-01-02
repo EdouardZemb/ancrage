@@ -73,3 +73,35 @@ it('un_extrait_s_ecrit_en_une_ligne_pour_qui_le_relit', () => {
     'piano, 1# : c2 & E2 / C,2',
   );
 });
+
+const TIRAGE = { portee: 'sol', de: 'C', a: 'g', secondes: 60, seuil: 30 };
+
+it('un_tirage_bien_ecrit_se_lit_tel_quel', () => {
+  expect(lireMusique({ tirage: TIRAGE })).toStrictEqual({ tirage: TIRAGE });
+  expect(lireMusique({ tirage: { ...TIRAGE, armure: '1#' } })).toStrictEqual({
+    tirage: { ...TIRAGE, armure: '1#' },
+  });
+});
+
+it('un_tirage_que_ce_client_ne_sait_pas_lire_retire_toute_la_cle', () => {
+  for (const tirage of [
+    null,
+    'C',
+    12,
+    [],
+    {},
+    { ...TIRAGE, portee: 'piano' },
+    { ...TIRAGE, de: 'g', a: 'C' },
+    { ...TIRAGE, secondes: 10 },
+    { ...TIRAGE, seuil: '30' },
+    { ...TIRAGE, armure: 2 },
+  ]) {
+    expect(lireMusique({ tirage })).toBeUndefined();
+  }
+});
+
+it('un_tirage_accompagne_d_une_autre_cle_connue_retire_toute_la_cle', () => {
+  expect(lireMusique({ tirage: TIRAGE, question: DO })).toBeUndefined();
+  expect(lireMusique({ tirage: TIRAGE, reponse: DO })).toBeUndefined();
+  expect(lireMusique({ tirage: TIRAGE, distracteurs: [DO] })).toBeUndefined();
+});

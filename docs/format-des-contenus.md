@@ -1045,6 +1045,39 @@ après le lot MU1** : les schémas sont stricts, et l'image précédente, où ra
 prendre la nouvelle, pose la carte en texte seul, sans portée ni son. Le cours d'exemple, qui est dans l'image,
 l'écrit : `exemple-contenu/kueche/cartes/04-glocke.yaml`.
 
+### Un tirage de notes
+
+Au lieu de notes fixes, la clé `musique` d'une carte peut écrire un `tirage` (lot MU2) : une étendue où
+l'application tire des notes l'une après l'autre, pendant une durée écrite, et mesure une vitesse.
+
+```yaml
+musique:
+  tirage:
+    portee: "sol"     # "sol", "sol-8" ou "fa" ; jamais "piano"
+    armure: "1#"      # facultative, comme celle d'un extrait
+    de: "C"           # la note la plus basse, dans la notation d'un extrait
+    a: "g"            # la note la plus haute
+    secondes: 60      # la durée de la série, un entier de 30 à 120
+    seuil: 30         # en notes justes par minute, un entier de 5 à 120
+```
+
+- `tirage` est seul dans `musique` : ni `question`, ni `reponse`, ni `distracteurs`.
+- `de` et `a` écrivent chacune une seule note, sans altération ni durée. L'étendue est la suite de toutes les
+  notes de l'une à l'autre : `de` est plus basse que `a`, l'étendue compte cinq notes au moins, et aucune ne
+  s'éloigne de plus de quatre lignes supplémentaires de la portée.
+- La réponse est l'un des sept noms de notes, et se calcule : elle n'est écrite nulle part. L'armure ne change
+  pas le nom à toucher.
+- Une carte tirée n'a ni `definition`, ni `questions`, ni `explication`. Son `verso` reste obligatoire : il dit
+  le but, et les listes le montrent. Elle n'a pas de sens inverse et n'entre pas dans l'écoute.
+- Deux cartes tirées d'un module ont des rectos différents : le tirage ne les distingue pas.
+- La liste à relire l'écrit en une ligne, et l'instantané sous `musiques`.
+
+**Un cours monté ne reçoit `tirage` en production qu'à partir de la version qui suit la première étiquette posée
+après la fin du lot MU2**, celle qui porte l'écran de la série : les schémas sont stricts, et l'image précédente,
+où ramènerait un retour arrière, la refuserait (invariant 8). Une version qui connaît la clé sans cet écran
+poserait la carte en texte, et sa réponse déplacerait l'échéance sans vitesse. Un appareil resté à la version
+d'avant, le temps de prendre la nouvelle, pose de même la carte en texte, partout où se pose une carte.
+
 ### Dérogation de diffusion
 
 Un cours qui contient au moins un élément `à vérifier` (voir « Statuts ») ne peut être ouvert à un
@@ -1176,7 +1209,7 @@ cartes:
     #   indispensables:      # de deux à quatre
     #     - "…"
     #     - "…"
-    # musique:               # voir « Un extrait de musique »
+    # musique:               # voir « Un extrait de musique » et « Un tirage de notes »
     #   question:
     #     portee: "sol"
     #     notes: "C D E"

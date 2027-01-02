@@ -5,7 +5,6 @@ import {
   type UniteDeCarte,
   unitesDeCartes,
 } from '../../domaine/cartes/unites.js';
-import { analyserContenus } from '../../domaine/contenu/analyse.js';
 import { exempleDeCours, modifier } from '../../domaine/contenu/exemple.fixture.js';
 import { coursServiUtilisable, versCoursServi } from '../../domaine/cours/servi.js';
 import { sonsDuCours, sonsParUnite } from '../../domaine/ecoute/sons.js';
@@ -13,29 +12,24 @@ import { hasardDeterministe } from '../../domaine/hasard.js';
 import { optionsQcm } from '../../domaine/seances/quiz.js';
 import { listeAVerifier } from './a-verifier.js';
 import { textesDuCours } from './client.js';
+import {
+  avecMusique,
+  CARTES,
+  cartesDe,
+  KONTRA,
+  lu,
+  PROTO,
+  refusDe,
+} from './musique-de-carte.fixture.js';
 import { calculerReference } from './reference.js';
 
 /* Extraits inventés, écrits à la main, posés sur les cartes du cours d'essai. */
-
-const CARTES = 'essai/cartes/02-vorsilben.yaml';
-const PROTO = '4g84caqa';
-const KONTRA = 'rzbyrqna';
 
 const DO = { portee: 'sol', notes: 'C' };
 const RE = { portee: 'sol', notes: 'D' };
 const MI = { portee: 'sol', notes: 'E' };
 const FA = { portee: 'sol', notes: 'F' };
 const PIANO = { portee: 'piano', armure: '2b', mesure: '2/4', haut: 'd2 & B2', bas: '[B,,F,]2' };
-
-/** L'exemple, dont la carte « proto- » porte cette clé `musique`, écrite telle quelle. */
-function avecMusique(musique: unknown, fichiers = exempleDeCours()): Map<string, string> {
-  return modifier(
-    fichiers,
-    CARTES,
-    'verso: "erfunden, nur zur Übung"',
-    `verso: "erfunden, nur zur Übung"\n    musique: ${JSON.stringify(musique)}`,
-  );
-}
 
 /** Le même, dont la carte « kontra- » prend le recto de « proto- » et cette autre clé `musique`. */
 function avecDeuxCartes(premiere: unknown, seconde: unknown): Map<string, string> {
@@ -48,20 +42,7 @@ function avecDeuxCartes(premiere: unknown, seconde: unknown): Map<string, string
   );
 }
 
-const refusDe = (fichiers: Map<string, string>): string[] =>
-  analyserContenus(fichiers).erreurs.map(({ lieu, message }) =>
-    `${lieu} ${message}`.replace('cartes[0].musique', 'M'),
-  );
 const refus = (musique: unknown) => refusDe(avecMusique(musique));
-
-function lu(fichiers: Map<string, string>) {
-  const { cours, erreurs } = analyserContenus(fichiers);
-  expect(erreurs).toEqual([]);
-  return cours[0];
-}
-
-const cartesDe = (cours: ReturnType<typeof lu>) =>
-  cours.modules.flatMap((module) => (module.type === 'cartes' ? module.cartes : []));
 
 it('une_carte_porte_ses_extraits_tels_qu_ils_sont_ecrits', () => {
   const musiqueDe = (musique: unknown) =>
@@ -84,9 +65,9 @@ it('une_carte_porte_ses_extraits_tels_qu_ils_sont_ecrits', () => {
 });
 
 it('une_cle_musique_sans_extrait_est_refusee', () => {
-  expect(refus({})).toEqual(['M musique demande question ou reponse.']);
+  expect(refus({})).toEqual(['M musique demande question, reponse ou tirage.']);
   expect(refus({ distracteurs: [RE] }).toSorted()).toEqual([
-    'M musique demande question ou reponse.',
+    'M musique demande question, reponse ou tirage.',
     'M.distracteurs distracteurs demande reponse.',
   ]);
 });

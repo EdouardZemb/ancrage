@@ -2,7 +2,7 @@ import type { UniteDeCarte } from '../../domaine/cartes/unites.js';
 import {
   construireSeance,
   type SeanceCartes,
-  unitesDuChoix,
+  unitesAFeuilleter,
 } from '../../domaine/seances/cartes.js';
 import { CLE_SEANCE_IMPOSEE, useCours } from './contexte-cours.js';
 
@@ -45,7 +45,7 @@ export function useOuvrirLaCarte(): (unite: UniteDeCarte) => void {
     oublierEtatDOnglet('cartes');
     const suite = construireSeance(
       // Une inverse à portées ne se feuillette pas (MU1-D15).
-      unitesDuChoix(cours, unite.module, sens).filter(({ portees }) => portees === undefined),
+      unitesAFeuilleter(cours, unite.module, sens),
       etats,
       aujourdhui,
       cours.cours.leitner.nouvellesParSeance,

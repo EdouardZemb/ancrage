@@ -345,3 +345,14 @@ test('une_faute_haute_n_est_pas_la_decouverte_d_une_notion_jamais_repondue', () 
   expect(m.parJour['2026-01-09']).toEqual({ reponses: 1, decouvertes: 1 });
   expect(m.delais.premiere).toEqual({ reponses: 1, justes: 1 });
 });
+
+test('une_serie_de_notes_tirees_ne_compte_ni_dans_les_modes_ni_dans_les_moments', () => {
+  // Une série n'est pas un choix parmi des propositions, et sa faute n'est pas un oubli (ADR-0026).
+  const serie = (jour: number, juste: boolean): Evenement => ({
+    ...reponse(jour, 12, 0, 0, A, juste),
+    type: 'reponse',
+    resultat: { juste, mode: 'choix', vitesse: juste ? 40 : 0 },
+  });
+  const avec = mesures([...petitJournal(), serie(8, true), serie(9, false)], cours, '2026-01-09');
+  expect(avec).toEqual(mesures(petitJournal(), cours, '2026-01-09'));
+});

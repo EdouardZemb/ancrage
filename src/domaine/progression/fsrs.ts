@@ -1,7 +1,7 @@
 import { Rating } from 'ts-fsrs';
 import { FSRS6_DEFAULT_WEIGHTS, FSRS6Model } from 'ts-fsrs/models/fsrs-6';
 import { entier, graineDe, hasardDeterministe } from '../hasard.js';
-import type { Evenement } from '../journal/evenement.js';
+import { type Evenement, estUneSerie } from '../journal/evenement.js';
 import { ajouterJours, jourDe, joursEntre } from '../journal/temps.js';
 import type { NiveauHaut } from '../niveaux.js';
 import { ETAT_NEUF, type EtatUnite, journalDesRevisions } from './etat.js';
@@ -86,6 +86,8 @@ export interface SuiteDeRevues {
   jours: string[];
   justes: boolean[];
   niveaux: (NiveauHaut | undefined)[];
+  /** Vrai pour une série de notes tirées (ADR-0026). */
+  series: boolean[];
 }
 
 /**
@@ -103,6 +105,7 @@ export function revuesDuJournal(evenements: readonly Evenement[]): SuiteDeRevues
       jours: [],
       justes: [],
       niveaux: [],
+      series: [],
     };
     revues.set(evenement.unite, suite);
     // Le journal est trié par instant, le jour est local : il peut reculer (changement de fuseau,
@@ -114,6 +117,7 @@ export function revuesDuJournal(evenements: readonly Evenement[]): SuiteDeRevues
     suite.jours.push(recule ? dernier : local);
     suite.justes.push(evenement.resultat.juste);
     suite.niveaux.push(evenement.resultat.niveau);
+    suite.series.push(estUneSerie(evenement));
   }
   return [...revues.values()];
 }
@@ -212,7 +216,7 @@ function rejouerFsrs(
   rendre: (unite: string, etat: EtatUnite, memoire: MemoireFsrs | undefined) => void,
 ): void {
   const modele = modeleFsrs(reglages);
-  for (const { unite, jours, justes, niveaux } of revuesDuJournal(evenements)) {
+  for (const { unite, jours, justes, niveaux, series } of revuesDuJournal(evenements)) {
     const crans = cransDe(unite);
     let carte: CarteFsrs | undefined;
     let memoire: MemoireFsrs | undefined;
@@ -221,7 +225,8 @@ function rejouerFsrs(
       const juste = justes[rang] === true;
       // La première réponse n'a pas de jour d'avant : la comparaison à `undefined` est fausse.
       const autreJour = jours[rang - 1] < jour;
-      etat = apresReponse(etat, { jour, juste, niveau: niveaux[rang], autreJour }, crans, () => {
+      const reponse = { jour, juste, niveau: niveaux[rang], autreJour, serie: series[rang] };
+      etat = apresReponse(etat, reponse, crans, () => {
         const revue = reviserFsrs(modele, unite, carte, jour, juste, reglages.examen);
         carte = revue.carte;
         const { stability: stabilite, difficulty: difficulte } = revue.carte;

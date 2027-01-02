@@ -72,6 +72,21 @@ export function reponseHauteDeTest(
   };
 }
 
+/** Une série de notes tirées (ADR-0026), finie à l'instant `reponduA`, avec sa vitesse. */
+export function serieDeTest(
+  n: number,
+  unite: string,
+  juste: boolean,
+  vitesse: number,
+  reponduA: string,
+): Evenement {
+  return {
+    ...reponseDeTest(n, unite, juste, reponduA),
+    type: 'reponse',
+    resultat: { juste, mode: 'choix', vitesse },
+  };
+}
+
 /** Une réponse de pré-test (ADR-0014) à l'unité, donnée à l'instant `reponduA`. */
 export function pretestDeTest(
   n: number,

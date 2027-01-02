@@ -234,9 +234,14 @@ it('export_rend_le_mode_d_une_reponse', () => {
     ...reponseDeTest(COURS_A, 4),
     resultat: { juste: true, mode: 'anticipee' },
   } as Evenement;
+  // La vitesse d'une série (ADR-0026) aussi.
+  const serie = {
+    ...reponseDeTest(COURS_A, 5, false),
+    resultat: { juste: false, mode: 'choix', vitesse: 12 },
+  } as Evenement;
   creerDepotJournal(base).ajouter(
     lernende.id,
-    [avecMode, reponseDeTest(COURS_A, 2), pretest, anticipee],
+    [avecMode, reponseDeTest(COURS_A, 2), pretest, anticipee, serie],
     RECU_A,
   );
 
@@ -247,6 +252,7 @@ it('export_rend_le_mode_d_une_reponse', () => {
     { juste: true },
     { juste: false, mode: 'pretest' },
     { juste: true, mode: 'anticipee' },
+    { juste: false, mode: 'choix', vitesse: 12 },
   ]);
 });
 

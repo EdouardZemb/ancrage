@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { FORMAT_IDENTIFIANT } from '../contenu/identifiants.js';
+import { VITESSE_MAXIMUM } from '../musique/tirage.js';
 import { NIVEAUX_HAUTS, type NiveauHaut } from '../niveaux.js';
 import { estDateIso, horodatage, joursEntre } from './temps.js';
 
@@ -82,6 +83,11 @@ export interface ResultatReponse {
    * définition, donc toute réponse d'avant. « Heute » seule l'écrit (N3-D10).
    */
   niveau?: NiveauHaut;
+  /**
+   * La vitesse d'une série de notes tirées (ADR-0026), en notes justes par minute. Présente : la
+   * réponse est une série, et non un choix parmi des propositions.
+   */
+  vitesse?: number;
 }
 
 export interface ResultatExamen {
@@ -231,6 +237,19 @@ export function estUneFauteHaute(evenement: Evenement): boolean {
   );
 }
 
+/** Le mode d'une série de notes tirées (ADR-0026). */
+export const MODE_DE_SERIE = 'choix';
+
+/**
+ * Une série de notes tirées (ADR-0026) : sa réponse porte une vitesse. Elle compte dans la mémoire de
+ * sa carte, pas parmi les choix d'un quiz.
+ */
+export function estUneSerie(evenement: Evenement): boolean {
+  // Stryker disable next-line ConditionalExpression: équivalent, le résultat d'un examen n'a pas de vitesse : la condition ne sert que le typage
+  if (evenement.type !== 'reponse') return false;
+  return evenement.resultat.vitesse !== undefined;
+}
+
 const SUFFIXE_INVERSE = ':inverse';
 
 const FORMAT_ID_EVENEMENT = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
@@ -275,11 +294,18 @@ const commun = {
   v: z.literal(VERSION_EVENEMENT),
 };
 
-const resultatReponse = z.strictObject({
-  juste: z.boolean(),
-  mode: z.enum(MODES_DE_REPONSE).optional(),
-  niveau: z.enum(NIVEAUX_HAUTS).optional(),
-});
+const resultatReponse = z
+  .strictObject({
+    juste: z.boolean(),
+    mode: z.enum(MODES_DE_REPONSE).optional(),
+    niveau: z.enum(NIVEAUX_HAUTS).optional(),
+    vitesse: z.int().min(0).max(VITESSE_MAXIMUM).optional(),
+  })
+  // Une série est une réponse de mode `choix`, sans niveau (ADR-0026) : rien d'autre ne porte de vitesse.
+  .refine(
+    ({ mode, niveau, vitesse }) =>
+      vitesse === undefined || (mode === MODE_DE_SERIE && niveau === undefined),
+  );
 
 const resultatExamen = z
   .strictObject({

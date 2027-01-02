@@ -242,6 +242,17 @@ const musiqueDeCarte = z.strictObject({
     .min(1, EXTRAITS)
     .max(3, EXTRAITS)
     .optional(),
+  /** Des notes tirées dans une étendue (MU2-D1) ; ses bornes se lisent dans l'analyse. */
+  tirage: z
+    .strictObject({
+      portee: z.enum(['sol', 'sol-8', 'fa']),
+      armure: z.string().optional(),
+      de: z.string(),
+      a: z.string(),
+      secondes: z.number(),
+      seuil: z.number(),
+    })
+    .optional(),
 });
 
 const carte = z

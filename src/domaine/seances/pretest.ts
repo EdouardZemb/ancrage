@@ -1,4 +1,4 @@
-import type { IndexDesReponses, UniteDeCarte } from '../cartes/unites.js';
+import { type IndexDesReponses, type UniteDeCarte, unitesHorsSerie } from '../cartes/unites.js';
 import type { EtapeDePlanning, Planning } from '../contenu/modele.js';
 import type { Hasard } from '../hasard.js';
 import { melanger } from '../hasard.js';
@@ -76,7 +76,10 @@ export function pretestDuJour(
     const jours = joursEntre(aujourdhui, ouvertureDe(etape, depart));
     if (jours < 1 || jours > FENETRE_DU_PRETEST) continue;
     const ouverts = modulesOuverts(etape, planning, depart);
-    const pool = unites.filter(({ module, sens }) => sens === 'direct' && ouverts.includes(module));
+    // Une carte tirée ne se pose qu'en série (MU2-D8) : une étape qui n'a qu'elles n'a pas de pré-test.
+    const pool = unitesHorsSerie(unites).filter(
+      ({ module, sens }) => sens === 'direct' && ouverts.includes(module),
+    );
     // `optionsQcm` écarte les réponses égales à la bonne : il faut deux réponses distinctes.
     if (new Set(pool.map(({ reponse }) => reponse)).size < 2) continue;
     const neuves = pool.filter(({ id }) => etatDe(etats, id).boite === 0);

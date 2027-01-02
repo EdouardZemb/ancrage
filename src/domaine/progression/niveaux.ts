@@ -51,6 +51,8 @@ export interface ReponseRejouee {
   niveau: NiveauHaut | undefined;
   /** La réponse d'avant de l'unité vient d'un jour précédent. */
   autreJour: boolean;
+  /** Une série de notes tirées (MU2-D7) : manquée, elle ne revient pas avant le lendemain. */
+  serie?: boolean;
 }
 
 /** Les niveaux hauts des `questions` d'une carte, du plus bas au plus haut, chacun une fois. */
@@ -170,7 +172,7 @@ export function apresReponse(
   crans: readonly NiveauHaut[],
   memoire: () => { boite: number; echeance: string },
 ): EtatUnite {
-  const { jour, juste, niveau } = reponse;
+  const { jour, juste, niveau, serie } = reponse;
   if (niveau !== undefined && !juste) {
     const { boite, justes, fausses } = avant;
     const echeance = avant.echeance === null ? null : ajouterJours(jour, 1);
@@ -179,7 +181,10 @@ export function apresReponse(
       ? etat
       : { ...etat, notion: notionApres(avant, reponse, boite, crans) };
   }
-  const { boite, echeance } = memoire();
+  const apres = memoire();
+  const { boite } = apres;
+  // Une série manquée passe par la mémoire comme une faute, mais attend le lendemain (MU2-D7).
+  const echeance = serie === true && !juste ? ajouterJours(jour, 1) : apres.echeance;
   const etat = {
     boite,
     echeance,

@@ -1,4 +1,4 @@
-import type { UniteDeCarte } from '../cartes/unites.js';
+import { type UniteDeCarte, unitesHorsSerie } from '../cartes/unites.js';
 import type { CoursPrepare } from '../cours/prepare.js';
 import { type Hasard, melanger } from '../hasard.js';
 import { type EtatUnite, estDue, etatDe } from '../progression/etat.js';
@@ -32,6 +32,20 @@ export function unitesDuChoix(
   return cours.unites.filter(
     (unite) =>
       (chapitre === 'tous' || unite.module === chapitre) && (sens === 'mix' || unite.sens === sens),
+  );
+}
+
+/**
+ * Les unités à feuilleter d'un chapitre : celles du choix, sans l'inverse à portées, qui ne se pose que
+ * par choix (MU1-D15), ni la carte tirée, qui ne se pose qu'en série (MU2-D8).
+ */
+export function unitesAFeuilleter(
+  cours: CoursPrepare,
+  chapitre: string | 'tous',
+  sens: SensChoisi,
+): UniteDeCarte[] {
+  return unitesHorsSerie(unitesDuChoix(cours, chapitre, sens)).filter(
+    (unite) => unite.portees === undefined,
   );
 }
 

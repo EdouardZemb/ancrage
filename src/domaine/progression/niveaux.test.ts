@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest';
+import { ajouterJours } from '../journal/temps.js';
 import type { NiveauHaut } from '../niveaux.js';
 import { ETAT_NEUF, type EtatUnite } from './etat.js';
 import {
@@ -306,4 +307,24 @@ it('deux_tiers_des_points_font_une_reponse_juste', () => {
   expect(justes(3)).toEqual([2, 3]);
   expect(justes(4)).toEqual([3, 4]);
   expect(justes(6)).toEqual([4, 5, 6]);
+});
+
+it('une_serie_manquee_ne_revient_pas_avant_le_lendemain', () => {
+  // La mémoire rend le jour même après une faute : la série, elle, attend demain (MU2-D7).
+  expect(
+    apresReponse(solide('retenir'), faute({ serie: true }), [], memoire(1, JOUR)),
+  ).toStrictEqual({
+    boite: 1,
+    echeance: ajouterJours(JOUR, 1),
+    justes: 3,
+    fausses: 2,
+  });
+  // Une série juste garde l'échéance de sa mémoire, et une faute ordinaire revient le jour même.
+  expect(
+    apresReponse(solide('retenir'), juste({ serie: true }), [], memoire(2, '2027-01-01')).echeance,
+  ).toBe('2027-01-01');
+  expect(
+    apresReponse(solide('retenir'), faute({ serie: false }), [], memoire(1, JOUR)).echeance,
+  ).toBe(JOUR);
+  expect(apresReponse(solide('retenir'), faute(), [], memoire(1, JOUR)).echeance).toBe(JOUR);
 });

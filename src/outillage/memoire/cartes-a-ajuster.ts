@@ -2,6 +2,7 @@ import type { CoursPrepare } from '../../domaine/cours/prepare.js';
 import { memoireDuCours } from '../../domaine/cours/servi.js';
 import {
   type Evenement,
+  estUneSerie,
   horsDesRevisions,
   trierEvenements,
 } from '../../domaine/journal/evenement.js';
@@ -45,7 +46,7 @@ export function chapitresAAjuster(
  * Ne garde des `journaux` que les réponses aux cartes des `chapitres` (`null` : tout le cours), et
  * compte celles qui sont écartées. Toute réponse de pré-test (ADR-0014) ou anticipée (ADR-0015) est
  * écartée et comptée, des chapitres ou non. La suite d'une notion s'arrête à sa première réponse à un
- * niveau haut, écartée avec ce qui la suit (N3-D14) : ôter ces seules réponses ferait lire de longs
+ * niveau haut ou à sa première série de notes tirées (ADR-0026), écartée avec ce qui la suit (N3-D14) : ôter ces seules réponses ferait lire de longs
  * intervalles sans révision. Rien qui nomme une personne n'en sort : des journaux et
  * un nombre.
  */
@@ -66,7 +67,10 @@ export function garderLesCartes(
     return trierEvenements(journal).filter((evenement) => {
       const revision =
         !horsDesRevisions(evenement) && (unites === null || unites.has(evenement.unite));
-      if (revision && evenement.type === 'reponse' && evenement.resultat.niveau !== undefined) {
+      const horsRappel =
+        evenement.type === 'reponse' &&
+        (evenement.resultat.niveau !== undefined || estUneSerie(evenement));
+      if (revision && horsRappel) {
         arretees.add(evenement.unite);
       }
       const garde = revision && !arretees.has(evenement.unite);

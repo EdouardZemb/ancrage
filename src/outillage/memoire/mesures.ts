@@ -2,6 +2,7 @@ import { ordonnanceurDuCours } from '../../client/cours/ordonnanceur-du-cours.js
 import type { CoursPrepare } from '../../domaine/cours/prepare.js';
 import {
   type Evenement,
+  estUneSerie,
   MODES_DE_REVISION,
   type ModeDeRevision,
 } from '../../domaine/journal/evenement.js';
@@ -158,6 +159,8 @@ function reponsesDe(journal: readonly Evenement[]): Reponse[] {
   return journalDesRevisions(journal).filter(
     (evenement): evenement is Reponse =>
       evenement.type === 'reponse' &&
+      // Une série de notes tirées se juge à la vitesse : elle ne dit rien d'un rappel (ADR-0026).
+      !estUneSerie(evenement) &&
       (evenement.resultat.mode === undefined ||
         (MODES_DE_REVISION as readonly string[]).includes(evenement.resultat.mode)),
   );

@@ -462,6 +462,9 @@ const de = {
   cartes_de_l_examen: 'Fehler aus der Prüfung',
   cartes_retourner: 'Karte umdrehen',
   cartes_indice: 'Antwort überlegen, dann tippen zum Umdrehen',
+  // Une définition manquée la dernière fois (M33) : la première partie ressort.
+  cartes_dire_d_abord: 'Sag die Antwort zuerst laut',
+  cartes_dire_d_abord_suite: ', dann tippen zum Umdrehen',
   cartes_pas_su: 'Nicht gewusst',
   cartes_su: 'Gewusst',
   cartes_touches: 'Leertaste = umdrehen · 1 = nicht gewusst · 2 = gewusst',
@@ -1296,6 +1299,8 @@ const fr: Record<CleTexteCours, string> = {
   cartes_de_l_examen: 'Fautes de l’examen',
   cartes_retourner: 'Retourner la carte',
   cartes_indice: 'Pense à la réponse, puis touche la carte pour la retourner',
+  cartes_dire_d_abord: 'Dis d’abord la réponse à voix haute',
+  cartes_dire_d_abord_suite: ', puis touche la carte',
   cartes_pas_su: 'Pas su',
   cartes_su: 'Su',
   cartes_touches: 'Espace = retourner · 1 = pas su · 2 = su',

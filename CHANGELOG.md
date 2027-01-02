@@ -10,6 +10,15 @@ Les entrées d'avant le lot S3 racontent des lots passés dans le dépôt d'orig
 données : leurs renvois `ancrage-donnees#NNN` désignent ses issues, qui y restent, et leurs chemins
 `instance/…` sont ceux d'alors.
 
+## Lot M33 — 2027-01-02
+
+Le lot M33 invite à dire la réponse à voix haute avant de retourner une définition manquée (ancrage#502). Ses décisions
+et ses limites sont dans `docs/conception/lot-m33.md` :
+- l'invitation remplace l'indice sous la question, quand la dernière réponse à la définition était fausse ; elle
+  n'ajoute ni geste, ni champ, ni micro, et rien ne va au journal ;
+- elle ne paraît ni dans un cours de langue, qui a « Dire » après la réponse, ni sur une question d'un niveau haut ;
+- elle s'enlèvera si la réussite le lendemain d'une faute ne monte pas en quatre semaines.
+
 ## Lot « liens » — 2027-01-02
 
 Le lot « liens » ouvre une page extérieure depuis une fiche (ancrage#495). Ses décisions et ses limites sont dans

@@ -1361,6 +1361,11 @@ progress.avance {
   color: var(--muted);
 }
 
+/* La part d'un indice qui demande un geste (M33). */
+.hint b {
+  color: var(--ink);
+}
+
 .ecoute {
   display: block;
   width: 100%;

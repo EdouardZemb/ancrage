@@ -13,6 +13,7 @@ import { motEnCause } from '../../../domaine/cartes/saisie-phrase.js';
 import { aideDeLUnite, type UniteDeCarte } from '../../../domaine/cartes/unites.js';
 import type { ModeDeReponse } from '../../../domaine/journal/evenement.js';
 import type { Cran } from '../../../domaine/progression/niveaux.js';
+import type { EtatDeRebelle } from '../../../domaine/progression/rebelles.js';
 import { useBlocDeQuestion } from '../bloc-de-question.js';
 import { useTouches } from '../clavier.js';
 import {
@@ -111,11 +112,31 @@ export function QuestionCarte(props: PropsDeQuestionCarte) {
   );
 }
 
+/**
+ * La réponse se dit d'abord à voix haute (M33-D1) : celle d'une définition, manquée à sa dernière
+ * réponse. Ni une question d'un niveau haut, ni un cours de langue, qui a « Dire » après la réponse
+ * (M33-D3), ni un extrait de musique.
+ */
+function estADireDAbord(
+  unite: UniteDeCarte,
+  niveau: Cran | undefined,
+  fautes: ReadonlyMap<string, EtatDeRebelle>,
+): boolean {
+  return (
+    unite.sens === 'direct' &&
+    unite.langueApprise === undefined &&
+    unite.musique === undefined &&
+    (niveau === undefined || niveau === 'retenir') &&
+    fautes.get(unite.id)?.suite === 0
+  );
+}
+
 function CartePosee(props: PropsDeQuestionCarte & { mecanisme: GesteDuMecanisme | undefined }) {
   const { mecanisme, unite, saisie, etat, onEtat, onReponse, rebelle, niveau } = props;
-  const { cours, t } = useCours();
+  const { cours, t, fautes } = useCours();
   useQuestionPosee();
   const idQuestion = useId();
+  const idInvitation = useId();
   const idVerdict = useId();
   // La saisie ne vaut que pour une inverse (H:1767), et pour une carte à extrait, dont la réponse
   // est un nom court (MU1-D14).
@@ -124,6 +145,8 @@ function CartePosee(props: PropsDeQuestionCarte & { mecanisme: GesteDuMecanisme 
     (unite.sens === 'inverse' && unite.portees === undefined) || unite.musique !== undefined;
   const saisieAttendue = seTape && saisie;
   const bloc = useBlocDeQuestion(unite.id, `${etat.retournee}:${etat.verdict !== null}`);
+
+  const aDire = estADireDAbord(unite, niveau, fautes);
 
   const enPoints = unite.definition !== undefined;
   const retourner = () => {
@@ -270,7 +293,7 @@ function CartePosee(props: PropsDeQuestionCarte & { mecanisme: GesteDuMecanisme 
           role="button"
           tabIndex={0}
           aria-label={t.cartes_retourner}
-          aria-describedby={idQuestion}
+          aria-describedby={aDire ? `${idQuestion} ${idInvitation}` : idQuestion}
           onClick={retourner}
         >
           <div class="enveloppe" id={idQuestion}>
@@ -283,6 +306,11 @@ function CartePosee(props: PropsDeQuestionCarte & { mecanisme: GesteDuMecanisme 
               </span>
               <PorteeDeLaReponse unite={unite} />
             </>
+          ) : aDire ? (
+            <span class="hint" id={idInvitation}>
+              <b>{t.cartes_dire_d_abord}</b>
+              {t.cartes_dire_d_abord_suite}
+            </span>
           ) : (
             <span class="hint">{t.cartes_indice}</span>
           )}

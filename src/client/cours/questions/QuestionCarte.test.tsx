@@ -8,6 +8,9 @@ import {
   unitesDeCartes,
 } from '../../../domaine/cartes/unites.js';
 import { coursAvecChampsDeCarte, coursServiDeTest } from '../../../domaine/cours/cours.fixture.js';
+import { reponseDeTest, reponseHauteDeTest } from '../../../domaine/evenements.fixture.js';
+import type { Evenement } from '../../../domaine/journal/evenement.js';
+import type { Cran } from '../../../domaine/progression/niveaux.js';
 import {
   barres,
   boutonsDeLaBarre,
@@ -584,5 +587,80 @@ describe('une autre carte (H1-D7)', () => {
     expect(screen.getByRole<HTMLInputElement>('textbox').value).toBe('Her');
     rerender(poser(AUTRE));
     expect(screen.getByRole<HTMLInputElement>('textbox').value).toBe('');
+  });
+});
+
+describe('dire d’abord la réponse d’une définition manquée (M33)', () => {
+  const JUSTE = reponseDeTest(1, HERZ.id, true, '2026-10-15T08:00:00+02:00');
+  const MANQUEE = reponseDeTest(2, HERZ.id, false, '2026-10-16T08:00:00+02:00');
+  const RESUE = reponseDeTest(3, HERZ.id, true, '2026-10-17T08:00:00+02:00');
+  const apres = (...evenements: Evenement[]) => contexteDeTest({ evenements });
+  const poser = (
+    contexte = apres(JUSTE, MANQUEE),
+    unite: UniteDeCarte = HERZ,
+    reste: { saisie?: boolean; niveau?: Cran } = {},
+  ) => {
+    cleanup();
+    rendreDansLeCours(
+      <QuestionCarte
+        unite={unite}
+        saisie={false}
+        etat={ETAT_DE_CARTE_NEUF}
+        onEtat={vi.fn()}
+        onReponse={vi.fn()}
+        {...reste}
+      />,
+      contexte,
+    );
+  };
+  const invite = () => screen.queryByText(t.cartes_dire_d_abord) !== null;
+
+  it('l_invitation_prend_la_place_de_l_indice_et_se_lit_avec_la_question', () => {
+    poser();
+    expect(document.querySelectorAll('.card .hint')).toHaveLength(1);
+    expect(document.querySelector('.card .hint')?.textContent).toBe(
+      `${t.cartes_dire_d_abord}${t.cartes_dire_d_abord_suite}`,
+    );
+    expect(screen.queryByText(t.cartes_indice)).toBeNull();
+    const decrite = screen.getByRole('button', { name: t.cartes_retourner });
+    const lus = (decrite.getAttribute('aria-describedby') ?? '')
+      .split(' ')
+      .map((id) => document.getElementById(id)?.textContent ?? '');
+    expect(lus.join(' ')).toContain(HERZ.question);
+    expect(lus.join(' ')).toContain(t.cartes_dire_d_abord);
+  });
+
+  it('seule_la_derniere_reponse_compte', () => {
+    poser(contexteDeTest());
+    expect(invite(), 'une carte neuve').toBe(false);
+    poser(apres(JUSTE));
+    expect(invite(), 'sue').toBe(false);
+    poser(apres(JUSTE, MANQUEE, RESUE));
+    expect(invite(), 'sue depuis').toBe(false);
+    poser(apres(MANQUEE));
+    expect(invite(), 'manquée dès la première fois').toBe(true);
+  });
+
+  it('une_faute_a_un_niveau_haut_n_est_pas_une_definition_manquee', () => {
+    poser(
+      apres(JUSTE, reponseHauteDeTest(2, HERZ.id, 'discerner', false, '2026-10-16T08:00:00+02:00')),
+    );
+    expect(invite()).toBe(false);
+    poser(apres(JUSTE, MANQUEE), HERZ, { niveau: 'discerner' });
+    expect(invite(), 'la question d’un niveau haut').toBe(false);
+    poser(apres(JUSTE, MANQUEE), HERZ, { niveau: 'retenir' });
+    expect(invite(), 'la définition d’une notion à niveaux').toBe(true);
+  });
+
+  it('ni_l_autre_sens_ni_une_langue_ni_la_musique', () => {
+    const inverse = { ...MANQUEE, unite: HERZ_INVERSE.id } as Evenement;
+    poser(apres(inverse), HERZ_INVERSE);
+    expect(invite(), 'un terme, retourné').toBe(false);
+    poser(apres(inverse), HERZ_INVERSE, { saisie: true });
+    expect(invite(), 'un terme, tapé').toBe(false);
+    poser(apres(MANQUEE), { ...HERZ, langueApprise: 'de' });
+    expect(invite(), 'un cours de langue').toBe(false);
+    poser(apres(MANQUEE), { ...HERZ, musique: { question: undefined } as never });
+    expect(invite(), 'un extrait de musique').toBe(false);
   });
 });

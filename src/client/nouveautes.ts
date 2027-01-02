@@ -361,6 +361,18 @@ export const NOUVEAUTES: readonly Nouveaute[] = [
       ],
     },
   },
+  {
+    numero: 17,
+    comptesAvant: '2027-03-26',
+    lignes: {
+      de: [
+        'Hast du eine Definition das letzte Mal nicht gewusst, schlägt dir die Karte vor, die Antwort zuerst laut zu sagen.',
+      ],
+      fr: [
+        'Si tu as manqué une définition la dernière fois, sa carte te propose de dire d’abord la réponse à voix haute.',
+      ],
+    },
+  },
 ];
 
 /**
@@ -386,6 +398,7 @@ export const ECRITE_LE: Readonly<Record<number, string>> = {
   14: '2026-12-31',
   15: '2027-01-01',
   16: '2027-01-01',
+  17: '2027-01-02',
 };
 
 const PREFIXE = 'ancrage.nouveautes.';

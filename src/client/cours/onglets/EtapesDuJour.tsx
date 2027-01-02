@@ -259,7 +259,7 @@ function CadreDEtape(props: { titre: string; quitter(): void; children: Componen
     <section>
       <div class="controls">
         <span class="progressline">{props.titre}</span>
-        <button type="button" class="small-btn" onClick={props.quitter}>
+        <button type="button" class="ghost" onClick={props.quitter}>
           {t.heute_pretest_zurueck}
         </button>
       </div>
@@ -367,7 +367,7 @@ function ChoseADire(props: {
       <p class="enonce">{question.question}</p>
       <p class="muted">{t.etape_parler_consigne}</p>
       <div class="entendre" data-sans-mots>
-        <Dire modele={undefined} parole={PAROLE_S} />
+        <Dire modele={undefined} parole={PAROLE_S} mot={t.etape_parler_dire} />
       </div>
       {!montree && (
         <div class="controls">

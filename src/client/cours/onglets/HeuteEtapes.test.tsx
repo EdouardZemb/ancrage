@@ -106,6 +106,7 @@ it('sur_l_ecran_vide_la_regle_se_propose_s_explique_puis_s_exerce', () => {
   expect(pleins()).toEqual([t.etape_regle_ouvrir]);
   // La suite d'avant attend son tour.
   expect(bouton(t.heute_vers_apercu)).toBeNull();
+  expect(screen.getByText(t.rythme_temps_a_remplir)).toBeTruthy();
 
   cliquer(t.etape_regle_ouvrir);
   expect(screen.getByText(EXPLICATION)).toBeTruthy();
@@ -230,14 +231,16 @@ it('la_chose_a_dire_montre_le_modele_et_la_personne_se_juge', () => {
   rendreDansUnCoursVivant(<Heute />, contexte);
   cliquer(t.etape_parler_ouvrir);
   expect(screen.getByText(QUESTION)).toBeTruthy();
-  expect(bouton(t.dire)).toBeTruthy();
+  expect(bouton(t.etape_parler_dire)).toBeTruthy();
   expect(bouton(t.cartes_su)).toBeNull();
   cliquer(t.feuilles_zeigen);
   expect(screen.getByText('Sie verarbeitet Nährstoffe.')).toBeTruthy();
   cliquer(t.cartes_su);
   expect(contexte.enregistrer).toHaveBeenCalledExactlyOnceWith('fb000013', true, 'montree');
   expect(screen.queryByText(PARLER)).toBeNull();
-  expect(bouton(t.heute_vers_apercu)).toBeTruthy();
+  // Les étapes faites, la suite d'une fin de séance a son tour : ici le plan, sans fiche à remplir.
+  expect(screen.getByText(t.heute_fertig)).toBeTruthy();
+  expect(pleins()).toEqual([t.heute_vers_plan]);
 });
 
 it('le_temps_choisi_borne_les_etapes_et_dit_quand_il_reste_du_temps_sans_rien', () => {
@@ -292,6 +295,7 @@ it('aucune_etape_ne_se_calcule_pendant_une_serie_ni_dans_un_autre_cours', () => 
   const { langueApprise: _langue, ...autre } = champs();
   rendreDansUnCoursVivant(<Heute />, toutVuHier(false, autre));
   expect(etapesDuJour).not.toHaveBeenCalled();
+  expect(screen.getByText(t.rythme_temps)).toBeTruthy();
   expect(bouton(t.heute_vers_apercu)).toBeTruthy();
 });
 

@@ -183,6 +183,7 @@ const de = {
   etape_parler_ouvrir: 'Sprechen',
   etape_parler_titre: 'Laut sprechen',
   etape_parler_consigne: 'Sag deine Antwort laut. Vergleiche sie dann mit dem Beispiel.',
+  etape_parler_dire: 'Mich aufnehmen',
   etape_passer: 'Überspringen',
   etapes_finies: 'Du hast noch etwa {min} Min., aber diese Woche bringt heute nichts Neues mehr.',
   heute_arreter: 'Für heute aufhören',
@@ -238,6 +239,7 @@ const de = {
   rythme_but_cours: 'Bei jedem Kurstag auf dem Stand sein',
   rythme_but_rattrapage: 'Auch Früheres aufholen',
   rythme_temps: 'Höchstens pro Tag',
+  rythme_temps_a_remplir: 'Deine Zeit pro Tag',
   rythme_habitude: 'Wie gewohnt',
   rythme_minutes: '{n} Min.',
   rythme_jour: 'Mit dieser Wahl heute: {neues} neu, {dues} zum Wiederholen, etwa {min} Min.',
@@ -1026,6 +1028,7 @@ const fr: Record<CleTexteCours, string> = {
   etape_parler_ouvrir: 'Parler',
   etape_parler_titre: 'À voix haute',
   etape_parler_consigne: 'Dis ta réponse à voix haute, puis compare-la à l’exemple.',
+  etape_parler_dire: 'M’enregistrer',
   etape_passer: 'Passer',
   etapes_finies:
     'Il te reste environ {min} min, mais la semaine n’a plus rien de neuf pour aujourd’hui.',
@@ -1078,6 +1081,7 @@ const fr: Record<CleTexteCours, string> = {
   rythme_but_cours: 'Être à jour à chaque cours',
   rythme_but_rattrapage: 'Rattraper aussi ce qui précède',
   rythme_temps: 'Au plus, par jour',
+  rythme_temps_a_remplir: 'Ton temps par jour',
   rythme_habitude: 'Comme d’habitude',
   rythme_minutes: '{n} min',
   rythme_jour:

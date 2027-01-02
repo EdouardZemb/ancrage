@@ -1191,6 +1191,22 @@ export function Heute() {
         }}
       />
     );
+    // Après une règle ou un dialogue, l'écran vide est une fin de journée : la fiche y a son tour (LG5-D10).
+    const etapesFaites = suiteDuJour !== undefined && duJourMeme.length > 0;
+    const versLApercu = (
+      <>
+        {chapitreFini || <p class="muted">{t.heute_rien_suite}</p>}
+        <div class="controls">
+          <button
+            type="button"
+            class={chapitreFini ? 'ghost' : 'primary'}
+            onClick={() => aller('apercu')}
+          >
+            {t.heute_vers_apercu}
+          </button>
+        </div>
+      </>
+    );
     const titre = { tabIndex: -1, ref: accueillir };
     // Une suite possible parmi les autres, dans la carte de fin et après son bouton plein.
     const versLEcouteEnFin = versLEcoute && <div class="controls">{versLEcoute}</div>;
@@ -1294,16 +1310,14 @@ export function Heute() {
             {proposee || (
               <>
                 <SemaineFinie suite={suiteDuJour} />
-                {chapitreFini || <p class="muted">{t.heute_rien_suite}</p>}
-                <div class="controls">
-                  <button
-                    type="button"
-                    class={chapitreFini ? 'ghost' : 'primary'}
-                    onClick={() => aller('apercu')}
-                  >
-                    {t.heute_vers_apercu}
-                  </button>
-                </div>
+                {etapesFaites ? (
+                  <>
+                    <p class="muted">{t.heute_fertig}</p>
+                    <SuiteDeSeance plein={suitePleine} sinon={versLApercu} enEchange={enEchange} />
+                  </>
+                ) : (
+                  versLApercu
+                )}
               </>
             )}
             {versLEcouteEnFin}

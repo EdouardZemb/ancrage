@@ -16,7 +16,8 @@ export interface MotEcrit {
  * d'union ou une apostrophe entre deux lettres ne coupe pas le mot.
  */
 export function motsDe(texte: string): MotEcrit[] {
-  const motif = /(?<![\p{L}\p{N}_’'-])\p{L}(?:[\p{L}’'-]*\p{L})?(?![\p{L}\p{N}_-])/gu;
+  const motif =
+    /(?<![\p{L}\p{M}\p{N}_’'-])\p{L}(?:[\p{L}\p{M}’'-]*[\p{L}\p{M}])?(?![\p{L}\p{M}\p{N}_-])/gu;
   return [...texte.matchAll(motif)].map(({ 0: mot, index }) => ({
     mot,
     debut: index,

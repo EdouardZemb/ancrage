@@ -19,6 +19,7 @@ réservoir : 96 octets par trame de 24 ms, qui se mettent bout à bout sur le t�
 import json
 import multiprocessing
 import pathlib
+import re
 import subprocess
 import sys
 
@@ -26,12 +27,14 @@ import numpy as np
 from piper import PiperVoice, SynthesisConfig
 
 LENTEUR = 1.1
+LENTEUR_D_UN_MOT_ANGLAIS = 1.5
 NIVEAU = 0.9
 # Le silence que la voix laisse en tête et en fin est rogné : le montage pose les siens.
 SEUIL = 0.01
 MARGE_S = 0.05
 TRAME = 96
 VOIX_A_FICHE = "fr_FR-siwis-medium"
+VOIX_QUI_OUVRE_EN_ANGLAIS = "en_US-norman-medium"
 EN_TETE = bytes([0xFF, 0xF3, 0x44])
 
 modeles = {}
@@ -58,8 +61,22 @@ def ouvrir(nom):
     return voix
 
 
-def dire(voix, texte):
-    morceaux = voix.synthesize(texte, SynthesisConfig(length_scale=LENTEUR))
+def diction(texte, nom):
+    """Ce que la voix reçoit, et sa lenteur. Les voix anglaises disent mal un mot seul entre deux points :
+    celle des cartes l'avale (« for », deux dixièmes de seconde), celle qui ouvre un dialogue le traîne
+    trois secondes. La virgule règle les deux."""
+    if not nom.startswith("en_"):
+        return texte, LENTEUR
+    if re.fullmatch(r"[^\s.!?]+[.!?]", texte):
+        lenteur = LENTEUR if nom == VOIX_QUI_OUVRE_EN_ANGLAIS else LENTEUR_D_UN_MOT_ANGLAIS
+        return texte[:-1] + ",", lenteur
+    if nom == VOIX_QUI_OUVRE_EN_ANGLAIS:
+        return re.sub(r"^([^\s.!?]+)[.!] ", r"\1, ", texte), LENTEUR
+    return texte, LENTEUR
+
+
+def dire(voix, texte, lenteur):
+    morceaux = voix.synthesize(texte, SynthesisConfig(length_scale=lenteur))
     son = np.concatenate([morceau.audio_float_array for morceau in morceaux])
     fort = np.flatnonzero(np.abs(son) > SEUIL)
     if fort.size == 0:
@@ -85,7 +102,7 @@ def en_mp3(voix, son):
 def fabriquer(tache):
     chemin, texte, nom = tache
     voix = ouvrir(nom)
-    mp3 = en_mp3(voix, dire(voix, texte))
+    mp3 = en_mp3(voix, dire(voix, *diction(texte, nom)))
     cible = pathlib.Path(chemin)
     cible.parent.mkdir(exist_ok=True)
     provisoire = cible.with_suffix(".partiel")

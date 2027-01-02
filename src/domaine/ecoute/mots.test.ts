@@ -18,6 +18,8 @@ it('un mot garde son apostrophe et son trait d’union, et sa place', () => {
     { mot: 'ok', debut: 16, fin: 18 },
   ]);
   expect(mots("Geht's")).toEqual(["Geht's"]);
+  // Un accent écrit à part reste dans son mot, où qu'il soit.
+  expect(mots('scho\u0308n pate\u0301 e\u0301')).toEqual(['scho\u0308n', 'pate\u0301', 'e\u0301']);
 });
 
 it('une terminaison, un mot à trou, un nombre ne sont pas des mots', () => {

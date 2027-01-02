@@ -1303,6 +1303,26 @@ describe('Feuilles', () => {
     expect(bouton(unit2, t.feuilles_fehler)).toBeTruthy();
   });
 
+  it('le_bouton_plein_evite_une_fiche_dont_la_semaine_n_est_pas_ouverte', () => {
+    // ancrage#484 : elle reste dans la liste, et s'ouvre ; le bouton plein est sur la semaine en cours.
+    const cours = {
+      ...coursAvecDeuxFeuilles(),
+      planning: {
+        etapes: [
+          { titre: 'Woche 1', seance: '2026-10-10', modules: ['fe000001'] },
+          { titre: 'Woche 2', seance: '2026-10-24', modules: ['fe000002'] },
+        ],
+      },
+    };
+
+    rendreDansLeCours(<Feuilles />, contexteDeTest({ cours }));
+
+    expect(lignes().map((ligne) => within(ligne).getAllByRole('button')[0].className)).toEqual([
+      'ouvre',
+      'small-btn ouvre',
+    ]);
+  });
+
   it('le_bouton_plein_est_sur_la_premiere_fiche_a_remplir_non_rendue', () => {
     // U2-D5 : un seul bouton plein, celui de la suite ; les autres lignes s'ouvrent par leur signe.
     const cours = coursAvecDeuxFeuilles();

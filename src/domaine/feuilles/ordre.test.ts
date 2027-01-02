@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import type { Planning } from '../contenu/modele.js';
-import { rangerLesFiches } from './ordre.js';
+import { fichesOuvertes, rangerLesFiches } from './ordre.js';
 
 const fiche = (numero: number) => ({ id: `f${numero}`, numero });
 const etape = (...modules: string[]) => ({ titre: 'Étape', genre: 'cours' as const, modules });
@@ -49,4 +49,39 @@ it('la_liste_d_entree_ne_change_pas', () => {
   rangerLesFiches(fiches, undefined);
 
   expect(fiches.map(({ numero }) => numero)).toEqual([1, 2]);
+});
+
+it('un_cours_de_trois_semaines_ouvre_ses_fiches_une_a_une', () => {
+  const planning = {
+    etapes: [1, 2, 3].map((semaine) => ({ ...etape(`f${semaine}`), semaine })),
+  };
+  const rangees = [3, 2, 1].map(fiche);
+  const ouvertes = (jour: string) =>
+    fichesOuvertes(rangees, planning, '2027-01-11', jour).map(({ numero }) => numero);
+
+  expect(ouvertes('2027-01-11'), 'le premier jour').toEqual([1]);
+  expect(ouvertes('2027-01-17'), 'la veille de la semaine 2').toEqual([1]);
+  expect(ouvertes('2027-01-18'), 'au milieu').toEqual([2, 1]);
+  expect(ouvertes('2027-01-25'), 'à la fin').toEqual([3, 2, 1]);
+});
+
+it('une_fiche_d_une_semaine_ouverte_le_reste_si_une_revision_a_venir_la_cite', () => {
+  const planning = {
+    etapes: [
+      { ...etape('f1'), seance: '2027-01-11' },
+      { ...etape('f1', 'f2'), seance: '2027-02-11' },
+    ],
+  };
+
+  const ouvertes = fichesOuvertes([fiche(2), fiche(1)], planning, '2027-01-11', '2027-01-12');
+
+  expect(ouvertes.map(({ numero }) => numero)).toEqual([1]);
+});
+
+it('sans_planning_ou_hors_de_lui_une_fiche_est_ouverte', () => {
+  const planning = { etapes: [{ ...etape('f1'), seance: '2027-02-11' }] };
+  const rangees = [fiche(2), fiche(1)];
+
+  expect(fichesOuvertes(rangees, undefined, '2027-01-11', '2027-01-11')).toEqual(rangees);
+  expect(fichesOuvertes(rangees, planning, '2027-01-11', '2027-01-11')).toEqual([fiche(2)]);
 });

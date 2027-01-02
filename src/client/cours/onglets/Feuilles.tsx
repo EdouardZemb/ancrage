@@ -72,7 +72,7 @@ import {
   PiedDEtape,
   useConsigneALire,
 } from '../feuilles/Etapes.js';
-import { ficheDeLaSuite, fichesRangees } from '../feuilles/fiche-suivante.js';
+import { ficheDeLaSuite, useFichesDuCours } from '../feuilles/fiche-suivante.js';
 import { RemplirFiche, rangDeReprise } from '../feuilles/RemplirFiche.js';
 import { TacheAChoix, TacheVraiFaux } from '../feuilles/TacheAChoix.js';
 import { TacheAGlisser } from '../feuilles/TacheAGlisser.js';
@@ -456,13 +456,13 @@ function ListeDesFeuilles(props: {
   vueQuittee: string | null;
 }) {
   const { dernieres, gardee, reprendre, commencer, voir, fermee, remplir, vueQuittee } = props;
-  const { cours, t, saisies } = useCours();
+  const { t, saisies } = useCours();
   // Les fiches corrigées et les fiches à venir, de la plus récente à la plus ancienne (F4-E9,
   // M17-D6).
-  const fiches = fichesRangees(cours);
-  // La suite (U2-D5) : la première fiche à remplir qui n'est pas rendue. Avant la lecture des
+  const { fiches, ouvertes } = useFichesDuCours();
+  // La suite (U2-D5) : la première fiche ouverte à remplir qui n'est pas rendue. Avant la lecture des
   // saisies, aucune : le bouton plein ne se pose pas sur une fiche que la lecture dirait rendue.
-  const suite = ficheDeLaSuite(fiches, dernieres, saisies);
+  const suite = ficheDeLaSuite(ouvertes, dernieres, saisies);
   return (
     <section>
       <ul class="chapters fiches" aria-label={t.onglet_feuilles}>

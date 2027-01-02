@@ -323,7 +323,8 @@ et U2-D31 amende M16-D6 (`docs/conception/lot-m16.md`).
 - **U2-D31. La fin d'une séance propose la suite.** Sur l'écran de la séance arrêtée, sur celui
   d'une série faite et sur celui de la portion faite, « Heute » nomme la fiche de la semaine, si
   elle est à remplir, et mène aux fiches par un bouton. La fiche de la semaine est la plus récente
-  du cours, la première de la liste des fiches (lecture du critère confirmée le 28/12/2026) ; elle
+  du cours, la première de la liste des fiches (lecture du critère confirmée le 28/12/2026), parmi
+  celles des étapes déjà ouvertes depuis ancrage#484, pour la liste comme pour la fin ; elle
   est à remplir au sens de U2-D5, et une même fonction du domaine, `premiereARemplir`, le dit pour
   la liste et pour la fin de la séance. Une fiche plus ancienne restée à remplir garde le bouton
   plein de la liste, mais la fin d'une séance ne la propose pas : elle mène alors au plan, si le

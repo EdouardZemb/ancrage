@@ -28,7 +28,7 @@ Sur le poste, `pnpm` s'appelle par `corepack pnpm …` ; en CI, `corepack enable
   test placé dans une suite). En CI, la passe se fait en quinze groupes parallèles, `domaine`,
   `progression`, `journee` (ce que « Heute » compose), `choix` (les propositions
   d'une question), `examen` (l'examen blanc et son estimation), `seances` (le reste de `seances/`, et `feuilles/`), `ecoute`, `voix`, `cartes` (`cartes/`
-  et les notions), `manuels`, `textes` (le reste de `contenu/`, et `cours/`), `corrections`, `notation` (la lecture des notes), `musique` (le reste d'un extrait) et `serveur`, tirés de la même liste (`mutation.yml`), et chacun échoue
+  et les notions), `manuels`, `textes` (le reste de `contenu/`, et `cours/`), `corrections`, `notation` (la lecture des notes), `musique` (le reste d'un extrait, et le tirage de notes) et `serveur`, tirés de la même liste (`mutation.yml`), et chacun échoue
   sous 90 %. Un seul groupe,
   au poste : `corepack pnpm mutation --mutate "$(node scripts/mutation-groupe.mjs domaine)"`.
 - `node scripts/survivants.ts [rapport]` : la porte des survivants (lot G1), que `mutation.yml`

@@ -64,6 +64,9 @@ export function SerieDeNotes({
 }) {
   const { t, evenements, hasard, notesManquees } = useCours();
   const ecrit = unite.musique?.tirage;
+  // Le minuteur finit la série bien après le rendu qui l'a lancé : il lit la séance et le journal du moment.
+  const duMoment = useRef({ onFinie, evenements });
+  duMoment.current = { onFinie, evenements };
   const lu = useMemo(() => (ecrit === undefined ? undefined : lireTirage(ecrit)), [unite.id]);
   const [serie, setSerie] = useState<SerieEnCours | null>(null);
   const [reste, setReste] = useState(0);
@@ -105,18 +108,21 @@ export function SerieDeNotes({
   const finir = (finie: SerieEnCours) => {
     if (tirage === undefined) return;
     poser(null);
-    const { vitesse, taux, juste } = bilanDeSerie({
+    const { vitesse, juste } = bilanDeSerie({
       justes: finie.justes,
       repondues: finie.repondues,
       secondes: tirage.secondes,
       seuil: tirage.seuil,
     });
     void notesManquees.garder(unite.id, finie.manquees);
-    const avant = vitessesRetenues(vitessesDeLaCarte(evenements, unite.id))?.derniere;
-    onFinie({
+    const avant = vitessesRetenues(
+      vitessesDeLaCarte(duMoment.current.evenements, unite.id),
+    )?.derniere;
+    duMoment.current.onFinie({
       vitesse,
-      // Vers le bas : 89,7 % ne s'affiche pas « 90 % » sous un verdict qui en demande 90.
-      taux: Math.floor(taux * 100),
+      // Vers le bas, en entiers : 89,7 % ne s'affiche pas « 90 % » sous un verdict qui en demande 90, et
+      // 29 sur 50 font bien 58.
+      taux: finie.repondues === 0 ? 0 : Math.floor((finie.justes * 100) / finie.repondues),
       juste,
       ...(avant === undefined ? {} : { avant }),
     });

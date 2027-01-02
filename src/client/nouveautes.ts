@@ -346,7 +346,7 @@ export const NOUVEAUTES: readonly Nouveaute[] = [
     notice: '2027-01-04',
     lignes: {
       de: [
-        'Einmal pro Woche schlägt dir «Heute» einen Text mit bekannten Wörtern vor, statt neuer Karten. Mit «Jetzt nicht» lässt du ihn weg.',
+        'Jede Woche schlägt dir «Heute» einmal einen Text mit bekannten Wörtern vor, statt neuer Karten. Mit «Jetzt nicht» lässt du ihn weg.',
         'Um die App zu verbessern, vergleichen wir von Monat zu Monat die Zahlen der ganzen Klasse, nie die einer einzelnen Person.',
         '«Datenschutz» sagt neu, was eine Übung auf Zeit speichert.',
       ],

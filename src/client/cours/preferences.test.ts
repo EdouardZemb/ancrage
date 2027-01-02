@@ -40,6 +40,7 @@ const PAR_DEFAUT: Preferences = {
   exercices: { famille: 'mix' },
   rythme: { but: 'cours', temps: null },
   voix: { reponse: true },
+  journee: { jour: null, passees: [], arretee: false },
 };
 
 afterEach(() => {
@@ -68,6 +69,7 @@ describe('preferences', () => {
       exercices: { famille: 'plural' },
       rythme: { but: 'rattrapage', temps: 45 },
       voix: { reponse: false },
+      journee: { jour: '2026-10-17', passees: ['dialogue'], arretee: true },
     };
     ecrirePreferences(ALICE, cours.cours.id, choisies);
 
@@ -142,6 +144,7 @@ describe('preferences', () => {
       exercices: { famille: 'mix' },
       rythme: { but: 'cours', temps: null },
       voix: { reponse: true },
+      journee: { jour: null, passees: [], arretee: false },
     });
 
     localStorage.setItem(cle(ALICE, cours.cours.id), 'pas du JSON');
@@ -438,5 +441,20 @@ describe('preferences', () => {
       JSON.stringify({ cartes: { chapitre: CHAPITRE_1 } }),
     );
     expect(lirePreferences(ALICE, planifie, '2026-10-17').cartes.chapitre).toBe(CHAPITRE_1);
+  });
+
+  it('les_etapes_passees_gardent_les_genres_connus_et_un_jour_lisible', () => {
+    const gardee = (journee: unknown) => {
+      localStorage.setItem(cle(ALICE, cours.cours.id), JSON.stringify({ journee }));
+      return lirePreferences(ALICE, cours).journee;
+    };
+    expect(
+      gardee({ jour: '2026-10-17', passees: ['parler', 'chanter', 'regle'], arretee: 1 }),
+    ).toEqual({ jour: '2026-10-17', passees: ['regle', 'parler'], arretee: false });
+    expect(gardee({ jour: 'hier', passees: 'regle', arretee: true })).toEqual({
+      jour: null,
+      passees: [],
+      arretee: true,
+    });
   });
 });

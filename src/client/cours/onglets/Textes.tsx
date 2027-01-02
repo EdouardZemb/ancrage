@@ -46,7 +46,7 @@ import {
   Options,
   useQuestionPosee,
 } from '../composants-cours.js';
-import { CLE_TEXTES, useCours } from '../contexte-cours.js';
+import { CLE_DIALOGUE_DU_JOUR, CLE_TEXTES, useCours } from '../contexte-cours.js';
 import { CreditDeLaVoix, EcouteDuTexte } from '../ecoute/EcouteDuTexte.js';
 import { Signaler } from '../questions/Signaler.js';
 import { Annonce, verdictAvecSens } from '../questions/Verdict.js';
@@ -92,8 +92,9 @@ export function Textes() {
 
 function TextesDuCours(props: { modules: ModuleServiDe<'texte-annote'>[] }) {
   const { modules } = props;
-  const { cours, t, etats, enregistrer, preferences, changerPreferences, hasard, useEtatDOnglet } =
-    useCours();
+  const contexte = useCours();
+  const { cours, t, etats, enregistrer, preferences, changerPreferences, hasard } = contexte;
+  const { useEtatDOnglet, aller } = contexte;
   const idAnnonce = useId();
   const textes = useMemo(() => textesAnnotes(cours), [cours]);
   const total = textes.length;
@@ -134,6 +135,12 @@ function TextesDuCours(props: { modules: ModuleServiDe<'texte-annote'>[] }) {
     texteEnCours,
     'retenue',
   );
+  // Ouvert depuis la journée, le texte y ramène par son bilan (LG5-D6).
+  const [duJour, setDuJour] = useEtatDOnglet<number | null>(CLE_DIALOGUE_DU_JOUR, () => null);
+  const revenir = () => {
+    setDuJour(null);
+    aller('heute');
+  };
   // Un autre texte : on recommence.
   let lecture = courante;
   if (courante?.cle !== cle) lecture = commencer(indice);
@@ -274,6 +281,7 @@ function TextesDuCours(props: { modules: ModuleServiDe<'texte-annote'>[] }) {
               lecture={lecture}
               idAnnonce={idAnnonce}
               suivant={suivant}
+              revenir={duJour === indice ? revenir : undefined}
               recommencer={() => setCourante(commencer(indice))}
             />
           )}
@@ -373,9 +381,11 @@ function Bilan(props: {
   /** Le verdict du dernier terme : le focus passe au bilan avant qu'il soit dit. */
   idAnnonce: string;
   suivant(): void;
+  /** Le texte est une étape de la journée : le bouton plein y ramène, à la place du texte suivant. */
+  revenir: (() => void) | undefined;
   recommencer(): void;
 }) {
-  const { lecture, idAnnonce, suivant, recommencer } = props;
+  const { lecture, idAnnonce, suivant, revenir, recommencer } = props;
   const { t } = useCours();
   useQuestionPosee();
   const idTitre = useId();
@@ -410,9 +420,9 @@ function Bilan(props: {
             class="primary"
             aria-describedby={`${idAnnonce} ${idTitre} ${idChiffres}`}
             ref={focaliser}
-            onClick={suivant}
+            onClick={revenir ?? suivant}
           >
-            {t.textes_naechster}
+            {revenir === undefined ? t.textes_naechster : t.heute_pretest_zurueck}
           </button>
           <button type="button" class="ghost" onClick={recommencer}>
             {t.textes_nochmals}

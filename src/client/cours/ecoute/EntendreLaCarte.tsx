@@ -104,7 +104,14 @@ export function ReglageDeLaReponse() {
 
 type Phase = 'repos' | 'ouverture' | 'parole' | 'retour';
 
-function Dire({ modele }: { modele: Uint8Array | undefined }) {
+export function Dire({
+  modele,
+  parole = tempsDeParole(modele),
+}: {
+  modele: Uint8Array | undefined;
+  /** Les secondes de parole au plus ; d'après le modèle sinon. */
+  parole?: number;
+}) {
   const { t } = useCours();
   const [phase, setPhase] = useState<Phase>('repos');
   const [voix, setVoix] = useState<Float32Array>();
@@ -176,7 +183,7 @@ function Dire({ modele }: { modele: Uint8Array | undefined }) {
         return;
       }
       const prise = micro.enregistrer();
-      const fin = setTimeout(() => void finir(), tempsDeParole(modele) * 1000);
+      const fin = setTimeout(() => void finir(), parole * 1000);
       enCours.current = { micro, prise, fin };
       setPhase('parole');
     } catch {

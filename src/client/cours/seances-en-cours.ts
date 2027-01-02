@@ -78,6 +78,14 @@ export function pretestEnCours(
   return e !== null && e.faites > 0 && e.rang < e.questions.length;
 }
 
+/** Une étape de la journée (LG5) : la règle après une réponse, la chose à dire une fois le modèle montré. */
+export function etapeDuJourEnCours(
+  e: { genre: 'regle'; faites: number } | { genre: 'parler'; montree: boolean } | null,
+): boolean {
+  if (e === null) return false;
+  return e.genre === 'regle' ? e.faites > 0 : e.montree;
+}
+
 /** Prüfung : un passage commencé et pas remis. */
 export function examenEnCours(p: { resultat: unknown } | null): boolean {
   return p !== null && p.resultat === null;

@@ -119,6 +119,7 @@ export function textesDuCours(cours: Cours): string[] {
         if (module.description !== undefined) ajouter(module.description);
         for (const famille of module.familles) {
           ajouter(famille.libelle);
+          if (famille.regle !== undefined) ajouter(famille.regle);
           for (const exercice of famille.exercices) {
             ajouter(exercice.invite);
             ajouter(exercice.reponse);

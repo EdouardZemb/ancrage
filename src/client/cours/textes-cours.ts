@@ -548,6 +548,7 @@ const de = {
   // « Schritt », pas « Aufgabe » : le compteur des écrans ne doit pas passer pour le numéro d'une
   // tâche du papier, que la consigne porte (« Aufgabe 1: … »).
   feuilles_aufgabe: 'Schritt {n} von {total}',
+  feuilles_lien_hors_ligne: 'Offline: Dieser Link braucht eine Verbindung.',
   feuilles_bilan: '{justes} von {total} richtig',
   feuilles_zurueck: 'Zurück zu den Arbeitsblättern',
   feuilles_verlassen: 'Arbeitsblatt verlassen',
@@ -1339,6 +1340,7 @@ const fr: Record<CleTexteCours, string> = {
   feuilles_weitermachen: 'Continuer',
   feuilles_neu_beginnen: 'Recommencer',
   feuilles_aufgabe: 'Étape {n} sur {total}',
+  feuilles_lien_hors_ligne: 'Hors ligne : ce lien demande une connexion.',
   feuilles_bilan: 'Justes : {justes} sur {total}',
   feuilles_zurueck: 'Retour aux fiches',
   feuilles_verlassen: 'Quitter la fiche',

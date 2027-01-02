@@ -11,6 +11,7 @@ import {
   signalerDoublons,
 } from './analyse-commun.js';
 import { MARQUE_DE_TROU, morceauxDePhrase } from './feuille.js';
+import { avecLien } from './lien.js';
 import type {
   Etat,
   ModuleFeuille,
@@ -44,7 +45,10 @@ export function resoudreFeuille(
       titre: partie.titre,
       ...(partie.regle === undefined ? {} : { regle: partie.regle }),
       taches: partie.taches.map((tache, n) =>
-        resoudreTache(analyse, fichier, tache, `parties[${rang}].taches[${n}]`, parent),
+        avecLien(
+          resoudreTache(analyse, fichier, tache, `parties[${rang}].taches[${n}]`, parent),
+          tache.lien,
+        ),
       ),
     })),
   };

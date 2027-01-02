@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { avecLien } from '../contenu/lien.js';
 import type {
   Carte,
   Cours,
@@ -476,7 +477,7 @@ export function moduleServi(
         parties: module.parties.map((partie) => ({
           titre: partie.titre,
           ...(partie.regle === undefined ? {} : { regle: partie.regle }),
-          taches: partie.taches.map(tacheServie),
+          taches: partie.taches.map((tache) => avecLien(tacheServie(tache), tache.lien)),
         })),
       };
     case 'feuille-a-venir':

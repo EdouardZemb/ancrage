@@ -1,4 +1,5 @@
 import { idsDeFeuille } from '../contenu/feuille.js';
+import { avecLien } from '../contenu/lien.js';
 import type { PartieDeFeuille, Tache, TacheAVenir } from '../contenu/modele.js';
 import type { ModuleServiDe } from '../cours/prepare.js';
 import { graineDe, hasardDeterministe, melanger } from '../hasard.js';
@@ -126,7 +127,10 @@ export function ficheARemplir(feuille: ModuleServiDe<'feuille'>): ModuleServiDe<
     titre: feuille.titre,
     parties: feuille.parties.map((partie) => ({
       titre: partie.titre,
-      taches: partie.taches.map(sansReponses).filter((tache) => tache !== undefined),
+      taches: partie.taches.flatMap((tache) => {
+        const aRemplir = sansReponses(tache);
+        return aRemplir === undefined ? [] : [avecLien(aRemplir, tache.lien)];
+      }),
     })),
   };
 }

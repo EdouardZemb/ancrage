@@ -37,7 +37,7 @@ langue se dit. En prod : la `v0.40.0`, avec M28 à M31, ED1 et MU1.
 Un changement visible complète la dernière entrée de `src/client/nouveautes.ts`, ou en ajoute une si
 elle est déjà en prod : la CI y veille. Restent à voir au téléphone : la fin d'une
 séance dans l'application installée (`docs/conception/lot-u2.md`, « L'essai »), les lots LG3, MU2, M32, AD5, MU1, ED1, M31, M30, M29, M28, M27, U4, N5, N4,
-U3, M25 et P1 (ancrage#35, l'accueil à plusieurs cours), et LG1, LG2, M26, N6 et V2 quand un cours aura leurs clés.
+U3, M25 et P1 (ancrage#35, l'accueil à plusieurs cours), et LG1, LG2, M26, N6, V2 et les liens quand un cours aura leurs clés.
 
 **En cours ou à suivre**, dans la milestone « Les fiches de la semaine » : le contenu du
 quiz calibré (ancrage-donnees#308), les Units 7 à 22 (ancrage-donnees#93), que la compétence `/feuille` du

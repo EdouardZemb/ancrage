@@ -305,9 +305,18 @@ export interface QuestionOuverte extends Etat {
   reponse: string;
 }
 
+/** Une page extérieure, à ouvrir hors de l'application (ancrage#495). */
+export interface LienDeTache {
+  texte: string;
+  /** En `https://` : `siteDuLien` (`lien.ts`) en juge. */
+  adresse: string;
+}
+
 export interface TacheCommune {
   id: string;
   consigne: string;
+  /** Sur une feuille seulement : une fiche à venir écrite l'a refusé. */
+  lien?: LienDeTache;
 }
 
 export type Tache = TacheCommune &

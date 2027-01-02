@@ -8,6 +8,7 @@ import {
 } from '../progression/reglages.js';
 import type { ErreurContenu } from './erreurs.js';
 import { estIdentifiant, REGLE_IDENTIFIANT } from './identifiants.js';
+import { siteDuLien } from './lien.js';
 import type { Statut } from './modele.js';
 
 /*
@@ -492,43 +493,56 @@ const GENRE_INCONNU =
 /** Une tâche a un identifiant et une consigne, mais pas de statut (F1-D2). */
 const tacheCommune = { id: identifiant, consigne: z.string() };
 
+/**
+ * Le lien d'une tâche de feuille (ancrage#495). Une fiche à venir n'en admet pas : sa forme est
+ * celle du papier.
+ */
+const lienDeTache = z.strictObject({
+  texte: texteDeCarte,
+  adresse: z.string().refine((adresse) => siteDuLien(adresse) !== undefined, {
+    error: 'Adresse refusée : attendu une adresse complète en https://, sans espace.',
+  }),
+});
+
+const tacheDeFeuille = { ...tacheCommune, lien: lienDeTache.optional() };
+
 const tache = z.discriminatedUnion(
   'genre',
   [
     z.strictObject({
-      ...tacheCommune,
+      ...tacheDeFeuille,
       genre: z.literal('appariement'),
       paires: listeDElements(paireAppariee),
     }),
     z.strictObject({
-      ...tacheCommune,
+      ...tacheDeFeuille,
       genre: z.literal('classement'),
       categories: z.array(z.string()),
       elements: listeDElements(elementAClasser),
     }),
     z.strictObject({
-      ...tacheCommune,
+      ...tacheDeFeuille,
       genre: z.literal('qcm'),
       questions: listeDElements(questionAChoix),
     }),
     z.strictObject({
-      ...tacheCommune,
+      ...tacheDeFeuille,
       genre: z.literal('vrai-faux'),
       affirmations: listeDElements(affirmation),
     }),
     z.strictObject({
-      ...tacheCommune,
+      ...tacheDeFeuille,
       genre: z.literal('trous'),
       liste: z.array(z.string()).optional(),
       phrases: listeDElements(phraseATrous),
     }),
     z.strictObject({
-      ...tacheCommune,
+      ...tacheDeFeuille,
       genre: z.literal('orthographe'),
       mots: listeDElements(motACorriger),
     }),
     z.strictObject({
-      ...tacheCommune,
+      ...tacheDeFeuille,
       genre: z.literal('ouverte'),
       questions: listeDElements(questionOuverte),
     }),

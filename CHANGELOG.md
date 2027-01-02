@@ -10,6 +10,15 @@ Les entrées d'avant le lot S3 racontent des lots passés dans le dépôt d'orig
 données : leurs renvois `ancrage-donnees#NNN` désignent ses issues, qui y restent, et leurs chemins
 `instance/…` sont ceux d'alors.
 
+## Lot « liens » — 2027-01-02
+
+Le lot « liens » ouvre une page extérieure depuis une fiche (ancrage#495). Ses décisions et ses limites sont dans
+`docs/conception/lot-liens.md` :
+- une tâche de fiche porte un `lien`, un texte et une adresse en `https://` ; il s'affiche sous la consigne, avec
+  le nom du site, au premier passage, à la reprise et dans la correction ;
+- il s'ouvre hors de l'application, qui garde la tâche en cours ; rien ne part vers le site avant le geste ;
+- un cours monté n'écrit la clé qu'à la version qui suit la première étiquette posée après la `v0.40.0`.
+
 ## Lot LG3 — 2027-01-02
 
 Le lot LG3 fait entendre tout mot affiché d'un cours de langue, et redire la réponse (ancrage#485). Ses décisions, son

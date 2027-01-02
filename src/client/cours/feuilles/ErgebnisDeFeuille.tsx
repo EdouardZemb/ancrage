@@ -37,6 +37,7 @@ import { useCours } from '../contexte-cours.js';
 import { Explication } from '../questions/Explication.js';
 import { Signaler } from '../questions/Signaler.js';
 import { type CleTexteCours, formater, formatsDuCours, phraseLue } from '../textes-cours.js';
+import { LienDeTache } from './LienDeTache.js';
 
 interface Ligne {
   id: string;
@@ -219,6 +220,7 @@ export function ErgebnisDeFeuille(props: {
             <p class="consigne" id={idConsigne} tabIndex={-1}>
               {tache.consigne}
             </p>
+            <LienDeTache lien={tache.lien} />
             {tache.genre === 'ouverte' && <p class="meta">{t.feuilles_ergebnis_selbst}</p>}
             <ul class="resultats" aria-labelledby={idConsigne}>
               {lignes.map((ligne) => {

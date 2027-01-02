@@ -42,6 +42,8 @@ import {
   SANS_DESCENTE,
   type SuiviDeDescente,
 } from '../descente-en-cours.js';
+import { ReglageDeLaReponse } from '../ecoute/EntendreLaCarte.js';
+import { usePreparation } from '../ecoute/oreille-du-cours.js';
 import type { Preferences } from '../preferences.js';
 import { BilanDeDescente, EcranDeDescente } from '../questions/EcranDeDescente.js';
 import { ETAT_DE_CARTE_NEUF, type EtatDeCarte, QuestionCarte } from '../questions/QuestionCarte.js';
@@ -132,6 +134,7 @@ export function Cartes(props: {
 
   const { seance, descente } = serie;
   const unite = seance.file[0];
+  usePreparation(seance.file);
   const { bouton: annuler } = useAnnulation(serie.annulable, ({ avant }) => setCourante(avant));
   // L'écran de fin arrive sous le doigt : un second toucher n'y annule rien, et n'y relance rien.
   const finie = unite === undefined && descente.ouverte === null;
@@ -212,6 +215,7 @@ export function Cartes(props: {
               />{' '}
               {t.cartes_saisie}
             </label>
+            <ReglageDeLaReponse />
           </>
         )}
         <LigneDesCompteurs bouton={!finie && !lit && annuler}>

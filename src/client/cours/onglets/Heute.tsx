@@ -176,6 +176,8 @@ import {
   type RebellesRepondus,
 } from '../ecartes-du-jour.js';
 import { EcouteDeHeute } from '../ecoute/EcouteDeHeute.js';
+import { ReglageDeLaReponse } from '../ecoute/EntendreLaCarte.js';
+import { usePreparation } from '../ecoute/oreille-du-cours.js';
 import type { BilanGarde } from '../musique/SerieDeNotes.js';
 import { SerieDifferee } from '../musique/SerieDifferee.js';
 import { debutAVenir, useLeRestePeutAttendre, usePlanningDuCours } from '../planning-du-cours.js';
@@ -698,6 +700,7 @@ export function Heute() {
 
   const { seance, question, repondue, descente = SANS_DESCENTE, horizon = SANS_HORIZON } = etat;
   const tete = seance.file[0];
+  usePreparation(seance.file.flatMap((p) => (p.genre === 'carte' ? [p.unite] : [])));
   /** La question d'un niveau haut que pose la tête ; absente pour une définition. */
   const haute = question?.genre === 'carte' ? question.haute : undefined;
   /** La tête est une carte tirée : elle se pose en série de notes (lot MU2). */
@@ -1508,6 +1511,7 @@ export function Heute() {
             </p>
           )}
           <RythmeReglages jours={jours} aCote={0} neuves={duJour.length} dues={dues.length} />
+          <ReglageDeLaReponse />
           {/* La ligne du rattrapage, en tête, tient lieu de celle-ci. */}
           <AbsenceReglages>
             {!rattrapageEnTete && (

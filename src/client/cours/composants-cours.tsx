@@ -20,6 +20,8 @@ import type { Cran } from '../../domaine/progression/niveaux.js';
 import { reussis } from '../../domaine/progression/statistiques.js';
 import type { SensChoisi } from '../../domaine/seances/cartes.js';
 import { useCours } from './contexte-cours.js';
+import { HautParleurDUneOption } from './ecoute/EntendreLaCarte.js';
+import { useOreille } from './ecoute/oreille-du-cours.js';
 import { PorteeDeLaQuestion, PorteeOuTexte, useNomDeLOption } from './musique/Portee.js';
 import { useParEtape } from './planning-du-cours.js';
 import { SANS_CORRECTION } from './sans-correction.js';
@@ -495,6 +497,7 @@ export function Options(props: {
   const { t } = useCours();
   const nomDeLOption = useNomDeLOption(props.portees);
   // Ce qu'un lecteur d'écran lit d'une option : son rang pour une portée, son texte sinon.
+  const oreille = useOreille();
   const dite = (option: string, i: number) => nomDeLOption(option, i) ?? `${i + 1} ${option}`;
   const classe = (option: string, i: number): string | undefined => {
     if (repondu === undefined) return undefined;
@@ -506,25 +509,37 @@ export function Options(props: {
     <div
       class={`options${props.sansFaute === true ? ' sansfaute' : ''}${props.portees === undefined ? '' : ' en-portees'}`}
     >
-      {props.options.map((option, i) => (
-        <button
-          key={`${i}|${option}`}
-          type="button"
-          id={classe(option, i) === 'right' ? props.idDeLaBonne : undefined}
-          class={classe(option, i)}
-          disabled={repondu !== undefined}
-          // Sans faute, la bonne option n'est dite que par sa couleur : le lecteur d'écran la nomme.
-          aria-label={
-            props.sansFaute === true && classe(option, i) === 'right'
-              ? `${dite(option, i)} (${t.heute_pretest_richtig})`
-              : nomDeLOption(option, i)
-          }
-          onClick={() => props.choisir(i)}
-        >
-          <Touche rang={i + 1} />
-          <PorteeOuTexte unite={props.portees} texte={option} />
-        </button>
-      ))}
+      {props.options.map((option, i) => {
+        const cle = `${i}|${option}`;
+        const choix = (
+          <button
+            key={cle}
+            type="button"
+            id={classe(option, i) === 'right' ? props.idDeLaBonne : undefined}
+            class={classe(option, i)}
+            disabled={repondu !== undefined}
+            // Sans faute, la bonne option n'est dite que par sa couleur : le lecteur d'écran la nomme.
+            aria-label={
+              props.sansFaute === true && classe(option, i) === 'right'
+                ? `${dite(option, i)} (${t.heute_pretest_richtig})`
+                : nomDeLOption(option, i)
+            }
+            onClick={() => props.choisir(i)}
+          >
+            <Touche rang={i + 1} />
+            <PorteeOuTexte unite={props.portees} texte={option} />
+          </button>
+        );
+        // Dans un cours de langue, le haut-parleur est à côté : le bouton garde son geste (LG3-D9).
+        return oreille === undefined || props.portees !== undefined ? (
+          choix
+        ) : (
+          <div key={cle} class="option-dite">
+            {choix}
+            <HautParleurDUneOption texte={option} />
+          </div>
+        );
+      })}
     </div>
   );
 }

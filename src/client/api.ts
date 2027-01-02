@@ -463,25 +463,52 @@ export async function lireCours(
  * Un son d'un cours (`GET /api/cours/:id/sons/:unite/:cote`, ADR-0017), au nom de `personne` :
  * ce que la voix dit d'un côté d'une carte, le thème qui l'annonce, ou un texte entier. `undefined` si le cours ne l'a pas (404).
  */
-export async function lireSon(
+export function lireSon(
   cours: string,
   unite: string,
   cote: CoteDemande,
   personne: string,
   recuperer: typeof fetch = fetch,
 ): Promise<Uint8Array | undefined> {
-  const limitee = await demander(
-    'GET',
-    `/api/cours/${encodeURIComponent(cours)}/sons/${encodeURIComponent(unite)}/${cote}`,
-    undefined,
-    recuperer,
-    { [ENTETE_PERSONNE]: personne },
-  );
+  const chemin = `${encodeURIComponent(cours)}/sons/${encodeURIComponent(unite)}/${cote}`;
+  return lireDesOctets(chemin, personne, recuperer);
+}
+
+/** Ce que rend `/api/cours/<chemin>`, au nom de `personne` ; `undefined` si le cours ne l'a pas (404). */
+async function lireDesOctets(
+  chemin: string,
+  personne: string,
+  recuperer: typeof fetch,
+): Promise<Uint8Array | undefined> {
+  const limitee = await demander('GET', `/api/cours/${chemin}`, undefined, recuperer, {
+    [ENTETE_PERSONNE]: personne,
+  });
   const { reponse } = limitee;
   if (reponse.status === 404) return undefined;
   const octets = await lireLeCorps(limitee);
   if (!reponse.ok) throw erreurDeLaReponse(reponse.status, enTexte(octets));
   return octets;
+}
+
+/** La table des mots d'un cours de langue (LG3-D6), telle qu'elle est servie ; `undefined` s'il n'en a pas. */
+export async function lireLesMots(
+  cours: string,
+  personne: string,
+  recuperer: typeof fetch = fetch,
+): Promise<unknown> {
+  const octets = await lireDesOctets(`${encodeURIComponent(cours)}/mots`, personne, recuperer);
+  return octets === undefined ? undefined : JSON.parse(enTexte(octets));
+}
+
+/** Les sons d'un paquet de mots, bout à bout ; `undefined` si le cours ne l'a plus. */
+export function lireUnPaquet(
+  cours: string,
+  paquet: string,
+  personne: string,
+  recuperer: typeof fetch = fetch,
+): Promise<Uint8Array | undefined> {
+  const chemin = `${encodeURIComponent(cours)}/mots/${encodeURIComponent(paquet)}`;
+  return lireDesOctets(chemin, personne, recuperer);
 }
 
 /** Le modèle qui juge une réponse dite (`GET /api/voix`, ADR-0023). */

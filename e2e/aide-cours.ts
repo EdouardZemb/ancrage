@@ -179,12 +179,34 @@ export async function passerLaHalte(
   }
 }
 
+/** Bien plus que la durée d'une série de notes, en millisecondes. */
+const APRES_LA_SERIE = 600_000;
+
+/**
+ * Commence une série de notes (lot MU2) et la mène à son bilan sans y répondre : une fois la note
+ * dessinée, l'horloge de la page avance d'un coup, pour ne pas attendre la durée de la carte.
+ */
+async function laisserPasserLaSerie(
+  page: Page,
+  t: (typeof TEXTES_COURS)['de' | 'fr'],
+): Promise<void> {
+  const serie = ongletCourant(page).locator('.card.serie');
+  await serie.getByRole('button', { name: t.serie_commencer, exact: true }).click();
+  await expect(serie.locator('.portee')).toHaveAttribute('data-etat', 'dessinee');
+  await page.evaluate((avance) => {
+    const maintenant = performance.now.bind(performance);
+    performance.now = () => maintenant() + avance;
+  }, APRES_LA_SERIE);
+  await expect(serie).toHaveAttribute('data-phase', 'bilan');
+}
+
 /** Le genre de la question de tête de « Heute ». */
 export type GenreDeHeute = 'carte' | 'mot' | 'point' | 'exercice' | 'fermee';
 
 /**
  * Répond à la question de tête de « Heute », quel que soit son genre, puis passe à la suivante :
- * une carte se retourne et se dit sue (ou, saisie, se vérifie à vide) ; un mot se décompose en
+ * une carte se retourne et se dit sue (ou, saisie, se vérifie à vide) ; une série de notes passe
+ * sans réponse ; un mot se décompose en
  * choisissant la première proposition, ou se bâtit d'une tuile ; un point, un exercice et une
  * question de fiche reçoivent la première proposition, ou une saisie quelconque. Rend le genre.
  * `t` : les textes du cours, dans sa langue.
@@ -204,6 +226,12 @@ export async function repondreALaTete(
   if (await visible(retourner)) {
     await retourner.click();
     await jugerLaCarteRetournee(page, true, t);
+    return 'carte';
+  }
+  if (await visible(bouton(t.serie_commencer))) {
+    await laisserPasserLaSerie(page, t);
+    await bouton(t.suivante).click();
+    await passerLaHalte(page, t);
     return 'carte';
   }
   if (await visible(cours.getByLabel(t.cartes_saisie_etiquette))) {

@@ -117,22 +117,42 @@ it('texte_a_lire_sept_jours_apres_une_lecture_ou_un_refus', () => {
   expect(propose(cours, journal, { refuse: ilYA(7) })).toBe(`0 ${T1} 2`);
 });
 
-it('texte_a_lire_seulement_s_il_reste_autant_de_cartes_neuves', () => {
-  const cours = coursAux(['Herz', 'Leber']);
-  const journal = [HERZ, LEBER];
-  expect(propose(cours, journal, { neuves: 3 })).toBe(`0 ${T1} 3`);
-  expect(propose(cours, journal, { neuves: 2 })).toBeUndefined();
-  expect(propose(cours, journal, { neuves: 0 })).toBeUndefined();
+it('texte_a_lire_seulement_un_jour_qui_a_assez_de_cartes_neuves', () => {
+  // Huit termes et une question : neuf réponses, dont deux prises au premier jour.
+  const cours = coursAux(Array(8).fill('Herz'));
+  expect(propose(cours, [HERZ], { neuves: 1 })).toBeUndefined();
+  expect(propose(cours, [HERZ], { neuves: 2 })).toBe(`0 ${T1} 9`);
+  // Une carte découverte aujourd'hui compte aussi, pas une carte revue ni celle d'hier.
+  const reponse = (unite: string, jour: string) => reponseDeTest(9, unite, true, midi(jour));
+  const avec = (e: Evenement) => propose(cours, [HERZ, e], { neuves: 1 });
+  expect(avec(reponse('c1000003', JOUR))).toBe(`0 ${T1} 9`);
+  expect(avec(reponse('c1000001', JOUR))).toBeUndefined();
+  expect(avec(reponse('c1000003', ilYA(1)))).toBeUndefined();
 });
 
-it('places_des_textes_lus_ce_jour_la_a_chaque_lecture', () => {
-  const cours = coursAux(['Herz', 'Leber']);
-  const journal = [HERZ, lu(3, T1, ilYA(1)), lu(4, T1, JOUR), lu(5, T2, JOUR), lu(6, T1, JOUR)];
-  expect([...placesDesTextesLus(cours, journal, JOUR)]).toEqual([
+/** Les places que ces lectures prennent, texte par texte, au jour dit. */
+const places = (cours: CoursPrepare, journal: Evenement[], jour: string) => [
+  ...placesDesTextesLus(cours, journal, jour),
+];
+
+it('places_d_un_texte_lu_en_sept_parts_les_plus_grandes_d_abord', () => {
+  const cours = coursAux(Array(8).fill('Herz'));
+  const parJour = (rang: number) =>
+    places(cours, [HERZ, lu(3, T1, JOUR)], ajouterJours(JOUR, rang));
+  expect([0, 1, 2, 3, 4, 5, 6].map((rang) => parJour(rang)[0]?.[1])).toEqual([2, 1, 1, 2, 1, 1, 1]);
+  // Ni la veille de la lecture, ni une semaine après.
+  expect(parJour(-1)).toEqual([]);
+  expect(parJour(7)).toEqual([]);
+});
+
+it('places_des_textes_lus_a_chaque_lecture', () => {
+  const cours = coursAux(Array(8).fill('Herz'));
+  const journal = [HERZ, lu(3, T1, ilYA(3)), lu(4, T1, JOUR), lu(5, T2, JOUR), lu(6, T1, JOUR)];
+  expect(places(cours, journal, JOUR)).toEqual([
     [T1, 6],
     [T2, 1],
   ]);
-  expect(placesDesTextesLus(cours, [HERZ], JOUR).size).toBe(0);
+  expect(places(cours, [HERZ], JOUR)).toEqual([]);
 });
 
 /** Le quota de cartes neuves, et le nombre de celles que la séance mêle, après ces réponses. */
@@ -162,38 +182,38 @@ function quota(evenements: Evenement[], capacite: number, avecPlanning = false) 
 }
 
 it('un_texte_lu_prend_la_place_de_cartes_neuves_sans_planning', () => {
+  // Trois réponses : une carte de moins ce jour-là, puis les deuxième et quatrième jours d'après.
   const texte = lu(3, T1, JOUR);
   expect(quota([], 1000).quota).toBe(15);
-  expect(quota([texte], 1000).quota).toBe(12);
-  // La place bornait : trois cartes de moins, pas quatre.
+  expect(quota([texte], 1000).quota).toBe(14);
+  // La place bornait : une carte de moins, pas deux.
   expect(quota([], 10).quota).toBe(10);
-  expect(quota([texte], 10).quota).toBe(7);
-  expect(quota([texte], 2).quota).toBe(0);
-  // Lu hier, il ne compte plus.
-  expect(quota([lu(3, T1, ilYA(1))], 1000).quota).toBe(15);
+  expect(quota([texte], 10).quota).toBe(9);
+  expect(quota([texte], 0).quota).toBe(0);
+  const luIlYA = (jours: number) => quota([lu(3, T1, ilYA(jours))], 1000).quota;
+  expect([1, 2, 3, 4, 5, 6, 7].map(luIlYA)).toEqual([15, 14, 15, 14, 15, 15, 15]);
 });
 
 it('un_texte_lu_remplace_des_cartes_meme_s_il_en_reste_peu', () => {
-  // Cinq cartes jamais vues, moins que le plafond : le texte en retire trois, et la journée baisse.
+  // Cinq cartes jamais vues, moins que le plafond : le texte en retire une ce jour-là.
   const vues = posablesDuCours(leCours())
     .slice(5)
     .map(({ id }, i) => vue(100 + i, id));
   // Sans texte lu, le quota reste celui du plafond : les cinq passent.
   expect(quota(vues, 1000)).toMatchObject({ quota: 15, candidates: 5 });
-  expect(quota([...vues, lu(3, T1, JOUR)], 1000)).toMatchObject({ quota: 2, candidates: 5 });
+  expect(quota([...vues, lu(3, T1, JOUR)], 1000)).toMatchObject({ quota: 4, candidates: 5 });
 });
 
 it('un_texte_lu_prend_la_place_de_cartes_neuves_du_planning', () => {
   const avant = quota([], 1000, true);
-  const apres = quota([lu(3, T1, JOUR)], 1000, true);
+  const lus = (fois: number) => Array.from({ length: fois }, (_, i) => lu(3 + i, T1, JOUR));
   expect(avant.quota).toBeGreaterThan(3);
-  expect(apres).toEqual({
+  expect(quota(lus(3), 1000, true)).toEqual({
     quota: avant.quota - 3,
     candidates: avant.candidates - 3,
     melees: avant.melees - 3,
   });
-  const beaucoup = [3, 4, 5, 6, 7, 8].map((n) => lu(n, T1, JOUR));
-  expect(quota(beaucoup, 1000, true).quota).toBe(0);
+  expect(quota(lus(avant.quota + 1), 1000, true).quota).toBe(0);
 });
 
 it('dans_un_cours_de_langue_un_texte_ne_se_propose_pas_et_ne_retire_rien', () => {

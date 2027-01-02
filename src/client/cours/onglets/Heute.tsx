@@ -1178,8 +1178,8 @@ export function Heute() {
         }
       />
     );
-    // Ce qu'un texte à lire peut remplacer : rien un jour libre, ni une petite journée (M32-D2).
-    const enEchange = { neuves: jourLibre || courte ? 0 : neuvesRestantes, jours };
+    // Un texte à lire peut remplacer des cartes neuves, sauf un jour libre et une petite journée (M32-D2).
+    const enEchange = jourLibre || courte ? undefined : { neuves: neuvesRestantes, jours };
     // L'étape suivante d'un cours de langue prend la place de la suite, et son bouton plein.
     const etapeSuivante = suiteDuJour?.etapes[0];
     const proposee = etapeSuivante !== undefined && (
@@ -1280,6 +1280,7 @@ export function Heute() {
                     <SuiteDeSeance
                       plein={suitePleine && !chapitreFini}
                       sinon={<p class="muted">{t.heute_rien_suite}</p>}
+                      enEchange={enEchange}
                     />
                   </>
                 )

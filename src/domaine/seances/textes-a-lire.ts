@@ -1,18 +1,22 @@
 /*
  * Le texte que propose la fin d'une série (lot M32) : un texte annoté dont les mots sont connus, à la
- * place de cartes neuves du jour. Il ne s'y ajoute pas : la journée rend autant de cartes neuves qu'il
- * demande de réponses, et ne touche pas aux révisions. Le domaine ne lit ni l'horloge ni le hasard.
+ * place de cartes neuves. Il en remplace autant qu'il demande de réponses, réparties sur les sept jours
+ * qui commencent à sa lecture, et ne touche pas aux révisions. Le domaine ne lit ni l'horloge ni le hasard.
  */
 import { lireLangueApprise } from '../cartes/phrases.js';
 import { alternatives, canonique } from '../cartes/reponses.js';
 import type { TexteAnnote } from '../contenu/modele.js';
 import type { CoursPrepare } from '../cours/prepare.js';
 import type { Evenement } from '../journal/evenement.js';
-import { ajouterJours, jourDe } from '../journal/temps.js';
+import { ajouterJours, jourDe, joursEntre } from '../journal/temps.js';
 import { type EtatUnite, etatDe } from '../progression/etat.js';
+import { decouvertesLe } from './heute.js';
 import { jetonsDuTexte, textesAnnotes } from './textes.js';
 
-/** Après un texte lu, ou refusé, aucun autre pendant ce nombre de jours (M32-D3). */
+/**
+ * Après un texte lu, ou refusé, aucun autre pendant ce nombre de jours (M32-D3). C'est aussi sur autant
+ * de jours que s'étale son échange (M32-D6) : il est fini quand le texte suivant peut venir.
+ */
 const JOURS_ENTRE_TEXTES = 7;
 
 /** Un texte à proposer, avec son rang parmi ceux du cours et le nombre de réponses qu'il demande. */
@@ -29,8 +33,16 @@ const reponsesDuTexte = (texte: TexteAnnote): number =>
   jetonsDuTexte(texte).length + texte.questions.length;
 
 /**
- * Les places que les textes lus au `jour` prennent aux cartes neuves (M32-D1), par texte : autant que
- * de réponses, à chaque lecture finie. Vide sans lecture.
+ * Ce que `reponses` places retirent au jour de `rang` 0 à 6 depuis la lecture : des parts égales, les
+ * plus grandes d'abord, dont la somme est `reponses`.
+ */
+const partDuJour = (reponses: number, rang: number): number =>
+  Math.ceil((reponses * (rang + 1)) / JOURS_ENTRE_TEXTES) -
+  Math.ceil((reponses * rang) / JOURS_ENTRE_TEXTES);
+
+/**
+ * Les places que les textes lus au `jour`, ou dans les six jours d'avant, y prennent aux cartes neuves
+ * (M32-D1, M32-D6), par texte : à chaque lecture finie, la part de ce jour. Vide sans lecture.
  * Vide aussi dans un cours de langue, où le dialogue a son étape et ne remplace aucune carte (LG5-D11).
  */
 export function placesDesTextesLus(
@@ -43,8 +55,10 @@ export function placesDesTextesLus(
   const textes = new Map(textesAnnotes(cours).map(({ texte }) => [texte.id, texte]));
   for (const { unite, repondu_a } of evenements) {
     const texte = textes.get(unite);
-    if (texte === undefined || jourDe(repondu_a) !== jour) continue;
-    places.set(unite, (places.get(unite) ?? 0) + reponsesDuTexte(texte));
+    if (texte === undefined) continue;
+    const rang = joursEntre(jourDe(repondu_a), jour);
+    if (rang < 0 || rang >= JOURS_ENTRE_TEXTES) continue;
+    places.set(unite, (places.get(unite) ?? 0) + partDuJour(reponsesDuTexte(texte), rang));
   }
   return places;
 }
@@ -82,8 +96,9 @@ function motsConnus(
 
 /**
  * Le premier texte du cours jamais lu et dont les mots sont connus. Rien dans les sept jours qui
- * suivent une lecture ou `refuse`, le jour du dernier « Pas maintenant » (M32-D3) ; rien non plus s'il
- * ne reste pas aujourd'hui autant de cartes `neuves` qu'il demande de réponses (M32-D2).
+ * suivent une lecture ou `refuse`, le jour du dernier « Pas maintenant » (M32-D3) ; rien non plus si la
+ * journée, avec les cartes découvertes et les `neuves` qui restent, n'en a pas autant que la première
+ * part de l'échange (M32-D2).
  * Rien dans un cours de langue (LG5-D11).
  */
 export function texteALire(
@@ -113,5 +128,7 @@ export function texteALire(
   const choisi = textes[rang];
   if (choisi === undefined) return undefined;
   const reponses = reponsesDuTexte(choisi.texte);
-  return reponses <= neuves ? { rang, texte: choisi.texte, reponses } : undefined;
+  const duJour =
+    neuves + decouvertesLe(evenements, aujourdhui, new Set(cours.unites.map(({ id }) => id)));
+  return partDuJour(reponses, 0) <= duJour ? { rang, texte: choisi.texte, reponses } : undefined;
 }

@@ -7,11 +7,12 @@ import type { Evenement } from '../../../domaine/journal/evenement.js';
 import { etapesDuJour } from '../../../domaine/seances/etapes-du-jour.js';
 import {
   AUJOURDHUI_DE_TEST,
+  rendreDansLeCours,
   rendreDansUnCoursNavigable,
   rendreDansUnCoursVivant,
   reponseDeTest,
 } from '../contexte-cours.fixture.js';
-import type { ContexteCours } from '../contexte-cours.js';
+import { type ContexteCours, ContexteDuCours } from '../contexte-cours.js';
 import { formater, TEXTES_COURS } from '../textes-cours.js';
 import { Heute } from './Heute.js';
 import {
@@ -307,4 +308,24 @@ it('un_jour_libre_et_une_petite_journee_n_en_proposent_pas', () => {
   cleanup();
   rendreDansUnCoursVivant(<Heute />, toutVuHier(true, champs()));
   expect(bouton(t.etape_regle_ouvrir)).toBeNull();
+});
+
+it('une_etape_restee_ouverte_la_nuit_se_ferme_une_fois_son_verdict_lu', () => {
+  const contexte = journee();
+  const DEMAIN = '2026-10-18';
+  const vue = rendreDansLeCours(<Heute />, contexte);
+  const demain = () =>
+    vue.rerender(
+      <ContexteDuCours.Provider value={{ ...contexte, aujourdhui: DEMAIN }}>
+        <Heute />
+      </ContexteDuCours.Provider>,
+    );
+  cliquer(t.etape_regle_ouvrir);
+  cliquer(t.etape_regle_lue);
+  choisir('der');
+  demain();
+  expect(screen.getByText(t.verdict_juste)).toBeTruthy();
+  cliquer(t.suivante);
+  expect(screen.queryByText(/___ Probela/)).toBeNull();
+  expect(document.body.textContent).not.toContain('Regel der Woche ·');
 });

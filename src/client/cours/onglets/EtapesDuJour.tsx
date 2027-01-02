@@ -154,7 +154,7 @@ export function EtapeProposee(props: {
         return {
           phrase: formater(t.etape_regle_proposee, { n: etape.questions.length, min }),
           mot: t.etape_regle_ouvrir,
-          ouvrir: () => commencer(regleCommencee(etape.questions, hasard)),
+          ouvrir: () => commencer({ jour: aujourdhui, ...regleCommencee(etape.questions, hasard) }),
         };
       case 'dialogue':
         return {
@@ -166,7 +166,13 @@ export function EtapeProposee(props: {
         return {
           phrase: formater(t.etape_parler_proposee, { min }),
           mot: t.etape_parler_ouvrir,
-          ouvrir: () => commencer({ genre: 'parler', question: etape.question, montree: false }),
+          ouvrir: () =>
+            commencer({
+              jour: aujourdhui,
+              genre: 'parler',
+              question: etape.question,
+              montree: false,
+            }),
         };
     }
   })();
@@ -206,9 +212,20 @@ interface RegleEnCours {
   faites: number;
 }
 
-/** L'étape ouverte à la place de la séance du jour : un détour par un autre onglet la retrouve. */
-export type EtatDeLEtape =
-  RegleEnCours | { genre: 'parler'; question: QuestionOuverte; montree: boolean };
+/**
+ * L'étape ouverte à la place de la séance du jour : un détour par un autre onglet la retrouve. `jour` : celui
+ * où elle s'est ouverte.
+ */
+export type EtatDeLEtape = { jour: string } & (
+  | RegleEnCours
+  | { genre: 'parler'; question: QuestionOuverte; montree: boolean }
+);
+
+/** Vrai si l'étape est d'un jour passé : elle se ferme, une fois lu ce qu'elle montre déjà. */
+export function etapePerimee(etat: EtatDeLEtape, aujourdhui: string): boolean {
+  const lue = etat.genre === 'regle' ? etat.repondue === null : !etat.montree;
+  return etat.jour !== aujourdhui && lue;
+}
 
 /** La question de tête, ses options tirées ; `null` au bout de la file. */
 function poserLaTete(file: readonly QuestionEnFile[], hasard: Hasard): QuestionPosee | null {
@@ -269,8 +286,8 @@ function CadreDEtape(props: { titre: string; quitter(): void; children: Componen
 }
 
 function RegleDeLaSemaine(props: {
-  etat: RegleEnCours;
-  changer(suivant: RegleEnCours | null): void;
+  etat: Extract<EtatDeLEtape, { genre: 'regle' }>;
+  changer(suivant: EtatDeLEtape | null): void;
 }) {
   const { etat, changer } = props;
   const { t, hasard } = useCours();

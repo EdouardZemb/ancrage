@@ -210,6 +210,7 @@ import {
   EtapeDeLaJournee,
   EtapeProposee,
   type EtatDeLEtape,
+  etapePerimee,
   SemaineFinie,
   useSuiteDuJour,
 } from './EtapesDuJour.js';
@@ -1049,7 +1050,7 @@ export function Heute() {
     return <PretestDeHeute etat={pretestCourant} changer={setPretest} />;
   }
 
-  if (etapeOuverte !== null) {
+  if (etapeOuverte !== null && !etapePerimee(etapeOuverte, aujourdhui)) {
     return <EtapeDeLaJournee etat={etapeOuverte} changer={setEtapeOuverte} />;
   }
 

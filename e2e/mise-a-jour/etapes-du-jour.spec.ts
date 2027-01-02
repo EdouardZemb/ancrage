@@ -6,15 +6,14 @@
  *
  * Il tourne avec les tests des deux versions (`pnpm e2e:mise-a-jour`), sur son compte et sa base.
  */
-import { appendFileSync, cpSync, readFileSync, writeFileSync } from 'node:fs';
-import path from 'node:path';
 import { expect } from '@playwright/test';
 import { formater, textesDuCours } from '../../src/client/cours/textes-cours.js';
 import { repondreALaTete } from '../aide-cours.js';
 import { test } from '../aide-csp.js';
 import { sansDefilementHorizontal } from '../aide-mise-en-page.js';
-import { DOSSIER_DU_DEPOT, type VersionServie } from './aide-versions.js';
+import type { VersionServie } from './aide-versions.js';
 import { compteNeufSurHeute } from './compte-neuf.js';
+import { coursDeLangue, DEUX_TELEPHONES } from './cours-de-langue.js';
 
 const t = textesDuCours('fr', 'de');
 const REGLE = 'Après « der » au datif, « dem ».';
@@ -54,25 +53,13 @@ parties:
             reponse: "Ich pflanze einen Baum."
 `;
 
-/** Le cours de langue, avec deux cartes neuves par jour, une règle, une fiche et une semaine. */
-function coursALaSemaine(dossier: string): string {
-  cpSync(path.join(DOSSIER_DU_DEPOT, 'e2e/exemple-langue'), dossier, { recursive: true });
-  const jardin = (fichier: string) => path.join(dossier, 'jardin', fichier);
-  writeFileSync(jardin('grammaire.yaml'), EXERCICES);
-  writeFileSync(jardin('fiche.yaml'), FICHE);
-  const planning = `planning:
-  etapes:
-    - titre: "Semaine 1"
-      semaine: 1
-      modules: ["3ebwnyhp", "2b5hsb7h", "${MODULES[1]}"]
-`;
-  const manifeste = readFileSync(jardin('cours.yaml'), 'utf8')
-    .replace('nouvelles_par_seance: 15', 'nouvelles_par_seance: 2')
-    .replace('modules:\n', `${planning}modules:\n  - "grammaire.yaml"\n  - "fiche.yaml"\n`);
-  writeFileSync(jardin('cours.yaml'), manifeste);
-  appendFileSync(path.join(dossier, 'ids.lock'), `${IDS.join('\n')}\n`);
-  return dossier;
-}
+/** Le cours de langue, avec une règle, une fiche et une semaine. */
+const coursALaSemaine = (dossier: string) =>
+  coursDeLangue(dossier, {
+    fichiers: { 'grammaire.yaml': EXERCICES, 'fiche.yaml': FICHE },
+    semaine: [MODULES[1]],
+    ids: IDS,
+  });
 
 let serveur: VersionServie | undefined;
 
@@ -81,10 +68,7 @@ test.afterEach(async () => {
   serveur = undefined;
 });
 
-for (const ecran of [
-  { nom: '360_clair', width: 360, height: 640, colorScheme: 'light' },
-  { nom: '320_sombre', width: 320, height: 568, colorScheme: 'dark' },
-] as const) {
+for (const ecran of DEUX_TELEPHONES) {
   test.describe(ecran.nom, () => {
     const { width, height, colorScheme } = ecran;
     test.use({ locale: 'fr-FR', viewport: { width, height }, colorScheme });

@@ -22,20 +22,26 @@ export interface Passee {
   unite: string;
   jour: number;
   niveau?: NiveauHaut;
+  /** Le code de la faute d'une phrase composée : la réponse est alors fausse. */
+  faute?: string;
+}
+
+/** L'identifiant du cours d'exemple. */
+function coursDExemple(): string | undefined {
+  const manifeste = path.join(DOSSIER_DU_DEPOT, 'exemple-contenu', COURS, 'cours.yaml');
+  return /^id: "(\w+)"/m.exec(readFileSync(manifeste, 'utf8'))?.[1];
 }
 
 /**
- * Range au serveur des réponses justes, la première il y a `depuis` jours, deux mois si rien n'est dit :
+ * Range au serveur des réponses justes (fausses avec `faute`), la première il y a `depuis` jours, deux mois si rien n'est dit :
  * la page les reçoit au rechargement.
  */
 export function rangerDesReponsesPassees(
   base: string,
   passees: readonly Passee[],
   depuis = 60,
+  cours = coursDExemple(),
 ): void {
-  const cours = /^id: "(\w+)"/m.exec(
-    readFileSync(path.join(DOSSIER_DU_DEPOT, 'exemple-contenu', COURS, 'cours.yaml'), 'utf8'),
-  )?.[1];
   const ouverte = new Database(base);
   const { id: personne } = ouverte.prepare('SELECT id FROM personne').get() as { id: string };
   const ranger = ouverte.prepare(
@@ -48,10 +54,14 @@ export function rangerDesReponsesPassees(
   ouverte.transaction(() => {
     [...passees]
       .sort((a, b) => a.jour - b.jour)
-      .forEach(({ unite, jour, niveau }, rang) => {
+      .forEach(({ unite, jour, niveau, faute }, rang) => {
         const instant = depart + jour * JOUR_MS + rang * 1000;
         const date = new Date(instant).toISOString();
-        const resultat = { juste: true, ...(niveau === undefined ? {} : { niveau }) };
+        const resultat = {
+          juste: faute === undefined,
+          ...(niveau === undefined ? {} : { niveau }),
+          ...(faute === undefined ? {} : { mode: 'choix', faute }),
+        };
         ranger.run(
           creerIdEvenement(instant, new Uint8Array(randomBytes(10))),
           personne,

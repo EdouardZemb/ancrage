@@ -1150,6 +1150,8 @@ describe('useProgression', () => {
       return { etat: 'a_jour', enAttente: 0 };
     });
     await act(async () => {
+      // Dans la même milliseconde, les deux gestes se rangeraient au hasard de leur identifiant.
+      await new Promise((suite) => setTimeout(suite, 5));
       await progression().cocherObjectif('zzzz0001', false);
       progression().finDeSeance();
     });

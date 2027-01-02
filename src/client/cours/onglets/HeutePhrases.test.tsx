@@ -38,7 +38,8 @@ const COMPOSE = {
     { code: 'genre', nom: 'das falsche Geschlecht', reponses: ['der'], explication: EXPLICATION },
   ],
 };
-const ORDRE = phrasesDansLOrdre(COMPOSE).map(({ invite }) => invite);
+/** Composées dans les tests, pas au chargement : leurs mutants en deviendraient statiques. */
+const ordre = () => phrasesDansLOrdre(COMPOSE).map(({ invite }) => invite);
 
 function journee(evenements: Evenement[] = [], aTaper = false): ContexteCours {
   const servi = coursServiDeTest();
@@ -78,7 +79,7 @@ it('une_regle_apprise_revient_avec_cinq_phrases_neuves_et_nomme_la_faute', async
     screen.getByText(formater(t.etape_revision_proposee, { regle: 'Artikel', n: 5, min: 1 })),
   ).toBeTruthy();
   cliquer(t.etape_revision_ouvrir);
-  expect(screen.getByText(ORDRE[0])).toBeTruthy();
+  expect(screen.getByText(ordre()[0])).toBeTruthy();
   expect(screen.getByText(reste(0, 5))).toBeTruthy();
   // La règle ne se lit qu'avec le verdict.
   expect(screen.queryByText(REGLE)).toBeNull();
@@ -90,7 +91,7 @@ it('une_regle_apprise_revient_avec_cinq_phrases_neuves_et_nomme_la_faute', async
   choisir('den');
   expect(screen.getByText(REGLE)).toBeTruthy();
   cliquer(t.suivante);
-  for (const invite of ORDRE.slice(2, 5)) {
+  for (const invite of ordre().slice(2, 5)) {
     expect(screen.getByText(invite)).toBeTruthy();
     choisir('dem');
     expect(screen.getByText(REGLE)).toBeTruthy();
@@ -113,7 +114,7 @@ it('quittee_au_milieu_la_revision_reprend_a_la_phrase_suivante', () => {
   choisir('dem');
   cliquer(t.heute_pretest_zurueck);
   cliquer(t.etape_revision_ouvrir);
-  expect(screen.getByText(ORDRE[1])).toBeTruthy();
+  expect(screen.getByText(ordre()[1])).toBeTruthy();
   expect(screen.getByText(reste(0, 4))).toBeTruthy();
 });
 
@@ -145,7 +146,7 @@ it('une_faute_qui_revient_se_nomme_puis_se_travaille_en_dix_phrases', () => {
   expect(screen.getByText(REGLE)).toBeTruthy();
   expect(boutons()).toEqual([]);
   cliquer(t.etape_regle_lue);
-  expect(screen.getByText(ORDRE[5])).toBeTruthy();
+  expect(screen.getByText(ordre()[5])).toBeTruthy();
   expect(screen.getByText(reste(0, 10))).toBeTruthy();
 });
 
@@ -167,5 +168,5 @@ it('une_revision_restee_ouverte_la_nuit_se_ferme_une_fois_son_verdict_lu', () =>
   );
   expect(screen.getByText(t.verdict_juste)).toBeTruthy();
   cliquer(t.suivante);
-  expect(screen.queryByText(ORDRE[1])).toBeNull();
+  expect(screen.queryByText(ordre()[1])).toBeNull();
 });

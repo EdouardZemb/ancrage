@@ -17,7 +17,7 @@ const regle = (champs: Partial<RegleComposee> = {}): RegleComposee => ({
       nom: 'debut',
       mots: [
         mot('Ich grabe mit', { prep: 'mit' }, ['outil']),
-        mot('Ich rede mit', { prep: 'mit' }, ['animal']),
+        mot('Ich rede mit', { prep: 'mit' }, ['route', 'animal']),
         mot('Ich komme mit', { prep: 'mit' }),
       ],
     },

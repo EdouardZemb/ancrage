@@ -32,16 +32,12 @@ export function corriger(
   if (estLaMeme(phrase.reponse)) return { juste: true };
   const faute = phrase.fautes.find(({ reponses }) => reponses.some(estLaMeme));
   if (faute !== undefined) return { juste: false, faute };
-  const unite: UniteDeCarte = {
-    id: '',
-    carte: '',
-    module: '',
-    numero: 0,
-    type: '',
+  // Ce que le jugement d'une carte lit d'elle : sa question, sa réponse et sa langue.
+  const unite = {
     sens: 'inverse',
     langueApprise: langue,
     question: phrase.invite,
     reponse: phrase.reponse,
-  };
+  } as UniteDeCarte;
   return { juste: jugerLaPhrase(saisie, unite, index).juste };
 }

@@ -37,10 +37,8 @@ export function citationsDe(modele: string): { place: string; champ: string }[] 
 }
 
 /** Deux mots vont ensemble si l'un n'a pas de sens écrit, ou s'ils en partagent un (LG6-D3). */
-function vontEnsemble(a: MotCompose, b: MotCompose): boolean {
-  return (
-    a.sens === undefined || b.sens === undefined || a.sens.some((sens) => b.sens?.includes(sens))
-  );
+function vontEnsemble({ sens: uns }: MotCompose, { sens: autres }: MotCompose): boolean {
+  return uns === undefined || autres === undefined || uns.some((sens) => autres.includes(sens));
 }
 
 type Tirage = ReadonlyMap<string, MotCompose>;

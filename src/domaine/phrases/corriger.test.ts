@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 import type { PhraseComposee } from './composer.js';
 import { corriger } from './corriger.js';
+import { codeDeFaute } from './faute.js';
 
 /* Une phrase inventée, et les deux fautes qu'elle prévoit. */
 const phrase: PhraseComposee = {
@@ -54,4 +55,35 @@ it('une_faute_prevue_passe_avant_la_tolerance_de_frappe', () => {
     juste: false,
     faute: { code: 'mot' },
   });
+});
+
+it('la_bonne_reponse_l_emporte_sur_une_faute_qui_ne_differe_que_par_sa_casse', () => {
+  const casse = {
+    ...phrase,
+    fautes: [{ code: 'casse', reponses: ['ER SEHR DURSTIG IST'], explication: '' }],
+  };
+  expect(corriger('er sehr durstig ist', casse, 'de', new Map())).toEqual({ juste: true });
+});
+
+it('une_faute_prevue_se_reconnait_sous_ses_autres_ecritures', () => {
+  const anglaise = {
+    invite: 'Look, ___ here.',
+    reponse: 'the baker is',
+    fautes: [{ code: 'sujet', reponses: ["it's here"], explication: '' }],
+  };
+  expect(corriger('it is here', anglaise, 'en', new Map())).toMatchObject({
+    faute: { code: 'sujet' },
+  });
+});
+
+it('une_phrase_anglaise_se_juge_dans_sa_langue', () => {
+  const anglaise = { invite: 'I ___ know the baker.', reponse: 'don’t', fautes: [] };
+  expect(corriger('dont', anglaise, 'en', new Map())).toEqual({ juste: true });
+});
+
+it('un_code_de_faute_est_court_et_sans_majuscule', () => {
+  expect(codeDeFaute.safeParse('place-du-verbe').success).toBe(true);
+  expect(codeDeFaute.safeParse('Cas').error?.issues[0]?.message).toBe(
+    'Attendu un code de 20 caractères au plus : des minuscules sans accent et des tirets.',
+  );
 });

@@ -1078,11 +1078,11 @@ musique:
 - Le journal ne garde de la série que sa vitesse ; les notes manquées restent sur l'appareil, où elles
   reviennent plus souvent à la série suivante. La vue d'ensemble dit la dernière vitesse et la meilleure.
 
-**Un cours monté ne reçoit `tirage` en production qu'à partir de la version qui suit la première étiquette posée
-après la fin du lot MU2**, celle qui porte l'écran de la série : les schémas sont stricts, et l'image précédente,
-où ramènerait un retour arrière, la refuserait (invariant 8). Une version qui connaît la clé sans cet écran
-poserait la carte en texte, et sa réponse déplacerait l'échéance sans vitesse. Un appareil resté à la version
-d'avant, le temps de prendre la nouvelle, pose de même la carte en texte, partout où se pose une carte.
+**Un cours monté ne reçoit `tirage`, sur `main` du dépôt de données comme en production, qu'à partir de la
+version qui suit la première étiquette posée après la `v0.40.0`**, qui porte tout le lot MU2 : les schémas sont
+stricts, et l'image précédente, où ramènerait un retour arrière, la refuserait (invariant 8). Une étiquette de
+données envoie tout `main` : une carte tirée fusionnée plus tôt partirait vers une prod qui la refuse. Un appareil
+resté à la `v0.40.0` ou avant ne recevrait, lui, qu'un cours que son serveur refuse déjà.
 
 ### Dérogation de diffusion
 

@@ -32,11 +32,11 @@ décisions numérotées, dans `docs/conception/lot-<n>.md`.
 l'enseignante est donné, et le cours est ouvert à la classe sans relecture préalable, par la
 dérogation écrite dans son manifeste (invariant 9). L'application sert sur Android et sur iPhone.
 
-**Les derniers lots faits** sont AD5 et M32 (ancrage#478), sur le staging : « Heute » propose un texte à lire, à la
-place de cartes neuves. En prod : la `v0.40.0`, avec M28 à M31, ED1 et MU1.
+**Les derniers lots faits** sont AD5, M32 et MU2 (ancrage#476), sur le staging : « Heute » pose une lecture de
+notes chronométrée. En prod : la `v0.40.0`, avec M28 à M31, ED1 et MU1.
 Un changement visible complète la dernière entrée de `src/client/nouveautes.ts`, ou en ajoute une si
 elle est déjà en prod : la CI y veille. Restent à voir au téléphone : la fin d'une
-séance dans l'application installée (`docs/conception/lot-u2.md`, « L'essai »), les lots M32, AD5, MU1, ED1, M31, M30, M29, M28, M27, U4, N5, N4,
+séance dans l'application installée (`docs/conception/lot-u2.md`, « L'essai »), les lots MU2, M32, AD5, MU1, ED1, M31, M30, M29, M28, M27, U4, N5, N4,
 U3, M25 et P1 (ancrage#35, l'accueil à plusieurs cours), et LG1, LG2, M26, N6 et V2 quand un cours aura leurs clés.
 
 **En cours ou à suivre**, dans la milestone « Les fiches de la semaine » : le contenu du
@@ -51,7 +51,7 @@ M9, la `v0.21.0`) : `memoire:rapport --depuis` le jour de sa mise en ligne, deux
   `v0.27.0`, sous la `v0.26.0` (ADR-0015), ni, depuis la `v0.31.0`, sous la `v0.30.1`
   (ADR-0018), ni, depuis la `v0.33.0`, qui compte l'écoute, sous la `v0.32.0` (ADR-0019),
   ni, depuis la `v0.34.0`, sous la `v0.33.0` (ADR-0020), ni, après la `v0.35.0`,
-  sous elle (ADR-0021, `docs/exploitation.md`).
+  sous elle (ADR-0021), ni, une vitesse émise, sous la première après la `v0.40.0` (ADR-0026, `docs/exploitation.md`).
 
 ## Commandes
 

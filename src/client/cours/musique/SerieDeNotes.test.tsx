@@ -11,6 +11,7 @@ import { serieDeTest } from '../../../domaine/evenements.fixture.js';
 import type { Evenement } from '../../../domaine/journal/evenement.js';
 import type { ExtraitLu } from '../../../domaine/musique/extrait.js';
 import { contexteDeTest, rendreDansLeCours } from '../contexte-cours.fixture.js';
+import { ContexteDuCours } from '../contexte-cours.js';
 import { TEXTES_COURS } from '../textes-cours.js';
 import { type BilanGarde, SerieDeNotes } from './SerieDeNotes.js';
 
@@ -63,7 +64,7 @@ function monter(options: Options = {}) {
   } as UniteDeCarte;
   const onFinie = vi.fn();
   const onSuivante = vi.fn();
-  rendreDansLeCours(
+  const rendu = rendreDansLeCours(
     <SerieDeNotes
       unite={unite}
       bilan={options.bilan ?? null}
@@ -73,7 +74,20 @@ function monter(options: Options = {}) {
     />,
     contexte,
   );
-  return { contexte, unite, onFinie, onSuivante };
+  /** La séance se recompose pendant la série : le même écran, rendu avec une autre suite. */
+  const recomposer = (suite: (bilan: BilanGarde) => void) =>
+    rendu.rerender(
+      <ContexteDuCours.Provider value={contexte}>
+        <SerieDeNotes
+          unite={unite}
+          bilan={null}
+          onFinie={suite}
+          onSuivante={onSuivante}
+          horloge={horloge}
+        />
+      </ContexteDuCours.Provider>,
+    );
+  return { contexte, unite, onFinie, onSuivante, recomposer };
 }
 
 /** Laisse passer les promesses et l'import de la gravure. */
@@ -344,4 +358,28 @@ it('chaque_langue_a_sept_noms_dans_ses_trois_listes', () => {
       expect(noms.every((nom) => nom.trim() !== '')).toBe(true);
     }
   }
+});
+
+it('le_taux_se_calcule_en_entiers', async () => {
+  const { onFinie } = monter({ tirage: { ...TIRAGE, secondes: 120, seuil: 5 } });
+  await commencer();
+  for (let i = 0; i < 50; i++) {
+    if (i < 21) await repondreFaux();
+    else await repondreJuste();
+  }
+  await avancer(120_000);
+  // 29 sur 50 : 58 %, que la division en virgule flottante rendait 57.
+  expect(onFinie).toHaveBeenCalledExactlyOnceWith({ vitesse: 15, taux: 58, juste: false });
+});
+
+it('a_l_heure_la_serie_previent_la_seance_du_moment_pas_celle_de_son_depart', async () => {
+  const { onFinie, recomposer } = monter();
+  await commencer();
+  await repondreJuste();
+  const duMoment = vi.fn();
+  recomposer(duMoment);
+  await souffler();
+  await avancer(30_000);
+  expect(duMoment).toHaveBeenCalledExactlyOnceWith({ vitesse: 2, taux: 100, juste: false });
+  expect(onFinie).not.toHaveBeenCalled();
 });

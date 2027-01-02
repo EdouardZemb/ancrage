@@ -10,6 +10,19 @@ Les entrées d'avant le lot S3 racontent des lots passés dans le dépôt d'orig
 données : leurs renvois `ancrage-donnees#NNN` désignent ses issues, qui y restent, et leurs chemins
 `instance/…` sont ceux d'alors.
 
+## Lot MU2 — 2027-01-02
+
+Le lot MU2 fait lire des notes contre la montre (ancrage#476). Ses décisions, son essai et ses limites sont dans
+`docs/conception/lot-mu2.md`, et la vitesse au journal dans l'ADR-0026 :
+- une carte écrit une étendue de notes, une durée et un but (`musique.tirage`) ; « Heute » la pose en série, une
+  note à la fois, sept noms à toucher, et dit la vitesse en notes justes par minute ;
+- la vitesse va au journal, rien des notes ; manquée, la série revient le lendemain ; la vue d'ensemble dit la
+  dernière vitesse et la meilleure ;
+- un cours monté n'écrit la clé qu'à la version qui suit la première étiquette posée après la `v0.40.0`.
+
+De l'« État » sort : « Les derniers lots faits sont AD5 et M32 (ancrage#478), sur le staging : « Heute » propose un
+texte à lire, à la place de cartes neuves ».
+
 ## Lot M32 — 2027-01-01
 
 Le lot M32 mène aux textes d'un cours sans allonger la journée (ancrage#478). Ses décisions et ses limites sont dans

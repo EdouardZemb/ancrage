@@ -192,12 +192,12 @@ function dialogueDuJour(
   const ids = new Set(aEcouter.map(({ texte }) => texte.id));
   const lectures = reponses.filter(({ unite }) => ids.has(unite));
   const ouverture = ouvertureDe(etape, depart);
-  const deLaSemaine = lectures.filter(({ jour }) => jour >= ouverture);
+  const avant = lectures.filter(({ jour }) => jour >= ouverture && jour < aujourdhui);
   const joursReussis = (id: string): number =>
-    new Set(deLaSemaine.filter(({ unite, juste }) => unite === id && juste).map(({ jour }) => jour))
-      .size;
-  const commence = deLaSemaine.find(({ unite }) => joursReussis(unite) < JOURS_DU_DIALOGUE)?.unite;
-  const luAujourdhui = deLaSemaine.some(
+    new Set(avant.filter(({ unite, juste }) => unite === id && juste).map(({ jour }) => jour)).size;
+  // Jugé au matin : réussi aujourd'hui, il reste celui du jour, et ne laisse sa place que demain.
+  const commence = avant.find(({ unite }) => joursReussis(unite) < JOURS_DU_DIALOGUE)?.unite;
+  const luAujourdhui = lectures.some(
     ({ unite, jour }) => jour === aujourdhui && (commence === undefined || unite === commence),
   );
   if (luAujourdhui) return undefined;

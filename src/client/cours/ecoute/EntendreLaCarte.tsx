@@ -17,13 +17,8 @@ const OCTETS_PAR_S = 4000;
 const tempsDeParole = (modele: Uint8Array | undefined): number =>
   Math.min(20, Math.max(4, 2 + (2 * (modele?.length ?? 0)) / OCTETS_PAR_S));
 
-/** Le haut-parleur d'une option dans la langue apprise ; rien si son son manque. */
-export function HautParleurDUneOption({ texte }: { texte: string }) {
-  const son = useSonDe(useOreille()?.uniteDuTexte(texte));
-  return <HautParleur son={son} texte={texte} />;
-}
-
-function HautParleur({
+/** Un haut-parleur ; rien sans son. */
+export function HautParleur({
   son,
   texte,
 }: {

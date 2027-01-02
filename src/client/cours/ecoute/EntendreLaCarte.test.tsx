@@ -42,7 +42,7 @@ const oreille: Oreille = {
   table: new Map(),
   direLeMot: vi.fn(async () => true),
   sonDe: vi.fn(async () => SON),
-  uniteDuTexte: (texte) => (texte === 'der Topf' ? DIRECTE : undefined),
+  uniteDuTexte: (texte) => [DIRECTE, AUTRE].find(({ question }) => question === texte),
   preparer: vi.fn(),
 };
 
@@ -178,18 +178,34 @@ it('la_carte_suivante_ou_une_page_cachee_ferment_le_micro', async () => {
   expect(micro.fermer).toHaveBeenCalledTimes(3);
 });
 
-it('une_option_dans_la_langue_apprise_a_son_haut_parleur', async () => {
+/** Un choix entre ces options, une fois leurs sons chargés. */
+const choisirEntre = async (options: string[]) => {
   const choisir = vi.fn();
   render(
     <ContexteDuCours.Provider value={contexteDeTest()}>
       <ContexteDeLOreille.Provider value={oreille}>
-        <Options options={['der Topf', 'la marmite']} choisir={choisir} />
+        <Options options={options} choisir={choisir} />
       </ContexteDeLOreille.Provider>
     </ContexteDuCours.Provider>,
   );
   await act(async () => {});
-  expect(bouton(`${t.entendre} : la marmite`)).toBeNull();
+  return choisir;
+};
+
+it('une_option_dans_la_langue_apprise_a_son_haut_parleur', async () => {
+  const choisir = await choisirEntre(['der Löffel', 'der Topf']);
+  expect(bouton(`${t.entendre} : der Löffel`)).not.toBeNull();
   await toucher(`${t.entendre} : der Topf`);
   expect(lecteur.jouer).toHaveBeenCalledWith(SON);
   expect(choisir).not.toHaveBeenCalled();
+});
+
+it('aucune_option_n_a_de_haut_parleur_si_une_seule_n_a_pas_de_son', async () => {
+  // Une mauvaise réponse écrite pour la question, qui n'est le recto d'aucune carte.
+  await choisirEntre(['der Topf', 'die Pfanne']);
+  expect(bouton(`${t.entendre} : der Topf`)).toBeNull();
+  cleanup();
+  vi.mocked(oreille.sonDe).mockResolvedValueOnce(undefined);
+  await choisirEntre(['der Löffel', 'der Topf']);
+  expect(bouton(`${t.entendre} : der Topf`)).toBeNull();
 });

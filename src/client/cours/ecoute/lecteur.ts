@@ -65,8 +65,9 @@ async function lire(
   const audio = leContexte();
   if (audio === undefined) return false;
   try {
-    const [pret, reveille] = await Promise.all([tampon(audio), estReveille(audio)]);
-    if (!reveille || mien !== rang) return false;
+    const pret = await tampon(audio);
+    // Réveillée après le chargement : pendant une longue attente, elle a pu se rendormir.
+    if (mien !== rang || !(await estReveille(audio)) || mien !== rang) return false;
     const jouee = audio.createBufferSource();
     jouee.buffer = pret;
     jouee.connect(audio.destination);
@@ -85,11 +86,15 @@ async function lire(
 }
 
 /**
- * Joue un son du cours ; vrai s'il a été joué jusqu'au bout. Le décodage vide le tampon qu'on lui donne :
- * il en reçoit une copie.
+ * Joue un son du cours, peut-être encore en chargement ; vrai s'il a été joué jusqu'au bout. Un autre son ou
+ * `taire` pendant le chargement l'annulent. Le décodage vide le tampon qu'on lui donne : il en reçoit une copie.
  */
-export function jouer(son: Uint8Array): Promise<boolean> {
-  return lire((audio) => audio.decodeAudioData(new Uint8Array(son).buffer));
+export function jouer(son: Uint8Array | Promise<Uint8Array | undefined>): Promise<boolean> {
+  return lire(async (audio) => {
+    const charge = await son;
+    if (charge === undefined) throw new Error('son absent');
+    return audio.decodeAudioData(new Uint8Array(charge).buffer);
+  });
 }
 
 /** Joue la voix de la personne, telle que le micro l'a prise, à un niveau qui s'entend. */

@@ -198,17 +198,13 @@ export function useOreilleDuCours(
       cours.unites.filter(({ sens }) => sens === 'direct').map((unite) => [unite.question, unite]),
     );
     let preparation = 0;
-    let demande = 0;
     return {
       table: mots.table,
       async direLeMot(mot) {
-        demande += 1;
-        const mienne = demande;
         const servi = mots.table.get(formeDuMot(mot));
-        const sons = servi && (await gestes.paquet(servi.paquet));
-        // Un autre mot, touché pendant le chargement, passe avant.
-        if (sons === undefined || mienne !== demande) return false;
-        return jouer(sons.subarray(servi?.debut, servi?.fin));
+        if (servi === undefined) return false;
+        // Le lecteur tient l'attente : un autre son, ou l'écran quitté pendant le chargement, l'annule.
+        return jouer(gestes.paquet(servi.paquet).then((s) => s?.subarray(servi.debut, servi.fin)));
       },
       sonDe: gestes.sonDe,
       uniteDuTexte: (texte) => parTexte.get(texte),
@@ -236,6 +232,28 @@ export function usePreparation(unites: readonly UniteDeCarte[]): void {
     pretes.current = { oreille, cartes: new Set(debut.map(({ carte }) => carte)) };
     oreille.preparer(debut);
   });
+}
+
+/**
+ * Les sons des options d'un choix, dans leur ordre, si toutes en ont un. Une seule qui manque, et aucune n'en
+ * a : la bonne réponse serait sinon, parfois, la seule à avoir un haut-parleur (LG3-D10).
+ */
+export function useSonsDesOptions(options: readonly string[]): readonly Uint8Array[] | undefined {
+  const oreille = useOreille();
+  const cle = JSON.stringify(options);
+  const [lus, setLus] = useState<{ cle: string; sons: readonly Uint8Array[] }>();
+  useEffect(() => {
+    const unites = (JSON.parse(cle) as string[]).map((texte) => oreille?.uniteDuTexte(texte));
+    if (oreille === undefined || !unites.every((unite) => unite !== undefined)) return;
+    let monte = true;
+    void Promise.all(unites.map((unite) => oreille.sonDe(unite))).then((sons) => {
+      if (monte && sons.every((son) => son !== undefined)) setLus({ cle, sons });
+    });
+    return () => {
+      monte = false;
+    };
+  }, [oreille, cle]);
+  return oreille !== undefined && lus?.cle === cle ? lus.sons : undefined;
 }
 
 /** Le son du côté appris d'une unité, chargé dès qu'elle est à l'écran ; `undefined` s'il manque. */

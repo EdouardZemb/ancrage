@@ -20,8 +20,8 @@ import type { Cran } from '../../domaine/progression/niveaux.js';
 import { reussis } from '../../domaine/progression/statistiques.js';
 import type { SensChoisi } from '../../domaine/seances/cartes.js';
 import { useCours } from './contexte-cours.js';
-import { HautParleurDUneOption } from './ecoute/EntendreLaCarte.js';
-import { useOreille } from './ecoute/oreille-du-cours.js';
+import { HautParleur } from './ecoute/EntendreLaCarte.js';
+import { useOreille, useSonsDesOptions } from './ecoute/oreille-du-cours.js';
 import { PorteeDeLaQuestion, PorteeOuTexte, useNomDeLOption } from './musique/Portee.js';
 import { useParEtape } from './planning-du-cours.js';
 import { SANS_CORRECTION } from './sans-correction.js';
@@ -498,6 +498,7 @@ export function Options(props: {
   const nomDeLOption = useNomDeLOption(props.portees);
   // Ce qu'un lecteur d'écran lit d'une option : son rang pour une portée, son texte sinon.
   const oreille = useOreille();
+  const sons = useSonsDesOptions(props.options);
   const dite = (option: string, i: number) => nomDeLOption(option, i) ?? `${i + 1} ${option}`;
   const classe = (option: string, i: number): string | undefined => {
     if (repondu === undefined) return undefined;
@@ -536,7 +537,7 @@ export function Options(props: {
         ) : (
           <div key={cle} class="option-dite">
             {choix}
-            <HautParleurDUneOption texte={option} />
+            <HautParleur son={sons?.[i]} texte={option} />
           </div>
         );
       })}

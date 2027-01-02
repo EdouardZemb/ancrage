@@ -79,6 +79,22 @@ it('un_son_en_arrete_un_autre_et_taire_arrete_celui_qui_se_charge', async () => 
   expect(sources).toHaveLength(1);
 });
 
+it('un_son_attendu_se_joue_une_fois_charge_sauf_si_on_l_a_fait_taire', async () => {
+  const charge = Promise.withResolvers<Uint8Array | undefined>();
+  const joue = lecteur.jouer(charge.promise);
+  const plusTard = Promise.withResolvers<Uint8Array | undefined>();
+  charge.resolve(SON);
+  (await partie(0)).onended?.();
+  expect(await joue).toBe(true);
+  const annule = lecteur.jouer(plusTard.promise);
+  // La personne quitte l'écran, ou commence un examen, pendant le chargement.
+  lecteur.taire();
+  plusTard.resolve(SON);
+  expect(await annule).toBe(false);
+  expect(await lecteur.jouer(Promise.resolve(undefined))).toBe(false);
+  expect(sources).toHaveLength(1);
+});
+
 it('sans_geste_le_son_ne_part_ni_maintenant_ni_plus_tard', async () => {
   vi.useFakeTimers();
   audio.state = 'suspended';

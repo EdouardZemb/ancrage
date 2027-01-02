@@ -1,12 +1,21 @@
 import type { UniteDeCarte } from '../cartes/unites.js';
 import type { Exercice, FamilleExercices, Mot } from '../contenu/modele.js';
 import type { CoursPrepare, ModuleServiDe } from '../cours/prepare.js';
+import { explicationDe } from '../feuilles/explications.js';
 import { type Hasard, melanger } from '../hasard.js';
 import { type Evenement, estUneFauteHaute } from '../journal/evenement.js';
 import { jourDe } from '../journal/temps.js';
 import { type EtatUnite, estDue, etatDe, journalDesRevisions } from '../progression/etat.js';
 import { fileSansLesFaites } from './ailleurs.js';
-import { type ElementFerme, elementsTirables, GENRES_FERMES, idDeLElement } from './feuilles.js';
+import {
+  type ElementDeGenre,
+  type ElementFerme,
+  elementsTirables,
+  GENRES_FERMES,
+  idDeLElement,
+  phrasesARevoir,
+  type Tirable,
+} from './feuilles.js';
 import { lesPretesDAbord } from './horizon.js';
 import { tiersDe } from './journee.js';
 
@@ -31,7 +40,14 @@ export type Posable =
   | { genre: 'carte'; id: string; unite: UniteDeCarte }
   | { genre: 'mot'; id: string; mot: Mot }
   | { genre: 'point'; id: string; schema: ModuleServiDe<'schema'>; rang: number }
-  | { genre: 'exercice'; id: string; famille: FamilleExercices; exercice: Exercice }
+  | {
+      genre: 'exercice';
+      id: string;
+      famille: Pick<FamilleExercices, 'libelle'>;
+      exercice: Exercice;
+      /** La phrase à trou d'une fiche, qui se pose comme un exercice et se juge comme dans sa fiche. */
+      phrase?: ElementDeGenre<'trous'>;
+    }
   | { genre: 'fermee'; id: string; element: ElementFerme };
 
 /** Un sens d'une carte, parmi les posables. */
@@ -41,7 +57,7 @@ type PosableCarte = Extract<Posable, { genre: 'carte' }>;
  * Tout ce qui peut se poser seul dans le cours, dans son ordre : les cartes, les mots qui ont au
  * moins un segment, les points des schémas, les exercices, puis les questions fermées des feuilles.
  * Les genres de fiche qui ne se posent pas seuls (appariement, classement, trous, orthographe,
- * question ouverte) n'y sont pas.
+ * question ouverte) n'y sont pas, sauf, dans un cours de langue, les phrases à un trou (LG5-D12).
  */
 export function posablesDuCours(cours: CoursPrepare): Posable[] {
   const cartes = cours.unites.map((unite): Posable => ({ genre: 'carte', id: unite.id, unite }));
@@ -56,10 +72,33 @@ export function posablesDuCours(cours: CoursPrepare): Posable[] {
       (exercice): Posable => ({ genre: 'exercice', id: exercice.id, famille, exercice }),
     ),
   );
-  const fermees = elementsTirables(cours.feuilles, GENRES_FERMES).map(
-    ({ element }): Posable => ({ genre: 'fermee', id: idDeLElement(element), element }),
-  );
-  return [...cartes, ...mots, ...points, ...exercices, ...fermees];
+  const fiches = [...elementsTirables(cours.feuilles, GENRES_FERMES), ...phrasesARevoir(cours)];
+  return [...cartes, ...mots, ...points, ...exercices, ...fiches.map(posableDeFiche)];
+}
+
+/**
+ * Une question d'une fiche qui se pose seule : fermée, telle quelle ; une phrase à un trou, comme un
+ * exercice sous le titre de sa fiche, un choix dans la liste de la tâche ou une réponse tapée sans liste
+ * (LG5-D12). Les phrases d'avant ne s'y ajoutent pas : « sie » et « er » ouvrent, dans une langue
+ * apprise, des phrases qui n'en continuent aucune.
+ */
+export function posableDeFiche({
+  feuille,
+  element,
+}: Tirable<ElementDeGenre<'qcm' | 'vrai-faux' | 'trous'>>): Posable {
+  const id = idDeLElement(element);
+  if (element.genre !== 'trous') return { genre: 'fermee', id, element };
+  const { phrase, liste } = element;
+  const regle = explicationDe(phrase);
+  const exercice: Exercice = {
+    id,
+    statut: phrase.statut,
+    invite: phrase.texte,
+    reponse: phrase.reponses[0],
+    ...(liste === undefined ? {} : { options: [...liste] }),
+    ...(regle === undefined ? {} : { regle }),
+  };
+  return { genre: 'exercice', id, famille: { libelle: feuille.titre }, exercice, phrase: element };
 }
 
 /**

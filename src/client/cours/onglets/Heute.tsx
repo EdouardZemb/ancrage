@@ -131,6 +131,7 @@ import {
   faitesAilleurs,
   reponsesDuJour,
 } from '../../../domaine/seances/ailleurs.js';
+import { saisieJuste } from '../../../domaine/seances/feuilles.js';
 import {
   apresReponseDuJour,
   arreterLaSeance,
@@ -1472,6 +1473,7 @@ export function Heute() {
         <QuestionDExercice
           famille={tete.famille}
           exercice={tete.exercice}
+          juger={tete.phrase && saisieJuste.bind(null, tete.phrase)}
           reponse={question.reponse}
           onReponse={(reponse, mode) => juger({ genre: 'exercice', reponse }, reponse.juste, mode)}
           onSuivante={suivante}

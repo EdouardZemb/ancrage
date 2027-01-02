@@ -1,3 +1,4 @@
+import { lireLangueApprise } from '../cartes/phrases.js';
 import type {
   Affirmation,
   MotACorriger,
@@ -5,7 +6,7 @@ import type {
   QuestionAChoix,
   Tache,
 } from '../contenu/modele.js';
-import type { ModuleServiDe } from '../cours/prepare.js';
+import type { CoursPrepare, ModuleServiDe } from '../cours/prepare.js';
 import { phrasesDAvant } from '../feuilles/contexte.js';
 import { egalOrthographe, FAUX, optionsDeQcm, phraseJuste, VRAI } from '../feuilles/correction.js';
 import { type Hasard, tirerPondere } from '../hasard.js';
@@ -124,6 +125,18 @@ export function elementsTirables<G extends GenreTirable>(
       ),
     )
     .filter(garder);
+}
+
+/**
+ * Les phrases à un trou qui reviennent en révision : celles des fiches d'un cours de langue, aucune
+ * dans un autre cours (LG5-D12).
+ */
+export function phrasesARevoir(
+  cours: Pick<CoursPrepare, 'cours' | 'feuilles'>,
+): Tirable<ElementDeGenre<'trous'>>[] {
+  return lireLangueApprise(cours.cours.langueApprise) === undefined
+    ? []
+    : elementsTirables(cours.feuilles, ['trous']);
 }
 
 /** L'identifiant de l'élément, qui reçoit la réponse au journal (F1-D3). */

@@ -35,6 +35,7 @@
     "src/domaine/seances/bareme.ts",
     "src/domaine/seances/choix-pauvres.ts",
     "src/domaine/seances/descente.ts",
+    "src/domaine/seances/etapes-du-jour.ts",
     "src/domaine/seances/examen-de-palier.ts",
     "src/domaine/seances/examen.ts",
     "src/domaine/seances/examen-garde.ts",

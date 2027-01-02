@@ -14,6 +14,7 @@ import {
   GENRES_FERMES,
   idDeLElement,
   phrasesARevoir,
+  type Tirable,
 } from './feuilles.js';
 import { lesPretesDAbord } from './horizon.js';
 import { tiersDe } from './journee.js';
@@ -71,37 +72,33 @@ export function posablesDuCours(cours: CoursPrepare): Posable[] {
       (exercice): Posable => ({ genre: 'exercice', id: exercice.id, famille, exercice }),
     ),
   );
-  const fermees = elementsTirables(cours.feuilles, GENRES_FERMES).map(
-    ({ element }): Posable => ({ genre: 'fermee', id: idDeLElement(element), element }),
-  );
-  return [...cartes, ...mots, ...points, ...exercices, ...fermees, ...phrasesATrou(cours)];
+  const fiches = [...elementsTirables(cours.feuilles, GENRES_FERMES), ...phrasesARevoir(cours)];
+  return [...cartes, ...mots, ...points, ...exercices, ...fiches.map(posableDeFiche)];
 }
 
 /**
- * Les phrases à trou qui reviennent, chacune posée comme un exercice sous le titre
- * de sa fiche : un choix dans la liste de la tâche, ou une réponse tapée sans liste (LG5-D12). Les phrases d'avant ne s'y ajoutent pas : « sie » et « er » ouvrent, dans une
- * langue apprise, des phrases qui n'en continuent aucune.
+ * Une question d'une fiche qui se pose seule : fermée, telle quelle ; une phrase à un trou, comme un
+ * exercice sous le titre de sa fiche, un choix dans la liste de la tâche ou une réponse tapée sans liste
+ * (LG5-D12). Les phrases d'avant ne s'y ajoutent pas : « sie » et « er » ouvrent, dans une langue
+ * apprise, des phrases qui n'en continuent aucune.
  */
-function phrasesATrou(cours: CoursPrepare): Posable[] {
-  return phrasesARevoir(cours).map(({ feuille, element }): Posable => {
-    const { phrase, liste } = element;
-    const regle = explicationDe(phrase);
-    const exercice: Exercice = {
-      id: phrase.id,
-      statut: phrase.statut,
-      invite: phrase.texte,
-      reponse: phrase.reponses[0],
-      ...(liste === undefined ? {} : { options: [...liste] }),
-      ...(regle === undefined ? {} : { regle }),
-    };
-    return {
-      genre: 'exercice',
-      id: phrase.id,
-      famille: { libelle: feuille.titre },
-      exercice,
-      phrase: element,
-    };
-  });
+export function posableDeFiche({
+  feuille,
+  element,
+}: Tirable<ElementDeGenre<'qcm' | 'vrai-faux' | 'trous'>>): Posable {
+  const id = idDeLElement(element);
+  if (element.genre !== 'trous') return { genre: 'fermee', id, element };
+  const { phrase, liste } = element;
+  const regle = explicationDe(phrase);
+  const exercice: Exercice = {
+    id,
+    statut: phrase.statut,
+    invite: phrase.texte,
+    reponse: phrase.reponses[0],
+    ...(liste === undefined ? {} : { options: [...liste] }),
+    ...(regle === undefined ? {} : { regle }),
+  };
+  return { genre: 'exercice', id, famille: { libelle: feuille.titre }, exercice, phrase: element };
 }
 
 /**

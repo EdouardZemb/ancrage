@@ -99,7 +99,12 @@ export function reglesDuJour(
       faute: famille.compose.fautes.find((prevue) => prevue.code === code)?.nom,
     };
   });
-  const auBilan = regles.find(({ faute }) => faute !== undefined);
+  // Un bilan par jour : celui d'une autre règle, fini aujourd'hui, renvoie le suivant à demain.
+  const bilanFait = regles.some(
+    ({ repondues }) =>
+      repondues.filter(({ jour }) => jour === aujourdhui).length >= PHRASES_DU_BILAN,
+  );
+  const auBilan = bilanFait ? undefined : regles.find(({ faute }) => faute !== undefined);
   const revisions = regles
     .filter((regle) => regle !== auBilan && regle.echeance <= aujourdhui)
     .sort((a, b) => a.echeance.localeCompare(b.echeance))

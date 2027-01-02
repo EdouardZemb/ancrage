@@ -155,6 +155,14 @@ it('deux_regles_a_bilan_n_en_font_qu_un_par_jour', () => {
     ['place', 5],
     ['datif', 10, 'datif : falscher Fall'],
   ]);
+  // Commencé, il continue ; fini, il laisse l'autre au lendemain, et sa révision au jour même.
+  expect(resume([...ratees, ...reponses('datif-regle', 3, 9)], 3)).toEqual([
+    ['place', 5],
+    ['datif', 1, 'datif : falscher Fall'],
+  ]);
+  const fini = [...ratees, ...reponses('datif-regle', 3, 10)];
+  expect(resume(fini, 3)).toEqual([['place', 5]]);
+  expect(resume(fini, 4)).toEqual([['place', 10, 'place : falscher Fall']]);
 });
 
 it('une_faute_que_le_cours_n_a_plus_n_appelle_rien', () => {

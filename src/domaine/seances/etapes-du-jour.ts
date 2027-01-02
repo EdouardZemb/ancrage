@@ -161,9 +161,9 @@ function regleDuJour(
 }
 
 /**
- * Le dialogue de la semaine (LG5-D6) : le premier lu depuis l'ouverture de l'étape ; sinon le premier
- * jamais réussi, parmi ceux que l'étape cite, puis parmi ceux des modules ouverts. Une fois par jour,
- * jusqu'à deux jours réussis.
+ * Le dialogue du jour (LG5-D6), un par jour : celui commencé depuis l'ouverture de l'étape, jusqu'à deux
+ * jours réussis ; sinon le premier jamais réussi, parmi ceux que l'étape cite, puis parmi ceux des
+ * modules ouverts.
  */
 function dialogueDuJour(
   cours: CoursPrepare,
@@ -178,23 +178,26 @@ function dialogueDuJour(
   const ids = new Set(aEcouter.map(({ texte }) => texte.id));
   const lectures = reponses.filter(({ unite }) => ids.has(unite));
   const ouverture = ouvertureDe(etape, depart);
-  const dejaLu = lectures.find(({ jour }) => jour >= ouverture)?.unite;
+  const deLaSemaine = lectures.filter(({ jour }) => jour >= ouverture);
+  const joursReussis = (id: string): number =>
+    new Set(deLaSemaine.filter(({ unite, juste }) => unite === id && juste).map(({ jour }) => jour))
+      .size;
+  const commence = deLaSemaine.find(({ unite }) => joursReussis(unite) < JOURS_DU_DIALOGUE)?.unite;
+  const luAujourdhui = deLaSemaine.some(
+    ({ unite, jour }) => jour === aujourdhui && (commence === undefined || unite === commence),
+  );
+  if (luAujourdhui) return undefined;
   const reussis = new Set(lectures.filter(({ juste }) => juste).map(({ unite }) => unite));
   const fermes = modulesFermes(planning, depart, aujourdhui);
   const jamaisReussis = aEcouter.filter(
     ({ texte, module }) => !reussis.has(texte.id) && !fermes.has(module.id),
   );
   const choisi =
-    dejaLu === undefined
+    commence === undefined
       ? (jamaisReussis.find(({ module }) => etape.modules.includes(module.id)) ?? jamaisReussis[0])
-      : aEcouter.find(({ texte }) => texte.id === dejaLu);
+      : aEcouter.find(({ texte }) => texte.id === commence);
   if (choisi === undefined) return undefined;
   const { texte, rang } = choisi;
-  const siennes = lectures.filter(({ unite, jour }) => unite === texte.id && jour >= ouverture);
-  const jours = new Set(siennes.filter(({ juste }) => juste).map(({ jour }) => jour));
-  if (jours.size >= JOURS_DU_DIALOGUE || siennes.some(({ jour }) => jour === aujourdhui)) {
-    return undefined;
-  }
   return { genre: 'dialogue', rang, texte, secondes: secondesDuTexte(texte, rythme) };
 }
 

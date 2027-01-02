@@ -1,5 +1,6 @@
 import * as z from 'zod';
 import { estDateIso } from '../journal/temps.js';
+import { codeDeFaute } from '../phrases/faute.js';
 import {
   FAUTES_MAXIMUM,
   FAUTES_MINIMUM,
@@ -392,15 +393,54 @@ const exercice = z
   })
   .superRefine(controlerStatut);
 
-const famille = z.strictObject({
-  code: z.string(),
-  libelle: z.string(),
-  /** Un module que cite l'étape du planning où la famille se travaille (LG5-D3). */
-  etape: identifiant.optional(),
-  options: z.array(z.string()).optional(),
-  regle: z.string().optional(),
-  exercices: z.array(exercice),
+/** Le nom d'une place, d'une forme, d'un champ ou d'un sens : ce que `{place.champ}` peut citer. */
+const nomCite = z.string().regex(/^\p{L}[\p{L}\d_-]*$/u, {
+  error: 'Attendu un nom : une lettre, puis des lettres, des chiffres, « - » ou « _ ».',
 });
+const champsDeMot = z.record(nomCite, z.string());
+
+/** Un mot d'une place : son texte, sa forme, ses sens, et les champs que les modèles citent (LG6-D2). */
+const motCompose = z
+  .object({
+    texte: z.string(),
+    forme: nomCite.optional(),
+    sens: z.array(nomCite).min(1).optional(),
+  })
+  .catchall(z.string());
+
+/** Ce qui compose les phrases d'une famille (lot LG6) ; les contrôles croisés sont dans `analyse-composees.ts`. */
+const regleComposee = z.strictObject({
+  id: identifiant,
+  invite: z.string(),
+  reponse: z.string(),
+  formes: z.record(nomCite, champsDeMot).optional(),
+  places: z.record(nomCite, z.array(motCompose).min(1)),
+  fautes: z.array(
+    z.strictObject({
+      code: codeDeFaute,
+      reponses: z.array(z.string()).min(1),
+      explication: z.string(),
+    }),
+  ),
+});
+export type RegleEcrite = z.infer<typeof regleComposee>;
+
+const famille = z
+  .strictObject({
+    code: z.string(),
+    libelle: z.string(),
+    /** Un module que cite l'étape du planning où la famille se travaille (LG5-D3). */
+    etape: identifiant.optional(),
+    options: z.array(z.string()).optional(),
+    regle: z.string().optional(),
+    compose: regleComposee.optional(),
+    exercices: z.array(exercice),
+  })
+  // La règle composée se révise après son étape, et une faute imprévue montre la règle (LG6-D5, LG6-D8).
+  .refine(({ compose, regle, etape }) => compose === undefined || (!!regle && !!etape), {
+    path: ['compose'],
+    error: 'Une famille qui compose ses phrases écrit aussi sa regle et son etape.',
+  });
 
 const moduleExercices = z
   .strictObject({

@@ -29,6 +29,7 @@ import {
   signaler,
   signalerDoublons,
 } from './analyse-commun.js';
+import { resoudreRegleComposee } from './analyse-composees.js';
 import { resoudreDefinition } from './analyse-definition.js';
 import { lireDessinCite } from './analyse-dessin.js';
 import { resoudreExplication } from './analyse-explication.js';
@@ -876,6 +877,17 @@ function resoudreExercices(
       ...(famille.etape === undefined || famille.regle === undefined
         ? {}
         : { regle: famille.regle }),
+      ...(famille.compose === undefined
+        ? {}
+        : {
+            compose: resoudreRegleComposee(
+              analyse,
+              fichier,
+              `${lieu}.compose`,
+              famille.compose,
+              famille.options,
+            ),
+          }),
       exercices,
     };
   });

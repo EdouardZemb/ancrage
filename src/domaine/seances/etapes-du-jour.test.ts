@@ -275,7 +275,22 @@ it('le_dialogue_lu_cette_semaine_revient_jusqu_a_deux_jours_reussis_une_fois_par
   expect(celle('dialogue', {}, reponses(lundi, manque))).toBeUndefined();
   expect(celle('dialogue', {}, reponses(lundi, manque), MERCREDI)?.rang).toBe(1);
   const reussi: [string, boolean, string] = ['t1000002', true, MERCREDI];
-  expect(celle('dialogue', {}, reponses(lundi, manque, reussi), JEUDI)).toBeUndefined();
+  // Réussi deux jours, il laisse la place au premier jamais réussi, à partir du lendemain.
+  expect(celle('dialogue', {}, reponses(lundi, manque, reussi), MERCREDI)).toBeUndefined();
+  expect(celle('dialogue', {}, reponses(lundi, manque, reussi), JEUDI)?.rang).toBe(0);
+  // Un autre commencé entre-temps attend lui aussi le lendemain.
+  const autre: [string, boolean, string] = ['t1000001', false, MARDI];
+  expect(celle('dialogue', {}, reponses(lundi, autre, reussi), MERCREDI)).toBeUndefined();
+  expect(celle('dialogue', {}, reponses(lundi, autre, reussi), JEUDI)?.rang).toBe(0);
+  // Les jours réussis se comptent dialogue par dialogue.
+  const unJourChacun = reponses(lundi, ['t1000001', true, MARDI]);
+  expect(celle('dialogue', {}, unJourChacun, MERCREDI)?.rang).toBe(1);
+  // Tous réussis deux jours, plus rien.
+  const tous = ['t1000001', 't1000002', 't3000001'].flatMap((id): [string, boolean, string][] => [
+    [id, true, LUNDI],
+    [id, true, MARDI],
+  ]);
+  expect(celle('dialogue', {}, reponses(...tous), MERCREDI)).toBeUndefined();
   // Deux réussites du même jour n'en font qu'un, et celles d'avant la semaine ne comptent pas.
   expect(celle('dialogue', {}, reponses(lundi, lundi), MARDI)?.rang).toBe(1);
   expect(

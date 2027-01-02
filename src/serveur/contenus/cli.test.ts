@@ -185,6 +185,20 @@ describe('executer notions', () => {
     expect(verifie.out).toContain(out[0]);
   });
 
+  it('sons_verifier_refuse_un_cours_de_langue_a_qui_il_manque_un_son', async () => {
+    const fichiers = exempleDeCours();
+    // Hors d'un cours de langue, un son qui manque reste un constat.
+    expect((await lancer(creerDepotTemporaire(fichiers), 'sons', '--verifier')).code).toBe(0);
+    const [chemin, texte] = [...fichiers].find(([nom]) => nom.endsWith('cours.yaml')) ?? ['', ''];
+    const deLangue = `${String(texte).replace(/^langue: .*$/m, 'langue: "fr"')}\nlangue_apprise: "de"\n`;
+    const racine = creerDepotTemporaire(new Map([...fichiers, [chemin, deLangue]]));
+    expect(await lancer(racine, 'sons')).toMatchObject({ code: 0, err: [] });
+    const { code, err } = await lancer(racine, 'sons', '--verifier');
+    expect(code).toBe(1);
+    expect(err).toEqual([expect.stringMatching(/^essai : sans son, entre autres : \S/)]);
+    expect(err[0].split(' | ')).toHaveLength(20);
+  });
+
   it('notions_ecrit_le_graphe_du_cours', async () => {
     const racine = creerDepotTemporaire(exempleAvecLien());
     const { code, out, err } = await lancer(racine, 'notions');

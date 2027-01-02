@@ -135,16 +135,18 @@ it('un_cours_de_langue_dit_chaque_cote_dans_sa_langue', () => {
     ['c1', { question: allemand, reponse: francais }],
     ['c1:inverse', { question: francais, reponse: allemand }],
   ]);
-  expect([...sonsDuCours(langue('de')).attendus]).toEqual([
+  // Ses mots viennent après ses cartes (LG3).
+  expect([...sonsDuCours(langue('de')).attendus].slice(0, 3)).toEqual([
     [allemand, { texte: 'Ich male.', voix: ALLEMANDE }],
     [francais, { texte: 'Je peins.', voix: FRANCAISE }],
+    [cleDuSon('Ich.'), { texte: 'Ich.', voix: ALLEMANDE }],
   ]);
 
   // Un cours d'anglais a la voix anglaise, et celle de son interface (LG2-D6).
   const anglaise = [carte('c1', 'I paint.', 'Je peins.')];
   const enFrancais = { ...langue('de', anglaise), langueApprise: 'en' as const };
   const anglais = cleDuSon('I paint.', 'en');
-  expect([...sonsDuCours(enFrancais).attendus]).toEqual([
+  expect([...sonsDuCours(enFrancais).attendus].slice(0, 2)).toEqual([
     [anglais, { texte: 'I paint.', voix: 'en_US-ljspeech-high' }],
     [francais, { texte: 'Je peins.', voix: FRANCAISE }],
   ]);
@@ -190,7 +192,7 @@ it('dans un dialogue, deux voix se répondent, et un autre texte n’a que celle
       annote('t2', 'Der Löffel ist neu.'),
     ]),
   );
-  expect([...attendus.values()]).toEqual([
+  expect([...attendus.values()].slice(0, 4)).toEqual([
     { texte: 'Der Topf?', voix: KERSTIN },
     { texte: 'Hier.', voix: ALLEMANDE },
     { texte: 'Danke.', voix: KERSTIN },
@@ -198,13 +200,16 @@ it('dans un dialogue, deux voix se répondent, et un autre texte n’a que celle
   ]);
 });
 
-it('une langue sans seconde voix garde la sienne pour les deux rôles', () => {
-  const anglais: Cours = {
-    ...coursDeTextes([annote('t1', '— The pot? — Here.')]),
-    langueApprise: 'en',
+it('un dialogue anglais a ses deux voix, et une langue sans seconde voix garde la sienne', () => {
+  const voix = (langueApprise: 'en' | 'fr', texte: string) => {
+    const autre: Cours = { ...coursDeTextes([annote('t1', texte)]), langueApprise };
+    return [...sonsDuCours(autre).attendus.values()].slice(0, 2).map((son) => son.voix);
   };
-  const voix = [...sonsDuCours(anglais).attendus.values()].map((son) => son.voix);
-  expect(voix).toEqual(['en_US-ljspeech-high', 'en_US-ljspeech-high']);
+  expect(voix('en', '— The pot? — Here it is.')).toEqual([
+    'en_US-norman-medium',
+    'en_US-ljspeech-high',
+  ]);
+  expect(voix('fr', '— Le pot ? — Il est là.')).toEqual([FRANCAISE, FRANCAISE]);
 });
 
 it('hors d’un cours de langue, un texte annoté ne demande aucun son', () => {
@@ -221,5 +226,6 @@ it('un texte s’écoute en entier ou pas du tout', () => {
   expect(sonsParTexte(coursDeTextes([annote('t1', texte)])).size).toBe(0);
   // « ☂ » ne se dit pas : le dialogue entier reste sans son.
   const troue = coursDeTextes([annote('t1', '— Der Topf? — ☂')]);
-  expect(sonsDuCours(troue).attendus.size).toBe(0);
+  const textes = [...sonsDuCours(troue).attendus.values()].map(({ texte }) => texte);
+  expect(textes).toEqual(['Der.', 'Topf.']);
 });

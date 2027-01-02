@@ -6,8 +6,8 @@ usage : python -I scripts/fabriquer-sons.py <travail.json> <dossier de contenu> 
 fabriquer, avec le texte à dire et le nom de sa voix, et ceux à retirer. Les voix sont celles de Piper :
 `de_DE-thorsten-high` (données CC0) et, pour un cours de langue, `fr_FR-siwis-medium` (données CC BY
 4.0), dans sa version réentraînée fin 2026 : son `MODEL_CARD`, à garder à côté, nomme `hifi_tts_92`
-(ADR-0017), `en_US-ljspeech-high` (domaine public) et, pour ouvrir un dialogue allemand,
-`de_DE-kerstin-medium` (données CC0). Chacune se donne par son fichier, que nomme la voix, son
+(ADR-0017), `en_US-ljspeech-high` (domaine public) et, pour ouvrir un dialogue, `de_DE-kerstin-medium`
+(données CC0) ou `en_US-norman-medium` (domaine public). Chacune se donne par son fichier, que nomme la voix, son
 `.onnx.json` à côté. Il faut `piper-tts` (pip) et `ffmpeg`.
 
 Un son est un MP3 mono à 24 kHz et 32 kbit/s constants, sans en-tête Xing, sans étiquette et sans

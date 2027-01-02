@@ -2,6 +2,7 @@ import { parse } from 'yaml';
 import { canonique } from '../cartes/reponses.js';
 import type { Analyse } from './analyse-commun.js';
 import { aDesDoublons, etatPropre, noterIdentifiant, signaler } from './analyse-commun.js';
+import { cartesDuCours } from './cartes-du-cours.js';
 import type { ErreurContenu } from './erreurs.js';
 import type { Carte, Cours, Pont } from './modele.js';
 import { type PontsEcrits, schemaDesPonts } from './schemas.js';
@@ -14,17 +15,6 @@ import { type PontsEcrits, schemaDesPonts } from './schemas.js';
 
 /** Le nom du fichier, à la racine du contenu. */
 export const FICHIER_PONTS = 'ponts.yaml';
-
-/** Les cartes d'un cours, par identifiant. */
-export function cartesDuCours(cours: Cours): ReadonlyMap<string, Carte> {
-  return new Map(
-    cours.modules.flatMap((module) =>
-      module.type === 'cartes'
-        ? module.cartes.map((carte): [string, Carte] => [carte.id, carte])
-        : [],
-    ),
-  );
-}
 
 /** Une notion est une carte du cours que le pont nomme au même rang (P2-D1). */
 function controlerNotion(

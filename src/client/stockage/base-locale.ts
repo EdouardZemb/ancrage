@@ -91,7 +91,8 @@ export interface SchemaBaseLocale extends DBSchema {
       | { cle: CleDesSignalements; valeur: unknown }
       | { cle: CleDeLaCopie; valeur: CopieRangee }
       | { cle: CleDesNotesManquees; valeur: unknown }
-      | { cle: CleDUnSon; valeur: unknown };
+      | { cle: CleDUnSon; valeur: unknown }
+      | { cle: CleDesPonts; valeur: unknown };
   };
 }
 
@@ -134,6 +135,16 @@ type CleDUnSon = `${typeof PREFIXE_DES_SONS}${string}`;
 /** La clé d'un son, ou le début de celles de plusieurs. */
 export function cleDUnSon(personne: string, cours: string, nom: string): CleDUnSon {
   return `${PREFIXE_DES_SONS}${personne}/${cours}/${nom}`;
+}
+
+/** Les ponts entre les cours d'une personne (P2-D10, `ponts-locaux.ts`). */
+const PREFIXE_DES_PONTS = 'ponts/';
+
+type CleDesPonts = `${typeof PREFIXE_DES_PONTS}${string}`;
+
+/** La clé des ponts que le serveur a rendus, ou celle du compte de leurs reports. */
+export function cleDesPonts(personne: string, quoi: 'liste' | 'reports'): CleDesPonts {
+  return `${PREFIXE_DES_PONTS}${personne}/${quoi}`;
 }
 
 export function cleDesSaisies(personne: string, cours: string, feuille: string): CleDesSaisies {
@@ -233,7 +244,7 @@ export async function reserverA(base: BaseLocale, personne: string): Promise<voi
     if (moi?.cle === 'moi' && moi.valeur.id !== personne) await magasin.delete('moi');
   };
   // Les saisies d'une fiche à venir (ADR-0015), les signalements (ADR-0016) et les copies du journal
-  // (H2-D4), les notes manquées d'une carte tirée (MU2-D4) et les sons gardés (LG3-D7) : ceux d'une autre personne s'effacent.
+  // (H2-D4), les notes manquées d'une carte tirée (MU2-D4) les sons gardés (LG3-D7) et les ponts (P2-D10) : ceux d'une autre personne s'effacent.
   const effacerLesSaisiesDesAutres = async () => {
     const magasin = tx.objectStore('etat');
     const cles = await magasin.getAllKeys();
@@ -246,6 +257,7 @@ export async function reserverA(base: BaseLocale, personne: string): Promise<voi
             PREFIXE_DES_COPIES,
             PREFIXE_DES_NOTES,
             PREFIXE_DES_SONS,
+            PREFIXE_DES_PONTS,
           ].some((prefixe) => cle.startsWith(prefixe) && !cle.startsWith(`${prefixe}${personne}/`)),
         )
         .map((cle) => magasin.delete(cle)),

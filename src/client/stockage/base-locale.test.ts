@@ -9,6 +9,7 @@ import { fermerLesBasesDeTest, ouvrirBaseDeTest } from './base-locale.fixture.js
 import {
   type BaseLocale,
   cleDesNotesManquees,
+  cleDesPonts,
   cleDesSaisies,
   cleDesSignalements,
   ouvrirBaseLocale,
@@ -247,6 +248,23 @@ describe('base locale', () => {
 
     const reste = [cleDesNotesManquees(BERTHE, COURS_DE_TEST, 'c1000001')];
     expect(await base.getAllKeys('etat')).toEqual(reste);
+    await viderSaufLesFiles(base);
+    expect(await base.getAllKeys('etat')).toEqual([]);
+  });
+
+  it('reserver_a_efface_les_ponts_d_une_autre_personne', async () => {
+    const base = await ouvrirBaseDeTest();
+    for (const personne of [ALICE, BERTHE, `${BERTHE}x`]) {
+      await base.put('etat', { cle: cleDesPonts(personne, 'liste'), valeur: [] });
+      await base.put('etat', { cle: cleDesPonts(personne, 'reports'), valeur: {} });
+    }
+
+    await reserverA(base, BERTHE);
+
+    expect(await base.getAllKeys('etat')).toEqual([
+      cleDesPonts(BERTHE, 'liste'),
+      cleDesPonts(BERTHE, 'reports'),
+    ]);
     await viderSaufLesFiles(base);
     expect(await base.getAllKeys('etat')).toEqual([]);
   });

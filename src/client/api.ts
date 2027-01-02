@@ -6,6 +6,7 @@
  * Un échec devient une `ErreurApi` dont le code est l'un de ceux que le serveur connaît : le corps
  * brut d'une erreur n'est jamais montré, un texte traduit le remplace (`erreurs.ts`).
  */
+import { lirePonts, type PontServi } from '../domaine/cours/ponts-servis.js';
 import type { CoteDemande } from '../domaine/ecoute/cotes.js';
 import type { EvenementDuJournal } from '../domaine/journal/evenement.js';
 import type { Signalement } from '../domaine/signalements.js';
@@ -411,6 +412,22 @@ export async function listerCours(
     throw new ErreurApi(200, 'inconnue');
   }
   return liste;
+}
+
+/**
+ * Les ponts entre les cours de `personne` (`GET /api/ponts`, ADR-0028). Un serveur d'avant, qui n'a pas la
+ * route, répond `introuvable`. Une réponse qui n'est pas une liste est une erreur : elle ne doit pas
+ * vider les ponts de l'appareil.
+ */
+export async function listerPonts(
+  personne: string,
+  recuperer: typeof fetch = fetch,
+): Promise<PontServi[]> {
+  const ponts = await appeler<unknown>('GET', '/api/ponts', undefined, recuperer, {
+    [ENTETE_PERSONNE]: personne,
+  });
+  if (!Array.isArray(ponts)) throw new ErreurApi(200, 'inconnue');
+  return lirePonts(ponts);
 }
 
 /** L'empreinte d'un contenu : voir `src/serveur/routes-cours.ts`. */

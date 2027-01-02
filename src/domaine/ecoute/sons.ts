@@ -6,6 +6,7 @@
 import { type UniteDeCarte, unitesDeCartes } from '../cartes/unites.js';
 import type { Cours, LangueApprise } from '../contenu/modele.js';
 import type { Cote } from './cotes.js';
+import { motsDits } from './mots-du-cours.js';
 import { phraseDite } from './phrase-dite.js';
 import { estUnDialogue, repliquesDuTexte } from './repliques.js';
 import { texteDit } from './texte-dit.js';
@@ -24,11 +25,12 @@ const VOIX: Readonly<Record<LangueApprise, { nom: string; reglages: number }>> =
 };
 
 /**
- * La voix qui ouvre un dialogue, une femme ; celle des cartes lui répond. Une langue qui n'en a pas
+ * La voix qui ouvre un dialogue ; celle des cartes lui répond, et l'une est une femme. Une langue qui n'en a pas
  * garde la sienne pour les deux rôles.
  */
 const VOIX_QUI_OUVRE: Partial<typeof VOIX> = {
   de: { nom: 'de_DE-kerstin-medium', reglages: 1 },
+  en: { nom: 'en_US-norman-medium', reglages: 1 },
 };
 
 const MOTIF_DE_SON = new RegExp(`^[^/]+/${DOSSIER_DES_SONS}/([0-9a-f]{16})\\.mp3$`);
@@ -47,7 +49,7 @@ export function cleDuChemin(chemin: string): string | undefined {
  * L'empreinte de 64 bits d'un texte (cyrb53 de bryc, sans la réduction à 53 bits). Elle ne protège
  * rien.
  */
-function empreinte(texte: string): string {
+export function empreinte(texte: string): string {
   let a = 0xdeadbeef;
   let b = 0x41c6ce57;
   for (let i = 0; i < texte.length; i++) {
@@ -195,7 +197,7 @@ export interface SonsDuCours {
   enTrop: readonly string[];
 }
 
-/** Ce que les cartes et les textes du cours demandent comme sons, comparé à ceux qu'il a. */
+/** Ce que les cartes, les textes et les mots affichés du cours demandent comme sons, comparé à ceux qu'il a. */
 export function sonsDuCours(cours: Cours): SonsDuCours {
   const attendus = new Map<string, SonAttendu>();
   const attendre = ({ texte, langue, ouvre = false }: Dit) => {
@@ -214,6 +216,7 @@ export function sonsDuCours(cours: Cours): SonsDuCours {
     [cotes.question, cotes.reponse].forEach(attendre);
   }
   for (const dits of textesDits(cours).values()) dits.forEach(attendre);
+  for (const mot of motsDits(cours).values()) attendre(mot);
   const presents = cours.sons ?? new Set<string>();
   return {
     attendus,

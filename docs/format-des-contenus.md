@@ -1743,9 +1743,20 @@ son : un ordinal au cas incertain (« und der 3. »), une annotation comme « un
 dès qu'il a été vu.
 
 Dans un cours de langue, un texte annoté s'écoute aussi, en entier (`src/domaine/ecoute/repliques.ts`). Un
-texte qui commence par « — » est un dialogue : une voix de femme dit la première réplique, celle des cartes lui
-répond, et ainsi de suite. Le premier à parler est donc une femme, et les rôles alternent toujours. Une
+texte qui commence par « — » est un dialogue : une seconde voix dit la première réplique, celle des cartes lui
+répond, et ainsi de suite. Le premier à parler est une femme en allemand, un homme en anglais, et les rôles
+alternent toujours. Une
 réplique indicible laisse tout le texte sans son.
+
+**Les mots affichés** d'un cours de langue ont aussi leur son, pour s'entendre au toucher (lot LG3). Rien ne
+s'écrit au contenu : la commande tire les mots des textes du cours (`src/domaine/ecoute/mots-du-cours.ts`).
+Les rectos, leurs distracteurs et les textes annotés sont dans la langue apprise. Ailleurs (une aide, une fiche,
+un exercice), un mot prend la langue de la majorité des passages où il est, et un passage celle de la plupart de
+ses mots connus. Citer la langue apprise entre « » aide donc ce tri, et un mot qui n'est qu'au milieu du
+français reste muet. Un mot qui s'écrit pareil dans les deux langues ne s'entend que dans une phrase de la langue
+apprise ; un mot à deux prononciations reste muet. Un cours de langue corrigé demande donc presque toujours de
+nouveaux sons : `contenus:sons --verifier` refuse celui à qui il en manque un, et la CI d'un dépôt de données la
+lance.
 
 Fabriquer les sons, après une PR qui ajoute ou corrige des cartes ou des dialogues, avec `piper-tts` et `ffmpeg` :
 
@@ -1756,7 +1767,8 @@ python -I scripts/fabriquer-sons.py travail.json <dossier> de_DE-thorsten-high.o
 
 Le travail nomme la voix de chaque son. Pour un cours de langue, donner aussi `fr_FR-siwis-medium.onnx`,
 dans sa version de fin 2026 : son `MODEL_CARD`, à garder à côté, nomme `hifi_tts_92` (ADR-0017). Pour l'anglais,
-donner `en_US-ljspeech-high.onnx` ; pour un dialogue allemand, `de_DE-kerstin-medium.onnx`.
+donner `en_US-ljspeech-high.onnx` ; pour un dialogue, `de_DE-kerstin-medium.onnx` en allemand et
+`en_US-norman-medium.onnx` en anglais.
 
 `travail.json` cite les textes du cours : il reste hors des dépôts.
 
@@ -1893,7 +1905,8 @@ lance la commande depuis le clone de ce dépôt, avec le dépôt de données à 
   dépôt de données, c'est `references/`. `--verifier` compare sans écrire (c'est ce que fait la CI du
   dépôt de données).
 - `corepack pnpm contenus:sons [fichier]` compte, par cours, les sons à fabriquer et ceux en trop ; avec
-  `fichier`, il y écrit le travail de `scripts/fabriquer-sons.py` (« Les sons »).
+  `fichier`, il y écrit le travail de `scripts/fabriquer-sons.py` (« Les sons »). Avec `--verifier`, il refuse un
+  cours de langue à qui il en manque un.
 - `corepack pnpm contenus:reporter <fichier>` écrit dans le contenu les corrections faites dans
   l'application, champ par champ, là où git porte encore le texte qu'elles ont corrigé. Il dit ce qu'il
   n'écrit pas, et n'écrit rien si le contrôle refuse le résultat.

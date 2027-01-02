@@ -183,3 +183,14 @@ it('manquee_elle_ne_reste_pas_a_faire_a_l_ecran_de_fin_meme_si_le_journal_tarde'
   expect(screen.getByRole('heading', { name: t.heute_fin })).toBeTruthy();
   expect(screen.queryByText(formater(t.heute_reste, { n: 1 }), { exact: false })).toBeNull();
 });
+
+it('arretee_sur_le_bilan_la_serie_manquee_ne_compte_pas_parmi_les_laissees', async () => {
+  await monter();
+  await commencer();
+  await repondre(3);
+  await attendre(30_000);
+  cliquer(t.heute_arreter);
+  await souffler();
+  // Les quinze cartes neuves restent ; la série, rangée, n'est pas la seizième.
+  expect(screen.getByText(t.heute_laisses_n.replace('{n}', '15'), { exact: false })).toBeTruthy();
+});

@@ -862,7 +862,8 @@ export function Heute() {
   const arreter = () => {
     if (tete === undefined) return;
     // Le verdict « rebelle » de la tête, lu comme au geste qui juge (T2-D3).
-    const rebelle = repondue === null ? rebelles.has(tete.id) : etat.rebelle === true;
+    // Une série rangée ne revient pas le jour même (MU2-D7) : elle sort de la file comme à « Weiter ».
+    const rebelle = tiree || (repondue === null ? rebelles.has(tete.id) : etat.rebelle === true);
     let juste = repondue;
     if (juste === null && question?.genre === 'carte' && question.etat.verdict !== null) {
       juste = question.etat.verdict.juste;

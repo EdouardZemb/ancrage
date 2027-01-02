@@ -14,9 +14,10 @@ import { contexteDeTest, rendreDansLeCours } from '../contexte-cours.fixture.js'
 import { TEXTES_COURS } from '../textes-cours.js';
 import { type BilanGarde, SerieDeNotes } from './SerieDeNotes.js';
 
-const gravees = vi.hoisted(() => ({ notes: [] as string[] }));
+const gravees = vi.hoisted(() => ({ notes: [] as string[], casse: false }));
 vi.mock('./gravure.js', () => ({
   graver: (_cible: HTMLElement, extrait: ExtraitLu) => {
+    if (gravees.casse) throw new Error('gravure cassée');
     const [note] = extrait.portees[0].voix[0][0][0].notes;
     gravees.notes.push(`${note.lettre}${note.octave}`);
   },
@@ -34,6 +35,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   maintenant = 5000;
   gravees.notes = [];
+  gravees.casse = false;
 });
 
 afterEach(() => {
@@ -296,4 +298,50 @@ it('un_tirage_illisible_le_dit_sans_rien_poser', async () => {
   await souffler();
   expect(screen.getByText(t.musique_echec)).toBeTruthy();
   expect(screen.queryByRole('button', { name: t.serie_commencer })).toBeNull();
+});
+
+it('le_taux_s_arrondit_vers_le_bas_sous_un_verdict_qui_en_demande_90', async () => {
+  const { onFinie } = monter();
+  await commencer();
+  await repondreFaux();
+  for (let i = 0; i < 8; i++) await repondreJuste();
+  await avancer(30_000);
+  // Huit sur neuf : 88,9 %, qui ne se dit pas 89.
+  expect(onFinie).toHaveBeenCalledExactlyOnceWith({ vitesse: 16, taux: 88, juste: false });
+});
+
+it('le_temps_ne_part_qu_a_la_premiere_note_dessinee', async () => {
+  const { onFinie } = monter();
+  await souffler();
+  fireEvent.click(screen.getByRole('button', { name: t.serie_commencer }));
+  // La gravure tarde quatre secondes : elles ne sont pas prises à la série.
+  maintenant += 4000;
+  await souffler();
+  expect(screen.getByText('Noch 30 s')).toBeTruthy();
+  await avancer(29_999);
+  expect(onFinie).not.toHaveBeenCalled();
+  await avancer(1);
+  expect(onFinie).toHaveBeenCalledTimes(1);
+});
+
+it('une_portee_qui_ne_se_dessine_pas_arrete_la_serie_sans_rien_ecrire', async () => {
+  gravees.casse = true;
+  const { contexte, onFinie } = monter();
+  await commencer();
+  expect(screen.getByText(t.musique_echec)).toBeTruthy();
+  expect(screen.getByRole('button', { name: t.serie_commencer })).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'C' })).toBeNull();
+  await avancer(40_000);
+  expect(onFinie).not.toHaveBeenCalled();
+  expect(contexte.notesManquees.garder).not.toHaveBeenCalled();
+});
+
+it('chaque_langue_a_sept_noms_dans_ses_trois_listes', () => {
+  for (const textes of Object.values(TEXTES_COURS)) {
+    for (const liste of [textes.serie_noms, textes.serie_noms_diese, textes.serie_noms_bemol]) {
+      const noms = liste.split('|');
+      expect(noms).toHaveLength(7);
+      expect(noms.every((nom) => nom.trim() !== '')).toBe(true);
+    }
+  }
 });

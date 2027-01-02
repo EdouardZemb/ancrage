@@ -2337,6 +2337,8 @@ p.muted > .linkbtn,
   color: var(--ink);
   font: 600 1rem / 1.2 var(--f-body);
   cursor: pointer;
+  /* Des touchers rapprochés ne zooment pas la page. */
+  touch-action: manipulation;
 }
 
 /* Assez large, les sept noms tiennent sur une ligne, dans l'ordre du clavier. */

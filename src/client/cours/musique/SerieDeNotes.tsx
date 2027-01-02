@@ -68,6 +68,9 @@ export function SerieDeNotes({
   const [serie, setSerie] = useState<SerieEnCours | null>(null);
   const [reste, setReste] = useState(0);
   const [quittee, setQuittee] = useState(false);
+  const [illisible, setIllisible] = useState(false);
+  // Le temps ne part qu'à la première note dessinée : une gravure lente ne le mange pas.
+  const partie = useRef(false);
   // L'intervalle et les écouteurs lisent la série du moment, pas celle de leur rendu.
   const courante = useRef<SerieEnCours | null>(null);
   const debut = useRef(0);
@@ -112,7 +115,8 @@ export function SerieDeNotes({
     const avant = vitessesRetenues(vitessesDeLaCarte(evenements, unite.id))?.derniere;
     onFinie({
       vitesse,
-      taux: Math.round(taux * 100),
+      // Vers le bas : 89,7 % ne s'affiche pas « 90 % » sous un verdict qui en demande 90.
+      taux: Math.floor(taux * 100),
       juste,
       ...(avant === undefined ? {} : { avant }),
     });
@@ -123,7 +127,7 @@ export function SerieDeNotes({
     if (!enCours) return;
     const battre = () => {
       const finie = courante.current;
-      if (finie === null) return;
+      if (finie === null || !partie.current) return;
       const passe = ecoule();
       if (passe >= limite) finir(finie);
       else setReste(Math.ceil((limite - passe) / 1000));
@@ -155,9 +159,11 @@ export function SerieDeNotes({
     return noms.split('|')[LETTRES.indexOf(note.lettre)];
   };
   const commencer = () => {
+    partie.current = false;
     debut.current = horloge();
     dernier.current = debut.current;
     setQuittee(false);
+    setIllisible(false);
     setReste(tirage.secondes);
     poser({
       note: noteSuivante(tirage.degres, undefined, pesees.current, hasard),
@@ -167,9 +173,21 @@ export function SerieDeNotes({
       dite: null,
     });
   };
+  /** La portée répond : dessinée, le temps part ; impossible à dessiner, la série s'arrête sans rien écrire. */
+  const portee = (etat: 'dessinee' | 'echec') => {
+    if (courante.current === null) return;
+    if (etat === 'echec') {
+      poser(null);
+      setIllisible(true);
+    } else if (!partie.current) {
+      partie.current = true;
+      debut.current = horloge();
+      dernier.current = debut.current;
+    }
+  };
   const repondre = (lettre: Lettre) => {
     const avant = courante.current;
-    if (avant === null) return;
+    if (avant === null || !partie.current) return;
     // La note encore à l'écran quand le temps s'arrête ne compte pas.
     if (ecoule() >= limite) {
       finir(avant);
@@ -224,6 +242,7 @@ export function SerieDeNotes({
             {formater(t.serie_consigne, { secondes: tirage.secondes, seuil: tirage.seuil })}
           </p>
           {quittee && <p class="verdict near">{t.serie_quittee}</p>}
+          {illisible && <p class="verdict near">{t.musique_echec}</p>}
           <button type="button" class="primary" onClick={commencer}>
             {t.serie_commencer}
           </button>
@@ -236,7 +255,7 @@ export function SerieDeNotes({
     <div class="bloc-question" ref={bloc}>
       <div class="card serie" data-phase="en-cours">
         <p class="serie-reste">{formater(t.serie_reste, { n: reste })}</p>
-        <Portee extrait={extraitDeLaNote(ecrit, serie.note)} nom={t.serie_note} />
+        <Portee extrait={extraitDeLaNote(ecrit, serie.note)} nom={t.serie_note} onEtat={portee} />
         <p class="serie-dite" aria-live="polite">
           {serie.dite !== null &&
             formater(serie.dite.juste ? t.serie_dite_juste : t.serie_dite_fausse, {

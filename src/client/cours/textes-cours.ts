@@ -48,7 +48,7 @@ const de = {
   serie_commencer: 'Starten',
   serie_note: 'Eine Note',
   serie_reste: 'Noch {n} s',
-  serie_noms_titre: 'Wie heißt die Note?',
+  serie_noms_titre: 'Wie heisst die Note?',
   serie_dite_juste: 'Richtig: {nom}',
   serie_dite_fausse: 'Das war {nom}',
   serie_quittee:

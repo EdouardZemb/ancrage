@@ -45,6 +45,13 @@ const SEMAINES = {
     ],
   },
 };
+/** Une seconde fiche, à venir, que les tests posent où ils veulent dans le plan. */
+const UNIT_2 = {
+  ...ficheAVenirDeTest(),
+  id: 'fe000002',
+  numero: 2,
+  titre: 'Unit 2 – Übungsblatt',
+};
 const DEPART = reponseDeTest(0, 'zz000000', true, '2026-10-12');
 
 /** Le contexte, la fiche du cours de test une fois rendue : elle n'est plus à remplir. */
@@ -170,39 +177,41 @@ it('une_fiche_a_remplir_passe_avant_le_plan', () => {
   expect(bouton(t.heute_vers_plan)).toBeNull();
 });
 
-it('avec_un_plan_la_fiche_proposee_est_celle_de_l_etape_la_plus_avancee', () => {
-  // La Unit 2, à venir, a le plus grand numéro, mais le plan la cite avant la Unit 1 : la liste des
-  // fiches commence par la Unit 1, et la fin de la séance la nomme.
-  const unit2 = {
-    ...ficheAVenirDeTest(),
-    id: 'fe000002',
-    numero: 2,
-    titre: 'Unit 2 – Übungsblatt',
-  };
-  const etapes = [
-    { titre: 'Woche 1', seance: '2026-10-03', modules: [CHAPITRE_1, unit2.id] },
-    { titre: 'Woche 2', seance: '2026-10-10', modules: ['fe000001'] },
-  ];
-  const modules = [...coursServiDeTest().modules, unit2];
+/** Une séance finie dans le cours aux deux fiches, rangées par `etapes` : elle nomme la Unit 1. */
+function attendreLaUnit1(etapes: NonNullable<CoursServi['planning']>['etapes']): void {
+  const modules = [...coursServiDeTest().modules, UNIT_2];
   rendreDansUnCoursVivant(<Heute />, contexteVu(3, { modules, planning: { etapes } }));
 
   finirLaSerie();
 
   expect(screen.getByText(FICHE)).toBeTruthy();
-  expect(screen.queryByText(formater(t.heute_suite_fiche, { titre: unit2.titre }))).toBeNull();
+  expect(screen.queryByText(formater(t.heute_suite_fiche, { titre: UNIT_2.titre }))).toBeNull();
+}
+
+it('avec_un_plan_la_fiche_proposee_est_celle_de_l_etape_la_plus_avancee', () => {
+  // La Unit 2, à venir, a le plus grand numéro, mais le plan la cite avant la Unit 1 : la liste des
+  // fiches commence par la Unit 1, et la fin de la séance la nomme.
+  const etapes = [
+    { titre: 'Woche 1', seance: '2026-10-03', modules: [CHAPITRE_1, UNIT_2.id] },
+    { titre: 'Woche 2', seance: '2026-10-10', modules: ['fe000001'] },
+  ];
+  attendreLaUnit1(etapes);
+});
+
+it('une_fiche_d_une_semaine_pas_encore_ouverte_n_est_pas_proposee', () => {
+  // ancrage#484 : le cours est écrit d'avance, et sa dernière fiche s'ouvre la semaine prochaine.
+  const etapes = [
+    { titre: 'Woche 1', seance: '2026-10-10', modules: [CHAPITRE_1, 'fe000001'] },
+    { titre: 'Woche 2', seance: '2026-10-24', modules: [UNIT_2.id] },
+  ];
+  attendreLaUnit1(etapes);
 });
 
 it('une_fiche_plus_ancienne_restee_a_remplir_n_est_pas_proposee', () => {
   // La fiche de la semaine, la Unit 2, est rendue : la Unit 1, plus ancienne, garde le bouton plein
   // de la liste des fiches, mais la fin d'une séance ne la propose pas. Elle mène au plan.
-  const unit2 = {
-    ...ficheAVenirDeTest(),
-    id: 'fe000002',
-    numero: 2,
-    titre: 'Unit 2 – Übungsblatt',
-  };
-  const contexte = contexteVu(3, { modules: [...coursServiDeTest().modules, unit2], ...PLANNING });
-  const fiches = new Map([[unit2.id, { rendue: true, elements: {} }]]);
+  const contexte = contexteVu(3, { modules: [...coursServiDeTest().modules, UNIT_2], ...PLANNING });
+  const fiches = new Map([[UNIT_2.id, { rendue: true, elements: {} }]]);
   rendreDansUnCoursVivant(<Heute />, { ...contexte, saisies: { ...contexte.saisies, fiches } });
 
   finirLaSerie();

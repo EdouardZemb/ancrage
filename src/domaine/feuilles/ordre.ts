@@ -1,4 +1,5 @@
 import type { Planning } from '../contenu/modele.js';
+import { modulesFermes } from '../seances/planning.js';
 
 /** Ce que l'ordre lit d'une fiche, corrigée ou à venir. */
 interface Rangeable {
@@ -27,4 +28,20 @@ export function rangerLesFiches<F extends Rangeable>(
     .map((fiche) => ({ fiche, rang: rang(fiche) }))
     .sort((a, b) => b.rang - a.rang || b.fiche.numero - a.fiche.numero)
     .map(({ fiche }) => fiche);
+}
+
+/**
+ * Les fiches de `rangees` qui peuvent se proposer (ancrage#484) : toutes, sauf celles que seules des
+ * étapes pas encore ouvertes citent. Un cours écrit d'avance porte déjà ses dernières fiches. Une fiche
+ * que rien ne cite reste proposable, comme tout module hors planning (A1-D6).
+ */
+export function fichesOuvertes<F extends Rangeable>(
+  rangees: readonly F[],
+  planning: Planning | undefined,
+  depart: string,
+  aujourdhui: string,
+): readonly F[] {
+  if (planning === undefined) return rangees;
+  const fermes = modulesFermes(planning, depart, aujourdhui);
+  return rangees.filter(({ id }) => !fermes.has(id));
 }

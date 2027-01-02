@@ -193,8 +193,22 @@ describe('notice', () => {
     // l'invitation à installer, qui reste sur l'appareil (lot U2), le genre d'une question au-dessus de
     // la définition (ADR-0020), les réglages du programme (ADR-0022), puis la réponse annulée (lot U4,
     // ADR-0021), la carte corrigée dans l'application (lot ED1), et les chiffres d'ensemble comparés
-    // d'un mois à l'autre (lot AD5) : la version est celle de ce dernier changement.
-    expect(NOTICE_VERSION).toBe('2027-01-03');
+    // d'un mois à l'autre (lot AD5), puis la vitesse d'une série de notes et les notes manquées, qui
+    // restent sur l'appareil (lot MU2, ADR-0026) : la version est celle de ce dernier changement.
+    expect(NOTICE_VERSION).toBe('2027-01-04');
+  });
+
+  it('notice_dit_la_vitesse_d_une_serie_et_les_notes_manquees_gardees_sur_l_appareil', () => {
+    attendreDansLaNotice({
+      fr: [
+        'pour une série de notes à lire, ta vitesse en notes justes par minute, jamais les notes elles-mêmes',
+        'les notes que tu as manquées restent sur ce téléphone seul',
+      ],
+      de: [
+        'bei einem Durchgang Notenlesen dein Tempo in richtigen Noten pro Minute, nie die Noten selbst',
+        'bleiben die Noten, die du verfehlt hast, nur auf diesem Handy',
+      ],
+    });
   });
 
   it('notice_dit_la_comparaison_d_un_mois_a_l_autre', () => {

@@ -100,6 +100,7 @@ import {
 } from './preferences.js';
 import { examenEnCours } from './seances-en-cours.js';
 import { type CleTexteCours, formater, langueDuCours, textesDuCours } from './textes-cours.js';
+import { useNotesManquees } from './useNotesManquees.js';
 import { type Progression, useProgression } from './useProgression.js';
 import { useSaisies } from './useSaisies.js';
 import { useSignalements } from './useSignalements.js';
@@ -289,6 +290,7 @@ function CoursOuvert(props: {
   const progression = useProgression(personne, cours, props.duReseau);
   const saisies = useSaisies(personne, id, progression.jugementsDesFiches);
   const signalements = useSignalements(personne, id);
+  const notesManquees = useNotesManquees(personne, id);
   const lireSonDuCours = useCallback<LireSon>(
     (unite, cote) => sessionVerifiee().then(() => lireSon(id, unite, cote, personne)),
     [id, personne],
@@ -533,6 +535,7 @@ function CoursOuvert(props: {
       aller,
       saisies,
       signalements,
+      notesManquees,
       corriger,
       lireSon: lireSonDuCours,
       useEtatDOnglet,
@@ -571,6 +574,7 @@ function CoursOuvert(props: {
       aller,
       saisies,
       signalements,
+      notesManquees,
       corriger,
       lireSonDuCours,
       useEtatDOnglet,

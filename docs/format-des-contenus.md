@@ -1071,6 +1071,12 @@ musique:
   le but, et les listes le montrent. Elle n'a pas de sens inverse et n'entre pas dans l'écoute.
 - Deux cartes tirées d'un module ont des rectos différents : le tirage ne les distingue pas.
 - La liste à relire l'écrit en une ligne, et l'instantané sous `musiques`.
+- Elle ne se pose que dans la séance du jour, en série : une note à la fois, sept noms à toucher, jusqu'à
+  la fin des `secondes`. La série est juste si la vitesse atteint le `seuil` avec neuf notes justes sur dix.
+  Manquée, elle revient le lendemain, jamais le jour même, et la carte n'entre pas parmi les éléments
+  difficiles. Une série quittée avant la fin n'écrit rien.
+- Le journal ne garde de la série que sa vitesse ; les notes manquées restent sur l'appareil, où elles
+  reviennent plus souvent à la série suivante. La vue d'ensemble dit la dernière vitesse et la meilleure.
 
 **Un cours monté ne reçoit `tirage` en production qu'à partir de la version qui suit la première étiquette posée
 après la fin du lot MU2**, celle qui porte l'écran de la série : les schémas sont stricts, et l'image précédente,

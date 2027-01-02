@@ -5,6 +5,7 @@
  * donne à tout l'écran ; le contexte factice des tests fait de même.
  */
 
+import { estTiree } from '../../domaine/cartes/unites.js';
 import type { CoursPrepare } from '../../domaine/cours/prepare.js';
 import { seuilDesRebelles } from '../../domaine/cours/servi.js';
 import type { Evenement } from '../../domaine/journal/evenement.js';
@@ -39,7 +40,9 @@ export function rebellesDuCours(
   evenements: readonly Evenement[],
   aujourdhui: string,
 ): RebellesDuCours {
-  const rebelles = unitesRebelles(posables, fautes, seuilDesRebelles(cours.cours));
+  // Une carte tirée n'est jamais rebelle : une série manquée revient le lendemain, pas hors échéance.
+  const jugees = posables.filter((p) => !(p.genre === 'carte' && estTiree(p.unite)));
+  const rebelles = unitesRebelles(jugees, fautes, seuilDesRebelles(cours.cours));
   const repondues = reponduesLe(evenements, aujourdhui);
   const ecartes = new Set([
     ...[...rebelles].filter((id) => repondues.has(id)),

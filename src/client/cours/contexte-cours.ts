@@ -64,6 +64,8 @@ export interface ContexteCours {
     juste: boolean,
     mode: ModeDeReponse,
     niveau?: NiveauHaut,
+    /** La vitesse d'une série de notes tirées (ADR-0026), bornée à ce que le journal admet. */
+    vitesse?: number,
   ): Promise<boolean>;
   /**
    * Annule la réponse que désigne `rangee`, la promesse que `enregistrer` a rendue pour elle
@@ -109,6 +111,14 @@ export interface ContexteCours {
   aller(onglet: Onglet): void;
   /** Les saisies des fiches remplies avant leur correction, et leurs gestes (F4-E8). */
   saisies: SaisiesDuCours;
+  /**
+   * Les notes manquées à la dernière série d'une carte tirée, gardées sur l'appareil (MU2-D4). Ni la
+   * lecture ni l'écriture ne rejettent : un appareil qui ne se lit pas ne pèse rien.
+   */
+  notesManquees: {
+    lire(carte: string): Promise<readonly string[]>;
+    garder(carte: string, notes: readonly string[]): Promise<void>;
+  };
   /** Les erreurs de contenu que la personne signale (ADR-0016). */
   signalements: SignalementsDuCours;
   /** Corriger une carte (ADR-0024) ; absent pour qui n'en a pas le droit. */

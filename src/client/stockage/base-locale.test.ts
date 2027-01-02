@@ -8,6 +8,7 @@ import { envoyerFile } from '../synchro.js';
 import { fermerLesBasesDeTest, ouvrirBaseDeTest } from './base-locale.fixture.js';
 import {
   type BaseLocale,
+  cleDesNotesManquees,
   cleDesSaisies,
   cleDesSignalements,
   ouvrirBaseLocale,
@@ -230,6 +231,28 @@ describe('base locale', () => {
     await viderSaufLesFiles(base);
 
     expect(await base.getAllKeys('etat')).toEqual([]);
+  });
+
+  it('reserver_a_efface_les_notes_manquees_d_une_autre_personne', async () => {
+    // MU2-D4 : elles partent avec le changement de personne, et avec la déconnexion.
+    const base = await ouvrirBaseDeTest();
+    for (const personne of [ALICE, BERTHE, `${BERTHE}x`]) {
+      await base.put('etat', {
+        cle: cleDesNotesManquees(personne, COURS_DE_TEST, 'c1000001'),
+        valeur: ['c4'],
+      });
+    }
+
+    await reserverA(base, BERTHE);
+
+    const reste = [cleDesNotesManquees(BERTHE, COURS_DE_TEST, 'c1000001')];
+    expect(await base.getAllKeys('etat')).toEqual(reste);
+    await viderSaufLesFiles(base);
+    expect(await base.getAllKeys('etat')).toEqual([]);
+  });
+
+  it('la_cle_des_notes_manquees_nomme_la_personne_le_cours_et_la_carte', () => {
+    expect(cleDesNotesManquees('p1', 'c2', 'k3')).toBe('notes/p1/c2/k3');
   });
 
   it('la_cle_des_signalements_nomme_la_personne_et_le_cours', () => {

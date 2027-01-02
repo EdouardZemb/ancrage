@@ -175,3 +175,30 @@ export function bilanDeSerie(serie: {
   const juste = vitesse >= seuil && justes * 10 >= repondues * 9;
   return { vitesse, taux, juste };
 }
+
+/** La note dans la notation courte : « C » est le do du milieu, « c » celui d'au-dessus. */
+export function noteEnTexte({ lettre, octave }: NoteEcrite): string {
+  return octave >= 5
+    ? `${lettre}${"'".repeat(octave - 5)}`
+    : `${lettre.toUpperCase()}${','.repeat(4 - octave)}`;
+}
+
+/** Ce que la portée dessine pour une note de la série : la clé, l'armure s'il y en a une, la note. */
+export function extraitDeLaNote(
+  tirage: Tirage,
+  note: NoteEcrite,
+): { portee: Tirage['portee']; armure?: string; notes: string } {
+  return {
+    portee: tirage.portee,
+    ...(tirage.armure === undefined ? {} : { armure: tirage.armure }),
+    notes: noteEnTexte(note),
+  };
+}
+
+/** La dernière vitesse et la meilleure (MU2-D9), dans l'ordre du journal ; rien sans série. */
+export function vitessesRetenues(
+  vitesses: readonly number[],
+): { derniere: number; meilleure: number } | undefined {
+  if (vitesses.length === 0) return undefined;
+  return { derniere: vitesses[vitesses.length - 1], meilleure: Math.max(...vitesses) };
+}

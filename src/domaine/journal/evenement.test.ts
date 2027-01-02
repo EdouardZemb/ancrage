@@ -5,6 +5,7 @@ import {
   cocheDeTest,
   decalageDeTest,
   reponseDeTest,
+  serieDeTest,
 } from '../evenements.fixture.js';
 import { NIVEAUX_HAUTS } from '../niveaux.js';
 import {
@@ -29,6 +30,7 @@ import {
   schemaEvenement,
   trierEvenements,
   VERSION_EVENEMENT,
+  vitessesDeLaCarte,
 } from './evenement.js';
 import { horodatage } from './temps.js';
 
@@ -901,4 +903,25 @@ it('placer_garde_la_queue_du_journal_dans_l_ordre', () => {
 
   expect(placerDansLeJournal(journal, [aMilieu])).toEqual([E10, E11, aMilieu, E12, aHeure(13, 13)]);
   expect(placerDansLeJournal(journal, [neuve])).toEqual([neuve, ...journal]);
+});
+
+it('les_vitesses_d_une_carte_se_lisent_dans_l_ordre_sans_les_autres_reponses', () => {
+  const a = '2026-10-17T12:00:00.000+02:00';
+  const journal = [
+    serieDeTest(1, 'c1000001', false, 12, a),
+    reponseDeTest(2, 'c1000001', true, a),
+    serieDeTest(3, 'c1000002', true, 50, a),
+    serieDeTest(4, 'c1000001', true, 0, a),
+    serieDeTest(5, 'c1000001', true, 31, a),
+  ];
+  expect(vitessesDeLaCarte(journal, 'c1000001')).toEqual([12, 0, 31]);
+  expect(vitessesDeLaCarte(journal, 'c1000003')).toEqual([]);
+  // Une annulée sort avec la progression (ADR-0021).
+  const annulation = {
+    ...journal[4],
+    id: '01900000-0000-7000-8000-0000000000aa',
+    type: 'annulation' as const,
+    resultat: { reponse: journal[4].id },
+  };
+  expect(vitessesDeLaCarte(progressionDe([...journal, annulation]), 'c1000001')).toEqual([12, 0]);
 });

@@ -62,3 +62,14 @@ cartes:
         - portee: "piano"
           haut: "e g c'2"
           bas: "C,4"
+  - id: "75z72qpv"
+    type: "g"
+    recto: "Glockentöne vom Blatt lesen"
+    verso: "in einer halben Minute zehn Töne richtig benennen"
+    musique:
+      tirage:
+        portee: "sol"
+        de: "C"
+        a: "g"
+        secondes: 30
+        seuil: 20

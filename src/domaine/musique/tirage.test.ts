@@ -8,10 +8,13 @@ import {
   alterationDite,
   bilanDeSerie,
   cleDeNote,
+  extraitDeLaNote,
   lireTirage,
+  noteEnTexte,
   noteSuivante,
   type Tirage,
   VITESSE_MAXIMUM,
+  vitessesRetenues,
 } from './tirage.js';
 
 const ECRIT: Tirage = { portee: 'sol', de: 'C', a: 'g', secondes: 60, seuil: 30 };
@@ -300,4 +303,41 @@ test('la vitesse est bornée à ce que le journal admet', () => {
   expect(bilanDeSerie({ justes: 120, repondues: 120, secondes: 30, seuil: 30 }).vitesse).toBe(240);
   expect(bilanDeSerie({ justes: 121, repondues: 121, secondes: 30, seuil: 30 }).vitesse).toBe(240);
   expect(bilanDeSerie({ justes: 119, repondues: 119, secondes: 30, seuil: 30 }).vitesse).toBe(238);
+});
+
+test('une_note_s_ecrit_dans_la_notation_courte_et_se_relit', () => {
+  expect(noteEnTexte({ lettre: 'c', octave: 4 })).toBe('C');
+  expect(noteEnTexte({ lettre: 'b', octave: 4 })).toBe('B');
+  expect(noteEnTexte({ lettre: 'c', octave: 5 })).toBe('c');
+  expect(noteEnTexte({ lettre: 'g', octave: 6 })).toBe("g'");
+  expect(noteEnTexte({ lettre: 'd', octave: 7 })).toBe("d''");
+  expect(noteEnTexte({ lettre: 'f', octave: 3 })).toBe('F,');
+  expect(noteEnTexte({ lettre: 'f', octave: 1 })).toBe('F,,,');
+  // Toute note d'une étendue admise se relit telle quelle.
+  for (const ecrit of [ECRIT, { ...ECRIT, portee: 'fa', de: 'F,,,', a: 'B' } as Tirage]) {
+    const lu = lireTirage(ecrit);
+    if (!lu.ok) throw new Error('fixture');
+    for (const note of lu.tirage.degres) {
+      const relu = lireTirage({ ...ecrit, de: noteEnTexte(note), a: ecrit.a });
+      expect(relu.ok ? relu.tirage.degres[0] : note).toEqual(note);
+    }
+  }
+});
+
+test('la_portee_d_une_note_garde_la_cle_et_l_armure_du_tirage', () => {
+  const note: NoteEcrite = { lettre: 'e', octave: 4 };
+  // Sans armure écrite, la clé n'y est pas.
+  expect(extraitDeLaNote(ECRIT, note)).toStrictEqual({ portee: 'sol', notes: 'E' });
+  expect(extraitDeLaNote({ ...ECRIT, portee: 'fa', armure: '2b' }, note)).toEqual({
+    portee: 'fa',
+    armure: '2b',
+    notes: 'E',
+  });
+});
+
+test('la_derniere_vitesse_et_la_meilleure_se_lisent_dans_l_ordre', () => {
+  expect(vitessesRetenues([])).toBeUndefined();
+  expect(vitessesRetenues([12])).toEqual({ derniere: 12, meilleure: 12 });
+  expect(vitessesRetenues([12, 40, 31])).toEqual({ derniere: 31, meilleure: 40 });
+  expect(vitessesRetenues([0, 0])).toEqual({ derniere: 0, meilleure: 0 });
 });

@@ -343,15 +343,17 @@ export const NOUVEAUTES: readonly Nouveaute[] = [
   {
     numero: 16,
     comptesAvant: '2027-03-25',
-    notice: '2027-01-03',
+    notice: '2027-01-04',
     lignes: {
       de: [
         'Einmal pro Woche schlägt dir «Heute» einen Text mit bekannten Wörtern vor, statt neuer Karten. Mit «Jetzt nicht» lässt du ihn weg.',
         'Um die App zu verbessern, vergleichen wir von Monat zu Monat die Zahlen der ganzen Klasse, nie die einer einzelnen Person.',
+        'Ein Kurs kann jetzt Notenlesen auf Zeit üben lassen. Was dabei gespeichert wird, steht in «Datenschutz».',
       ],
       fr: [
         '« Aujourd’hui » propose chaque semaine un texte aux mots connus, à la place de cartes neuves. « Pas maintenant » le retire.',
         'Pour améliorer l’application, nous comparons d’un mois à l’autre les chiffres de toute la classe, jamais ceux d’une seule personne.',
+        'Un cours peut maintenant faire lire des notes contre la montre. Ce qui en est gardé est dans « Confidentialité ».',
       ],
     },
   },

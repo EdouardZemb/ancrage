@@ -2270,6 +2270,82 @@ p.muted > .linkbtn,
   overflow-wrap: anywhere;
 }
 
+/* Les vitesses des séries, dans la vue d'ensemble (MU2-D9). */
+.vitesses h3 {
+  margin: 0 0 0.3rem;
+  font-size: 1rem;
+}
+
+.vitesses ul {
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+.vitesses li {
+  padding: 0.3rem 0;
+  overflow-wrap: anywhere;
+}
+
+/* Une série de notes tirées (lot MU2) : la portée, puis les sept noms à toucher. */
+.serie {
+  display: grid;
+  gap: 0.6rem;
+  justify-items: center;
+  text-align: center;
+}
+
+.serie > p {
+  margin: 0;
+}
+
+.serie-vitesse {
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.serie-reste {
+  font-variant-numeric: tabular-nums;
+}
+
+/* La ligne garde sa hauteur : la portée ne saute pas à la première réponse. */
+.serie-dite {
+  min-height: 1.5em;
+}
+
+.serie-noms {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.4rem;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.serie-noms legend {
+  padding: 0;
+  margin: 0 auto 0.3rem;
+}
+
+.serie-noms button {
+  min-height: 3rem;
+  padding: 0.4rem 0;
+  border: 1.5px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+  font: 600 1rem / 1.2 var(--f-body);
+  cursor: pointer;
+}
+
+/* Assez large, les sept noms tiennent sur une ligne, dans l'ordre du clavier. */
+@media (min-width: 30rem) {
+  .serie-noms {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
+}
+
 /* Des portées à choisir (MU1-D15) : deux par ligne, chacune dans son bouton. */
 .options.en-portees {
   grid-template-columns: repeat(2, minmax(0, 1fr));

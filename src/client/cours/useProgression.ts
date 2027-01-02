@@ -44,6 +44,7 @@ import {
   VERSION_EVENEMENT,
 } from '../../domaine/journal/evenement.js';
 import { horodatage, jourDe } from '../../domaine/journal/temps.js';
+import { VITESSE_MAXIMUM } from '../../domaine/musique/tirage.js';
 import type { NiveauHaut } from '../../domaine/niveaux.js';
 import {
   apresNouveaux,
@@ -583,9 +584,17 @@ export function useProgression(
     new WeakMap<Promise<boolean>, { reponse: Evenement; annulation?: Promise<boolean> }>(),
   );
   const enregistrer = useCallback(
-    (unite: string, juste: boolean, mode: ModeDeReponse, niveau?: NiveauHaut) => {
+    (unite: string, juste: boolean, mode: ModeDeReponse, niveau?: NiveauHaut, vitesse?: number) => {
       // Une définition n'écrit pas la clé : son corps est celui d'avant les niveaux (N3-D3).
-      const resultat = { juste, mode, ...(niveau === undefined ? {} : { niveau }) };
+      // Seule une série écrit sa vitesse (ADR-0026), bornée : hors borne, l'écriture locale lèverait.
+      const resultat = {
+        juste,
+        mode,
+        ...(niveau === undefined ? {} : { niveau }),
+        ...(vitesse === undefined
+          ? {}
+          : { vitesse: Math.max(0, Math.min(VITESSE_MAXIMUM, Math.round(vitesse))) }),
+      };
       const reponse = evenementA(id, Date.now(), { type: 'reponse', unite, resultat });
       const rangee = ranger([reponse]);
       donnees.current.set(rangee, { reponse });

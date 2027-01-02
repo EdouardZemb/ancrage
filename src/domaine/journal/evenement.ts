@@ -237,6 +237,21 @@ export function estUneFauteHaute(evenement: Evenement): boolean {
   );
 }
 
+/** La vitesse que porte l'événement, s'il est une série de notes tirées (ADR-0026). */
+function vitesseDe(evenement: Evenement): number | undefined {
+  // Stryker disable next-line ConditionalExpression: équivalent, le résultat d'un examen n'a pas de vitesse : la condition ne sert que le typage
+  if (evenement.type !== 'reponse') return undefined;
+  return evenement.resultat.vitesse;
+}
+
+/** Les vitesses des séries de `unite`, dans l'ordre de `evenements` (MU2-D9). */
+export function vitessesDeLaCarte(evenements: readonly Evenement[], unite: string): number[] {
+  return evenements.flatMap((evenement) => {
+    const vitesse = vitesseDe(evenement);
+    return vitesse !== undefined && evenement.unite === unite ? [vitesse] : [];
+  });
+}
+
 /** Le mode d'une série de notes tirées (ADR-0026). */
 export const MODE_DE_SERIE = 'choix';
 
@@ -245,9 +260,7 @@ export const MODE_DE_SERIE = 'choix';
  * sa carte, pas parmi les choix d'un quiz.
  */
 export function estUneSerie(evenement: Evenement): boolean {
-  // Stryker disable next-line ConditionalExpression: équivalent, le résultat d'un examen n'a pas de vitesse : la condition ne sert que le typage
-  if (evenement.type !== 'reponse') return false;
-  return evenement.resultat.vitesse !== undefined;
+  return vitesseDe(evenement) !== undefined;
 }
 
 const SUFFIXE_INVERSE = ':inverse';

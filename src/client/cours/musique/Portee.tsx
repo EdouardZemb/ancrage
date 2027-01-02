@@ -12,7 +12,7 @@ import { fichierDuSon, jouer, taire } from './son.js';
 
 type Etat = 'attente' | 'dessinee' | 'echec';
 
-export function Portee({ extrait }: { extrait: Extrait }) {
+export function Portee({ extrait, nom }: { extrait: Extrait; nom?: string }) {
   const { t } = useCours();
   const dessin = useRef<HTMLDivElement>(null);
   const [etat, setEtat] = useState<Etat>('attente');
@@ -43,7 +43,7 @@ export function Portee({ extrait }: { extrait: Extrait }) {
     };
   }, [cle]);
   return (
-    <span class="portee" role="img" aria-label={t.musique_portee} data-etat={etat}>
+    <span class="portee" role="img" aria-label={nom ?? t.musique_portee} data-etat={etat}>
       <span class="portee-dessin" ref={dessin} />
       {etat === 'echec' && <span class="muted">{t.musique_echec}</span>}
     </span>

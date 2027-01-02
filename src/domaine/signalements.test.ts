@@ -121,3 +121,16 @@ it('une_fiche_a_venir_n_a_rien_a_signaler', () => {
 
   expect(elementsSignalables([aVenir]).size).toBe(0);
 });
+
+it('une_regle_composee_se_signale_par_son_libelle', () => {
+  const exercices = modules().find((module) => module.type === 'exercices');
+  if (exercices?.type !== 'exercices') throw new Error('le cours a des exercices');
+  const compose = { id: 'gr000001', invite: '', reponse: '', places: [], fautes: [] };
+  const familles = exercices.familles.slice(0, 1).map((famille) => ({ ...famille, compose }));
+
+  // Une phrase composée n'a pas d'identifiant : le signalement nomme sa règle, sans réponse.
+  expect(elementsSignalables([{ ...exercices, familles }]).get('gr000001')).toStrictEqual({
+    fichier: exercices.fichier,
+    texte: exercices.familles[0]?.libelle,
+  });
+});

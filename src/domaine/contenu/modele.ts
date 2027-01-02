@@ -220,6 +220,10 @@ export interface Exercice extends Etat {
 export interface FamilleExercices {
   code: string;
   libelle: string;
+  /** La règle d'une famille qui a son étape ; ses exercices la portent toujours. */
+  regle?: string;
+  /** Un module que cite l'étape du planning où la famille se travaille (LG5-D3). */
+  etape?: string;
   exercices: Exercice[];
 }
 
@@ -332,6 +336,8 @@ export type ElementDeFeuille =
 
 export interface PartieDeFeuille {
   titre: string;
+  /** Ses tâches enseignent la règle de la semaine, et leur consigne l'explique (LG5-D3). */
+  regle?: true;
   taches: Tache[];
 }
 

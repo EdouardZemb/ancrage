@@ -14,6 +14,7 @@ import type { Decalage } from '../../domaine/journal/evenement.js';
 import { estDateIso } from '../../domaine/journal/temps.js';
 import type { SensChoisi } from '../../domaine/seances/cartes.js';
 import { planningDecale } from '../../domaine/seances/decalage.js';
+import type { GenreDEtape } from '../../domaine/seances/etapes-du-jour.js';
 import { elementsTirables, GENRES_FERMES } from '../../domaine/seances/feuilles.js';
 import type { But } from '../../domaine/seances/neuves.js';
 import {
@@ -61,6 +62,8 @@ export interface Preferences {
   rythme: { but: But; temps: number | null };
   /** Dans un cours de langue, la réponse se dit toute seule quand elle paraît (LG3-D11). */
   voix: { reponse: boolean };
+  /** Les étapes passées et l'arrêt d'un jour, dans un cours de langue (LG5-D4) ; d'un autre jour, rien. */
+  journee: { jour: string | null; passees: readonly GenreDEtape[]; arretee: boolean };
 }
 
 const PREFIXE = 'ancrage.preferences.';
@@ -69,6 +72,7 @@ const SENS: readonly SensChoisi[] = ['mix', 'direct', 'inverse'];
 const BUTS: readonly But[] = ['cours', 'rattrapage'];
 /** Les temps au plus, en minutes par jour (M22-D4) : un maximum, jamais un objectif. */
 export const MINUTES_PAR_JOUR: readonly number[] = [15, 30, 45, 60, 75, 90, 120];
+const GENRES_D_ETAPE: readonly GenreDEtape[] = ['regle', 'dialogue', 'parler'];
 const MODES_MOTS: readonly Preferences['mots']['mode'][] = ['mix', 'zerlegen', 'bilden'];
 const MODES_SCHEMAS: readonly Preferences['schemas']['mode'][] = ['benennen', 'zeigen', 'lernen'];
 
@@ -121,6 +125,7 @@ export function preferencesParDefaut(
     exercices: { famille: 'mix' },
     rythme: { but: 'cours', temps: null },
     voix: { reponse: true },
+    journee: { jour: null, passees: [], arretee: false },
   };
 }
 
@@ -172,7 +177,7 @@ export function lirePreferences(
     const valeur = gardees[nom];
     return estObjet(valeur) ? valeur : {};
   };
-  const [cartes, quiz, mots, examen, schemas, textes, exercices, rythme, voix] = (
+  const [cartes, quiz, mots, examen, schemas, textes, exercices, rythme, voix, journee] = (
     [
       'cartes',
       'quiz',
@@ -183,6 +188,7 @@ export function lirePreferences(
       'exercices',
       'rythme',
       'voix',
+      'journee',
     ] as const
   ).map(partie);
 
@@ -253,6 +259,13 @@ export function lirePreferences(
       temps: parmi(rythme.temps ?? tempsDeLaV030(rythme), MINUTES_PAR_JOUR, null),
     },
     voix: { reponse: booleen(voix.reponse, defaut.voix.reponse) },
+    journee: {
+      jour: jourOuRien(journee.jour),
+      passees: GENRES_D_ETAPE.filter(
+        (genre) => Array.isArray(journee.passees) && journee.passees.includes(genre),
+      ),
+      arretee: booleen(journee.arretee, defaut.journee.arretee),
+    },
   };
 }
 

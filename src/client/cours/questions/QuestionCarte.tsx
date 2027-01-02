@@ -23,6 +23,7 @@ import {
   useQuestionPosee,
 } from '../composants-cours.js';
 import { useCours } from '../contexte-cours.js';
+import { EntendreLaCarte } from '../ecoute/EntendreLaCarte.js';
 import { EcouteDeLExtrait, PorteeDeLaReponse, PorteeOuTexte } from '../musique/Portee.js';
 import { SANS_CORRECTION } from '../sans-correction.js';
 import { formater } from '../textes-cours.js';
@@ -249,6 +250,7 @@ function CartePosee(props: PropsDeQuestionCarte & { mecanisme: GesteDuMecanisme 
             )}
             {meta}
           </div>
+          <EntendreLaCarte unite={unite} devoilee={etat.verdict !== null} />
           {comment}
         </div>
         {etat.verdict !== null && <Signaler element={unite.carte} />}
@@ -296,6 +298,7 @@ function CartePosee(props: PropsDeQuestionCarte & { mecanisme: GesteDuMecanisme 
           }
         />
         <EcouteDeLExtrait unite={unite} devoilee={etat.retournee} />
+        <EntendreLaCarte unite={unite} devoilee={etat.retournee} />
         {etat.retournee && <AideDeLElement aide={aide} aCoteDe={difficile} />}
         {comment}
       </div>

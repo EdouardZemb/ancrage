@@ -43,6 +43,7 @@ export function resoudreFeuille(
     titre: ecrit.titre,
     parties: ecrit.parties.map((partie, rang) => ({
       titre: partie.titre,
+      ...(partie.regle === undefined ? {} : { regle: partie.regle }),
       taches: partie.taches.map((tache, n) =>
         avecLien(
           resoudreTache(analyse, fichier, tache, `parties[${rang}].taches[${n}]`, parent),

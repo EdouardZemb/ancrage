@@ -376,6 +376,7 @@ function analyserCours(
     controlerChapitresDeMemoire(analyse, fichierCours, ecrit.memoire?.chapitres, modules);
     controlerModulesDuPlanning(analyse, fichierCours, ecrit.planning, identifiantsLus);
     controlerLesPaliers(analyse, fichierCours, ecrit.planning, modules, introuvable);
+    controlerEtapesDesFamilles(analyse, ecrit.planning, modules);
     for (const chemin of chemins) {
       if (!references.has(chemin) && cleDuChemin(chemin) === undefined) {
         signaler(
@@ -867,7 +868,16 @@ function resoudreExercices(
       };
     });
 
-    return { code: famille.code, libelle: famille.libelle, exercices };
+    return {
+      code: famille.code,
+      libelle: famille.libelle,
+      ...(famille.etape === undefined ? {} : { etape: famille.etape }),
+      // Une famille sans étape ne se présente pas : ses exercices portent déjà sa règle.
+      ...(famille.etape === undefined || famille.regle === undefined
+        ? {}
+        : { regle: famille.regle }),
+      exercices,
+    };
   });
   return {
     type: 'exercices',
@@ -1043,6 +1053,23 @@ function controlerModulesDuPlanning(
       vus.add(id);
     });
   });
+}
+
+/** L'étape d'une famille d'exercices est un module que cite le planning (LG5-D3). */
+function controlerEtapesDesFamilles(
+  analyse: Analyse,
+  planning: Planning | undefined,
+  modules: readonly Module[],
+) {
+  const cites = new Set(planning?.etapes.flatMap((etape) => etape.modules));
+  for (const module of modules) {
+    if (module.type !== 'exercices') continue;
+    module.familles.forEach(({ etape }, rang) => {
+      if (etape === undefined || cites.has(etape)) return;
+      const lieu = `familles[${rang}].etape`;
+      signaler(analyse, module.fichier, lieu, 'Aucune étape du planning ne cite ce module.');
+    });
+  }
 }
 
 /**

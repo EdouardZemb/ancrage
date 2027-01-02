@@ -1416,6 +1416,7 @@ familles:
       - "die"
       - "das"
     regle: "…"                                    # facultatif : règle de la famille
+    etape: "<id d'un module>"                     # facultatif : voir ci-dessous
     exercices:
       - id: "<id>"
         invite: "___ Pfanne"
@@ -1432,6 +1433,13 @@ Règles des exercices :
 - **Type** : un exercice est « à choix » s'il a des options, une fois celles de la famille
   appliquées. Sinon, il est « à taper ».
 - **Options** : elles sont distinctes et contiennent la réponse.
+- **Étape** : `etape` dit la semaine où la famille se travaille, par l'identifiant d'un module que cite l'étape
+  du planning (sa fiche, par exemple) : un titre se corrige, un identifiant jamais. Un module qu'aucune étape ne
+  cite est refusé. Elle sert dans un cours de langue, à la règle de la semaine (ancrage#490).
+
+**Un cours monté ne reçoit `etape`, ni `regle` sur une partie de fiche (voir « Module `feuille` »), qu'à partir
+de la version qui suit la première étiquette posée après la `v0.40.0`** : les schémas sont stricts, et l'image
+précédente, où ramènerait un retour arrière, les refuserait (invariant 8).
 
 ## Module `feuille`
 
@@ -1447,6 +1455,7 @@ titre: "Unit 1 – In der Küche"
 statut: "à vérifier"
 parties:
   - titre: "Teil A: Zuordnungsaufgaben"
+    # regle: true            # facultatif : voir « La partie qui enseigne la règle »
     taches:
       - id: "<id>"
         genre: "appariement"
@@ -1483,6 +1492,9 @@ Règles des feuilles :
   « Statuts »). Une tâche n'a pas de statut.
 - **Parties, tâches, éléments** : une feuille a au moins une partie, une partie au moins une tâche,
   et une tâche au moins un élément.
+- **La partie qui enseigne la règle** : `regle: true`, sur une partie, dit que ses tâches travaillent la règle de
+  la semaine et que leur consigne l'explique (ancrage#490). Une partie ne l'écrit que pour dire oui, et une fiche
+  à venir ne la connaît pas. La version qui l'admet dans un cours monté est celle d'`etape` (module `exercices`).
 - **Appariement** : `terme` est unique dans la tâche, et `cible` aussi.
 - **Classement** : `terme` est unique dans la tâche, chaque catégorie n'est écrite qu'une fois dans
   `categories`, et `categorie` est l'une des `categories` de la tâche.

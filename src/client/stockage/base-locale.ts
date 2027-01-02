@@ -90,7 +90,8 @@ export interface SchemaBaseLocale extends DBSchema {
       | { cle: CleDesSaisies; valeur: unknown }
       | { cle: CleDesSignalements; valeur: unknown }
       | { cle: CleDeLaCopie; valeur: CopieRangee }
-      | { cle: CleDesNotesManquees; valeur: unknown };
+      | { cle: CleDesNotesManquees; valeur: unknown }
+      | { cle: CleDUnSon; valeur: unknown };
   };
 }
 
@@ -123,6 +124,16 @@ export function cleDesNotesManquees(
   carte: string,
 ): CleDesNotesManquees {
   return `${PREFIXE_DES_NOTES}${personne}/${cours}/${carte}`;
+}
+
+/** Les sons gardés d'un cours de langue (LG3-D7, `sons-locaux.ts`). */
+const PREFIXE_DES_SONS = 'sons/';
+
+type CleDUnSon = `${typeof PREFIXE_DES_SONS}${string}`;
+
+/** La clé d'un son, ou le début de celles de plusieurs. */
+export function cleDUnSon(personne: string, cours: string, nom: string): CleDUnSon {
+  return `${PREFIXE_DES_SONS}${personne}/${cours}/${nom}`;
 }
 
 export function cleDesSaisies(personne: string, cours: string, feuille: string): CleDesSaisies {
@@ -222,7 +233,7 @@ export async function reserverA(base: BaseLocale, personne: string): Promise<voi
     if (moi?.cle === 'moi' && moi.valeur.id !== personne) await magasin.delete('moi');
   };
   // Les saisies d'une fiche à venir (ADR-0015), les signalements (ADR-0016) et les copies du journal
-  // (H2-D4) et les notes manquées d'une carte tirée (MU2-D4) : ceux d'une autre personne s'effacent.
+  // (H2-D4), les notes manquées d'une carte tirée (MU2-D4) et les sons gardés (LG3-D7) : ceux d'une autre personne s'effacent.
   const effacerLesSaisiesDesAutres = async () => {
     const magasin = tx.objectStore('etat');
     const cles = await magasin.getAllKeys();
@@ -234,6 +245,7 @@ export async function reserverA(base: BaseLocale, personne: string): Promise<voi
             PREFIXE_DES_SIGNALEMENTS,
             PREFIXE_DES_COPIES,
             PREFIXE_DES_NOTES,
+            PREFIXE_DES_SONS,
           ].some((prefixe) => cle.startsWith(prefixe) && !cle.startsWith(`${prefixe}${personne}/`)),
         )
         .map((cle) => magasin.delete(cle)),
@@ -255,4 +267,9 @@ export async function reserverA(base: BaseLocale, personne: string): Promise<voi
 export function clesDe(personne: string): IDBKeyRange {
   // Une clé `[personne]` précède toute `[personne, texte]`, et un tableau suit tout texte.
   return IDBKeyRange.bound([personne], [personne, []]);
+}
+
+/** Toutes les clés d'`etat` qui commencent par `debut`. */
+export function clesDebutantPar(debut: string): IDBKeyRange {
+  return IDBKeyRange.bound(debut, `${debut}\uffff`);
 }

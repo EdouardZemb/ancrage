@@ -39,6 +39,7 @@ const PAR_DEFAUT: Preferences = {
   textes: { indice: 0, propositionRefusee: null },
   exercices: { famille: 'mix' },
   rythme: { but: 'cours', temps: null },
+  voix: { reponse: true },
 };
 
 afterEach(() => {
@@ -66,6 +67,7 @@ describe('preferences', () => {
       textes: { indice: 1, propositionRefusee: null },
       exercices: { famille: 'plural' },
       rythme: { but: 'rattrapage', temps: 45 },
+      voix: { reponse: false },
     };
     ecrirePreferences(ALICE, cours.cours.id, choisies);
 
@@ -139,6 +141,7 @@ describe('preferences', () => {
       textes: { indice: 0, propositionRefusee: null },
       exercices: { famille: 'mix' },
       rythme: { but: 'cours', temps: null },
+      voix: { reponse: true },
     });
 
     localStorage.setItem(cle(ALICE, cours.cours.id), 'pas du JSON');

@@ -15,7 +15,14 @@ import { decalageDeTest } from '../../domaine/evenements.fixture.js';
 import { hasardDeterministe } from '../../domaine/hasard.js';
 import { ajouterJours, horodatage, jourDe } from '../../domaine/journal/temps.js';
 import { posablesDuCours } from '../../domaine/seances/heute.js';
-import { ErreurApi, type LectureDuCours, lireCours, listerCours, type Moi } from '../api.js';
+import {
+  ErreurApi,
+  type LectureDuCours,
+  lireCours,
+  lireLesMots,
+  listerCours,
+  type Moi,
+} from '../api.js';
 import { identifiantAppareil } from '../appareil.js';
 import { enAttente } from '../attente.fixture.js';
 import { contexteAppDeTest, dansLApp } from '../contexte.fixture.js';
@@ -65,6 +72,7 @@ vi.mock('../api.js', async (original) => ({
   ...(await original<typeof import('../api.js')>()),
   lireCours: vi.fn(),
   listerCours: vi.fn(),
+  lireLesMots: vi.fn(),
 }));
 // Une liste inventée : la vraie change à chaque version. Seul un compte daté la voit.
 vi.mock('../nouveautes.js', async (original) => ({
@@ -786,6 +794,18 @@ describe('EcranCours', () => {
       ['examen', t.examen_starten],
       ['progression', t.progression_jours],
     ]);
+  });
+
+  it('dans_un_cours_de_langue_rien_ne_s_entend_pendant_la_pruefung', async () => {
+    vi.mocked(lireCours).mockResolvedValue(lu({ ...servi, langueApprise: 'de' }));
+    vi.mocked(lireLesMots).mockResolvedValue({ paquets: [{ nom: 'aa', mots: [['topf', 3]] }] });
+    afficher('examen');
+    expect(await screen.findByRole('button', { name: t.mots_ouvrir })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: t.examen_starten }));
+
+    expect(await screen.findByRole('button', { name: t.examen_ueberspringen })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: t.mots_ouvrir })).toBeNull();
   });
 
   it('pruefung_remise_journalisee_fehler_en_cartes_puis_lernen_repart_a_neuf', async () => {

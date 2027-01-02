@@ -463,6 +463,8 @@ export function moduleServi(
         familles: module.familles.map((famille) => ({
           code: famille.code,
           libelle: famille.libelle,
+          ...(famille.regle === undefined ? {} : { regle: famille.regle }),
+          ...(famille.etape === undefined ? {} : { etape: famille.etape }),
           exercices: famille.exercices.map(exerciceServi),
         })),
       };
@@ -474,6 +476,7 @@ export function moduleServi(
         titre: module.titre,
         parties: module.parties.map((partie) => ({
           titre: partie.titre,
+          ...(partie.regle === undefined ? {} : { regle: partie.regle }),
           taches: partie.taches.map((tache) => avecLien(tacheServie(tache), tache.lien)),
         })),
       };

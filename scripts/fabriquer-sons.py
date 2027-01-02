@@ -27,7 +27,9 @@ import numpy as np
 from piper import PiperVoice, SynthesisConfig
 
 LENTEUR = 1.1
-LENTEUR_D_UN_MOT_ANGLAIS = 1.5
+# Un mot anglais seul se redit, de plus en plus lentement, tant qu'il dure moins que cela.
+LENTEURS_D_UN_MOT_ANGLAIS = (1.5, 1.5, 2.0, 2.0, 2.5, 2.5)
+DUREE_D_UN_MOT_S = 0.3
 NIVEAU = 0.9
 # Le silence que la voix laisse en tête et en fin est rogné : le montage pose les siens.
 SEUIL = 0.01
@@ -62,27 +64,39 @@ def ouvrir(nom):
 
 
 def diction(texte, nom):
-    """Ce que la voix reçoit, et sa lenteur. Les voix anglaises disent mal un mot seul entre deux points :
-    celle des cartes l'avale (« for », deux dixièmes de seconde), celle qui ouvre un dialogue le traîne
-    trois secondes. La virgule règle les deux."""
-    if not nom.startswith("en_"):
-        return texte, LENTEUR
-    if re.fullmatch(r"[^\s.!?]+[.!?]", texte):
-        lenteur = LENTEUR if nom == VOIX_QUI_OUVRE_EN_ANGLAIS else LENTEUR_D_UN_MOT_ANGLAIS
-        return texte[:-1] + ",", lenteur
+    """Ce que la voix reçoit, et ses lenteurs, de la première prise à la dernière. Les voix anglaises disent
+    mal un mot seul entre deux points : celle des cartes l'avale (« for », deux dixièmes de seconde), celle
+    qui ouvre un dialogue le traîne trois secondes. La virgule aide les deux."""
+    if nom.startswith("en_") and re.fullmatch(r"[^\s.!?]+[.!?]", texte):
+        ouvre = nom == VOIX_QUI_OUVRE_EN_ANGLAIS
+        return texte[:-1] + ",", (LENTEUR,) if ouvre else LENTEURS_D_UN_MOT_ANGLAIS
     if nom == VOIX_QUI_OUVRE_EN_ANGLAIS:
-        return re.sub(r"^([^\s.!?]+)[.!] ", r"\1, ", texte), LENTEUR
-    return texte, LENTEUR
+        return re.sub(r"^([^\s.!?]+)[.!] ", r"\1, ", texte), (LENTEUR,)
+    return texte, (LENTEUR,)
 
 
-def dire(voix, texte, lenteur):
+def une_prise(voix, texte, lenteur):
+    """Le son d'un texte, sans le silence que la voix laisse en tête et en fin, et ses deux bouts."""
     morceaux = voix.synthesize(texte, SynthesisConfig(length_scale=lenteur))
     son = np.concatenate([morceau.audio_float_array for morceau in morceaux])
     fort = np.flatnonzero(np.abs(son) > SEUIL)
-    if fort.size == 0:
+    return (son, fort[0], fort[-1]) if fort.size > 0 else (son, 0, 0)
+
+
+def dire(voix, texte, lenteurs):
+    cadence = voix.config.sample_rate
+    duree = -1
+    for lenteur in lenteurs:
+        prise = une_prise(voix, texte, lenteur)
+        if prise[2] - prise[1] > duree:
+            son, debut, fin = prise
+            duree = fin - debut
+        if duree >= DUREE_D_UN_MOT_S * cadence:
+            break
+    if duree == 0:
         raise ValueError("son vide")
-    marge = int(voix.config.sample_rate * MARGE_S)
-    son = son[max(0, fort[0] - marge) : fort[-1] + 2 * marge]
+    marge = int(cadence * MARGE_S)
+    son = son[max(0, debut - marge) : fin + 2 * marge]
     return son / np.abs(son).max() * NIVEAU
 
 

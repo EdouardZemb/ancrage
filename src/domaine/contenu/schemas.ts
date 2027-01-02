@@ -395,6 +395,8 @@ const exercice = z
 const famille = z.strictObject({
   code: z.string(),
   libelle: z.string(),
+  /** Un module que cite l'étape du planning où la famille se travaille (LG5-D3). */
+  etape: identifiant.optional(),
   options: z.array(z.string()).optional(),
   regle: z.string().optional(),
   exercices: z.array(exercice),
@@ -548,12 +550,19 @@ const tache = z.discriminatedUnion(
   { error: GENRE_INCONNU },
 );
 
-/** Les parties d'une feuille, ou d'une fiche à venir : au moins une, chacune d'au moins une tâche. */
-function partiesDe<Tache extends z.ZodType>(tache: Tache) {
+/**
+ * Les parties d'une feuille, ou d'une fiche à venir : au moins une, chacune d'au moins une tâche.
+ * `propres` sont les clés qu'une seule des deux connaît.
+ */
+function partiesDe<Tache extends z.ZodType, Propres extends z.ZodRawShape>(
+  tache: Tache,
+  propres: Propres,
+) {
   return z
     .array(
       z.strictObject({
         titre: z.string(),
+        ...propres,
         taches: z
           .array(tache)
           .min(1, { error: 'La partie est vide : attendu au moins une tâche.' }),
@@ -569,7 +578,7 @@ const moduleFeuille = z
     numero: entierPositif,
     titre: z.string(),
     ...etatDuModule,
-    parties: partiesDe(tache),
+    parties: partiesDe(tache, { regle: z.literal(true).optional() }),
   })
   .superRefine(controlerStatut);
 
@@ -641,7 +650,7 @@ const moduleFeuilleAVenir = z.strictObject({
   id: identifiant,
   numero: entierPositif,
   titre: z.string(),
-  parties: partiesDe(tacheAVenir),
+  parties: partiesDe(tacheAVenir, {}),
 });
 
 /** Des entiers positifs, chacun plus grand que le précédent. */

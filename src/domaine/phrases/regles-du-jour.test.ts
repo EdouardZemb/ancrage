@@ -80,6 +80,7 @@ it('une_regle_entre_le_lendemain_du_dernier_exercice_fixe', () => {
   expect(resume(deux, 6)).toEqual([]);
   // Une seconde réponse, le 8, ne retarde rien.
   expect(resume(deux, 7)).toEqual([['datif', 5]]);
+  expect(resume(reponses('datif-ex1', 4), 9)).toEqual([]);
   // L'ordre des exercices n'y change rien.
   expect(resume([...reponses('datif-ex1', 4), ...reponses('datif-ex2', 6)], 6)).toEqual([]);
 });
@@ -159,4 +160,25 @@ it('deux_regles_a_bilan_n_en_font_qu_un_par_jour', () => {
 it('une_faute_que_le_cours_n_a_plus_n_appelle_rien', () => {
   const ratee = [...decouverte('datif', 1), ...reponses('datif-regle', 2, 5, 'ancienne')];
   expect(resume(ratee, 3)).toEqual([['datif', 5]]);
+});
+
+it('une_famille_sans_exercice_fixe_n_est_jamais_decouverte', () => {
+  expect(resume(decouverte('datif', 1), 9, cours({ ...DATIF, exercices: [] }))).toEqual([]);
+});
+
+it('sans_regle_composee_le_journal_ne_se_lit_pas', () => {
+  const journal = new Proxy<Evenement[]>([], {
+    get() {
+      throw new Error('le journal est lu');
+    },
+  });
+  expect(reglesDuJour(cours(famille('autre', false)), journal, jour(1))).toEqual([]);
+});
+
+it('une_regle_attend_le_dernier_de_ses_trois_exercices', () => {
+  const troisieme = { id: 'datif-ex3', invite: '3 ___', reponse: 'dem', statut: 'source' as const };
+  const trois = cours({ ...DATIF, exercices: [...DATIF.exercices, troisieme] });
+  const faits = [1, 2, 3].flatMap((n) => reponses(`datif-ex${n}`, 2 * n));
+  expect(resume(faits, 6, trois)).toEqual([]);
+  expect(resume(faits, 7, trois)).toEqual([['datif', 5]]);
 });

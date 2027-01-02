@@ -71,8 +71,7 @@ export function etatDeLaRegle(phrases: readonly PhraseRepondue[]): EtatDeRegle {
 
 /**
  * La faute qui appelle un bilan au jour `aujourdhui` (LG6-D9) : la plus revenue des sept derniers jours, la
- * première à nombre égal. Aucune si la règle a déjà eu
- * dix phrases un de ces jours : le bilan est fait.
+ * première à nombre égal. Aucune si la règle a déjà eu dix phrases un de ces jours : le bilan est fait.
  */
 export function fauteDuBilan(
   phrases: readonly PhraseRepondue[],

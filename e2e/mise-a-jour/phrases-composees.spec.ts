@@ -13,7 +13,7 @@ import { test } from '../aide-csp.js';
 import { sansDefilementHorizontal } from '../aide-mise-en-page.js';
 import type { VersionServie } from './aide-versions.js';
 import { compteNeufSurHeute } from './compte-neuf.js';
-import { coursDeLangue, DEUX_TELEPHONES } from './cours-de-langue.js';
+import { coursDeLangue, pourDeuxTelephones } from './cours-de-langue.js';
 import { rangerDesReponsesPassees } from './reponses-passees.js';
 
 const t = textesDuCours('fr', 'de');
@@ -84,86 +84,81 @@ test.afterEach(async () => {
   serveur = undefined;
 });
 
-for (const ecran of DEUX_TELEPHONES) {
-  test.describe(ecran.nom, () => {
-    const { width, height, colorScheme } = ecran;
-    test.use({ locale: 'fr-FR', viewport: { width, height }, colorScheme });
+pourDeuxTelephones((nom) => {
+  test(`une_regle_apprise_se_revise_puis_sa_faute_a_son_bilan_${nom}`, async ({ page }) => {
+    test.setTimeout(90_000);
+    const base = test.info().outputPath('ancrage.sqlite');
+    serveur = await compteNeufSurHeute(page, base, {
+      langue: 'fr',
+      exemple: coursQuiCompose(test.info().outputPath('exemple')),
+    });
+    const cours = new URL(page.url()).pathname.split('/')[2];
+    rangerDesReponsesPassees(
+      base,
+      [
+        // Trois fois juste : l'exercice fixe n'est pas à revoir aujourd'hui.
+        ...[0, 1, 3].map((jour) => ({ unite: EXERCICE, jour })),
+        ...[3, 4].map((jour) => ({ unite: REGLE, jour, faute: 'cas' })),
+      ],
+      5,
+      cours,
+    );
+    await page.reload();
+    const onglet = page.locator('#onglet-courant');
+    const bouton = (nom: string) => onglet.getByRole('button', { name: nom, exact: true });
+    const photo = async (nom: string) => {
+      await sansDefilementHorizontal(page);
+      await page.screenshot({ path: test.info().outputPath(`${nom}.png`), fullPage: true });
+    };
+    const invite = onglet.locator('.exercice > span').nth(1);
+    const repondre = async (quoi: 'juste' | 'faux') => {
+      const phrase = await invite.innerText();
+      await bouton(articles(phrase)[quoi]).click();
+      return phrase;
+    };
 
-    test(`une_regle_apprise_se_revise_puis_sa_faute_a_son_bilan_${ecran.nom}`, async ({ page }) => {
-      test.setTimeout(90_000);
-      const base = test.info().outputPath('ancrage.sqlite');
-      serveur = await compteNeufSurHeute(page, base, {
-        langue: 'fr',
-        exemple: coursQuiCompose(test.info().outputPath('exemple')),
-      });
-      const cours = new URL(page.url()).pathname.split('/')[2];
-      rangerDesReponsesPassees(
-        base,
-        [
-          // Trois fois juste : l'exercice fixe n'est pas à revoir aujourd'hui.
-          ...[0, 1, 3].map((jour) => ({ unite: EXERCICE, jour })),
-          ...[3, 4].map((jour) => ({ unite: REGLE, jour, faute: 'cas' })),
-        ],
-        5,
-        cours,
-      );
+    const vues: string[] = [];
+    await test.step('1. la révision, sa faute et un rechargement', async () => {
+      for (let carte = 0; carte < CARTES_DU_JOUR; carte++) await repondreALaTete(page, t);
+      await expect(onglet).toContainText('À réviser : Datif après « mit » (phrases neuves : 5');
+      await photo('1-revision-proposee');
+      await bouton(t.etape_revision_ouvrir).click();
+      await photo('2-phrase');
+      vues.push(await repondre('juste'));
+      await expect(onglet).toContainText(PHRASE_DE_LA_REGLE);
+      await bouton(t.suivante).click();
+      vues.push(await repondre('faux'));
+      await expect(onglet).toContainText('Après « mit », le datif : ');
+      await photo('3-faute');
       await page.reload();
-      const onglet = page.locator('#onglet-courant');
-      const bouton = (nom: string) => onglet.getByRole('button', { name: nom, exact: true });
-      const photo = async (nom: string) => {
-        await sansDefilementHorizontal(page);
-        await page.screenshot({ path: test.info().outputPath(`${nom}.png`), fullPage: true });
-      };
-      const invite = onglet.locator('.exercice > span').nth(1);
-      const repondre = async (quoi: 'juste' | 'faux') => {
-        const phrase = await invite.innerText();
-        await bouton(articles(phrase)[quoi]).click();
-        return phrase;
-      };
+    });
 
-      const vues: string[] = [];
-      await test.step('1. la révision, sa faute et un rechargement', async () => {
-        for (let carte = 0; carte < CARTES_DU_JOUR; carte++) await repondreALaTete(page, t);
-        await expect(onglet).toContainText('À réviser : Datif après « mit » (phrases neuves : 5');
-        await photo('1-revision-proposee');
-        await bouton(t.etape_revision_ouvrir).click();
-        await photo('2-phrase');
+    await test.step('2. la même faute, trois fois : son bilan', async () => {
+      // Le bilan vient en dernier, après le dialogue de la semaine.
+      await bouton(t.etape_passer).click();
+      await expect(onglet).toContainText(LA_FAUTE);
+      await photo('4-bilan-propose');
+      await bouton(t.etape_bilan_ouvrir).click();
+      await expect(onglet).toContainText(PHRASE_DE_LA_REGLE);
+      await photo('5-bilan-explique');
+      await bouton(t.etape_regle_lue).click();
+      // Deux des dix phrases de la journée sont déjà faites.
+      for (let reste = 8; reste > 0; reste--) {
+        await expect(onglet).toContainText(
+          formater(t.etape_phrases_reste, {
+            regle: 'Datif après « mit »',
+            faites: 8 - reste,
+            restantes: reste,
+          }),
+        );
         vues.push(await repondre('juste'));
-        await expect(onglet).toContainText(PHRASE_DE_LA_REGLE);
         await bouton(t.suivante).click();
-        vues.push(await repondre('faux'));
-        await expect(onglet).toContainText('Après « mit », le datif : ');
-        await photo('3-faute');
-        await page.reload();
-      });
-
-      await test.step('2. la même faute, trois fois : son bilan', async () => {
-        // Le bilan vient en dernier, après le dialogue de la semaine.
-        await bouton(t.etape_passer).click();
-        await expect(onglet).toContainText(LA_FAUTE);
-        await photo('4-bilan-propose');
-        await bouton(t.etape_bilan_ouvrir).click();
-        await expect(onglet).toContainText(PHRASE_DE_LA_REGLE);
-        await photo('5-bilan-explique');
-        await bouton(t.etape_regle_lue).click();
-        // Deux des dix phrases de la journée sont déjà faites.
-        for (let reste = 8; reste > 0; reste--) {
-          await expect(onglet).toContainText(
-            formater(t.etape_phrases_reste, {
-              regle: 'Datif après « mit »',
-              faites: 8 - reste,
-              restantes: reste,
-            }),
-          );
-          vues.push(await repondre('juste'));
-          await bouton(t.suivante).click();
-        }
-        // Dix phrases, toutes différentes.
-        expect(new Set(vues).size).toBe(10);
-        await expect(bouton(t.etape_bilan_ouvrir)).toHaveCount(0);
-        await expect(onglet).not.toContainText(LA_FAUTE);
-        await photo('6-apres-le-bilan');
-      });
+      }
+      // Dix phrases, toutes différentes.
+      expect(new Set(vues).size).toBe(10);
+      await expect(bouton(t.etape_bilan_ouvrir)).toHaveCount(0);
+      await expect(onglet).not.toContainText(LA_FAUTE);
+      await photo('6-apres-le-bilan');
     });
   });
-}
+});

@@ -24,7 +24,7 @@ it('une_regle_composee_est_lue_et_servie_ses_formes_rendues_a_ses_mots', () => {
   expect(erreurs).toEqual([]);
   for (const { modules } of [cours[0], versCoursServi(cours[0])]) {
     const [famille, autre] = modules.flatMap((m) => (m.type === 'exercices' ? m.familles : []));
-    expect(famille.compose).toEqual({
+    expect(famille.compose).toStrictEqual({
       id: compose.id,
       invite: compose.invite,
       reponse: compose.reponse,
@@ -96,6 +96,16 @@ it('une_reponse_hors_des_options_de_la_famille_est_refusee', () => {
   );
 });
 
+it('sans_options_la_reponse_se_tape_et_rien_ne_la_borne', () => {
+  const aTaper = contenu();
+  const texte = aTaper.get(EXERCICES) ?? '';
+  aTaper.set(EXERCICES, texte.replace(/^ {4}options: .*\n/m, ''));
+  const { cours, erreurs } = analyserContenus(aTaper);
+  expect(erreurs).toEqual([]);
+  const [famille] = cours[0].modules.flatMap((m) => (m.type === 'exercices' ? m.familles : []));
+  expect(famille.compose).not.toHaveProperty('options');
+});
+
 it('une_faute_egale_a_la_reponse_est_refusee', () => {
   const [faute] = compose.fautes;
   expect(refus({ fautes: [{ ...faute, reponses: ['der', '{nom.article}'] }] })[0]).toBe(
@@ -130,7 +140,10 @@ it('une_forme_absente_et_un_code_en_double_sont_refuses', () => {
     `${LIEU}.places.nom[15].forme : Cette forme n'est pas écrite dans formes.`,
   ]);
   const [faute] = compose.fautes;
-  expect(refus({ fautes: [faute, faute] })[0]).toContain(`${LIEU}.fautes[1].code`);
+  expect(refus({ fautes: [faute, { ...faute, code: 'autre' }] })).toEqual([]);
+  expect(refus({ fautes: [faute, faute] })).toEqual([
+    `${LIEU}.fautes[1].code : Code en double : déjà en ${LIEU}.fautes[0].code.`,
+  ]);
   expect(refus({ fautes: [{ ...faute, code: 'Mauvais genre' }] })[0]).toContain(
     `${LIEU}.fautes[0].code`,
   );

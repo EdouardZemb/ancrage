@@ -27,19 +27,20 @@ function resoudreMots(
         const ici = `${lieu}.places.${nom}[${rang}].forme`;
         signaler(analyse, fichier, ici, "Cette forme n'est pas écrite dans formes.");
       }
-      const communs = forme === undefined ? {} : formes[forme];
+      // Sans forme, rien à partager.
+      const communs = formes[forme as string];
       return { champs: { ...communs, ...champs }, ...(sens === undefined ? {} : { sens }) };
     }),
   }));
 }
 
-/** Vrai si chaque modèle ne cite que des places de la règle et des champs que tous leurs mots ont. */
-function citationsConnues(
+/** Chaque modèle ne cite que des places de la règle et des champs que tous leurs mots ont. */
+function controlerCitations(
   analyse: Analyse,
   fichier: string,
   lieu: string,
   regle: RegleComposee,
-): boolean {
+): void {
   const modeles: [string, string][] = [
     ['invite', regle.invite],
     ['reponse', regle.reponse],
@@ -60,7 +61,6 @@ function citationsConnues(
     const message = `${citation} manque : la place n'existe pas, ou un de ses mots n'a pas ce champ.`;
     signaler(analyse, fichier, `${lieu}.${ou}`, message);
   }
-  return fautives.length === 0;
 }
 
 function controlerPhrases(
@@ -117,7 +117,9 @@ export function resoudreRegleComposee(
     const message = `Les places font ${tirages} combinaisons : ${TIRAGES_AU_PLUS} au plus.`;
     signaler(analyse, fichier, `${lieu}.places`, message);
   }
-  if (citationsConnues(analyse, fichier, lieu, regle) && analyse.erreurs.length === avant) {
+  controlerCitations(analyse, fichier, lieu, regle);
+  // Une règle en défaut ne se compose pas.
+  if (analyse.erreurs.length === avant) {
     controlerPhrases(analyse, fichier, lieu, phrasesDeLaRegle(regle), options);
   }
   return regle;

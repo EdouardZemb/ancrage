@@ -4,6 +4,7 @@
  */
 import { appendFileSync, cpSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { test } from '../aide-csp.js';
 import { DOSSIER_DU_DEPOT } from './aide-versions.js';
 
 /** Ses cartes et son dialogue, que la semaine cite toujours. */
@@ -39,7 +40,17 @@ export function coursDeLangue(
 }
 
 /** Un petit téléphone en clair, le plus petit en sombre. */
-export const DEUX_TELEPHONES = [
+const DEUX_TELEPHONES = [
   { nom: '360_clair', width: 360, height: 640, colorScheme: 'light' },
   { nom: '320_sombre', width: 320, height: 568, colorScheme: 'dark' },
 ] as const;
+
+/** Déclare un parcours en français sur chacun des deux, dont il reçoit le nom. */
+export function pourDeuxTelephones(declarer: (nom: string) => void): void {
+  for (const { nom, width, height, colorScheme } of DEUX_TELEPHONES) {
+    test.describe(nom, () => {
+      test.use({ locale: 'fr-FR', viewport: { width, height }, colorScheme });
+      declarer(nom);
+    });
+  }
+}

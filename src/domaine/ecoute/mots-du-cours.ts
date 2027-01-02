@@ -3,7 +3,8 @@
  * des textes du cours. Les rectos et les textes annotés sont dans la langue apprise, les versos et les sens
  * dans l'autre ; le reste mêle les deux, et se trie passage par passage.
  */
-import type { Cours, LangueApprise } from '../contenu/modele.js';
+import type { Cours, FamilleExercices, LangueApprise } from '../contenu/modele.js';
+import { phrasesDeLaRegle } from '../phrases/composer.js';
 import { formeDuMot, motsDe, passagesDe } from './mots.js';
 import { phraseDite } from './phrase-dite.js';
 
@@ -38,6 +39,13 @@ function textesDe(valeur: unknown, cle?: string): { cle: string | undefined; tex
   );
 }
 
+/** Une famille telle qu'elle s'affiche : ses phrases composées, et non les modèles qui les font (LG6). */
+function familleAffichee({ compose, ...famille }: FamilleExercices): object {
+  if (compose === undefined) return famille;
+  const noms = compose.fautes.map(({ nom }) => nom);
+  return { ...famille, noms, phrases: phrasesDeLaRegle(compose) };
+}
+
 function rangerLesTextes(cours: Cours): TextesRanges {
   const rang: TextesRanges = { appris: [], autres: [], listes: [], meles: [] };
   const meler = (valeur: unknown) => rang.meles.push(...textesDe(valeur).map(({ texte }) => texte));
@@ -65,7 +73,11 @@ function rangerLesTextes(cours: Cours): TextesRanges {
     } else {
       // Un mot à choisir, ou la réponse d'un trou : d'un seul tenant, sans passage où le juger.
       const deListe = module.type === 'exercices' ? ['options', 'reponse'] : ['liste', 'reponses'];
-      for (const { cle, texte } of textesDe(module)) {
+      const affiche =
+        module.type === 'exercices'
+          ? { ...module, familles: module.familles.map(familleAffichee) }
+          : module;
+      for (const { cle, texte } of textesDe(affiche)) {
         (deListe.includes(String(cle)) ? rang.listes : rang.meles).push(texte);
       }
     }

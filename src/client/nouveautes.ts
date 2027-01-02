@@ -343,21 +343,21 @@ export const NOUVEAUTES: readonly Nouveaute[] = [
   {
     numero: 16,
     comptesAvant: '2027-03-25',
-    notice: '2027-01-04',
+    notice: '2027-01-05',
     lignes: {
       de: [
         'Jede Woche schlägt dir «Heute» einmal einen Text mit bekannten Wörtern vor, statt neuer Karten. Mit «Jetzt nicht» lässt du ihn weg.',
         'Um die App zu verbessern, vergleichen wir von Monat zu Monat die Zahlen der ganzen Klasse, nie die einer einzelnen Person.',
         'In einem Sprachkurs hörst du jedes Wort, das du antippst, und die Antwort, sobald sie erscheint. Mit «Nachsprechen» hörst du dich selbst; deine Stimme bleibt auf dem Gerät.',
-        'In einem Sprachkurs füllt «Heute» deine Zeit pro Tag: nach den Karten eine Regel, ein Dialog und eine Frage zum Sprechen, solange Zeit bleibt.',
-        '«Datenschutz» sagt neu, was eine Übung auf Zeit speichert.',
+        'In einem Sprachkurs füllt «Heute» deine Zeit pro Tag: nach den Karten eine Regel, ein Dialog und eine Frage zum Sprechen, solange Zeit bleibt. Ist eine Regel gelernt, kommt sie mit neuen Sätzen wieder.',
+        '«Datenschutz» sagt neu, was eine Übung auf Zeit und ein Grammatiksatz speichern.',
       ],
       fr: [
         '« Aujourd’hui » propose chaque semaine un texte aux mots connus, à la place de cartes neuves. « Pas maintenant » le retire.',
         'Pour améliorer l’application, nous comparons d’un mois à l’autre les chiffres de toute la classe, jamais ceux d’une seule personne.',
         'Dans un cours de langue, touche un mot pour l’entendre ; la réponse se dit dès qu’elle paraît. Avec « Dire », tu t’entends toi-même, et ta voix reste sur l’appareil.',
-        'Dans un cours de langue, « Aujourd’hui » remplit ton temps par jour : après les cartes, une règle, un dialogue et une question à voix haute, tant qu’il reste du temps.',
-        '« Confidentialité » dit maintenant ce que garde un exercice chronométré.',
+        'Dans un cours de langue, « Aujourd’hui » remplit ton temps par jour : après les cartes, une règle, un dialogue et une question à voix haute, tant qu’il reste du temps. Une règle apprise revient avec des phrases neuves.',
+        '« Confidentialité » dit maintenant ce que gardent un exercice chronométré et une phrase de grammaire.',
       ],
     },
   },

@@ -27,6 +27,7 @@ import { chercherTextesDansClient, textesDeLaNotice, textesDuCours } from './cli
 import { DOSSIER_DE_CONTENU_PAR_DEFAUT } from './dossiers.js';
 import { formaterErreur, surUneLigne } from './erreurs.js';
 import { type GenerateurDePdf, pdfParChromium } from './pdf.js';
+import { listeDesPhrases } from './phrases.js';
 import { calculerReference, FICHIER_REFERENCE_NOTICE, referenceDeNotice } from './reference.js';
 import { reporter } from './reporter.js';
 
@@ -41,6 +42,7 @@ const USAGE = [
   '  un chemin donné se lit depuis le dossier courant ; un chemin par défaut, depuis la racine du dépôt',
   '  verifier [--base <réf>]   contrôle le contenu ; avec --base, compare ids.lock à celui de <réf>',
   '  notions                   écrit le graphe des liens « emploie » de chaque cours',
+  '  phrases                   écrit les phrases que composent les règles de grammaire, leurs réponses et leurs fautes prévues',
   '  id [n]                    tire n identifiants neufs (1 par défaut)',
   "  verrouiller               ajoute à ids.lock les identifiants du contenu qui n'y sont pas",
   `  reference --references <dossier> [--verifier]   écrit <cours>.reference.json pour chaque cours, et ${FICHIER_REFERENCE_NOTICE}, dans dossier (obligatoire, sans défaut) ; avec --verifier, compare sans écrire`,
@@ -290,6 +292,13 @@ function commandeNotions(contenu: string, sortie: Sortie): number {
   return SORTIE_OK;
 }
 
+function commandePhrases(contenu: string, sortie: Sortie): number {
+  const resultat = chargerContenus(contenu);
+  if (resultat.erreurs.length > 0) return afficherErreurs(sortie, resultat.erreurs);
+  resultat.cours.flatMap(listeDesPhrases).forEach(sortie.out);
+  return SORTIE_OK;
+}
+
 function commandeId(n: number, dossier: string, sortie: Sortie): number {
   const resultat = chargerContenus(dossier);
   const texte = lireTexteDuVerrou(dossier);
@@ -526,6 +535,7 @@ function estUneValeur(argument: string | undefined): argument is string {
 const OPTIONS_ADMISES: Record<string, readonly string[]> = {
   verifier: ['--contenu', '--base'],
   notions: ['--contenu'],
+  phrases: ['--contenu'],
   id: ['--contenu'],
   verrouiller: ['--contenu'],
   reference: ['--contenu', '--references', '--verifier'],
@@ -555,6 +565,8 @@ export async function executer(
           : afficherUsage(sortie);
       case 'notions':
         return positionnels.length === 0 ? commandeNotions(contenu, sortie) : afficherUsage(sortie);
+      case 'phrases':
+        return positionnels.length === 0 ? commandePhrases(contenu, sortie) : afficherUsage(sortie);
       case 'id': {
         const n = lireNombre(positionnels);
         return n === undefined ? afficherUsage(sortie) : commandeId(n, contenu, sortie);

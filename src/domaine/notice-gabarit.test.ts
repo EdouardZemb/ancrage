@@ -194,8 +194,9 @@ describe('notice', () => {
     // la définition (ADR-0020), les réglages du programme (ADR-0022), puis la réponse annulée (lot U4,
     // ADR-0021), la carte corrigée dans l'application (lot ED1), et les chiffres d'ensemble comparés
     // d'un mois à l'autre (lot AD5), puis la vitesse d'une série de notes et les notes manquées, qui
-    // restent sur l'appareil (lot MU2, ADR-0026) : la version est celle de ce dernier changement.
-    expect(NOTICE_VERSION).toBe('2027-01-04');
+    // restent sur l'appareil (lot MU2, ADR-0026), et la sorte de faute d'une phrase composée (lot LG6,
+    // ADR-0027) : la version est celle de ce dernier changement.
+    expect(NOTICE_VERSION).toBe('2027-01-05');
   });
 
   it('notice_dit_la_vitesse_d_une_serie_et_les_notes_manquees_gardees_sur_l_appareil', () => {
@@ -207,6 +208,17 @@ describe('notice', () => {
       de: [
         'bei einem Durchgang Notenlesen dein Tempo in richtigen Noten pro Minute, nie die Noten selbst',
         'bleiben die Noten, die du verfehlt hast, nur auf diesem Handy',
+      ],
+    });
+  });
+
+  it('notice_dit_la_sorte_de_faute_d_une_phrase_composee_jamais_la_phrase', () => {
+    attendreDansLaNotice({
+      fr: [
+        'pour une phrase de grammaire que l’application compose, la règle et la sorte de faute, jamais la phrase',
+      ],
+      de: [
+        'bei einem Grammatiksatz, den die App zusammensetzt, die Regel und die Art des Fehlers, nie der Satz',
       ],
     });
   });

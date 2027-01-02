@@ -369,3 +369,54 @@ it('une_etape_tient_si_la_moitie_de_sa_duree_tient', () => {
   expect(tiennent(60, 200, 100)).toEqual([100]);
   expect(tiennent(Number.POSITIVE_INFINITY, 200, 100)).toEqual([200, 100]);
 });
+
+/* Les règles composées (lot LG6) : la famille « Artikel » compose ses phrases. */
+
+const COMPOSE = {
+  id: 'gr000001',
+  invite: '___ Igel {n}.',
+  reponse: 'der',
+  places: [
+    { nom: 'n', mots: Array.from({ length: 30 }, (_, n) => ({ champs: { texte: `${n}` } })) },
+  ],
+  fautes: [{ code: 'genre', nom: 'das falsche Geschlecht', reponses: ['die'], explication: '' }],
+};
+const DECOUVERTE = ['e1000001', 'e1000002', 'e1000003'].map((unite): [string, boolean, string] => [
+  unite,
+  true,
+  LUNDI,
+]);
+
+function etapesComposees(evenements: Evenement[], aujourdhui: string) {
+  const cours = leCours();
+  const familles = (cours.exercices?.familles ?? []).map((famille, rang) =>
+    rang === 0 ? { ...famille, compose: COMPOSE } : famille,
+  );
+  const avecRegle = { ...cours, exercices: { ...cours.exercices, familles } } as typeof cours;
+  return {
+    cours: avecRegle,
+    etapes: etapesDuJour(avecRegle, lePlanning(), { evenements, aujourdhui }, RYTHME),
+  };
+}
+
+it('une_regle_composee_se_revise_apres_la_regle_de_la_semaine_et_son_bilan_vient_en_dernier', () => {
+  const genres = (evenements: Evenement[], jour: string) =>
+    etapesComposees(evenements, jour).etapes.map(({ genre, secondes }) => [genre, secondes]);
+  const decouverte = reponses(...DECOUVERTE);
+  expect(genres(decouverte, LUNDI).map(([genre]) => genre)).toEqual(['dialogue', 'parler']);
+  expect(genres(decouverte, MARDI)).toEqual([
+    ['revision', 5 * RYTHME],
+    ['dialogue', expect.any(Number)],
+    ['parler', 120],
+  ]);
+  const ratees = Array.from({ length: 5 }, (_, n) => ({
+    ...reponseDeTest(50 + n, COMPOSE.id, false, `${MARDI}T13:00:0${n}+01:00`),
+    resultat: { juste: false, mode: 'choix', faute: 'genre' },
+  })) as Evenement[];
+  const { cours, etapes } = etapesComposees([...decouverte, ...ratees], MERCREDI);
+  expect(etapes.map(({ genre }) => genre)).toEqual(['dialogue', 'parler', 'bilan']);
+  expect(etapes.at(-1)).toMatchObject({ faute: 'das falsche Geschlecht', secondes: 10 * RYTHME });
+  // Chaque phrase compte dans le temps du jour, sous le même identifiant.
+  expect(secondesDuJour(cours, [...decouverte, ...ratees], MARDI, RYTHME)).toBe(5 * RYTHME);
+  expect(secondesDuJour(cours, decouverte, LUNDI, RYTHME)).toBe(3 * RYTHME);
+});

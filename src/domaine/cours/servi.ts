@@ -465,6 +465,7 @@ export function moduleServi(
           libelle: famille.libelle,
           ...(famille.regle === undefined ? {} : { regle: famille.regle }),
           ...(famille.etape === undefined ? {} : { etape: famille.etape }),
+          ...(famille.compose === undefined ? {} : { compose: famille.compose }),
           exercices: famille.exercices.map(exerciceServi),
         })),
       };

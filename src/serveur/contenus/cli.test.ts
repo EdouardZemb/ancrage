@@ -11,6 +11,7 @@ import {
   valeursDeNoticeDExemple,
 } from '../../domaine/contenu/exemple.fixture.js';
 import { ALPHABET_IDENTIFIANT, FORMAT_IDENTIFIANT } from '../../domaine/contenu/identifiants.js';
+import { compose, contenuQuiCompose } from '../../domaine/contenu/regle-composee.fixture.js';
 import { noticeComposee } from '../../domaine/notice-gabarit.js';
 import { type Environnement, executer } from './cli.js';
 import {
@@ -250,6 +251,37 @@ describe('executer notions', () => {
   it('notions_d_un_cours_sans_lien_tient_en_une_ligne', async () => {
     const { out } = await lancer(creerDepotTemporaire(exempleDeCours()), 'notions');
     expect(out).toEqual(['essai : 5 cartes, 0 liens « emploie ».']);
+  });
+
+  it('phrases_ecrit_ce_que_les_regles_composent', async () => {
+    const { code, out, err } = await lancer(creerDepotTemporaire(contenuQuiCompose()), 'phrases');
+    expect({ code, err }).toEqual({ code: 0, err: [] });
+    expect(out.slice(0, 2)).toEqual([
+      'essai : 1 règle(s) composée(s).',
+      '  Artikel (gr0zzzz1) : 30 phrases.',
+    ]);
+    expect(out[2]).toMatch(/^ {4}(Hier|Dort) ist ___ Werkzeug \d+\. → die$/);
+    expect(out[3]).toMatch(/^ {6}genre \(der\) : Werkzeug \d+ ist weiblich\.$/);
+    expect(out).toHaveLength(2 + 30 * 2);
+  });
+
+  it('phrases_au_dela_de_deux_cents_n_ecrit_que_les_premieres', async () => {
+    const nom = Array.from({ length: 101 }, (_, n) => ({ texte: `Topf ${n}`, forme: 'f' }));
+    const places = { ...compose.places, nom };
+    const racine = creerDepotTemporaire(contenuQuiCompose({ places }));
+    const { out } = await lancer(racine, 'phrases');
+    expect(out[1]).toBe('  Artikel (gr0zzzz1) : 202 phrases, les 200 premières.');
+    expect(out).toHaveLength(2 + 200 * 2);
+  });
+
+  it('phrases_refuse_un_contenu_en_defaut_et_un_argument_de_trop', async () => {
+    const enDefaut = contenuQuiCompose({ places: {} });
+    expect(await lancer(creerDepotTemporaire(enDefaut), 'phrases')).toMatchObject({
+      code: 1,
+      out: [],
+    });
+    const deTrop = await lancer(creerDepotTemporaire(exempleDeCours()), 'phrases', 'essai');
+    expect(deTrop).toMatchObject({ code: 64, out: [] });
   });
 
   it('notions_refuse_un_contenu_en_defaut_et_un_argument_de_trop', async () => {

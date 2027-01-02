@@ -217,6 +217,26 @@ export interface Exercice extends Etat {
   regle?: string;
 }
 
+/** Un mot d'une place : ses champs, que les modèles citent, ceux de sa forme compris (LG6-D2). */
+export interface MotCompose {
+  champs: Readonly<Record<string, string>>;
+  /** Deux mots vont ensemble si l'un n'en a pas, ou s'ils en partagent un (LG6-D3). */
+  sens?: string[];
+}
+
+/** La règle qui compose ses phrases (lot LG6) ; `id` est son unité au journal. */
+export interface RegleComposee {
+  id: string;
+  /** Les modèles : `{place}` cite un mot, `{place.champ}` un de ses champs. */
+  invite: string;
+  reponse: string;
+  places: { nom: string; mots: MotCompose[] }[];
+  /** Les options de sa famille : la réponse se choisit alors, et se tape sinon (LG6-D10). */
+  options?: string[];
+  /** Les fautes prévues, dans l'ordre où elles se cherchent (LG6-D5) ; `nom` se lit au bilan (LG6-D9). */
+  fautes: { code: string; nom: string; reponses: string[]; explication: string }[];
+}
+
 export interface FamilleExercices {
   code: string;
   libelle: string;
@@ -224,6 +244,8 @@ export interface FamilleExercices {
   regle?: string;
   /** Un module que cite l'étape du planning où la famille se travaille (LG5-D3). */
   etape?: string;
+  /** Ce qui compose des phrases neuves pour réviser la règle (LG6-D1). */
+  compose?: RegleComposee;
   exercices: Exercice[];
 }
 

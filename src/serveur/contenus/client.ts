@@ -120,6 +120,13 @@ export function textesDuCours(cours: Cours): string[] {
         for (const famille of module.familles) {
           ajouter(famille.libelle);
           if (famille.regle !== undefined) ajouter(famille.regle);
+          for (const { mots } of famille.compose?.places ?? []) {
+            for (const { champs } of mots) Object.values(champs).forEach(ajouter);
+          }
+          for (const { nom, explication } of famille.compose?.fautes ?? []) {
+            ajouter(nom);
+            ajouter(explication);
+          }
           for (const exercice of famille.exercices) {
             ajouter(exercice.invite);
             ajouter(exercice.reponse);

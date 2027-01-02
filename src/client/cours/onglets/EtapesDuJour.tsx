@@ -8,8 +8,8 @@
  * de nouveau avec ce qui lui reste. Seuls « Passer » et « Arrêter » se gardent, avec leur jour, dans les
  * préférences de l'appareil.
  */
-import { type ComponentChild, Fragment } from 'preact';
-import { useMemo, useRef } from 'preact/hooks';
+import { Fragment } from 'preact';
+import { useMemo } from 'preact/hooks';
 import { lireLangueApprise } from '../../../domaine/cartes/phrases.js';
 import type { QuestionOuverte } from '../../../domaine/contenu/modele.js';
 import type { Hasard } from '../../../domaine/hasard.js';
@@ -28,7 +28,6 @@ import {
   secondesParElement,
 } from '../../../domaine/seances/portion.js';
 import { etapeEnCours } from '../../../domaine/seances/semestre.js';
-import { assourdirLeCours } from '../composants-cours.js';
 import { CLE_DIALOGUE_DU_JOUR, CLE_TEXTES, useCours } from '../contexte-cours.js';
 import { Dire } from '../ecoute/EntendreLaCarte.js';
 import { usePlanningLu } from '../planning-du-cours.js';
@@ -41,6 +40,8 @@ import {
 import { QuestionDExercice, type ReponseDExercice } from '../questions/QuestionDExercice.js';
 import { Signaler } from '../questions/Signaler.js';
 import { formater } from '../textes-cours.js';
+import { CadreDEtape, useRangement } from './CadreDEtape.js';
+import { PhrasesDeRegle, type PhrasesEnCours, phrasesCommencees } from './PhrasesDeRegle.js';
 
 /** En dessous, l'écran ne dit pas que la semaine n'a plus rien à proposer. */
 const RESTE_A_DIRE_S = 300;
@@ -98,7 +99,7 @@ export function AnnonceDesEtapes({ suite }: { suite: SuiteDuJour }) {
   const { t } = useCours();
   const { etapes, minutes } = suite;
   if (etapes.length === 0) return null;
-  const noms = etapes.map(({ genre }) => t[`etape_${genre}`]).join(', ');
+  const noms = [...new Set(etapes.map(({ genre }) => t[`etape_${genre}`]))].join(', ');
   return (
     <p class="muted">
       {formater(t.etapes_annonce, { etapes: noms })}
@@ -174,6 +175,19 @@ export function EtapeProposee(props: {
               montree: false,
             }),
         };
+      case 'revision':
+      case 'bilan': {
+        const { famille, phrases, faute } = etape;
+        const n = phrases.length;
+        return {
+          phrase:
+            faute === undefined
+              ? formater(t.etape_revision_proposee, { regle: famille.libelle, n, min })
+              : formater(t.etape_bilan_proposee, { faute, n, min }),
+          mot: faute === undefined ? t.etape_revision_ouvrir : t.etape_bilan_ouvrir,
+          ouvrir: () => commencer({ jour: aujourdhui, ...phrasesCommencees(etape) }),
+        };
+      }
     }
   })();
   return (
@@ -218,13 +232,21 @@ interface RegleEnCours {
  */
 export type EtatDeLEtape = { jour: string } & (
   | RegleEnCours
+  | PhrasesEnCours
   | { genre: 'parler'; question: QuestionOuverte; montree: boolean }
 );
 
 /** Vrai si l'étape est d'un jour passé : elle se ferme, une fois lu ce qu'elle montre déjà. */
 export function etapePerimee(etat: EtatDeLEtape, aujourdhui: string): boolean {
-  const lue = etat.genre === 'regle' ? etat.repondue === null : !etat.montree;
-  return etat.jour !== aujourdhui && lue;
+  if (etat.jour === aujourdhui) return false;
+  switch (etat.genre) {
+    case 'regle':
+      return etat.repondue === null;
+    case 'phrases':
+      return etat.reponse === null;
+    case 'parler':
+      return !etat.montree;
+  }
 }
 
 /** La question de tête, ses options tirées ; `null` au bout de la file. */
@@ -246,43 +268,19 @@ export function EtapeDeLaJournee(props: {
   changer(suivant: EtatDeLEtape | null): void;
 }) {
   const { etat, changer } = props;
-  return etat.genre === 'regle' ? (
-    <RegleDeLaSemaine etat={etat} changer={changer} />
-  ) : (
-    <ChoseADire etat={etat} changer={changer} />
-  );
-}
-
-/** Range une réponse, et rend la fin de l'étape : la synchronisation attend la dernière rangée. */
-function useRangement(changer: (suivant: null) => void) {
-  const { enregistrer, finDeSeance } = useCours();
-  const rangement = useRef<Promise<boolean>>(Promise.resolve(true));
-  return {
-    ranger: (id: string, juste: boolean, mode: ModeDeReponse) => {
-      rangement.current = enregistrer(id, juste, mode);
-    },
-    finir: () => {
-      void rangement.current.then(() => finDeSeance());
-      // L'écran de la journée arrive sous le doigt : un second toucher n'y ouvre rien.
-      assourdirLeCours();
-      changer(null);
-    },
-  };
-}
-
-function CadreDEtape(props: { titre: string; quitter(): void; children: ComponentChild }) {
-  const { t } = useCours();
-  return (
-    <section>
-      <div class="controls">
-        <span class="progressline">{props.titre}</span>
-        <button type="button" class="ghost" onClick={props.quitter}>
-          {t.heute_pretest_zurueck}
-        </button>
-      </div>
-      {props.children}
-    </section>
-  );
+  switch (etat.genre) {
+    case 'regle':
+      return <RegleDeLaSemaine etat={etat} changer={changer} />;
+    case 'phrases':
+      return (
+        <PhrasesDeRegle
+          etat={etat}
+          changer={(suite) => changer(suite && { jour: etat.jour, ...suite })}
+        />
+      );
+    case 'parler':
+      return <ChoseADire etat={etat} changer={changer} />;
+  }
 }
 
 function RegleDeLaSemaine(props: {

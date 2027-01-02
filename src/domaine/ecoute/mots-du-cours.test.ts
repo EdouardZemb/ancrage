@@ -290,3 +290,30 @@ it('un grand lexique tient en 64 paquets, chacun rangé par clé', () => {
   // Figé : un autre nom ferait relire tous les sons à tous les téléphones.
   expect(nom).toMatchInlineSnapshot(`"3cbfc551ab3f59c3"`);
 });
+
+it('une règle composée apporte les mots de ses phrases, pas ceux de ses modèles', () => {
+  const exercices = {
+    type: 'exercices',
+    titre: '',
+    familles: [
+      {
+        code: 'datif',
+        libelle: '',
+        exercices: [],
+        compose: {
+          id: 'gr000001',
+          invite: '{ustensile} ___ der {topf}',
+          reponse: '{topf.datif}',
+          places: [
+            { nom: 'ustensile', mots: [{ champs: { texte: 'Spüle' } }] },
+            { nom: 'topf', mots: [{ champs: { texte: 'grosse Rechen', datif: 'dem' } }] },
+          ],
+          fautes: [{ code: 'cas', nom: 'der Nominativ', reponses: ['den'], explication: '' }],
+        },
+      },
+    ],
+  } as unknown as Module;
+  const dits = formes([cartes(TOPF, LOEFFEL), exercices]);
+  for (const mot of ['rechen', 'dem', 'nominativ']) expect(dits).toContain(mot);
+  expect(dits).not.toContain('ustensile');
+});

@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { FORMAT_IDENTIFIANT } from '../contenu/identifiants.js';
 import { VITESSE_MAXIMUM } from '../musique/tirage.js';
 import { NIVEAUX_HAUTS, type NiveauHaut } from '../niveaux.js';
+import { codeDeFaute } from '../phrases/faute.js';
 import { estDateIso, horodatage, joursEntre } from './temps.js';
 
 /*
@@ -88,6 +89,11 @@ export interface ResultatReponse {
    * réponse est une série, et non un choix parmi des propositions.
    */
   vitesse?: number;
+  /**
+   * Le code de la faute prévue, dans la réponse fausse à une phrase composée (ADR-0027) : il est écrit au
+   * cours, et ne dit ni la phrase ni la saisie.
+   */
+  faute?: string;
 }
 
 export interface ResultatExamen {
@@ -313,12 +319,15 @@ const resultatReponse = z
     mode: z.enum(MODES_DE_REPONSE).optional(),
     niveau: z.enum(NIVEAUX_HAUTS).optional(),
     vitesse: z.int().min(0).max(VITESSE_MAXIMUM).optional(),
+    faute: codeDeFaute.optional(),
   })
   // Une série est une réponse de mode `choix`, sans niveau (ADR-0026) : rien d'autre ne porte de vitesse.
   .refine(
     ({ mode, niveau, vitesse }) =>
       vitesse === undefined || (mode === MODE_DE_SERIE && niveau === undefined),
-  );
+  )
+  // Une faute prévue est celle d'une réponse fausse (ADR-0027).
+  .refine(({ juste, faute }) => faute === undefined || !juste);
 
 const resultatExamen = z
   .strictObject({

@@ -341,6 +341,17 @@ describe('useProgression', () => {
     ]);
   });
 
+  it('enregistrer_range_le_code_de_la_faute_d_une_phrase_composee', async () => {
+    const base = await afficher();
+
+    await act(async () => {
+      await progression().enregistrer('c1000001', false, 'choix', undefined, undefined, 'cas');
+    });
+
+    const [evenement] = await evenementsDuCours(base, ALICE, ID);
+    expect(evenement.resultat).toEqual({ juste: false, mode: 'choix', faute: 'cas' });
+  });
+
   it('enregistrer_range_le_mode_dans_le_resultat_et_l_examen_celui_de_chaque_reponse', async () => {
     const base = await afficher();
 
@@ -1139,6 +1150,8 @@ describe('useProgression', () => {
       return { etat: 'a_jour', enAttente: 0 };
     });
     await act(async () => {
+      // Dans la même milliseconde, les deux gestes se rangeraient au hasard de leur identifiant.
+      await new Promise((suite) => setTimeout(suite, 5));
       await progression().cocherObjectif('zzzz0001', false);
       progression().finDeSeance();
     });

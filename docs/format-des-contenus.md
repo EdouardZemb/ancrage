@@ -1082,7 +1082,8 @@ musique:
 version qui suit la première étiquette posée après la `v0.40.0`**, qui porte tout le lot MU2 : les schémas sont
 stricts, et l'image précédente, où ramènerait un retour arrière, la refuserait (invariant 8). Une étiquette de
 données envoie tout `main` : une carte tirée fusionnée plus tôt partirait vers une prod qui la refuse. Un appareil
-resté à la `v0.40.0` ou avant ne recevrait, lui, qu'un cours que son serveur refuse déjà.
+dont l'application précachée est restée à la `v0.40.0` ou avant, en retard de deux versions, pose la carte en
+texte, partout où se pose une carte, et sa réponse part sans vitesse, le temps de prendre la nouvelle.
 
 ### Dérogation de diffusion
 

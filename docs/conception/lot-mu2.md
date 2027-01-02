@@ -110,7 +110,10 @@ EdouardZemb/ancrage-donnees#418.
 - Les comptes de la vue d'ensemble, du programme et de la portion du jour gardent la carte tirée parce qu'ils
   comptent toutes les unités : un test garde la liste des unités, aucun ne regarde ces trois comptes.
 - La projection du poste (`memoire:rapport`) ignore la règle du lendemain.
-- Une application restée à la `v0.40.0` ou avant ne connaît pas la clé : son serveur refuse le cours qui la
-  porte, d'où la règle de version. L'ADR-0026 dit que la règle « borne ce cas à une version » : c'est la version
-  qui suit la première étiquette du lot qui peut écrire la clé, et l'application d'avant elle a déjà l'écran.
+- Une application précachée restée à la `v0.40.0` ou avant ne connaît pas la clé : devant un serveur qui sert
+  une carte tirée, elle la pose en texte, partout où se pose une carte, et sa réponse part sans vitesse, le temps
+  de prendre la nouvelle version. La règle de version ramène ce cas à un appareil en retard de deux versions :
+  l'application d'avant celle qui peut écrire la clé a déjà l'écran.
+- Une application sans la règle du lendemain verrait la carte due le jour même après une série manquée : c'est
+  le cas que l'ADR-0026 dit borné par la règle de version, et c'est le même appareil en retard.
 - Aucune nouveauté n'annonce la série tant qu'aucun cours ouvert à un groupe n'emploie la clé.

@@ -75,9 +75,9 @@ function monter(options: Options = {}) {
     contexte,
   );
   /** La séance se recompose pendant la série : le même écran, rendu avec une autre suite. */
-  const recomposer = (suite: (bilan: BilanGarde) => void) =>
+  const recomposer = (suite: (bilan: BilanGarde) => void, evenements = contexte.evenements) =>
     rendu.rerender(
-      <ContexteDuCours.Provider value={contexte}>
+      <ContexteDuCours.Provider value={{ ...contexte, evenements }}>
         <SerieDeNotes
           unite={unite}
           bilan={null}
@@ -373,13 +373,19 @@ it('le_taux_se_calcule_en_entiers', async () => {
 });
 
 it('a_l_heure_la_serie_previent_la_seance_du_moment_pas_celle_de_son_depart', async () => {
-  const { onFinie, recomposer } = monter();
+  const { unite, onFinie, recomposer } = monter();
   await commencer();
   await repondreJuste();
   const duMoment = vi.fn();
-  recomposer(duMoment);
+  // Pendant la série, une série d'un autre appareil arrive au journal : l'écart se mesure contre elle.
+  recomposer(duMoment, [serieDeTest(1, unite.id, false, 14, '2026-10-16T12:00:00.000+02:00')]);
   await souffler();
   await avancer(30_000);
-  expect(duMoment).toHaveBeenCalledExactlyOnceWith({ vitesse: 2, taux: 100, juste: false });
+  expect(duMoment).toHaveBeenCalledExactlyOnceWith({
+    vitesse: 2,
+    taux: 100,
+    juste: false,
+    avant: 14,
+  });
   expect(onFinie).not.toHaveBeenCalled();
 });

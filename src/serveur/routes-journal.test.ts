@@ -5,6 +5,8 @@ import {
   annulationDeTest,
   cocheDeTest,
   decalageDeTest,
+  ouvertureDeTest,
+  tempsPrevuDeTest,
 } from '../domaine/evenements.fixture.js';
 import { type Evenement, schemaEvenement } from '../domaine/journal/evenement.js';
 import { inventaireDesRoutes } from './acces/index.js';
@@ -282,9 +284,11 @@ describe('POST puis GET /api/cours/:id/journal', () => {
       cocheDeTest(ID_SOURCE, 1, 'zzzz9999', instant),
       decalageDeTest(ID_SOURCE, 2, instant, [{ depuis: '2026-10-17', semaines: 2 }]),
       { ...examen, resultat: { ...examen.resultat, palier: 'yyyy9999' } },
+      ouvertureDeTest(ID_SOURCE, 5, 'zzzz9999', '2026-10-17'),
+      tempsPrevuDeTest(ID_SOURCE, 6, instant, 30),
     ];
 
-    expect((await poser(evenements)).json()).toStrictEqual({ acceptes: 3 });
+    expect((await poser(evenements)).json()).toStrictEqual({ acceptes: 5 });
     const trop = decalageDeTest(ID_SOURCE, 4, instant, [{ depuis: '2026-10-17', semaines: 5 }]);
     expect((await poser([trop])).statusCode).toBe(400);
 

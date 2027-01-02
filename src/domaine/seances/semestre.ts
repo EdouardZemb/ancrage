@@ -95,6 +95,25 @@ export function etapeEnCours(lu: PlanningDuJour, aujourdhui: string): EtapeDePla
 }
 
 /**
+ * Les étapes que la journée travaille : celle en cours. Dans un programme qui suit l'effort, les étapes
+ * ouvertes le même jour ne font qu'un pas (LG7-D2) : ce sont toutes celles-là, dans leur ordre.
+ */
+export function etapesDuPas(lu: PlanningDuJour, aujourdhui: string): EtapeDePlanning[] {
+  const etape = etapeEnCours(lu, aujourdhui);
+  if (etape === undefined) return [];
+  if (lu.planning.effort !== true) return [etape];
+  const ouverture = ouvertureDe(etape, lu.depart);
+  return lu.planning.etapes.filter((une) => ouvertureDe(une, lu.depart) === ouverture);
+}
+
+/** Le pas du jour comme une seule étape : celle en cours, avec les modules de toutes. */
+export function etapeDuPas(lu: PlanningDuJour, aujourdhui: string): EtapeDePlanning | undefined {
+  const etapes = etapesDuPas(lu, aujourdhui);
+  const derniere = etapes.at(-1);
+  return derniere && { ...derniere, modules: etapes.flatMap(({ modules }) => modules) };
+}
+
+/**
  * Le jour avant lequel les cartes de l'étape en cours devraient être vues (M22-D1) : l'horizon du
  * rythme ; une fois celui-ci passé, sous une dernière étape `revision`, l'examen.
  */

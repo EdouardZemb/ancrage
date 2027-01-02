@@ -12,7 +12,7 @@ import { journalDesRevisions } from '../progression/etat.js';
 import { elementsTirables } from './feuilles.js';
 import { type Posable, posableDeFiche } from './heute.js';
 import { modulesFermes, ouvertureDe } from './planning.js';
-import { etapeEnCours, type PlanningDuJour } from './semestre.js';
+import { etapeDuPas, etapesDuPas, type PlanningDuJour } from './semestre.js';
 import { jetonsDuTexte, textesAnnotes } from './textes.js';
 
 /*
@@ -25,10 +25,10 @@ import { jetonsDuTexte, textesAnnotes } from './textes.js';
 /** Les questions de la règle, par jour (LG5-D5). */
 export const QUESTIONS_DE_LA_REGLE = 8;
 /** Les jours où le dialogue d'une semaine se réussit avant de ne plus se proposer (LG5-D6). */
-const JOURS_DU_DIALOGUE = 2;
+export const JOURS_DU_DIALOGUE = 2;
 /** Le temps de lire une explication, et celui de dire une chose et de la comparer (LG5-D8). */
 const SECONDES_D_UNE_EXPLICATION = 30;
-const SECONDES_POUR_DIRE = 120;
+export const SECONDES_POUR_DIRE = 120;
 /** Un dialogue s'écoute deux fois, à ce nombre de caractères par seconde. */
 const ECOUTES = 2;
 const CARACTERES_PAR_SECONDE = 13;
@@ -74,7 +74,7 @@ function reponsesDuJournal(evenements: readonly Evenement[]): Reponse[] {
 }
 
 /** Le temps d'un texte à écouter : ses écoutes, puis une réponse par terme et par question. */
-function secondesDuTexte(texte: TexteAnnote, rythme: number): number {
+export function secondesDuTexte(texte: TexteAnnote, rythme: number): number {
   const jetons = jetonsDuTexte(texte);
   const longueur = texte.segments.reduce(
     (total, segment) => total + ('jeton' in segment ? segment.jeton.forme : segment.texte).length,
@@ -123,7 +123,10 @@ export function secondesDuJour(
  * Les questions de la règle d'une étape du planning (LG5-D3) : ses familles d'exercices ; sans
  * famille, les parties marquées de ses fiches, dont la consigne explique la règle.
  */
-function questionsDeLaRegle(cours: CoursPrepare, { modules }: EtapeDePlanning): QuestionDeRegle[] {
+export function questionsDeLaRegle(
+  cours: CoursPrepare,
+  { modules }: Pick<EtapeDePlanning, 'modules'>,
+): QuestionDeRegle[] {
   // Stryker disable next-line ArrayDeclaration: équivalent, une chaîne n'a pas d'étape
   const familles = (cours.exercices?.familles ?? []).filter(({ etape }) =>
     modules.some((module) => module === etape),
@@ -156,15 +159,18 @@ function questionsDeLaRegle(cours: CoursPrepare, { modules }: EtapeDePlanning): 
 const fichesDe = (cours: CoursPrepare, modules: readonly string[]) =>
   cours.feuilles.filter(({ id }) => modules.includes(id));
 
-/** La règle de la semaine : ses questions jamais répondues, ce qu'il en reste pour aujourd'hui. */
+/**
+ * La règle de la semaine : ses questions jamais répondues, ce qu'il en reste pour aujourd'hui. Chaque
+ * étape du pas a la sienne, prise à ses familles ou à ses fiches.
+ */
 function regleDuJour(
   cours: CoursPrepare,
-  etape: EtapeDePlanning,
+  etapes: readonly EtapeDePlanning[],
   premieres: ReadonlyMap<string, string>,
   aujourdhui: string,
   rythme: number,
 ): EtapeDuJour | undefined {
-  const toutes = questionsDeLaRegle(cours, etape);
+  const toutes = etapes.flatMap((etape) => questionsDeLaRegle(cours, etape));
   const duJour = toutes.filter(({ posable }) => premieres.get(posable.id) === aujourdhui).length;
   const questions = toutes
     .filter(({ posable }) => !premieres.has(posable.id))
@@ -215,19 +221,27 @@ function dialogueDuJour(
   return { genre: 'dialogue', rang, texte, secondes: secondesDuTexte(texte, rythme) };
 }
 
+/** Ce qu'une étape donne à dire : les questions ouvertes de la première partie de sa fiche qui en a. */
+export function chosesADire(
+  cours: CoursPrepare,
+  { modules }: Pick<EtapeDePlanning, 'modules'>,
+): QuestionOuverte[] {
+  return fichesDe(cours, modules).flatMap(
+    ({ parties }) => parties.map(questionsOuvertes).find((ouvertes) => ouvertes.length > 0) ?? [],
+  );
+}
+
 /**
  * La chose à dire (LG5-D7) : une question ouverte par jour, de la première partie de la fiche qui en
  * a. Celles jamais répondues d'abord, puis celles dont la dernière réponse est fausse.
  */
 function choseADire(
   cours: CoursPrepare,
-  { modules }: EtapeDePlanning,
+  etape: EtapeDePlanning,
   reponses: readonly Reponse[],
   aujourdhui: string,
 ): EtapeDuJour | undefined {
-  const questions = fichesDe(cours, modules).flatMap(
-    ({ parties }) => parties.map(questionsOuvertes).find((ouvertes) => ouvertes.length > 0) ?? [],
-  );
+  const questions = chosesADire(cours, etape);
   const dernieres = new Map(reponses.map((reponse) => [reponse.unite, reponse]));
   if (questions.some(({ id }) => dernieres.get(id)?.jour === aujourdhui)) return undefined;
   const question =
@@ -248,7 +262,7 @@ export function etapesDuJour(
   rythme: number,
 ): EtapeDuJour[] {
   if (lireLangueApprise(cours.cours.langueApprise) === undefined) return [];
-  const etape = etapeEnCours(lu, aujourdhui);
+  const etape = etapeDuPas(lu, aujourdhui);
   if (etape === undefined) return [];
   const reponses = reponsesDuJournal(evenements);
   const premieres = new Map<string, string>();
@@ -263,7 +277,7 @@ export function etapesDuJour(
     }),
   );
   return [
-    regleDuJour(cours, etape, premieres, aujourdhui, rythme),
+    regleDuJour(cours, etapesDuPas(lu, aujourdhui), premieres, aujourdhui, rythme),
     ...regles.filter(({ genre }) => genre === 'revision'),
     dialogueDuJour(cours, etape, reponses, lu, aujourdhui, rythme),
     choseADire(cours, etape, reponses, aujourdhui),

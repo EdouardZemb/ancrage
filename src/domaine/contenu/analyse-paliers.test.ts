@@ -265,3 +265,49 @@ it('un_examen_de_palier_demande_un_module_examen', () => {
   expect(messages(perdu)).toContain('Module introuvable');
   expect(messages(perdu)).not.toContain('dont il prend le tirage');
 });
+
+const ETAPE_UNE = 'h7r2s5td';
+const ETAPE_DEUX = 'j8s3t6ve';
+
+/** Le même planning, qui suit l'effort : chaque étape a son identifiant, inscrit dans `ids.lock`. */
+const aLEffort = (...remplacements: [string, string][]): Map<string, string> =>
+  modifier(
+    avecPaliers(
+      ['  decalage: true\n', '  decalage: true\n  effort: true\n'],
+      ['    - titre: "Woche 1"', `    - id: "${ETAPE_UNE}"\n      titre: "Woche 1"`],
+      ['    - titre: "Woche 3"', `    - id: "${ETAPE_DEUX}"\n      titre: "Woche 3"`],
+      ...remplacements,
+    ),
+    'ids.lock',
+    `${DEUX}\n`,
+    `${DEUX}\n${ETAPE_UNE}\n${ETAPE_DEUX}\n`,
+  );
+
+it('effort_accepte_et_recopie_avec_l_identifiant_de_chaque_etape', () => {
+  const { cours, erreurs } = analyserContenus(aLEffort());
+  expect(erreurs).toEqual([]);
+  expect(cours[0].planning).toMatchObject({
+    effort: true,
+    decalage: true,
+    etapes: [{ id: ETAPE_UNE, titre: 'Woche 1' }, { id: ETAPE_DEUX }],
+  });
+});
+
+it('effort_demande_un_identifiant_a_chaque_etape', () => {
+  const { erreurs } = analyserContenus(aLEffort([`id: "${ETAPE_DEUX}"\n      titre`, 'titre']));
+  expect(erreurs).toContainEqual(
+    expect.objectContaining({
+      lieu: 'planning.etapes[1].id',
+      message: "Champ obligatoire absent : le programme suit l'effort.",
+    }),
+  );
+  // Sans la clé, ou fausse, aucun identifiant n'est demandé.
+  const sans = avecPaliers(['  decalage: true\n', '  effort: false\n']);
+  expect(analyserContenus(sans).erreurs).toEqual([]);
+});
+
+it('l_identifiant_d_une_etape_est_unique_et_verrouille', () => {
+  const double = aLEffort([`id: "${ETAPE_DEUX}"`, `id: "${ETAPE_UNE}"`]);
+  expect(messages(double)).toContain(ETAPE_UNE);
+  expect(JSON.stringify(analyserContenus(double).erreurs)).toContain('planning.etapes[0].id');
+});

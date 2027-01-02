@@ -24,6 +24,7 @@ function copieDuPalier({ id, titre, but, examen }: Palier): Palier {
 export function copieDuPlanning(planning: Planning): Planning {
   return {
     etapes: planning.etapes.map((etape) => ({
+      ...(etape.id === undefined ? {} : { id: etape.id }),
       titre: etape.titre,
       ...(etape.seance === undefined ? {} : { seance: etape.seance }),
       ...(etape.semaine === undefined ? {} : { semaine: etape.semaine }),
@@ -36,5 +37,6 @@ export function copieDuPlanning(planning: Planning): Planning {
     })),
     ...(planning.paliers === undefined ? {} : { paliers: planning.paliers.map(copieDuPalier) }),
     ...(planning.decalage === undefined ? {} : { decalage: planning.decalage }),
+    ...(planning.effort === undefined ? {} : { effort: planning.effort }),
   };
 }

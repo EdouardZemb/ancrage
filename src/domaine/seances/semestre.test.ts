@@ -10,6 +10,7 @@ import { type SensChoisi, unitesDuChoix } from './cartes.js';
 import { posablesDuCours } from './heute.js';
 import {
   chapitreDeLEtape,
+  etapeDuPas,
   etapeEnCours,
   etapesDuSemestre,
   finDeLEtape,
@@ -443,4 +444,23 @@ it('fin_de_l_etape_l_examen_des_que_l_horizon_est_atteint', () => {
   expect(fin('2026-10-12', '2026-10-22')).toBe('2026-10-22');
   expect(fin('2026-10-13', '2026-10-22')).toBe('2026-10-22');
   expect(fin('2026-10-13')).toBe('2026-10-12');
+});
+
+it('le_pas_en_cours_reunit_les_etapes_ouvertes_le_meme_jour', () => {
+  const deux = datees(
+    ['2026-10-01', [CHAPITRE_1]],
+    ['2026-10-05', [CHAPITRE_2, SCHEMA]],
+    ['2026-10-05', [MORPHOLOGIE]],
+    ['2026-10-12', [FEUILLE]],
+  );
+  const pas = (planning: Planning, jour: string) => etapeDuPas(lu(planning), jour);
+  expect(pas({ ...deux, effort: true }, '2026-10-06')).toMatchObject({
+    titre: 'Woche 2026-10-05',
+    modules: [CHAPITRE_2, SCHEMA, MORPHOLOGIE],
+  });
+  expect(pas({ ...deux, effort: true }, '2026-10-02')?.modules).toEqual([CHAPITRE_1]);
+  // Ailleurs, l'étape en cours reste la sienne : la dernière des deux.
+  expect(pas(deux, '2026-10-06')).toEqual(etapeEnCours(lu(deux), '2026-10-06'));
+  expect(pas(deux, '2026-10-06')?.modules).toEqual([MORPHOLOGIE]);
+  expect(pas({ ...deux, effort: true }, '2026-09-30')).toBeUndefined();
 });

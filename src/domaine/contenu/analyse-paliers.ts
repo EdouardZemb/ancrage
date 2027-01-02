@@ -9,13 +9,16 @@ import type { Module, Planning } from './modele.js';
 const MESSAGE_ORDRE =
   "Les étapes d'un palier se suivent, et les paliers sont dans l'ordre des étapes.";
 
-/** Relève l'identifiant de chaque objectif et de chaque palier, qui vont dans `ids.lock`. */
+/** Relève l'identifiant de chaque étape, de chaque objectif et de chaque palier, qui vont dans `ids.lock`. */
 export function noterLesPaliers(
   analyse: Analyse,
   fichierCours: string,
   planning: Planning | undefined,
 ): void {
   planning?.etapes.forEach((etape, rang) => {
+    if (etape.id !== undefined) {
+      noterIdentifiant(analyse, etape.id, fichierCours, `planning.etapes[${rang}].id`);
+    }
     etape.objectifs?.forEach(({ id }, place) => {
       const lieu = `planning.etapes[${rang}].objectifs[${place}].id`;
       noterIdentifiant(analyse, id, fichierCours, lieu);

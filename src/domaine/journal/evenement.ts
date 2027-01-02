@@ -9,7 +9,7 @@ import { estDateIso, horodatage, joursEntre } from './temps.js';
  * L'événement du journal de progression (ADR-0004, invariant 5) : une réponse, un examen remis, une
  * absence annoncée (ADR-0018), qui n'entre dans aucune dérivation, l'annulation d'une réponse
  * (ADR-0021), que rien ne compte alors plus, ou un réglage du programme (ADR-0022) : un objectif coché,
- * des étapes décalées.
+ * des étapes décalées, une étape ouverte ou le temps prévu par jour (ADR-0029).
  * Le journal ne fait que grandir, et tout état (boîtes, échéances, séries) en est dérivé par des
  * fonctions pures (`progression/etat.ts`).
  *
@@ -118,7 +118,7 @@ interface Commun {
   /**
    * L'unité qui reçoit la réponse : `<id>` ou `<id>:inverse` pour une carte, l'identifiant du
    * module pour un examen, celui du cours pour une absence ou un décalage, celle de la réponse pour son
-   * annulation, celui de l'objectif pour une coche.
+   * annulation, celui de l'objectif pour une coche, celui de l'étape ou du palier pour une ouverture.
    */
   unite: string;
   /** L'heure locale de l'appareil, avec son décalage : `AAAA-MM-JJTHH:MM:SS.mmm±HH:MM`. */
@@ -170,10 +170,20 @@ export type DecalageDuProgramme = Commun & {
 };
 
 /**
+ * Une étape du programme ouverte, ou l'examen d'un palier (ADR-0029) : `unite` est la sienne, et `depuis`
+ * le jour de l'ouverture. Le premier de ces jours vaut : rien ne la referme.
+ */
+export type Ouverture = Commun & { type: 'etape'; resultat: { depuis: string } };
+
+/** Le temps prévu par jour (ADR-0029), en minutes ; `null` : autant que d'habitude. Le dernier vaut. */
+export type TempsPrevu = Commun & { type: 'rythme'; resultat: { minutes: number | null } };
+
+/**
  * Tout ce que le journal range, envoie et relit. Le domaine n'en dérive la progression que par
  * `progressionDe` : les réponses et les examens qui comptent.
  */
-export type EvenementDuJournal = Evenement | Absence | Annulation | Coche | DecalageDuProgramme;
+export type EvenementDuJournal =
+  Evenement | Absence | Annulation | Coche | DecalageDuProgramme | Ouverture | TempsPrevu;
 
 /**
  * Vrai pour une réponse ou un examen, et pour eux seuls : une absence, une annulation, ou le type d'une
@@ -379,6 +389,16 @@ const resultatDecalage = z.strictObject({
     .max(DECALAGES_MAX),
 });
 
+const resultatOuverture = z.strictObject({ depuis: date });
+
+/** Les bornes du temps prévu par jour, en minutes (LG7-D9). */
+export const MINUTES_PREVUES_MIN = 5;
+export const MINUTES_PREVUES_MAX = 240;
+
+const resultatTempsPrevu = z.strictObject({
+  minutes: z.int().min(MINUTES_PREVUES_MIN).max(MINUTES_PREVUES_MAX).nullable(),
+});
+
 /**
  * Un événement, tel que le téléphone l'envoie : des objets stricts, sans aucun champ en plus.
  *
@@ -395,6 +415,8 @@ export const schemaEvenement: z.ZodType<EvenementDuJournal> = z.union([
   z.strictObject({ ...commun, type: z.literal('annulation'), resultat: resultatAnnulation }),
   z.strictObject({ ...commun, type: z.literal('objectif'), resultat: resultatCoche }),
   z.strictObject({ ...commun, type: z.literal('decalage'), resultat: resultatDecalage }),
+  z.strictObject({ ...commun, type: z.literal('etape'), resultat: resultatOuverture }),
+  z.strictObject({ ...commun, type: z.literal('rythme'), resultat: resultatTempsPrevu }),
 ]);
 
 const OCTETS_ALEATOIRES = 10;

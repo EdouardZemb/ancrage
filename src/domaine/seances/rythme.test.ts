@@ -176,6 +176,14 @@ it('horizon_apres_la_derniere_ouverture_sept_jours', () => {
   expect(horizonDuRythme(ancien, AUJOURDHUI, AUJOURDHUI, undefined)).toBe('2026-10-12');
 });
 
+it('horizon_un_programme_qui_suit_l_effort_dit_sa_fin', () => {
+  const planning = { ...datees(['2026-10-01', []], ['2026-10-12', []]), fin: '2026-11-02' };
+  expect(horizonDuRythme(planning, AUJOURDHUI, AUJOURDHUI, undefined)).toBe('2026-11-02');
+  // Une ouverture à venir passe d'abord.
+  const suite = { ...datees(['2026-10-01', []], ['2026-10-20', []]), fin: '2026-11-02' };
+  expect(horizonDuRythme(suite, AUJOURDHUI, AUJOURDHUI, undefined)).toBe('2026-10-20');
+});
+
 it('horizon_une_etape_revision_compte', () => {
   const planning = datees(['2026-10-10', []], ['2026-10-19', [], 'revision'], ['2026-10-24', []]);
   expect(horizonDuRythme(planning, AUJOURDHUI, AUJOURDHUI, undefined)).toBe('2026-10-19');

@@ -1,5 +1,6 @@
+import * as z from 'zod';
+import { cartesDuCours } from '../contenu/cartes-du-cours.js';
 import type { Cours, Pont } from '../contenu/modele.js';
-import { cartesDuCours } from '../contenu/ponts.js';
 
 /*
  * Ce que `GET /api/ponts` rend (ADR-0028) : chaque pont avec ses deux notions, de quoi le poser et montrer
@@ -44,4 +45,31 @@ export function versPontServi(pont: Pont, cours: readonly Cours[]): PontServi | 
     ...(aide === undefined ? {} : { aide }),
     notions: [attache, autre],
   };
+}
+
+const schemaNotion = z.object({
+  cours: z.object({ id: z.string(), titre: z.string(), langue: z.string() }),
+  carte: z.object({
+    id: z.string(),
+    recto: z.string(),
+    verso: z.string(),
+    aide: z.string().optional(),
+  }),
+});
+
+const schemaPont = z.object({
+  id: z.string(),
+  question: z.string(),
+  points: z.array(z.string()).min(1),
+  aide: z.string().optional(),
+  notions: z.tuple([schemaNotion, schemaNotion]),
+});
+
+/**
+ * Les ponts de ce que le serveur a rendu, ou de ce que l'appareil garde : ceux qui ont la forme attendue.
+ * Une autre version du serveur ou de l'application a pu les écrire autrement : les autres s'ignorent.
+ */
+export function lirePonts(lu: unknown): PontServi[] {
+  if (!Array.isArray(lu)) return [];
+  return lu.flatMap((pont) => schemaPont.safeParse(pont).data ?? []);
 }

@@ -7,11 +7,14 @@
  * contenu, ses événements, leur copie et son curseur (avec sa note des envois) disparaissent, mais pas sa file
  * d'envoi, pour ne perdre aucune révision.
  */
+
+import { lirePonts } from '../../domaine/cours/ponts-servis.js';
 import { type CoursServi, coursServiUtilisable } from '../../domaine/cours/servi.js';
 import type { CoursResume } from '../api.js';
 import {
   type BaseLocale,
   cleDeLaCopie,
+  cleDesPonts,
   cleDesSignalements,
   cleDUnSon,
   clesDebutantPar,
@@ -80,7 +83,7 @@ export async function listeLocale(
 /**
  * Oublie un cours : son contenu, ses événements, son curseur (et sa note des envois, rangée avec
  * lui), et son entrée dans la liste locale (le titre d'un cours dont la personne n'a plus le droit
- * ne reste pas affiché), et ses signalements en attente. **Pas sa file d'envoi** : les réponses en attente survivent et partent
+ * ne reste pas affiché), ses signalements en attente, et les ponts qui le touchent. **Pas sa file d'envoi** : les réponses en attente survivent et partent
  * quand le droit revient.
  */
 export async function oublierCours(base: BaseLocale, personne: string, id: string): Promise<void> {
@@ -99,6 +102,18 @@ export async function oublierCours(base: BaseLocale, personne: string, id: strin
     }
   };
 
+  // Un pont cite l'autre cours, et une notion de celui-ci : il part avec lui (P2-D10).
+  const retirerSesPonts = async () => {
+    const etat = tx.objectStore('etat');
+    const cle = cleDesPonts(personne, 'liste');
+    const ranges = await etat.get(cle);
+    if (ranges === undefined) return;
+    const valeur = lirePonts(ranges.valeur).filter(
+      ({ notions }) => !notions.some(({ cours }) => cours.id === id),
+    );
+    await etat.put({ cle, valeur });
+  };
+
   await Promise.all([
     tx.objectStore('cours').delete([personne, id]),
     tx.objectStore('curseurs').delete([personne, id]),
@@ -107,6 +122,7 @@ export async function oublierCours(base: BaseLocale, personne: string, id: strin
     tx.objectStore('etat').delete(clesDebutantPar(cleDUnSon(personne, id, ''))),
     effacerLesEvenements(),
     retirerDeLaListe(),
+    retirerSesPonts(),
     tx.done,
   ]);
 }

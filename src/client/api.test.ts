@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { pontsServisDeTest } from '../domaine/cours/ponts-servis.fixture.js';
 import {
   annulerLienDeConnexion,
   appeler,
@@ -12,6 +13,7 @@ import {
   lireMoi,
   lireSon,
   listerCours,
+  listerPonts,
   modifierMoi,
   supprimerSonCompte,
 } from './api.js';
@@ -628,5 +630,22 @@ describe('lireSon', () => {
     ).rejects.toMatchObject({
       code: 'non_connecte',
     });
+  });
+});
+
+describe('listerPonts', () => {
+  it('nomme_la_personne_et_laisse_de_cote_un_pont_illisible', async () => {
+    const [pont] = pontsServisDeTest();
+    const { appels, recuperer } = faux(() => json([pont, { id: 'autre' }]));
+
+    expect(await listerPonts('p-alice', recuperer)).toEqual([pont]);
+    expect(appels[0]?.url).toBe('/api/ponts');
+    expect(new Headers(appels[0]?.init?.headers).get('x-ancrage-personne')).toBe('p-alice');
+  });
+
+  it('une_reponse_qui_n_est_pas_une_liste_est_une_erreur', async () => {
+    const { recuperer } = faux(() => json({ ponts: [] }));
+
+    await expect(listerPonts('p-alice', recuperer)).rejects.toMatchObject({ code: 'inconnue' });
   });
 });

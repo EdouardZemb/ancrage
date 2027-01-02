@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import type { NotionServie, PontServi } from '../cours/ponts-servis.js';
+import { pontDeTest as pont } from '../cours/ponts-servis.fixture.js';
 import type { Evenement } from '../journal/evenement.js';
 import { ETAT_NEUF, type EtatUnite } from '../progression/etat.js';
 import { type Avancees, etatDuPont, notionsLiees, pontNeuf, pontsDus } from './ponts.js';
@@ -8,19 +8,6 @@ import { type Avancees, etatDuPont, notionsLiees, pontNeuf, pontsDus } from './p
 
 const JOUR = '2026-10-17';
 const AUCUN_REPORT = new Map<string, number>();
-
-const notion = (cours: string, carte: string): NotionServie => ({
-  cours: { id: cours, titre: `Cours ${cours}`, langue: 'fr' },
-  carte: { id: carte, recto: `Terme ${carte}`, verso: `Définition ${carte}` },
-});
-
-/** Un pont entre la carte `a` du cours `A` et la carte `b` du cours `B`. */
-const pont = (id: string, a = 'a', b = 'b'): PontServi => ({
-  id,
-  question: `Question ${id}`,
-  points: ['Un', 'Deux'],
-  notions: [notion('A', a), notion('B', b)],
-});
 
 const etat = (boite: number, echeance = JOUR): EtatUnite => ({
   boite,

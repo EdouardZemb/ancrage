@@ -126,6 +126,32 @@ it('une_famille_de_la_semaine_passe_avant_les_parties_de_sa_fiche', () => {
   expect(questionsDeLaRegle({ regles: [1] })).toEqual(['e1000001', 'e1000002', 'e1000003']);
 });
 
+it('chaque_etape_d_un_pas_garde_sa_regle', () => {
+  const autre: EtapeDePlanning = {
+    titre: 'Semaine 2',
+    seance: LUNDI,
+    genre: 'cours',
+    modules: ['ex000001'],
+  };
+  const essai = { regles: [1], modules: ['fe000001'], autresEtapes: [autre] };
+  const { planning, ...lu } = lePlanning(essai);
+  const duPas = etapesDuJour(
+    coursDeLangueDeTest(essai),
+    { ...lu, planning: { ...planning, effort: true } },
+    { evenements: [], aujourdhui: MARDI },
+    RYTHME,
+  ).find((etape) => etape.genre === 'regle');
+  // La fiche de l'une, puis la famille de l'autre.
+  expect(duPas?.questions.map(({ posable }) => posable.id)).toEqual([
+    'fb000007',
+    'fb000008',
+    'fb000009',
+    'e1000001',
+    'e1000002',
+    'e1000003',
+  ]);
+});
+
 it('une_question_deja_repondue_ne_revient_pas_et_la_regle_finie_disparait', () => {
   const deux = reponses(['e1000001', false, LUNDI], ['e1000002', true, MARDI]);
   expect(questionsDeLaRegle({}, deux)).toEqual(['e1000003']);

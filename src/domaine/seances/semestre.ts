@@ -95,15 +95,22 @@ export function etapeEnCours(lu: PlanningDuJour, aujourdhui: string): EtapeDePla
 }
 
 /**
- * L'étape en cours, telle que la journée la travaille. Dans un programme qui suit l'effort, les étapes
- * ouvertes le même jour ne font qu'un pas (LG7-D2) : ce sont les modules de toutes, dans leur ordre.
+ * Les étapes que la journée travaille : celle en cours. Dans un programme qui suit l'effort, les étapes
+ * ouvertes le même jour ne font qu'un pas (LG7-D2) : ce sont toutes celles-là, dans leur ordre.
  */
-export function etapeDuPas(lu: PlanningDuJour, aujourdhui: string): EtapeDePlanning | undefined {
+export function etapesDuPas(lu: PlanningDuJour, aujourdhui: string): EtapeDePlanning[] {
   const etape = etapeEnCours(lu, aujourdhui);
-  if (etape === undefined || lu.planning.effort !== true) return etape;
+  if (etape === undefined) return [];
+  if (lu.planning.effort !== true) return [etape];
   const ouverture = ouvertureDe(etape, lu.depart);
-  const duPas = lu.planning.etapes.filter((une) => ouvertureDe(une, lu.depart) === ouverture);
-  return { ...etape, modules: duPas.flatMap(({ modules }) => modules) };
+  return lu.planning.etapes.filter((une) => ouvertureDe(une, lu.depart) === ouverture);
+}
+
+/** Le pas du jour comme une seule étape : celle en cours, avec les modules de toutes. */
+export function etapeDuPas(lu: PlanningDuJour, aujourdhui: string): EtapeDePlanning | undefined {
+  const etapes = etapesDuPas(lu, aujourdhui);
+  const derniere = etapes.at(-1);
+  return derniere && { ...derniere, modules: etapes.flatMap(({ modules }) => modules) };
 }
 
 /**

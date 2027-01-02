@@ -61,14 +61,24 @@ it('un_jour_libre_ne_fait_rien', () => {
   expect(mener([{ cartes: 200 }], { libre: (n) => n === 0 || n === 2 }).finis).toEqual([3]);
 });
 
+it('le_dernier_pas_fait_plus_aucun_jour_ne_se_mene', () => {
+  const menes: number[] = [];
+  const libre = (n: number) => {
+    menes.push(n);
+    return false;
+  };
+  expect(mener([{ cartes: 200 }], { libre }).finis).toEqual([1]);
+  expect(menes).toEqual([0, 1]);
+});
+
 it('un_pas_dure_trois_jours_au_moins_depuis_son_ouverture', () => {
   const deux = [{ cartes: 1 }, { cartes: 1 }];
-  expect(mener(deux)).toEqual({ finis: [3, 3], ouvertures: [3] });
-  expect(mener(deux, { depuis: 2 })).toEqual({ finis: [1, 1], ouvertures: [1] });
+  expect(mener(deux)).toEqual({ finis: [0, 3], ouvertures: [3] });
+  expect(mener(deux, { depuis: 2 })).toEqual({ finis: [0, 1], ouvertures: [1] });
   expect(mener(deux, { depuis: 9 })).toEqual({ finis: [0, 0], ouvertures: [0] });
   // Le troisième attend à son tour trois jours après le deuxième.
   expect(mener([...deux, { cartes: 1 }], { depuis: 9 })).toEqual({
-    finis: [0, 3, 3],
+    finis: [0, 0, 3],
     ouvertures: [0, 3],
   });
 });
@@ -131,13 +141,13 @@ it('une_fiche_prend_son_temps_et_ses_questions_reviennent', () => {
   // Ses cent questions reviennent le lendemain, et prennent les deux tiers de la journée.
   const memoire = { sue: [1, 5000], reprise: [1, 5000], manquees: 0 };
   const deux = [{ fiches: 1000, aRevoir: 100 }, { cartes: 34 }];
-  expect(mener(deux, { memoire, depuis: 2 }).finis).toEqual([1, 2]);
+  expect(mener(deux, { memoire, depuis: 2 }).finis).toEqual([0, 2]);
   expect(
     mener(
       deux.map((un) => ({ ...un, aRevoir: 0 })),
       { memoire, depuis: 2 },
     ).finis,
-  ).toEqual([1, 1]);
+  ).toEqual([0, 1]);
   // Rendue en deux jours, elle en fait revenir la moitié chaque fois.
   const longue = [{ fiches: 2600, aRevoir: 100 }, { cartes: 62 }];
   expect(mener(longue, { memoire, depuis: 2 }).finis[0]).toBe(2);
@@ -147,7 +157,7 @@ it('un_examen_de_palier_se_paie_une_fois_son_pas_fait', () => {
   const deux = [{ cartes: 1, examen: 2600 }, { cartes: 1 }];
   expect(mener(deux, { depuis: 3 }).finis).toEqual([0, 2]);
   // Passé pendant que le pas attend son troisième jour, il ne compte qu'une fois.
-  expect(mener(deux, { depuis: 1 }).finis).toEqual([2, 2]);
+  expect(mener(deux, { depuis: 1 }).finis).toEqual([0, 2]);
 });
 
 it('ce_qui_revient_passe_avant_sans_prendre_plus_des_deux_tiers', () => {
@@ -227,8 +237,8 @@ it('les_questions_de_la_regle_reviennent_elles_aussi', () => {
   const memoire = { sue: [1, 5000], reprise: [1, 5000], manquees: 0 };
   const suite = { depuis: 2, secondes: 104, memoire };
   // Huit questions, puis leurs 80 secondes de révision : il reste 24 secondes, une carte.
-  expect(mener([{ regle: 8 }, { cartes: 1 }], suite).finis).toEqual([1, 1]);
-  expect(mener([{ regle: 8 }, { cartes: 2 }], suite).finis).toEqual([1, 2]);
+  expect(mener([{ regle: 8 }, { cartes: 1 }], suite).finis).toEqual([0, 1]);
+  expect(mener([{ regle: 8 }, { cartes: 2 }], suite).finis).toEqual([0, 2]);
 });
 
 it('sans_temps_aucune_question_ne_se_pose', () => {
@@ -262,7 +272,7 @@ it('le_pas_fait_les_revisions_prennent_tout_le_jour', () => {
   const retours = [{ dans: 1, rang: 0, nombre: 260 }];
   // Le premier jour finit le pas ; les deux suivants solderont les 260 révisions.
   const deux = [{ cartes: 1 }, { cartes: 100 }];
-  expect(mener(deux, { retours })).toEqual({ finis: [3, 3], ouvertures: [3] });
+  expect(mener(deux, { retours })).toEqual({ finis: [0, 3], ouvertures: [3] });
 });
 
 it('une_carte_revient_a_ses_jours_et_une_manquee_repart_du_debut', () => {
@@ -271,15 +281,15 @@ it('une_carte_revient_a_ses_jours_et_une_manquee_repart_du_debut', () => {
   const suite = (cartes: number, autre = memoire) =>
     mener([{ cartes: 100 }, { cartes }], { memoire: autre, depuis: 2 }).finis;
   // Le lendemain, 70 révisions prennent 700 secondes : il en reste 600, 46 cartes.
-  expect(suite(46)).toEqual([1, 1]);
-  expect(suite(47)).toEqual([1, 2]);
+  expect(suite(46)).toEqual([0, 1]);
+  expect(suite(47)).toEqual([0, 2]);
   // Puis 30 révisions et les 32 cartes de la veille : 1 300 - 300 - 322.
-  expect(suite(98)).toEqual([1, 2]);
-  expect(suite(99)).toEqual([1, 3]);
+  expect(suite(98)).toEqual([0, 2]);
+  expect(suite(99)).toEqual([0, 3]);
   // Une révision manquée coûte sa reprise, et revient au premier jour d'une carte reprise.
   const fautes = { sue: [1, 5000], reprise: [1, 1], manquees: 0.5 };
-  expect(suite(1)).toEqual([1, 1]);
-  expect(suite(1, fautes)).toEqual([1, 2]);
+  expect(suite(1)).toEqual([0, 1]);
+  expect(suite(1, fautes)).toEqual([0, 2]);
 });
 
 it('ce_que_six_ans_ne_font_pas_finit_au_dernier_jour', () => {
@@ -394,6 +404,21 @@ it('la_lecture_compte_le_travail_de_chaque_pas', () => {
   });
 });
 
+it('une_fiche_commencee_ne_coute_que_ce_qui_lui_manque', () => {
+  const evenements = ['fb000001', 'fb000007', 'fb000013'].map((unite, n) =>
+    reponseDeTest(n + 1, unite, true, '2027-01-11T12:00:00+01:00'),
+  );
+  const fiche = (essai: Parameters<typeof lecture>[0]) => {
+    const { fiches, aRevoir } = lecture({ aujourdhui: '2027-01-12', ...essai }).travaux[2];
+    return { fiches, aRevoir };
+  };
+  // Deux éléments sur douze et la question ouverte ont leur réponse ; l'un d'eux se posait seul.
+  expect(fiche({ evenements })).toEqual({ fiches: 100, aRevoir: 4 });
+  // La règle se compte avec la journée : la fiche n'a plus que ses autres parties.
+  const de = { famille: null, regles: [0] };
+  expect(fiche({ de })).toEqual({ fiches: 180, aRevoir: 5 });
+});
+
 it('seuls_les_pas_qui_restent_se_menent', () => {
   const tard = lecture({ pas: [LUNDI, '2027-01-15'], aujourdhui: '2027-01-20' });
   // Les huit cartes du premier pas, jamais vues, se rattrapent avec celles du deuxième.
@@ -467,7 +492,7 @@ it('les_dates_partent_d_aujourd_hui', () => {
   // Trois jours au moins par pas ; l'examen s'ouvre quand le dialogue a été réussi deux jours.
   expect(prevues).toEqual({
     pas: ['2027-01-14', '2027-01-17'],
-    examens: new Map([['pa000001', '2027-01-17']]),
+    examens: new Map([['pa000001', '2027-01-15']]),
     fin: '2027-01-17',
   });
 });

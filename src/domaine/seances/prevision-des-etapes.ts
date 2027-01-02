@@ -15,6 +15,7 @@ import {
   pasDuProgramme,
   type Reste,
   resteDuPas,
+  type VuesDuJournal,
   vuesDuJournal,
 } from './enchainement.js';
 import { QUESTIONS_DE_LA_REGLE, SECONDES_POUR_DIRE, secondesDuTexte } from './etapes-du-jour.js';
@@ -130,7 +131,8 @@ export interface PourMener {
 
 /**
  * Mène les journées jusqu'à la fin du dernier pas, et rend le nombre de jours d'ici à la fin de chacun, et
- * à l'ouverture de ceux qui suivent le premier. Ce que six ans ne suffisent pas à faire finit au dernier jour.
+ * à l'ouverture de ceux qui suivent le premier : un pas fait avant son troisième jour attend celui-ci pour
+ * ouvrir le suivant, mais ouvre déjà l'examen de son palier. Ce que six ans ne suffisent pas à faire finit au dernier jour.
  */
 export function menerLesPas(pour: PourMener): { finis: number[]; ouvertures: number[] } {
   const { travaux, memoire, secondes, rythme, libre } = pour;
@@ -222,16 +224,12 @@ export function menerLesPas(pour: PourMener): { finis: number[]; ouvertures: num
       }
 
       if (!vide()) break;
-      const rang = finis.length;
+      const rang = ouvertures.length;
+      if (finis.length === rang) finis.push(n);
       // Le pas est fait ce jour ; il ne l'est qu'une fois, même s'il attend son troisième jour.
       temps -= reste.examen;
       reste.examen = 0;
-      if (rang + 1 === travaux.length) {
-        finis.push(n);
-        break;
-      }
-      if (n - ouvert < JOURS_D_UNE_ETAPE) break;
-      finis.push(n);
+      if (rang + 1 === travaux.length || n - ouvert < JOURS_D_UNE_ETAPE) break;
       ouvertures.push(n);
       ouvert = n;
       reste = { ...travaux[rang + 1] };
@@ -280,7 +278,9 @@ function travailDe(
   duree: ReadonlyMap<string, number>,
   posables: ReadonlySet<string>,
   questionsDExamen: number,
+  vues: VuesDuJournal,
 ): Travail {
+  const fiches = reste.fiches.map((fiche) => tachesAFaire(fiche, vues));
   return {
     cartes: reste.cartes,
     regle: reste.regle,
@@ -288,32 +288,34 @@ function travailDe(
       Array<number>(jours).fill(duree.get(texte) ?? 0),
     ),
     dire: reste.dire,
-    fiches: reste.fiches.reduce((total, fiche) => total + secondesDeLaFiche(fiche, rythme), 0),
-    aRevoir: reste.fiches.reduce(
-      (total, { parties }) =>
-        total +
-        parties
-          .flatMap(({ taches }) => taches)
-          .flatMap(elementsDeTache)
-          .filter(({ id }) => posables.has(id)).length,
-      0,
-    ),
+    fiches: fiches
+      .flat()
+      .reduce(
+        (total, { ouverte, ids }) => total + ids.length * (ouverte ? SECONDES_POUR_DIRE : rythme),
+        0,
+      ),
+    aRevoir: fiches.flat().flatMap(({ ids }) => ids.filter((id) => posables.has(id))).length,
     examen: questionsDExamen * REPONSES_PAR_QUESTION_D_EXAMEN * rythme,
   };
 }
 
-/** Le temps d'une fiche : une réponse par élément, et de quoi répondre à une question ouverte. */
-function secondesDeLaFiche({ parties }: Reste['fiches'][number], rythme: number): number {
+/**
+ * Ce qui reste à remplir d'une fiche, tâche par tâche : tout ce qui n'a pas de réponse, et non la seule
+ * moitié qui la rend, car qui ouvre sa fiche la remplit. La règle se compte à part, avec la journée.
+ */
+function tachesAFaire(
+  { parties }: Reste['fiches'][number],
+  vues: VuesDuJournal,
+): { ouverte: boolean; ids: string[] }[] {
   return parties
+    .filter(({ regle }) => regle !== true)
     .flatMap(({ taches }) => taches)
-    .reduce(
-      (total, tache) =>
-        total +
-        (tache.genre === 'ouverte'
-          ? tache.questions.length * SECONDES_POUR_DIRE
-          : elementsDeTache(tache).length * rythme),
-      0,
-    );
+    .map((tache) => ({
+      ouverte: tache.genre === 'ouverte',
+      ids: elementsDeTache(tache)
+        .map(({ id }) => id)
+        .filter((id) => !vues.has(id)),
+    }));
 }
 
 /** Lit le cours et le journal une fois, au matin de ce jour. */
@@ -350,6 +352,7 @@ export function lirePourPrevoir(pour: PourPrevoirLesEtapes): Lecture {
       duree,
       posables,
       examensDe(rang).reduce((total, { taille }) => total + taille, 0),
+      vues,
     );
   });
   const retours = new Map<string, Retour>();

@@ -12,7 +12,7 @@ import { journalDesRevisions } from '../progression/etat.js';
 import { elementsTirables } from './feuilles.js';
 import { type Posable, posableDeFiche } from './heute.js';
 import { modulesFermes, ouvertureDe } from './planning.js';
-import { etapeDuPas, type PlanningDuJour } from './semestre.js';
+import { etapeDuPas, etapesDuPas, type PlanningDuJour } from './semestre.js';
 import { jetonsDuTexte, textesAnnotes } from './textes.js';
 
 /*
@@ -159,15 +159,18 @@ export function questionsDeLaRegle(
 const fichesDe = (cours: CoursPrepare, modules: readonly string[]) =>
   cours.feuilles.filter(({ id }) => modules.includes(id));
 
-/** La règle de la semaine : ses questions jamais répondues, ce qu'il en reste pour aujourd'hui. */
+/**
+ * La règle de la semaine : ses questions jamais répondues, ce qu'il en reste pour aujourd'hui. Chaque
+ * étape du pas a la sienne, prise à ses familles ou à ses fiches.
+ */
 function regleDuJour(
   cours: CoursPrepare,
-  etape: EtapeDePlanning,
+  etapes: readonly EtapeDePlanning[],
   premieres: ReadonlyMap<string, string>,
   aujourdhui: string,
   rythme: number,
 ): EtapeDuJour | undefined {
-  const toutes = questionsDeLaRegle(cours, etape);
+  const toutes = etapes.flatMap((etape) => questionsDeLaRegle(cours, etape));
   const duJour = toutes.filter(({ posable }) => premieres.get(posable.id) === aujourdhui).length;
   const questions = toutes
     .filter(({ posable }) => !premieres.has(posable.id))
@@ -274,7 +277,7 @@ export function etapesDuJour(
     }),
   );
   return [
-    regleDuJour(cours, etape, premieres, aujourdhui, rythme),
+    regleDuJour(cours, etapesDuPas(lu, aujourdhui), premieres, aujourdhui, rythme),
     ...regles.filter(({ genre }) => genre === 'revision'),
     dialogueDuJour(cours, etape, reponses, lu, aujourdhui, rythme),
     choseADire(cours, etape, reponses, aujourdhui),

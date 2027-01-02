@@ -122,7 +122,8 @@ it('posables_du_cours_porte_le_rang_du_point_et_la_famille_de_l_exercice', () =>
   if (point?.genre !== 'point') throw new Error('un point');
   expect(point.schema.id).toBe('sc000001');
   if (exercice?.genre !== 'exercice') throw new Error('un exercice');
-  expect(exercice.famille.code).toBe('plural');
+  expect(exercice.famille).toMatchObject({ code: 'plural' });
+  expect(exercice.phrase).toBeUndefined();
   expect(exercice.exercice.id).toBe('e2000001');
 });
 

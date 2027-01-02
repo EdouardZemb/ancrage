@@ -43,17 +43,19 @@ export function reponseMontree(exercice: Exercice): string {
 }
 
 export function QuestionDExercice(props: {
-  famille: FamilleExercices;
+  famille: Pick<FamilleExercices, 'libelle'>;
   exercice: Exercice;
   /** `null` tant que l'exercice attend sa réponse. */
   reponse: ReponseDExercice | null;
   /** La réponse jugée : appelée une fois, tant que l'exercice n'est pas répondu. */
   onReponse(reponse: ReponseDExercice, mode: ModeDeReponse): void;
   onSuivante(): void;
+  /** Juge une phrase de fiche comme dans sa fiche ; sans lui, à la graphie exacte. */
+  juger?(donnee: string): boolean;
   /** Un élément rebelle (M6) : sa question porte « schwierig ». Sa règle est déjà montrée à tous. */
   rebelle?: boolean;
 }) {
-  const { famille, exercice, reponse, onReponse, onSuivante, rebelle } = props;
+  const { famille, exercice, reponse, onReponse, onSuivante, rebelle, juger } = props;
   const { t } = useCours();
   useQuestionPosee();
   const idVerdict = useId();
@@ -63,7 +65,7 @@ export function QuestionDExercice(props: {
   const repondre = (donnee: string) => {
     if (reponse !== null) return;
     onReponse(
-      { juste: egalStrict(donnee, exercice.reponse), donnee },
+      { juste: juger?.(donnee) ?? egalStrict(donnee, exercice.reponse), donnee },
       // Des options : une proposition choisie ; sinon, la réponse est tapée.
       options === undefined ? 'saisie' : 'choix',
     );
@@ -130,7 +132,9 @@ export function QuestionDExercice(props: {
       )}
       {reponse !== null && <Signaler element={exercice.id} />}
       {/* La consigne ne vaut que pour une réponse tapée : des options ne s'écrivent pas (U1). */}
-      {options === undefined && <p class="consigne-exacte">{t.exercices_hinweis}</p>}
+      {options === undefined && juger === undefined && (
+        <p class="consigne-exacte">{t.exercices_hinweis}</p>
+      )}
     </>
   );
 }

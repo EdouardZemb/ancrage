@@ -3,7 +3,7 @@ import type { CoursPrepare } from '../cours/prepare.js';
 import { type EtatUnite, etatDe } from '../progression/etat.js';
 import { statistiquesDeChapitre } from '../progression/statistiques.js';
 import { type SensChoisi, unitesDuChoix } from './cartes.js';
-import { elementsTirables, GENRES_FERMES, idDeLElement } from './feuilles.js';
+import { elementsTirables, GENRES_FERMES, idDeLElement, phrasesARevoir } from './feuilles.js';
 import type { Posable } from './heute.js';
 import { ouvertureDe } from './planning.js';
 import { horizonDuRythme } from './rythme.js';
@@ -59,7 +59,8 @@ export function modulesDesPosables(cours: CoursPrepare): ReadonlyMap<string, str
       for (const exercice of famille.exercices) modules.set(exercice.id, exercices.id);
     }
   }
-  for (const { feuille, element } of elementsTirables(cours.feuilles, GENRES_FERMES)) {
+  const fermees = elementsTirables(cours.feuilles, GENRES_FERMES);
+  for (const { feuille, element } of [...fermees, ...phrasesARevoir(cours)]) {
     modules.set(idDeLElement(element), feuille.id);
   }
   return modules;
